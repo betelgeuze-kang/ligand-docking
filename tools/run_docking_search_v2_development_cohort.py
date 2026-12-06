@@ -654,8 +654,25 @@ class BetelgeuzeNativeSearchAdapter:
                 "surface_preparation_failed", "compatible anchor-pair budget is invalid"
             )
 
+        ligand_atomic_numbers = tuple(
+            int(atom.GetAtomicNum()) for atom in rdkit_ligand.GetAtoms()
+        )
+        if len(ligand_atomic_numbers) != len(ligand_coordinates):
+            raise CohortRunnerError(
+                "ligand_preparation_failed",
+                "RDKit atomic-number order does not match parsed coordinates",
+            )
+        heavy_atom_indices = tuple(
+            index for index, z in enumerate(ligand_atomic_numbers) if z > 1
+        )
+        if not heavy_atom_indices:
+            raise CohortRunnerError(
+                "ligand_preparation_failed", "ligand has no heavy atoms"
+            )
         search_input = DockingSearchV2Input(
             source_seed=request.source_seed_hex,
+            ligand_atomic_numbers=ligand_atomic_numbers,
+            centroid_atom_indices=heavy_atom_indices,
             ligand_coordinates_angstrom=ligand_coordinates,
             ligand_vdw_radii_angstrom=[
                 float(radii[atom.element.upper()]) for atom in ligand.atoms

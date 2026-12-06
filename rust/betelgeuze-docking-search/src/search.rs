@@ -14,7 +14,16 @@ use crate::model::{
 };
 use crate::prune::{coarse_select, detailed_select};
 use crate::receipt::SearchReceipt;
+#[cfg(not(feature = "research-instrumentation"))]
 use crate::refine::refine_candidate;
+#[cfg(feature = "research-instrumentation")]
+use crate::model::RefinementObservation;
+#[cfg(feature = "research-instrumentation")]
+use crate::refine::refine_candidate_recorded;
+#[cfg(feature = "research-instrumentation")]
+use crate::refine::refine_candidate_backtracking_recorded;
+#[cfg(feature = "research-instrumentation")]
+use crate::trajectory::{NoopRecorder, Trajectory};
 use crate::short_range::{ShortRangeConfig, ShortRangeEvaluator};
 use crate::so3::orientations;
 use crate::surface::place_candidates;
@@ -58,12 +67,95 @@ pub fn search_default(
     search_short_range(input, config, ShortRangeConfig::default())
 }
 
+/// Execute the built-in short-range path with a caller-supplied short-range
+/// configuration and capture an opt-in research trajectory sidecar.
+#[cfg(feature = "research-instrumentation")]
+pub fn search_short_range_with_trajectory(
+    input: &SearchInput,
+    config: &SearchConfig,
+    short_range_config: ShortRangeConfig,
+) -> Result<SearchResult, SearchError> {
+    if let Some(reason) = Trajectory::admission_error(input, config) {
+        return Err(SearchError::new(SearchErrorCode::InvalidConfiguration, reason));
+    }
+    let evaluator_config_sha256 = short_range_config.canonical_sha256();
+    let mut evaluator = ShortRangeEvaluator::from_input(input, short_range_config)?;
+    let mut trajectory = Trajectory::default();
+    let mut result = search_with_evaluator_identity_inner(
+        input,
+        config,
+        &mut evaluator,
+        SHORT_RANGE_EVALUATOR_ID,
+        evaluator_config_sha256,
+        Some(&mut trajectory),
+    )?;
+    trajectory.finalize();
+    result.trajectory = Some(Box::new(trajectory));
+    Ok(result)
+}
+
+/// Execute the default path and capture an opt-in research trajectory sidecar.
+#[cfg(feature = "research-instrumentation")]
+pub fn search_default_with_trajectory(
+    input: &SearchInput,
+    config: &SearchConfig,
+) -> Result<SearchResult, SearchError> {
+    if let Some(reason) = Trajectory::admission_error(input, config) {
+        return Err(SearchError::new(SearchErrorCode::InvalidConfiguration, reason));
+    }
+    let mut trajectory = Trajectory::default();
+    let evaluator_config_sha256 = ShortRangeConfig::default().canonical_sha256();
+    let mut evaluator = ShortRangeEvaluator::from_input(input, ShortRangeConfig::default())?;
+    let mut result = search_with_evaluator_identity_inner(
+        input,
+        config,
+        &mut evaluator,
+        SHORT_RANGE_EVALUATOR_ID,
+        evaluator_config_sha256,
+        Some(&mut trajectory),
+    )?;
+    trajectory.finalize();
+    result.trajectory = Some(Box::new(trajectory));
+    Ok(result)
+}
+
 fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
     input: &SearchInput,
     config: &SearchConfig,
     evaluator: &mut E,
     evaluator_id: &'static str,
     evaluator_config_sha256: [u8; 32],
+) -> Result<SearchResult, SearchError> {
+    #[cfg(feature = "research-instrumentation")]
+    {
+        return search_with_evaluator_identity_inner(
+            input,
+            config,
+            evaluator,
+            evaluator_id,
+            evaluator_config_sha256,
+            None,
+        );
+    }
+    #[cfg(not(feature = "research-instrumentation"))]
+    {
+        search_with_evaluator_identity_inner(
+            input,
+            config,
+            evaluator,
+            evaluator_id,
+            evaluator_config_sha256,
+        )
+    }
+}
+
+fn search_with_evaluator_identity_inner<E: EnergyForceEvaluator>(
+    input: &SearchInput,
+    config: &SearchConfig,
+    evaluator: &mut E,
+    evaluator_id: &'static str,
+    evaluator_config_sha256: [u8; 32],
+    #[cfg(feature = "research-instrumentation")] mut trajectory: Option<&mut Trajectory>,
 ) -> Result<SearchResult, SearchError> {
     validate_config(config)?;
     validate_input(input, config)?;
@@ -87,6 +179,18 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
         .unwrap_or(usize::MAX)
         .min(config.generated_candidate_limit);
     validate_composite_budget(input, config, prospective_allocated_count)?;
+    #[cfg(feature = "research-instrumentation")]
+    let mut allocation_manifest: Vec<crate::allocation::AllocationEntry> = Vec::new();
+    #[cfg(feature = "research-instrumentation")]
+    let mut candidates = place_candidates(
+        input,
+        config,
+        &orientation_values,
+        &combination_set.combinations,
+        combination_set.placement_mode,
+        Some(&mut allocation_manifest),
+    )?;
+    #[cfg(not(feature = "research-instrumentation"))]
     let mut candidates = place_candidates(
         input,
         config,
@@ -141,7 +245,65 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
     let mut evaluator_failed_count = 0usize;
     let mut non_finite_failed_count = 0usize;
     let mut refinement_succeeded_indices = Vec::with_capacity(refinement_indices.len());
+    #[cfg(feature = "research-instrumentation")]
+    let mut refinement_observations: Vec<RefinementObservation> =
+        Vec::with_capacity(refinement_indices.len());
     for &index in &refinement_indices {
+        #[cfg(feature = "research-instrumentation")]
+        let outcome = {
+            let slot_index = candidates[index].slot_index;
+            let placement_mode = candidates[index].placement_mode as u32;
+            let pre = candidates[index].coordinates_angstrom.clone();
+            let outcome = if let Some(recorder) = trajectory.as_deref_mut() {
+                match config.refinement_policy {
+                    crate::model::RefinementPolicy::LegacyUnconditional => {
+                        refine_candidate_recorded(&mut candidates[index], config, evaluator, recorder)
+                    }
+                    crate::model::RefinementPolicy::MonotoneBacktracking => {
+                        refine_candidate_backtracking_recorded(
+                            &mut candidates[index],
+                            config,
+                            evaluator,
+                            crate::backtracking::BacktrackingPolicy::default(),
+                            recorder,
+                        )
+                    }
+                }
+            } else {
+                let mut recorder = NoopRecorder;
+                match config.refinement_policy {
+                    crate::model::RefinementPolicy::LegacyUnconditional => {
+                        refine_candidate_recorded(&mut candidates[index], config, evaluator, &mut recorder)
+                    }
+                    crate::model::RefinementPolicy::MonotoneBacktracking => {
+                        refine_candidate_backtracking_recorded(
+                            &mut candidates[index],
+                            config,
+                            evaluator,
+                            crate::backtracking::BacktrackingPolicy::default(),
+                            &mut recorder,
+                        )
+                    }
+                }
+            };
+            let to_arrays = |positions: &[crate::Vec3]| {
+                positions.iter().map(|p| [p.x, p.y, p.z]).collect::<Vec<[f64; 3]>>()
+            };
+            refinement_observations.push(RefinementObservation {
+                slot_index,
+                placement_mode,
+                pre_coordinates_angstrom: to_arrays(&pre),
+                post_coordinates_angstrom: to_arrays(&candidates[index].coordinates_angstrom),
+                evaluator_calls: outcome.evaluator_calls,
+                energy_kcal_per_mol: candidates[index]
+                    .energy_kcal_per_mol
+                    .is_finite()
+                    .then_some(candidates[index].energy_kcal_per_mol),
+                error: outcome.error.as_ref().map(|error| format!("{error:?}")),
+            });
+            crate::refine::RefinementOutcome { evaluator_calls: outcome.evaluator_calls, error: outcome.error }
+        };
+        #[cfg(not(feature = "research-instrumentation"))]
         let outcome = refine_candidate(&mut candidates[index], config, evaluator);
         evaluator_call_count = evaluator_call_count
             .checked_add(outcome.evaluator_calls)
@@ -257,6 +419,12 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
             minimum_receptor_gap_angstrom: candidate.minimum_receptor_gap_angstrom,
             cluster_id: metadata.cluster_id,
             final_rank: metadata.final_rank,
+            #[cfg(feature = "research-instrumentation")]
+            energy_terms: candidate.energy_terms,
+            #[cfg(feature = "research-instrumentation")]
+            energy_terms_version: candidate
+                .energy_terms
+                .map(|_| crate::short_range::ENERGY_TERMS_VERSION),
         });
     }
     if candidate_rows
@@ -271,8 +439,18 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
     }
     let candidate_rows_identity = candidate_rows_sha256(&candidate_rows);
     let poses_identity = poses_sha256(&cluster_outcome.poses);
+    #[cfg(feature = "research-instrumentation")]
+    let (per_candidate_calls, refinement_policy) = match config.refinement_policy {
+        crate::model::RefinementPolicy::LegacyUnconditional => (config.refinement_steps + 1, "legacy"),
+        crate::model::RefinementPolicy::MonotoneBacktracking => (
+            crate::backtracking::BacktrackingPolicy::default().maximum_evaluator_calls(),
+            "monotone_backtracking",
+        ),
+    };
+    #[cfg(not(feature = "research-instrumentation"))]
+    let (per_candidate_calls, refinement_policy) = (config.refinement_steps + 1, "legacy");
     let maximum_evaluator_call_count = refinement_selected_count
-        .checked_mul(config.refinement_steps + 1)
+        .checked_mul(per_candidate_calls)
         .ok_or_else(|| {
             SearchError::new(
                 SearchErrorCode::AllocationOverflow,
@@ -307,6 +485,7 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
         refinement_keep_budget: config.refinement_keep,
         refinement_selected_count,
         refinement_steps_per_candidate: config.refinement_steps,
+        refinement_policy,
         refinement_succeeded_count: refinement_succeeded_indices.len(),
         refinement_evaluator_failed_count: evaluator_failed_count,
         refinement_non_finite_failed_count: non_finite_failed_count,
@@ -324,10 +503,21 @@ fn search_with_evaluator_identity<E: EnergyForceEvaluator>(
     };
     receipt.seal();
     receipt.validate()?;
+    #[cfg(feature = "research-instrumentation")]
+    let energy_terms_receipt =
+        crate::identity::energy_terms_receipt(&candidate_rows, config.export_energy_terms);
     Ok(SearchResult {
         candidate_rows,
         poses: cluster_outcome.poses,
         receipt,
+        #[cfg(feature = "research-instrumentation")]
+        refinement_observations,
+        #[cfg(feature = "research-instrumentation")]
+        allocation_manifest,
+        #[cfg(feature = "research-instrumentation")]
+        trajectory: None,
+        #[cfg(feature = "research-instrumentation")]
+        energy_terms_receipt,
     })
 }
 
@@ -428,6 +618,7 @@ fn validate_config(config: &SearchConfig) -> Result<(), SearchError> {
 }
 
 fn validate_input(input: &SearchInput, config: &SearchConfig) -> Result<(), SearchError> {
+    crate::surface::validate_centroid_metadata(input)?;
     if input.ligand_atoms.is_empty() {
         return Err(SearchError::new(
             SearchErrorCode::EmptyLigand,

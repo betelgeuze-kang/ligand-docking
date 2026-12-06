@@ -1034,3 +1034,42 @@ def test_preflight_uses_exact_dual_geometry_instead_of_n_choose_two_bound() -> N
     # the core uses 129 single-anchor fallback combinations.  The former nC2
     # upper bound invented 8,192 candidates and rejected >4M coordinates.
     _validate_composite_preflight(search_input, config)
+
+
+def test_native_arguments_omit_heavy_metadata_for_legacy_calls() -> None:
+    arguments = _input()._native_arguments()
+    assert "ligand_atomic_numbers" not in arguments
+    assert "centroid_atom_indices" not in arguments
+
+
+def test_heavy_metadata_pair_and_exact_heavy_set_are_validated() -> None:
+    from dataclasses import replace
+
+    with pytest.raises(DockingSearchV2Error, match="provided together"):
+        replace(_input(), ligand_atomic_numbers=(6,))
+    with pytest.raises(DockingSearchV2Error, match="provided together"):
+        replace(_input(), centroid_atom_indices=(0,))
+    with pytest.raises(DockingSearchV2Error, match="no heavy atoms"):
+        replace(
+            _input(),
+            ligand_atomic_numbers=(1,),
+            centroid_atom_indices=(0,),
+        )
+    accepted = replace(
+        _input(),
+        ligand_atomic_numbers=(6,),
+        centroid_atom_indices=(0,),
+    )
+    arguments = accepted._native_arguments()
+    assert arguments["ligand_atomic_numbers"] == (6,)
+    assert arguments["centroid_atom_indices"] == (0,)
+
+
+def test_centroid_identity_golden_vector_cross_language() -> None:
+    import hashlib
+
+    payload = b"centroid-mask-v2|4|4|1,6,1,8,|2|1,3,"
+    assert (
+        hashlib.sha256(payload).hexdigest()
+        == "019dfd80bff02d9273e71e06f14e90ffcf31c2bb26c7c1474e48ff58a3c7407e"
+    )

@@ -5,6 +5,8 @@ mod docking_v2;
 use numpy::{PyReadonlyArray1, PyReadonlyArray2, PyReadonlyArray3};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+#[cfg(feature = "research-instrumentation")]
+use pyo3::types::PyDict;
 use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::collections::{BTreeMap, HashSet};
@@ -663,11 +665,411 @@ fn build_info() -> BTreeMap<&'static str, String> {
     ])
 }
 
+#[cfg(feature = "research-instrumentation")]
+#[pyfunction]
+fn research_short_range_terms(
+    py: Python<'_>,
+    ligand_positions: PyReadonlyArray2<'_, f64>,
+    ligand_radii: PyReadonlyArray1<'_, f64>,
+    ligand_epsilon: PyReadonlyArray1<'_, f64>,
+    ligand_charges: PyReadonlyArray1<'_, f64>,
+    receptor_positions: PyReadonlyArray2<'_, f64>,
+    receptor_radii: PyReadonlyArray1<'_, f64>,
+    receptor_epsilon: PyReadonlyArray1<'_, f64>,
+    receptor_charges: PyReadonlyArray1<'_, f64>,
+) -> PyResult<PyObject> {
+    use betelgeuze_docking_search::{
+        LigandAtom, ReceptorAtom, SearchInput, ShortRangeConfig, ShortRangeEvaluator, Vec3,
+    };
+    let ligand_rows = rows3(ligand_positions, "ligand_positions")?;
+    let receptor_rows = rows3(receptor_positions, "receptor_positions")?;
+    let count = ligand_rows.len();
+    let radii = vec_f64(ligand_radii, count, "ligand_radii")?;
+    let epsilon = vec_f64(ligand_epsilon, count, "ligand_epsilon")?;
+    let charges = vec_f64(ligand_charges, count, "ligand_charges")?;
+    let receptor_count = receptor_rows.len();
+    let receptor_radii = vec_f64(receptor_radii, receptor_count, "receptor_radii")?;
+    let receptor_epsilon = vec_f64(receptor_epsilon, receptor_count, "receptor_epsilon")?;
+    let receptor_charges = vec_f64(receptor_charges, receptor_count, "receptor_charges")?;
+    let ligand_atoms: Vec<LigandAtom> = ligand_rows
+        .iter()
+        .enumerate()
+        .map(|(index, position)| LigandAtom {
+            position_angstrom: Vec3::new(position[0], position[1], position[2]),
+            vdw_radius_angstrom: radii[index],
+            epsilon_kcal_per_mol: epsilon[index],
+            charge_elementary: charges[index],
+        })
+        .collect();
+    let receptor_atoms: Vec<ReceptorAtom> = receptor_rows
+        .iter()
+        .enumerate()
+        .map(|(index, position)| ReceptorAtom {
+            position_angstrom: Vec3::new(position[0], position[1], position[2]),
+            vdw_radius_angstrom: receptor_radii[index],
+            epsilon_kcal_per_mol: receptor_epsilon[index],
+            charge_elementary: receptor_charges[index],
+        })
+        .collect();
+    let input = SearchInput {
+            legacy_all_atom_centroid: false,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
+        source_seed: [0; 32],
+        ligand_atoms,
+        ligand_anchors: Vec::new(),
+        receptor_atoms,
+        surface_samples: Vec::new(),
+    };
+    let mut evaluator = ShortRangeEvaluator::from_input(&input, ShortRangeConfig::default())
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let positions: Vec<Vec3> = ligand_rows
+        .iter()
+        .map(|row| Vec3::new(row[0], row[1], row[2]))
+        .collect();
+    let mut forces = vec![Vec3::default(); positions.len()];
+    let (energy, terms) = evaluator
+        .energy_terms(&positions, &mut forces)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = PyDict::new(py);
+    result.set_item("energy", energy)?;
+    result.set_item("shape", terms.shape)?;
+    result.set_item("lj", terms.lj)?;
+    result.set_item("coulomb", terms.coulomb)?;
+    let (lj_repulsion, lj_attraction) = terms.lj_channels();
+    result.set_item("lj_repulsion", lj_repulsion)?;
+    result.set_item("lj_attraction", lj_attraction)?;
+    Ok(result.into())
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[pyfunction]
+fn research_short_range_terms_with_reference(
+    py: Python<'_>,
+    shape_reference_positions: PyReadonlyArray2<'_, f64>,
+    ligand_positions: PyReadonlyArray2<'_, f64>,
+    ligand_radii: PyReadonlyArray1<'_, f64>,
+    ligand_epsilon: PyReadonlyArray1<'_, f64>,
+    ligand_charges: PyReadonlyArray1<'_, f64>,
+    receptor_positions: PyReadonlyArray2<'_, f64>,
+    receptor_radii: PyReadonlyArray1<'_, f64>,
+    receptor_epsilon: PyReadonlyArray1<'_, f64>,
+    receptor_charges: PyReadonlyArray1<'_, f64>,
+) -> PyResult<PyObject> {
+    use betelgeuze_docking_search::{
+        LigandAtom, ReceptorAtom, ShortRangeConfig, ShortRangeEvaluator, Vec3,
+    };
+    let reference_rows = rows3(shape_reference_positions, "shape_reference_positions")?;
+    let ligand_rows = rows3(ligand_positions, "ligand_positions")?;
+    if reference_rows.len() != ligand_rows.len() {
+        return Err(PyValueError::new_err(
+            "shape reference must match the ligand atom count",
+        ));
+    }
+    let count = ligand_rows.len();
+    let radii = vec_f64(ligand_radii, count, "ligand_radii")?;
+    let epsilon = vec_f64(ligand_epsilon, count, "ligand_epsilon")?;
+    let charges = vec_f64(ligand_charges, count, "ligand_charges")?;
+    let receptor_rows = rows3(receptor_positions, "receptor_positions")?;
+    let receptor_count = receptor_rows.len();
+    let receptor_radii = vec_f64(receptor_radii, receptor_count, "receptor_radii")?;
+    let receptor_epsilon = vec_f64(receptor_epsilon, receptor_count, "receptor_epsilon")?;
+    let receptor_charges = vec_f64(receptor_charges, receptor_count, "receptor_charges")?;
+    let ligand_atoms: Vec<LigandAtom> = ligand_rows
+        .iter()
+        .enumerate()
+        .map(|(index, position)| LigandAtom {
+            position_angstrom: Vec3::new(position[0], position[1], position[2]),
+            vdw_radius_angstrom: radii[index],
+            epsilon_kcal_per_mol: epsilon[index],
+            charge_elementary: charges[index],
+        })
+        .collect();
+    let reference: Vec<Vec3> = reference_rows
+        .iter()
+        .map(|row| Vec3::new(row[0], row[1], row[2]))
+        .collect();
+    let receptor_atoms: Vec<ReceptorAtom> = receptor_rows
+        .iter()
+        .enumerate()
+        .map(|(index, position)| ReceptorAtom {
+            position_angstrom: Vec3::new(position[0], position[1], position[2]),
+            vdw_radius_angstrom: receptor_radii[index],
+            epsilon_kcal_per_mol: receptor_epsilon[index],
+            charge_elementary: receptor_charges[index],
+        })
+        .collect();
+    let mut evaluator =
+        ShortRangeEvaluator::from_reference_positions(
+            &ligand_atoms,
+            &reference,
+            &receptor_atoms,
+            ShortRangeConfig::default(),
+        )
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let positions: Vec<Vec3> = ligand_rows
+        .iter()
+        .map(|row| Vec3::new(row[0], row[1], row[2]))
+        .collect();
+    let mut forces = vec![Vec3::default(); positions.len()];
+    let (energy, terms) = evaluator
+        .energy_terms(&positions, &mut forces)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = PyDict::new(py);
+    result.set_item("energy", energy)?;
+    result.set_item("shape", terms.shape)?;
+    result.set_item("lj", terms.lj)?;
+    result.set_item("coulomb", terms.coulomb)?;
+    let (lj_repulsion, lj_attraction) = terms.lj_channels();
+    result.set_item("lj_repulsion", lj_repulsion)?;
+    result.set_item("lj_attraction", lj_attraction)?;
+    Ok(result.into())
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[pyfunction]
+fn research_refine_trace(
+    py: Python<'_>,
+    ligand_positions: PyReadonlyArray2<'_, f64>,
+    ligand_radii: PyReadonlyArray1<'_, f64>,
+    ligand_epsilon: PyReadonlyArray1<'_, f64>,
+    ligand_charges: PyReadonlyArray1<'_, f64>,
+    receptor_positions: PyReadonlyArray2<'_, f64>,
+    receptor_radii: PyReadonlyArray1<'_, f64>,
+    receptor_epsilon: PyReadonlyArray1<'_, f64>,
+    receptor_charges: PyReadonlyArray1<'_, f64>,
+    start_positions: PyReadonlyArray2<'_, f64>,
+    steps: usize,
+) -> PyResult<PyObject> {
+    use betelgeuze_docking_search::{
+        research_refine_trace as trace_refinement, LigandAtom, ReceptorAtom, SearchConfig,
+        SearchInput, Vec3,
+    };
+    if steps > 128 {
+        return Err(PyValueError::new_err(
+            "steps must not exceed the engine refinement limit of 128",
+        ));
+    }
+    let ligand_rows = ligand_positions.as_array();
+    let radii = ligand_radii.as_array();
+    let epsilon = ligand_epsilon.as_array();
+    let charges = ligand_charges.as_array();
+    if radii.len() != ligand_rows.nrows()
+        || epsilon.len() != ligand_rows.nrows()
+        || charges.len() != ligand_rows.nrows()
+    {
+        return Err(PyValueError::new_err("ligand array lengths disagree"));
+    }
+    let ligand_atoms = (0..ligand_rows.nrows())
+        .map(|index| LigandAtom {
+            position_angstrom: Vec3::new(
+                ligand_rows[[index, 0]],
+                ligand_rows[[index, 1]],
+                ligand_rows[[index, 2]],
+            ),
+            vdw_radius_angstrom: radii[index],
+            epsilon_kcal_per_mol: epsilon[index],
+            charge_elementary: charges[index],
+        })
+        .collect::<Vec<_>>();
+    let receptor_rows = receptor_positions.as_array();
+    let r_radii = receptor_radii.as_array();
+    let r_epsilon = receptor_epsilon.as_array();
+    let r_charges = receptor_charges.as_array();
+    if r_radii.len() != receptor_rows.nrows()
+        || r_epsilon.len() != receptor_rows.nrows()
+        || r_charges.len() != receptor_rows.nrows()
+    {
+        return Err(PyValueError::new_err("receptor array lengths disagree"));
+    }
+    let receptor_atoms = (0..receptor_rows.nrows())
+        .map(|index| ReceptorAtom {
+            position_angstrom: Vec3::new(
+                receptor_rows[[index, 0]],
+                receptor_rows[[index, 1]],
+                receptor_rows[[index, 2]],
+            ),
+            vdw_radius_angstrom: r_radii[index],
+            epsilon_kcal_per_mol: r_epsilon[index],
+            charge_elementary: r_charges[index],
+        })
+        .collect::<Vec<_>>();
+    let start_rows = start_positions.as_array();
+    let start = (0..start_rows.nrows())
+        .map(|index| {
+            Vec3::new(
+                start_rows[[index, 0]],
+                start_rows[[index, 1]],
+                start_rows[[index, 2]],
+            )
+        })
+        .collect::<Vec<_>>();
+    let input = SearchInput {
+            legacy_all_atom_centroid: false,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
+        source_seed: [0; 32],
+        ligand_atoms,
+        ligand_anchors: Vec::new(),
+        receptor_atoms,
+        surface_samples: Vec::new(),
+    };
+    let config = SearchConfig {
+        refinement_steps: steps,
+        ..SearchConfig::default()
+    };
+    let trace = trace_refinement(&input, &config, &start)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = PyDict::new(py);
+    let to_py = |positions: &[[f64; 3]]| {
+        positions
+            .iter()
+            .map(|p| vec![p[0], p[1], p[2]])
+            .collect::<Vec<Vec<f64>>>()
+    };
+    result.set_item("pre_coordinates_angstrom", to_py(&trace.pre_coordinates_angstrom))?;
+    result.set_item("post_coordinates_angstrom", to_py(&trace.post_coordinates_angstrom))?;
+    result.set_item("evaluator_calls", trace.evaluator_calls)?;
+    result.set_item("atom_mapping", trace.atom_mapping)?;
+    result.set_item("energy_kcal_per_mol", trace.energy_kcal_per_mol)?;
+    result.set_item("error", trace.error)?;
+    Ok(result.into())
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn research_refine_trajectory(
+    py: Python<'_>,
+    ligand_positions: PyReadonlyArray2<'_, f64>,
+    ligand_radii: PyReadonlyArray1<'_, f64>,
+    ligand_epsilon: PyReadonlyArray1<'_, f64>,
+    ligand_charges: PyReadonlyArray1<'_, f64>,
+    receptor_positions: PyReadonlyArray2<'_, f64>,
+    receptor_radii: PyReadonlyArray1<'_, f64>,
+    receptor_epsilon: PyReadonlyArray1<'_, f64>,
+    receptor_charges: PyReadonlyArray1<'_, f64>,
+    start_positions: PyReadonlyArray2<'_, f64>,
+    steps: usize,
+    search_input_sha256: String,
+    search_config_sha256: String,
+    evaluator_config_sha256: String,
+    candidate_universe_sha256: String,
+    source_manifest_sha256: String,
+    production_receipt_sha256: String,
+) -> PyResult<PyObject> {
+    use betelgeuze_docking_search::{
+        research_refine_trajectory as trace_refinement_trajectory, LigandAtom, ReceptorAtom,
+        SearchConfig, SearchInput, TrajectoryAtomMapping, TrajectoryIdentity, Vec3,
+    };
+    if steps > 128 {
+        return Err(PyValueError::new_err(
+            "steps must not exceed the engine refinement limit of 128",
+        ));
+    }
+    let ligand_rows = ligand_positions.as_array();
+    let radii = ligand_radii.as_array();
+    let epsilon = ligand_epsilon.as_array();
+    let charges = ligand_charges.as_array();
+    if radii.len() != ligand_rows.nrows()
+        || epsilon.len() != ligand_rows.nrows()
+        || charges.len() != ligand_rows.nrows()
+    {
+        return Err(PyValueError::new_err("ligand array lengths disagree"));
+    }
+    let ligand_atoms = (0..ligand_rows.nrows())
+        .map(|index| LigandAtom {
+            position_angstrom: Vec3::new(
+                ligand_rows[[index, 0]],
+                ligand_rows[[index, 1]],
+                ligand_rows[[index, 2]],
+            ),
+            vdw_radius_angstrom: radii[index],
+            epsilon_kcal_per_mol: epsilon[index],
+            charge_elementary: charges[index],
+        })
+        .collect::<Vec<_>>();
+    let receptor_rows = receptor_positions.as_array();
+    let r_radii = receptor_radii.as_array();
+    let r_epsilon = receptor_epsilon.as_array();
+    let r_charges = receptor_charges.as_array();
+    if r_radii.len() != receptor_rows.nrows()
+        || r_epsilon.len() != receptor_rows.nrows()
+        || r_charges.len() != receptor_rows.nrows()
+    {
+        return Err(PyValueError::new_err("receptor array lengths disagree"));
+    }
+    let receptor_atoms = (0..receptor_rows.nrows())
+        .map(|index| ReceptorAtom {
+            position_angstrom: Vec3::new(
+                receptor_rows[[index, 0]],
+                receptor_rows[[index, 1]],
+                receptor_rows[[index, 2]],
+            ),
+            vdw_radius_angstrom: r_radii[index],
+            epsilon_kcal_per_mol: r_epsilon[index],
+            charge_elementary: r_charges[index],
+        })
+        .collect::<Vec<_>>();
+    let start_rows = start_positions.as_array();
+    let start = (0..start_rows.nrows())
+        .map(|index| {
+            Vec3::new(
+                start_rows[[index, 0]],
+                start_rows[[index, 1]],
+                start_rows[[index, 2]],
+            )
+        })
+        .collect::<Vec<_>>();
+    let input = SearchInput {
+        legacy_all_atom_centroid: false,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
+        source_seed: [0; 32],
+        ligand_atoms,
+        ligand_anchors: Vec::new(),
+        receptor_atoms,
+        surface_samples: Vec::new(),
+    };
+    let config = SearchConfig {
+        refinement_steps: steps,
+        ..SearchConfig::default()
+    };
+    let identity = TrajectoryIdentity {
+        search_input_sha256,
+        search_config_sha256,
+        evaluator_config_sha256,
+        candidate_universe_sha256,
+        source_manifest_sha256,
+        production_receipt_sha256,
+    };
+    let mapping = TrajectoryAtomMapping {
+        atom_count: start.len(),
+        heavy_atom_indices: (0..start.len()).collect(),
+    };
+    let trace = trace_refinement_trajectory(&input, &config, &start, &identity, &mapping)
+        .map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let result = PyDict::new(py);
+    result.set_item("trajectory_json", trace.trajectory_json)?;
+    result.set_item("evaluator_calls", trace.evaluator_calls)?;
+    result.set_item("energy_kcal_per_mol", trace.energy_kcal_per_mol)?;
+    result.set_item("error", trace.error)?;
+    Ok(result.into())
+}
+
 #[pymodule]
 fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<()> {
     module.add_class::<NativeScorerContext>()?;
     module.add_class::<NativeScoreRow>()?;
     module.add_function(wrap_pyfunction!(build_info, module)?)?;
+    #[cfg(feature = "research-instrumentation")]
+    module.add_function(wrap_pyfunction!(research_short_range_terms, module)?)?;
+    #[cfg(feature = "research-instrumentation")]
+    module.add_function(wrap_pyfunction!(research_short_range_terms_with_reference, module)?)?;
+    #[cfg(feature = "research-instrumentation")]
+    module.add_function(wrap_pyfunction!(research_refine_trace, module)?)?;
+    #[cfg(feature = "research-instrumentation")]
+    module.add_function(wrap_pyfunction!(research_refine_trajectory, module)?)?;
     docking_v2::register(module)?;
     Ok(())
 }

@@ -2,6 +2,10 @@ use crate::model::{
     AnchorKind, CandidateKey, CandidateReason, CandidateRow, CandidateStatus, PlacementMode,
     RankedPose, SearchConfig, SearchInput,
 };
+#[cfg(feature = "research-instrumentation")]
+use crate::model::EnergyTermsReceipt;
+#[cfg(feature = "research-instrumentation")]
+use crate::short_range::{EnergyTerms, ENERGY_TERMS_VERSION};
 use crate::receipt::SearchReceipt;
 use crate::sha256::Sha256;
 use crate::short_range::ShortRangeConfig;
@@ -82,6 +86,15 @@ pub(crate) fn config_sha256(config: &SearchConfig) -> [u8; 32] {
     hash.f64(config.minimum_ligand_atom_distance_angstrom);
     hash.f64(config.minimum_receptor_clearance_scale);
     hash.f64(config.cluster_rmsd_angstrom);
+    #[cfg(feature = "research-instrumentation")]
+    hash.usize(match config.refinement_policy {
+        crate::model::RefinementPolicy::LegacyUnconditional => 0,
+        crate::model::RefinementPolicy::MonotoneBacktracking => 1,
+    });
+    #[cfg(feature = "research-instrumentation")]
+    if config.export_energy_terms {
+        hash.bool(true);
+    }
     hash.finish()
 }
 
@@ -211,6 +224,71 @@ pub(crate) fn candidate_rows_sha256(rows: &[CandidateRow]) -> [u8; 32] {
     hash.finish()
 }
 
+
+#[cfg(feature = "research-instrumentation")]
+pub(crate) fn energy_terms_ledger_sha256(rows: &[CandidateRow]) -> [u8; 32] {
+    let mut hash = CanonicalSha256::new("betelgeuze.energy_terms_ledger/canonical-v1");
+    hash.string(ENERGY_TERMS_VERSION);
+    let mut ordered: Vec<&CandidateRow> = rows.iter().collect();
+    ordered.sort_by_key(|row| row.slot_index);
+    hash.usize(ordered.len());
+    for row in ordered {
+        hash.usize(row.slot_index);
+        candidate_key(&mut hash, row.key);
+        hash.usize(row.coordinates_angstrom.len());
+        for coordinate in &row.coordinates_angstrom {
+            hash.f64(coordinate.x);
+            hash.f64(coordinate.y);
+            hash.f64(coordinate.z);
+        }
+        option_f64(&mut hash, row.energy_kcal_per_mol);
+        match row.energy_terms {
+            Some(terms) => {
+                hash.bool(true);
+                energy_terms(&mut hash, terms);
+            }
+            None => hash.bool(false),
+        }
+        option_string(&mut hash, row.energy_terms_version);
+    }
+    hash.finish()
+}
+
+#[cfg(feature = "research-instrumentation")]
+fn energy_terms(hash: &mut CanonicalSha256, terms: EnergyTerms) {
+    hash.f64(terms.shape);
+    hash.f64(terms.lj);
+    hash.f64(terms.coulomb);
+    hash.f64(terms.lj_repulsion);
+    hash.f64(terms.lj_attraction);
+}
+
+#[cfg(feature = "research-instrumentation")]
+pub(crate) fn energy_terms_receipt(
+    rows: &[CandidateRow],
+    export_requested: bool,
+) -> Option<EnergyTermsReceipt> {
+    if !export_requested {
+        return None;
+    }
+    let mut term_vector_count = 0usize;
+    let mut complete = true;
+    for row in rows {
+        match row.energy_terms {
+            Some(_) => term_vector_count += 1,
+            None if row.energy_kcal_per_mol.is_some() => complete = false,
+            None => {}
+        }
+    }
+    Some(EnergyTermsReceipt {
+        schema_version: ENERGY_TERMS_VERSION,
+        candidate_count: rows.len(),
+        term_vector_count,
+        complete,
+        ledger_sha256: energy_terms_ledger_sha256(rows),
+    })
+}
+
 pub(crate) fn poses_sha256(poses: &[RankedPose]) -> [u8; 32] {
     let mut hash = CanonicalSha256::new("betelgeuze.docking_ranked_poses/canonical-v2");
     hash.usize(poses.len());
@@ -255,6 +333,10 @@ pub(crate) fn receipt_sha256(receipt: &SearchReceipt) -> [u8; 32] {
     hash.usize(receipt.refinement_keep_budget);
     hash.usize(receipt.refinement_selected_count);
     hash.usize(receipt.refinement_steps_per_candidate);
+    // Legacy receipt hashes remain byte-identical; only the research policy is appended.
+    if receipt.refinement_policy != "legacy" {
+        hash.string(receipt.refinement_policy);
+    }
     hash.usize(receipt.refinement_succeeded_count);
     hash.usize(receipt.refinement_evaluator_failed_count);
     hash.usize(receipt.refinement_non_finite_failed_count);

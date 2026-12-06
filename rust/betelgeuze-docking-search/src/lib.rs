@@ -6,6 +6,11 @@
 //! convert ordinary vectors without sharing an implementation with an oracle.
 
 mod anchors;
+#[cfg(feature = "research-instrumentation")]
+pub mod allocation;
+#[cfg(feature = "research-instrumentation")]
+pub mod backtracking;
+pub use anchors::compatible_combinations;
 mod cluster;
 mod error;
 mod geometry;
@@ -14,6 +19,8 @@ mod model;
 mod prune;
 mod receipt;
 mod refine;
+#[cfg(feature = "research-instrumentation")]
+mod trajectory;
 mod search;
 mod sha256;
 mod short_range;
@@ -23,6 +30,8 @@ mod validity;
 
 pub use error::{EvaluationError, SearchError, SearchErrorCode};
 pub use geometry::{Quaternion, Vec3};
+#[cfg(feature = "research-instrumentation")]
+pub use model::RefinementPolicy;
 pub use model::{
     AnchorId, AnchorKind, CandidateKey, CandidateReason, CandidateRow, CandidateStatus,
     EnergyForceEvaluator, LigandAnchor, LigandAtom, PlacementMode, RankedPose, ReceptorAtom,
@@ -34,7 +43,21 @@ pub use model::{
 };
 pub use receipt::SearchReceipt;
 pub use search::{search, search_default, search_short_range};
+#[cfg(feature = "research-instrumentation")]
+pub use search::{search_default_with_trajectory, search_short_range_with_trajectory};
+#[cfg(feature = "research-instrumentation")]
+pub use trajectory::{
+    CandidateRunStatus, Trajectory, TrajectoryAtomMapping, TrajectoryIdentity,
+    TRAJECTORY_SCHEMA_ID,
+};
 pub use short_range::{ShortRangeConfig, ShortRangeEvaluator};
+#[cfg(feature = "research-instrumentation")]
+pub use refine::{
+    research_refine_trace, research_refine_trajectory, ResearchRefinementTrace,
+    ResearchRefinementTrajectory,
+};
+#[cfg(feature = "research-instrumentation")]
+pub use short_range::EnergyTerms;
 pub use so3::{orientations, Orientation};
 
 /// Frozen contract for deterministic search inputs, stage ordering, and receipts.

@@ -1,4 +1,6 @@
 use crate::{EvaluationError, SearchReceipt, Vec3};
+#[cfg(feature = "research-instrumentation")]
+use crate::short_range::EnergyTerms;
 
 pub const MAX_LIGAND_ATOMS: usize = 512;
 pub const MAX_LIGAND_ANCHORS: usize = 256;
@@ -97,6 +99,16 @@ pub struct SurfaceSample {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SearchInput {
     pub source_seed: [u8; 32],
+    /// Atomic numbers parallel to `ligand_atoms`. Empty means legacy input
+    /// without element metadata; new live G2 inputs must populate it.
+    pub ligand_atomic_numbers: Vec<u8>,
+    /// Explicit heavy-atom indices used only for the G2 allocation centroid.
+    /// Indices refer to `ligand_atoms`; hydrogens remain in all other stages.
+    pub centroid_atom_indices: Option<Vec<usize>>,
+    /// Historical synthetic replay marker for inputs that predate atomic-number
+    /// metadata. New live G2 inputs must leave this false and supply an explicit
+    /// heavy-atom mask instead of resolving to the legacy all-atom centroid.
+    pub legacy_all_atom_centroid: bool,
     pub ligand_atoms: Vec<LigandAtom>,
     pub ligand_anchors: Vec<LigandAnchor>,
     pub receptor_atoms: Vec<ReceptorAtom>,
@@ -115,6 +127,14 @@ impl SearchInput {
 
 /// Bounded stage budgets and numeric policy. Every count is allocated before
 /// evaluator results are observed.
+#[cfg(feature = "research-instrumentation")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum RefinementPolicy {
+    #[default]
+    LegacyUnconditional,
+    MonotoneBacktracking,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SearchConfig {
     pub orientation_count: usize,
@@ -134,6 +154,12 @@ pub struct SearchConfig {
     pub minimum_ligand_atom_distance_angstrom: f64,
     pub minimum_receptor_clearance_scale: f64,
     pub cluster_rmsd_angstrom: f64,
+    #[cfg(feature = "research-instrumentation")]
+    pub refinement_policy: RefinementPolicy,
+    /// Research-only per-candidate EnergyTerms export. Default false keeps the
+    /// candidate ledger byte-identical to the legacy research path.
+    #[cfg(feature = "research-instrumentation")]
+    pub export_energy_terms: bool,
 }
 
 impl Default for SearchConfig {
@@ -156,6 +182,10 @@ impl Default for SearchConfig {
             minimum_ligand_atom_distance_angstrom: 0.05,
             minimum_receptor_clearance_scale: 0.45,
             cluster_rmsd_angstrom: 1.0,
+            #[cfg(feature = "research-instrumentation")]
+            refinement_policy: RefinementPolicy::LegacyUnconditional,
+            #[cfg(feature = "research-instrumentation")]
+            export_energy_terms: false,
         }
     }
 }
@@ -232,6 +262,13 @@ pub struct CandidateRow {
     pub minimum_receptor_gap_angstrom: Option<f64>,
     pub cluster_id: Option<usize>,
     pub final_rank: Option<usize>,
+    /// Research-only term decomposition for the accepted pose. `None` when the
+    /// export was not requested or the exact pose/energy snapshot is unavailable.
+    #[cfg(feature = "research-instrumentation")]
+    pub energy_terms: Option<EnergyTerms>,
+    /// Research-only schema version for `energy_terms`.
+    #[cfg(feature = "research-instrumentation")]
+    pub energy_terms_version: Option<&'static str>,
 }
 
 /// One representative after physical filtering and deterministic clustering.
@@ -251,9 +288,53 @@ pub struct SearchResult {
     pub candidate_rows: Vec<CandidateRow>,
     pub poses: Vec<RankedPose>,
     pub receipt: SearchReceipt,
+    /// Research-only per-candidate refinement observations (feature gated).
+    #[cfg(feature = "research-instrumentation")]
+    pub refinement_observations: Vec<RefinementObservation>,
+    /// Research-only allocation manifest recorded during placement.
+    #[cfg(feature = "research-instrumentation")]
+    pub allocation_manifest: Vec<crate::allocation::AllocationEntry>,
+    /// Research-only opt-in refinement trajectory sidecar.
+    #[cfg(feature = "research-instrumentation")]
+    pub trajectory: Option<Box<crate::trajectory::Trajectory>>,
+    /// Research-only diagnostic receipt for the term-resolved ledger.
+    #[cfg(feature = "research-instrumentation")]
+    pub energy_terms_receipt: Option<EnergyTermsReceipt>,
+}
+
+/// Research-only diagnostic receipt binding the term vector to candidate and
+/// pose identity. It is separate from the production receipt.
+#[cfg(feature = "research-instrumentation")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EnergyTermsReceipt {
+    pub schema_version: &'static str,
+    pub candidate_count: usize,
+    pub term_vector_count: usize,
+    pub complete: bool,
+    pub ledger_sha256: [u8; 32],
+}
+
+/// Research-only record of one production refinement call.
+#[cfg(feature = "research-instrumentation")]
+#[derive(Clone, Debug, PartialEq)]
+pub struct RefinementObservation {
+    pub slot_index: usize,
+    pub placement_mode: u32,
+    pub pre_coordinates_angstrom: Vec<[f64; 3]>,
+    pub post_coordinates_angstrom: Vec<[f64; 3]>,
+    pub evaluator_calls: usize,
+    pub energy_kcal_per_mol: Option<f64>,
+    pub error: Option<String>,
 }
 
 impl SearchResult {
+    /// Research-only accessor for the opt-in trajectory sidecar.
+    #[cfg(feature = "research-instrumentation")]
+    #[must_use]
+    pub fn observed_trajectory(&self) -> Option<&crate::trajectory::Trajectory> {
+        self.trajectory.as_deref()
+    }
+
     /// Verify the candidate ledger digest and sealed receipt digest.
     #[must_use]
     pub fn has_valid_sha256(&self) -> bool {
@@ -453,6 +534,13 @@ pub trait EnergyForceEvaluator {
         positions_angstrom: &[Vec3],
         forces_kcal_per_mol_angstrom: &mut [Vec3],
     ) -> Result<f64, EvaluationError>;
+
+    /// Research-only term decomposition captured by the *same* evaluation call.
+    /// Implementations that cannot provide an exact snapshot return `None`.
+    #[cfg(feature = "research-instrumentation")]
+    fn take_energy_terms(&mut self) -> Option<EnergyTerms> {
+        None
+    }
 }
 
 impl<F> EnergyForceEvaluator for F

@@ -341,6 +341,8 @@ class DockingSearchV2Input:
     surface_positions_angstrom: object
     surface_outward_normals: object
     surface_anchor_kinds: object
+    ligand_atomic_numbers: object = None
+    centroid_atom_indices: object = None
     _fingerprint_sha256: str = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -353,6 +355,61 @@ class DockingSearchV2Input:
         )
         ligand_count = len(ligand_coordinates)
         object.__setattr__(self, "ligand_coordinates_angstrom", ligand_coordinates)
+        if self.ligand_atomic_numbers is not None:
+            values = _plain_sequence(
+                self.ligand_atomic_numbers, name="ligand_atomic_numbers"
+            )
+            if len(values) != ligand_count:
+                raise DockingSearchV2Error(
+                    "ligand_atomic_numbers length must match ligand_coordinates_angstrom"
+                )
+            object.__setattr__(
+                self,
+                "ligand_atomic_numbers",
+                tuple(
+                    _exact_int(
+                        value,
+                        name="ligand_atomic_numbers",
+                        minimum=1,
+                        maximum=118,
+                    )
+                    for value in values
+                ),
+            )
+        if self.centroid_atom_indices is not None:
+            values = _plain_sequence(
+                self.centroid_atom_indices, name="centroid_atom_indices"
+            )
+            indices = tuple(
+                _exact_int(
+                    value,
+                    name="centroid_atom_indices",
+                    minimum=0,
+                    maximum=ligand_count - 1,
+                )
+                for value in values
+            )
+            if not indices:
+                raise DockingSearchV2Error("centroid_atom_indices must not be empty")
+            if any(left >= right for left, right in zip(indices, indices[1:])):
+                raise DockingSearchV2Error(
+                    "centroid_atom_indices must be strictly increasing"
+                )
+            object.__setattr__(self, "centroid_atom_indices", indices)
+        atomic_numbers = self.ligand_atomic_numbers
+        mask = self.centroid_atom_indices
+        if (atomic_numbers is None) != (mask is None):
+            raise DockingSearchV2Error(
+                "ligand_atomic_numbers and centroid_atom_indices must be provided together"
+            )
+        if atomic_numbers is not None and mask is not None:
+            heavy = tuple(index for index, z in enumerate(atomic_numbers) if z > 1)
+            if not heavy:
+                raise DockingSearchV2Error("ligand contains no heavy atoms")
+            if tuple(mask) != heavy:
+                raise DockingSearchV2Error(
+                    "centroid_atom_indices must equal the heavy-atom index set"
+                )
         object.__setattr__(
             self,
             "ligand_vdw_radii_angstrom",
@@ -519,7 +576,7 @@ class DockingSearchV2Input:
         object.__setattr__(self, "_fingerprint_sha256", _sha256(self._projection()))
 
     def _projection(self) -> dict[str, object]:
-        return {
+        projection = {
             "source_seed_hex": self.source_seed,
             "ligand_coordinates_angstrom": self.ligand_coordinates_angstrom,
             "ligand_vdw_radii_angstrom": self.ligand_vdw_radii_angstrom,
@@ -542,6 +599,11 @@ class DockingSearchV2Input:
                 value.value for value in self.surface_anchor_kinds
             ),
         }
+        if self.ligand_atomic_numbers is not None:
+            projection["ligand_atomic_numbers"] = self.ligand_atomic_numbers
+        if self.centroid_atom_indices is not None:
+            projection["centroid_atom_indices"] = self.centroid_atom_indices
+        return projection
 
     @property
     def fingerprint_sha256(self) -> str:
@@ -584,6 +646,8 @@ class DockingSearchV2Config:
     minimum_ligand_atom_distance_angstrom: float = 0.05
     minimum_receptor_clearance_scale: float = 0.45
     cluster_rmsd_angstrom: float = 1.0
+    refinement_policy: str = "legacy"
+    export_energy_terms: bool = False
 
     def __post_init__(self) -> None:
         for name, maximum in (
@@ -638,9 +702,24 @@ class DockingSearchV2Config:
                     minimum_inclusive=inclusive,
                 ),
             )
+        if self.refinement_policy not in {"legacy", "monotone_backtracking"}:
+            raise ValueError(
+                "refinement_policy must be 'legacy' or 'monotone_backtracking'"
+            )
+        if type(self.export_energy_terms) is not bool:
+            raise ValueError("export_energy_terms must be bool")
 
-    def to_native_dict(self) -> dict[str, int | float]:
-        return {name: getattr(self, name) for name in self.__dataclass_fields__}
+    def to_native_dict(self) -> dict[str, int | float | str]:
+        data = {
+            name: getattr(self, name)
+            for name in self.__dataclass_fields__
+            if name not in {"refinement_policy", "export_energy_terms"}
+        }
+        if self.refinement_policy != "legacy":
+            data["refinement_policy"] = self.refinement_policy
+        if self.export_energy_terms:
+            data["export_energy_terms"] = True
+        return data
 
 
 @dataclass(frozen=True, slots=True)
@@ -790,8 +869,9 @@ _ORIENTATION_MATERIAL_KEYS = frozenset(
     {"orientation_index", "raw_sequence_index", "quaternion"}
 )
 _RESULT_KEYS = frozenset(
-    {"schema_id", "orientation_material", "candidate_rows", "poses", "receipt"}
+    {"schema_id", "orientation_material", "candidate_rows", "poses", "receipt", "trajectory"}
 )
+_LEGACY_RESULT_KEYS = _RESULT_KEYS - {"trajectory"}
 _SEARCH_RECEIPT_KEYS = frozenset(
     {
         "schema_id",
@@ -854,6 +934,8 @@ class DockingSearchV2CandidateRow:
     minimum_receptor_gap_angstrom: float | None
     cluster_id: int | None
     final_rank: int | None
+    energy_terms: Mapping[str, float] | None = None
+    energy_terms_version: str | None = None
 
     def __post_init__(self) -> None:
         terminal = {
@@ -928,11 +1010,9 @@ class DockingSearchV2CandidateRow:
     def _from_native(
         cls, value: object, *, ligand_count: int
     ) -> "DockingSearchV2CandidateRow":
-        value = _exact_mapping(
-            value,
-            name="native candidate row",
-            keys=_CANDIDATE_ROW_KEYS,
-        )
+        keys = set(value) if isinstance(value, Mapping) else set()
+        if not _CANDIDATE_ROW_KEYS <= keys or not keys <= (_CANDIDATE_ROW_KEYS | {"energy_terms", "energy_terms_version"}):
+            raise DockingSearchV2Error("native candidate row has an invalid key schema")
         status = str(value.get("status", ""))
         reason_value = value.get("reason")
         reason = None if reason_value is None else str(reason_value)
@@ -950,6 +1030,25 @@ class DockingSearchV2CandidateRow:
         placement_mode = str(value.get("placement_mode", ""))
         if placement_mode not in {"dual_anchor", "single_anchor_fallback"}:
             raise DockingSearchV2Error("native placement_mode is invalid")
+        terms_value = value.get("energy_terms")
+        energy_terms = None
+        energy_terms_version = None
+        if terms_value is not None:
+            if not isinstance(terms_value, Mapping) or set(terms_value) != {"shape", "lj", "coulomb", "lj_repulsion", "lj_attraction"}:
+                raise DockingSearchV2Error("native energy_terms is invalid")
+            energy_terms = {
+                name: _finite_float(
+                    terms_value.get(name), name=f"energy_terms.{name}",
+                    minimum=-1.0e12, maximum=1.0e12, minimum_inclusive=True,
+                )
+                for name in ("shape", "lj", "coulomb", "lj_repulsion", "lj_attraction")
+            }
+            energy_terms_version = value.get("energy_terms_version")
+            if energy_terms_version != "betelgeuze.energy_terms/1.0.0":
+                raise DockingSearchV2Error("native energy_terms_version is invalid")
+            energy = value.get("energy_kcal_per_mol")
+            if energy is None or abs(energy_terms["shape"] + energy_terms["lj"] + energy_terms["coulomb"] - float(energy)) > 1.0e-9 * (1.0 + abs(float(energy))):
+                raise DockingSearchV2Error("native energy_terms do not sum to the accepted energy")
         return cls(
             slot_index=_exact_int(
                 value.get("slot_index"),
@@ -1000,6 +1099,8 @@ class DockingSearchV2CandidateRow:
                 maximum=MAX_DOCKING_SEARCH_V2_TOP_K,
                 minimum=1,
             ),
+            energy_terms=energy_terms,
+            energy_terms_version=energy_terms_version,
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -1019,6 +1120,14 @@ class DockingSearchV2CandidateRow:
             "minimum_receptor_gap_angstrom": self.minimum_receptor_gap_angstrom,
             "cluster_id": self.cluster_id,
             "final_rank": self.final_rank,
+            **(
+                {}
+                if self.energy_terms is None
+                else {
+                    "energy_terms": dict(self.energy_terms),
+                    "energy_terms_version": self.energy_terms_version,
+                }
+            ),
         }
 
 
@@ -1210,6 +1319,8 @@ class DockingSearchV2Result:
     poses: tuple[DockingSearchV2Pose, ...]
     search_receipt: Mapping[str, object]
     native_backend_receipt: Mapping[str, object]
+    trajectory: Mapping[str, object] | None = None
+    energy_terms_receipt: Mapping[str, object] | None = None
     schema_id: str = field(init=False, default=DOCKING_SEARCH_V2_RESULT_SCHEMA_ID)
     algorithm_id: str = field(init=False, default=DOCKING_SEARCH_V2_ALGORITHM_ID)
     claim_safe: bool = field(init=False, default=False)
@@ -1228,6 +1339,8 @@ class DockingSearchV2Result:
             "poses": [pose.to_dict() for pose in self.poses],
             "search_receipt": dict(self.search_receipt),
             "native_backend_receipt": dict(self.native_backend_receipt),
+            "trajectory": None if self.trajectory is None else dict(self.trajectory),
+            **({} if self.energy_terms_receipt is None else {"energy_terms_receipt": dict(self.energy_terms_receipt)}),
         }
 
 
@@ -1398,6 +1511,10 @@ def _search_config_sha256(config: DockingSearchV2Config) -> str:
         config.cluster_rmsd_angstrom,
     ):
         digest.f64(value)
+    if config.refinement_policy != "legacy":
+        digest.string(config.refinement_policy)
+    if config.export_energy_terms:
+        digest.string("export_energy_terms")
     return digest.hexdigest()
 
 
@@ -2102,10 +2219,21 @@ def _result_from_native(
     config: DockingSearchV2Config,
     short_range_config: DockingShortRangeV2Config,
     binding: _NativeBinding,
+    trajectory_requested: bool = False,
 ) -> DockingSearchV2Result:
-    value = _exact_mapping(
-        value, name="native docking-search result", keys=_RESULT_KEYS
-    )
+    expected_keys = _RESULT_KEYS if trajectory_requested else _LEGACY_RESULT_KEYS
+    if not isinstance(value, Mapping):
+        raise DockingSearchV2Error("native docking-search result is invalid")
+    extra = set(value) - expected_keys
+    if extra not in (set(), {"energy_terms_receipt"}):
+        raise DockingSearchV2Error("native docking-search result has an invalid key schema")
+    receipt_value = value.get("energy_terms_receipt")
+    if receipt_value is not None:
+        receipt_value = _exact_mapping(
+            receipt_value,
+            name="native energy-terms receipt",
+            keys=frozenset({"schema_version", "candidate_count", "term_vector_count", "complete", "ledger_sha256"}),
+        )
     if value["schema_id"] != DOCKING_SEARCH_V2_CORE_SCHEMA_ID:
         raise DockingSearchV2Error("native docking-search result schema is invalid")
     orientation_material = _orientation_material(
@@ -2209,12 +2337,26 @@ def _result_from_native(
         config=config,
         short_range_config=short_range_config,
     )
+    raw_trajectory = value.get("trajectory")
+    if trajectory_requested:
+        if not isinstance(raw_trajectory, Mapping):
+            raise DockingSearchV2Error(
+                "trajectory=True requested but the native result has no trajectory"
+            )
+        trajectory: Mapping[str, object] | None = raw_trajectory
+    else:
+        if raw_trajectory is not None:
+            raise DockingSearchV2Error(
+                "native result unexpectedly contains a trajectory sidecar"
+            )
+        trajectory = None
     return DockingSearchV2Result(
         input_fingerprint_sha256=search_input.fingerprint_sha256,
         candidate_rows=candidate_rows,
         poses=poses,
         search_receipt=receipt,
         native_backend_receipt=binding.receipt,
+        trajectory=trajectory,
     )
 
 
@@ -2378,6 +2520,8 @@ def _run_with_binding(
     config: DockingSearchV2Config,
     short_range_config: DockingShortRangeV2Config,
     binding: _NativeBinding,
+    *,
+    trajectory: bool = False,
 ) -> DockingSearchV2Result:
     if not isinstance(search_input, DockingSearchV2Input):
         raise DockingSearchV2Error("search_input must be DockingSearchV2Input")
@@ -2403,9 +2547,19 @@ def _run_with_binding(
     arguments = search_input._native_arguments()
     arguments["search_config"] = config.to_native_dict()
     arguments["short_range_config"] = short_range_config.to_native_dict()
+    if trajectory:
+        arguments["trajectory"] = True
     try:
         raw_result = binding.module.docking_search_v2(**arguments)  # type: ignore[attr-defined]
     except Exception as exc:
+        if (
+            search_input.ligand_atomic_numbers is not None
+            and "unexpected keyword argument" in str(exc)
+        ):
+            raise DockingSearchV2Error(
+                "native docking search v2 extension does not support heavy-atom "
+                "metadata; a rebuilt extension is required"
+            ) from exc
         raise DockingSearchV2Error(f"native docking search v2 failed: {exc}") from exc
     return _result_from_native(
         raw_result,
@@ -2413,6 +2567,7 @@ def _run_with_binding(
         config=config,
         short_range_config=short_range_config,
         binding=binding,
+        trajectory_requested=trajectory,
     )
 
 
@@ -2420,6 +2575,8 @@ def run_docking_search_v2(
     search_input: DockingSearchV2Input,
     config: DockingSearchV2Config | None = None,
     short_range_config: DockingShortRangeV2Config | None = None,
+    *,
+    trajectory: bool = False,
 ) -> DockingSearchV2Result:
     """Run the native Rust search with no Python or external-solver fallback."""
 
@@ -2430,6 +2587,7 @@ def run_docking_search_v2(
         if short_range_config is None
         else short_range_config,
         _load_native_binding(),
+        trajectory=trajectory,
     )
 
 

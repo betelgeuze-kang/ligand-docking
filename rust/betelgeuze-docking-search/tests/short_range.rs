@@ -6,6 +6,9 @@ use betelgeuze_docking_search::{
 
 fn fixture() -> SearchInput {
     SearchInput {
+            legacy_all_atom_centroid: true,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
         source_seed: [9; 32],
         ligand_atoms: vec![
             LigandAtom {

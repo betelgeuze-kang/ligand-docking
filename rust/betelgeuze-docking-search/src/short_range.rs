@@ -54,6 +54,8 @@ pub struct ShortRangeEvaluator {
     receptor_atoms: Vec<ReceptorAtom>,
     reference_pairs: Vec<ReferencePair>,
     config: ShortRangeConfig,
+    #[cfg(feature = "research-instrumentation")]
+    last_terms: Option<EnergyTerms>,
 }
 
 impl ShortRangeEvaluator {
@@ -111,6 +113,67 @@ impl ShortRangeEvaluator {
             receptor_atoms,
             reference_pairs,
             config,
+            #[cfg(feature = "research-instrumentation")]
+            last_terms: None,
+        })
+    }
+
+    /// Research-only constructor: derive reference pair distances from an explicit
+    /// shape-reference geometry (the exact geometry the D2 evaluator used) while
+    /// evaluating the supplied ligand atoms.
+    #[cfg(feature = "research-instrumentation")]
+    pub fn from_reference_positions(
+        ligand_atoms: &[LigandAtom],
+        reference_positions: &[Vec3],
+        receptor_atoms: &[ReceptorAtom],
+        config: ShortRangeConfig,
+    ) -> Result<Self, SearchError> {
+        validate_config(config)?;
+        if ligand_atoms.is_empty() {
+            return Err(SearchError::new(
+                SearchErrorCode::EmptyLigand,
+                "short-range evaluator requires at least one ligand atom",
+            ));
+        }
+        if ligand_atoms.len() != reference_positions.len() {
+            return Err(SearchError::new(
+                SearchErrorCode::InvalidConfiguration,
+                "shape reference must match the ligand atom count",
+            ));
+        }
+        if ligand_atoms.len() > MAX_LIGAND_ATOMS || receptor_atoms.len() > MAX_RECEPTOR_ATOMS {
+            return Err(SearchError::new(
+                SearchErrorCode::TooManyItems,
+                "short-range evaluator atom count exceeds a search hard cap",
+            ));
+        }
+        for (index, atom) in ligand_atoms.iter().enumerate() {
+            validate_atom(atom.position_angstrom, atom, "ligand", index)?;
+        }
+        for (index, atom) in receptor_atoms.iter().enumerate() {
+            validate_receptor_atom(atom, index)?;
+        }
+        let mut reference_pairs = Vec::new();
+        for atom_i in 0..reference_positions.len() {
+            for atom_j in atom_i + 1..reference_positions.len() {
+                reference_pairs.push(ReferencePair {
+                    atom_i,
+                    atom_j,
+                    distance_angstrom: reference_positions[atom_i]
+                        .minus(reference_positions[atom_j])
+                        .norm(),
+                });
+            }
+        }
+        let mut receptor_atoms = receptor_atoms.to_vec();
+        receptor_atoms.sort_by(canonical_receptor_order);
+        Ok(Self {
+            ligand_atoms: ligand_atoms.to_vec(),
+            receptor_atoms,
+            reference_pairs,
+            config,
+            #[cfg(feature = "research-instrumentation")]
+            last_terms: None,
         })
     }
 
@@ -131,6 +194,11 @@ impl ShortRangeEvaluator {
 }
 
 impl EnergyForceEvaluator for ShortRangeEvaluator {
+    #[cfg(feature = "research-instrumentation")]
+    fn take_energy_terms(&mut self) -> Option<EnergyTerms> {
+        self.last_terms.take()
+    }
+
     fn energy_and_forces(
         &mut self,
         positions_angstrom: &[Vec3],
@@ -153,6 +221,12 @@ impl EnergyForceEvaluator for ShortRangeEvaluator {
         }
         forces_kcal_per_mol_angstrom.fill(Vec3::default());
         let mut energy = 0.0;
+        #[cfg(feature = "research-instrumentation")]
+        let mut terms = EnergyTerms::default();
+        #[cfg(feature = "research-instrumentation")]
+        let mut terms_slot = Some(&mut terms);
+        #[cfg(not(feature = "research-instrumentation"))]
+        let mut terms_slot: Option<&mut EnergyTerms> = None;
         accumulate_shape(
             positions_angstrom,
             forces_kcal_per_mol_angstrom,
@@ -160,6 +234,7 @@ impl EnergyForceEvaluator for ShortRangeEvaluator {
             self.config
                 .ligand_shape_force_constant_kcal_per_mol_angstrom2,
             &mut energy,
+            terms_slot.as_deref_mut(),
         )?;
         accumulate_receptor(
             positions_angstrom,
@@ -168,11 +243,16 @@ impl EnergyForceEvaluator for ShortRangeEvaluator {
             &self.receptor_atoms,
             self.config,
             &mut energy,
+            terms_slot.as_deref_mut(),
         )?;
         if !energy.is_finite() {
             return Err(EvaluationError::new(
                 "short-range energy accumulation overflowed",
             ));
+        }
+        #[cfg(feature = "research-instrumentation")]
+        {
+            self.last_terms = Some(terms);
         }
         Ok(energy)
     }
@@ -184,12 +264,17 @@ fn accumulate_shape(
     pairs: &[ReferencePair],
     force_constant: f64,
     energy: &mut f64,
+    mut terms: Option<&mut EnergyTerms>,
 ) -> Result<(), EvaluationError> {
     for pair in pairs {
         let delta = positions[pair.atom_i].minus(positions[pair.atom_j]);
         let distance = delta.norm();
         let displacement = distance - pair.distance_angstrom;
-        *energy += 0.5 * force_constant * displacement * displacement;
+        let pair_energy = 0.5 * force_constant * displacement * displacement;
+        *energy += pair_energy;
+        if let Some(terms) = terms.as_deref_mut() {
+            terms.shape += pair_energy;
+        }
         if distance <= MINIMUM_VECTOR_NORM {
             if pair.distance_angstrom > MINIMUM_VECTOR_NORM {
                 return Err(EvaluationError::new(format!(
@@ -212,6 +297,7 @@ fn accumulate_receptor(
     receptor_atoms: &[ReceptorAtom],
     config: ShortRangeConfig,
     energy: &mut f64,
+    mut terms: Option<&mut EnergyTerms>,
 ) -> Result<(), EvaluationError> {
     for (ligand_index, (position, ligand_atom)) in positions.iter().zip(ligand_atoms).enumerate() {
         for receptor_atom in receptor_atoms {
@@ -253,6 +339,15 @@ fn accumulate_receptor(
                 )));
             }
             *energy += switched_energy;
+            if let Some(terms) = terms.as_deref_mut() {
+                terms.lj += switch * lennard_jones;
+                terms.coulomb += switch * coulomb;
+            }
+            #[cfg(feature = "research-instrumentation")]
+            if let Some(terms) = terms.as_deref_mut() {
+                terms.lj_repulsion += switch * 4.0 * epsilon * sr12;
+                terms.lj_attraction += switch * 4.0 * epsilon * sr6;
+            }
             forces[ligand_index] = forces[ligand_index].plus(force);
             if !forces[ligand_index].is_finite() || !energy.is_finite() {
                 return Err(EvaluationError::new(
@@ -410,4 +505,133 @@ fn canonical_receptor_order(left: &ReceptorAtom, right: &ReceptorAtom) -> core::
                 .total_cmp(&right.epsilon_kcal_per_mol)
         })
         .then_with(|| left.charge_elementary.total_cmp(&right.charge_elementary))
+}
+
+/// Version of the research-only per-candidate EnergyTerms export.
+#[cfg(feature = "research-instrumentation")]
+pub const ENERGY_TERMS_VERSION: &str = "betelgeuze.energy_terms/1.0.0";
+
+/// Per-term energy decomposition produced by the research instrumentation
+/// build. `total()` is `shape + lj + coulomb`; it is a decomposition of the
+/// value already accumulated by [`ShortRangeEvaluator::energy_and_forces`],
+/// not a separate scoring path.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct EnergyTerms {
+    /// Ligand internal shape (reference-pair distance) energy.
+    pub shape: f64,
+    /// Soft-core Lennard-Jones ligand/receptor energy.
+    pub lj: f64,
+    /// Soft-core screened Coulomb ligand/receptor energy.
+    pub coulomb: f64,
+    /// Research-only repulsive Lennard-Jones magnitude (`4 eps (sigma/soft)^12`).
+    #[cfg(feature = "research-instrumentation")]
+    pub lj_repulsion: f64,
+    /// Research-only attractive Lennard-Jones magnitude (`4 eps (sigma/soft)^6`).
+    #[cfg(feature = "research-instrumentation")]
+    pub lj_attraction: f64,
+}
+
+#[cfg(feature = "research-instrumentation")]
+impl EnergyTerms {
+    /// Sum of the three terms.
+    #[must_use]
+    pub fn total(self) -> f64 {
+        self.shape + self.lj + self.coulomb
+    }
+
+    /// Research-only `(repulsion, attraction)` magnitudes of the LJ term.
+    #[must_use]
+    pub fn lj_channels(self) -> (f64, f64) {
+        (self.lj_repulsion, self.lj_attraction)
+    }
+}
+
+/// Research-only accessors for the terms recorded during the single
+/// `energy_and_forces` call that produced `energy`. The production arithmetic,
+/// accumulation order, and forces are unchanged by enabling the feature.
+#[cfg(feature = "research-instrumentation")]
+impl ShortRangeEvaluator {
+    /// Returns `(energy, terms)` from one evaluation call.
+    pub fn energy_terms(
+        &mut self,
+        positions_angstrom: &[Vec3],
+        forces_kcal_per_mol_angstrom: &mut [Vec3],
+    ) -> Result<(f64, EnergyTerms), EvaluationError> {
+        let energy = self.energy_and_forces(
+            positions_angstrom,
+            forces_kcal_per_mol_angstrom,
+        )?;
+        let terms = self.last_terms.ok_or_else(|| {
+            EvaluationError::new("energy terms were not recorded for this evaluation")
+        })?;
+        Ok((energy, terms))
+    }
+}
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod research_reference_tests {
+    use super::*;
+
+    fn atom(position: [f64; 3], radius: f64, epsilon: f64, charge: f64) -> LigandAtom {
+        LigandAtom {
+            position_angstrom: Vec3::new(position[0], position[1], position[2]),
+            vdw_radius_angstrom: radius,
+            epsilon_kcal_per_mol: epsilon,
+            charge_elementary: charge,
+        }
+    }
+
+    fn terms_for(
+        reference: &[[f64; 3]],
+        positions: &[[f64; 3]],
+    ) -> (f64, EnergyTerms) {
+        let atoms: Vec<LigandAtom> = positions
+            .iter()
+            .map(|p| atom(*p, 1.5, 0.1, 0.0))
+            .collect();
+        let refs: Vec<Vec3> = reference
+            .iter()
+            .map(|p| Vec3::new(p[0], p[1], p[2]))
+            .collect();
+        let mut evaluator = ShortRangeEvaluator::from_reference_positions(
+            &atoms,
+            &refs,
+            &[],
+            ShortRangeConfig::default(),
+        )
+        .expect("evaluator");
+        let coords: Vec<Vec3> = positions
+            .iter()
+            .map(|p| Vec3::new(p[0], p[1], p[2]))
+            .collect();
+        let mut forces = vec![Vec3::default(); coords.len()];
+        evaluator.energy_terms(&coords, &mut forces).expect("terms")
+    }
+
+    #[test]
+    fn reference_equals_positions_gives_zero_shape() {
+        let reference = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [0.0, 1.5, 0.0]];
+        let (energy, terms) = terms_for(&reference, &reference);
+        assert!(terms.shape.abs() < 1e-12);
+        assert!(energy.abs() < 1e-12);
+    }
+
+    #[test]
+    fn internal_deformation_matches_harmonic_sum() {
+        let reference = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
+        let positions = [[0.0, 0.0, 0.0], [1.7, 0.0, 0.0]];
+        let (_, terms) = terms_for(&reference, &positions);
+        let expected = 0.5 * 10.0 * (0.2f64 * 0.2);
+        assert!((terms.shape - expected).abs() < 1e-12, "shape {} expected {}", terms.shape, expected);
+        assert!(terms.lj.abs() < 1e-12);
+        assert!(terms.coulomb.abs() < 1e-12);
+    }
+
+    #[test]
+    fn rigid_translation_is_shape_invariant() {
+        let reference = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [0.0, 1.5, 0.0]];
+        let shifted = reference.iter().map(|p| [p[0] + 7.0, p[1] - 2.0, p[2] + 3.0]).collect::<Vec<_>>();
+        let (_, terms) = terms_for(&reference, &shifted);
+        assert!(terms.shape.abs() < 1e-12, "shape {}", terms.shape);
+    }
 }

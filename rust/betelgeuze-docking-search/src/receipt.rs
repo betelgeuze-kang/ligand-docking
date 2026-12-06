@@ -30,6 +30,7 @@ pub struct SearchReceipt {
     pub refinement_keep_budget: usize,
     pub refinement_selected_count: usize,
     pub refinement_steps_per_candidate: usize,
+    pub refinement_policy: &'static str,
     pub refinement_succeeded_count: usize,
     pub refinement_evaluator_failed_count: usize,
     pub refinement_non_finite_failed_count: usize,
@@ -77,9 +78,24 @@ impl SearchReceipt {
                     "refinement failure count overflowed",
                 )
             })?;
+        let per_candidate = if self.refinement_policy == "monotone_backtracking" {
+            #[cfg(feature = "research-instrumentation")]
+            {
+                crate::backtracking::BacktrackingPolicy::default().maximum_evaluator_calls()
+            }
+            #[cfg(not(feature = "research-instrumentation"))]
+            {
+                return Err(SearchError::new(
+                    SearchErrorCode::InvalidConfiguration,
+                    "monotone_backtracking requires the research-instrumentation feature",
+                ));
+            }
+        } else {
+            self.refinement_steps_per_candidate + 1
+        };
         let expected_maximum_calls = self
             .refinement_selected_count
-            .checked_mul(self.refinement_steps_per_candidate + 1)
+            .checked_mul(per_candidate)
             .ok_or_else(|| {
                 SearchError::new(
                     SearchErrorCode::AllocationOverflow,
@@ -115,6 +131,7 @@ impl SearchReceipt {
                 == self.refinement_keep_budget.min(self.coarse_kept_count)
             && self.refinement_succeeded_count + refinement_failed
                 == self.refinement_selected_count
+            && (self.refinement_policy == "legacy" || self.refinement_policy == "monotone_backtracking")
             && self.maximum_evaluator_call_count == expected_maximum_calls
             && self.evaluator_call_count >= self.refinement_selected_count
             && self.evaluator_call_count <= self.maximum_evaluator_call_count

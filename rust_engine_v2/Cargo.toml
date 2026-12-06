@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 [features]
 default = ["extension-module"]
 extension-module = ["pyo3/extension-module"]
+research-instrumentation = ["betelgeuze-docking-search/research-instrumentation"]
 
 [dependencies]
 betelgeuze-docking-search = { path = "../rust/betelgeuze-docking-search" }
@@ -27,3 +28,8 @@ lto = "fat"
 opt-level = 3
 panic = "abort"
 strip = "symbols"
+
+[[bin]]
+name = "c1_geometry_export"
+path = "src/bin/c1_geometry_export.rs"
+required-features = ["research-instrumentation"]

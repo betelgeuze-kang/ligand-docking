@@ -12,6 +12,13 @@ from typing import Any, Dict, List, Mapping, Optional
 import numpy as np
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+
+_repo = _Path(__file__).resolve().parents[1]  # tools/*.py -> repo root
+if str(_repo) not in _sys.path:
+    _sys.path.insert(0, str(_repo))
+
 from core.mm_gbsa import mm_gbsa_refinement_delta
 from betelgeuze_engine.product.selection_score_authority import (
     load_authority_summary,

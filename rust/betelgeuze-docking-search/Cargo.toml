@@ -7,7 +7,18 @@ license-file.workspace = true
 publish = false
 description = "Deterministic native docking-search core for Betelgeuze"
 
+[features]
+default = []
+research-instrumentation = []
+
 [dependencies]
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[[example]]
+name = "search_observations"
+required-features = ["research-instrumentation"]
+
+[dev-dependencies]
+serde_json = "1.0.151"

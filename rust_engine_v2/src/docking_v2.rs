@@ -2,7 +2,8 @@ use std::collections::BTreeSet;
 use std::mem::size_of;
 
 use betelgeuze_docking_search::{
-    orientations, search_short_range, AnchorId, AnchorKind, CandidateKey, CandidateReason,
+    compatible_combinations, orientations, search_short_range,
+    AnchorId, AnchorKind, CandidateKey, CandidateReason,
     CandidateStatus, LigandAnchor, LigandAtom, Orientation, PlacementMode, ReceptorAtom,
     SearchConfig, SearchError, SearchErrorCode, SearchInput, SearchResult, ShortRangeConfig,
     SurfaceId, SurfaceSample, Vec3, MAX_ANCHOR_COMBINATIONS, MAX_CANDIDATE_COORDINATES,
@@ -10,10 +11,14 @@ use betelgeuze_docking_search::{
     MAX_LIGAND_ANCHORS, MAX_LIGAND_ATOMS, MAX_PAIR_EVALUATIONS, MAX_RECEPTOR_ATOMS,
     MAX_SURFACE_SAMPLES, SEARCH_SCHEMA_ID,
 };
+#[cfg(feature = "research-instrumentation")]
+use betelgeuze_docking_search::RefinementPolicy;
 use numpy::ndarray::Array2;
 use numpy::{PyArray2, PyReadonlyArray1, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+#[cfg(feature = "research-instrumentation")]
+use betelgeuze_docking_search::allocation::{self, AllocationPolicy};
 use pyo3::types::{PyAny, PyBool, PyDict, PyList};
 
 const SEARCH_CONFIG_KEYS: [&str; 17] = [
@@ -54,6 +59,34 @@ pub(crate) fn register(module: &PyModule) -> PyResult<()> {
 }
 
 #[pyfunction]
+#[pyo3(signature = (
+    source_seed_hex,
+    ligand_coordinates_angstrom,
+    ligand_vdw_radii_angstrom,
+    ligand_epsilon_kcal_per_mol,
+    ligand_charge_elementary,
+    ligand_anchor_ids,
+    ligand_anchor_atom_indices,
+    ligand_anchor_directions,
+    ligand_anchor_kinds,
+    receptor_coordinates_angstrom,
+    receptor_vdw_radii_angstrom,
+    receptor_epsilon_kcal_per_mol,
+    receptor_charge_elementary,
+    surface_ids,
+    surface_positions_angstrom,
+    surface_outward_normals,
+    surface_anchor_kinds,
+    search_config,
+    short_range_config,
+    observations = false,
+    allocation = false,
+    ligand_atomic_numbers = None,
+    centroid_atom_indices = None,
+    trajectory = false,
+    allocation_only = false,
+    allocation_policy = None
+))]
 #[allow(clippy::too_many_arguments)]
 fn docking_search_v2(
     py: Python<'_>,
@@ -76,6 +109,13 @@ fn docking_search_v2(
     surface_anchor_kinds: &PyAny,
     search_config: &PyDict,
     short_range_config: &PyDict,
+    observations: bool,
+    allocation: bool,
+    ligand_atomic_numbers: Option<&PyAny>,
+    centroid_atom_indices: Option<&PyAny>,
+    trajectory: bool,
+    allocation_only: bool,
+    allocation_policy: Option<&str>,
 ) -> PyResult<PyObject> {
     let search_config = parse_search_config(search_config)?;
     let short_range_config = parse_short_range_config(short_range_config)?;
@@ -123,6 +163,37 @@ fn docking_search_v2(
         "ligand_charge_elementary",
         ligand_count,
     )?;
+    let ligand_atomic_numbers = match ligand_atomic_numbers {
+        Some(value) => integer_values_any(value, "ligand_atomic_numbers", ligand_count)?
+            .into_iter()
+            .map(|value| {
+                let z = u8::try_from(value).map_err(|_| {
+                    pyo3::exceptions::PyValueError::new_err(
+                        "ligand_atomic_numbers values must fit in u8",
+                    )
+                })?;
+                if !(1..=118).contains(&z) {
+                    return Err(pyo3::exceptions::PyValueError::new_err(
+                        "ligand_atomic_numbers values must be in 1..=118",
+                    ));
+                }
+                Ok(z)
+            })
+            .collect::<PyResult<Vec<u8>>>()?,
+        None => Vec::new(),
+    };
+    let centroid_atom_indices = match centroid_atom_indices {
+        Some(value) => {
+            let len = bounded_len(value, "centroid_atom_indices", 0, ligand_count)?;
+            Some(
+                integer_values_any(value, "centroid_atom_indices", len)?
+                    .into_iter()
+                    .map(|value| to_index(value, ligand_count, "centroid_atom_indices"))
+                    .collect::<PyResult<Vec<usize>>>()?,
+            )
+        }
+        None => None,
+    };
 
     let anchor_ids = integer_values_any(ligand_anchor_ids, "ligand_anchor_ids", anchor_count)?;
     let anchor_atom_indices = integer_values_any(
@@ -172,6 +243,9 @@ fn docking_search_v2(
         surface_count,
     )?;
     let input = SearchInput {
+        legacy_all_atom_centroid: false,
+        ligand_atomic_numbers,
+        centroid_atom_indices,
         source_seed: decode_seed(source_seed_hex)?,
         ligand_atoms: ligand_coordinates
             .into_iter()
@@ -223,16 +297,58 @@ fn docking_search_v2(
             .collect::<PyResult<_>>()?,
     };
     validate_composite_preflight(&input, &search_config)?;
+    #[cfg(feature = "research-instrumentation")]
+    if allocation_only {
+        let policy = match allocation_policy.unwrap_or("G0_BASELINE") {
+            "G2_F1_MIXED" => AllocationPolicy::G2F1Mixed,
+            "G0_BASELINE" => AllocationPolicy::BaselineG0,
+            other => return Err(PyValueError::new_err(format!("unsupported allocation_policy: {other}"))),
+        };
+        let combinations = compatible_combinations(&input, &search_config).map_err(search_error)?;
+        let orientation_values = orientations(input.source_seed, search_config.orientation_count).map_err(search_error)?;
+        let combination_list = combinations.combinations;
+        let budget = search_config.generated_candidate_limit.min(orientation_values.len().saturating_mul(combination_list.len()));
+        let plan = allocation::plan(&input, &search_config, &orientation_values, &combination_list, budget, policy).map_err(search_error)?;
+        let manifest = allocation::manifest(&input, &combination_list, &plan).map_err(search_error)?;
+        return allocation_only_to_python(py, &manifest, &plan);
+    }
+    #[cfg(not(feature = "research-instrumentation"))]
+    if allocation_only {
+        return Err(PyValueError::new_err("allocation_only requires the research-instrumentation native build"));
+    }
     let orientation_seed = input.source_seed;
     let orientation_count = search_config.orientation_count;
     let (result, orientation_material) = py
         .allow_threads(move || {
             let material = orientations(orientation_seed, orientation_count)?;
-            let result = search_short_range(&input, &search_config, short_range_config)?;
+            let result = {
+                #[cfg(feature = "research-instrumentation")]
+                {
+                    if trajectory {
+                        betelgeuze_docking_search::search_short_range_with_trajectory(
+                            &input,
+                            &search_config,
+                            short_range_config,
+                        )?
+                    } else {
+                        search_short_range(&input, &search_config, short_range_config)?
+                    }
+                }
+                #[cfg(not(feature = "research-instrumentation"))]
+                {
+                    if trajectory {
+                        return Err(SearchError::new(
+                            SearchErrorCode::InvalidConfiguration,
+                            "trajectory=True requires the research-instrumentation native build",
+                        ));
+                    }
+                    search_short_range(&input, &search_config, short_range_config)?
+                }
+            };
             Ok::<_, SearchError>((result, material))
         })
         .map_err(search_error)?;
-    result_to_python(py, &result, &orientation_material)
+    result_to_python(py, &result, &orientation_material, observations, allocation, trajectory)
 }
 
 fn bounded_len(value: &PyAny, name: &str, minimum: usize, maximum: usize) -> PyResult<usize> {
@@ -631,8 +747,69 @@ fn dict_f64(dict: &PyDict, key: &str) -> PyResult<f64> {
     Ok(output)
 }
 
+
+fn require_exact_keys_with_optional(
+    dict: &PyDict,
+    expected: &[&str],
+    optional: &[&str],
+    name: &str,
+) -> PyResult<()> {
+    let mut observed = BTreeSet::new();
+    for (key, _) in dict.iter() {
+        let text = key
+            .extract::<&str>()
+            .map_err(|_| PyValueError::new_err(format!("{name} keys must be canonical strings")))?;
+        observed.insert(text.to_owned());
+    }
+    let expected: BTreeSet<_> = expected.iter().map(|value| (*value).to_owned()).collect();
+    let optional: BTreeSet<_> = optional.iter().map(|value| (*value).to_owned()).collect();
+    if let Some(unknown) = observed.iter().find(|key| !expected.contains(*key) && !optional.contains(*key)) {
+        return Err(PyValueError::new_err(format!("{name} has unknown key: {unknown}")));
+    }
+    if let Some(missing) = expected.iter().find(|key| !observed.contains(*key)) {
+        return Err(PyValueError::new_err(format!("{name} is missing key: {missing}")));
+    }
+    Ok(())
+}
+
 fn parse_search_config(dict: &PyDict) -> PyResult<SearchConfig> {
-    require_exact_keys(dict, &SEARCH_CONFIG_KEYS, "search_config")?;
+    require_exact_keys_with_optional(
+        dict,
+        &SEARCH_CONFIG_KEYS,
+        &["refinement_policy", "export_energy_terms"],
+        "search_config",
+    )?;
+    let refinement_policy = match dict.get_item("refinement_policy")? {
+        None => "legacy",
+        Some(value) => value.extract::<&str>().map_err(|_| {
+            PyValueError::new_err("search_config.refinement_policy must be a string")
+        })?,
+    };
+    #[cfg(not(feature = "research-instrumentation"))]
+    let _ = refinement_policy;
+    let policy = match refinement_policy {
+        "legacy" => {
+            #[cfg(feature = "research-instrumentation")]
+            { RefinementPolicy::LegacyUnconditional }
+            #[cfg(not(feature = "research-instrumentation"))]
+            { () }
+        }
+        "monotone_backtracking" => {
+            #[cfg(feature = "research-instrumentation")]
+            { RefinementPolicy::MonotoneBacktracking }
+            #[cfg(not(feature = "research-instrumentation"))]
+            {
+                return Err(PyValueError::new_err(
+                    "search_config.refinement_policy=monotone_backtracking requires the research-instrumentation native build",
+                ));
+            }
+        }
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "search_config.refinement_policy is unknown: {other}"
+            )));
+        }
+    };
     Ok(SearchConfig {
         orientation_count: dict_usize(dict, "orientation_count")?,
         generated_candidate_limit: dict_usize(dict, "generated_candidate_limit")?,
@@ -660,6 +837,15 @@ fn parse_search_config(dict: &PyDict) -> PyResult<SearchConfig> {
         )?,
         minimum_receptor_clearance_scale: dict_f64(dict, "minimum_receptor_clearance_scale")?,
         cluster_rmsd_angstrom: dict_f64(dict, "cluster_rmsd_angstrom")?,
+        #[cfg(feature = "research-instrumentation")]
+        refinement_policy: policy,
+        #[cfg(feature = "research-instrumentation")]
+        export_energy_terms: match dict.get_item("export_energy_terms")? {
+            None => false,
+            Some(value) => value.extract::<bool>().map_err(|_| {
+                PyValueError::new_err("search_config.export_energy_terms must be a bool")
+            })?,
+        },
     })
 }
 
@@ -701,10 +887,56 @@ fn search_error(error: SearchError) -> PyErr {
     PyValueError::new_err(format!("docking_search_v2_{code}: {}", error.detail()))
 }
 
+#[cfg(feature = "research-instrumentation")]
+#[cfg(feature = "research-instrumentation")]
+fn allocation_only_to_python(
+    py: Python<'_>,
+    manifest: &[betelgeuze_docking_search::allocation::AllocationEntry],
+    plan: &betelgeuze_docking_search::allocation::AllocationPlan,
+) -> PyResult<PyObject> {
+    let rows = PyList::empty(py);
+    for entry in manifest {
+        let item = PyDict::new(py);
+        item.set_item("candidate_key", &entry.candidate_key)?;
+        item.set_item("allocation_order", entry.allocation_order)?;
+        item.set_item("slot_index", entry.slot_index)?;
+        item.set_item("orientation_index", entry.orientation_index)?;
+        item.set_item("combination_index", entry.combination_index)?;
+        item.set_item("allocation_source", entry.allocation_source)?;
+        item.set_item("region_status", entry.region.label())?;
+        item.set_item("region_id", entry.region_id)?;
+        match entry.query_position {
+            Some(position) => item.set_item("query_position", [position.x, position.y, position.z])?,
+            None => item.set_item("query_position", py.None())?,
+        }
+        item.set_item("position_kind", entry.position_kind)?;
+        item.set_item("geometry_score", entry.geometry_score)?;
+        item.set_item("provider_digest", &entry.provider_digest)?;
+        item.set_item("provider_snapshot_digest", &entry.provider_snapshot_digest)?;
+        match &entry.geometry_sha256 {
+            Some(geometry) => item.set_item("geometry_sha256", geometry)?,
+            None => item.set_item("geometry_sha256", py.None())?,
+        }
+        item.set_item("provider_query_count", entry.provider_query_count)?;
+        item.set_item("provider_query_success_count", entry.provider_query_success_count)?;
+        rows.append(item)?;
+    }
+    let output = PyDict::new(py);
+    output.set_item("allocation_manifest", rows)?;
+    output.set_item("allocation_provider_query_count", plan.provider_query_count)?;
+    output.set_item("allocation_provider_query_success_count", plan.provider_query_success_count)?;
+    output.set_item("allocation_provider_snapshot_digest", &plan.provider_snapshot_digest)?;
+    output.set_item("allocation_provider_digest", &plan.provider_digest)?;
+    Ok(output.into())
+}
+
 fn result_to_python(
     py: Python<'_>,
     result: &SearchResult,
     orientation_material: &[Orientation],
+    include_observations: bool,
+    include_allocation: bool,
+    include_trajectory: bool,
 ) -> PyResult<PyObject> {
     if !result.has_valid_sha256() {
         return Err(PyValueError::new_err(
@@ -756,7 +988,209 @@ fn result_to_python(
         poses.append(value)?;
     }
     output.set_item("poses", poses)?;
+    #[cfg(feature = "research-instrumentation")]
+    if include_observations {
+        let observations = PyList::empty(py);
+        for observation in &result.refinement_observations {
+            let value = PyDict::new(py);
+            value.set_item("slot_index", observation.slot_index)?;
+            value.set_item("placement_mode", observation.placement_mode)?;
+            value.set_item(
+                "pre_coordinates_angstrom",
+                PyList::new(
+                    py,
+                    observation.pre_coordinates_angstrom.iter().map(|p| {
+                        PyList::new(py, [p[0], p[1], p[2]])
+                    }),
+                ),
+            )?;
+            value.set_item(
+                "post_coordinates_angstrom",
+                PyList::new(
+                    py,
+                    observation.post_coordinates_angstrom.iter().map(|p| {
+                        PyList::new(py, [p[0], p[1], p[2]])
+                    }),
+                ),
+            )?;
+            value.set_item("evaluator_calls", observation.evaluator_calls)?;
+            value.set_item("energy_kcal_per_mol", observation.energy_kcal_per_mol)?;
+            value.set_item("error", observation.error.clone())?;
+            observations.append(value)?;
+        }
+        output.set_item("refinement_observations", observations)?;
+    }
+    #[cfg(not(feature = "research-instrumentation"))]
+    let _ = include_observations;
+    #[cfg(feature = "research-instrumentation")]
+    if include_allocation {
+        let manifest = PyList::empty(py);
+        for entry in &result.allocation_manifest {
+            let item = PyDict::new(py);
+            item.set_item("candidate_key", &entry.candidate_key)?;
+            item.set_item("allocation_order", entry.allocation_order)?;
+            item.set_item("slot_index", entry.slot_index)?;
+            item.set_item("orientation_index", entry.orientation_index)?;
+            item.set_item("combination_index", entry.combination_index)?;
+            item.set_item("allocation_source", entry.allocation_source)?;
+            item.set_item("region_status", entry.region.label())?;
+            item.set_item("region_id", entry.region_id)?;
+            match entry.query_position {
+                Some(position) => item.set_item(
+                    "query_position",
+                    [position.x, position.y, position.z],
+                )?,
+                None => item.set_item("query_position", py.None())?,
+            }
+            item.set_item("position_kind", entry.position_kind)?;
+            item.set_item("geometry_score", entry.geometry_score)?;
+            item.set_item("provider_digest", &entry.provider_digest)?;
+            item.set_item("provider_snapshot_digest", &entry.provider_snapshot_digest)?;
+            match &entry.geometry_sha256 {
+                Some(geometry) => item.set_item("geometry_sha256", geometry)?,
+                None => item.set_item("geometry_sha256", py.None())?,
+            }
+            item.set_item("provider_query_count", entry.provider_query_count)?;
+            item.set_item(
+                "provider_query_success_count",
+                entry.provider_query_success_count,
+            )?;
+            manifest.append(item)?;
+        }
+        let allocation_query_count = result
+            .allocation_manifest
+            .first()
+            .map(|entry| entry.provider_query_count)
+            .unwrap_or(0);
+        let allocation_snapshot_digest = result
+            .allocation_manifest
+            .first()
+            .map(|entry| entry.provider_snapshot_digest.clone())
+            .unwrap_or_else(|| "UNBOUND".to_string());
+        output.set_item("allocation_manifest", manifest)?;
+        output.set_item("allocation_provider_snapshot_digest", allocation_snapshot_digest)?;
+        let allocation_query_success_count = result
+            .allocation_manifest
+            .first()
+            .map(|entry| entry.provider_query_success_count)
+            .unwrap_or(0);
+        output.set_item("allocation_provider_query_count", allocation_query_count)?;
+        output.set_item(
+            "allocation_provider_query_success_count",
+            allocation_query_success_count,
+        )?;
+    }
+    let _ = include_allocation;
     output.set_item("receipt", receipt_to_python(py, &result.receipt)?)?;
+    #[cfg(feature = "research-instrumentation")]
+    if include_trajectory {
+        if let Some(trace) = &result.trajectory {
+            let item = PyDict::new(py);
+            item.set_item("schema_id", betelgeuze_docking_search::TRAJECTORY_SCHEMA_ID)?;
+            item.set_item("status", if trace.is_complete() { "Complete" } else if trace.is_truncated() { "Truncated" } else { "RecorderFailed" })?;
+            item.set_item("truncated_reason", trace.truncated_reason.clone())?;
+            item.set_item("actual_evaluator_calls", trace.actual_evaluator_calls)?;
+            let states = PyList::empty(py);
+            for state in &trace.states {
+                let row = PyDict::new(py);
+                row.set_item("state_id", state.state_id)?;
+                row.set_item("slot_index", state.slot_index)?;
+                row.set_item("coordinates", PyList::new(py, state.coordinates_angstrom.iter().map(|p| PyList::new(py, [p[0], p[1], p[2]]))))?;
+                states.append(row)?;
+            }
+            item.set_item("states", states)?;
+            let evaluations = PyList::empty(py);
+            for evaluation in &trace.evaluations {
+                let row = PyDict::new(py);
+                row.set_item("evaluation_id", evaluation.evaluation_id)?;
+                row.set_item("evaluated_state_id", evaluation.evaluated_state_id)?;
+                row.set_item("slot_index", evaluation.slot_index)?;
+                row.set_item("step_index", evaluation.step_index)?;
+                row.set_item("phase", format!("{:?}", evaluation.phase))?;
+                row.set_item("energy_kcal_per_mol", evaluation.energy_kcal_per_mol)?;
+                row.set_item("outcome", format!("{:?}", evaluation.outcome))?;
+                evaluations.append(row)?;
+            }
+            item.set_item("evaluations", evaluations)?;
+            let events = PyList::empty(py);
+            for event in &trace.events {
+                let row = PyDict::new(py);
+                row.set_item("sequence", event.sequence)?;
+                row.set_item("kind", format!("{:?}", event.kind))?;
+                row.set_item("slot_index", event.slot_index)?;
+                row.set_item("step_index", event.step_index)?;
+                row.set_item("state_id", event.state_id)?;
+                events.append(row)?;
+            }
+            item.set_item("events", events)?;
+            let steps = PyList::empty(py);
+            for step in &trace.steps {
+                let row = PyDict::new(py);
+                row.set_item("slot_index", step.slot_index)?;
+                row.set_item("step_index", step.step_index)?;
+                row.set_item("evaluation_id", step.evaluation_id)?;
+                row.set_item("decision", format!("{:?}", step.decision))?;
+                row.set_item("pre_state_id", step.pre_state_id)?;
+                row.set_item("proposed_state_id", step.proposed_state_id)?;
+                row.set_item("committed_state_id", step.committed_state_id)?;
+                row.set_item("force_mean", step.force_mean.map(|v| [v[0], v[1], v[2]]))?;
+                row.set_item("torque_mean", step.torque_mean.map(|v| [v[0], v[1], v[2]]))?;
+                row.set_item("translation", step.translation.map(|v| [v[0], v[1], v[2]]))?;
+                row.set_item("rotation_vector", step.rotation_vector.map(|v| [v[0], v[1], v[2]]))?;
+                row.set_item("error", step.error.clone())?;
+                steps.append(row)?;
+            }
+            item.set_item("steps", steps)?;
+            let runs = PyList::empty(py);
+            for run in &trace.candidate_runs {
+                let row = PyDict::new(py);
+                row.set_item("slot_index", run.slot_index)?;
+                row.set_item("status", format!("{:?}", run.status))?;
+                row.set_item("observed_step_count", run.observed_step_count)?;
+                row.set_item("last_committed_state_id", run.last_committed_state_id)?;
+                row.set_item("final_evaluation_id", run.final_evaluation_id)?;
+                if let Some(failure) = &run.failure {
+                    let f = PyDict::new(py);
+                    f.set_item("kind", format!("{:?}", failure.kind))?;
+                    f.set_item("detail", &failure.detail)?;
+                    row.set_item("failure", f)?;
+                } else {
+                    row.set_item("failure", py.None())?;
+                }
+                runs.append(row)?;
+            }
+            item.set_item("candidate_runs", runs)?;
+            let trials = PyList::empty(py);
+            for trial in &trace.trials {
+                let row = PyDict::new(py);
+                row.set_item("candidate_run_id", trial.candidate_run_id)?;
+                row.set_item("slot_index", trial.slot_index)?;
+                row.set_item("step_index", trial.step_index)?;
+                row.set_item("trial_index", trial.trial_index)?;
+                row.set_item("alpha", trial.alpha)?;
+                row.set_item("energy_before", trial.energy_before)?;
+                row.set_item("trial_energy", trial.trial_energy)?;
+                row.set_item("accepted", trial.accepted)?;
+                row.set_item("rejection_reason", trial.rejection_reason.clone())?;
+                row.set_item("evaluator_call_index", trial.evaluator_call_index)?;
+                trials.append(row)?;
+            }
+            item.set_item("trials", trials)?;
+            output.set_item("trajectory", item)?;
+        }
+    }
+    #[cfg(not(feature = "research-instrumentation"))]
+    let _ = include_trajectory;
+    #[cfg(feature = "research-instrumentation")]
+    if let Some(receipt) = &result.energy_terms_receipt {
+        let item = PyDict::new(py);
+        item.set_item("schema_version", receipt.schema_version)?;
+        item.set_item("candidate_count", receipt.candidate_count)?;
+        item.set_item("term_vector_count", receipt.term_vector_count)?;
+        item.set_item("complete", receipt.complete)?;
+        item.set_item("ledger_sha256", hex_sha256(receipt.ledger_sha256))?;
+        output.set_item("energy_terms_receipt", item)?;
+    }
     Ok(output.into())
 }
 
@@ -786,6 +1220,17 @@ fn candidate_row_to_python(
     )?;
     value.set_item("cluster_id", row.cluster_id)?;
     value.set_item("final_rank", row.final_rank)?;
+    #[cfg(feature = "research-instrumentation")]
+    if let Some(terms) = row.energy_terms {
+        let terms_value = PyDict::new(py);
+        terms_value.set_item("shape", terms.shape)?;
+        terms_value.set_item("lj", terms.lj)?;
+        terms_value.set_item("coulomb", terms.coulomb)?;
+        terms_value.set_item("lj_repulsion", terms.lj_repulsion)?;
+        terms_value.set_item("lj_attraction", terms.lj_attraction)?;
+        value.set_item("energy_terms", terms_value)?;
+        value.set_item("energy_terms_version", row.energy_terms_version)?;
+    }
     Ok(value.into())
 }
 
@@ -877,6 +1322,7 @@ fn receipt_to_python(
         "refinement_steps_per_candidate",
         receipt.refinement_steps_per_candidate,
     )?;
+    value.set_item("refinement_policy", receipt.refinement_policy)?;
     value.set_item(
         "refinement_succeeded_count",
         receipt.refinement_succeeded_count,
@@ -985,6 +1431,9 @@ mod tests {
 
     fn bridge_budget_input(ligand_count: usize, surface_count: usize) -> SearchInput {
         SearchInput {
+            legacy_all_atom_centroid: false,
+            ligand_atomic_numbers: Vec::new(),
+            centroid_atom_indices: None,
             source_seed: [0x42; 32],
             ligand_atoms: (0..ligand_count)
                 .map(|index| LigandAtom {
@@ -1084,7 +1533,7 @@ mod tests {
 
         pyo3::prepare_freethreaded_python();
         Python::with_gil(|py| {
-            let output = result_to_python(py, &result, &material).unwrap();
+            let output = result_to_python(py, &result, &material, false, false, false).unwrap();
             let output = output.as_ref(py).downcast::<PyDict>().unwrap();
             assert_eq!(output.len(), 5);
             let rows = output

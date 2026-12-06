@@ -11,20 +11,20 @@ pub(crate) struct AnchorPair {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct AnchorCombination {
+pub struct AnchorCombination {
     pub primary: AnchorPair,
     pub secondary: Option<AnchorPair>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct CombinationSet {
+pub struct CombinationSet {
     pub combinations: Vec<AnchorCombination>,
     pub compatible_single_pair_count: usize,
     pub compatible_dual_combination_count: usize,
     pub placement_mode: PlacementMode,
 }
 
-pub(crate) fn compatible_combinations(
+pub fn compatible_combinations(
     input: &SearchInput,
     config: &SearchConfig,
 ) -> Result<CombinationSet, SearchError> {

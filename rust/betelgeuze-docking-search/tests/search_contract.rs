@@ -9,6 +9,9 @@ use betelgeuze_docking_search::{
 
 fn fixture_input() -> SearchInput {
     SearchInput {
+            legacy_all_atom_centroid: true,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
         source_seed: [0x42; 32],
         ligand_atoms: vec![
             LigandAtom {
@@ -224,6 +227,9 @@ fn public_5sd5_direction_rows_have_frozen_cross_language_identity() {
     // These are the first anchor/surface rows from the real 5SD5_HWI request
     // whose CPython `math.hypot` normalization differed from Rust/libc by ULPs.
     let input = SearchInput {
+            legacy_all_atom_centroid: true,
+        ligand_atomic_numbers: Vec::new(),
+        centroid_atom_indices: None,
         source_seed: [
             0xf8, 0xa7, 0x39, 0x36, 0x16, 0x54, 0xdd, 0x79, 0x2b, 0x28, 0xee, 0xa7, 0x23, 0x80,
             0x2c, 0xcb, 0xfb, 0x97, 0x3e, 0xfe, 0xbd, 0x4c, 0x17, 0x1e, 0x52, 0x9a, 0x47, 0xc2,
@@ -742,4 +748,63 @@ fn physical_filter_can_return_empty_top_k_with_complete_rows() {
     );
     assert_eq!(result.candidate_rows.len(), 8);
     assert_eq!(result.receipt.cluster_count, 0);
+}
+
+#[test]
+fn invalid_centroid_metadata_is_rejected_even_for_default_search() {
+    let mut input = fixture_input();
+    input.legacy_all_atom_centroid = false;
+    input.centroid_atom_indices = Some(vec![0]);
+    let error = search_default(&input, &small_config()).unwrap_err();
+    assert!(
+        error.detail().contains("centroid_atom_indices requires ligand_atomic_numbers"),
+        "{}",
+        error.detail()
+    );
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[test]
+fn trajectory_sidecar_is_opt_in_and_preserves_production_outputs() {
+    let input = fixture_input();
+    let mut config = small_config();
+    config.refinement_steps = 3;
+    let plain = search_default(&input, &config).unwrap();
+    let traced = betelgeuze_docking_search::search_default_with_trajectory(&input, &config).unwrap();
+    let trajectory = traced.observed_trajectory().unwrap();
+    assert_eq!(plain.receipt.receipt_sha256, traced.receipt.receipt_sha256);
+    assert_eq!(plain.candidate_rows, traced.candidate_rows);
+    assert_eq!(plain.poses, traced.poses);
+    assert_eq!(plain.receipt.evaluator_call_count, traced.receipt.evaluator_call_count);
+    assert_eq!(plain.receipt.candidate_rows_sha256, traced.receipt.candidate_rows_sha256);
+    assert_eq!(plain.receipt.poses_sha256, traced.receipt.poses_sha256);
+    assert!(plain.observed_trajectory().is_none());
+    assert!(traced.observed_trajectory().is_some());
+    assert!(trajectory.is_complete());
+    let selected = traced.receipt.refinement_selected_count;
+    assert!(selected > 1, "multi-candidate identity coverage requires selected > 1");
+    assert_eq!(trajectory.candidate_runs.len(), selected);
+    let mut slots = std::collections::BTreeSet::new();
+    for run in &trajectory.candidate_runs {
+        assert!(slots.insert(run.slot_index));
+        assert_eq!(run.status, betelgeuze_docking_search::CandidateRunStatus::Succeeded);
+        assert_eq!(run.observed_step_count, config.refinement_steps);
+    }
+    assert_eq!(trajectory.states.len(), selected * (config.refinement_steps + 1));
+    assert_eq!(trajectory.evaluations.len(), selected * (config.refinement_steps + 1));
+    assert_eq!(trajectory.steps.len(), selected * config.refinement_steps);
+    assert_eq!(
+        trajectory.events.len(),
+        selected * (4 * config.refinement_steps + 4)
+    );
+    assert!(trajectory.is_complete());
+    for (index, state) in trajectory.states.iter().enumerate() {
+        assert_eq!(state.state_id as usize, index);
+    }
+    for (index, evaluation) in trajectory.evaluations.iter().enumerate() {
+        assert_eq!(evaluation.evaluation_id as usize, index);
+    }
+    for step in &trajectory.steps {
+        assert_eq!(step.step_index, step.step_index.min(config.refinement_steps - 1));
+    }
 }
