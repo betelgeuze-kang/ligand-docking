@@ -1,6 +1,7 @@
 #include "betelgeuze/engine.h"
 #include "../src/internal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cmath>
