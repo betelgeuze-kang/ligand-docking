@@ -12427,6 +12427,21 @@ mod external_identity_tests {
         assert_eq!(appended, 1, "exactly one process appends: {outcomes:?}");
         let log = std::fs::read_to_string(root.external_log_path()).expect("log readable");
         assert_eq!(log.lines().count(), 1, "one terminal projection: {log:?}");
+        // The loser must be judged Equivalent on a retry after the race.
+        let loser_text = if outcomes[0].0 == "Appended" {
+            &text_b
+        } else {
+            &text_a
+        };
+        let loser_id = if outcomes[0].0 == "Appended" {
+            &id_b
+        } else {
+            &id_a
+        };
+        let (retry_status, retry_error) = append_external_event_once(&root, loser_text, loser_id);
+        assert_eq!(retry_status, SelectionExternalLogStatus::AlreadyPresent);
+        assert!(retry_error.is_none());
+        assert_eq!(std::fs::read_to_string(root.external_log_path()).unwrap(), log);
     }
 
     #[test]

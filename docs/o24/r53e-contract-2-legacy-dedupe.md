@@ -79,7 +79,36 @@ cargo test -p betelgeuze-docking-search --features research-instrumentation --no
 | 재현 실행 | 1.0 writer 소스가 보관되어 있지 않아 재현 실행 불가(이유 기록) |
 | 결론 | schema 독립 근거는 있으나 **운영 산출물 호환성은 NOT_VERIFIED 유지**. 합성 fixture만으로 확정하지 않음(GPT 조건 준수) |
 
-## 미완 항목
+## 미검증 상태 분리
 
-- 보고 표면 카운터(옵션 B): 현재 Equivalent는 `AlreadyPresent`, Conflict/Indeterminate는 `Deferred` + detail로 구분된다. 전용 카운터 필드는 리포트 스키마 변경이라 병합 심의 항목으로 남긴다.
-- 실제 과거 산출물 호환성: 현재는 synthetic fixture로만 검증. 실제 legacy 아티팩트 표본 확보 후 별도 증거로 기록.
+| 검증 대상 | 상태 | 근거 |
+|---|---|---|
+| 보존된 1.0 reader 계약 기반 호환성 | **PASS (합성)** | T2-1/T2-2/T2-3 + legacy 통합 테스트 |
+| 역사적 1.0 writer 재현 | **NOT_REPRODUCIBLE** | git 이력·보관 소스에 writer 없음(round48g는 reader만) |
+| 실제 운영 1.0 산출물 호환성 | **NOT_VERIFIED** | 작업 공간 전체에 실제 산출물 부재 |
+| 다중 프로세스 상호배제 범위 | **로컬 fs · 협조적 프로세스 한정** | 아래 "안전성 범위" |
+| power-loss 내구성 | 미주장 | 별도 내구성 계약 |
+
+합성 fixture는 역사적 산출물과 구분해 관리한다. 실제 운영에서 1.0 산출물 지원이 배포
+계약이라면 그 증거는 이 계약 밖에서 별도로 확보한다.
+
+## 안전성 범위
+
+주장한다: 같은 로컬 파일시스템에서 동일 lock 규약을 따르는 협조적 프로세스 사이의
+상호배제와 terminal 중복 방지 — 조회·판정·append가 같은 배타적 lock 안에서 수행된다.
+
+주장하지 않는다: NFS 등 네트워크 파일시스템, 협조하지 않는 writer, 프로세스 강제 종료 후
+복구, power-loss 내구성.
+
+## Lock 범위와 Deferred 의미
+
+- `append_external_event_once`는 lock 획득 → 스캔 → 판정 → append를 하나의 임계 구역에서
+  수행하며 중간 unlock이 없다. 각 프로세스는 같은 lock inode를 독립 fd로 연다.
+- 경합의 패자는 lock 대기로 **Deferred(BLOCKED_ACTIVE_OWNER)**를 먼저 반환할 수 있다.
+  이는 기존 lock 경합 계약이며 결함이 아니다. 재시도 시 Equivalent는 **AlreadyPresent**,
+  Conflict는 **Deferred + "conflicting identity"**로 판정된다(테스트로 고정).
+
+## 보고 표면 카운터 (옵션 B)
+
+현재 Equivalent는 `AlreadyPresent`, Conflict/Indeterminate는 `Deferred` + detail로 구분된다.
+전용 카운터 필드는 리포트 스키마 변경이라 병합 심의로 미룬다.
