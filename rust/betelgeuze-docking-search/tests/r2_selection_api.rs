@@ -2645,3 +2645,118 @@ fn r53e_short_plan_is_rejected_before_snapshot_assembly() {
         failure.detail()
     );
 }
+
+#[test]
+fn r53e_admitted_plan_reaches_snapshot_assembly() {
+    // Control for the admitted-then-assembled contract: the same 64-slot input
+    // that the short-plan test never lets past ConfigurationValidation passes
+    // admission, counters and caps, and snapshot assembly returns 64 rows.
+    let root = unique_root("r53e-assembly-control");
+    let admission = SelectionAdmission::new_with_approval(fixture_approval());
+    let token = [0xe2; 32];
+    let snapshot =
+        select_with_cap(&root, &admission, token, Some(15_000_000)).expect("snapshot assembly");
+    assert_eq!(snapshot.rows.len(), SELECTION_SLOT_COUNT);
+    assert_eq!(snapshot.coarse_indices.len(), SELECTION_SLOT_COUNT);
+    assert_eq!(snapshot.refinement_indices.len(), SELECTION_SLOT_COUNT);
+    assert_eq!(snapshot.counters.selector_pair_checks_total, 2_032_128);
+    assert!(snapshot.receipt.json.contains("\"pair_cap\":15000000"));
+    assert!(read_text(&snapshot.evidence.receipt_path).contains("SUCCESS_RECEIPT"));
+    let run = run_directory_of(&root, token);
+    assert!(run.join("terminal-commit.json").exists());
+    assert!(
+        !run.join("partial-snapshot.bin").exists(),
+        "success evidence carries no partial snapshot"
+    );
+    assert!(admission.is_consumed());
+}
+
+#[test]
+fn r53e_duplicate_refinement_slot_fails_at_snapshot_assembly() {
+    // Failure arm: reach the same point as the control, then duplicate one
+    // refinement index so the final permutation check returns a real
+    // SnapshotAssembly error. This is the admitted-then-failed case the
+    // short-plan test explicitly does not cover.
+    let root = unique_root("r53e-assembly-failure");
+    let admission = SelectionAdmission::new_with_approval(fixture_approval());
+    let token = [0xe3; 32];
+    betelgeuze_docking_search::selection_test_seam::arm_duplicate_refinement_slot();
+    let failure = select_with_cap(&root, &admission, token, Some(15_000_000))
+        .expect_err("a duplicated refinement slot must fail inside snapshot assembly");
+    assert_eq!(failure.failed_at_stage, SelectionStage::SnapshotAssembly);
+    assert_eq!(failure.code(), SearchErrorCode::InternalInvariant);
+    assert_eq!(
+        failure.terminal_status,
+        SelectionTerminalStatus::ContractViolation
+    );
+    assert!(
+        failure
+            .detail()
+            .contains("refinement slots contains a duplicate index"),
+        "{}",
+        failure.detail()
+    );
+    // This admission was accepted and therefore consumed; the failure keeps the
+    // historical burn flag, and only re-entry could consume anything else.
+    assert!(failure.consumed_token);
+    assert!(admission.is_consumed());
+    let counters = failure.counters.expect("counters at the failure point");
+    assert_eq!(counters.selector_pair_checks_total, 2_032_128);
+    assert!(failure.evidence_written, "{:?}", failure.evidence_error);
+
+    let run = failure
+        .run_directory
+        .clone()
+        .expect("a staged failure publishes its run directory");
+    let partial_digest = failure
+        .partial_snapshot_sha256
+        .expect("partial snapshot digest");
+    let partial_path = failure
+        .partial_snapshot_path
+        .clone()
+        .expect("partial snapshot path");
+    let bytes = std::fs::read(&partial_path).expect("partial snapshot bytes");
+    assert!(bytes.starts_with(b"O24R2MERGEDPARTIALSNAPSHOT\0"));
+    assert_eq!(&bytes[27..31], &1u32.to_be_bytes(), "partial version");
+    assert_eq!(
+        &bytes[31..35],
+        &3u32.to_be_bytes(),
+        "contract violation terminal tag"
+    );
+    assert_eq!(
+        &bytes[35..39],
+        &12u32.to_be_bytes(),
+        "snapshot assembly stage tag"
+    );
+    // Header layout: magic | version | terminal tag | stage tag | three flag
+    // bytes | token/seed/input/config digests | completion flags | counters.
+    let flags = bytes[170];
+    assert_eq!(flags & !0b1_1111, 0, "only the five documented flags are set");
+    assert_ne!(flags & 0b0000_1, 0, "counters present");
+    assert_ne!(flags & 0b0001_0, 0, "placement completed");
+    assert_ne!(flags & 0b0010_0, 0, "coarse completed");
+    assert_ne!(flags & 0b0100_0, 0, "detailed completed");
+    assert_ne!(flags & 0b1000_0, 0, "counters sealed");
+    assert_eq!(selection_sha256_hex(&bytes), hex_digest(partial_digest));
+
+    // Re-entry: the committed failure token never re-enters selection.
+    let second = SelectionAdmission::new_with_approval(fixture_approval());
+    let replay = select_with_cap(&root, &second, token, Some(15_000_000))
+        .expect_err("a committed failure token is never re-entered");
+    assert!(replay.detail().contains("ALREADY_COMMITTED"), "{}", replay.detail());
+    assert!(replay.consumed_token);
+    // A replay is rejected at admission-token recovery, before this call would
+    // consume its admission object, so the second object stays unconsumed.
+    assert!(!second.is_consumed());
+    assert_eq!(replay.run_directory.clone(), Some(run.clone()));
+    assert_eq!(
+        std::fs::read(&partial_path).expect("partial snapshot remains"),
+        bytes
+    );
+
+    // The seam is one-shot: an unrelated token still assembles normally.
+    let third = SelectionAdmission::new_with_approval(fixture_approval());
+    let snapshot = select_with_cap(&root, &third, [0xe4; 32], Some(15_000_000))
+        .expect("the arming is consumed by the failed run");
+    assert_eq!(snapshot.rows.len(), SELECTION_SLOT_COUNT);
+}

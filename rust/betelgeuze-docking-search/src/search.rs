@@ -7309,6 +7309,18 @@ mod selection_api {
             ));
         }
 
+        // Test-only seam (research feature): after admission, counters and caps
+        // have succeeded, a deliberately duplicated refinement index makes the
+        // final permutation check fail inside SnapshotAssembly.
+        #[cfg(feature = "research-instrumentation")]
+        let refinement_indices = {
+            let mut indices = refinement_indices;
+            if crate::selection_test_seam::take_if_armed() {
+                indices[1] = indices[0];
+            }
+            indices
+        };
+
         let coarse_slots = match selection_slots(&candidates, &coarse_indices, "coarse") {
             Ok(value) => value,
             Err(error) => {

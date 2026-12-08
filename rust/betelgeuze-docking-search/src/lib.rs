@@ -91,3 +91,37 @@ pub const SEARCH_RECEIPT_SCHEMA_ID: &str = "betelgeuze.docking_search_receipt/2.
 
 /// Coulomb conversion factor in kcal·angstrom/(mol·e²).
 pub const COULOMB_KCAL_ANGSTROM_PER_MOL_E2: f64 = 332.063_713_299;
+
+/// Test-only seam for the admitted-then-assembled `SnapshotAssembly` contract.
+///
+/// A research build may arm a one-shot duplicate-refinement-slot injection so
+/// that the final permutation check fails inside `SelectionStage::SnapshotAssembly`.
+/// Only the arming thread's next selection run sees the injection.
+#[cfg(feature = "research-instrumentation")]
+#[doc(hidden)]
+pub mod selection_test_seam {
+    use std::sync::Mutex;
+    use std::thread::ThreadId;
+
+    static ARMED_THREAD: Mutex<Option<ThreadId>> = Mutex::new(None);
+
+    /// Arm the duplicate-refinement-slot seam for the calling thread.
+    pub fn arm_duplicate_refinement_slot() {
+        let mut armed = ARMED_THREAD
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        *armed = Some(std::thread::current().id());
+    }
+
+    /// Consume the arm when, and only when, this thread set it.
+    pub(crate) fn take_if_armed() -> bool {
+        let mut armed = ARMED_THREAD
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if armed.as_ref() == Some(&std::thread::current().id()) {
+            *armed = None;
+            return true;
+        }
+        false
+    }
+}
