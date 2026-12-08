@@ -29,6 +29,8 @@ pub const CLAIM_SCHEMA_ID: &str = "o24.engine_v2.evidence_claim/1.0.0";
 pub const TERMINAL_MARKER_SCHEMA_ID: &str = "o24.engine_v2.terminal_marker/1.1.0";
 
 const CLAIM_SUFFIX: &str = ".claim.json";
+/// Suffix of the kernel lock file guarding one admission token.
+pub const LOCK_FILE_SUFFIX: &str = ".flock";
 const MARKER_FILE: &str = "terminal-commit.json";
 
 /// An evidence root that owns the run layout.
@@ -56,6 +58,50 @@ impl EvidenceRoot {
         &self.path
     }
 
+    /// Path of the kernel lock file that guards `token`.
+    #[must_use]
+    pub fn lock_path(&self, token: AdmissionToken) -> PathBuf {
+        self.path
+            .join("runs")
+            .join("locks")
+            .join(format!("{}{LOCK_FILE_SUFFIX}", hex(token.bytes())))
+    }
+
+    /// Try to take the exclusive token lock.
+    ///
+    /// The lock is an owner file created with `create_new`; it is released by
+    /// removing the file. A holder whose process is gone is reclaimed once.
+    /// Returns `Ok(None)` while another live process holds it.
+    pub fn try_lock(&self, token: AdmissionToken) -> Result<Option<EvidenceLock>, SearchError> {
+        let path = self.lock_path(token);
+        for _ in 0..2 {
+            match fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(&path)
+            {
+                Ok(mut file) => {
+                    let owner = format!("pid={}\n", std::process::id());
+                    file.write_all(owner.as_bytes())
+                        .map_err(|_| io_error("selection evidence lock cannot be recorded"))?;
+                    file.sync_all()
+                        .map_err(|_| io_error("selection evidence lock cannot be recorded"))?;
+                    return Ok(Some(EvidenceLock { path }));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    if lock_owner_is_alive(&path) {
+                        return Ok(None);
+                    }
+                    fs::remove_file(&path).map_err(|_| {
+                        io_error("stale selection evidence lock cannot be reclaimed")
+                    })?;
+                }
+                Err(_) => return Err(io_error("selection evidence lock file cannot be created")),
+            }
+        }
+        self.try_lock(token)
+    }
+
     #[must_use]
     pub fn claim_path(&self, token: AdmissionToken) -> PathBuf {
         self.path
@@ -80,6 +126,35 @@ impl EvidenceRoot {
 pub enum EvidenceWrite {
     Written,
     AlreadyExists,
+}
+
+/// A held kernel lock on one admission token.
+///
+/// The lock is advisory only between cooperating writers that use this module;
+/// it is not a substitute for the claim's create-new write. Dropping the guard
+/// releases the kernel lock.
+#[derive(Debug)]
+pub struct EvidenceLock {
+    path: PathBuf,
+}
+
+impl Drop for EvidenceLock {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
+impl EvidenceLock {
+    /// Path of the lock file this guard holds.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Release the lock explicitly (equivalent to dropping the guard).
+    pub fn release(self) -> Result<(), SearchError> {
+        fs::remove_file(&self.path).map_err(|_| io_error("selection evidence lock release failed"))
+    }
 }
 
 /// Claim content: the token and the approval it binds.
@@ -232,7 +307,14 @@ pub fn persisted_decision(
     let marker = read_terminal_marker(root, token)?;
     let evidence = match (claim, marker) {
         (None, _) => StoredTokenEvidence::Absent,
-        (Some(_), Some(_)) => StoredTokenEvidence::Committed,
+        (Some(bytes), Some(marker)) => {
+            let expected = TokenClaim::new(token, admission.approval_sha256());
+            if expected.matches(&bytes) && marker_is_recognized(&marker) {
+                StoredTokenEvidence::Committed
+            } else {
+                StoredTokenEvidence::Unreadable
+            }
+        }
         (Some(bytes), None) => {
             let expected = TokenClaim::new(token, admission.approval_sha256());
             if expected.matches(&bytes) {
@@ -245,6 +327,26 @@ pub fn persisted_decision(
         }
     };
     Ok(admission_decision(evidence, admission))
+}
+
+fn lock_owner_is_alive(path: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(path) else {
+        return false;
+    };
+    let Some(pid) = text
+        .lines()
+        .next()
+        .and_then(|line| line.strip_prefix("pid="))
+        .and_then(|value| value.trim().parse::<u32>().ok())
+    else {
+        return false;
+    };
+    Path::new("/proc").join(pid.to_string()).exists()
+}
+
+fn marker_is_recognized(bytes: &[u8]) -> bool {
+    let prefix = format!("{{\"schema_id\":\"{TERMINAL_MARKER_SCHEMA_ID}\"");
+    bytes.starts_with(prefix.as_bytes())
 }
 
 fn ensure_directory(path: &Path) -> Result<(), SearchError> {
@@ -433,5 +535,102 @@ mod tests {
             persisted_decision(&root, &admission),
             Ok(AdmissionDecision::RecoveryRequired)
         );
+    }
+
+    #[test]
+    fn lock_is_exclusive_between_open_files() {
+        let root = fixture_root("lock");
+        let first = root.try_lock(token(51)).expect("first lock");
+        assert!(first.is_some());
+        assert!(root.try_lock(token(51)).expect("second attempt").is_none());
+        first.expect("guard").release().expect("release");
+        assert!(root.try_lock(token(51)).expect("second lock").is_some());
+    }
+
+    #[test]
+    fn dropping_the_guard_releases_the_lock() {
+        let root = fixture_root("lock-drop");
+        {
+            let guard = root.try_lock(token(52)).expect("lock").expect("guard");
+            assert_eq!(guard.path(), root.lock_path(token(52)));
+        }
+        assert!(root.try_lock(token(52)).expect("relock").is_some());
+    }
+
+    #[test]
+    fn claim_written_before_the_crash_resumes_as_incomplete() {
+        let root = fixture_root("crash-claim");
+        let admission = SelectionAdmission::new_with_approval(token(53), [7; 32]);
+        let guard = root.try_lock(token(53)).expect("lock").expect("guard");
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(53), Some([7; 32]))),
+            Ok(EvidenceWrite::Written)
+        );
+        drop(guard);
+        // The process died after the claim and before the marker.
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::RecoveredIncomplete)
+        );
+    }
+
+    #[test]
+    fn corrupt_marker_is_fail_closed() {
+        let root = fixture_root("corrupt-marker");
+        let admission = SelectionAdmission::new_with_approval(token(54), [7; 32]);
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(54), Some([7; 32]))),
+            Ok(EvidenceWrite::Written)
+        );
+        write_claim(&root, &TokenClaim::new(token(54), Some([7; 32]))).ok();
+        let path = root.terminal_marker_path(token(54));
+        fs::create_dir_all(path.parent().expect("parent")).expect("run dir");
+        fs::write(&path, b"not a marker").expect("tamper");
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::CommitStateUnknown)
+        );
+    }
+
+    #[test]
+    fn lock_and_claim_survive_a_completed_run() {
+        let root = fixture_root("complete");
+        let admission = SelectionAdmission::new_with_approval(token(55), [7; 32]);
+        {
+            let _guard = root.try_lock(token(55)).expect("lock").expect("guard");
+            assert_eq!(
+                write_claim(&root, &TokenClaim::new(token(55), Some([7; 32]))),
+                Ok(EvidenceWrite::Written)
+            );
+        }
+        assert_eq!(
+            write_terminal_marker(
+                &root,
+                &TerminalMarker::new(token(55), TerminalStatus::Success, [1; 32], [2; 32])
+            ),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::AlreadyCommitted)
+        );
+        // A second process cannot claim the token again.
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(55), Some([7; 32]))),
+            Ok(EvidenceWrite::AlreadyExists)
+        );
+    }
+
+    #[test]
+    fn stale_owner_file_is_reclaimed_once() {
+        let root = fixture_root("lock-stale");
+        let path = root.lock_path(token(56));
+        fs::write(&path, b"pid=4294967\n").expect("stale lock");
+        let guard = root.try_lock(token(56)).expect("reclaim").expect("guard");
+        drop(guard);
+        // A live owner is not reclaimed.
+        fs::write(&path, format!("pid={}\n", std::process::id()).as_bytes()).expect("owner");
+        assert!(root.try_lock(token(56)).expect("second").is_none());
+        fs::remove_file(&path).expect("cleanup");
     }
 }
