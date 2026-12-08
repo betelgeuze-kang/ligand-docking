@@ -40,3 +40,23 @@
 - crash 복구 절차: claim만 있고 marker 없음 → RecoveredIncomplete의 정의(재계산 vs 재사용).
 - approval digest 결속: approval YAML 항목과 claim 필드 매핑.
 - 실제 run 연결 시 기본 비활성 플래그 이름/기본값.
+
+## 5. 구현 상태 (2026-12-09, 단위 04 착수분)
+
+구현: `rust/betelgeuze-docking-search/src/selection_evidence.rs`
+
+| 슬라이스 | 상태 |
+|---|---|
+| evidence root 레이아웃(`runs/`, `runs/locks/`) + symlink/파일 거부 | **구현** |
+| token claim: `runs/locks/<hex>.claim.json`, create-new only, 재기록 금지 | **구현** |
+| terminal marker: `runs/<token>/terminal-commit.json`, schema `1.1.0`, create-new only | **구현** |
+| `persisted_decision`: claim+marker → admission 결정표 | **구현**(순수, admission 미소비) |
+| claim 결속 검증(토큰·approval 일치) | **구현**(렌더 바이트 일치, 불일치 → CommitStateUnknown) |
+| marker 없음 + claim 일치 → RecoveredIncomplete / RecoveryRequired | **구현** |
+| lock/flock 임계구역 | **미구현**(단위 05) |
+| external log · reconcile | **미구현**(단위 05) |
+| crash 복구(부분 기록·재시작) | **미구현**(단위 06) |
+
+결정론: claim/marker는 타임스탬프를 기록하지 않는다 — 동일 입력 → 동일 바이트. `created_at`이 필요하면 주입 가능한 clock으로 분리 후 별도 계약.
+
+테스트 6건(`selection_evidence::tests`): 레이아웃, claim create-new/결정성, marker create-new/digest 안정, 결정표 전이(Ready→RecoveredIncomplete→AlreadyCommitted, admission 미소비), 불일치 fail-closed, approval 부재 분기. 전체 **140 passed / 0 failed**.
