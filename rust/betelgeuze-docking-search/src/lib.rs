@@ -10,7 +10,7 @@ mod anchors;
 pub mod allocation;
 #[cfg(feature = "research-instrumentation")]
 pub mod backtracking;
-pub use anchors::compatible_combinations;
+pub use anchors::{compatible_combinations, AnchorCombination, AnchorPair};
 mod cluster;
 mod error;
 mod geometry;
@@ -26,6 +26,8 @@ mod sha256;
 mod short_range;
 mod so3;
 mod surface;
+#[cfg(feature = "research-instrumentation")]
+pub mod targets;
 mod validity;
 
 pub use error::{EvaluationError, SearchError, SearchErrorCode};
@@ -42,7 +44,26 @@ pub use model::{
     MAX_SURFACE_SAMPLES, MAX_TOP_K,
 };
 pub use receipt::SearchReceipt;
-pub use search::{search, search_default, search_short_range};
+pub use prune::SelectionCounters;
+#[cfg(feature = "research-instrumentation")]
+pub use search::{
+    select_candidates, selection_error_code_name, selection_event_payload_sha256,
+    selection_manifest_sha256, selection_sha256_hex,
+    SelectionAdmission, SelectionEnvelope, SelectionEvidence, SelectionEvidenceRoot,
+    SelectionExternalLogReconcileReport, SelectionExternalLogStatus, SelectionFailure,
+    SelectionLedger, SelectionLockOutcome,
+    SelectionMetadata, SelectionProvenance,
+    SelectionReceipt, SelectionReceiptKind, SelectionRow, SelectionSnapshot, SelectionStage,
+    SelectionTerminalStatus, SELECTION_BLOCKED_ACTIVE_OWNER, SELECTION_CLAIM_SCHEMA_ID,
+    SELECTION_COMMIT_STATE_UNKNOWN, SELECTION_EVIDENCE_CONFLICT,
+    SELECTION_EVIDENCE_ROOT_ENV, SELECTION_EVIDENCE_SCHEMA_ID,
+    SELECTION_EVENT_PAYLOAD_SCHEMA_ID, SELECTION_EXTERNAL_LOG_SCHEMA_ID,
+    SELECTION_FAILURE_LEDGER_SCHEMA_ID,
+    SELECTION_LEDGER_SCHEMA_ID, SELECTION_PINNED_LIGAND_ATOMS, SELECTION_PINNED_RECEPTOR_ATOMS,
+    SELECTION_RECEIPT_SCHEMA_ID, SELECTION_RECOVERED_INCOMPLETE, SELECTION_SCHEMA_ID,
+    SELECTION_SLOT_COUNT, SELECTION_TERMINAL_COMMIT_V2_SCHEMA_ID,
+};
+pub use search::{generate_geometry_candidates, generate_geometry_candidates_with_ledger, search, search_default, search_short_range, GeometryCandidate, GeometryFailure};
 #[cfg(feature = "research-instrumentation")]
 pub use search::{search_default_with_trajectory, search_short_range_with_trajectory};
 #[cfg(feature = "research-instrumentation")]
@@ -53,7 +74,9 @@ pub use trajectory::{
 pub use short_range::{ShortRangeConfig, ShortRangeEvaluator};
 #[cfg(feature = "research-instrumentation")]
 pub use refine::{
-    research_refine_trace, research_refine_trajectory, ResearchRefinementTrace,
+    research_backtracking_policy_identity, research_refine_backtracking, research_refine_trace,
+    research_refine_trajectory,
+    ResearchBacktrackingTrajectory, ResearchFinalObservation, ResearchRefinementTrace,
     ResearchRefinementTrajectory,
 };
 #[cfg(feature = "research-instrumentation")]

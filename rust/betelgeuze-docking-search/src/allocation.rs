@@ -1667,9 +1667,25 @@ where
 
 #[cfg(test)]
 mod g2_checks {
+    use std::path::PathBuf;
+    use std::sync::atomic::AtomicU64;
+
     use super::*;
     use crate::anchors::AnchorPair;
     use crate::model::{AnchorId, AnchorKind, LigandAnchor, SurfaceId, SurfaceSample};
+
+    /// Each fixture gets its own directory: shared file names under the system
+    /// temp dir made concurrent tests with equal payloads race on one path.
+    fn scratch_join(name: impl AsRef<std::path::Path>) -> PathBuf {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let directory = std::env::temp_dir().join(format!(
+            "o24-g2-{}-{}",
+            std::process::id(),
+            SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&directory).expect("scratch directory");
+        directory.join(name)
+    }
 
     struct Fixture {
         feasible_surfaces: Vec<usize>,
@@ -2064,7 +2080,7 @@ mod g2_checks {
     fn s19_snapshot_provider_fails_closed() {
         let payload = "0 0 0 -1 1.0 2.0 3.0\n0 1 3 -1 4.0 5.0 6.0";
         let digest = sha256_hex(payload.as_bytes());
-        let path = std::env::temp_dir().join("b3g_snapshot_s19.txt");
+        let path = scratch_join("b3g_snapshot_s19.txt");
         std::fs::write(&path, format!("digest {digest}\n{payload}\n")).unwrap();
         let provider = SnapshotProvider::load(path.to_str().unwrap()).unwrap();
         assert!(provider.available());
@@ -2074,7 +2090,7 @@ mod g2_checks {
         assert!(provider.status_at(0, 2).is_err());
         assert!(provider.validate_universe(1, 2).is_ok());
         assert!(provider.validate_universe(2, 2).is_err());
-        let bad = std::env::temp_dir().join("b3g_snapshot_s19_bad.txt");
+        let bad = scratch_join("b3g_snapshot_s19_bad.txt");
         std::fs::write(&bad, "0 0 9 -1 0 0 0\n").unwrap();
         assert!(SnapshotProvider::load(bad.to_str().unwrap()).is_err());
         let _ = std::fs::remove_file(path);
@@ -2084,7 +2100,7 @@ mod g2_checks {
     #[test]
     fn s20_snapshot_digest_mismatch_is_rejected() {
         let payload = "0 0 0 -1 1.0 2.0 3.0";
-        let path = std::env::temp_dir().join("b3g_snapshot_s20.txt");
+        let path = scratch_join("b3g_snapshot_s20.txt");
         std::fs::write(&path, format!("digest {}\n{payload}\n", "0".repeat(64))).unwrap();
         assert!(SnapshotProvider::load(path.to_str().unwrap()).is_err());
         let _ = std::fs::remove_file(path);
@@ -2094,7 +2110,7 @@ mod g2_checks {
     fn s21_snapshot_duplicate_key_is_rejected() {
         let payload = "0 0 0 -1 1.0 2.0 3.0\n0 0 1 -1 1.0 2.0 3.0";
         let digest = sha256_hex(payload.as_bytes());
-        let path = std::env::temp_dir().join("b3g_snapshot_s21.txt");
+        let path = scratch_join("b3g_snapshot_s21.txt");
         std::fs::write(&path, format!("digest {digest}\n{payload}\n")).unwrap();
         assert!(SnapshotProvider::load(path.to_str().unwrap()).is_err());
         let _ = std::fs::remove_file(path);
@@ -2131,7 +2147,7 @@ mod g2_checks {
             .collect::<Vec<_>>()
             .join("\n");
         let digest = sha256_hex(payload.as_bytes());
-        let path = std::env::temp_dir().join(format!("b3g_snap_{}", &digest[..12]));
+        let path = scratch_join(format!("b3g_snap_{}", &digest[..12]));
         std::fs::write(&path, format!("digest {digest}\n{payload}\n")).unwrap();
         path
     }
@@ -2308,7 +2324,7 @@ mod g2_checks {
         assert!(SnapshotProvider::load_bound(path.to_str().unwrap(), &identity).is_ok());
 
         let unknown = format!("bogus header\n{text}");
-        let p = std::env::temp_dir().join("b3g_d2_unknown.txt");
+        let p = scratch_join("b3g_d2_unknown.txt");
         std::fs::write(&p, unknown).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
 
@@ -2317,7 +2333,7 @@ mod g2_checks {
             &format!("identity_input {}\nidentity_input {}\n", identity.search_input_sha256, identity.search_input_sha256),
             1,
         );
-        let p = std::env::temp_dir().join("b3g_d2_duplicate.txt");
+        let p = scratch_join("b3g_d2_duplicate.txt");
         std::fs::write(&p, duplicate).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
 
@@ -2327,7 +2343,7 @@ mod g2_checks {
             fields.pop();
             *row = fields.join(" ");
         }
-        let p = std::env::temp_dir().join("b3g_d2_nokey.txt");
+        let p = scratch_join("b3g_d2_nokey.txt");
         std::fs::write(&p, lines.join("\n")).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
         for p in [p] { let _ = std::fs::remove_file(p); }
@@ -2362,12 +2378,12 @@ mod g2_checks {
             .filter(|line| !line.starts_with("snapshot_version "))
             .collect::<Vec<_>>()
             .join("\n");
-        let p = std::env::temp_dir().join("b3g_d2_noversion.txt");
+        let p = scratch_join("b3g_d2_noversion.txt");
         std::fs::write(&p, no_version).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
 
         let v3 = text.replacen("snapshot_version 2", "snapshot_version 3", 1);
-        let p = std::env::temp_dir().join("b3g_d2_v3.txt");
+        let p = scratch_join("b3g_d2_v3.txt");
         std::fs::write(&p, v3).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
 
@@ -2376,7 +2392,7 @@ mod g2_checks {
             .filter(|line| !line.starts_with("identity_centroid "))
             .collect::<Vec<_>>()
             .join("\n");
-        let p = std::env::temp_dir().join("b3g_d2_noidentity.txt");
+        let p = scratch_join("b3g_d2_noidentity.txt");
         std::fs::write(&p, no_identity).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
         let _ = std::fs::remove_file(path);
@@ -2400,7 +2416,7 @@ mod g2_checks {
             &"11".repeat(32),
             1,
         );
-        let p = std::env::temp_dir().join("b3g_d2_tampered_header.txt");
+        let p = scratch_join("b3g_d2_tampered_header.txt");
         std::fs::write(&p, tampered).unwrap();
         assert!(SnapshotProvider::load_bound_checked(
             p.to_str().unwrap(),
@@ -2546,7 +2562,7 @@ mod g2_checks {
                 *line = format!("digest {new_digest}");
             }
         }
-        let p = std::env::temp_dir().join("b3g_d2_row_tamper.txt");
+        let p = scratch_join("b3g_d2_row_tamper.txt");
         std::fs::write(&p, lines.join("\n")).unwrap();
         assert!(SnapshotProvider::load_bound_checked(
             p.to_str().unwrap(),
@@ -2569,11 +2585,11 @@ mod g2_checks {
         let (path, identity) = snapshot_file_bound(&input, &config, &c, &[(0, 0, 0)]);
         let text = std::fs::read_to_string(&path).unwrap();
         let trailing = text.replacen("snapshot_version 2", "snapshot_version 2 extra", 1);
-        let p = std::env::temp_dir().join("b3g_d2_trailing_header.txt");
+        let p = scratch_join("b3g_d2_trailing_header.txt");
         std::fs::write(&p, trailing).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
         let overflow = text.replacen(" 0 -1 ", " 0 4294967296 ", 1);
-        let p = std::env::temp_dir().join("b3g_d2_region_overflow.txt");
+        let p = scratch_join("b3g_d2_region_overflow.txt");
         std::fs::write(&p, overflow).unwrap();
         assert!(SnapshotProvider::load_bound(p.to_str().unwrap(), &identity).is_err());
         let _ = std::fs::remove_file(path);
@@ -2810,7 +2826,7 @@ mod g2_checks {
     fn s23_snapshot_non_finite_position_is_rejected() {
         let payload = "0 0 0 -1 NaN 2.0 3.0";
         let digest = sha256_hex(payload.as_bytes());
-        let path = std::env::temp_dir().join("b3g_snapshot_s23.txt");
+        let path = scratch_join("b3g_snapshot_s23.txt");
         std::fs::write(&path, format!("digest {digest}\n{payload}\n")).unwrap();
         assert!(SnapshotProvider::load(path.to_str().unwrap()).is_err());
         let _ = std::fs::remove_file(path);
@@ -2820,7 +2836,7 @@ mod g2_checks {
     fn s22_snapshot_universe_coverage_is_enforced() {
         let payload = "0 0 0 -1 1.0 2.0 3.0";
         let digest = sha256_hex(payload.as_bytes());
-        let path = std::env::temp_dir().join("b3g_snapshot_s22.txt");
+        let path = scratch_join("b3g_snapshot_s22.txt");
         std::fs::write(&path, format!("digest {digest}\n{payload}\n")).unwrap();
         let provider = SnapshotProvider::load(path.to_str().unwrap()).unwrap();
         assert!(provider.validate_universe(1, 1).is_ok());
@@ -2866,7 +2882,7 @@ mod g2_checks {
             identity.centroid_definition_sha256,
             identity.constraintspace_sha256
         );
-        let path = std::env::temp_dir().join(format!("b3g_bound_{}", &digest[..12]));
+        let path = scratch_join(format!("b3g_bound_{}", &digest[..12]));
         std::fs::write(&path, text).unwrap();
         (path, identity)
     }
@@ -2912,7 +2928,7 @@ mod g2_checks {
             identity.centroid_definition_sha256,
             identity.constraintspace_sha256
         );
-        let path = std::env::temp_dir().join(format!("b3g_v3_{}", &digest[..12]));
+        let path = scratch_join(format!("b3g_v3_{}", &digest[..12]));
         std::fs::write(&path, text).unwrap();
         (path, identity)
     }
@@ -2939,7 +2955,7 @@ mod g2_checks {
             &format!("geometry_manifest_sha256 {zero}"),
             1,
         );
-        let bad = std::env::temp_dir().join("b3g_v3_bad_manifest.txt");
+        let bad = scratch_join("b3g_v3_bad_manifest.txt");
         std::fs::write(&bad, tampered).unwrap();
         let error = SnapshotProvider::load_bound(bad.to_str().unwrap(), &identity).err().expect("manifest mismatch must fail");
         assert!(error.detail().contains("geometry manifest"), "{error:?}");
@@ -3006,7 +3022,7 @@ mod g2_checks {
         let last = geo.pop().unwrap();
         geo.push(if last == 'a' { 'b' } else { 'a' });
         *record = fields.join(" ");
-        let bad = std::env::temp_dir().join("b3g_v3_bad_row.txt");
+        let bad = scratch_join("b3g_v3_bad_row.txt");
         std::fs::write(&bad, lines.join("\n")).unwrap();
         assert!(SnapshotProvider::load(bad.to_str().unwrap()).is_err());
     }
