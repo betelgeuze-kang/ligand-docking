@@ -1885,17 +1885,20 @@ fn acd2_legacy_terminal_marker_without_event_payload_is_accepted() {
     std::fs::remove_file(&payload_path).expect("legacy runs have no payload");
 
     // A legacy marker binds no payload, and the event id derives from the
-    // marker digest; rewriting the marker therefore yields a new id, so the
-    // first pass appends the terminal projection once. A second pass over the
-    // same legacy marker is the idempotent no-op. Deduplicating the
-    // pre-rewrite terminal would be a separate cross-version contract.
+    // marker digest, so rewriting the marker yields a different id for the
+    // same terminal commit. R53E contract 2 decides identity on the terminal
+    // fields across the 1.0 and 1.1 generations: the projection already in
+    // the log has the same token, status, receipt and ledger, so the first
+    // pass reports it as already present and appends nothing. A second pass
+    // is the same idempotent no-op.
     let first = root
         .reconcile_external_log()
         .expect("a legacy marker is accepted without a payload");
     assert_eq!(first.examined, 1);
     assert_eq!(
         (first.appended, first.already_present, first.deferred),
-        (1, 0, 0)
+        (0, 1, 0),
+        "cross-generation equivalent: the log keeps one terminal projection"
     );
     let second = root
         .reconcile_external_log()
@@ -1917,8 +1920,8 @@ fn acd2_legacy_terminal_marker_without_event_payload_is_accepted() {
     );
     assert_eq!(
         read_text(&root.external_log_path()).lines().count(),
-        1 + 1 + 1,
-        "STARTED, the historical terminal, and one re-projected terminal"
+        1 + 1,
+        "STARTED plus the single historical terminal; the legacy generation is deduplicated"
     );
 }
 

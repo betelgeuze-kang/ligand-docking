@@ -4568,6 +4568,9 @@ mod selection_api {
     struct ExternalLogScan {
         event_ids: BTreeSet<String>,
         events: BTreeMap<String, String>,
+        /// Terminal records grouped by admission token, in log order. One run
+        /// may project more than one generation, so the group decides identity.
+        terminals: BTreeMap<String, Vec<ExternalTerminalRecord>>,
         duplicate_conflict: bool,
         torn_tail: bool,
     }
@@ -4604,6 +4607,7 @@ mod selection_api {
                 return Ok(ExternalLogScan {
                     event_ids: BTreeSet::new(),
                     events: BTreeMap::new(),
+                    terminals: BTreeMap::new(),
                     duplicate_conflict: false,
                     torn_tail: false,
                 });
@@ -4620,6 +4624,7 @@ mod selection_api {
         })?;
         let mut event_ids = BTreeSet::new();
         let mut events = BTreeMap::new();
+        let mut terminals: BTreeMap<String, Vec<ExternalTerminalRecord>> = BTreeMap::new();
         let mut duplicate_conflict = false;
         let mut rest = text.as_str();
         while !rest.is_empty() {
@@ -4627,6 +4632,7 @@ mod selection_api {
                 return Ok(ExternalLogScan {
                     event_ids,
                     events,
+                    terminals,
                     duplicate_conflict,
                     torn_tail: true,
                 });
@@ -4643,6 +4649,12 @@ mod selection_api {
                     duplicate_conflict = true;
                 }
             } else {
+                if let Some(record) = external_terminal_record(line, &id) {
+                    terminals
+                        .entry(record.token.clone())
+                        .or_default()
+                        .push(record);
+                }
                 events.insert(id.clone(), line.to_owned());
             }
             event_ids.insert(id);
@@ -4651,9 +4663,169 @@ mod selection_api {
         Ok(ExternalLogScan {
             event_ids,
             events,
+            terminals,
             duplicate_conflict,
             torn_tail: false,
         })
+    }
+
+    /// Three-state view of one external-log field: absent, JSON null, or a
+    /// string value. A missing reference is distinct from an explicit null,
+    /// because only an absent reference makes the identity indeterminate.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    enum ExternalField {
+        Missing,
+        Null,
+        Value(String),
+    }
+
+    fn external_field(line: &str, key: &str) -> ExternalField {
+        let marker = format!("\"{key}\":");
+        let Some(index) = line.find(&marker) else {
+            return ExternalField::Missing;
+        };
+        let rest = &line[index + marker.len()..];
+        if rest.starts_with("null") {
+            return ExternalField::Null;
+        }
+        let Some(rest) = rest.strip_prefix('"') else {
+            return ExternalField::Missing;
+        };
+        let Some(end) = rest.find('"') else {
+            return ExternalField::Missing;
+        };
+        ExternalField::Value(rest[..end].to_owned())
+    }
+
+    /// One terminal record read back from the external log.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    struct ExternalTerminalRecord {
+        event_id: String,
+        token: String,
+        terminal_status: String,
+        receipt_sha256: ExternalField,
+        ledger_sha256: ExternalField,
+    }
+
+    fn external_terminal_record(line: &str, event_id: &str) -> Option<ExternalTerminalRecord> {
+        let ExternalField::Value(token) = external_field(line, "admission_token_sha256") else {
+            return None;
+        };
+        let ExternalField::Value(terminal_status) = external_field(line, "terminal_status") else {
+            return None;
+        };
+        let ledger_sha256 = match external_field(line, "ledger_document_sha256") {
+            ExternalField::Missing => external_field(line, "ledger_sha256"),
+            found => found,
+        };
+        Some(ExternalTerminalRecord {
+            event_id: event_id.to_owned(),
+            token,
+            terminal_status,
+            receipt_sha256: external_field(line, "receipt_sha256"),
+            ledger_sha256,
+        })
+    }
+
+    /// R53E contract 2: two generations derive different `event_id`s for the
+    /// same terminal commit, so identity is decided on the terminal fields, not
+    /// on the id. The log is never rewritten; a differing reference keeps the
+    /// existing row and is reported instead.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    enum ExternalIdentityJudgement {
+        Equivalent { event_id: String },
+        Conflict { event_id: String, reason: String },
+        Indeterminate { event_id: String, reason: String },
+    }
+
+    fn external_identity_judgement(
+        existing: &[ExternalTerminalRecord],
+        candidate: &ExternalTerminalRecord,
+    ) -> Option<ExternalIdentityJudgement> {
+        let mut equivalent = None;
+        let mut indeterminate = None;
+        let mut conflict = None;
+        for record in existing {
+            if record.event_id == candidate.event_id {
+                continue;
+            }
+            let judgement = compare_external_identity(record, candidate);
+            match judgement {
+                ExternalIdentityJudgement::Conflict { .. } => {
+                    if conflict.is_none() {
+                        conflict = Some(judgement);
+                    }
+                }
+                ExternalIdentityJudgement::Indeterminate { .. } => {
+                    if indeterminate.is_none() {
+                        indeterminate = Some(judgement);
+                    }
+                }
+                ExternalIdentityJudgement::Equivalent { .. } => {
+                    if equivalent.is_none() {
+                        equivalent = Some(judgement);
+                    }
+                }
+            }
+        }
+        conflict.or(indeterminate).or(equivalent)
+    }
+
+    fn compare_external_identity(
+        existing: &ExternalTerminalRecord,
+        candidate: &ExternalTerminalRecord,
+    ) -> ExternalIdentityJudgement {
+        let event_id = existing.event_id.clone();
+        if existing.terminal_status != candidate.terminal_status {
+            return ExternalIdentityJudgement::Conflict {
+                event_id,
+                reason: format!(
+                    "terminal status differs ({} vs {})",
+                    existing.terminal_status, candidate.terminal_status
+                ),
+            };
+        }
+        let mut indeterminate = None;
+        for (name, left, right) in [
+            (
+                "receipt_sha256",
+                &existing.receipt_sha256,
+                &candidate.receipt_sha256,
+            ),
+            (
+                "ledger_sha256",
+                &existing.ledger_sha256,
+                &candidate.ledger_sha256,
+            ),
+        ] {
+            match (left, right) {
+                (ExternalField::Missing, _) | (_, ExternalField::Missing) => {
+                    if indeterminate.is_none() {
+                        indeterminate = Some(format!(
+                            "{name} is absent from one generation, so the two records cannot be compared"
+                        ));
+                    }
+                }
+                (ExternalField::Value(left), ExternalField::Value(right)) if left != right => {
+                    return ExternalIdentityJudgement::Conflict {
+                        event_id,
+                        reason: format!("{name} differs ({left} vs {right})"),
+                    };
+                }
+                (ExternalField::Value(_), ExternalField::Null)
+                | (ExternalField::Null, ExternalField::Value(_)) => {
+                    return ExternalIdentityJudgement::Conflict {
+                        event_id,
+                        reason: format!("{name} is a digest in one generation and null in the other"),
+                    };
+                }
+                _ => {}
+            }
+        }
+        match indeterminate {
+            Some(reason) => ExternalIdentityJudgement::Indeterminate { event_id, reason },
+            None => ExternalIdentityJudgement::Equivalent { event_id },
+        }
     }
 
     fn canonical_value_of_top_level(value: &TopLevelValue) -> CanonicalJson {
@@ -4743,7 +4915,38 @@ mod selection_api {
                     ),
                 }
             }
-            Ok(_) => {
+            Ok(scan) => {
+                if let Some(candidate) = external_terminal_record(event_text, event_id) {
+                    let existing = scan
+                        .terminals
+                        .get(&candidate.token)
+                        .map_or(&[][..], Vec::as_slice);
+                    match external_identity_judgement(existing, &candidate) {
+                        Some(ExternalIdentityJudgement::Equivalent { event_id }) => {
+                            let _ = event_id;
+                            return (SelectionExternalLogStatus::AlreadyPresent, None);
+                        }
+                        Some(ExternalIdentityJudgement::Conflict { event_id, reason }) => {
+                            return (
+                                SelectionExternalLogStatus::Deferred,
+                                Some(commit_state_unknown_error(format!(
+                                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} with a conflicting identity ({reason}); the existing record is preserved and the log is never rewritten",
+                                    candidate.token
+                                ))),
+                            );
+                        }
+                        Some(ExternalIdentityJudgement::Indeterminate { event_id, reason }) => {
+                            return (
+                                SelectionExternalLogStatus::Deferred,
+                                Some(commit_state_unknown_error(format!(
+                                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} and its identity cannot be determined ({reason}); the existing record is preserved and the log is never rewritten",
+                                    candidate.token
+                                ))),
+                            );
+                        }
+                        None => {}
+                    }
+                }
                 match evidence_root.append_external(format!("{event_text}\n").as_bytes()) {
                     Ok(()) => (SelectionExternalLogStatus::Appended, None),
                     Err(error) => (SelectionExternalLogStatus::Deferred, Some(error)),
@@ -11706,6 +11909,244 @@ mod selection_api {
             );
         }
     }
+
+/// R53E contract 2: a terminal commit projected by two marker generations
+/// carries two different event ids. Identity is decided on the terminal
+/// fields, and a disagreement preserves the existing row instead of doubling
+/// or rewriting the log.
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod external_identity_tests {
+    use super::*;
+
+    fn unique_root(label: &str) -> SelectionEvidenceRoot {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "o24-ext-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        SelectionEvidenceRoot::open(&path).expect("test evidence root opens")
+    }
+
+    fn digest(seed: &[u8]) -> String {
+        hex_digest(sha256_bytes(seed))
+    }
+
+    fn terminal_line(
+        token: &str,
+        status: &str,
+        receipt: Option<&str>,
+        ledger_key: &str,
+        ledger: Option<&str>,
+        id: &str,
+    ) -> String {
+        let receipt = receipt.map_or_else(|| "null".to_owned(), |value| format!("\"{value}\""));
+        let ledger = if ledger_key.is_empty() {
+            String::new()
+        } else {
+            let value = ledger.map_or_else(|| "null".to_owned(), |value| format!("\"{value}\""));
+            format!("\"{ledger_key}\":{value},")
+        };
+        format!(
+            "{{\"admission_token_sha256\":\"{token}\",\"created_at\":\"2026-12-08T00:00:00Z\",\"event\":\"SUCCESS_TERMINAL\",{ledger}\"event_id\":\"{id}\",\"receipt_sha256\":{receipt},\"terminal_status\":\"{status}\"}}"
+        )
+    }
+
+    fn write_log(root: &SelectionEvidenceRoot, lines: &[String]) {
+        std::fs::create_dir_all(root.path()).expect("root directory");
+        std::fs::write(root.external_log_path(), lines.join("\n") + "\n").expect("log written");
+    }
+
+    #[test]
+    fn cross_generation_equivalent_terminal_is_not_appended_twice() {
+        let root = unique_root("equivalent");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let legacy_id = digest(b"legacy-event");
+        let current_id = digest(b"current-event");
+        write_log(
+            &root,
+            &[terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&ledger),
+                &legacy_id,
+            )],
+        );
+        let before = std::fs::read(root.external_log_path()).expect("log readable");
+        let candidate = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &current_id,
+        );
+        let (status, error) = append_external_event_once(&root, &candidate, &current_id);
+        assert_eq!(status, SelectionExternalLogStatus::AlreadyPresent);
+        assert!(error.is_none());
+        let after = std::fs::read(root.external_log_path()).expect("log readable");
+        assert_eq!(before, after, "different generation, same event: no write");
+    }
+
+    #[test]
+    fn conflicting_receipt_is_reported_and_preserved() {
+        let root = unique_root("conflict");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let other_receipt = digest(b"other-receipt");
+        let ledger = digest(b"ledger");
+        let legacy_id = digest(b"legacy-event");
+        let current_id = digest(b"current-event");
+        write_log(
+            &root,
+            &[terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&ledger),
+                &legacy_id,
+            )],
+        );
+        let before = std::fs::read(root.external_log_path()).expect("log readable");
+        let candidate = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&other_receipt),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &current_id,
+        );
+        let (status, error) = append_external_event_once(&root, &candidate, &current_id);
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        let error = error.expect("conflict error");
+        assert_eq!(error.code(), SearchErrorCode::InternalInvariant);
+        assert!(error.detail().contains("conflicting identity"));
+        assert!(error.detail().contains("receipt_sha256"));
+        let after = std::fs::read(root.external_log_path()).expect("log readable");
+        assert_eq!(before, after, "conflict never rewrites the log");
+    }
+
+    #[test]
+    fn missing_reference_is_indeterminate_and_preserved() {
+        let root = unique_root("indeterminate");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let legacy_id = digest(b"legacy-event");
+        let current_id = digest(b"current-event");
+        write_log(
+            &root,
+            &[terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "",
+                None,
+                &legacy_id,
+            )],
+        );
+        let candidate = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_document_sha256",
+            Some(&digest(b"ledger")),
+            &current_id,
+        );
+        let (status, error) = append_external_event_once(&root, &candidate, &current_id);
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        let error = error.expect("indeterminate error");
+        assert!(error.detail().contains("cannot be determined"));
+        assert!(error.detail().contains("ledger_sha256"));
+    }
+
+    #[test]
+    fn conflict_outranks_equivalent_and_indeterminate() {
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let candidate = external_terminal_record(
+            &terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_document_sha256",
+                Some(&ledger),
+                &digest(b"current"),
+            ),
+            &digest(b"current"),
+        )
+        .expect("candidate record");
+        let equivalent = external_terminal_record(
+            &terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&ledger),
+                &digest(b"equivalent"),
+            ),
+            &digest(b"equivalent"),
+        )
+        .expect("equivalent record");
+        let indeterminate = external_terminal_record(
+            &terminal_line(&token, "SUCCESS", Some(&receipt), "", None, &digest(b"indet")),
+            &digest(b"indet"),
+        )
+        .expect("indeterminate record");
+        let conflict = external_terminal_record(
+            &terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&digest(b"other-ledger")),
+                &digest(b"conflict"),
+            ),
+            &digest(b"conflict"),
+        )
+        .expect("conflict record");
+        assert!(matches!(
+            external_identity_judgement(
+                &[indeterminate.clone(), equivalent.clone()],
+                &candidate
+            ),
+            Some(ExternalIdentityJudgement::Indeterminate { .. })
+        ));
+        assert!(matches!(
+            external_identity_judgement(
+                &[indeterminate, equivalent.clone(), conflict.clone()],
+                &candidate
+            ),
+            Some(ExternalIdentityJudgement::Conflict { .. })
+        ));
+        assert!(matches!(
+            external_identity_judgement(&[equivalent], &candidate),
+            Some(ExternalIdentityJudgement::Equivalent { .. })
+        ));
+        assert!(external_identity_judgement(&[], &candidate).is_none());
+        let same_id = external_terminal_record(
+            &terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&ledger),
+                &candidate.event_id,
+            ),
+            &candidate.event_id,
+        )
+        .expect("same-id record");
+        assert!(external_identity_judgement(&[same_id], &candidate).is_none());
+    }
+}
+
 }
 
 #[cfg(feature = "research-instrumentation")]
