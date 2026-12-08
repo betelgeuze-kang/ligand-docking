@@ -21,7 +21,7 @@
 - 구현: `efb3b5b48` (교차 세대 정체성), `88d63f66c` (심의 P0 후속: 우선순위, Null≠Missing, 락 범위, 테스트)
 - 카운터(T1 option B): `bf8c77971`
 - 병합: `b461fc82a` (integration/o24-r53e-docking-search) — 이후 `5dfe87749`까지 푸시됨
-- 미푸시: `f2b5fc042`, `bf8c77971` (이 문서 커밋 포함)
+- 푸시: 2026-12-08 `5dfe87749..56cfd3c9e` (f2b5fc042, bf8c77971, 56cfd3c9e) → `origin/agent/docking-search-v2`
 
 ## 테스트
 
