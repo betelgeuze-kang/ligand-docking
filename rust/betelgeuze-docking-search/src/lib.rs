@@ -40,7 +40,7 @@ mod surface;
 mod torsion_refinement;
 mod validity;
 
-pub use error::{EvaluationError, SearchError, SearchErrorCode};
+pub use error::{EvaluationError, SearchError, SearchErrorCode, SearchErrorKind};
 pub use fixed64::{
     Fixed64Allocation, Fixed64AllocationError, Fixed64AnchorKind, Fixed64AtomicFeatureEvidence,
     Fixed64ConformerSourceEvidence, Fixed64ExactV11SourceEvidence, Fixed64FeatureInventory,
