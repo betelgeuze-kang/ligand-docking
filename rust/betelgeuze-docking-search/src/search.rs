@@ -7309,13 +7309,13 @@ mod selection_api {
             ));
         }
 
-        // Test-only seam (research feature): after admission, counters and caps
-        // have succeeded, a deliberately duplicated refinement index makes the
-        // final permutation check fail inside SnapshotAssembly.
-        #[cfg(feature = "research-instrumentation")]
+        // Test-only seam: after admission, counters and caps have succeeded, a
+        // deliberately duplicated refinement index makes the final permutation
+        // check fail inside SnapshotAssembly. Compiled only for crate unit tests.
+        #[cfg(all(test, feature = "research-instrumentation"))]
         let refinement_indices = {
             let mut indices = refinement_indices;
-            if crate::selection_test_seam::take_if_armed() {
+            if take_duplicate_refinement_arm() {
                 indices[1] = indices[0];
             }
             indices
@@ -11725,3 +11725,235 @@ pub use selection_api::{
     SELECTION_COMMIT_STATE_UNKNOWN, SELECTION_EVENT_PAYLOAD_SCHEMA_ID,
     SELECTION_TERMINAL_COMMIT_V2_SCHEMA_ID, selection_event_payload_sha256,
 };
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+static DUPLICATE_REFINEMENT_ARMED: std::sync::Mutex<Option<std::thread::ThreadId>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+fn arm_duplicate_refinement_slot() {
+    let mut armed = DUPLICATE_REFINEMENT_ARMED
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    *armed = Some(std::thread::current().id());
+}
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+fn take_duplicate_refinement_arm() -> bool {
+    let mut armed = DUPLICATE_REFINEMENT_ARMED
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    if armed.as_ref() == Some(&std::thread::current().id()) {
+        *armed = None;
+        return true;
+    }
+    false
+}
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod selection_assembly_tests {
+    use super::*;
+    use crate::model::{AnchorId, AnchorKind, LigandAnchor, LigandAtom, ReceptorAtom, SurfaceId, SurfaceSample};
+    use crate::Vec3;
+
+    fn fixture() -> SearchInput {
+        let mut ligand_atoms = Vec::new();
+        for x in 0..4 {
+            for y in 0..4 {
+                for z in 0..3 {
+                    ligand_atoms.push(LigandAtom {
+                        position_angstrom: Vec3::new(
+                            (f64::from(x) - 1.5) * 2.5,
+                            (f64::from(y) - 1.5) * 2.5,
+                            (f64::from(z) - 1.0) * 2.5,
+                        ),
+                        vdw_radius_angstrom: 1.7,
+                        epsilon_kcal_per_mol: 0.1,
+                        charge_elementary: 0.0,
+                    });
+                }
+            }
+        }
+        let mut receptor_atoms = Vec::new();
+        let golden = std::f64::consts::PI * (3.0 - 5.0f64.sqrt());
+        for index in 0..648 {
+            let y = 1.0 - (index as f64 / 647.0) * 2.0;
+            let radius = (1.0 - y * y).sqrt();
+            let theta = golden * index as f64;
+            receptor_atoms.push(ReceptorAtom {
+                position_angstrom: Vec3::new(theta.cos() * radius, y, theta.sin() * radius)
+                    .scale(15.0),
+                vdw_radius_angstrom: 1.7,
+                epsilon_kcal_per_mol: 0.1,
+                charge_elementary: 0.0,
+            });
+        }
+        SearchInput {
+            source_seed: [0x42; 32],
+            ligand_atomic_numbers: Vec::new(),
+            centroid_atom_indices: None,
+            legacy_all_atom_centroid: false,
+            ligand_atoms,
+            ligand_anchors: vec![LigandAnchor {
+                id: AnchorId(1),
+                atom_index: 0,
+                direction: Vec3::new(0.0, 1.0, 0.0),
+                kind: AnchorKind::Hydrophobe,
+            }],
+            receptor_atoms,
+            surface_samples: vec![SurfaceSample {
+                id: SurfaceId(1),
+                position_angstrom: Vec3::new(0.0, 5.0, 0.0),
+                outward_normal: Vec3::new(0.0, -1.0, 0.0),
+                anchor_kind: AnchorKind::Hydrophobe,
+            }],
+        }
+    }
+
+    fn config() -> SearchConfig {
+        SearchConfig {
+            orientation_count: 64,
+            generated_candidate_limit: 64,
+            coarse_keep: 64,
+            refinement_keep: 64,
+            top_k: 10,
+            refinement_steps: 12,
+            ..SearchConfig::default()
+        }
+    }
+
+    fn digest(hex: &str) -> [u8; 32] {
+        let mut bytes = [0u8; 32];
+        for (index, byte) in bytes.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).expect("hex digest");
+        }
+        bytes
+    }
+
+    fn hex_digest(value: [u8; 32]) -> String {
+        let mut text = String::with_capacity(64);
+        for byte in value {
+            text.push_str(&format!("{byte:02x}"));
+        }
+        text
+    }
+
+    fn provenance() -> SelectionProvenance {
+        SelectionProvenance::new(
+            [0x44; 32],
+            digest("0637893dfd200150187cbbf1e612ad01c8ccf8eaaf566365405334745064d938"),
+            crate::selection_manifest_sha256("merged-authored-test"),
+            [0x55; 32],
+        )
+        .expect("provenance digests are non-zero")
+    }
+
+    fn unique_root(label: &str) -> SelectionEvidenceRoot {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "o24-lib-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        SelectionEvidenceRoot::open(&path).expect("test evidence root opens")
+    }
+
+    fn run_selection(
+        root: &SelectionEvidenceRoot,
+        admission: &SelectionAdmission,
+        token: [u8; 32],
+    ) -> Result<SelectionSnapshot, SelectionFailure> {
+        crate::select_candidates(
+            &fixture(),
+            &config(),
+            Some(15_000_000),
+            token,
+            admission,
+            root,
+            &provenance(),
+        )
+    }
+
+    #[test]
+    fn admitted_run_with_duplicate_refinement_slot_fails_at_snapshot_assembly() {
+        let root = unique_root("assembly-failure");
+        let admission = SelectionAdmission::new_with_approval([0x11; 32]);
+        let token = [0xe3; 32];
+        arm_duplicate_refinement_slot();
+        let failure = run_selection(&root, &admission, token)
+            .expect_err("a duplicated refinement slot must fail inside snapshot assembly");
+        assert_eq!(failure.failed_at_stage, SelectionStage::SnapshotAssembly);
+        assert_eq!(failure.code(), SearchErrorCode::InternalInvariant);
+        assert_eq!(
+            failure.terminal_status,
+            SelectionTerminalStatus::ContractViolation
+        );
+        assert!(
+            failure
+                .detail()
+                .contains("refinement slots contains a duplicate index"),
+            "{}",
+            failure.detail()
+        );
+        assert!(failure.consumed_token);
+        assert!(admission.is_consumed());
+        let counters = failure.counters.expect("counters at the failure point");
+        assert_eq!(counters.selector_pair_checks_total, 2_032_128);
+        assert!(failure.evidence_written, "{:?}", failure.evidence_error);
+        let run = failure
+            .run_directory
+            .clone()
+            .expect("a staged failure publishes its run directory");
+        let partial_path = failure
+            .partial_snapshot_path
+            .clone()
+            .expect("partial snapshot path");
+        let partial_digest = failure
+            .partial_snapshot_sha256
+            .expect("partial snapshot digest");
+        let bytes = std::fs::read(&partial_path).expect("partial snapshot bytes");
+        assert!(bytes.starts_with(b"O24R2MERGEDPARTIALSNAPSHOT\0"));
+        assert_eq!(&bytes[27..31], &1u32.to_be_bytes(), "partial version");
+        assert_eq!(
+            &bytes[31..35],
+            &3u32.to_be_bytes(),
+            "contract violation terminal tag"
+        );
+        assert_eq!(
+            &bytes[35..39],
+            &12u32.to_be_bytes(),
+            "snapshot assembly stage tag"
+        );
+        let flags = bytes[170];
+        assert_eq!(flags & !0b1_1111, 0, "only the five documented flags are set");
+        assert_ne!(flags & 0b0000_1, 0, "counters present");
+        assert_ne!(flags & 0b0001_0, 0, "placement completed");
+        assert_ne!(flags & 0b0010_0, 0, "coarse completed");
+        assert_ne!(flags & 0b0100_0, 0, "detailed completed");
+        assert_ne!(flags & 0b1000_0, 0, "counters sealed");
+        assert_eq!(crate::selection_sha256_hex(&bytes), hex_digest(partial_digest));
+
+        let second = SelectionAdmission::new_with_approval([0x11; 32]);
+        let replay = run_selection(&root, &second, token)
+            .expect_err("a committed failure token is never re-entered");
+        assert!(
+            replay.detail().contains("ALREADY_COMMITTED"),
+            "{}",
+            replay.detail()
+        );
+        assert!(replay.consumed_token);
+        assert!(!second.is_consumed());
+        assert_eq!(replay.run_directory.clone(), Some(run));
+        assert_eq!(
+            std::fs::read(&partial_path).expect("partial snapshot remains"),
+            bytes
+        );
+
+        let third = SelectionAdmission::new_with_approval([0x11; 32]);
+        let snapshot = run_selection(&root, &third, [0xe4; 32])
+            .expect("the arming is consumed by the failed run");
+        assert_eq!(snapshot.rows.len(), SELECTION_SLOT_COUNT);
+    }
+}

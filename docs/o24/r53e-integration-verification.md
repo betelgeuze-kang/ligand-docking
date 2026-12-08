@@ -73,10 +73,15 @@ Observed caller-visible contract at the failure point:
   second admission object unconsumed and keeps the partial bytes unchanged;
 - the seam is one-shot: an unrelated token assembles normally afterwards.
 
-The seam is `selection_test_seam` (research feature only, `#[doc(hidden)]`, thread-scoped, one-shot). It adds no
-behaviour when unarmed. Because the crate bytes differ from the R6 tree, the R6 suite was re-run in this workspace:
-lib 200 passed / 0 failed / 5 ignored, `r2_selection_api` 53 passed (51 + the pair), the preserved five test files
-all pass.
+Injection scope (revised after review): the failure arm now lives in a crate unit test
+(`search::selection_assembly_tests`), and the injection itself is compiled only under
+`cfg(all(test, feature = "research-instrumentation"))`. There is no public seam, so an ordinary research build
+cannot arm it; the duplicate is applied by a thread-scoped, one-shot hook that no other test can trip. The control
+(64-slot success) stays a public-API integration test, so the two paths keep independent evidence.
+
+Re-run in this workspace after the refactor: lib 201 passed / 0 failed / 5 ignored (200 + the unit test),
+`r2_selection_api` 52 passed (51 + control), the preserved five test files all pass, default-feature
+`search_contract` 20 / `short_range` 6.
 
 Commands: `cargo test -p betelgeuze-docking-search --features research-instrumentation --no-fail-fast`;
 `cargo test -p betelgeuze-docking-search --test search_contract --test short_range` (20 + 6 passed).
