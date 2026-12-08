@@ -4902,30 +4902,28 @@ mod selection_api {
                     evidence_root.external_log_path().display()
                 ))),
             ),
-            Ok(scan) if scan.event_ids.contains(event_id) => {
-                match scan.events.get(event_id) {
-                    Some(existing) if existing == event_text => {
-                        (SelectionExternalLogStatus::AlreadyPresent, None)
-                    }
-                    _ => (
-                        SelectionExternalLogStatus::Deferred,
-                        Some(commit_state_unknown_error(format!(
-                            "{SELECTION_COMMIT_STATE_UNKNOWN}: external event {event_id} already exists with a different payload; the log is never rewritten"
-                        ))),
-                    ),
-                }
-            }
             Ok(scan) => {
+                // A same-id record with different bytes is log corruption and
+                // outranks every dedupe judgement.
+                if let Some(existing) = scan.events.get(event_id) {
+                    if existing != event_text {
+                        return (
+                            SelectionExternalLogStatus::Deferred,
+                            Some(commit_state_unknown_error(format!(
+                                "{SELECTION_COMMIT_STATE_UNKNOWN}: external event {event_id} already exists with a different payload; the log is never rewritten"
+                            ))),
+                        );
+                    }
+                }
+                // Identity is judged across generations before any early
+                // return, so a conflict on another record for the same token
+                // is never hidden by an identical same-id row.
                 if let Some(candidate) = external_terminal_record(event_text, event_id) {
                     let existing = scan
                         .terminals
                         .get(&candidate.token)
                         .map_or(&[][..], Vec::as_slice);
                     match external_identity_judgement(existing, &candidate) {
-                        Some(ExternalIdentityJudgement::Equivalent { event_id }) => {
-                            let _ = event_id;
-                            return (SelectionExternalLogStatus::AlreadyPresent, None);
-                        }
                         Some(ExternalIdentityJudgement::Conflict { event_id, reason }) => {
                             return (
                                 SelectionExternalLogStatus::Deferred,
@@ -4944,8 +4942,14 @@ mod selection_api {
                                 ))),
                             );
                         }
+                        Some(ExternalIdentityJudgement::Equivalent { .. }) => {
+                            return (SelectionExternalLogStatus::AlreadyPresent, None);
+                        }
                         None => {}
                     }
+                }
+                if scan.event_ids.contains(event_id) {
+                    return (SelectionExternalLogStatus::AlreadyPresent, None);
                 }
                 match evidence_root.append_external(format!("{event_text}\n").as_bytes()) {
                     Ok(()) => (SelectionExternalLogStatus::Appended, None),
@@ -12064,6 +12068,232 @@ mod external_identity_tests {
         let error = error.expect("indeterminate error");
         assert!(error.detail().contains("cannot be determined"));
         assert!(error.detail().contains("ledger_sha256"));
+    }
+
+    #[test]
+    fn same_id_does_not_hide_a_conflict_on_another_record() {
+        let root = unique_root("same-id-conflict");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let id = digest(b"event");
+        let text = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &id,
+        );
+        let other = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&digest(b"other-receipt")),
+            "ledger_sha256",
+            Some(&ledger),
+            &digest(b"other-event"),
+        );
+        write_log(&root, &[other, text.clone()]);
+        let (status, error) = append_external_event_once(&root, &text, &id);
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        assert!(error
+            .expect("conflict error")
+            .detail()
+            .contains("conflicting identity"));
+    }
+
+    #[test]
+    fn explicit_null_is_not_a_missing_ledger_field() {
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let candidate = external_terminal_record(
+            &terminal_line(
+                &token,
+                "SUCCESS",
+                Some(&receipt),
+                "ledger_sha256",
+                Some(&digest(b"ledger")),
+                &digest(b"candidate"),
+            ),
+            &digest(b"candidate"),
+        )
+        .expect("candidate record");
+        let null_document = format!(
+            "{{\"admission_token_sha256\":\"{token}\",\"event_id\":\"{}\",\"ledger_document_sha256\":null,\"ledger_sha256\":\"{}\",\"receipt_sha256\":\"{receipt}\",\"terminal_status\":\"SUCCESS\"}}",
+            digest(b"legacy"),
+            digest(b"ledger")
+        );
+        let legacy = external_terminal_record(&null_document, &digest(b"legacy"))
+            .expect("legacy record");
+        assert!(matches!(
+            external_identity_judgement(&[legacy], &candidate),
+            Some(ExternalIdentityJudgement::Conflict { .. })
+        ));
+    }
+
+    #[test]
+    fn concurrent_equivalent_terminal_appends_once() {
+        let root = unique_root("concurrent-equivalent");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let barrier = std::sync::Barrier::new(2);
+        let mut texts = Vec::new();
+        for seed in [b"gen-a", b"gen-b"] {
+            let id = digest(seed);
+            let key = if seed == b"gen-a" {
+                "ledger_sha256"
+            } else {
+                "ledger_document_sha256"
+            };
+            texts.push((
+                id.clone(),
+                terminal_line(
+                    &token,
+                    "SUCCESS",
+                    Some(&receipt),
+                    key,
+                    Some(&ledger),
+                    &id,
+                ),
+            ));
+        }
+        let outcomes = std::thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for (id, text) in &texts {
+                let barrier = &barrier;
+                let root = &root;
+                handles.push(scope.spawn(move || {
+                    barrier.wait();
+                    append_external_event_once(root, text, id).0
+                }));
+            }
+            handles
+                .into_iter()
+                .map(|handle| handle.join().expect("thread joins"))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(
+            outcomes
+                .iter()
+                .filter(|status| **status == SelectionExternalLogStatus::Appended)
+                .count(),
+            1,
+            "one append wins: {outcomes:?}"
+        );
+        let log = std::fs::read_to_string(root.external_log_path()).expect("log readable");
+        assert_eq!(log.lines().count(), 1, "one terminal projection: {log:?}");
+    }
+
+    #[test]
+    fn concurrent_conflicting_terminal_appends_once_and_defers_the_other() {
+        let root = unique_root("concurrent-conflict");
+        let token = digest(b"token");
+        let ledger = digest(b"ledger");
+        let barrier = std::sync::Barrier::new(2);
+        let mut texts = Vec::new();
+        for seed in [b"a", b"b"] {
+            let id = digest(seed);
+            texts.push((
+                id.clone(),
+                terminal_line(
+                    &token,
+                    "SUCCESS",
+                    Some(&digest(seed)),
+                    "ledger_document_sha256",
+                    Some(&ledger),
+                    &id,
+                ),
+            ));
+        }
+        let outcomes = std::thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for (id, text) in &texts {
+                let barrier = &barrier;
+                let root = &root;
+                handles.push(scope.spawn(move || {
+                    barrier.wait();
+                    append_external_event_once(root, text, id).0
+                }));
+            }
+            handles
+                .into_iter()
+                .map(|handle| handle.join().expect("thread joins"))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(
+            outcomes
+                .iter()
+                .filter(|status| **status == SelectionExternalLogStatus::Appended)
+                .count(),
+            1,
+            "only one terminal can be committed: {outcomes:?}"
+        );
+        let log = std::fs::read_to_string(root.external_log_path()).expect("log readable");
+        assert_eq!(log.lines().count(), 1);
+    }
+
+    #[test]
+    fn crash_boundaries_replay_idempotently_and_never_truncate() {
+        let root = unique_root("crash-boundaries");
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let id = digest(b"event");
+        let text = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &id,
+        );
+
+        // Before the append: the log does not exist and the record is written.
+        let (status, error) = append_external_event_once(&root, &text, &id);
+        assert_eq!(status, SelectionExternalLogStatus::Appended);
+        assert!(error.is_none());
+        let after_append = std::fs::read(root.external_log_path()).expect("log readable");
+
+        // After a complete durable record but before the caller observes it,
+        // the replay is an idempotent AlreadyPresent with no new bytes.
+        let (status, error) = append_external_event_once(&root, &text, &id);
+        assert_eq!(status, SelectionExternalLogStatus::AlreadyPresent);
+        assert!(error.is_none());
+        assert_eq!(
+            std::fs::read(root.external_log_path()).expect("log readable"),
+            after_append
+        );
+
+        // A torn tail is deferred, never truncated or repaired.
+        let torn = unique_root("crash-torn");
+        write_log(&torn, &[text.clone()]);
+        std::fs::write(torn.external_log_path(), format!("{text}")).expect("torn log");
+        let (status, error) = append_external_event_once(&torn, &text, &id);
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        assert!(error
+            .expect("torn tail error")
+            .detail()
+            .contains("torn record"));
+
+        // Corruption in the middle is an error, not an append.
+        let corrupt = unique_root("crash-corrupt");
+        std::fs::create_dir_all(corrupt.path()).expect("root directory");
+        std::fs::write(
+            corrupt.external_log_path(),
+            format!("{{\"event\":\"STARTED\"}}\n{}", after_append_string(&after_append)),
+        )
+        .expect("corrupt log");
+        let (status, error) = append_external_event_once(&corrupt, &text, &id);
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        assert!(error
+            .expect("corrupt middle error")
+            .detail()
+            .contains("malformed record"));
+    }
+
+    fn after_append_string(bytes: &[u8]) -> String {
+        String::from_utf8(bytes.to_vec()).expect("utf8 log")
     }
 
     #[test]

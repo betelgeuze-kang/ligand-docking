@@ -1883,6 +1883,7 @@ fn acd2_legacy_terminal_marker_without_event_payload_is_accepted() {
 
     std::fs::write(&marker_path, legacy_terminal_commit_text(&marker)).expect("legacy marker");
     std::fs::remove_file(&payload_path).expect("legacy runs have no payload");
+    let log_before = std::fs::read(root.external_log_path()).expect("log readable");
 
     // A legacy marker binds no payload, and the event id derives from the
     // marker digest, so rewriting the marker yields a different id for the
@@ -1917,6 +1918,11 @@ fn acd2_legacy_terminal_marker_without_event_payload_is_accepted() {
         read_text(&marker_path).as_bytes(),
         legacy_bytes.as_slice(),
         "the legacy marker keeps its exact bytes"
+    );
+    assert_eq!(
+        std::fs::read(root.external_log_path()).expect("log readable"),
+        log_before,
+        "both passes preserve the log byte for byte: no append, no rewrite"
     );
     assert_eq!(
         read_text(&root.external_log_path()).lines().count(),

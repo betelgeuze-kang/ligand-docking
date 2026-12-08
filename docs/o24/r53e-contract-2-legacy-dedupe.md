@@ -34,6 +34,11 @@
 | `conflicting_receipt_is_reported_and_preserved` | receipt 충돌 → Deferred + detail, 로그 불변 |
 | `missing_reference_is_indeterminate_and_preserved` | ledger 필드 부재 → Deferred + "cannot be determined" |
 | `conflict_outranks_equivalent_and_indeterminate` | 우선순위 표 + same-id는 판정 제외 + 빈 목록 Absent |
+| `same_id_does_not_hide_a_conflict_on_another_record` | 같은 id 행이 있어도 다른 행의 Conflict가 우선(early return 금지) |
+| `explicit_null_is_not_a_missing_ledger_field` | `ledger_document_sha256:null`은 fallback하지 않고 Conflict |
+| `concurrent_equivalent_terminal_appends_once` | barrier + 실제 파일/락: 두 세대 동시 진입 → append 1회, 로그 1줄 |
+| `concurrent_conflicting_terminal_appends_once_and_defers_the_other` | 상충 terminal 동시 진입 → append 1회, Deferred 1 |
+| `crash_boundaries_replay_idempotently_and_never_truncate` | append 전/후, torn tail Deferred, 중간 손상은 error(절단 없음) |
 
 기존 통합 테스트 `acd2_legacy_terminal_marker_without_event_payload_is_accepted`의 기대값을 계약 ②에 맞게 갱신했다.
 
@@ -50,6 +55,18 @@ cargo test -p betelgeuze-docking-search --features research-instrumentation --no
 - lib **210 passed / 0 failed / 5 ignored** (기존 206 + 계약 ② 4)
 - gate_a 1, instrumentation 7, r2_selection_api **52**, search_contract 21, short_range 6, trajectory_abi_mock 6, doc 0
 - rustfmt 화이트스페이스 변경 없음(직접 작성, tree clean)
+
+## 검토 반영 (GPT 1차)
+
+| 지적 | 반영 |
+|---|---|
+| same-id 조기 반환이 다른 행의 Conflict를 가릴 수 있음 | 판정 순서를 **same-id payload 충돌 → identity 판정 → same-id 동일 → append**로 재배열, 회귀 테스트 추가 |
+| Null과 Missing 혼동 | `external_field` 3상태 유지 확인 + `explicit_null_is_not_a_missing_ledger_field` |
+| lock 범위 | 스캔·판정·append가 모두 같은 log lock 임계 구역 안에 있음(lock 해제 없음) |
+| T2-4 동시성 | barrier 기반 스레드 테스트 2건(동일 사건/상충 사건). 다중 프로세스는 미검증 |
+| T2-5 crash 경계 | append 전/반환 전 재진입/부분 기록/중간 손상 4경계를 실제 파일로 검증 |
+| legacy 테스트 | 줄 수뿐 아니라 **로그 전체 바이트 불변**까지 검증 |
+| 실제 legacy 산출물 | 작업 공간에 실제 1.0 산출물이 없음 → **NOT_VERIFIED**로 기록(합성 fixture만) |
 
 ## 미완 항목
 
