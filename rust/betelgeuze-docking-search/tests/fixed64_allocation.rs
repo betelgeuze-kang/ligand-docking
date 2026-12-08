@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
 use betelgeuze_docking_search::{
-    selection_slots_from_fixed64, Fixed64Allocation, Fixed64AllocationError,
-    Fixed64AtomicFeatureEvidence, Fixed64ConformerSourceEvidence, Fixed64ExactV11SourceEvidence,
-    Fixed64FeatureInventory, Fixed64FeatureKind, Fixed64GenerationParentRole,
-    Fixed64IndexedSourceEvidence, Fixed64MissingFeature, Fixed64SourceEvidence,
-    SelectionSlotSource, FIXED64_CANDIDATE_COUNT, FIXED64_LANE_RANGES,
-    NATIVE_FIXED64_ALLOCATION_SCHEMA_ID, NATIVE_FIXED64_SLOT_SCHEMA_ID, RETAINED_SOURCE_INDICES,
-    TRUE_CONFORMER_SLOT_RANKS,
+    selection_slot_correspondence, selection_slots_from_fixed64, CandidateOrigin,
+    Fixed64Allocation, Fixed64AllocationError, Fixed64AtomicFeatureEvidence,
+    Fixed64ConformerSourceEvidence, Fixed64ExactV11SourceEvidence, Fixed64FeatureInventory,
+    Fixed64FeatureKind, Fixed64GenerationParentRole, Fixed64IndexedSourceEvidence,
+    Fixed64MissingFeature, Fixed64SourceEvidence, SelectionSlotSource, SlotRelation,
+    FIXED64_CANDIDATE_COUNT, FIXED64_LANE_RANGES, NATIVE_FIXED64_ALLOCATION_SCHEMA_ID,
+    NATIVE_FIXED64_SLOT_SCHEMA_ID, RETAINED_SOURCE_INDICES, TRUE_CONFORMER_SLOT_RANKS,
 };
 
 const FEATURE_KINDS: [Fixed64FeatureKind; 12] = [
@@ -522,4 +522,66 @@ fn selection_slots_are_deterministic_for_equal_inventories() {
         .map(|slot| slot.source_index())
         .collect();
     assert_eq!(first_sources, second_sources);
+}
+
+#[test]
+fn selection_correspondence_separates_slots_from_candidate_ordinals() {
+    let allocation = Fixed64Allocation::build(inventory(true)).unwrap();
+    let table = selection_slots_from_fixed64(&allocation).unwrap();
+    let report = selection_slot_correspondence(&table).unwrap();
+
+    let mut controls = 0;
+    let mut deterministic = 0;
+    let mut conformers = 0;
+    let mut features = 0;
+    let mut retained = 0;
+    for entry in report.entries() {
+        match entry.origin {
+            CandidateOrigin::Control { control_index } => {
+                controls += 1;
+                assert!(control_index < 24);
+            }
+            CandidateOrigin::DeterministicSo3 { sequence_index } => {
+                deterministic += 1;
+                assert!(sequence_index < 12);
+            }
+            CandidateOrigin::TrueConformer {
+                sequence_index,
+                conformer_rank,
+            } => {
+                conformers += 1;
+                assert!(sequence_index < 8);
+                assert!((2..=8).contains(&conformer_rank));
+            }
+            CandidateOrigin::FeaturePair { .. } => features += 1,
+            CandidateOrigin::Retained { source_ordinal } => {
+                retained += 1;
+                assert!(RETAINED_SOURCE_INDICES.contains(&source_ordinal));
+            }
+        }
+    }
+    assert_eq!(
+        (controls, deterministic, conformers, features, retained),
+        (24, 12, 8, 16, 4)
+    );
+
+    // One conformer, two slots: the relation is shared, not a duplicate.
+    assert_eq!(report.conformer_groups().get(&2), Some(&vec![36_usize, 43]));
+    assert_eq!(
+        report.entry(36).unwrap().relation,
+        SlotRelation::ConformerShared { conformer_rank: 2 }
+    );
+    // Retained lanes are declared duplicates of the frozen source ordinals.
+    assert_eq!(report.retained_duplicates().get(&60), Some(&36_u32));
+    assert_eq!(report.retained_duplicates().get(&63), Some(&63_u32));
+    assert_eq!(report.declared_duplicate_count(), 4);
+    assert_eq!(
+        report.entry(61).unwrap().relation,
+        SlotRelation::RetainedFrom { source_ordinal: 45 }
+    );
+    // Slot 60 is not an independent candidate even though its slot id is unique.
+    assert_ne!(
+        report.entry(60).unwrap().relation,
+        SlotRelation::Independent
+    );
 }
