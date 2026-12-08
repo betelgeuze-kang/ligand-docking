@@ -1890,23 +1890,34 @@ fn acd2_legacy_terminal_marker_without_event_payload_is_accepted() {
     // same terminal commit. R53E contract 2 decides identity on the terminal
     // fields across the 1.0 and 1.1 generations: the projection already in
     // the log has the same token, status, receipt and ledger, so the first
-    // pass reports it as already present and appends nothing. A second pass
-    // is the same idempotent no-op.
+    // pass counts one cross-generation equivalent and appends nothing. A
+    // second pass is the same idempotent no-op with a measured zero deferred.
     let first = root
         .reconcile_external_log()
         .expect("a legacy marker is accepted without a payload");
     assert_eq!(first.examined, 1);
     assert_eq!(
-        (first.appended, first.already_present, first.deferred),
-        (0, 1, 0),
+        (
+            first.appended,
+            first.already_present,
+            first.deferred,
+            first.equivalent
+        ),
+        (0, 0, 0, 1),
         "cross-generation equivalent: the log keeps one terminal projection"
     );
     let second = root
         .reconcile_external_log()
         .expect("the legacy marker reconciles idempotently");
     assert_eq!(
-        (second.appended, second.already_present, second.deferred),
-        (0, 1, 0)
+        (
+            second.appended,
+            second.already_present,
+            second.deferred,
+            second.equivalent
+        ),
+        (0, 0, 0, 1),
+        "the second pass is the same measured zero plus one equivalent"
     );
 
     // Re-entering a legacy-marked token is a separate cross-version contract,

@@ -4511,6 +4511,16 @@ mod selection_api {
         pub examined: u64,
         pub appended: u64,
         pub already_present: u64,
+        /// Cross-generation equivalents: one terminal already recorded under a
+        /// different marker generation; no second row is written.
+        pub equivalent: u64,
+        /// Same token, different receipt or ledger reference. The existing row
+        /// is preserved and the candidate is not written.
+        pub conflict: u64,
+        /// Same token, references insufficient to decide. The existing row is
+        /// preserved and the candidate is not written.
+        pub indeterminate: u64,
+        /// The attempt could not be judged (lock held, torn tail, duplicates).
         pub deferred: u64,
     }
 
@@ -4518,6 +4528,21 @@ mod selection_api {
         #[must_use]
         pub fn is_complete(&self) -> bool {
             self.deferred == 0
+        }
+
+        /// Counts one judgement. `Appended` and the two duplicate classes stay
+        /// in separate buckets so a zero is always a measured zero.
+        pub fn record(&mut self, judgement: ExternalProjectionJudgement) {
+            match judgement {
+                ExternalProjectionJudgement::Appended => self.appended += 1,
+                ExternalProjectionJudgement::SameIdDuplicate => self.already_present += 1,
+                ExternalProjectionJudgement::CrossGenerationEquivalent => self.equivalent += 1,
+                ExternalProjectionJudgement::Conflict => self.conflict += 1,
+                ExternalProjectionJudgement::Indeterminate => self.indeterminate += 1,
+                ExternalProjectionJudgement::Blocked
+                | ExternalProjectionJudgement::TornTail
+                | ExternalProjectionJudgement::ConflictingDuplicate => self.deferred += 1,
+            }
         }
     }
 
@@ -4870,93 +4895,155 @@ mod selection_api {
         event_text: &str,
         event_id: &str,
     ) -> (SelectionExternalLogStatus, Option<SearchError>) {
+        let outcome = judge_external_append(evidence_root, event_text, event_id);
+        (outcome.status, outcome.error)
+    }
+
+    /// Classifies one projection attempt. Reports and counters consume this
+    /// judgement, never the error text, so wording changes cannot move counts.
+    fn judge_external_append(
+        evidence_root: &SelectionEvidenceRoot,
+        event_text: &str,
+        event_id: &str,
+    ) -> ExternalProjectionOutcome {
+        let deferred = |judgement: ExternalProjectionJudgement, error: SearchError| {
+            ExternalProjectionOutcome {
+                status: SelectionExternalLogStatus::Deferred,
+                judgement,
+                error: Some(error),
+            }
+        };
         let lock = match acquire_external_log_lock(evidence_root) {
             Ok(Some(lock)) => lock,
             Ok(None) => {
-                return (
-                    SelectionExternalLogStatus::Deferred,
-                    Some(SearchError::new(
+                return deferred(
+                    ExternalProjectionJudgement::Blocked,
+                    SearchError::new(
                         SearchErrorCode::InvalidConfiguration,
                         format!(
                             "{SELECTION_BLOCKED_ACTIVE_OWNER}: external log append deferred; a live writer holds the log lock"
                         ),
+                    ),
+                );
+            }
+            Err(error) => return deferred(ExternalProjectionJudgement::Blocked, error),
+        };
+        let _lock = lock;
+        let scan = match scan_external_log(evidence_root) {
+            Ok(scan) => scan,
+            Err(error) => return deferred(ExternalProjectionJudgement::Blocked, error),
+        };
+        if scan.torn_tail {
+            return deferred(
+                ExternalProjectionJudgement::TornTail,
+                commit_state_unknown_error(format!(
+                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log {} ends with a torn record; the tail is never truncated, so the append is deferred instead of doubling the event",
+                    evidence_root.external_log_path().display()
+                )),
+            );
+        }
+        if scan.duplicate_conflict {
+            return deferred(
+                ExternalProjectionJudgement::ConflictingDuplicate,
+                commit_state_unknown_error(format!(
+                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log {} holds conflicting duplicate event ids; the log is never rewritten",
+                    evidence_root.external_log_path().display()
+                )),
+            );
+        }
+        // A same-id record with different bytes is log corruption and outranks
+        // every dedupe judgement.
+        if let Some(existing) = scan.events.get(event_id) {
+            if existing != event_text {
+                return deferred(
+                    ExternalProjectionJudgement::ConflictingDuplicate,
+                    commit_state_unknown_error(format!(
+                        "{SELECTION_COMMIT_STATE_UNKNOWN}: external event {event_id} already exists with a different payload; the log is never rewritten"
                     )),
                 );
             }
-            Err(error) => return (SelectionExternalLogStatus::Deferred, Some(error)),
-        };
-        let _lock = lock;
-        match scan_external_log(evidence_root) {
-            Err(error) => (SelectionExternalLogStatus::Deferred, Some(error)),
-            Ok(scan) if scan.torn_tail => (
-                SelectionExternalLogStatus::Deferred,
-                Some(commit_state_unknown_error(format!(
-                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log {} ends with a torn record; the tail is never truncated, so the append is deferred instead of doubling the event",
-                    evidence_root.external_log_path().display()
-                ))),
-            ),
-            Ok(scan) if scan.duplicate_conflict => (
-                SelectionExternalLogStatus::Deferred,
-                Some(commit_state_unknown_error(format!(
-                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log {} holds conflicting duplicate event ids; the log is never rewritten",
-                    evidence_root.external_log_path().display()
-                ))),
-            ),
-            Ok(scan) => {
-                // A same-id record with different bytes is log corruption and
-                // outranks every dedupe judgement.
-                if let Some(existing) = scan.events.get(event_id) {
-                    if existing != event_text {
-                        return (
-                            SelectionExternalLogStatus::Deferred,
-                            Some(commit_state_unknown_error(format!(
-                                "{SELECTION_COMMIT_STATE_UNKNOWN}: external event {event_id} already exists with a different payload; the log is never rewritten"
-                            ))),
-                        );
-                    }
+        }
+        // Identity is judged across generations before any early return, so a
+        // conflict on another record for the same token is never hidden.
+        if let Some(candidate) = external_terminal_record(event_text, event_id) {
+            let existing = scan
+                .terminals
+                .get(&candidate.token)
+                .map_or(&[][..], Vec::as_slice);
+            match external_identity_judgement(existing, &candidate) {
+                Some(ExternalIdentityJudgement::Conflict { event_id, reason }) => {
+                    return deferred(
+                        ExternalProjectionJudgement::Conflict,
+                        commit_state_unknown_error(format!(
+                            "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} with a conflicting identity ({reason}); the existing record is preserved and the log is never rewritten",
+                            candidate.token
+                        )),
+                    );
                 }
-                // Identity is judged across generations before any early
-                // return, so a conflict on another record for the same token
-                // is never hidden by an identical same-id row.
-                if let Some(candidate) = external_terminal_record(event_text, event_id) {
-                    let existing = scan
-                        .terminals
-                        .get(&candidate.token)
-                        .map_or(&[][..], Vec::as_slice);
-                    match external_identity_judgement(existing, &candidate) {
-                        Some(ExternalIdentityJudgement::Conflict { event_id, reason }) => {
-                            return (
-                                SelectionExternalLogStatus::Deferred,
-                                Some(commit_state_unknown_error(format!(
-                                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} with a conflicting identity ({reason}); the existing record is preserved and the log is never rewritten",
-                                    candidate.token
-                                ))),
-                            );
-                        }
-                        Some(ExternalIdentityJudgement::Indeterminate { event_id, reason }) => {
-                            return (
-                                SelectionExternalLogStatus::Deferred,
-                                Some(commit_state_unknown_error(format!(
-                                    "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} and its identity cannot be determined ({reason}); the existing record is preserved and the log is never rewritten",
-                                    candidate.token
-                                ))),
-                            );
-                        }
-                        Some(ExternalIdentityJudgement::Equivalent { .. }) => {
-                            return (SelectionExternalLogStatus::AlreadyPresent, None);
-                        }
-                        None => {}
-                    }
+                Some(ExternalIdentityJudgement::Indeterminate { event_id, reason }) => {
+                    return deferred(
+                        ExternalProjectionJudgement::Indeterminate,
+                        commit_state_unknown_error(format!(
+                            "{SELECTION_COMMIT_STATE_UNKNOWN}: external event log already holds terminal event {event_id} for admission token {} and its identity cannot be determined ({reason}); the existing record is preserved and the log is never rewritten",
+                            candidate.token
+                        )),
+                    );
                 }
-                if scan.event_ids.contains(event_id) {
-                    return (SelectionExternalLogStatus::AlreadyPresent, None);
+                Some(ExternalIdentityJudgement::Equivalent { .. }) => {
+                    return ExternalProjectionOutcome {
+                        status: SelectionExternalLogStatus::AlreadyPresent,
+                        judgement: ExternalProjectionJudgement::CrossGenerationEquivalent,
+                        error: None,
+                    };
                 }
-                match evidence_root.append_external(format!("{event_text}\n").as_bytes()) {
-                    Ok(()) => (SelectionExternalLogStatus::Appended, None),
-                    Err(error) => (SelectionExternalLogStatus::Deferred, Some(error)),
-                }
+                None => {}
             }
         }
+        if scan.event_ids.contains(event_id) {
+            return ExternalProjectionOutcome {
+                status: SelectionExternalLogStatus::AlreadyPresent,
+                judgement: ExternalProjectionJudgement::SameIdDuplicate,
+                error: None,
+            };
+        }
+        match evidence_root.append_external(format!("{event_text}\n").as_bytes()) {
+            Ok(()) => ExternalProjectionOutcome {
+                status: SelectionExternalLogStatus::Appended,
+                judgement: ExternalProjectionJudgement::Appended,
+                error: None,
+            },
+            Err(error) => deferred(ExternalProjectionJudgement::Blocked, error),
+        }
+    }
+
+    /// Structured outcome of one external projection attempt.
+    #[derive(Clone, Debug)]
+    pub struct ExternalProjectionOutcome {
+        pub status: SelectionExternalLogStatus,
+        pub judgement: ExternalProjectionJudgement,
+        pub error: Option<SearchError>,
+    }
+
+    /// Why a projection attempt ended the way it did.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum ExternalProjectionJudgement {
+        /// The record was appended to the log.
+        Appended,
+        /// The same event id already exists with identical bytes.
+        SameIdDuplicate,
+        /// A different generation already recorded the same terminal.
+        CrossGenerationEquivalent,
+        /// Another record for the token has the same id but a different
+        /// receipt or ledger reference.
+        Conflict,
+        /// Another record for the token lacks the references needed to decide.
+        Indeterminate,
+        /// The log lock or the log itself could not be used.
+        Blocked,
+        /// The log ends with an unterminated record; it is never truncated.
+        TornTail,
+        /// The log already holds conflicting duplicates for this event id.
+        ConflictingDuplicate,
     }
 
     // P0-B: the terminal commit is the single durable commit point. It is
@@ -6058,14 +6145,7 @@ mod selection_api {
                     };
                     text
                 };
-                match append_external_event_once(self, &text, &event_id) {
-                    (SelectionExternalLogStatus::Appended, _) => report.appended += 1,
-                    (SelectionExternalLogStatus::AlreadyPresent, _) => {
-                        report.already_present += 1;
-                    }
-                    (SelectionExternalLogStatus::Deferred, _) => report.deferred += 1,
-                    (SelectionExternalLogStatus::NotAttempted, _) => {}
-                }
+                report.record(judge_external_append(self, &text, &event_id).judgement);
             }
             Ok(report)
         }
@@ -11881,7 +11961,6 @@ mod selection_api {
             assert!(rows.iter().enumerate().all(|(slot, row)| row.slot_index == slot));
         }
 
-        #[test]
         /// Pigeonhole: with 64 slots and 64 indices, an absent slot forces a
         /// duplicate index, so the duplicate branch fires before any slot
         /// reporting. A set that is not 64 long is `c17`.
@@ -11918,6 +11997,99 @@ mod selection_api {
 /// carries two different event ids. Identity is decided on the terminal
 /// fields, and a disagreement preserves the existing row instead of doubling
 /// or rewriting the log.
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod external_counters_tests {
+    use super::*;
+
+    fn scratch_root(label: &str) -> SelectionEvidenceRoot {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_nanos();
+        let path = std::env::temp_dir()
+            .join(format!("o24-ext-{label}-{}-{nanos}", std::process::id()));
+        SelectionEvidenceRoot::open(&path).expect("test evidence root opens")
+    }
+
+    #[test]
+    fn each_judgement_maps_to_its_own_counter() {
+        let mut report = SelectionExternalLogReconcileReport::default();
+        assert_eq!(report, SelectionExternalLogReconcileReport::default());
+        assert!(report.is_complete());
+        for judgement in [
+            ExternalProjectionJudgement::Appended,
+            ExternalProjectionJudgement::CrossGenerationEquivalent,
+            ExternalProjectionJudgement::Conflict,
+            ExternalProjectionJudgement::Indeterminate,
+            ExternalProjectionJudgement::TornTail,
+            ExternalProjectionJudgement::Blocked,
+            ExternalProjectionJudgement::ConflictingDuplicate,
+            ExternalProjectionJudgement::SameIdDuplicate,
+            ExternalProjectionJudgement::Appended,
+        ] {
+            report.record(judgement);
+        }
+        assert_eq!(
+            report.examined, 0,
+            "examined counts reconciler events; record only buckets a judgement"
+        );
+        assert_eq!(report.appended, 2, "only Appended is an append");
+        assert_eq!(
+            report.equivalent, 1,
+            "cross-generation dedupe has its own counter"
+        );
+        assert_eq!(report.conflict, 1);
+        assert_eq!(report.indeterminate, 1);
+        assert_eq!(report.already_present, 1);
+        assert_eq!(
+            report.deferred, 3,
+            "blocked, torn tail and conflicting duplicates are deferrals"
+        );
+        assert!(!report.is_complete());
+    }
+
+    #[test]
+    fn equivalent_is_a_measured_zero_not_a_deferral() {
+        let mut report = SelectionExternalLogReconcileReport::default();
+        report.record(ExternalProjectionJudgement::CrossGenerationEquivalent);
+        assert_eq!(report.appended, 0);
+        assert_eq!(report.deferred, 0);
+        assert_eq!(report.equivalent, 1);
+        assert!(report.is_complete(), "dedupe never counts as a deferral");
+        assert_eq!(
+            SelectionExternalLogReconcileReport::default().equivalent,
+            0
+        );
+    }
+
+    #[test]
+    fn empty_reconciliation_is_measured_zero() {
+        let root = scratch_root("counters-empty");
+        let report = root.reconcile_external_log().expect("empty reconcile");
+        assert_eq!(
+            report,
+            SelectionExternalLogReconcileReport::default(),
+            "no runs: every counter is zero"
+        );
+        assert!(report.is_complete());
+    }
+
+    #[test]
+    fn torn_tail_is_classified_before_counting() {
+        let root = scratch_root("counters-torn");
+        std::fs::create_dir_all(root.path()).expect("root directory");
+        std::fs::write(root.external_log_path(), "{\"event_id\":\"trunc")
+            .expect("log written");
+        let outcome = judge_external_append(&root, "{\"event_id\":\"0123\"}", "0123");
+        assert_eq!(outcome.judgement, ExternalProjectionJudgement::TornTail);
+        assert_eq!(outcome.status, SelectionExternalLogStatus::Deferred);
+        let mut report = SelectionExternalLogReconcileReport::default();
+        report.record(outcome.judgement);
+        assert_eq!(report.deferred, 1);
+        assert!(!report.is_complete());
+    }
+}
+
 #[cfg(all(test, feature = "research-instrumentation"))]
 mod external_identity_tests {
     use super::*;

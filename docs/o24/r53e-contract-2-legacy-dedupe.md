@@ -128,3 +128,29 @@ cargo test -p betelgeuze-docking-search --features research-instrumentation --no
 7. **승인 범위 격리**: 이 승인을 다른 R53E 미해결 계약의 포괄 승인으로 확대하지 않는다.
 
 병합 실행 전 확인: 최종 통합 SHA = P0-5 검증 SHA(`09d1fd373`), 회귀 로그 동일 트리, 위 제한사항 문서 반영, 병합 후 smoke test.
+
+## T1 옵션 B — 판정별 계수 (2026-12-08)
+
+요청: "실패 보고서 상세 문자열에 의존하지 않고, 계수는 판정 타입에서 읽는다." 구현은
+`ExternalProjectionJudgement` → `SelectionExternalLogReconcileReport::record` 단일 지점이다.
+
+| judgement | counter | 비고 |
+|---|---|---|
+| `Appended` | `appended` | 실제 append 1회 |
+| `SameIdDuplicate` | `already_present` | 같은 id·같은 payload의 중복 호출 |
+| `CrossGenerationEquivalent` | `equivalent` | 다른 marker 세대의 동일 terminal, append 없음 |
+| `Conflict` | `conflict` | 다른 receipt/ledger, 기존 행 보존 |
+| `Indeterminate` | `indeterminate` | 참조 불충분, 기존 행 보존 |
+| `Blocked` / `TornTail` / `ConflictingDuplicate` | `deferred` | 판정 불가, 기존 계약대로 Deferred |
+
+- `deferred == 0` 이면 `is_complete()`; `deferred > 0` 이면 계수는 모두 "측정된 값"이 아니라
+  "이번 reconcile에서 확정되지 않은 값"이다. 측정된 0과 미측정을 같은 필드로 표현하지
+  않는다는 요구는 이 구분으로 충족한다.
+- `examined`는 reconcile 루프가 올린다(`record`는 judgement만 센다). 테스트
+  `each_judgement_maps_to_its_own_counter`가 이 경계를 고정한다.
+- 계수는 스키마/문서에 쓰지 않는다. `SelectionEvidence`/`SelectionFailure`의
+  `external_log_status`도 그대로다. Rust API 추가 필드이므로 소스 호환은 additive지만,
+  `Copy` 구조체 리터럴을 밖에서 만들던 코드는 7필드가 되었다(워크스페이스 내 사용처 0).
+- 테스트: `search::selection_api::external_counters_tests` 4개(above), 기존
+  reconcile 통합 테스트의 tuple 단언은 `equivalent`를 포함하도록 확장
+  (`acd2_legacy_terminal_marker_without_event_payload_is_accepted`).
