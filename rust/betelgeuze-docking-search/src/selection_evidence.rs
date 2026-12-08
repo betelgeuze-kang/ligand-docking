@@ -1,0 +1,437 @@
+//! Persistent admission evidence: the token claim and the terminal marker.
+//!
+//! The claim is the single authority for "this token is being executed"; the
+//! terminal marker records *completed* evidence and references the receipt and
+//! ledger digests. The external log stays a derived projection (unit 05) and is
+//! never authoritative here.
+//!
+//! Writes are create-new only: a live root is never overwritten. Reads are
+//! fail-closed: an unreadable file becomes an explicit I/O error, not a silent
+//! "absent". The module records no timestamps so equal inputs produce equal
+//! bytes.
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use crate::selection_admission::{
+    admission_decision, AdmissionDecision, AdmissionToken, SelectionAdmission, StoredTokenEvidence,
+};
+use crate::sha256::Sha256;
+use crate::{SearchError, SearchErrorCode};
+
+/// Layout recorded with every claim.
+pub const EVIDENCE_LAYOUT_ID: &str =
+    "runs/locks/<token>.claim.json + runs/<token>/terminal-commit.json";
+/// Claim schema id.
+pub const CLAIM_SCHEMA_ID: &str = "o24.engine_v2.evidence_claim/1.0.0";
+/// Terminal marker schema id (ACD2 generation).
+pub const TERMINAL_MARKER_SCHEMA_ID: &str = "o24.engine_v2.terminal_marker/1.1.0";
+
+const CLAIM_SUFFIX: &str = ".claim.json";
+const MARKER_FILE: &str = "terminal-commit.json";
+
+/// An evidence root that owns the run layout.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EvidenceRoot {
+    path: PathBuf,
+}
+
+impl EvidenceRoot {
+    /// Open (and create when missing) the runs/ and runs/locks/ directories.
+    ///
+    /// Fails with an I/O-kinded error when the root exists but is a file or a
+    /// symlink, or when a directory cannot be created.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, SearchError> {
+        let path = path.as_ref().to_path_buf();
+        ensure_directory(&path)?;
+        ensure_directory(&path.join("runs"))?;
+        ensure_directory(&path.join("runs").join("locks"))?;
+        Ok(Self { path })
+    }
+
+    /// Root directory.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    #[must_use]
+    pub fn claim_path(&self, token: AdmissionToken) -> PathBuf {
+        self.path
+            .join("runs")
+            .join("locks")
+            .join(format!("{}{CLAIM_SUFFIX}", hex(token.bytes())))
+    }
+
+    #[must_use]
+    pub fn run_directory(&self, token: AdmissionToken) -> PathBuf {
+        self.path.join("runs").join(hex(token.bytes()))
+    }
+
+    #[must_use]
+    pub fn terminal_marker_path(&self, token: AdmissionToken) -> PathBuf {
+        self.run_directory(token).join(MARKER_FILE)
+    }
+}
+
+/// Result of a create-new write.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EvidenceWrite {
+    Written,
+    AlreadyExists,
+}
+
+/// Claim content: the token and the approval it binds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TokenClaim {
+    token: AdmissionToken,
+    approval_sha256: Option<[u8; 32]>,
+}
+
+impl TokenClaim {
+    #[must_use]
+    pub const fn new(token: AdmissionToken, approval_sha256: Option<[u8; 32]>) -> Self {
+        Self {
+            token,
+            approval_sha256,
+        }
+    }
+
+    #[must_use]
+    pub fn render(&self) -> String {
+        let approval = match self.approval_sha256 {
+            Some(digest) => format!("\"{}\"", hex(digest)),
+            None => "null".to_owned(),
+        };
+        format!(
+            "{{\"schema_id\":\"{CLAIM_SCHEMA_ID}\",\"token\":\"{}\",\"approval_sha256\":{approval},\"layout\":\"{EVIDENCE_LAYOUT_ID}\"}}\n",
+            hex(self.token.bytes())
+        )
+    }
+
+    /// True when the stored bytes bind this claim's token and approval.
+    #[must_use]
+    pub fn matches(&self, bytes: &[u8]) -> bool {
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return false;
+        };
+        text == self.render()
+    }
+}
+
+/// Terminal status recorded by the marker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TerminalStatus {
+    Success,
+    Failure,
+    Aborted,
+    ContractViolation,
+}
+
+impl TerminalStatus {
+    const fn id(self) -> &'static str {
+        match self {
+            Self::Success => "SUCCESS",
+            Self::Failure => "FAILURE",
+            Self::Aborted => "ABORTED",
+            Self::ContractViolation => "CONTRACT_VIOLATION",
+        }
+    }
+}
+
+/// Completed evidence marker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TerminalMarker {
+    token: AdmissionToken,
+    terminal_status: TerminalStatus,
+    receipt_sha256: [u8; 32],
+    ledger_sha256: [u8; 32],
+    evidence_complete: bool,
+}
+
+impl TerminalMarker {
+    #[must_use]
+    pub const fn new(
+        token: AdmissionToken,
+        terminal_status: TerminalStatus,
+        receipt_sha256: [u8; 32],
+        ledger_sha256: [u8; 32],
+    ) -> Self {
+        Self {
+            token,
+            terminal_status,
+            receipt_sha256,
+            ledger_sha256,
+            evidence_complete: true,
+        }
+    }
+
+    #[must_use]
+    pub fn render(&self) -> String {
+        format!(
+            "{{\"schema_id\":\"{TERMINAL_MARKER_SCHEMA_ID}\",\"token\":\"{}\",\"terminal_status\":\"{}\",\"receipt_sha256\":\"{}\",\"ledger_sha256\":\"{}\",\"evidence_complete\":{}}}\n",
+            hex(self.token.bytes()),
+            self.terminal_status.id(),
+            hex(self.receipt_sha256),
+            hex(self.ledger_sha256),
+            self.evidence_complete
+        )
+    }
+
+    /// Digest of the rendered marker.
+    #[must_use]
+    pub fn sha256(&self) -> [u8; 32] {
+        let mut hash = Sha256::new();
+        hash.update(self.render().as_bytes());
+        hash.finalize()
+    }
+}
+
+/// Write a claim; never overwrites an existing file.
+pub fn write_claim(root: &EvidenceRoot, claim: &TokenClaim) -> Result<EvidenceWrite, SearchError> {
+    write_new(&root.claim_path(claim.token), claim.render().as_bytes())
+}
+
+/// Read a claim, if present. Unreadable files are I/O errors, not absence.
+pub fn read_claim(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+) -> Result<Option<Vec<u8>>, SearchError> {
+    read_optional(&root.claim_path(token))
+}
+
+/// Write a terminal marker; never overwrites an existing file.
+pub fn write_terminal_marker(
+    root: &EvidenceRoot,
+    marker: &TerminalMarker,
+) -> Result<EvidenceWrite, SearchError> {
+    let directory = root.run_directory(marker.token);
+    ensure_directory(&directory)?;
+    write_new(&directory.join(MARKER_FILE), marker.render().as_bytes())
+}
+
+/// Read a terminal marker, if present.
+pub fn read_terminal_marker(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+) -> Result<Option<Vec<u8>>, SearchError> {
+    read_optional(&root.terminal_marker_path(token))
+}
+
+/// Resolve the admission decision from persisted evidence.
+///
+/// The decision is pure: it reads the claim and the marker, never consumes the
+/// admission object, and fails closed on unreadable state.
+pub fn persisted_decision(
+    root: &EvidenceRoot,
+    admission: &SelectionAdmission,
+) -> Result<AdmissionDecision, SearchError> {
+    let token = admission.token();
+    let claim = read_claim(root, token)?;
+    let marker = read_terminal_marker(root, token)?;
+    let evidence = match (claim, marker) {
+        (None, _) => StoredTokenEvidence::Absent,
+        (Some(_), Some(_)) => StoredTokenEvidence::Committed,
+        (Some(bytes), None) => {
+            let expected = TokenClaim::new(token, admission.approval_sha256());
+            if expected.matches(&bytes) {
+                StoredTokenEvidence::Incomplete {
+                    claim_verified: true,
+                }
+            } else {
+                StoredTokenEvidence::Unreadable
+            }
+        }
+    };
+    Ok(admission_decision(evidence, admission))
+}
+
+fn ensure_directory(path: &Path) -> Result<(), SearchError> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(io_error(
+            "evidence root path is a symlink; refusing to follow it",
+        )),
+        Ok(metadata) if metadata.is_dir() => Ok(()),
+        Ok(_) => Err(io_error("evidence root path exists and is not a directory")),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => fs::create_dir_all(path)
+            .map_err(|error| io_error(&format!("create evidence directory failed: {error}"))),
+        Err(error) => Err(io_error(&format!(
+            "inspect evidence directory failed: {error}"
+        ))),
+    }
+}
+
+fn write_new(path: &Path, bytes: &[u8]) -> Result<EvidenceWrite, SearchError> {
+    match fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+    {
+        Ok(mut file) => {
+            file.write_all(bytes)
+                .and_then(|()| file.sync_all())
+                .map_err(|error| io_error(&format!("evidence write failed: {error}")))?;
+            Ok(EvidenceWrite::Written)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            Ok(EvidenceWrite::AlreadyExists)
+        }
+        Err(error) => Err(io_error(&format!("evidence create failed: {error}"))),
+    }
+}
+
+fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, SearchError> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(io_error(&format!("evidence read failed: {error}"))),
+    }
+}
+
+fn io_error(detail: &str) -> SearchError {
+    SearchError::io(SearchErrorCode::InternalInvariant, detail)
+}
+
+fn hex(bytes: [u8; 32]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(64);
+    for byte in bytes {
+        out.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        out.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static ROOT_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    fn fixture_root(label: &str) -> EvidenceRoot {
+        let unique = ROOT_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "o24-evidence-{label}-{}-{unique}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&path);
+        EvidenceRoot::open(&path).expect("evidence root opens")
+    }
+
+    fn token(marker: u8) -> AdmissionToken {
+        AdmissionToken::new([marker; 32])
+    }
+
+    fn marker(marker: u8) -> TerminalMarker {
+        TerminalMarker::new(
+            token(marker),
+            TerminalStatus::Success,
+            [marker.wrapping_add(1); 32],
+            [marker.wrapping_add(2); 32],
+        )
+    }
+
+    #[test]
+    fn open_creates_the_run_layout() {
+        let root = fixture_root("layout");
+        assert!(root.path().join("runs").is_dir());
+        assert!(root.path().join("runs").join("locks").is_dir());
+    }
+
+    #[test]
+    fn claim_write_is_create_new_and_deterministic() {
+        let root = fixture_root("claim");
+        let claim = TokenClaim::new(token(7), Some([9; 32]));
+        assert_eq!(write_claim(&root, &claim), Ok(EvidenceWrite::Written));
+        assert_eq!(write_claim(&root, &claim), Ok(EvidenceWrite::AlreadyExists));
+        let stored = read_claim(&root, token(7))
+            .expect("claim reads")
+            .expect("claim exists");
+        assert!(claim.matches(&stored));
+        let again = TokenClaim::new(token(7), Some([9; 32]));
+        assert_eq!(again.render().as_bytes(), stored.as_slice());
+    }
+
+    #[test]
+    fn marker_write_is_create_new_and_digest_is_stable() {
+        let root = fixture_root("marker");
+        let marker = marker(11);
+        assert_eq!(
+            write_terminal_marker(&root, &marker),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            write_terminal_marker(&root, &marker),
+            Ok(EvidenceWrite::AlreadyExists)
+        );
+        let stored = read_terminal_marker(&root, token(11))
+            .expect("marker reads")
+            .expect("marker exists");
+        assert_eq!(stored, marker.render().as_bytes());
+        assert_eq!(marker.sha256(), marker.sha256());
+    }
+
+    #[test]
+    fn persisted_decision_walks_the_admission_table() {
+        let root = fixture_root("decision");
+        let admission = SelectionAdmission::new_with_approval(token(21), [3; 32]);
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::Ready)
+        );
+        // Claim only, matching the admission: recoverable.
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(21), Some([3; 32]))),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::RecoveredIncomplete)
+        );
+        // Claim plus marker: committed.
+        assert_eq!(
+            write_terminal_marker(&root, &marker(21)),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::AlreadyCommitted)
+        );
+        // The decision never consumes the admission.
+        assert!(!admission.is_consumed());
+    }
+
+    #[test]
+    fn mismatched_claim_is_fail_closed() {
+        let root = fixture_root("mismatch");
+        let admission = SelectionAdmission::new_with_approval(token(31), [4; 32]);
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(31), Some([5; 32]))),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::CommitStateUnknown)
+        );
+    }
+
+    #[test]
+    fn missing_approval_requires_recovery_or_approval() {
+        let root = fixture_root("approval");
+        let admission = SelectionAdmission::new(token(41));
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::ApprovalRequired)
+        );
+        assert_eq!(
+            write_claim(&root, &TokenClaim::new(token(41), None)),
+            Ok(EvidenceWrite::Written)
+        );
+        assert_eq!(
+            persisted_decision(&root, &admission),
+            Ok(AdmissionDecision::RecoveryRequired)
+        );
+    }
+}
