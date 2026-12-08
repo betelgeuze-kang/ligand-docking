@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use crate::geometry::{centroid, clamp_norm};
 use crate::model::{EnergyForceEvaluator, SearchConfig};
 use crate::surface::Candidate;
@@ -11,10 +12,16 @@ use crate::trajectory::{
     RefinementStepObservation, StepDecision,
 };
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct RefinementOutcome {
     pub evaluator_calls: usize,
     pub error: Option<SearchError>,
+    #[cfg(feature = "research-instrumentation")]
+    pub final_observation: Option<ResearchFinalObservation>,
+    #[cfg(feature = "research-instrumentation")]
+    pub last_valid_observation: Option<ResearchFinalObservation>,
+    #[cfg(feature = "research-instrumentation")]
+    pub stop_reason: Option<&'static str>,
 }
 
 #[cfg(not(feature = "research-instrumentation"))]
@@ -79,6 +86,100 @@ struct EvaluatedEnergy {
 }
 
 #[cfg(feature = "research-instrumentation")]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResearchFinalObservation {
+    pub coordinates_angstrom: Vec<[f64; 3]>,
+    pub energy_kcal_per_mol: f64,
+    pub force_vectors: Vec<[f64; 3]>,
+    pub force_mean: [f64; 3],
+    pub torque_mean: [f64; 3],
+    pub centroid: [f64; 3],
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[cfg(test)]
+pub(crate) static OBSERVATION_FAULT: std::sync::Mutex<Option<std::thread::ThreadId>> =
+    std::sync::Mutex::new(None);
+
+/// Test-only fault hook. The armed thread id is stored instead of a process wide
+/// flag so a test that exercises the observer on another thread can never
+/// observe this injection; a global bool leaked across parallel tests and made
+/// the pure observation tests flaky.
+#[cfg(feature = "research-instrumentation")]
+#[cfg(test)]
+fn observation_fault_active() -> bool {
+    let armed = OBSERVATION_FAULT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let current = std::thread::current().id();
+    armed.as_ref().is_some_and(|armed_id| *armed_id == current)
+}
+
+#[cfg(feature = "research-instrumentation")]
+fn research_final_observation(
+    coordinates: &[Vec3],
+    forces: &[Vec3],
+    energy: f64,
+) -> Result<ResearchFinalObservation, SearchError> {
+    #[cfg(test)]
+    if observation_fault_active() {
+        return Err(SearchError::new(
+            SearchErrorCode::Evaluator,
+            "injected observation failure",
+        ));
+    }
+    if coordinates.is_empty() || coordinates.len() != forces.len() {
+        return Err(SearchError::new(
+            SearchErrorCode::InvalidConfiguration,
+            "observation requires non-empty coordinates and one force per coordinate",
+        ));
+    }
+    if !energy.is_finite()
+        || coordinates.iter().any(|p| !p.x.is_finite() || !p.y.is_finite() || !p.z.is_finite())
+        || forces.iter().any(|f| !f.x.is_finite() || !f.y.is_finite() || !f.z.is_finite())
+    {
+        return Err(SearchError::new(
+            SearchErrorCode::Evaluator,
+            "observation input contains a non-finite value",
+        ));
+    }
+    let center = centroid(coordinates);
+    let count = forces.len() as f64;
+    let inv = 1.0 / count;
+    let force_sum = forces
+        .iter()
+        .fold(Vec3::default(), |acc, force| acc.plus(*force))
+        .scale(inv);
+    let torque_sum = coordinates
+        .iter()
+        .zip(forces.iter())
+        .fold(Vec3::default(), |acc, (position, force)| {
+            acc.plus(position.minus(center).cross(*force))
+        })
+        .scale(inv);
+    if !force_sum.x.is_finite()
+        || !force_sum.y.is_finite()
+        || !force_sum.z.is_finite()
+        || !torque_sum.x.is_finite()
+        || !torque_sum.y.is_finite()
+        || !torque_sum.z.is_finite()
+    {
+        return Err(SearchError::new(
+            SearchErrorCode::Evaluator,
+            "observation accumulation overflowed",
+        ));
+    }
+    Ok(ResearchFinalObservation {
+        coordinates_angstrom: coordinates.iter().map(|p| [p.x, p.y, p.z]).collect(),
+        energy_kcal_per_mol: energy,
+        force_vectors: forces.iter().map(|f| [f.x, f.y, f.z]).collect(),
+        force_mean: [force_sum.x, force_sum.y, force_sum.z],
+        torque_mean: [torque_sum.x, torque_sum.y, torque_sum.z],
+        centroid: [center.x, center.y, center.z],
+    })
+}
+
+#[cfg(feature = "research-instrumentation")]
 fn failure_observation(kind: CandidateFailureKind, detail: &str) -> FailureObservation {
     FailureObservation {
         kind,
@@ -102,6 +203,7 @@ pub(crate) fn refine_candidate_recorded<E: EnergyForceEvaluator>(
     let mut forces = vec![Vec3::default(); candidate.coordinates_angstrom.len()];
     let slot_index = candidate.slot_index;
     let mut pre_state = recorder.begin(slot_index, &candidate.coordinates_angstrom);
+    let mut last_valid_observation: Option<ResearchFinalObservation> = None;
     for step_index in 0..config.refinement_steps {
         evaluator_calls += 1;
         let energy = match evaluate_typed(evaluator, &candidate.coordinates_angstrom, &mut forces) {
@@ -126,9 +228,26 @@ pub(crate) fn refine_candidate_recorded<E: EnergyForceEvaluator>(
                     )),
                 );
                 recorder.account_evaluator_calls(evaluator_calls);
-                return RefinementOutcome { evaluator_calls, error: Some(failure.error) };
+                return RefinementOutcome {
+                    evaluator_calls,
+                    error: Some(failure.error),
+                    final_observation: None,
+                    last_valid_observation,
+                    stop_reason: Some("EvaluatorFailure"),
+                };
             }
         };
+        if recorder.captures_observation() {
+            // Observation construction is a pure read of the evaluated state.
+            // An invalid observation must not abort or alter the refinement.
+            if let Ok(observation) = research_final_observation(
+                &candidate.coordinates_angstrom,
+                &forces,
+                energy,
+            ) {
+                last_valid_observation = Some(observation);
+            }
+        }
         let evaluation_id = recorder.evaluation(
             pre_state,
             slot_index,
@@ -150,7 +269,13 @@ pub(crate) fn refine_candidate_recorded<E: EnergyForceEvaluator>(
                         error.detail(),
                     )),
                 );
-                return RefinementOutcome { evaluator_calls, error: Some(error) };
+                return RefinementOutcome {
+                    evaluator_calls,
+                    error: Some(error),
+                    final_observation: None,
+                    last_valid_observation,
+                    stop_reason: Some("InvalidProposal"),
+                };
             }
         };
         let proposed = recorder.proposal(slot_index, step_index, &candidate.coordinates_angstrom);
@@ -199,7 +324,24 @@ pub(crate) fn refine_candidate_recorded<E: EnergyForceEvaluator>(
                 None,
             );
             recorder.account_evaluator_calls(evaluator_calls);
-            RefinementOutcome { evaluator_calls, error: None }
+            let observation = if recorder.captures_observation() {
+                // Observer-only failure: keep the algorithm result unchanged.
+                research_final_observation(
+                    &candidate.coordinates_angstrom,
+                    &forces,
+                    evaluated.energy,
+                )
+                .ok()
+            } else {
+                None
+            };
+            RefinementOutcome {
+                evaluator_calls,
+                error: None,
+                final_observation: observation.clone(),
+                last_valid_observation: observation,
+                stop_reason: Some("StepBudget"),
+            }
         }
         Err(failure) => {
             recorder.evaluation(
@@ -221,7 +363,13 @@ pub(crate) fn refine_candidate_recorded<E: EnergyForceEvaluator>(
                 )),
             );
             recorder.account_evaluator_calls(evaluator_calls);
-            RefinementOutcome { evaluator_calls, error: Some(failure.error) }
+            RefinementOutcome {
+                evaluator_calls,
+                error: Some(failure.error),
+                final_observation: None,
+                last_valid_observation,
+                stop_reason: Some("EvaluatorFailure"),
+            }
         }
     }
 }
@@ -238,7 +386,15 @@ pub(crate) fn refine_candidate_backtracking<E: EnergyForceEvaluator>(
     let mut forces = vec![Vec3::default(); candidate.coordinates_angstrom.len()];
     let (energy, initial_terms) = match evaluate_typed(evaluator, &candidate.coordinates_angstrom, &mut forces) {
         Ok(evaluated) => (evaluated.energy, evaluated.terms),
-        Err(failure) => return RefinementOutcome { evaluator_calls: 1, error: Some(failure.error) },
+        Err(failure) => {
+            return RefinementOutcome {
+                evaluator_calls: 1,
+                error: Some(failure.error),
+                final_observation: None,
+                last_valid_observation: None,
+                stop_reason: Some("EvaluatorFailure"),
+            }
+        }
     };
     let policy = BacktrackingPolicy {
         max_steps: policy.max_steps.min(config.refinement_steps),
@@ -274,6 +430,9 @@ pub(crate) fn refine_candidate_backtracking<E: EnergyForceEvaluator>(
             return RefinementOutcome {
                 evaluator_calls: 1,
                 error: Some(SearchError::new(SearchErrorCode::InvalidConfiguration, detail)),
+                final_observation: None,
+                last_valid_observation: None,
+                stop_reason: Some("InvalidConfiguration"),
             };
         }
     };
@@ -282,11 +441,20 @@ pub(crate) fn refine_candidate_backtracking<E: EnergyForceEvaluator>(
     if config.export_energy_terms {
         candidate.energy_terms = result.state.data.1;
     }
+    let final_ok = result.stop_reason != crate::backtracking::BacktrackingStopReason::EvaluatorFailure;
+    let last_valid_observation = None;
     RefinementOutcome {
         evaluator_calls: result.evaluator_calls,
         error: result
             .error
             .map(|detail| SearchError::new(SearchErrorCode::Evaluator, detail)),
+        final_observation: final_ok.then(|| last_valid_observation.clone()).flatten(),
+        last_valid_observation,
+        stop_reason: Some(match result.stop_reason {
+            crate::backtracking::BacktrackingStopReason::StepBudget => "StepBudget",
+            crate::backtracking::BacktrackingStopReason::TrialsExhausted => "TrialsExhausted",
+            crate::backtracking::BacktrackingStopReason::EvaluatorFailure => "EvaluatorFailure",
+        }),
     }
 }
 
@@ -298,6 +466,17 @@ pub(crate) fn refine_candidate_backtracking_recorded<E: EnergyForceEvaluator>(
     policy: BacktrackingPolicy,
     recorder: &mut impl RefinementRecorder,
 ) -> RefinementOutcome {
+    refine_candidate_backtracking_recorded_with_index(candidate, config, evaluator, policy, recorder).0
+}
+
+#[cfg(feature = "research-instrumentation")]
+fn refine_candidate_backtracking_recorded_with_index<E: EnergyForceEvaluator>(
+    candidate: &mut Candidate,
+    config: &SearchConfig,
+    evaluator: &mut E,
+    policy: BacktrackingPolicy,
+    recorder: &mut impl RefinementRecorder,
+) -> (RefinementOutcome, Option<usize>) {
     use crate::backtracking::{run_evaluated, EvaluatedState, TrialFailure};
 
     let slot_index = candidate.slot_index;
@@ -310,49 +489,137 @@ pub(crate) fn refine_candidate_backtracking_recorded<E: EnergyForceEvaluator>(
                 failure.error.detail(),
             )));
             recorder.account_evaluator_calls(1);
-            return RefinementOutcome { evaluator_calls: 1, error: Some(failure.error) };
+            return (RefinementOutcome {
+                evaluator_calls: 1,
+                error: Some(failure.error),
+                final_observation: None,
+                last_valid_observation: None,
+                stop_reason: Some("EvaluatorFailure"),
+            }, None);
         }
     };
     let pre_id = recorder.begin(slot_index, &candidate.coordinates_angstrom);
     let policy = BacktrackingPolicy { max_steps: policy.max_steps.min(config.refinement_steps), ..policy };
+    #[derive(Clone)]
+    struct ProposalEvidence { base: Vec<Vec3>, proposed: Vec<Vec3>, valid: bool, translation: Vec3, rotation: Vec3, translation_proposed: Vec3, rotation_proposed: Vec3, translation_clipped: bool, rotation_clipped: bool }
+    #[derive(Clone)]
+    struct EvaluationEvidence { pose: Vec<Vec3>, forces: Vec<Vec3>, energy: Option<f64> }
+    let proposals: RefCell<Vec<ProposalEvidence>> = RefCell::new(Vec::new());
+    let evaluations: RefCell<Vec<EvaluationEvidence>> = RefCell::new(Vec::new());
+    let captures_observation = recorder.captures_observation();
     let initial = EvaluatedState { pose: candidate.coordinates_angstrom.clone(), energy, data: (forces.clone(), initial_terms) };
     let result = match run_evaluated(
         initial,
         policy,
         |state, alpha| {
+            let base = state.pose.clone();
             let mut proposed = state.pose.clone();
-            rigid_step_alpha(&mut proposed, &state.data.0, config, alpha).ok().map(|_| proposed)
+            match rigid_step_alpha(&mut proposed, &state.data.0, config, alpha) {
+                Ok(step) => {
+                    if captures_observation {
+                        proposals.borrow_mut().push(ProposalEvidence { base, proposed: proposed.clone(), valid: true, translation: step.translation, rotation: step.rotation_vector, translation_proposed: step.translation_proposed, rotation_proposed: step.rotation_proposed, translation_clipped: step.translation_clipped, rotation_clipped: step.rotation_clipped });
+                    }
+                    Some(proposed)
+                }
+                Err(_) => {
+                    if captures_observation {
+                        proposals.borrow_mut().push(ProposalEvidence { base, proposed: proposed.clone(), valid: false, translation: Vec3::default(), rotation: Vec3::default(), translation_proposed: Vec3::default(), rotation_proposed: Vec3::default(), translation_clipped: false, rotation_clipped: false });
+                    }
+                    None
+                }
+            }
         },
         |pose| {
             let mut trial_forces = vec![Vec3::default(); pose.len()];
-            match evaluate_typed(evaluator, pose, &mut trial_forces) {
-                Ok(evaluated) => Ok((evaluated.energy, (trial_forces, evaluated.terms))),
-                Err(failure) => match failure.kind {
-                    EvaluationFailureKind::EvaluatorFailure => Err(TrialFailure::Fatal(failure.error.detail().to_string())),
-                    _ => Err(TrialFailure::Recoverable(failure.error.detail().to_string())),
-                },
+            let outcome = evaluate_typed(evaluator, pose, &mut trial_forces);
+            match outcome {
+                Ok(evaluated) => {
+                    if captures_observation {
+                        evaluations.borrow_mut().push(EvaluationEvidence { pose: pose.to_vec(), forces: trial_forces.clone(), energy: Some(evaluated.energy) });
+                    }
+                    Ok((evaluated.energy, (trial_forces, evaluated.terms)))
+                }
+                Err(failure) => {
+                    if captures_observation {
+                        evaluations.borrow_mut().push(EvaluationEvidence { pose: pose.to_vec(), forces: trial_forces.clone(), energy: None });
+                    }
+                    match failure.kind {
+                        EvaluationFailureKind::EvaluatorFailure => Err(TrialFailure::Fatal(failure.error.detail().to_string())),
+                        _ => Err(TrialFailure::Recoverable(failure.error.detail().to_string())),
+                    }
+                }
             }
         },
     ) {
         Ok(result) => result,
         Err(detail) => {
             recorder.finish(pre_id, slot_index, 0, None, Some(failure_observation(CandidateFailureKind::InvalidProposal, &detail)));
-            return RefinementOutcome { evaluator_calls: 1, error: Some(SearchError::new(SearchErrorCode::InvalidConfiguration, detail)) };
+            return (RefinementOutcome {
+                evaluator_calls: 1,
+                error: Some(SearchError::new(SearchErrorCode::InvalidConfiguration, detail)),
+                final_observation: None,
+                last_valid_observation: if recorder.captures_observation() {
+                    research_final_observation(&candidate.coordinates_angstrom, &forces, energy).ok()
+                } else {
+                    None
+                },
+                stop_reason: Some("InvalidConfiguration"),
+            }, None);
         }
     };
-    for (position, trial) in result.trials.iter().enumerate() {
-        recorder.trial(BacktrackingTrialObservation {
-            candidate_run_id: slot_index as u32,
-            evaluator_call_index: position + 1,
-            slot_index,
-            step_index: trial.step,
-            trial_index: trial.trial,
-            alpha: trial.alpha,
-            energy_before: trial.energy_before,
-            trial_energy: trial.energy,
-            accepted: trial.accepted,
-            rejection_reason: trial.rejection.clone(),
-        });
+    let proposals = proposals.into_inner();
+    let evaluations = evaluations.into_inner();
+    let mut p_index = 0usize;
+    let mut e_index = 0usize;
+    let mut evaluation_call_index = 1usize;
+    let to_arr = |values: &[Vec3]| values.iter().map(|p| [p.x, p.y, p.z]).collect::<Vec<_>>();
+    for trial in result.trials.iter() {
+        let proposal = proposals.get(p_index).cloned();
+        p_index += 1;
+        let evaluation = if proposal.as_ref().map_or(false, |p| p.valid) {
+            let value = evaluations.get(e_index).cloned();
+            e_index += 1;
+            if value.is_some() {
+                evaluation_call_index += 1;
+            }
+            value
+        } else { None };
+        let evaluation_index = evaluation.as_ref().map(|_| evaluation_call_index);
+        if recorder.captures_observation() {
+            let force_vectors = evaluation
+                .as_ref()
+                .filter(|e| e.energy.is_some() && e.forces.iter().all(|f| f.x.is_finite() && f.y.is_finite() && f.z.is_finite()))
+                .map(|e| to_arr(&e.forces));
+            let force_mean = force_vectors.as_ref().and_then(|_| {
+                let e = evaluation.as_ref()?;
+                if e.forces.is_empty() { return None; }
+                let inv = 1.0 / e.forces.len() as f64;
+                let sum = e.forces.iter().fold(Vec3::default(), |acc, force| acc.plus(*force)).scale(inv);
+                Some([sum.x, sum.y, sum.z])
+            });
+            recorder.trial(BacktrackingTrialObservation {
+                candidate_run_id: slot_index as u32,
+                evaluator_call_index: evaluation_index,
+                slot_index,
+                step_index: trial.step,
+                trial_index: trial.trial,
+                alpha: trial.alpha,
+                energy_before: trial.energy_before,
+                trial_energy: trial.energy,
+                accepted: trial.accepted,
+                rejection_reason: trial.rejection.clone(),
+                base_coordinates: proposal.as_ref().map(|p| to_arr(&p.base)),
+                trial_coordinates: proposal.as_ref().map(|p| to_arr(&p.proposed)),
+                force_vectors,
+                force_mean,
+                translation: proposal.as_ref().map(|p| [p.translation.x, p.translation.y, p.translation.z]),
+                rotation_vector: proposal.as_ref().map(|p| [p.rotation.x, p.rotation.y, p.rotation.z]),
+                translation_proposed: proposal.as_ref().map(|p| [p.translation_proposed.x, p.translation_proposed.y, p.translation_proposed.z]),
+                rotation_proposed: proposal.as_ref().map(|p| [p.rotation_proposed.x, p.rotation_proposed.y, p.rotation_proposed.z]),
+                translation_clipped: proposal.as_ref().map(|p| p.translation_clipped),
+                rotation_clipped: proposal.as_ref().map(|p| p.rotation_clipped),
+            });
+        }
     }
     let mut current_id = pre_id;
     for (step_index, pair) in result.accepted.windows(2).enumerate() {
@@ -389,13 +656,60 @@ pub(crate) fn refine_candidate_backtracking_recorded<E: EnergyForceEvaluator>(
     if config.export_energy_terms {
         candidate.energy_terms = result.state.data.1;
     }
-    let final_id = recorder.evaluation(current_id, slot_index, config.refinement_steps, EvaluationPhase::Final, Some(result.state.energy), EvaluationOutcome::Success);
-    recorder.finish(current_id, slot_index, config.refinement_steps, final_id, None);
+    let final_ok = result.stop_reason != crate::backtracking::BacktrackingStopReason::EvaluatorFailure;
+    let final_id = recorder.evaluation(
+        current_id,
+        slot_index,
+        config.refinement_steps,
+        EvaluationPhase::Final,
+        final_ok.then_some(result.state.energy),
+        if final_ok { EvaluationOutcome::Success } else { EvaluationOutcome::EvaluatorFailure },
+    );
+    recorder.finish(
+        current_id,
+        slot_index,
+        config.refinement_steps,
+        final_id,
+        if final_ok { None } else { Some(failure_observation(CandidateFailureKind::EvaluationFailed, "backtracking ended with an evaluator failure")) },
+    );
     recorder.account_evaluator_calls(result.evaluator_calls);
-    RefinementOutcome {
+    let last_valid_observation = if recorder.captures_observation() {
+        research_final_observation(
+            &candidate.coordinates_angstrom,
+            &result.state.data.0,
+            result.state.energy,
+        )
+        .ok()
+    } else {
+        None
+    };
+    let final_ok = final_ok && result.error.is_none();
+    let final_observation = final_ok.then(|| last_valid_observation.clone()).flatten();
+    // The final state is the last accepted state. Reconstruct the evaluator
+    // call that produced it from the trial log: invalid proposals consume no
+    // call, every other trial does.
+    let mut last_accepted_call = 1usize;
+    for trial in &result.trials {
+        if let Some(call) = trial.evaluator_call_index {
+            if trial.accepted {
+                last_accepted_call = call;
+            }
+        }
+    }
+    let final_evaluator_call_index =
+        (result.stop_reason != crate::backtracking::BacktrackingStopReason::EvaluatorFailure)
+            .then_some(last_accepted_call);
+    (RefinementOutcome {
         evaluator_calls: result.evaluator_calls,
         error: result.error.map(|detail| SearchError::new(SearchErrorCode::Evaluator, detail)),
-    }
+        final_observation,
+        last_valid_observation,
+        stop_reason: Some(match result.stop_reason {
+            crate::backtracking::BacktrackingStopReason::StepBudget => "StepBudget",
+            crate::backtracking::BacktrackingStopReason::TrialsExhausted => "TrialsExhausted",
+            crate::backtracking::BacktrackingStopReason::EvaluatorFailure => "EvaluatorFailure",
+        }),
+    }, final_evaluator_call_index)
 }
 
 #[cfg(feature = "research-instrumentation")]
@@ -484,6 +798,10 @@ fn evaluate<E: EnergyForceEvaluator>(
 pub(crate) struct RigidStep {
     pub translation: Vec3,
     pub rotation_vector: Vec3,
+    pub translation_proposed: Vec3,
+    pub rotation_proposed: Vec3,
+    pub translation_clipped: bool,
+    pub rotation_clipped: bool,
     pub force_mean: Vec3,
     pub torque_mean: Vec3,
 }
@@ -521,16 +839,12 @@ fn rigid_step_alpha(
             "rigid force or torque accumulation overflowed",
         ));
     }
-    let translation = clamp_norm(
-        force_mean.scale(config.translation_step_angstrom2_per_kcal),
-        config.maximum_translation_step_angstrom,
-    )
-    .scale(alpha);
-    let rotation_vector = clamp_norm(
-        torque_mean.scale(config.rotation_step_per_torque),
-        config.maximum_rotation_step_radians,
-    )
-    .scale(alpha);
+    let translation_proposed = force_mean.scale(config.translation_step_angstrom2_per_kcal);
+    let rotation_proposed = torque_mean.scale(config.rotation_step_per_torque);
+    let translation_clipped = translation_proposed.norm() > config.maximum_translation_step_angstrom;
+    let rotation_clipped = rotation_proposed.norm() > config.maximum_rotation_step_radians;
+    let translation = clamp_norm(translation_proposed, config.maximum_translation_step_angstrom).scale(alpha);
+    let rotation_vector = clamp_norm(rotation_proposed, config.maximum_rotation_step_radians).scale(alpha);
     if !translation.is_finite() || !rotation_vector.is_finite() {
         return Err(SearchError::new(
             SearchErrorCode::NonFiniteEvaluation,
@@ -552,7 +866,7 @@ fn rigid_step_alpha(
             ));
         }
     }
-    Ok(RigidStep { translation, rotation_vector, force_mean, torque_mean })
+    Ok(RigidStep { translation, rotation_vector, translation_proposed, rotation_proposed, translation_clipped, rotation_clipped, force_mean, torque_mean })
 }
 
 /// Research-only before/after coordinates of one refinement call. The trace
@@ -667,6 +981,10 @@ pub struct ResearchRefinementTrajectory {
     pub evaluator_calls: usize,
     pub energy_kcal_per_mol: Option<f64>,
     pub error: Option<String>,
+    pub final_observation: Option<ResearchFinalObservation>,
+    pub last_valid_observation: Option<ResearchFinalObservation>,
+    pub final_evaluator_call_index: Option<usize>,
+    pub stop_reason: Option<String>,
 }
 
 #[cfg(feature = "research-instrumentation")]
@@ -710,6 +1028,10 @@ pub fn research_refine_trajectory(
     let mut trajectory = crate::trajectory::Trajectory::default();
     let outcome = refine_candidate_recorded(&mut candidate, config, &mut evaluator, &mut trajectory);
     let trajectory_json = trajectory.to_json(identity, mapping)?;
+    let final_evaluator_call_index = outcome
+        .error
+        .is_none()
+        .then_some(outcome.evaluator_calls);
     Ok(ResearchRefinementTrajectory {
         trajectory_json,
         evaluator_calls: outcome.evaluator_calls,
@@ -718,6 +1040,106 @@ pub fn research_refine_trajectory(
             .is_finite()
             .then_some(candidate.energy_kcal_per_mol),
         error: outcome.error.map(|error| format!("{error:?}")),
+        final_observation: outcome.final_observation,
+        last_valid_observation: outcome.last_valid_observation,
+        final_evaluator_call_index,
+        stop_reason: outcome.stop_reason.map(str::to_owned),
+    })
+}
+
+#[cfg(feature = "research-instrumentation")]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResearchBacktrackingTrajectory {
+    pub trajectory_json: String,
+    pub evaluator_calls: usize,
+    pub energy_kcal_per_mol: Option<f64>,
+    pub error: Option<String>,
+    pub final_observation: Option<ResearchFinalObservation>,
+    pub last_valid_observation: Option<ResearchFinalObservation>,
+    pub final_evaluator_call_index: Option<usize>,
+    pub stop_reason: Option<String>,
+}
+
+/// Single source for the executed research backtracking policy.
+#[cfg(feature = "research-instrumentation")]
+#[must_use]
+pub fn research_backtracking_policy_identity(config: &SearchConfig) -> (f64, f64, usize, usize) {
+    (1.0, 0.5, 4, config.refinement_steps)
+}
+
+/// Research-only bounded-backtracking refinement entry point.
+///
+/// Uses the existing policy core in `backtracking.rs`; no acceptance logic is
+/// reimplemented here. The policy is fixed by the O15 design: alpha starts at
+/// 1.0 and is halved up to four trials per outer step.
+#[cfg(feature = "research-instrumentation")]
+pub fn research_refine_backtracking(
+    input: &crate::model::SearchInput,
+    config: &SearchConfig,
+    start_positions: &[Vec3],
+    identity: &crate::trajectory::TrajectoryIdentity,
+    mapping: &crate::trajectory::TrajectoryAtomMapping,
+) -> Result<ResearchBacktrackingTrajectory, SearchError> {
+    use crate::backtracking::BacktrackingPolicy;
+    use crate::model::{AnchorId, CandidateKey, PlacementMode, SurfaceId};
+    use crate::short_range::{ShortRangeConfig, ShortRangeEvaluator};
+
+    if start_positions.len() != input.ligand_atoms.len() {
+        return Err(SearchError::new(
+            crate::SearchErrorCode::InvalidConfiguration,
+            "start_positions length must match ligand atom count",
+        ));
+    }
+    let mut evaluator = ShortRangeEvaluator::from_input(input, ShortRangeConfig::default())?;
+    let mut candidate = Candidate {
+        slot_index: 0,
+        key: CandidateKey {
+            orientation_index: 0,
+            primary_surface_id: SurfaceId(1),
+            primary_ligand_anchor_id: AnchorId(1),
+            secondary_surface_id: None,
+            secondary_ligand_anchor_id: None,
+        },
+        placement_mode: PlacementMode::SingleAnchorFallback,
+        coordinates_angstrom: start_positions.to_vec(),
+        anchor_alignment_cosine: 1.0,
+        anchor_fit_rmsd_angstrom: 0.0,
+        coarse_score: 0.0,
+        detailed_score: 0.0,
+        energy_kcal_per_mol: f64::INFINITY,
+        minimum_receptor_gap_angstrom: None,
+        #[cfg(feature = "research-instrumentation")]
+        energy_terms: None,
+    };
+    let (initial_alpha, backtracking_factor, max_trials_per_step, max_steps) =
+        research_backtracking_policy_identity(config);
+    let policy = BacktrackingPolicy {
+        initial_alpha,
+        backtracking_factor,
+        max_trials_per_step,
+        max_steps,
+    };
+    let mut trajectory = crate::trajectory::Trajectory::default();
+    let (outcome, final_evaluator_call_index) = refine_candidate_backtracking_recorded_with_index(
+        &mut candidate,
+        config,
+        &mut evaluator,
+        policy,
+        &mut trajectory,
+    );
+    let trajectory_json = trajectory.to_json(identity, mapping)?;
+    Ok(ResearchBacktrackingTrajectory {
+        trajectory_json,
+        evaluator_calls: outcome.evaluator_calls,
+        energy_kcal_per_mol: candidate
+            .energy_kcal_per_mol
+            .is_finite()
+            .then_some(candidate.energy_kcal_per_mol),
+        error: outcome.error.map(|error| format!("{error:?}")),
+        final_observation: outcome.final_observation,
+        last_valid_observation: outcome.last_valid_observation,
+        final_evaluator_call_index,
+        stop_reason: outcome.stop_reason.map(str::to_owned),
     })
 }
 
@@ -728,6 +1150,118 @@ mod instrumentation_equivalence {
     use crate::error::EvaluationError;
     use crate::model::{AnchorId, CandidateKey, PlacementMode, SurfaceId};
     use crate::surface::Candidate;
+
+    #[test]
+    fn final_observation_uses_vector_means_and_centroid_torque() {
+        let coordinates = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(2.0, 0.0, 0.0)];
+        let forces = [Vec3::new(1.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0)];
+        let observation = research_final_observation(&coordinates, &forces, -3.5)
+            .expect("finite observation");
+        assert_eq!(observation.centroid, [1.0, 0.0, 0.0]);
+        assert_eq!(observation.force_mean, [1.0, 0.0, 0.0]);
+        assert_eq!(observation.torque_mean, [0.0, 0.0, 0.0]);
+        assert_eq!(observation.energy_kcal_per_mol, -3.5);
+        assert_eq!(observation.force_vectors.len(), 2);
+    }
+
+    #[test]
+    fn observation_rejects_empty_mismatched_and_non_finite_inputs() {
+        assert!(research_final_observation(&[], &[], 0.0).is_err());
+        assert!(research_final_observation(
+            &[Vec3::new(0.0, 0.0, 0.0)],
+            &[],
+            0.0
+        )
+        .is_err());
+        assert!(research_final_observation(
+            &[Vec3::new(f64::NAN, 0.0, 0.0)],
+            &[Vec3::new(0.0, 0.0, 0.0)],
+            0.0
+        )
+        .is_err());
+        assert!(research_final_observation(
+            &[Vec3::new(0.0, 0.0, 0.0)],
+            &[Vec3::new(f64::INFINITY, 0.0, 0.0)],
+            0.0
+        )
+        .is_err());
+        assert!(research_final_observation(
+            &[Vec3::new(0.0, 0.0, 0.0)],
+            &[Vec3::new(0.0, 0.0, 0.0)],
+            f64::NAN
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn zero_step_baseline_returns_final_observation_and_step_budget() {
+        let config = SearchConfig {
+            refinement_steps: 0,
+            ..SearchConfig::default()
+        };
+        let mut subject = candidate();
+        let mut recorder = crate::trajectory::Trajectory::default();
+        let outcome = refine_candidate_recorded(&mut subject, &config, &mut quadratic, &mut recorder);
+        assert!(outcome.error.is_none());
+        assert_eq!(outcome.stop_reason, Some("StepBudget"));
+        assert_eq!(outcome.evaluator_calls, 1);
+        assert!(outcome.final_observation.is_some());
+        assert_eq!(
+            outcome.final_observation.as_ref().unwrap().coordinates_angstrom.len(),
+            3
+        );
+    }
+
+    #[test]
+    fn fatal_initial_evaluation_has_no_observation() {
+        let config = config();
+        let mut subject = candidate();
+        let mut recorder = crate::trajectory::NoopRecorder;
+        let mut evaluator = |_: &[Vec3], _: &mut [Vec3]| -> Result<f64, EvaluationError> {
+            Err(EvaluationError::new("fatal evaluator failure"))
+        };
+        let outcome = refine_candidate_recorded(&mut subject, &config, &mut evaluator, &mut recorder);
+        assert!(outcome.error.is_some());
+        assert_eq!(outcome.stop_reason, Some("EvaluatorFailure"));
+        assert!(outcome.final_observation.is_none());
+        assert!(outcome.last_valid_observation.is_none());
+    }
+
+    #[test]
+    fn fatal_trial_keeps_last_valid_but_clears_final_observation() {
+        let config = SearchConfig {
+            refinement_steps: 1,
+            ..SearchConfig::default()
+        };
+        let policy = crate::backtracking::BacktrackingPolicy {
+            initial_alpha: 1.0,
+            backtracking_factor: 0.5,
+            max_trials_per_step: 4,
+            max_steps: 1,
+        };
+        let mut subject = candidate();
+        let mut recorder = crate::trajectory::Trajectory::default();
+        let mut calls = 0usize;
+        let mut evaluator = |positions: &[Vec3], forces: &mut [Vec3]| {
+            calls += 1;
+            if calls >= 2 {
+                Err(EvaluationError::new("fatal trial failure"))
+            } else {
+                quadratic(positions, forces)
+            }
+        };
+        let outcome = refine_candidate_backtracking_recorded(
+            &mut subject,
+            &config,
+            &mut evaluator,
+            policy,
+            &mut recorder,
+        );
+        assert!(outcome.error.is_some());
+        assert_eq!(outcome.stop_reason, Some("EvaluatorFailure"));
+        assert!(outcome.final_observation.is_none());
+        assert!(outcome.last_valid_observation.is_some());
+    }
 
     fn candidate() -> Candidate {
         Candidate {
@@ -862,6 +1396,45 @@ mod instrumentation_equivalence {
         assert!(!trajectory.trials.is_empty());
         assert_eq!(trajectory.states.len(), 1 + trajectory.steps.len());
         assert!(trajectory.states.len() > 1);
+        for trial in &trajectory.trials {
+            let base = trial.base_coordinates.as_ref().expect("P1 base coordinates");
+            let posed = trial.trial_coordinates.as_ref().expect("P1 trial coordinates");
+            let forces = trial.force_vectors.as_ref().expect("P1 force vectors");
+            assert_eq!(base.len(), 1);
+            assert_eq!(posed.len(), 1);
+            assert_eq!(forces.len(), 1);
+            assert!(trial.force_mean.expect("force mean")[0].is_finite());
+            assert!(trial.translation.expect("translation")[0].is_finite());
+            assert!(trial.rotation_vector.expect("rotation")[0].is_finite());
+        }
+        let identity = crate::trajectory::TrajectoryIdentity { search_input_sha256: Some("00".into()), search_config_sha256: Some("00".into()), evaluator_config_sha256: Some("00".into()), candidate_universe_sha256: Some("00".into()), source_manifest_sha256: Some("00".into()), production_receipt_sha256: Some("00".into()) };
+        let mapping = crate::trajectory::TrajectoryAtomMapping { atom_count: 1, heavy_atom_indices: vec![0] };
+        let json = trajectory.to_json(&identity, &mapping).expect("P1 trajectory serializes");
+        assert!(json.contains("\"trial_coordinates\""));
+        assert!(json.contains("\"force_vectors\""));
+        assert!(json.contains("\"rotation_vector\""));
+        println!("P1_SAMPLE:{json}");
+    }
+
+    #[test]
+    fn backtracking_recorded_adapter_emits_rejected_trial_sample() {
+        use crate::backtracking::BacktrackingPolicy;
+        use crate::trajectory::{Trajectory, TrajectoryAtomMapping, TrajectoryIdentity};
+        fn uphill(positions: &[Vec3], forces: &mut [Vec3]) -> Result<f64, EvaluationError> {
+            forces.fill(Vec3::new(1.0, 0.0, 0.0));
+            Ok(positions.iter().map(|p| p.x).sum())
+        }
+        let config = SearchConfig { refinement_steps: 1, ..SearchConfig::default() };
+        let policy = BacktrackingPolicy::default();
+        let mut candidate = candidate();
+        candidate.coordinates_angstrom = vec![Vec3::new(0.0, 0.0, 0.0)];
+        let mut trajectory = Trajectory::default();
+        let outcome = refine_candidate_backtracking_recorded(&mut candidate, &config, &mut uphill, policy, &mut trajectory);
+        assert!(outcome.error.is_none());
+        assert!(trajectory.trials.iter().any(|t| !t.accepted));
+        let identity = TrajectoryIdentity { search_input_sha256: Some("00".into()), search_config_sha256: Some("00".into()), evaluator_config_sha256: Some("00".into()), candidate_universe_sha256: Some("00".into()), source_manifest_sha256: Some("00".into()), production_receipt_sha256: Some("00".into()) };
+        let mapping = TrajectoryAtomMapping { atom_count: 1, heavy_atom_indices: vec![0] };
+        println!("P1_REJECTED_SAMPLE:{}", trajectory.to_json(&identity, &mapping).expect("serialize"));
     }
 
     #[test]
@@ -1197,6 +1770,30 @@ mod instrumentation_equivalence {
     }
 
     #[test]
+    fn observer_fault_does_not_change_refinement_outcome() {
+        let config = SearchConfig { refinement_steps: 4, ..SearchConfig::default() };
+        let mut plain = candidate();
+        let plain_outcome = refine_candidate(&mut plain, &config, &mut quadratic);
+        *OBSERVATION_FAULT
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(std::thread::current().id());
+        let mut traced = candidate();
+        let mut trajectory = crate::trajectory::Trajectory::default();
+        let traced_outcome = refine_candidate_recorded(&mut traced, &config, &mut quadratic, &mut trajectory);
+        *OBSERVATION_FAULT
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        assert_eq!(plain_outcome.evaluator_calls, traced_outcome.evaluator_calls);
+        assert_eq!(plain.energy_kcal_per_mol.to_bits(), traced.energy_kcal_per_mol.to_bits());
+        for (a, b) in plain.coordinates_angstrom.iter().zip(traced.coordinates_angstrom.iter()) {
+            assert_eq!(a.x.to_bits(), b.x.to_bits());
+            assert_eq!(a.y.to_bits(), b.y.to_bits());
+            assert_eq!(a.z.to_bits(), b.z.to_bits());
+        }
+        assert!(traced_outcome.final_observation.is_none());
+    }
+
+    #[test]
     fn trace_preserves_pre_image_and_identity_order() {
         let config = config();
         let mut traced = candidate();
@@ -1344,12 +1941,12 @@ mod o1_energy_terms {
 
         let config = SearchConfig { refinement_steps: 16, ..SearchConfig::default() };
         let identity = crate::trajectory::TrajectoryIdentity {
-            search_input_sha256: "11".repeat(32),
-            search_config_sha256: "22".repeat(32),
-            evaluator_config_sha256: "33".repeat(32),
-            candidate_universe_sha256: "44".repeat(32),
-            source_manifest_sha256: "55".repeat(32),
-            production_receipt_sha256: "66".repeat(32),
+            search_input_sha256: Some("11".repeat(32)),
+            search_config_sha256: Some("22".repeat(32)),
+            evaluator_config_sha256: Some("33".repeat(32)),
+            candidate_universe_sha256: Some("44".repeat(32)),
+            source_manifest_sha256: Some("55".repeat(32)),
+            production_receipt_sha256: Some("66".repeat(32)),
         };
         let mapping = crate::trajectory::TrajectoryAtomMapping { atom_count: 3, heavy_atom_indices: vec![0, 1, 2] };
         let mut off_ms = Vec::new();
@@ -1406,4 +2003,199 @@ mod o1_energy_terms {
         assert!(calls_ok && energy_ok, "observer must not change refinement outcome");
     }
 
+}
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod acceptance_policy_parity {
+    use super::*;
+    use crate::backtracking::BacktrackingPolicy;
+    use crate::error::EvaluationError;
+    use crate::geometry::Vec3;
+    use crate::model::{AnchorId, CandidateKey, PlacementMode, SearchConfig, SurfaceId};
+    use crate::surface::Candidate;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    const WELL_OFFSET: f64 = 0.075;
+    const WELL_STIFFNESS: f64 = 1_000.0;
+
+    fn candidate() -> Candidate {
+        Candidate {
+            slot_index: 0,
+            key: CandidateKey {
+                orientation_index: 0,
+                primary_surface_id: SurfaceId(1),
+                primary_ligand_anchor_id: AnchorId(1),
+                secondary_surface_id: None,
+                secondary_ligand_anchor_id: None,
+            },
+            placement_mode: PlacementMode::SingleAnchorFallback,
+            coordinates_angstrom: vec![
+                Vec3::new(0.0, 0.0, 0.0),
+                Vec3::new(0.4, 0.0, 0.0),
+                Vec3::new(-0.4, 0.0, 0.0),
+            ],
+            anchor_alignment_cosine: 1.0,
+            anchor_fit_rmsd_angstrom: 0.0,
+            coarse_score: 0.0,
+            detailed_score: 0.0,
+            energy_kcal_per_mol: f64::INFINITY,
+            minimum_receptor_gap_angstrom: None,
+            energy_terms: None,
+        }
+    }
+
+    fn config(steps: usize) -> SearchConfig {
+        SearchConfig {
+            refinement_steps: steps,
+            ..SearchConfig::default()
+        }
+    }
+
+    fn policy(steps: usize, trials: usize) -> BacktrackingPolicy {
+        BacktrackingPolicy {
+            initial_alpha: 1.0,
+            backtracking_factor: 0.5,
+            max_trials_per_step: trials,
+            max_steps: steps,
+        }
+    }
+
+    /// Energy well displaced from the start along +x with the force equal to the
+    /// negative gradient. A full step (clamped to the 0.25 A maximum) overshoots
+    /// the well and raises the energy; a half step lands closer and lowers it.
+    fn well(
+        log: Rc<RefCell<Vec<(f64, f64)>>>,
+    ) -> impl FnMut(&[Vec3], &mut [Vec3]) -> Result<f64, EvaluationError> {
+        move |positions: &[Vec3], forces: &mut [Vec3]| {
+            let delta = positions[0].x;
+            let energy = 3.0 * WELL_STIFFNESS * (delta - WELL_OFFSET).powi(2);
+            let force = -2.0 * WELL_STIFFNESS * (delta - WELL_OFFSET);
+            for slot in forces.iter_mut() {
+                *slot = Vec3::new(force, 0.0, 0.0);
+            }
+            log.borrow_mut().push((delta, energy));
+            Ok(energy)
+        }
+    }
+
+    fn quadratic(
+        log: Rc<RefCell<Vec<(f64, f64)>>>,
+    ) -> impl FnMut(&[Vec3], &mut [Vec3]) -> Result<f64, EvaluationError> {
+        move |positions: &[Vec3], forces: &mut [Vec3]| {
+            let mut energy = 0.0;
+            for (index, position) in positions.iter().enumerate() {
+                energy += position.norm_squared();
+                forces[index] = position.scale(-2.0);
+            }
+            log.borrow_mut().push((positions[0].x, energy));
+            Ok(energy)
+        }
+    }
+
+    #[test]
+    fn no_rejection_parity_evaluates_identical_poses() {
+        let config = config(4);
+        let plain_log = Rc::new(RefCell::new(Vec::new()));
+        let backtrack_log = Rc::new(RefCell::new(Vec::new()));
+        let mut plain = candidate();
+        let mut backtracking = candidate();
+        let mut plain_eval = quadratic(plain_log.clone());
+        let mut backtrack_eval = quadratic(backtrack_log.clone());
+        let plain_outcome =
+            refine_candidate_recorded(&mut plain, &config, &mut plain_eval, &mut crate::trajectory::NoopRecorder);
+        let back_outcome =
+            refine_candidate_backtracking(&mut backtracking, &config, &mut backtrack_eval, policy(4, 4));
+        let plain_log = plain_log.borrow();
+        let backtrack_log = backtrack_log.borrow();
+        assert_eq!(plain_log.len(), backtrack_log.len());
+        for (left, right) in plain_log.iter().zip(backtrack_log.iter()) {
+            assert_eq!(left.0.to_bits(), right.0.to_bits());
+            assert_eq!(left.1.to_bits(), right.1.to_bits());
+        }
+        assert_eq!(plain_outcome.evaluator_calls, back_outcome.evaluator_calls);
+        assert_eq!(plain.coordinates_angstrom, backtracking.coordinates_angstrom);
+        assert!(plain_outcome.error.is_none() && back_outcome.error.is_none());
+    }
+
+    #[test]
+    fn rejection_keeps_committed_state_and_retries_from_the_same_base() {
+        let config = config(1);
+        let plain_log = Rc::new(RefCell::new(Vec::new()));
+        let back_log = Rc::new(RefCell::new(Vec::new()));
+        let mut plain = candidate();
+        let mut backtracking = candidate();
+        let mut plain_eval = well(plain_log.clone());
+        let mut back_eval = well(back_log.clone());
+        let plain_outcome =
+            refine_candidate_recorded(&mut plain, &config, &mut plain_eval, &mut crate::trajectory::NoopRecorder);
+        let back_outcome =
+            refine_candidate_backtracking(&mut backtracking, &config, &mut back_eval, policy(1, 4));
+        let plain_log = plain_log.borrow();
+        let back_log = back_log.borrow();
+        assert_eq!(plain_log[1].0.to_bits(), back_log[1].0.to_bits());
+        let (delta_full, energy_full) = plain_log[1];
+        let (delta_half, energy_half) = back_log[2];
+        assert!(energy_full > plain_log[0].1);
+        assert!(energy_half <= back_log[0].1);
+        assert_eq!(delta_half.to_bits(), (delta_full * 0.5).to_bits());
+        assert_eq!(back_outcome.evaluator_calls, 3);
+        assert_eq!(backtracking.coordinates_angstrom[0].x.to_bits(), delta_half.to_bits());
+        assert_eq!(plain.coordinates_angstrom[0].x.to_bits(), delta_full.to_bits());
+        assert!(plain_outcome.error.is_none() && back_outcome.error.is_none());
+    }
+
+    #[test]
+    fn exhausted_retries_keep_the_state_and_report_trials_exhausted() {
+        let config = config(1);
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let mut subject = candidate();
+        let mut eval = well(log);
+        let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(1, 1));
+        assert_eq!(outcome.stop_reason.as_deref(), Some("TrialsExhausted"));
+        assert_eq!(outcome.evaluator_calls, 2);
+        assert_eq!(subject.coordinates_angstrom[0].x.to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn non_finite_energy_is_rejected_without_committing() {
+        let config = config(1);
+        let mut subject = candidate();
+        let mut eval = |positions: &[Vec3], forces: &mut [Vec3]| -> Result<f64, EvaluationError> {
+            let delta = positions[0].x;
+            if delta > 0.2 {
+                return Ok(f64::NAN);
+            }
+            let energy = 3.0 * WELL_STIFFNESS * (delta - WELL_OFFSET).powi(2);
+            let force = -2.0 * WELL_STIFFNESS * (delta - WELL_OFFSET);
+            for slot in forces.iter_mut() {
+                *slot = Vec3::new(force, 0.0, 0.0);
+            }
+            Ok(energy)
+        };
+        let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(1, 4));
+        assert_eq!(subject.coordinates_angstrom[0].x.to_bits(), 0.125_f64.to_bits());
+        assert!(outcome.error.is_none());
+    }
+
+    #[test]
+    fn repeated_runs_are_bitwise_identical() {
+        let config = config(2);
+        let run = || {
+            let log = Rc::new(RefCell::new(Vec::new()));
+            let mut subject = candidate();
+            let mut eval = well(log);
+            let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(2, 4));
+            (subject.coordinates_angstrom, outcome.evaluator_calls)
+        };
+        let (first, calls_a) = run();
+        let (second, calls_b) = run();
+        assert_eq!(calls_a, calls_b);
+        assert_eq!(first.len(), second.len());
+        for (a, b) in first.iter().zip(second.iter()) {
+            assert_eq!(a.x.to_bits(), b.x.to_bits());
+            assert_eq!(a.y.to_bits(), b.y.to_bits());
+            assert_eq!(a.z.to_bits(), b.z.to_bits());
+        }
+    }
 }

@@ -9,9 +9,14 @@ description = "Deterministic native docking-search core for Betelgeuze"
 
 [features]
 default = []
-research-instrumentation = []
+research-instrumentation = ["dep:rustix"]
 
 [dependencies]
+# Approved amendment A1 (owner approval 2026-12-04): the only dependency added
+# for the selection evidence lane. `rustix::fs::renameat_with` supplies
+# `RENAME_NOREPLACE`, which the standard library cannot express, so publish can
+# be an atomic no-replace operation without an `unsafe` block in this crate.
+rustix = { version = "1.1.6", features = ["fs"], optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

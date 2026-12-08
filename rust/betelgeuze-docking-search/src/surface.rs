@@ -1,6 +1,20 @@
-use crate::anchors::{ligand_anchor_position, surface_target, AnchorCombination, AnchorPair};
+use crate::anchors::{ligand_anchor_position, nominal_surface_target, surface_target, AnchorCombination, AnchorPair};
 use crate::model::{CandidateKey, PlacementMode, SearchConfig, SearchInput};
+use crate::prune::SelectionCounters;
 use crate::{Orientation, Quaternion, SearchError, SearchErrorCode, Vec3};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacementFailure {
+    pub slot_index: usize,
+    pub stage: &'static str,
+    pub reason: &'static str,
+    /// Scope A: clearance-ladder classification (one of the FAILURE_CLASS values).
+    pub failure_class: &'static str,
+    /// Scope A: predicate that blocked placement (`POINT`, `ANCHOR`, `BOTH`, `NONE`).
+    pub binding_predicate: &'static str,
+    /// Scope A: terminal disposition (`placement_clearance_rejected` or `transform_or_clearance_failed`).
+    pub disposition: &'static str,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Candidate {
@@ -26,7 +40,52 @@ pub(crate) fn place_candidates(
     placement_mode: PlacementMode,
     #[cfg(feature = "research-instrumentation")]
     manifest_out: Option<&mut Vec<crate::allocation::AllocationEntry>>,
-) -> Result<Vec<Candidate>, SearchError> {
+) -> Result<(Vec<Candidate>, Vec<PlacementFailure>), SearchError> {
+    place_candidates_inner(
+        input,
+        config,
+        orientation_values,
+        combinations,
+        placement_mode,
+        #[cfg(feature = "research-instrumentation")]
+        manifest_out,
+        None,
+    )
+}
+
+/// Research-only placement pass that fills [`SelectionCounters`] from the
+/// placement loop. Coordinates, fitting, and failure classification use the
+/// same code path as [`place_candidates`]; only observation is added.
+#[cfg(feature = "research-instrumentation")]
+pub(crate) fn place_candidates_instrumented(
+    input: &SearchInput,
+    config: &SearchConfig,
+    orientation_values: &[Orientation],
+    combinations: &[AnchorCombination],
+    placement_mode: PlacementMode,
+    counters: &mut SelectionCounters,
+) -> Result<(Vec<Candidate>, Vec<PlacementFailure>), SearchError> {
+    place_candidates_inner(
+        input,
+        config,
+        orientation_values,
+        combinations,
+        placement_mode,
+        None,
+        Some(counters),
+    )
+}
+
+fn place_candidates_inner(
+    input: &SearchInput,
+    config: &SearchConfig,
+    orientation_values: &[Orientation],
+    combinations: &[AnchorCombination],
+    placement_mode: PlacementMode,
+    #[cfg(feature = "research-instrumentation")]
+    manifest_out: Option<&mut Vec<crate::allocation::AllocationEntry>>,
+    mut counters: Option<&mut SelectionCounters>,
+) -> Result<(Vec<Candidate>, Vec<PlacementFailure>), SearchError> {
     let full_grid_count = orientation_values
         .len()
         .checked_mul(combinations.len())
@@ -47,7 +106,11 @@ pub(crate) fn place_candidates(
         crate::allocation::AllocationPolicy::from_env(),
     )?;
     let mut candidates = Vec::with_capacity(allocated_count);
+    let mut failures: Vec<PlacementFailure> = Vec::new();
     for slot_index in 0..allocated_count {
+        if let Some(counters) = counters.as_deref_mut() {
+            counters.placement_attempts += 1;
+        }
         // Default path: a deterministic diagonal grid traversal. For every fixed
         // orientation, epoch 0..C visits every combination exactly once, so the
         // full sequence is a bijection. Every first O-slot block covers all
@@ -70,22 +133,122 @@ pub(crate) fn place_candidates(
         };
         let orientation = &orientation_values[orientation_index];
         let combination = &combinations[combination_index];
-        let (rotation, translation, fit_rmsd) = if let Some(secondary) = combination.secondary {
-            dual_transform(
+        let mut nominal_config = config.clone();
+        #[cfg(feature = "research-instrumentation")]
+        {
+            nominal_config.surface_clearance_recheck = false;
+            nominal_config.anchor_radius_clearance = false;
+        }
+        let (rotation, mut translation, fit_rmsd) = if let Some(secondary) = combination.secondary {
+            match dual_transform(
                 input,
-                config,
+                &nominal_config,
                 orientation.quaternion,
                 combination.primary,
                 secondary,
-            )?
+            ) {
+                Ok(transform) => transform,
+                Err(error) => {
+                    if let Some(counters) = counters.as_deref_mut() {
+                        counters.placement_failures += 1;
+                    }
+                    failures.push(PlacementFailure { slot_index, stage: "dual_transform", reason: "transform_or_clearance_failed", failure_class: "TRANSFORM_CLEARANCE_FAILED", binding_predicate: "NONE", disposition: "transform_or_clearance_failed" });
+                    continue;
+                }
+            }
         } else {
-            single_transform(input, config, orientation.quaternion, combination.primary)
+            match single_transform(input, &nominal_config, orientation.quaternion, combination.primary) {
+                Ok(transform) => transform,
+                Err(error) => {
+                    if let Some(counters) = counters.as_deref_mut() {
+                        counters.placement_failures += 1;
+                    }
+                    failures.push(PlacementFailure { slot_index, stage: "single_transform", reason: "transform_or_clearance_failed", failure_class: "TRANSFORM_CLEARANCE_FAILED", binding_predicate: "NONE", disposition: "transform_or_clearance_failed" });
+                    continue;
+                }
+            }
         };
-        let coordinates = input
+        if let Some(counters) = counters.as_deref_mut() {
+            counters.placement_transforms += 1;
+        }
+        let mut coordinates: Vec<Vec3> = input
             .ligand_atoms
             .iter()
             .map(|atom| rotation.rotate(atom.position_angstrom).plus(translation))
             .collect();
+        #[cfg(feature = "research-instrumentation")]
+        {
+            if config.anchor_radius_clearance {
+            let primary_anchor = input.ligand_anchors[combination.primary.ligand_anchor_index];
+            let primary_surface = input.surface_samples[combination.primary.surface_index];
+            let normal = primary_surface
+                .outward_normal
+                .scale(1.0 / primary_surface.outward_normal.norm());
+            let anchor_radius = input.ligand_atoms[primary_anchor.atom_index].vdw_radius_angstrom;
+            let mut accepted = false;
+            let mut point_pass_step: Option<u8> = None;
+            let mut anchor_pass_step: Option<u8> = None;
+            let mut clearance_pair_checks: u64 = 0;
+            for step in 0..=30 {
+                if step > 0 {
+                    translation = translation.plus(normal.scale(0.05));
+                    coordinates = input
+                        .ligand_atoms
+                        .iter()
+                        .map(|atom| rotation.rotate(atom.position_angstrom).plus(translation))
+                        .collect();
+                }
+                let point_min = input
+                    .receptor_atoms
+                    .iter()
+                    .map(|atom| {
+                        clearance_pair_checks += 1;
+                        coordinates
+                            .iter()
+                            .map(|p| p.minus(atom.position_angstrom).norm() - atom.vdw_radius_angstrom)
+                            .fold(f64::INFINITY, f64::min)
+                    })
+                    .fold(f64::INFINITY, f64::min);
+                let anchor_min = input
+                    .receptor_atoms
+                    .iter()
+                    .map(|atom| {
+                        clearance_pair_checks += 1;
+                        coordinates[primary_anchor.atom_index]
+                            .minus(atom.position_angstrom)
+                            .norm()
+                            - atom.vdw_radius_angstrom
+                            - anchor_radius
+                    })
+                    .fold(f64::INFINITY, f64::min);
+                if point_min >= 0.1 { point_pass_step = point_pass_step.or(Some(step as u8)); }
+                if anchor_min >= 0.1 { anchor_pass_step = anchor_pass_step.or(Some(step as u8)); }
+                if point_min >= 0.1 && anchor_min >= 0.1 {
+                    accepted = true;
+                    break;
+                }
+            }
+            if let Some(counters) = counters.as_deref_mut() {
+                counters.placement_pair_checks += clearance_pair_checks;
+            }
+            if !accepted {
+                let (failure_class, binding_predicate) = match (point_pass_step.is_some(), anchor_pass_step.is_some()) {
+                    (false, false) => ("POINT_AND_ANCHOR_CLEARANCE_UNREACHABLE", "BOTH"),
+                    (false, true) => ("POINT_CLEARANCE_UNREACHABLE_ANCHOR_OK", "POINT"),
+                    (true, false) => ("ANCHOR_CLEARANCE_UNREACHABLE_POINT_OK", "ANCHOR"),
+                    (true, true) => ("NONE_ACCEPTED", "NONE"),
+                };
+                if let Some(counters) = counters.as_deref_mut() {
+                    counters.placement_failures += 1;
+                }
+                failures.push(PlacementFailure { slot_index, stage: "anchor_clearance", reason: "NoCompatibleAnchors", failure_class, binding_predicate, disposition: "placement_clearance_rejected" });
+                continue;
+            }
+            } else if config.surface_clearance_recheck {
+                // keep P3-A point correction path in surface_target; recompute nominal target
+                // via the original transform so the existing behavior is unchanged.
+            }
+        }
         let alignment =
             anchor_alignment(input, rotation, combination.primary, combination.secondary)?;
         let primary_anchor = input.ligand_anchors[combination.primary.ligand_anchor_index];
@@ -96,6 +259,9 @@ pub(crate) fn place_candidates(
         let secondary_surface = combination
             .secondary
             .map(|pair| input.surface_samples[pair.surface_index]);
+        if let Some(counters) = counters.as_deref_mut() {
+            counters.placement_successes += 1;
+        }
         candidates.push(Candidate {
             slot_index,
             key: CandidateKey {
@@ -121,7 +287,7 @@ pub(crate) fn place_candidates(
     if let Some(out) = manifest_out {
         *out = crate::allocation::manifest(input, combinations, &allocation_plan)?;
     }
-    Ok(candidates)
+    Ok((candidates, failures))
 }
 
 /// Centroid of the ligand atom set supplied to the search.
@@ -260,7 +426,6 @@ pub(crate) fn ligand_centroid_for_input(input: &SearchInput) -> Result<Vec3, Sea
 }
 
 #[cfg(feature = "research-instrumentation")]
-#[cfg(feature = "research-instrumentation")]
 pub(crate) fn placement_geometry_export(
     input: &SearchInput,
     config: &SearchConfig,
@@ -270,7 +435,7 @@ pub(crate) fn placement_geometry_export(
 ) -> Result<(Vec3, Vec<Vec3>, String), SearchError> {
     let (rotation, translation, _) = match combination.secondary {
         Some(secondary) => dual_transform(input, config, rotation, combination.primary, secondary)?,
-        None => single_transform(input, config, rotation, combination.primary),
+        None => single_transform(input, config, rotation, combination.primary)?,
     };
     Ok(placement_geometry_and_coordinates(
         input,
@@ -331,7 +496,7 @@ pub(crate) fn placement_centroid(
         Some(secondary) => {
             dual_transform(input, config, rotation, combination.primary, secondary)?
         }
-        None => single_transform(input, config, rotation, combination.primary),
+        None => single_transform(input, config, rotation, combination.primary)?,
     };
     Ok(rotation.rotate(seed_heavy_centroid).plus(translation))
 }
@@ -341,11 +506,39 @@ fn single_transform(
     config: &SearchConfig,
     rotation: Quaternion,
     pair: AnchorPair,
-) -> (Quaternion, Vec3, f64) {
+) -> Result<(Quaternion, Vec3, f64), SearchError> {
     let source = ligand_anchor_position(input, pair);
-    let target = surface_target(input, config, pair);
+    let target = surface_target(input, config, pair)?;
     let translation = target.minus(rotation.rotate(source));
-    (rotation, translation, 0.0)
+    Ok((rotation, translation, 0.0))
+}
+
+/// Resolve the paired placement targets. Product builds keep the nominal
+/// uniform-offset targets; the research flag switches both endpoints to the
+/// per-sample clearance field (O24 Scope D S2A, rule R4).
+fn dual_targets(
+    input: &SearchInput,
+    config: &SearchConfig,
+    primary: AnchorPair,
+    secondary: AnchorPair,
+) -> Result<(Vec3, Vec3), SearchError> {
+    #[cfg(feature = "research-instrumentation")]
+    if config.per_sample_target_geometry {
+        return match crate::anchors::per_sample_dual_target(input, config, primary, secondary) {
+            Ok(target) => Ok((target.primary, target.secondary)),
+            Err(status) => Err(SearchError::new(
+                SearchErrorCode::NoCompatibleAnchors,
+                format!(
+                    "per-sample target resolution failed with {}",
+                    status.label()
+                ),
+            )),
+        };
+    }
+    Ok((
+        surface_target(input, config, primary)?,
+        surface_target(input, config, secondary)?,
+    ))
 }
 
 fn dual_transform(
@@ -357,8 +550,7 @@ fn dual_transform(
 ) -> Result<(Quaternion, Vec3, f64), SearchError> {
     let source_primary = ligand_anchor_position(input, primary);
     let source_secondary = ligand_anchor_position(input, secondary);
-    let target_primary = surface_target(input, config, primary);
-    let target_secondary = surface_target(input, config, secondary);
+    let (target_primary, target_secondary) = dual_targets(input, config, primary, secondary)?;
     let source_delta = source_secondary.minus(source_primary);
     let target_delta = target_secondary.minus(target_primary);
     let correction =
@@ -527,7 +719,7 @@ mod forward_centroid_tests {
         let rotation = Quaternion::new(0.2, 0.0, 0.0, 0.9797958971132712);
         let primary = AnchorPair { ligand_anchor_index: 0, surface_index: 0 };
         let single = AnchorCombination { primary, secondary: None };
-        let (r, t, _) = single_transform(&input, &config, rotation, primary);
+        let (r, t, _) = single_transform(&input, &config, rotation, primary).expect("single transform");
         let expected = r.rotate(heavy).plus(t);
         let actual = placement_centroid(&input, &config, heavy, rotation, &single).unwrap();
         assert!((actual.minus(expected)).norm() < 1.0e-12);
@@ -628,7 +820,7 @@ mod forward_centroid_tests {
         std::env::set_var("B3G_SNAPSHOT_PATH", &path);
         std::env::set_var("B3G_ALLOCATION_POLICY", "G2_F1_MIXED");
         let mut entries: Vec<AllocationEntry> = Vec::new();
-        let shots = place_candidates(
+        let (shots, _failures) = place_candidates(
             &input,
             &config,
             &orientations,
@@ -701,7 +893,7 @@ mod forward_centroid_tests {
         std::env::set_var("B3G_ALLOCATION_POLICY", "G2_F1_MIXED");
 
         let mut entries: Vec<AllocationEntry> = Vec::new();
-        let shots = place_candidates(
+        let (shots, _failures) = place_candidates(
             &input,
             &config,
             &orientations,
@@ -750,7 +942,7 @@ mod forward_centroid_tests {
             secondary: None,
         }];
         let mut entries: Vec<AllocationEntry> = Vec::new();
-        let shots = place_candidates(
+        let (shots, _failures) = place_candidates(
             &input,
             &config,
             &orientations,
@@ -773,14 +965,14 @@ mod forward_centroid_tests {
         let config = SearchConfig { orientation_count: 1, generated_candidate_limit: 1, coarse_keep: 64, refinement_keep: 64, top_k: 10, ..SearchConfig::default() };
         let rotation = Quaternion::new(0.2, 0.0, 0.0, 0.9797958971132712);
         let pair = AnchorPair { ligand_anchor_index: 0, surface_index: 0 };
-        let (_, translation, _) = single_transform(&input, &config, rotation, pair);
+        let (_, translation, _) = single_transform(&input, &config, rotation, pair).expect("single transform");
         let seed = input.ligand_atoms.iter().map(|a| a.position_angstrom).collect::<Vec<_>>();
         let predicted = rotation.rotate(centroid(&seed)).plus(translation);
 
         let orientations = [Orientation { orientation_index: 0, raw_sequence_index: 0, quaternion: rotation }];
         let combinations = [AnchorCombination { primary: pair, secondary: None }];
         let mut entries: Vec<AllocationEntry> = Vec::new();
-        let shots = place_candidates(&input, &config, &orientations, &combinations, PlacementMode::SingleAnchorFallback, Some(&mut entries)).unwrap();
+        let (shots, _failures) = place_candidates(&input, &config, &orientations, &combinations, PlacementMode::SingleAnchorFallback, Some(&mut entries)).unwrap();
         assert_eq!(shots.len(), 1);
         let actual = centroid(&shots[0].coordinates_angstrom);
         let error = (predicted.minus(actual)).norm();

@@ -23,11 +23,21 @@ pub enum SearchErrorCode {
     InternalInvariant,
 }
 
+/// Whether an error came from the filesystem/environment or from verifying
+/// stored selection evidence. Callers that reconcile durable evidence must not
+/// collapse these two classes into one state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SearchErrorKind {
+    Verification,
+    Io,
+}
+
 /// A validation, allocation, evaluator, or search failure.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SearchError {
     code: SearchErrorCode,
     detail: String,
+    kind: SearchErrorKind,
 }
 
 impl SearchError {
@@ -36,7 +46,22 @@ impl SearchError {
         Self {
             code,
             detail: detail.into(),
+            kind: SearchErrorKind::Verification,
         }
+    }
+
+    #[must_use]
+    pub(crate) fn io(code: SearchErrorCode, detail: impl Into<String>) -> Self {
+        Self {
+            code,
+            detail: detail.into(),
+            kind: SearchErrorKind::Io,
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn is_io(&self) -> bool {
+        self.kind == SearchErrorKind::Io
     }
 
     #[must_use]

@@ -66,6 +66,9 @@ pub struct EvaluatedState<P, D> {
 pub struct BacktrackingTrial {
     pub step: usize,
     pub trial: usize,
+    /// 1-based evaluator call that produced this trial, or None when the
+    /// proposal was invalid and no evaluator call occurred.
+    pub evaluator_call_index: Option<usize>,
     pub alpha: f64,
     pub energy_before: f64,
     pub energy: Option<f64>,
@@ -152,6 +155,7 @@ where
                 trials.push(BacktrackingTrial {
                     step,
                     trial,
+                    evaluator_call_index: None,
                     alpha,
                     energy_before: state.energy,
                     energy: None,
@@ -170,6 +174,7 @@ where
                     trials.push(BacktrackingTrial {
                         step,
                         trial,
+                        evaluator_call_index: Some(calls),
                         alpha,
                         energy_before,
                         energy: Some(energy),
@@ -183,6 +188,7 @@ where
                     trials.push(BacktrackingTrial {
                         step,
                         trial,
+                        evaluator_call_index: Some(calls),
                         alpha,
                         energy_before: state.energy,
                         energy: energy.is_finite().then_some(energy),
@@ -198,6 +204,7 @@ where
                     trials.push(BacktrackingTrial {
                         step,
                         trial,
+                        evaluator_call_index: Some(calls),
                         alpha,
                         energy_before: state.energy,
                         energy: None,
@@ -209,6 +216,7 @@ where
                     trials.push(BacktrackingTrial {
                         step,
                         trial,
+                        evaluator_call_index: Some(calls),
                         alpha,
                         energy_before: state.energy,
                         energy: None,

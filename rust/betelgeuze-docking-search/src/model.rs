@@ -160,6 +160,22 @@ pub struct SearchConfig {
     /// candidate ledger byte-identical to the legacy research path.
     #[cfg(feature = "research-instrumentation")]
     pub export_energy_terms: bool,
+    /// Research-only: re-check the placement target against every receptor atom.
+    #[cfg(feature = "research-instrumentation")]
+    pub surface_clearance_recheck: bool,
+    /// Research-only: require the finite ligand anchor radius at the target.
+    #[cfg(feature = "research-instrumentation")]
+    pub anchor_radius_clearance: bool,
+    /// Research-only: resolve every dual-anchor endpoint from the per-sample
+    /// clearance field instead of the uniform nominal offset (O24 Scope D S2A).
+    #[cfg(feature = "research-instrumentation")]
+    pub per_sample_target_geometry: bool,
+    /// Research-only: required clearance of the placed anchor atom (angstrom).
+    #[cfg(feature = "research-instrumentation")]
+    pub per_sample_target_margin_angstrom: f64,
+    /// Research-only: maximum displacement of a resolved target (angstrom).
+    #[cfg(feature = "research-instrumentation")]
+    pub per_sample_target_cap_angstrom: f64,
 }
 
 impl Default for SearchConfig {
@@ -186,6 +202,16 @@ impl Default for SearchConfig {
             refinement_policy: RefinementPolicy::LegacyUnconditional,
             #[cfg(feature = "research-instrumentation")]
             export_energy_terms: false,
+            #[cfg(feature = "research-instrumentation")]
+            surface_clearance_recheck: false,
+            #[cfg(feature = "research-instrumentation")]
+            anchor_radius_clearance: false,
+            #[cfg(feature = "research-instrumentation")]
+            per_sample_target_geometry: false,
+            #[cfg(feature = "research-instrumentation")]
+            per_sample_target_margin_angstrom: 0.1,
+            #[cfg(feature = "research-instrumentation")]
+            per_sample_target_cap_angstrom: 4.5,
         }
     }
 }

@@ -175,7 +175,17 @@ pub struct BacktrackingTrialObservation {
     pub trial_energy: Option<f64>,
     pub accepted: bool,
     pub rejection_reason: Option<String>,
-    pub evaluator_call_index: usize,
+    pub evaluator_call_index: Option<usize>,
+    pub base_coordinates: Option<Vec<[f64; 3]>>,
+    pub trial_coordinates: Option<Vec<[f64; 3]>>,
+    pub force_vectors: Option<Vec<[f64; 3]>>,
+    pub force_mean: Option<[f64; 3]>,
+    pub translation: Option<[f64; 3]>,
+    pub rotation_vector: Option<[f64; 3]>,
+    pub translation_proposed: Option<[f64; 3]>,
+    pub rotation_proposed: Option<[f64; 3]>,
+    pub translation_clipped: Option<bool>,
+    pub rotation_clipped: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Default)]
@@ -193,6 +203,15 @@ pub struct Trajectory {
     pub(crate) test_memory_limit: Option<usize>,
     sealed: bool,
     active: Option<ActiveRun>,
+}
+
+fn write_identity_field(out: &mut String, name: &str, value: &Option<String>) {
+    use std::fmt::Write as _;
+    write!(out, "\"{name}\":").expect("String write cannot fail");
+    match value {
+        Some(value) => write!(out, "\"{}\"", json_escape(value)).expect("String write cannot fail"),
+        None => out.push_str("null"),
+    }
 }
 
 impl Trajectory {
@@ -632,10 +651,15 @@ pub(crate) trait RefinementRecorder {
         final_evaluation_id: Option<u32>,
         failure: Option<FailureObservation>,
     );
+
+    /// Whether this recorder consumes observation payloads. The production
+    /// Noop path must not pay the cost of constructing them.
+    fn captures_observation(&self) -> bool { true }
 }
 
 pub(crate) struct NoopRecorder;
 impl RefinementRecorder for NoopRecorder {
+    fn captures_observation(&self) -> bool { false }
     fn begin(&mut self, _slot_index: usize, _coordinates: &[Vec3]) -> Option<u32> { None }
     fn evaluation(
         &mut self,
@@ -883,12 +907,12 @@ pub const TRAJECTORY_SCHEMA_ID: &str = "betelgeuze.refinement_trajectory/1.0.0";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrajectoryIdentity {
-    pub search_input_sha256: String,
-    pub search_config_sha256: String,
-    pub evaluator_config_sha256: String,
-    pub candidate_universe_sha256: String,
-    pub source_manifest_sha256: String,
-    pub production_receipt_sha256: String,
+    pub search_input_sha256: Option<String>,
+    pub search_config_sha256: Option<String>,
+    pub evaluator_config_sha256: Option<String>,
+    pub candidate_universe_sha256: Option<String>,
+    pub source_manifest_sha256: Option<String>,
+    pub production_receipt_sha256: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -932,19 +956,19 @@ impl Trajectory {
         let mut out = String::new();
         out.push_str("{\"schema_id\":\"");
         out.push_str(TRAJECTORY_SCHEMA_ID);
-        out.push_str("\",\"identity\":{\"search_input_sha256\":\"");
-        out.push_str(&json_escape(&identity.search_input_sha256));
-        out.push_str("\",\"search_config_sha256\":\"");
-        out.push_str(&json_escape(&identity.search_config_sha256));
-        out.push_str("\",\"evaluator_config_sha256\":\"");
-        out.push_str(&json_escape(&identity.evaluator_config_sha256));
-        out.push_str("\",\"candidate_universe_sha256\":\"");
-        out.push_str(&json_escape(&identity.candidate_universe_sha256));
-        out.push_str("\",\"source_manifest_sha256\":\"");
-        out.push_str(&json_escape(&identity.source_manifest_sha256));
-        out.push_str("\",\"production_receipt_sha256\":\"");
-        out.push_str(&json_escape(&identity.production_receipt_sha256));
-        out.push_str("\"},\"units\":{\"coordinates\":\"angstrom\",\"energy_kcal_per_mol\":\"kcal/mol\",\"force_mean\":\"kcal/mol/angstrom\",\"torque_mean\":\"kcal/mol/per_radian\",\"translation\":\"angstrom\",\"rotation_vector\":\"radians\"}");
+        out.push_str("\",\"identity\":{");
+        write_identity_field(&mut out, "search_input_sha256", &identity.search_input_sha256);
+        out.push(',');
+        write_identity_field(&mut out, "search_config_sha256", &identity.search_config_sha256);
+        out.push(',');
+        write_identity_field(&mut out, "evaluator_config_sha256", &identity.evaluator_config_sha256);
+        out.push(',');
+        write_identity_field(&mut out, "candidate_universe_sha256", &identity.candidate_universe_sha256);
+        out.push(',');
+        write_identity_field(&mut out, "source_manifest_sha256", &identity.source_manifest_sha256);
+        out.push(',');
+        write_identity_field(&mut out, "production_receipt_sha256", &identity.production_receipt_sha256);
+        out.push_str("},\"units\":{\"coordinates\":\"angstrom\",\"energy_kcal_per_mol\":\"kcal/mol\",\"force_mean\":\"kcal/mol/angstrom\",\"torque_mean\":\"kcal/mol/per_radian\",\"translation\":\"angstrom\",\"rotation_vector\":\"radians\"}");
         write!(
             out,
             ",\"counts\":{{\"states\":{},\"evaluations\":{},\"events\":{},\"steps\":{},\"candidate_runs\":{},\"trials\":{},\"actual_evaluator_calls\":{}}}",
@@ -1182,7 +1206,12 @@ fn write_trials_json(out: &mut String, trials: &[BacktrackingTrialObservation]) 
     out.push_str(",\"trials\":[");
     for (index, trial) in trials.iter().enumerate() {
         if index > 0 { out.push(','); }
-        write!(out, "{{\"candidate_run_id\":{},\"slot_index\":{},\"step_index\":{},\"trial_index\":{},\"evaluator_call_index\":{},\"alpha\":", trial.candidate_run_id, trial.slot_index, trial.step_index, trial.trial_index, trial.evaluator_call_index).expect("String write cannot fail");
+        write!(out, "{{\"candidate_run_id\":{},\"slot_index\":{},\"step_index\":{},\"trial_index\":{},\"evaluator_call_index\":", trial.candidate_run_id, trial.slot_index, trial.step_index, trial.trial_index).expect("String write cannot fail");
+        match trial.evaluator_call_index {
+            Some(index) => write!(out, "{index}").expect("String write cannot fail"),
+            None => out.push_str("null"),
+        }
+        out.push_str(",\"alpha\":");
         write_json_float(out, trial.alpha).expect("finite alpha");
         out.push_str(",\"energy_before\":");
         write_json_float(out, trial.energy_before).expect("finite energy");
@@ -1202,9 +1231,58 @@ fn write_trials_json(out: &mut String, trials: &[BacktrackingTrialObservation]) 
             }
             None => out.push_str("null"),
         }
+        write_coord_list(out, "base_coordinates", trial.base_coordinates.as_deref());
+        write_coord_list(out, "trial_coordinates", trial.trial_coordinates.as_deref());
+        write_coord_list(out, "force_vectors", trial.force_vectors.as_deref());
+        write_vec3_option(out, "force_mean", trial.force_mean);
+        write_vec3_option(out, "translation", trial.translation);
+        write_vec3_option(out, "rotation_vector", trial.rotation_vector);
+        write_vec3_option(out, "translation_proposed", trial.translation_proposed);
+        write_vec3_option(out, "rotation_proposed", trial.rotation_proposed);
+        write_bool_option(out, "translation_clipped", trial.translation_clipped);
+        write_bool_option(out, "rotation_clipped", trial.rotation_clipped);
         out.push('}');
     }
     out.push(']');
+}
+
+
+fn write_coord_list(out: &mut String, name: &str, values: Option<&[[f64; 3]]>) {
+    use std::fmt::Write as _;
+    write!(out, ",\"{name}\":").expect("String write cannot fail");
+    let Some(values) = values else { out.push_str("null"); return; };
+    out.push('[');
+    for (index, value) in values.iter().enumerate() {
+        if index != 0 { out.push(','); }
+        out.push('[');
+        write_json_float(out, value[0]).expect("finite coordinate");
+        out.push(',');
+        write_json_float(out, value[1]).expect("finite coordinate");
+        out.push(',');
+        write_json_float(out, value[2]).expect("finite coordinate");
+        out.push(']');
+    }
+    out.push(']');
+}
+
+fn write_vec3_option(out: &mut String, name: &str, value: Option<[f64; 3]>) {
+    use std::fmt::Write as _;
+    write!(out, ",\"{name}\":").expect("String write cannot fail");
+    let Some(value) = value else { out.push_str("null"); return; };
+    out.push('[');
+    write_json_float(out, value[0]).expect("finite vector");
+    out.push(',');
+    write_json_float(out, value[1]).expect("finite vector");
+    out.push(',');
+    write_json_float(out, value[2]).expect("finite vector");
+    out.push(']');
+}
+
+
+fn write_bool_option(out: &mut String, name: &str, value: Option<bool>) {
+    use std::fmt::Write as _;
+    write!(out, ",\"{name}\":").expect("String write cannot fail");
+    match value { Some(v) => out.push_str(if v { "true" } else { "false" }), None => out.push_str("null") }
 }
 
 fn write_option_u32(out: &mut String, value: Option<u32>) {
@@ -1450,12 +1528,12 @@ mod tests {
         trajectory.truncate(&detail);
         assert!(trajectory.truncated_reason.as_ref().unwrap().len() <= MAX_ERROR_CHARS);
         let identity = TrajectoryIdentity {
-            search_input_sha256: "11".repeat(32),
-            search_config_sha256: "22".repeat(32),
-            evaluator_config_sha256: "55".repeat(32),
-            candidate_universe_sha256: "33".repeat(32),
-            source_manifest_sha256: "44".repeat(32),
-            production_receipt_sha256: "66".repeat(32),
+            search_input_sha256: Some("11".repeat(32)),
+            search_config_sha256: Some("22".repeat(32)),
+            evaluator_config_sha256: Some("55".repeat(32)),
+            candidate_universe_sha256: Some("33".repeat(32)),
+            source_manifest_sha256: Some("44".repeat(32)),
+            production_receipt_sha256: Some("66".repeat(32)),
         };
         let mapping = TrajectoryAtomMapping { atom_count: 2, heavy_atom_indices: vec![0] };
         let json = trajectory.to_json(&identity, &mapping).unwrap();
@@ -1585,12 +1663,12 @@ mod tests {
     fn json_envelope_is_deterministic_and_digest_binds_content() {
         use crate::trajectory::RefinementRecorder as _;
         let identity = TrajectoryIdentity {
-            search_input_sha256: "11".repeat(32),
-            search_config_sha256: "22".repeat(32),
-            candidate_universe_sha256: "33".repeat(32),
-            source_manifest_sha256: "44".repeat(32),
-            evaluator_config_sha256: "55".repeat(32),
-            production_receipt_sha256: "66".repeat(32),
+            search_input_sha256: Some("11".repeat(32)),
+            search_config_sha256: Some("22".repeat(32)),
+            candidate_universe_sha256: Some("33".repeat(32)),
+            source_manifest_sha256: Some("44".repeat(32)),
+            evaluator_config_sha256: Some("55".repeat(32)),
+            production_receipt_sha256: Some("66".repeat(32)),
         };
         let mapping = TrajectoryAtomMapping { atom_count: 2, heavy_atom_indices: vec![0] };
         let mut trajectory = Trajectory::default();
@@ -1689,12 +1767,12 @@ mod tests {
         t.finish(Some(s1), 0, 1, Some(e1), None);
         t.finalize();
         let identity = TrajectoryIdentity {
-            search_input_sha256: "11".repeat(32),
-            search_config_sha256: "22".repeat(32),
-            evaluator_config_sha256: "33".repeat(32),
-            candidate_universe_sha256: "44".repeat(32),
-            source_manifest_sha256: "55".repeat(32),
-            production_receipt_sha256: "66".repeat(32),
+            search_input_sha256: Some("11".repeat(32)),
+            search_config_sha256: Some("22".repeat(32)),
+            evaluator_config_sha256: Some("33".repeat(32)),
+            candidate_universe_sha256: Some("44".repeat(32)),
+            source_manifest_sha256: Some("55".repeat(32)),
+            production_receipt_sha256: Some("66".repeat(32)),
         };
         let mapping = TrajectoryAtomMapping { atom_count: 2, heavy_atom_indices: vec![0] };
         let json = t.to_json(&identity, &mapping).expect("serialize");
@@ -1706,12 +1784,12 @@ mod tests {
     // ---- F01 parser-based regression (RED before fix, GREEN after) ----
     fn f01_identity() -> TrajectoryIdentity {
         TrajectoryIdentity {
-            search_input_sha256: "11".repeat(32),
-            search_config_sha256: "22".repeat(32),
-            evaluator_config_sha256: "33".repeat(32),
-            candidate_universe_sha256: "44".repeat(32),
-            source_manifest_sha256: "55".repeat(32),
-            production_receipt_sha256: "66".repeat(32),
+            search_input_sha256: Some("11".repeat(32)),
+            search_config_sha256: Some("22".repeat(32)),
+            evaluator_config_sha256: Some("33".repeat(32)),
+            candidate_universe_sha256: Some("44".repeat(32)),
+            source_manifest_sha256: Some("55".repeat(32)),
+            production_receipt_sha256: Some("66".repeat(32)),
         }
     }
 
@@ -1755,7 +1833,17 @@ mod tests {
                 trial_energy: Some(-1.1),
                 accepted: true,
                 rejection_reason: None,
-                evaluator_call_index: trial,
+                evaluator_call_index: Some(trial),
+                base_coordinates: None,
+                trial_coordinates: None,
+                force_vectors: None,
+                force_mean: None,
+                translation: None,
+                rotation_vector: None,
+                translation_proposed: None,
+                rotation_proposed: None,
+                translation_clipped: None,
+                rotation_clipped: None,
             }));
         }
         t.finish(Some(state), 0, steps, last_eval, None);
