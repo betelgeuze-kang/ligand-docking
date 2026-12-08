@@ -82,7 +82,7 @@ impl EvidenceRoot {
     /// cannot prove that its owner is dead.
     pub fn try_lock(&self, token: AdmissionToken) -> Result<Option<EvidenceLock>, SearchError> {
         let path = self.lock_path(token);
-        for _ in 0..2 {
+        for _ in 0..8 {
             match create_owner_file(&path) {
                 Ok(()) => return Ok(Some(EvidenceLock { path })),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -95,7 +95,9 @@ impl EvidenceRoot {
                 Err(_) => return Err(io_error("selection evidence lock file cannot be created")),
             }
         }
-        self.try_lock(token)
+        // A contested reclaim that never settles is treated as contended so the
+        // caller fails toward exclusion instead of spinning.
+        Ok(None)
     }
 
     #[must_use]
