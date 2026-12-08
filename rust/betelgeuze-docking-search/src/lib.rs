@@ -33,6 +33,9 @@ mod sampling_funnel_tests;
 mod sampling_pool;
 mod scorer_v1;
 mod search;
+mod selection_admission;
+mod selection_correspondence;
+mod selection_slots;
 mod sha256;
 mod short_range;
 mod so3;
@@ -196,6 +199,16 @@ pub use scorer_v1::{
     NATIVE_SCORER_V1_TERMS_SCHEMA_ID,
 };
 pub use search::{search, search_default, search_short_range};
+pub use selection_admission::{
+    admission_decision, AdmissionDecision, AdmissionToken, SelectionAdmission, StoredTokenEvidence,
+};
+pub use selection_correspondence::{
+    origin_for_lane, selection_slot_correspondence, CandidateOrigin, SelectionSlotCorrespondence,
+    SlotCorrespondence, SlotRelation, CANDIDATE_CORRESPONDENCE_CONTRACT_ID,
+};
+pub use selection_slots::{
+    selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,
+};
 pub use short_range::{ShortRangeConfig, ShortRangeEvaluator};
 pub use so3::{orientations, Orientation};
 pub use torsion_refinement::{
