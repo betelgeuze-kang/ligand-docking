@@ -112,3 +112,19 @@ cargo test -p betelgeuze-docking-search --features research-instrumentation --no
 
 현재 Equivalent는 `AlreadyPresent`, Conflict/Indeterminate는 `Deferred` + detail로 구분된다.
 전용 카운터 필드는 리포트 스키마 변경이라 병합 심의로 미룬다.
+
+## 승인 범위와 제한사항 (GPT 최종 판정)
+
+판정: **CONTRACT_2_APPROVED / SOURCE_MERGE_CONDITIONAL / LEGACY_ARTIFACT_NOT_VERIFIED / DOMESTIC_RELEASE_HOLD**
+
+영구 기록할 제한사항:
+
+1. **국내 배포 계약**: 이 소스 병합은 국내 배포 승인이나 제품 배포 적격성 인증이 아니다.
+2. **Legacy 호환성**: 실제 역사적 산출물 미검증 상태는 `NOT_VERIFIED`로 유지한다. 합성 fixture 검증과 실제 호환성 검증을 구분한다.
+3. **원자성**: 검증된 동시성·프로세스 실패 모델까지만 보장한다. 전원 차단과 파일시스템 장애 내구성은 주장하지 않는다.
+4. **Ignored 테스트**: 기존 5건의 제외 사유와 기준선 대비 변화 없음을 기록한다.
+5. **옵션 B 카운터**: 후속 개선 과제로 분리하며 병합 필수 조건이 아니다.
+6. **과학적 적격성**: 이 병합으로 도킹 정확도·탐색 성능·제품 수준 적격성이 승인되지 않는다.
+7. **승인 범위 격리**: 이 승인을 다른 R53E 미해결 계약의 포괄 승인으로 확대하지 않는다.
+
+병합 실행 전 확인: 최종 통합 SHA = P0-5 검증 SHA(`09d1fd373`), 회귀 로그 동일 트리, 위 제한사항 문서 반영, 병합 후 smoke test.
