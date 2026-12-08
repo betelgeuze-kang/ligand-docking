@@ -12296,6 +12296,208 @@ mod external_identity_tests {
         String::from_utf8(bytes.to_vec()).expect("utf8 log")
     }
 
+    /// Child entry point for the cross-process race tests. It is a no-op
+    /// unless the parent sets `R53E_CHILD_ROOT`; the parent re-executes this
+    /// same test binary with `--exact` and a piped stdin gate.
+    #[test]
+    fn cross_process_append_worker() {
+        let Ok(root) = std::env::var("R53E_CHILD_ROOT") else {
+            return;
+        };
+        let text = std::env::var("R53E_CHILD_TEXT").expect("child text");
+        let id = std::env::var("R53E_CHILD_ID").expect("child id");
+        let out = std::env::var("R53E_CHILD_OUT").expect("child out");
+        let mut gate = String::new();
+        std::io::stdin()
+            .read_line(&mut gate)
+            .expect("the parent releases the gate");
+        let evidence = SelectionEvidenceRoot::open(std::path::Path::new(&root))
+            .expect("child evidence root");
+        let (status, error) = append_external_event_once(&evidence, &text, &id);
+        let detail = error.map_or_else(String::new, |error| error.detail().to_owned());
+        std::fs::write(&out, format!("{status:?}|{detail}")).expect("child result");
+    }
+
+    /// A live evidence root already holds the run and lock directories; the
+    /// append path creates them lazily, so two fresh processes would race on
+    /// directory creation rather than on the log lock.
+    fn live_root_layout(root: &SelectionEvidenceRoot) {
+        std::fs::create_dir_all(root.path().join("runs").join("locks"))
+            .expect("live root layout");
+    }
+
+    fn spawn_child(
+        text: &str,
+        id: &str,
+        out: &std::path::Path,
+        root: &SelectionEvidenceRoot,
+    ) -> std::process::Child {
+        let exe = std::env::current_exe().expect("test binary path");
+        let child = std::process::Command::new(exe)
+            .args([
+                "--exact",
+                "search::selection_api::external_identity_tests::cross_process_append_worker",
+                "--nocapture",
+            ])
+            .env("R53E_CHILD_ROOT", root.path())
+            .env("R53E_CHILD_TEXT", text)
+            .env("R53E_CHILD_ID", id)
+            .env("R53E_CHILD_OUT", out)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("child harness starts");
+        child
+    }
+
+    fn release_and_wait(
+        mut children: Vec<std::process::Child>,
+        deadline: std::time::Duration,
+    ) -> Vec<std::process::ExitStatus> {
+        for child in &mut children {
+            use std::io::Write as _;
+            let stdin = child.stdin.as_mut().expect("piped stdin");
+            stdin.write_all(b"go\n").expect("gate written");
+        }
+        let start = std::time::Instant::now();
+        let mut statuses = Vec::new();
+        for mut child in children {
+            loop {
+                match child.try_wait().expect("child status") {
+                    Some(status) => {
+                        statuses.push(status);
+                        break;
+                    }
+                    None if start.elapsed() > deadline => {
+                        let _ = child.kill();
+                        panic!("child did not finish within {deadline:?}");
+                    }
+                    None => std::thread::sleep(std::time::Duration::from_millis(10)),
+                }
+            }
+        }
+        statuses
+    }
+
+    fn read_child_outcome(out: &std::path::Path) -> (String, String) {
+        let text = std::fs::read_to_string(out).expect("child result readable");
+        let (status, detail) = text.split_once('|').expect("child result shape");
+        (status.to_owned(), detail.to_owned())
+    }
+
+    #[test]
+    fn cross_process_equivalent_race_appends_once() {
+        let root = unique_root("xproc-equivalent");
+        live_root_layout(&root);
+        let token = digest(b"token");
+        let receipt = digest(b"receipt");
+        let ledger = digest(b"ledger");
+        let id_a = digest(b"gen-a");
+        let id_b = digest(b"gen-b");
+        let text_a = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_sha256",
+            Some(&ledger),
+            &id_a,
+        );
+        let text_b = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&receipt),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &id_b,
+        );
+        let out_a = root.path().join("child-a.txt");
+        let out_b = root.path().join("child-b.txt");
+        let children = vec![
+            spawn_child(&text_a, &id_a, &out_a, &root),
+            spawn_child(&text_b, &id_b, &out_b, &root),
+        ];
+        let statuses = release_and_wait(children, std::time::Duration::from_secs(60));
+        assert!(statuses.iter().all(std::process::ExitStatus::success));
+        let outcomes = vec![read_child_outcome(&out_a), read_child_outcome(&out_b)];
+        let appended = outcomes
+            .iter()
+            .filter(|(status, _)| status == "Appended")
+            .count();
+        assert_eq!(appended, 1, "exactly one process appends: {outcomes:?}");
+        let log = std::fs::read_to_string(root.external_log_path()).expect("log readable");
+        assert_eq!(log.lines().count(), 1, "one terminal projection: {log:?}");
+    }
+
+    #[test]
+    fn cross_process_conflict_race_appends_once_and_defers_the_other() {
+        let root = unique_root("xproc-conflict");
+        live_root_layout(&root);
+        let token = digest(b"token");
+        let ledger = digest(b"ledger");
+        let id_a = digest(b"a");
+        let id_b = digest(b"b");
+        let text_a = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&digest(b"receipt-a")),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &id_a,
+        );
+        let text_b = terminal_line(
+            &token,
+            "SUCCESS",
+            Some(&digest(b"receipt-b")),
+            "ledger_document_sha256",
+            Some(&ledger),
+            &id_b,
+        );
+        let out_a = root.path().join("child-a.txt");
+        let out_b = root.path().join("child-b.txt");
+        let children = vec![
+            spawn_child(&text_a, &id_a, &out_a, &root),
+            spawn_child(&text_b, &id_b, &out_b, &root),
+        ];
+        let statuses = release_and_wait(children, std::time::Duration::from_secs(60));
+        assert!(statuses.iter().all(std::process::ExitStatus::success));
+        let outcomes = vec![read_child_outcome(&out_a), read_child_outcome(&out_b)];
+        assert_eq!(
+            outcomes
+                .iter()
+                .filter(|(status, _)| status == "Appended")
+                .count(),
+            1,
+            "only one terminal can be committed: {outcomes:?}"
+        );
+        let (loser_status, _loser_detail) = outcomes
+            .iter()
+            .find(|(status, _)| status != "Appended")
+            .expect("one loser");
+        assert_eq!(loser_status, "Deferred", "the loser never appends");
+        let log = std::fs::read_to_string(root.external_log_path()).expect("log readable");
+        assert_eq!(log.lines().count(), 1);
+        let (winner_text, loser_text) = if outcomes[0].0 == "Appended" {
+            (&text_a, &text_b)
+        } else {
+            (&text_b, &text_a)
+        };
+        assert_eq!(log.trim_end_matches('\n'), winner_text, "the loser leaves no payload");
+        // After the race the conflict is directly observable: a later attempt
+        // for the same admission acquires the lock and is judged by identity.
+        let (status, error) = append_external_event_once(
+            &root,
+            loser_text,
+            if outcomes[0].0 == "Appended" { &id_b } else { &id_a },
+        );
+        assert_eq!(status, SelectionExternalLogStatus::Deferred);
+        let detail = error.expect("deferred with an error").detail().to_owned();
+        assert!(
+            detail.contains("conflicting identity"),
+            "conflict is reported once the lock is taken: {detail}"
+        );
+    }
+
     #[test]
     fn conflict_outranks_equivalent_and_indeterminate() {
         let token = digest(b"token");

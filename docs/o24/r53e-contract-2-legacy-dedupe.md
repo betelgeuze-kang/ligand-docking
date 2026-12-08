@@ -67,6 +67,17 @@ cargo test -p betelgeuze-docking-search --features research-instrumentation --no
 | T2-5 crash 경계 | append 전/반환 전 재진입/부분 기록/중간 손상 4경계를 실제 파일로 검증 |
 | legacy 테스트 | 줄 수뿐 아니라 **로그 전체 바이트 불변**까지 검증 |
 | 실제 legacy 산출물 | 작업 공간에 실제 1.0 산출물이 없음 → **NOT_VERIFIED**로 기록(합성 fixture만) |
+| 다중 프로세스 경합 | `cross_process_equivalent_race_appends_once`, `cross_process_conflict_race_appends_once_and_defers_the_other` — 자식 프로세스 2개가 각자 lock fd를 열고 gate 후 경합, append 1회·로그 1줄·패배 payload 미기록, 경합 후 직접 호출로 Conflict 판정 확인 후 통과 |
+
+## legacy 근거 조사 (P0-5)
+
+| 조사 | 결과 |
+|---|---|
+| Git 이력의 1.0 writer/schema | 통합 브랜치 커밋(`ba4cf7a09`) 외에는 `1.0.0-a2-merged` 문자열이 등장하지 않음 |
+| 보관된 과거 소스 | `artifacts/prep/.../p0/acd2/round48g/source/betelgeuze-docking-search/src/search.rs`에 **reader**의 1.0 세대 정의(9필드, payload 미바인딩)가 존재. 단 이 소스의 writer는 1.1만 씀 |
+| 실제 1.0 산출물 | 작업 공간에 `terminal-commit.json`/`event-payload.json`/`failure-events.jsonl` 없음(find 전체 스캔) |
+| 재현 실행 | 1.0 writer 소스가 보관되어 있지 않아 재현 실행 불가(이유 기록) |
+| 결론 | schema 독립 근거는 있으나 **운영 산출물 호환성은 NOT_VERIFIED 유지**. 합성 fixture만으로 확정하지 않음(GPT 조건 준수) |
 
 ## 미완 항목
 
