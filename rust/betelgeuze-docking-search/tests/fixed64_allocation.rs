@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
 use betelgeuze_docking_search::{
-    Fixed64Allocation, Fixed64AllocationError, Fixed64AtomicFeatureEvidence,
-    Fixed64ConformerSourceEvidence, Fixed64ExactV11SourceEvidence, Fixed64FeatureInventory,
-    Fixed64FeatureKind, Fixed64GenerationParentRole, Fixed64IndexedSourceEvidence,
-    Fixed64MissingFeature, Fixed64SourceEvidence, FIXED64_CANDIDATE_COUNT, FIXED64_LANE_RANGES,
+    selection_slots_from_fixed64, Fixed64Allocation, Fixed64AllocationError,
+    Fixed64AtomicFeatureEvidence, Fixed64ConformerSourceEvidence, Fixed64ExactV11SourceEvidence,
+    Fixed64FeatureInventory, Fixed64FeatureKind, Fixed64GenerationParentRole,
+    Fixed64IndexedSourceEvidence, Fixed64MissingFeature, Fixed64SourceEvidence,
+    SelectionSlotSource, FIXED64_CANDIDATE_COUNT, FIXED64_LANE_RANGES,
     NATIVE_FIXED64_ALLOCATION_SCHEMA_ID, NATIVE_FIXED64_SLOT_SCHEMA_ID, RETAINED_SOURCE_INDICES,
     TRUE_CONFORMER_SLOT_RANKS,
 };
@@ -454,4 +455,71 @@ fn noncanonical_duplicate_and_out_of_range_inventory_fails_closed() {
         ),
         Err(Fixed64AllocationError::InvalidInventory(_))
     ));
+}
+
+#[test]
+fn selection_slots_mirror_the_allocation_and_bind_one_source_each() {
+    let allocation = Fixed64Allocation::build(inventory(true)).unwrap();
+    let table = selection_slots_from_fixed64(&allocation).unwrap();
+
+    assert_eq!(table.slots().len(), FIXED64_CANDIDATE_COUNT);
+    assert!(table.is_complete_permutation());
+
+    let mut controls = 0_usize;
+    let mut so3 = 0_usize;
+    let mut retained = 0_usize;
+    let mut feature_pairs = 0_usize;
+    for (index, slot) in allocation.slots().iter().enumerate() {
+        let mapped = table.slot(index).expect("slot present");
+        assert_eq!(mapped.slot_index(), index);
+        assert_eq!(mapped.lane(), slot.lane());
+        match mapped.source() {
+            SelectionSlotSource::V7Control(source) => {
+                assert_eq!(Some(source), slot.v7_control_source_index());
+                controls += 1;
+            }
+            SelectionSlotSource::So3 {
+                sequence_index,
+                true_conformer_rank,
+            } => {
+                assert_eq!(Some(sequence_index), slot.so3_sequence_index());
+                assert_eq!(true_conformer_rank, slot.true_conformer_rank());
+                so3 += 1;
+            }
+            SelectionSlotSource::Retained(source) => {
+                assert_eq!(Some(source), slot.retained_source_index());
+                retained += 1;
+            }
+            SelectionSlotSource::FeaturePair => feature_pairs += 1,
+        }
+    }
+    assert_eq!(controls, 24);
+    assert_eq!(so3, 20);
+    assert_eq!(retained, 4);
+    assert_eq!(feature_pairs, 16);
+    assert_eq!(
+        controls + so3 + retained + feature_pairs,
+        FIXED64_CANDIDATE_COUNT
+    );
+}
+
+#[test]
+fn selection_slots_are_deterministic_for_equal_inventories() {
+    let first =
+        selection_slots_from_fixed64(&Fixed64Allocation::build(inventory(true)).unwrap()).unwrap();
+    let second =
+        selection_slots_from_fixed64(&Fixed64Allocation::build(inventory(true)).unwrap()).unwrap();
+    assert_eq!(first, second);
+    // Source order is stable and matches the slot order.
+    let first_sources: Vec<Option<u32>> = first
+        .slots()
+        .iter()
+        .map(|slot| slot.source_index())
+        .collect();
+    let second_sources: Vec<Option<u32>> = second
+        .slots()
+        .iter()
+        .map(|slot| slot.source_index())
+        .collect();
+    assert_eq!(first_sources, second_sources);
 }
