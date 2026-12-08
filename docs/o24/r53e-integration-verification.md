@@ -50,3 +50,34 @@ Logs: `docking-o24/integration/logs/*.out|log|rc` (sha256 recorded outside the r
 - Merge and push (HOLD).
 - Follow-up contract 1 (admitted-incomplete SnapshotAssembly after a successful admission) and 2 (legacy re-entry /
   cross-generation terminal dedupe).
+
+## Follow-up contract 1 — admitted-then-assembled SnapshotAssembly (2026-12-08)
+
+The earlier `r53e_short_plan_is_rejected_before_snapshot_assembly` pins only the pre-admission rejection.
+Contract 1 is now covered by a pair of tests on a normal 64-slot input:
+
+| test | what it pins |
+|---|---|
+| `r53e_admitted_plan_reaches_snapshot_assembly` | control: the 64-slot plan passes admission, counters and cap validation and assembly returns 64 coarse and 64 refinement slots |
+| `r53e_duplicate_refinement_slot_fails_at_snapshot_assembly` | same path, then one refinement index is duplicated by a test-only seam; the final permutation check fails at `SelectionStage::SnapshotAssembly` (`InternalInvariant`, detail `refinement slots contains a duplicate index`) |
+
+Observed caller-visible contract at the failure point:
+
+- admission is consumed by the accepted call (`admission.is_consumed()`), `failure.consumed_token` is true, and the
+  failed run is published with complete internal evidence (`evidence_written` true);
+- counters at the failure are the sealed selector total `2_032_128`, equal to the reserved pair checks;
+- `partial-snapshot.bin` is written with version 1, terminal tag 3 (CONTRACT_VIOLATION), stage tag 12
+  (snapshot_assembly), flags `counters|placement|coarse|detailed|sealed`, and its digest equals
+  `failure.partial_snapshot_sha256`;
+- re-entry with a fresh admission is rejected as `ALREADY_COMMITTED`, reports the same run directory, leaves the
+  second admission object unconsumed and keeps the partial bytes unchanged;
+- the seam is one-shot: an unrelated token assembles normally afterwards.
+
+The seam is `selection_test_seam` (research feature only, `#[doc(hidden)]`, thread-scoped, one-shot). It adds no
+behaviour when unarmed. Because the crate bytes differ from the R6 tree, the R6 suite was re-run in this workspace:
+lib 200 passed / 0 failed / 5 ignored, `r2_selection_api` 53 passed (51 + the pair), the preserved five test files
+all pass.
+
+Commands: `cargo test -p betelgeuze-docking-search --features research-instrumentation --no-fail-fast`;
+`cargo test -p betelgeuze-docking-search --test search_contract --test short_range` (20 + 6 passed).
+Logs: `docking-o24/integration/logs/c1-*.out|log`.
