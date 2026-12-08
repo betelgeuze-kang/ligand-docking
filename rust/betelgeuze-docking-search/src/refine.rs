@@ -2004,3 +2004,198 @@ mod o1_energy_terms {
     }
 
 }
+
+#[cfg(all(test, feature = "research-instrumentation"))]
+mod acceptance_policy_parity {
+    use super::*;
+    use crate::backtracking::BacktrackingPolicy;
+    use crate::error::EvaluationError;
+    use crate::geometry::Vec3;
+    use crate::model::{AnchorId, CandidateKey, PlacementMode, SearchConfig, SurfaceId};
+    use crate::surface::Candidate;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    const WELL_OFFSET: f64 = 0.075;
+    const WELL_STIFFNESS: f64 = 1_000.0;
+
+    fn candidate() -> Candidate {
+        Candidate {
+            slot_index: 0,
+            key: CandidateKey {
+                orientation_index: 0,
+                primary_surface_id: SurfaceId(1),
+                primary_ligand_anchor_id: AnchorId(1),
+                secondary_surface_id: None,
+                secondary_ligand_anchor_id: None,
+            },
+            placement_mode: PlacementMode::SingleAnchorFallback,
+            coordinates_angstrom: vec![
+                Vec3::new(0.0, 0.0, 0.0),
+                Vec3::new(0.4, 0.0, 0.0),
+                Vec3::new(-0.4, 0.0, 0.0),
+            ],
+            anchor_alignment_cosine: 1.0,
+            anchor_fit_rmsd_angstrom: 0.0,
+            coarse_score: 0.0,
+            detailed_score: 0.0,
+            energy_kcal_per_mol: f64::INFINITY,
+            minimum_receptor_gap_angstrom: None,
+            energy_terms: None,
+        }
+    }
+
+    fn config(steps: usize) -> SearchConfig {
+        SearchConfig {
+            refinement_steps: steps,
+            ..SearchConfig::default()
+        }
+    }
+
+    fn policy(steps: usize, trials: usize) -> BacktrackingPolicy {
+        BacktrackingPolicy {
+            initial_alpha: 1.0,
+            backtracking_factor: 0.5,
+            max_trials_per_step: trials,
+            max_steps: steps,
+        }
+    }
+
+    /// Energy well displaced from the start along +x with the force equal to the
+    /// negative gradient. A full step (clamped to the 0.25 A maximum) overshoots
+    /// the well and raises the energy; a half step lands closer and lowers it.
+    fn well(
+        log: Rc<RefCell<Vec<(f64, f64)>>>,
+    ) -> impl FnMut(&[Vec3], &mut [Vec3]) -> Result<f64, EvaluationError> {
+        move |positions: &[Vec3], forces: &mut [Vec3]| {
+            let delta = positions[0].x;
+            let energy = 3.0 * WELL_STIFFNESS * (delta - WELL_OFFSET).powi(2);
+            let force = -2.0 * WELL_STIFFNESS * (delta - WELL_OFFSET);
+            for slot in forces.iter_mut() {
+                *slot = Vec3::new(force, 0.0, 0.0);
+            }
+            log.borrow_mut().push((delta, energy));
+            Ok(energy)
+        }
+    }
+
+    fn quadratic(
+        log: Rc<RefCell<Vec<(f64, f64)>>>,
+    ) -> impl FnMut(&[Vec3], &mut [Vec3]) -> Result<f64, EvaluationError> {
+        move |positions: &[Vec3], forces: &mut [Vec3]| {
+            let mut energy = 0.0;
+            for (index, position) in positions.iter().enumerate() {
+                energy += position.norm_squared();
+                forces[index] = position.scale(-2.0);
+            }
+            log.borrow_mut().push((positions[0].x, energy));
+            Ok(energy)
+        }
+    }
+
+    #[test]
+    fn no_rejection_parity_evaluates_identical_poses() {
+        let config = config(4);
+        let plain_log = Rc::new(RefCell::new(Vec::new()));
+        let backtrack_log = Rc::new(RefCell::new(Vec::new()));
+        let mut plain = candidate();
+        let mut backtracking = candidate();
+        let mut plain_eval = quadratic(plain_log.clone());
+        let mut backtrack_eval = quadratic(backtrack_log.clone());
+        let plain_outcome =
+            refine_candidate_recorded(&mut plain, &config, &mut plain_eval, &mut crate::trajectory::NoopRecorder);
+        let back_outcome =
+            refine_candidate_backtracking(&mut backtracking, &config, &mut backtrack_eval, policy(4, 4));
+        let plain_log = plain_log.borrow();
+        let backtrack_log = backtrack_log.borrow();
+        assert_eq!(plain_log.len(), backtrack_log.len());
+        for (left, right) in plain_log.iter().zip(backtrack_log.iter()) {
+            assert_eq!(left.0.to_bits(), right.0.to_bits());
+            assert_eq!(left.1.to_bits(), right.1.to_bits());
+        }
+        assert_eq!(plain_outcome.evaluator_calls, back_outcome.evaluator_calls);
+        assert_eq!(plain.coordinates_angstrom, backtracking.coordinates_angstrom);
+        assert!(plain_outcome.error.is_none() && back_outcome.error.is_none());
+    }
+
+    #[test]
+    fn rejection_keeps_committed_state_and_retries_from_the_same_base() {
+        let config = config(1);
+        let plain_log = Rc::new(RefCell::new(Vec::new()));
+        let back_log = Rc::new(RefCell::new(Vec::new()));
+        let mut plain = candidate();
+        let mut backtracking = candidate();
+        let mut plain_eval = well(plain_log.clone());
+        let mut back_eval = well(back_log.clone());
+        let plain_outcome =
+            refine_candidate_recorded(&mut plain, &config, &mut plain_eval, &mut crate::trajectory::NoopRecorder);
+        let back_outcome =
+            refine_candidate_backtracking(&mut backtracking, &config, &mut back_eval, policy(1, 4));
+        let plain_log = plain_log.borrow();
+        let back_log = back_log.borrow();
+        assert_eq!(plain_log[1].0.to_bits(), back_log[1].0.to_bits());
+        let (delta_full, energy_full) = plain_log[1];
+        let (delta_half, energy_half) = back_log[2];
+        assert!(energy_full > plain_log[0].1);
+        assert!(energy_half <= back_log[0].1);
+        assert_eq!(delta_half.to_bits(), (delta_full * 0.5).to_bits());
+        assert_eq!(back_outcome.evaluator_calls, 3);
+        assert_eq!(backtracking.coordinates_angstrom[0].x.to_bits(), delta_half.to_bits());
+        assert_eq!(plain.coordinates_angstrom[0].x.to_bits(), delta_full.to_bits());
+        assert!(plain_outcome.error.is_none() && back_outcome.error.is_none());
+    }
+
+    #[test]
+    fn exhausted_retries_keep_the_state_and_report_trials_exhausted() {
+        let config = config(1);
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let mut subject = candidate();
+        let mut eval = well(log);
+        let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(1, 1));
+        assert_eq!(outcome.stop_reason.as_deref(), Some("TrialsExhausted"));
+        assert_eq!(outcome.evaluator_calls, 2);
+        assert_eq!(subject.coordinates_angstrom[0].x.to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn non_finite_energy_is_rejected_without_committing() {
+        let config = config(1);
+        let mut subject = candidate();
+        let mut eval = |positions: &[Vec3], forces: &mut [Vec3]| -> Result<f64, EvaluationError> {
+            let delta = positions[0].x;
+            if delta > 0.2 {
+                return Ok(f64::NAN);
+            }
+            let energy = 3.0 * WELL_STIFFNESS * (delta - WELL_OFFSET).powi(2);
+            let force = -2.0 * WELL_STIFFNESS * (delta - WELL_OFFSET);
+            for slot in forces.iter_mut() {
+                *slot = Vec3::new(force, 0.0, 0.0);
+            }
+            Ok(energy)
+        };
+        let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(1, 4));
+        assert_eq!(subject.coordinates_angstrom[0].x.to_bits(), 0.125_f64.to_bits());
+        assert!(outcome.error.is_none());
+    }
+
+    #[test]
+    fn repeated_runs_are_bitwise_identical() {
+        let config = config(2);
+        let run = || {
+            let log = Rc::new(RefCell::new(Vec::new()));
+            let mut subject = candidate();
+            let mut eval = well(log);
+            let outcome = refine_candidate_backtracking(&mut subject, &config, &mut eval, policy(2, 4));
+            (subject.coordinates_angstrom, outcome.evaluator_calls)
+        };
+        let (first, calls_a) = run();
+        let (second, calls_b) = run();
+        assert_eq!(calls_a, calls_b);
+        assert_eq!(first.len(), second.len());
+        for (a, b) in first.iter().zip(second.iter()) {
+            assert_eq!(a.x.to_bits(), b.x.to_bits());
+            assert_eq!(a.y.to_bits(), b.y.to_bits());
+            assert_eq!(a.z.to_bits(), b.z.to_bits());
+        }
+    }
+}
