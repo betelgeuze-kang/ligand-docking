@@ -209,8 +209,8 @@ pub use selection_correspondence::{
 };
 pub use selection_evidence::{
     persisted_decision, read_claim, read_terminal_marker, write_claim, write_terminal_marker,
-    EvidenceRoot, EvidenceWrite, TerminalMarker, TerminalStatus, TokenClaim, CLAIM_SCHEMA_ID,
-    EVIDENCE_LAYOUT_ID, TERMINAL_MARKER_SCHEMA_ID,
+    EvidenceLock, EvidenceRoot, EvidenceWrite, TerminalMarker, TerminalStatus, TokenClaim,
+    CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LOCK_FILE_SUFFIX, TERMINAL_MARKER_SCHEMA_ID,
 };
 pub use selection_slots::{
     selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,

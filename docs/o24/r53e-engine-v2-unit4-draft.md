@@ -53,10 +53,27 @@
 | `persisted_decision`: claim+marker → admission 결정표 | **구현**(순수, admission 미소비) |
 | claim 결속 검증(토큰·approval 일치) | **구현**(렌더 바이트 일치, 불일치 → CommitStateUnknown) |
 | marker 없음 + claim 일치 → RecoveredIncomplete / RecoveryRequired | **구현** |
-| lock/flock 임계구역 | **미구현**(단위 05) |
+| token lock(owner 파일 O_EXCL, stale 회수) | **구현**(단위 05) |
 | external log · reconcile | **미구현**(단위 05) |
-| crash 복구(부분 기록·재시작) | **미구현**(단위 06) |
+| crash 경계(claim-only 재시작, 손상 marker fail-closed) | **구현**(단위 05) |
 
 결정론: claim/marker는 타임스탬프를 기록하지 않는다 — 동일 입력 → 동일 바이트. `created_at`이 필요하면 주입 가능한 clock으로 분리 후 별도 계약.
 
 테스트 6건(`selection_evidence::tests`): 레이아웃, claim create-new/결정성, marker create-new/digest 안정, 결정표 전이(Ready→RecoveredIncomplete→AlreadyCommitted, admission 미소비), 불일치 fail-closed, approval 부재 분기. 전체 **140 passed / 0 failed**.
+
+
+## 6. 단위 05 — 락·내구성·crash 경계 (2026-12-09)
+
+| 슬라이스 | 구현 |
+|---|---|
+| token lock: `runs/locks/<hex>.lock` owner 파일을 `create_new` 로 생성 | ✅ |
+| 동시 소유자: 살아 있는 pid면 `Ok(None)`(contended), 죽은 pid면 1회 회수 | ✅ |
+| guard drop/`release()` = 파일 제거, 명시적 해제 | ✅ |
+| claim/marker 파일 내구성: `write_all` + `sync_all` | ✅ |
+| crash 창: claim 후 사망 → `RecoveredIncomplete` | ✅ |
+| 손상 marker(스키마 불일치) → `CommitStateUnknown` (fail-closed) | ✅ |
+| 락·claim 보유 후 완료(marker) → `AlreadyCommitted`, 재기록 `AlreadyExists` | ✅ |
+
+MSRV(1.85) 제약으로 `File::try_lock`(1.89+)을 쓰지 않고, owner 파일 O_EXCL + `/proc/<pid>` 생존 확인으로 구현했다. 락 파일 자체는 증거 문서가 아니며(권위 상태는 claim → marker), 크래시로 남은 staleness 는 1회 회수 후 실패 시 명시적 I/O 오류로 돌린다.
+
+테스트 6건 추가(락 배타, drop 해제, stale 회수, claim-only 재시작, 손상 marker, 완료 후 재기록 거부). crate 전체 **145 passed / 0 failed**.
