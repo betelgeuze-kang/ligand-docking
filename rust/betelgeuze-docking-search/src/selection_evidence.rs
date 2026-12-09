@@ -816,10 +816,10 @@ mod tests {
             Ok(AdmissionDecision::RecoveredIncomplete)
         );
         // Claim plus marker plus published evidence: committed.
-        let receipt = publish_evidence_document(&root, token(21), RECEIPT_FILE, b"r-21")
-            .expect("receipt");
-        let ledger = publish_evidence_document(&root, token(21), LEDGER_FILE, b"l-21")
-            .expect("ledger");
+        let receipt =
+            publish_evidence_document(&root, token(21), RECEIPT_FILE, b"r-21").expect("receipt");
+        let ledger =
+            publish_evidence_document(&root, token(21), LEDGER_FILE, b"l-21").expect("ledger");
         let marker = TerminalMarker::new(token(21), TerminalStatus::Success, receipt, ledger);
         assert_eq!(
             write_terminal_marker(&root, &marker),
@@ -931,10 +931,10 @@ mod tests {
                 Ok(EvidenceWrite::Written)
             );
         }
-        let receipt = publish_evidence_document(&root, token(55), RECEIPT_FILE, b"r-55")
-            .expect("receipt");
-        let ledger = publish_evidence_document(&root, token(55), LEDGER_FILE, b"l-55")
-            .expect("ledger");
+        let receipt =
+            publish_evidence_document(&root, token(55), RECEIPT_FILE, b"r-55").expect("receipt");
+        let ledger =
+            publish_evidence_document(&root, token(55), LEDGER_FILE, b"l-55").expect("ledger");
         assert_eq!(
             write_terminal_marker(
                 &root,

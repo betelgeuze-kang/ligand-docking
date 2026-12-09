@@ -42,3 +42,28 @@ BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD �
 - receipt/ledger는 opaque 바이트 + digest 결속만 담당한다. 문서 내부 스키마 검증은 후속 evidence 단위.
 - external log는 파생 투영이며 복구·재작성 API를 제공하지 않는다.
 - 1.0 legacy reader는 Engine V2에 필드 산출물이 없어 미구현(fail-closed)임을 06 완료 판정 시 명시한다.
+
+## Unified stored-evidence judgement (P0)
+
+`selection_evidence::read_stored_evidence(root, token, approval)` is the single
+reader for durable evidence; `persisted_decision` and `reconcile_external_log`
+both interpret its `StoredEvidenceState` (`Pristine`, `Incomplete`, `Committed`,
+`Inconsistent`, `Unreadable`) instead of keeping parallel parsers.
+
+Contract changes this round:
+
+- A marker without a claim is `Inconsistent` (`CommitStateUnknown`): the token is
+  neither re-runnable nor authenticated, and the reconciler reports it as
+  deferred without writing an event.
+- A committed marker must bind the published `receipt.json` and `ledger.json`
+  digests; a missing, substituted, or tampered document fails closed.
+- Published evidence with neither claim nor marker is a trace, not an empty
+  store (`CommitStateUnknown`).
+- A claim that does not record the token (wrong token or approval) is
+  `Inconsistent`.
+- Projection happens only for `Committed`; every rejected marker counts as
+  `deferred` and its bytes stay untouched.
+
+Tests: `search_contract` carries the new `a_marker_without_a_claim_is_unknown_and_not_projected`,
+`tampered_evidence_is_unknown_and_never_projected`, and
+`evidence_without_claim_or_marker_is_unknown` cases.
