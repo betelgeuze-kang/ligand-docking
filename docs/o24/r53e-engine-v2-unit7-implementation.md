@@ -65,3 +65,14 @@
 | lock 해제 실패 | NOT_OBSERVABLE | `unlock` 실패를 강제할 수단 없음(close 시점 kernel 보장) — 문서화 |
 
 - `selection_run` 테스트 **25**, crate 전체 **220 passed / 0 failed**, fmt·clippy PASS.
+
+## 07-07 PyO3 opt-in 연결
+
+- `rust_engine_v2/src/docking_v2.rs`에 `selection_transaction_run(...)` pyfunction 추가.
+  - 인자: `docking_search_v2`와 같은 18개 배열 + `search_config`/`short_range_config` + `envelope_path`/`approval_path`/`evidence_root`.
+  - `docking_search_v2`의 입력 조립부를 `build_selection_input(...)`으로 추출해 두 함수가 **같은 입력 계약**을 사용한다. 기존 함수의 조립→사전 검증 순서는 그대로다.
+  - 요청 조립은 파일 바이트를 정본 코덱(`RunEnvelope::parse`, `SelectionApproval::parse`)으로만 해석하고, `RunRequest { envelope, envelope_file_bytes, approval, input, config }`를 만든 뒤 `py.allow_threads` 안에서 `run_selection_once`를 **1회** 호출한다.
+  - 반환 dict: `outcome` + `record`(소비/claim/엔진 시도·콜수/evidence_persisted/terminal_status/run identity/receipt·ledger·marker digest/cleanup) + 실패 시 `failure_kind`/`failure_detail`, abort 시 `reason`, fixed64 시 `rollback_detail`.
+  - **기본 경로 무변경**: `docking_search_v2`는 transaction을 호출하지 않는다. opt-in은 이 함수를 명시적으로 호출할 때만 발생하며, 판정·순서·lock·marker 로직은 전부 `selection_run`이 소유한다(PyO3는 얇은 어댑터).
+- 검증: `rust_engine_v2` `cargo check --offline --locked` PASS, `cargo clippy -- -D warnings` PASS, `cargo fmt --check` PASS.
+- 한계: 이 함수는 아직 배포/CI 제품 경로에 연결하지 않는다(07-07 범위 = opt-in 호출 표면). EngineAborted/Fixed64 outcome은 엔진 계약이 해당 신호를 제공할 때만 발생한다.
