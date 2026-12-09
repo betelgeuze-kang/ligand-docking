@@ -404,7 +404,7 @@ a/b/c 모두 검사하되 **문자열 검색 금지**, 실행 계약 기준으�
 | 4 | §11 동시 실행 패자 기대값 | `Blocked` 또는 `AlreadyCommitted` |
 | 5 | T07-24..30 추가 | §17 |
 | 6 | 헤더·버전 v6.1 통일, 충돌 문서 SUPERSEDED | 이 문서 + addendum 헤더 |
-| 7 | 미확인 3건 원본 근거·대응표 | 미완(구현 승인 전 확정) — `no_associated_simulation_failure` 원문, V1 layout 상수·fixture, codec 세부 결속 |
+| 7 | 미확인 3건 원본 근거·대응표 | **확정** — `O24-R53E-UNIT7-UNVERIFIED-GROUNDS.md`(sha `c3122ef1…`): G1 NOT_FOUND(가정 제거), G2 FOUND(fail-closed 유지), G3 B1–B9 결속표 |
 | 8 | main(승인 기준) ↔ 설계 브랜치 분기 정리 | 확인: 설계 브랜치 merge-base = main `8d13dde6e`(분기 없음), 구현 기준 main 고정 |
 | 9 | 구현 승인 요청 별도 라운드 | 대기 |
 
