@@ -2,13 +2,14 @@ use std::collections::BTreeSet;
 use std::mem::size_of;
 
 use betelgeuze_docking_search::{
-    orientations, search_short_range, AnchorId, AnchorKind, CandidateKey, CandidateReason,
-    CandidateStatus, LigandAnchor, LigandAtom, Orientation, PlacementMode, ReceptorAtom,
-    SearchConfig, SearchError, SearchErrorCode, SearchInput, SearchResult, ShortRangeConfig,
-    SurfaceId, SurfaceSample, Vec3, MAX_ANCHOR_COMBINATIONS, MAX_CANDIDATE_COORDINATES,
-    MAX_COMPATIBLE_SINGLE_ANCHOR_PAIRS, MAX_EVALUATION_DETAIL_BYTES, MAX_LEDGER_PAYLOAD_BYTES,
-    MAX_LIGAND_ANCHORS, MAX_LIGAND_ATOMS, MAX_PAIR_EVALUATIONS, MAX_RECEPTOR_ATOMS,
-    MAX_SURFACE_SAMPLES, SEARCH_SCHEMA_ID,
+    orientations, run_selection_once, search_short_range, AnchorId, AnchorKind, CandidateKey,
+    CandidateReason, CandidateStatus, CodecError, EvidenceRoot, LigandAnchor, LigandAtom,
+    Orientation, PlacementMode, ReceptorAtom, RunEnvelope, RunIdentity, RunRequest, SearchConfig,
+    SearchError, SearchErrorCode, SearchInput, SearchResult, SelectionApproval, ShortRangeConfig,
+    SurfaceId, SurfaceSample, TransactionOutcome, TransactionRecord, Vec3, MAX_ANCHOR_COMBINATIONS,
+    MAX_CANDIDATE_COORDINATES, MAX_COMPATIBLE_SINGLE_ANCHOR_PAIRS, MAX_EVALUATION_DETAIL_BYTES,
+    MAX_LEDGER_PAYLOAD_BYTES, MAX_LIGAND_ANCHORS, MAX_LIGAND_ATOMS, MAX_PAIR_EVALUATIONS,
+    MAX_RECEPTOR_ATOMS, MAX_SURFACE_SAMPLES, SEARCH_SCHEMA_ID,
 };
 use numpy::ndarray::Array2;
 use numpy::{PyArray2, PyReadonlyArray1, PyReadonlyArray2};
@@ -50,13 +51,12 @@ const PYTHON_BRIDGE_ORIENTATION_ROW_BYTES: usize = 512;
 
 pub(crate) fn register(module: &PyModule) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(docking_search_v2, module)?)?;
+    module.add_function(wrap_pyfunction!(selection_transaction_run, module)?)?;
     Ok(())
 }
 
-#[pyfunction]
 #[allow(clippy::too_many_arguments)]
-fn docking_search_v2(
-    py: Python<'_>,
+fn build_selection_input(
     source_seed_hex: &str,
     ligand_coordinates_angstrom: &PyAny,
     ligand_vdw_radii_angstrom: &PyAny,
@@ -74,11 +74,7 @@ fn docking_search_v2(
     surface_positions_angstrom: &PyAny,
     surface_outward_normals: &PyAny,
     surface_anchor_kinds: &PyAny,
-    search_config: &PyDict,
-    short_range_config: &PyDict,
-) -> PyResult<PyObject> {
-    let search_config = parse_search_config(search_config)?;
-    let short_range_config = parse_short_range_config(short_range_config)?;
+) -> PyResult<SearchInput> {
     let ligand_count = bounded_len(
         ligand_coordinates_angstrom,
         "ligand_coordinates_angstrom",
@@ -222,6 +218,54 @@ fn docking_search_v2(
             })
             .collect::<PyResult<_>>()?,
     };
+    Ok(input)
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn docking_search_v2(
+    py: Python<'_>,
+    source_seed_hex: &str,
+    ligand_coordinates_angstrom: &PyAny,
+    ligand_vdw_radii_angstrom: &PyAny,
+    ligand_epsilon_kcal_per_mol: &PyAny,
+    ligand_charge_elementary: &PyAny,
+    ligand_anchor_ids: &PyAny,
+    ligand_anchor_atom_indices: &PyAny,
+    ligand_anchor_directions: &PyAny,
+    ligand_anchor_kinds: &PyAny,
+    receptor_coordinates_angstrom: &PyAny,
+    receptor_vdw_radii_angstrom: &PyAny,
+    receptor_epsilon_kcal_per_mol: &PyAny,
+    receptor_charge_elementary: &PyAny,
+    surface_ids: &PyAny,
+    surface_positions_angstrom: &PyAny,
+    surface_outward_normals: &PyAny,
+    surface_anchor_kinds: &PyAny,
+    search_config: &PyDict,
+    short_range_config: &PyDict,
+) -> PyResult<PyObject> {
+    let search_config = parse_search_config(search_config)?;
+    let short_range_config = parse_short_range_config(short_range_config)?;
+    let input = build_selection_input(
+        source_seed_hex,
+        ligand_coordinates_angstrom,
+        ligand_vdw_radii_angstrom,
+        ligand_epsilon_kcal_per_mol,
+        ligand_charge_elementary,
+        ligand_anchor_ids,
+        ligand_anchor_atom_indices,
+        ligand_anchor_directions,
+        ligand_anchor_kinds,
+        receptor_coordinates_angstrom,
+        receptor_vdw_radii_angstrom,
+        receptor_epsilon_kcal_per_mol,
+        receptor_charge_elementary,
+        surface_ids,
+        surface_positions_angstrom,
+        surface_outward_normals,
+        surface_anchor_kinds,
+    )?;
     validate_composite_preflight(&input, &search_config)?;
     let orientation_seed = input.source_seed;
     let orientation_count = search_config.orientation_count;
@@ -233,6 +277,184 @@ fn docking_search_v2(
         })
         .map_err(search_error)?;
     result_to_python(py, &result, &orientation_material)
+}
+
+fn hex_text(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn transaction_io_error(path: &str, error: std::io::Error) -> PyErr {
+    PyValueError::new_err(format!(
+        "selection transaction file {path} cannot be read: {error}"
+    ))
+}
+
+fn codec_error(error: CodecError) -> PyErr {
+    PyValueError::new_err(format!(
+        "selection transaction document rejected: {error:?}"
+    ))
+}
+
+fn record_to_dict(py: Python<'_>, record: &TransactionRecord) -> PyResult<PyObject> {
+    let dict = PyDict::new(py);
+    dict.set_item(
+        "admission_consumed_this_call",
+        record
+            .admission_consumed_this_call
+            .as_ref()
+            .map(|state| format!("{state:?}")),
+    )?;
+    dict.set_item(
+        "durable_claim",
+        record
+            .durable_claim
+            .as_ref()
+            .map(|state| format!("{state:?}")),
+    )?;
+    dict.set_item(
+        "engine_attempts_this_call",
+        record.engine_attempts_this_call,
+    )?;
+    dict.set_item("evaluator_calls", record.evaluator_calls)?;
+    dict.set_item("evidence_persisted", record.evidence_persisted)?;
+    dict.set_item("terminal_status", record.terminal_status.as_deref())?;
+    dict.set_item(
+        "run_identity_sha256",
+        record
+            .run_identity
+            .as_ref()
+            .map(|identity: &RunIdentity| hex_text(&identity.run_identity_sha256)),
+    )?;
+    dict.set_item(
+        "receipt_sha256",
+        record
+            .receipt_sha256
+            .as_ref()
+            .map(|digest| hex_text(digest)),
+    )?;
+    dict.set_item(
+        "ledger_sha256",
+        record.ledger_sha256.as_ref().map(|digest| hex_text(digest)),
+    )?;
+    dict.set_item(
+        "marker_sha256",
+        record.marker_sha256.as_ref().map(|digest| hex_text(digest)),
+    )?;
+    dict.set_item("cleanup_error", record.cleanup_error.as_deref())?;
+    Ok(dict.into())
+}
+
+fn transaction_outcome_to_python(
+    py: Python<'_>,
+    outcome: TransactionOutcome,
+) -> PyResult<PyObject> {
+    let dict = PyDict::new(py);
+    let record = match &outcome {
+        TransactionOutcome::EngineCommitted { record } => {
+            dict.set_item("outcome", "ENGINE_COMMITTED")?;
+            record
+        }
+        TransactionOutcome::AlreadyCommitted { record } => {
+            dict.set_item("outcome", "ALREADY_COMMITTED")?;
+            record
+        }
+        TransactionOutcome::EngineFailed { record, failure } => {
+            dict.set_item("outcome", "ENGINE_FAILED")?;
+            dict.set_item("failure_kind", failure.kind)?;
+            dict.set_item("failure_detail", failure.detail.as_str())?;
+            record
+        }
+        TransactionOutcome::EngineAborted { record, reason } => {
+            dict.set_item("outcome", "ENGINE_ABORTED")?;
+            dict.set_item("reason", reason.as_str())?;
+            record
+        }
+        TransactionOutcome::EngineFixed64InvariantsViolated { record, rollback } => {
+            dict.set_item("outcome", "ENGINE_FIXED64_INVARIANTS_VIOLATED")?;
+            dict.set_item("rollback_detail", rollback.detail.as_str())?;
+            record
+        }
+        TransactionOutcome::NotAttempted { record, reason } => {
+            dict.set_item("outcome", "NOT_ATTEMPTED")?;
+            dict.set_item("reason", format!("{reason:?}"))?;
+            record
+        }
+        TransactionOutcome::CommitStateUnknown { record, failure } => {
+            dict.set_item("outcome", "COMMIT_STATE_UNKNOWN")?;
+            dict.set_item("failure_kind", failure.kind)?;
+            dict.set_item("failure_detail", failure.detail.as_str())?;
+            record
+        }
+    };
+    dict.set_item("record", record_to_dict(py, record)?)?;
+    Ok(dict.into())
+}
+
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn selection_transaction_run(
+    py: Python<'_>,
+    source_seed_hex: &str,
+    ligand_coordinates_angstrom: &PyAny,
+    ligand_vdw_radii_angstrom: &PyAny,
+    ligand_epsilon_kcal_per_mol: &PyAny,
+    ligand_charge_elementary: &PyAny,
+    ligand_anchor_ids: &PyAny,
+    ligand_anchor_atom_indices: &PyAny,
+    ligand_anchor_directions: &PyAny,
+    ligand_anchor_kinds: &PyAny,
+    receptor_coordinates_angstrom: &PyAny,
+    receptor_vdw_radii_angstrom: &PyAny,
+    receptor_epsilon_kcal_per_mol: &PyAny,
+    receptor_charge_elementary: &PyAny,
+    surface_ids: &PyAny,
+    surface_positions_angstrom: &PyAny,
+    surface_outward_normals: &PyAny,
+    surface_anchor_kinds: &PyAny,
+    search_config: &PyDict,
+    short_range_config: &PyDict,
+    envelope_path: &str,
+    approval_path: &str,
+    evidence_root: &str,
+) -> PyResult<PyObject> {
+    let search_config = parse_search_config(search_config)?;
+    let _ = parse_short_range_config(short_range_config)?;
+    let input = build_selection_input(
+        source_seed_hex,
+        ligand_coordinates_angstrom,
+        ligand_vdw_radii_angstrom,
+        ligand_epsilon_kcal_per_mol,
+        ligand_charge_elementary,
+        ligand_anchor_ids,
+        ligand_anchor_atom_indices,
+        ligand_anchor_directions,
+        ligand_anchor_kinds,
+        receptor_coordinates_angstrom,
+        receptor_vdw_radii_angstrom,
+        receptor_epsilon_kcal_per_mol,
+        receptor_charge_elementary,
+        surface_ids,
+        surface_positions_angstrom,
+        surface_outward_normals,
+        surface_anchor_kinds,
+    )?;
+    validate_composite_preflight(&input, &search_config)?;
+    let envelope_bytes =
+        std::fs::read(envelope_path).map_err(|error| transaction_io_error(envelope_path, error))?;
+    let envelope = RunEnvelope::parse(&envelope_bytes).map_err(codec_error)?;
+    let approval_bytes =
+        std::fs::read(approval_path).map_err(|error| transaction_io_error(approval_path, error))?;
+    let approval = SelectionApproval::parse(&approval_bytes).map_err(codec_error)?;
+    let root = EvidenceRoot::open(evidence_root).map_err(search_error)?;
+    let request = RunRequest {
+        envelope,
+        envelope_file_bytes: envelope_bytes,
+        approval,
+        input,
+        config: search_config,
+    };
+    let outcome = py.allow_threads(|| run_selection_once(&root, &request));
+    transaction_outcome_to_python(py, outcome)
 }
 
 fn bounded_len(value: &PyAny, name: &str, minimum: usize, maximum: usize) -> PyResult<usize> {
