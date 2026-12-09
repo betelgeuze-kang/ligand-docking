@@ -140,6 +140,11 @@ pub fn scan_external_log(root: &EvidenceRoot) -> Result<ExternalLogScan, SearchE
         lines.pop();
     }
     for line in lines {
+        if !canonical_record_line(line) {
+            return Err(commit_state_unknown(
+                "external log record is not a complete canonical record",
+            ));
+        }
         let Some(event_id) = parse_field(line, "event_id") else {
             return Err(commit_state_unknown("external log record has no event id"));
         };
@@ -261,6 +266,12 @@ pub fn reconcile_external_log(
         let Some(snapshot) = marker_snapshot(&bytes) else {
             continue;
         };
+        // A valid marker copied into another run directory must not become a
+        // completion event for that directory's token.
+        if path != root.run_directory(snapshot.token) {
+            report.deferred += 1;
+            continue;
+        }
         report.examined += 1;
         let record = ExternalRecord::from_snapshot(snapshot);
         let (status, error) = append_external_event_once(root, &record);
@@ -275,6 +286,76 @@ pub fn reconcile_external_log(
         }
     }
     Ok(report)
+}
+
+/// True when `line` is exactly the canonical external-event record.
+///
+/// The scanner must not accept a row just because it still carries an event id:
+/// a lost closing brace or a truncated field leaves a line that JSONL consumers
+/// cannot read, and treating it as present would report a completion that no
+/// reader can observe.
+#[must_use]
+fn canonical_record_line(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix("{\"schema_id\":\"") else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(EXTERNAL_EVENT_SCHEMA_ID) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix("\",\"event_id\":\"") else {
+        return false;
+    };
+    let Some((event_id, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(",\"token\":\"") else {
+        return false;
+    };
+    let Some((token, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(",\"terminal_status\":\"") else {
+        return false;
+    };
+    let Some((status, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(",\"terminal_sha256\":\"") else {
+        return false;
+    };
+    let Some((terminal_sha256, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(",\"receipt_sha256\":\"") else {
+        return false;
+    };
+    let Some((receipt_sha256, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    let Some(rest) = rest.strip_prefix(",\"ledger_sha256\":\"") else {
+        return false;
+    };
+    let Some((ledger_sha256, rest)) = take_quoted(rest) else {
+        return false;
+    };
+    rest == "}"
+        && event_id.len() == 64
+        && token.len() == 64
+        && !status.is_empty()
+        && terminal_sha256.len() == 64
+        && receipt_sha256.len() == 64
+        && ledger_sha256.len() == 64
+}
+
+/// Read one JSON string value; canonical records never need escapes.
+fn take_quoted(text: &str) -> Option<(&str, &str)> {
+    let end = text.find('"')?;
+    let value = text.get(..end)?;
+    if value.contains('\\') || value.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    let rest = text.get(end + 1..)?;
+    Some((value, rest))
 }
 
 fn parse_field<'a>(line: &'a str, key: &str) -> Option<&'a str> {

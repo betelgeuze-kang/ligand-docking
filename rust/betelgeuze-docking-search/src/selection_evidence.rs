@@ -96,6 +96,7 @@ impl EvidenceRoot {
                     return Ok(Some(EvidenceLock {
                         path: path.to_path_buf(),
                         nonce,
+                        released: false,
                     }))
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -171,15 +172,36 @@ pub enum EvidenceWrite {
 pub struct EvidenceLock {
     path: PathBuf,
     nonce: String,
+    released: bool,
 }
 
 impl Drop for EvidenceLock {
     fn drop(&mut self) {
-        if lock_owner_nonce(&fs::read_to_string(&self.path).unwrap_or_default())
-            .is_some_and(|nonce| nonce == self.nonce)
-        {
-            let _ = fs::remove_file(&self.path);
+        if self.released {
+            return;
         }
+        let _ = remove_owned_file(&self.path, &self.nonce);
+    }
+}
+
+/// Remove the owner file only while `nonce` still owns it.
+///
+/// Returns an I/O error when the file exists but cannot be inspected or removed,
+/// so an explicit `release` can report a lock that is still held. A vanished
+/// file is treated as already released.
+fn remove_owned_file(path: &Path, nonce: &str) -> Result<(), SearchError> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err(io_error("lock owner file cannot be read for release")),
+    };
+    if lock_owner_nonce(&text).is_none_or(|owner| owner != nonce) {
+        return Ok(());
+    }
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(io_error("lock owner file cannot be removed")),
     }
 }
 
@@ -190,9 +212,15 @@ impl EvidenceLock {
         &self.path
     }
 
-    /// Release the lock explicitly (equivalent to dropping the guard).
-    pub fn release(self) -> Result<(), SearchError> {
-        Ok(())
+    /// Release the lock explicitly.
+    ///
+    /// Propagates inspection/removal failures instead of reporting success for
+    /// a lock that is still owned by this process. Dropping the guard keeps the
+    /// best-effort behaviour.
+    pub fn release(mut self) -> Result<(), SearchError> {
+        let result = remove_owned_file(&self.path, &self.nonce);
+        self.released = true;
+        result
     }
 }
 
@@ -874,6 +902,32 @@ mod tests {
         fs::write(&path, format!("pid={}\n", std::process::id()).as_bytes()).expect("owner");
         assert!(root.try_lock(token(56)).expect("second").is_none());
         fs::remove_file(&path).expect("cleanup");
+    }
+
+    #[test]
+    fn explicit_release_removes_the_owner_file() {
+        let root = fixture_root("release-ok");
+        let guard = root.try_lock(token(31)).expect("lock").expect("acquired");
+        let path = guard.path().to_path_buf();
+        assert!(guard.release().is_ok());
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn explicit_release_reports_an_owner_file_it_cannot_remove() {
+        let root = fixture_root("release-error");
+        let guard = root.try_lock(token(32)).expect("lock").expect("acquired");
+        let path = guard.path().to_path_buf();
+        std::fs::remove_file(&path).expect("owner file");
+        std::fs::create_dir(&path).expect("placeholder directory");
+        let error = guard
+            .release()
+            .expect_err("a directory is not removable as a file");
+        assert!(
+            error.detail().contains("lock owner file cannot be"),
+            "{error}"
+        );
+        let _ = std::fs::remove_dir(&path);
     }
 }
 

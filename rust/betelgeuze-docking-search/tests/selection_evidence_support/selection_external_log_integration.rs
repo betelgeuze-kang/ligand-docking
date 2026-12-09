@@ -306,3 +306,61 @@ fn a_stale_guard_never_releases_its_successor() {
     drop(successor);
     assert!(root.try_lock(token).unwrap().is_some());
 }
+
+#[test]
+fn a_record_that_lost_its_closing_brace_defers_without_rewriting() {
+    let (root, path) = root("corrupt-row");
+    publish(&path, token(0x37), b"r-37", b"l-37");
+    let marker_bytes = std::fs::read(
+        path.join("runs")
+            .join("37".repeat(32))
+            .join("terminal-commit.json"),
+    )
+    .unwrap();
+    let record = ExternalRecord::from_snapshot(marker_snapshot(&marker_bytes).unwrap());
+    let log = path.join(EXTERNAL_LOG_FILE);
+    std::fs::create_dir_all(path.join("runs").join("locks")).unwrap();
+    let mut line = record.render();
+    line.pop();
+    std::fs::write(&log, format!("{line}\n")).unwrap();
+    let before = std::fs::read(&log).unwrap();
+
+    let error = scan_external_log(&root).expect_err("a broken row is not a record");
+    assert!(
+        error.detail().contains("complete canonical record"),
+        "{error}"
+    );
+    let (status, error) = append_external_event_once(&root, &record);
+    assert_eq!(status, ExternalLogStatus::Deferred);
+    assert!(error
+        .unwrap()
+        .detail()
+        .contains("complete canonical record"));
+    assert_eq!(
+        std::fs::read(&log).unwrap(),
+        before,
+        "the log is never rewritten"
+    );
+}
+
+#[test]
+fn a_marker_outside_its_run_directory_is_not_projected() {
+    let (root, path) = root("misplaced-marker");
+    publish(&path, token(0x38), b"r-38", b"l-38");
+    let source = path
+        .join("runs")
+        .join("38".repeat(32))
+        .join("terminal-commit.json");
+    let other = path.join("runs").join("39".repeat(32));
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::copy(&source, other.join("terminal-commit.json")).unwrap();
+
+    let report = reconcile_external_log(&root).unwrap();
+    assert_eq!(
+        (report.examined, report.appended, report.deferred),
+        (1, 1, 1)
+    );
+    let text = std::fs::read_to_string(path.join(EXTERNAL_LOG_FILE)).unwrap();
+    assert_eq!(text.lines().count(), 1);
+    assert!(text.contains(&"38".repeat(32)));
+}
