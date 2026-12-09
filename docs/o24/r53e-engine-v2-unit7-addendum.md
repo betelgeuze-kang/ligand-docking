@@ -1,3 +1,5 @@
+> SUPERSEDED: 이 addendum의 계약 중 본 문서 `r53e-engine-v2-unit7-design.md` v6.1과 충돌하는 항목은 v6.1이 우선한다.
+
 # Unit 07 설계 보강 — 도메인 경계, 호출 계약, 재시작 우선순위
 
 > 상태: **DESIGN_ONLY_NOT_IMPLEMENTED** (병렬 작업 C — 설계 보강)

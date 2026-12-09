@@ -4,6 +4,7 @@ STATUS: DESIGN_REVISION_FOR_FINAL_APPROVAL · 2026-12-09 · v6
 SCOPE: 설계 문서만. Rust/Python 구현·기본 제품 경로 변경·과학 실행·실제 evaluator 호출 금지.
 BASIS: main `8d13dde6e` (단위 06 APPROVED), v5 `2fd6cac61`, GPT v5 검토 (DESIGN HOLD / ARCHITECTURE APPROVED).
 REVISION NOTE: v6는 검토 결정 §17-1..7과 P0-A..P0-F, 작업 지시 1–17을 반영한다. 코드 변경 0, evaluator 호출 0.
+FINAL NOTE: v6.1은 GPT 최종 판정(DESIGN_V6.1_WITH_DECISIONS = APPROVED, DESIGN_REVIEW = CLOSED, REMAINING_DESIGN_DECISIONS = 0)로 승인됐다. 헌장 정규화 §26을 반영했다.
 V6.1 NOTE: GPT v6 판정(DESIGN_V6 HOLD, REQUIRED_REVISION=V6.1_CONTRACT_CORRECTION, REMAINING_DESIGN_P0=G,H,I)에 따라 §3.1·§5.1·§9·§10·§6·§8을 정정했다(§23·§24).
 
 ## 1. 목표
@@ -99,6 +100,15 @@ pub enum DurableClaimState { Present, Absent, Unknown }
 - `Absent` = 유효 claim 부재를 확인.
 - `Unknown` = I/O 오류·게시 흔적 불확정 등으로 존재/부재를 단정할 수 없음. `false`로 기록 금지.
 
+| 상황 | DurableClaimState | 근거 |
+|---|---|---|
+| 읽지 않았음(승인 거부로 상태 미조회) | `Unknown` | 조회 전 단정 금지 |
+| claim 파일 없음 확인 | `Absent` | 존재 확인 |
+| 정상 claim 파싱·내용 검증 통과 | `Present` | 유효 소비 기록 |
+| claim 파일 존재하나 파싱·검증 실패 | `Unknown` | 손상 파일 ≠ 유효 소비 |
+| claim 읽기 I/O 오류 | `Unknown` | I/O 오류 |
+| claim token·approval 불일치 | `Unknown` | 불일치 ≠ 부재 |
+
 ## 6. RunLease / EngineAttempt (P0-B)
 
 ```rust
@@ -122,7 +132,7 @@ pub struct EngineAttempt<'a> { /* !Clone, !Copy */ }
 
 - 성공: `receipt.json` → `ledger.json` → `terminal-commit.json`(1.1.0, SUCCESS, `evidence_complete:true`, receipt/ledger digest 결속).
 - **marker schema 1.1.0만 사용**하고 완화하지 않는다. **불완전 evidence에 대한 marker 게시는 이번 단위에서 금지**(자동 복구 커밋 금지). 실패·abort 증거의 정식 커밋도 별도 계약 전까지 비활성.
-- `evidence_persisted=true`는 파일 존재가 아니라 **기존 reader의 결속 검증 완료**(marker 결속·digest 일치·canonical 재검증)를 의미한다.
+- `evidence_persisted=true`는 파일 존재가 아니라 **구조적 검증(기존 reader) AND 의미적 검증(codec) 동시 성공**을 의미한다(§3.1, §26-1).
 - 모든 문서 create-new. 덮어쓰기 금지. lock 해제 실패는 커밋을 뒤집지 않는다.
 
 ## 8. 투영 계약
@@ -185,7 +195,17 @@ pub enum NotAttemptedReason { ApprovalRejected, IdentityUnconfirmed, LegacyExecu
 | evidence_persisted | true | true |
 | terminal_status | SUCCESS | SUCCESS |
 
-미커밋 `EngineFailed`는 `FAILED / terminal_status=None / evidence_persisted=false`로 매핑한다. 엔진이 이미 호출된 상태를 `NotAttempted`로 반환하지 않는다.
+미커밋 `EngineFailed`는 `FAILED / terminal_status=None / evidence_persisted=false`로 매핑한다.
+
+**비성공 marker replay 매핑(§26-2)**: 기존 커밋된 비성공 marker를 재진입한 경우 `AlreadyCommitted`로 반환하고, `terminal_status`는 저장 marker 값을 그대로 보고한다. 성공으로 승격하지 않는다.
+
+| 저장 marker | replay outcome | terminal_status | 이번 호출 소비 | 엔진 횟수 | evidence_persisted |
+|---|---|---|---|---|---|
+| SUCCESS 1.1 | `AlreadyCommitted` | SUCCESS | NotConsumed | 0 | true |
+| FAILED 1.1 | `AlreadyCommitted` | FAILURE | NotConsumed | 0 | true |
+| ABORTED 1.1 | `AlreadyCommitted` | ABORTED | NotConsumed | 0 | true |
+
+FAILED/ABORTED replay는 “실패 결과의 저장 증거를 확인했다”는 의미이며 성공 실행이 아니다. 엔진이 이미 호출된 상태를 `NotAttempted`로 반환하지 않는다.
 
 ## 11. 실패 주입 지점
 
@@ -201,7 +221,7 @@ pub enum NotAttemptedReason { ApprovalRejected, IdentityUnconfirmed, LegacyExecu
 | 8 | receipt 게시 후 종료 | 완료 | 소비 | claim+receipt | `Incomplete`, 수리 대상 |
 | 9 | marker 게시 전 종료 | 완료 | 소비 | claim+receipt+ledger | `Incomplete`, 검증 대상 |
 | 10 | 커밋 후 투영 실패 | 완료 | 소비 | 전부+marker | `Committed` + `Deferred` |
-| 11 | 동시 2프로세스 | 1회 | 1회 | 단일 claim | 승자 `Committed`, 패자 `AlreadyCommitted` |
+| 11 | 동시 2프로세스 | 1회 | 1회 | 단일 claim | 승자 `EngineCommitted`, 패자 `Blocked` **또는** `AlreadyCommitted`(시점에 따라 결정적 보고) |
 
 ## 12. V7/V2 경계
 
@@ -282,6 +302,13 @@ a/b/c 모두 검사하되 **문자열 검색 금지**, 실행 계약 기준으�
 | T07-21 | 엔진 오류 후 결과 모델 | `NotAttempted` 오분류 없음 |
 | T07-22 | 기존 성공 커밋 replay | 신규 엔진 호출 0회 |
 | T07-23 | 실패·abort marker schema | 성공으로 오분류 없음 |
+| T07-24 | 기존 FAILED marker replay | `AlreadyCommitted`·terminal FAILURE·성공 승격 없음 |
+| T07-25 | 손상 claim 파일 | `DurableClaimState=Unknown`, `Present` 아님, `CommitStateUnknown` |
+| T07-26 | claim 읽기 I/O 오류 | `Unknown` 기록, false 금지 |
+| T07-27 | 기존 ABORTED marker replay | `AlreadyCommitted`·terminal ABORTED·성공 승격 없음 |
+| T07-28 | 구조 검증만 통과한 receipt/ledger(의미 불일치) | `evidence_persisted=false`, 투영 거부 |
+| T07-29 | 동시 실행 패자 | `Blocked`/`AlreadyCommitted` 중 하나로 결정적 보고 |
+| T07-30 | V1 흔적 root fixture(미확보 시 NOT_VERIFIED 명시) | fail-closed `CommitStateUnknown` |
 
 ## 18. §17 확정표 (v5 질문 → v6 결정)
 
@@ -366,3 +393,20 @@ a/b/c 모두 검사하되 **문자열 검색 금지**, 실행 계약 기준으�
 - 미확인 3건(`no_associated_simulation_failure` 원문, V1 layout 상수·fixture, codec 세부 결속)은 구현 승인 전 확정. 추측 상수·임의 호환 구현 금지.
 - 동시 실행 패자는 실행 시점에 따라 `Blocked` 또는 `AlreadyCommitted` 모두 허용(테스트는 두 경우 수용).
 - 실행 중복 방지 범위: 동일 evidence root + 동일 token + 협력적 호출자 범위로 명시한다.
+
+## 26. 문서 정규화 (최종 판정 후)
+
+| # | 항목 | 반영 |
+|---|---|---|
+| 1 | `evidence_persisted` 정의 통일 | §7, §3.1 — 구조 검증 AND 의미 검증 |
+| 2 | 비성공 marker replay 매핑 | §10 표(SUCCESS/FAILED/ABORTED) |
+| 3 | DurableClaimState 미조회·손상·I/O·불일치 | §5.1 표 |
+| 4 | §11 동시 실행 패자 기대값 | `Blocked` 또는 `AlreadyCommitted` |
+| 5 | T07-24..30 추가 | §17 |
+| 6 | 헤더·버전 v6.1 통일, 충돌 문서 SUPERSEDED | 이 문서 + addendum 헤더 |
+| 7 | 미확인 3건 원본 근거·대응표 | 미완(구현 승인 전 확정) — `no_associated_simulation_failure` 원문, V1 layout 상수·fixture, codec 세부 결속 |
+| 8 | main(승인 기준) ↔ 설계 브랜치 분기 정리 | 확인: 설계 브랜치 merge-base = main `8d13dde6e`(분기 없음), 구현 기준 main 고정 |
+| 9 | 구현 승인 요청 별도 라운드 | 대기 |
+
+- addendum `61646d290`의 충돌 계약은 본 문서 v6.1을 우선하며, addendum 헤더에 SUPERSEDED를 표시했다.
+- DESIGN_REVIEW = CLOSED. 남은 설계 결정 0.
