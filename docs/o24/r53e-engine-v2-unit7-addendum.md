@@ -51,6 +51,7 @@
 | publish 일부 실패 | 이전 publish 파일 삭제 금지, marker 미게시 | 부분 evidence |
 | marker 게시 실패 | 커밋 없음 → 재시작 시 Incomplete/RecoveryRequired | claim 유지 |
 | log 투영 실패 | 커밋 유효, `DEFERRED` 보고 | marker 불변 |
+| commit 후 lock release 실패 | **커밋 유효**, cleanup 오류 전파 | marker 불변 (되돌리지 않음) |
 
 ### 2.3 API 계약 (초안 유지)
 
@@ -66,7 +67,7 @@
 | # | 관측 | 결정 | 부수 효과 |
 |---|---|---|---|
 | a | marker 완전(1.1) + claim 일치 | `AlreadyCommitted` | 변경 없음 |
-| b | marker 완전(1.1) + claim 부재 | `AlreadyCommitted` | 변경 없음 (marker가 권위) |
+| b | marker 완전(1.1) + claim 부재 | `CommitStateUnknown` | 변경 없음 (marker만으로 재실행을 허가하지 않는다) |
 | c | marker 완전(1.1) + claim 승인 불일치 | `CommitStateUnknown` | 변경 없음 |
 | d | marker 손상·1.0(9필드)·절단 | `CommitStateUnknown` | 변경 없음 |
 | e | marker 없음 + claim 정상 | `RecoveredIncomplete` (burn) | marker INCOMPLETE 기록, 이후 c/d |
@@ -76,7 +77,23 @@
 | i | approval 불일치(claim 존재) | `CommitStateUnknown` | 변경 없음 |
 | j | marker 완전 + external log 절단 | `AlreadyCommitted` + 재투영 | log만 append, marker 불변 |
 
-주의: (b)는 현재 구현(`persisted_decision`이 claim 부재 시 `Absent`로 판정)과 다르다. 단위 07 구현 시 marker 우선으로 수정하고, 이 차이를 계약 테스트로 고정한다.
+주의: (b)는 GPT 재검토 판정(2026-12-09)에 따라 **CommitStateUnknown**으로 확정한다 — marker 완전 + claim 부재는 자동 실행 허가가 아니라 수리·판정 대상이다. 현재 단위 06 구현이 이미 이 계약을 따른다(`read_stored_evidence` → `Inconsistent` → `Unreadable`). (b)와 (a)를 구분하는 계약 테스트를 고정한다.
+
+### 3.1 상태 판정은 두 축으로 분리한다
+
+재시작 판정은 transaction 상태를 20여 개 열거형으로 늘리지 않고, **저장 증거 상태**와 **투영 상태**를 직교 축으로 관리한다. `persisted_decision()`과 `reconcile_external_log()`는 같은 공용 판독기(`read_stored_evidence`)의 결과를 각자의 도메인에서 해석한다 — 동일 파일을 서로 다른 규칙으로 읽는 중복 검증기는 허용하지 않는다.
+
+| 축 | 값 |
+|---|---|
+| `StoredEvidenceState` | `Pristine`, `Incomplete`, `Committed`, `Inconsistent`, `Unreadable` |
+| `ProjectionState` | `NotAttempted`, `Pending`, `Present`, `Deferred` |
+
+- `Pristine` = claim·marker·evidence 모두 없음 → 승인이 있으면 `Ready`.
+- `Incomplete` = claim 정상 + marker 없음 → `RecoveredIncomplete`.
+- `Committed` = marker 정상 + claim·evidence 결속(claim이 token을 기록하고 receipt/ledger가 marker digest와 일치) → `AlreadyCommitted` (+ 투영 축 판정).
+- `Inconsistent` = marker만 있음, claim만 손상, evidence 조각만 있음, 다른 token의 marker → `CommitStateUnknown`.
+- `Unreadable` = 비정상 바이트·1.0·절단 → `CommitStateUnknown`.
+- 투영 축은 커밋 결과를 바꾸지 않는다: `NotAttempted`(신규), `Pending`/`Deferred`(재시도), `Present`(이미 투영).
 
 ## 4. 엄격 판독 요구 (stored evidence)
 
@@ -85,6 +102,19 @@
 - 1.0(9필드) marker는 **읽지 않고** `CommitStateUnknown`으로 판정한다(마이그레이션 도구로만 변환).
 - 0바이트 marker, schema id만 있는 marker, 다른 token의 marker는 모두 손상으로 취급한다.
 - external log의 torn tail은 예외다 — 판정을 바꾸지 않고 `DEFERRED`로 보고하고 재투영한다.
+
+## 4.1 Durability 지원 범위
+
+| 장애 유형 | 지원 판정 |
+|---|---|
+| 정상 프로세스 종료 | 지원 (단위 06 실증: 179 테스트·강제 종료 child) |
+| 프로세스 crash/kill | 지원 (강제 종료 후 reclaim·publish→marker 복구 실증) |
+| 동시 프로세스 접근 | 지원 (4프로세스 claim 경쟁, 이중 reclaim, 서로 다른 token append 실증) |
+| OS crash | **보장하지 않음** (디렉터리 fsync 부재) |
+| 전원 손실 | **보장하지 않음** |
+| 분산·네트워크 파일시스템 | **별도 검증 전 지원하지 않음** |
+
+`File::sync_all()`만으로 전원 손실 이후 디렉터리 엔트리 복구를 주장하지 않는다.
 
 ## 5. 테스트 인벤토리 (병렬 작업 A)
 
@@ -96,7 +126,14 @@
 | publish 후 marker 이전 종료 | `selection_evidence_lifecycle.rs` | 존재 |
 | log 투영 멱등 | `selection_external_log_integration.rs` | 존재 |
 | 손상 marker | 동일 파일 | 존재 |
-| **재시작 우선순위 a–j** | — | **부재 (구현 단계에서 작성)** |
+| marker 완전 + claim 부재 → Unknown | `selection_evidence_lifecycle.rs` `a_marker_without_a_claim_is_unknown_and_not_projected`, `evidence_without_claim_or_marker_is_unknown` | 존재 (단위 06) |
+| 손상 evidence → Unknown | 동일 파일 `tampered_evidence_is_unknown_and_never_projected` | 존재 (단위 06) |
+| event id 재계산·status/hex 거부 | `selection_external_log_integration.rs` `a_forged_event_id_is_rejected` | 존재 (단위 06) |
+| payload 필드 충돌 | 동일 파일 `same_event_id_with_a_different_receipt_defers_on_append`, `duplicate_event_with_different_digest_defers` | 존재 (단위 06) |
+| 강제 종료 후 lock 회수 | `selection_evidence_integration.rs` `a_killed_holder_is_reclaimed_after_its_process_exits` | 존재 (단위 06) |
+| 이중 reclaimer 경쟁 | 동일 파일 `a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock` | 존재 (단위 06) |
+| 로그 잔여물 무해성 | `selection_evidence.rs` 단위 `leftover_quarantine_does_not_block_reclaim` | 존재 (단위 06) |
+| **재시작 우선순위 전이표 전체** | 부분 (a·b·d·e·j 실증, c·f·g·h·i 미실증) | **일부 부재 (단위 07)** |
 | **strict 바이트(추가 개행/CRLF/1.0)** | 부분(marker) | **보강 필요** |
 | marker 없는 claim+evidence (g) | 부분 | 보강 필요 |
 
@@ -116,6 +153,6 @@
 
 ## 7. 남은 결정 사항
 
-1. (b) marker만 존재하는 경우를 AlreadyCommitted로 확정할지 — 이 문서는 확정 제안.
+1. ~~(b) marker만 존재하는 경우를 AlreadyCommitted로 확정할지~~ → **확정: CommitStateUnknown** (GPT 재검토, 2026-12-09).
 2. strict 판독을 claim에도 적용할지(현재 claim `matches`가 canonical 전체 일치를 요구하는지 확인 필요).
 3. 재시작 우선순위 테스트를 단위 테스트로 둘지, 2프로세스 통합으로 둘지 — a~d, f는 단위로 충분, g는 통합 권장.
