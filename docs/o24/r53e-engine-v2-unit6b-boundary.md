@@ -1,14 +1,14 @@
 # Engine V2 이식 — 단위 06b: publish→marker 경계와 06 체크리스트
 
-STATUS: IMPLEMENTED_AND_UNIT_VERIFIED · 2026-12-09
+STATUS: IMPLEMENTED_AND_UNIT_VERIFIED · P0-3 경계 폐쇄 반영 · 2026-12-09
 BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD 체크리스트 8항 대응.
 
 ## 8항 체크리스트 대응
 
 | # | 항목 | 증거 |
 |---|---|---|
-| 1 | compile + 대상 테스트 PASS | crate 166 passed / 0 failed, fmt·clippy `-D warnings` PASS |
-| 2 | 단일 소유권 | owner `hard_link` 게시 + nonce 기반 해제(자기 lock만 삭제, stale guard가 후계자 lock을 지우지 못함) + stale `rename` 경쟁 1회 회수 + 미검증 owner 보존. 4-프로세스 경쟁·stale 재개 가드 테스트 포함 |
+| 1 | compile + 대상 테스트 PASS | crate **181 passed / 0 failed**(lib 75, search_contract 49, fixed64 45, short_range 6), fmt·clippy `-D warnings` PASS, compile-fail doctest 1건 포함 |
+| 2 | 단일 소유권 | 커널 `flock`(rustix, non-blocking exclusive) 기반. 고정 경로 `<token>.flock`·`runs/locks/log.lock`, lock 파일은 rename/unlink 하지 않음, 회수 알고리즘 없음. 소유자 pid/nonce는 진단용 breadcrumb일 뿐 권위가 아님. 4-프로세스 경쟁·강제 종료 후 커널 해제 테스트 포함 |
 | 3 | publish→marker INCOMPLETE + token burned | `published_evidence_without_marker_is_recoverable_and_never_republished` — claim+receipt/ledger, marker 없음 → `RecoveredIncomplete`, admission 미소비, 재발행 거부, marker 기록 후 `AlreadyCommitted` |
 | 4 | commit→external log DEFERRED | `a_torn_log_defers_projection_but_never_touches_the_marker` — 로그 손상 시 `deferred=1`, marker 바이트 불변. 서로 다른 token 동시 append는 `log.lock` 직렬화(4-thread 테스트) |
 | 5 | reconcile 멱등 | `reconcile_projects_a_committed_marker_once_and_leaves_it_alone` — 1회차 append 1, 2회차 already_present 1, marker 불변 |
@@ -18,7 +18,7 @@ BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD �
 
 ## 병합한 단위 06 내용
 
-- `agent/o24-port-u6`의 lock 경화(owner 게시 원자화, stale rename 회수, 무검증 owner 보존)와 통합 7건을 06a 위로 병합.
+- `agent/o24-port-u6`의 통합 7건을 06a 위로 병합했다. 당시의 user-space lock 경화(owner 파일 `hard_link` 게시, nonce 기반 해제, stale `rename` 회수, quarantine)는 P0-1 재설계(`6a722ccd5`)에서 **제거**되었고, 현재 계약은 커널 `flock`이다. 아래 "제거된 구현 이력" 참조.
 - strict marker parser는 단일 구현(`parse_terminal_marker`)으로 통합하고 `persisted_decision`이 이를 사용.
 - 충돌 해소: `src/lib.rs`(모듈·재수출 병합), `src/selection_evidence.rs`(u6 판본 채택 후 06a 접근자·snapshot·publish/verify 부착).
 
@@ -26,8 +26,8 @@ BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD �
 
 | P0 항목 | 증거 |
 |---|---|
-| stale owner 재개 시 동시 커밋 | nonce 기반 해제: stale guard drop이 후계자 lock을 삭제하지 못함(`a_stale_guard_never_releases_its_successor`) |
-| lock 회수 경쟁 | `rename` 원자 회수 + 회수 실패 시 재시도, 무검증 owner는 회수 금지 |
+| stale owner 재개 시 동시 커밋 | 회수 알고리즘 자체를 제거: 커널 flock은 소유 프로세스 종료 시 자동 해제되고, lock 파일을 rename/unlink하지 않으므로 후계자 lock을 지울 경로가 없음(`a_crashed_holder_is_released_by_the_kernel_and_two_contenders_never_both_hold_it`) |
+| lock 회수 경쟁 | 사용자 공간 회수 없음. `flock` 배타성 + 고정 파일. 회수 TOCTOU 클래스가 구조적으로 부재 |
 | 서로 다른 token 동시 external log | 전용 `log.lock` 직렬화, 4-thread append 후 4행 무손상 검증 |
 | receipt/ledger 누락·변조·교차 대체 | digest 결속 + 교차 대체 테스트(`cross_token_substitution_is_rejected`) |
 
@@ -77,10 +77,24 @@ Tests: `search_contract` carries the new `a_marker_without_a_claim_is_unknown_an
 - Scan keeps the full record per event id, so re-appending the same id with the
   same terminal digest but a different receipt/ledger is a payload conflict,
   never `AlreadyPresent`; identical rows dedupe silently.
-- Stale-lock reclaim renames the owner file to a unique
-  `<name>.stale.<pid>.<sequence>` quarantine before removing it, so two
-  reclaimers never delete each other's successor. Leftover quarantine artifacts
-  are inert and are never deleted by recovery.
-- New cross-process evidence: a holder that acquires the lock and exits without
-  running destructors (`exit-after-lock` child) leaves the owner file behind;
-  the next process reclaims it and becomes the single owner.
+- The lock is a kernel advisory lock (`flock`, non-blocking exclusive) on a
+  fixed path; the file is never renamed or unlinked, and there is no user-space
+  reclaim. A process that exits without running destructors releases the lock
+  in the kernel, and the next contender acquires it
+  (`exit-after-lock` child test).
+- Raw external-log appends are crate-private: `EvidenceRoot` no longer exposes
+  `append_external`, and the only public projection entry point is
+  `project_verified_commit` / `reconcile_external_log`. A compile-fail doctest
+  pins the boundary.
+- Projection validates evidence and appends inside one token lock, then the log
+  lock (fixed order), so unit 07 can hold the token lock without self-deferral.
+
+## 제거된 구현 이력
+
+P0-1 재설계 이전에는 owner 파일을 `hard_link`로 원자 게시하고, nonce로 해제
+소유권을 확인하고, stale owner를 `<name>.stale.<pid>.<sequence>`로 rename해
+회수했다. 이 구현은 회수 재검증 부재(TOCTOU)로 두 프로세스가 동시에 lock을
+보유할 수 있어 **커밋 `6a722ccd5`에서 제거**되었고, 관련 테스트
+(`a_stale_guard_never_releases_its_successor`,
+`explicit_release_removes_the_owner_file`)도 함께 제거·대체되었다. 이 문서의
+과거 판본(166 tests 기준)은 이력으로만 남긴다.

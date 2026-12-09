@@ -220,71 +220,96 @@ pub fn project_verified_commit(
     root: &EvidenceRoot,
     token: AdmissionToken,
 ) -> (ExternalLogStatus, Option<SearchError>) {
-    match read_stored_evidence(root, token, None) {
-        Ok(StoredEvidenceState::Committed) => {}
-        Ok(_) => {
-            return (
-                ExternalLogStatus::Deferred,
-                Some(commit_state_unknown(
-                    "external log projection requires committed evidence",
-                )),
-            )
-        }
-        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    match project_token(root, token) {
+        Ok(outcome) => (outcome.status, outcome.error),
+        Err(error) => (ExternalLogStatus::Deferred, Some(error)),
     }
-    let marker = match read_terminal_marker(root, token) {
-        Ok(Some(bytes)) => bytes,
-        Ok(None) => {
-            return (
-                ExternalLogStatus::Deferred,
-                Some(commit_state_unknown(
-                    "external log projection requires a terminal marker",
-                )),
-            )
-        }
-        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
-    };
-    let Some(snapshot) = marker_snapshot(&marker) else {
-        return (
-            ExternalLogStatus::Deferred,
-            Some(commit_state_unknown(
-                "external log projection requires a canonical terminal marker",
-            )),
-        );
-    };
-    if snapshot.token != token {
-        return (
-            ExternalLogStatus::Deferred,
-            Some(commit_state_unknown(
-                "terminal marker names a different token",
-            )),
-        );
-    }
-    append_external_event_once(root, &ExternalRecord::from_snapshot(snapshot))
 }
 
-/// Append one event unless an equivalent row is already present.
+/// Outcome of validating and projecting one token.
+struct ProjectionOutcome {
+    committed: bool,
+    status: ExternalLogStatus,
+    error: Option<SearchError>,
+}
+
+/// Validate one token's evidence and project it inside the token lock.
 ///
-/// Private: only verified projections may reach this low-level append.
-fn append_external_event_once(
+/// The lock order is fixed: token lock, then log lock. Unit 07 commits under the
+/// same token lock, so projection never re-acquires it and cannot self-defer.
+fn project_token(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+) -> Result<ProjectionOutcome, SearchError> {
+    let _lock = match root.try_lock(token)? {
+        Some(lock) => lock,
+        None => {
+            return Ok(ProjectionOutcome {
+                committed: false,
+                status: ExternalLogStatus::Deferred,
+                error: Some(SearchError::new(
+                    SearchErrorCode::InvalidConfiguration,
+                    "external log projection deferred; the evidence lock is held",
+                )),
+            })
+        }
+    };
+    let state = read_stored_evidence(root, token, None)?;
+    if state != StoredEvidenceState::Committed {
+        return Ok(ProjectionOutcome {
+            committed: false,
+            status: ExternalLogStatus::Deferred,
+            error: Some(commit_state_unknown(
+                "external log projection requires committed evidence",
+            )),
+        });
+    }
+    let marker = match read_terminal_marker(root, token)? {
+        Some(bytes) => bytes,
+        None => {
+            return Ok(ProjectionOutcome {
+                committed: true,
+                status: ExternalLogStatus::Deferred,
+                error: Some(commit_state_unknown(
+                    "external log projection requires a terminal marker",
+                )),
+            })
+        }
+    };
+    let Some(snapshot) = marker_snapshot(&marker) else {
+        return Ok(ProjectionOutcome {
+            committed: true,
+            status: ExternalLogStatus::Deferred,
+            error: Some(commit_state_unknown(
+                "external log projection requires a canonical terminal marker",
+            )),
+        });
+    };
+    if snapshot.token != token {
+        return Ok(ProjectionOutcome {
+            committed: true,
+            status: ExternalLogStatus::Deferred,
+            error: Some(commit_state_unknown(
+                "terminal marker names a different token",
+            )),
+        });
+    }
+    let (status, error) = append_under_token_lock(root, &ExternalRecord::from_snapshot(snapshot));
+    Ok(ProjectionOutcome {
+        committed: true,
+        status,
+        error,
+    })
+}
+
+/// Append one event while the caller holds the token lock.
+///
+/// Private: only `project_token` reaches this low-level append. The log lock
+/// serializes writers from different tokens so rows never interleave.
+fn append_under_token_lock(
     root: &EvidenceRoot,
     record: &ExternalRecord,
 ) -> (ExternalLogStatus, Option<SearchError>) {
-    let _lock = match root.try_lock(record.token) {
-        Ok(Some(lock)) => lock,
-        Ok(None) => {
-            return (
-                ExternalLogStatus::Deferred,
-                Some(SearchError::new(
-                    SearchErrorCode::InvalidConfiguration,
-                    "external log append deferred; the evidence lock is held",
-                )),
-            )
-        }
-        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
-    };
-    // Appends from different tokens are serialized by a dedicated log lock so
-    // two writers can never interleave their rows.
     let _log_lock = match root.try_log_lock() {
         Ok(Some(lock)) => lock,
         Ok(None) => {
@@ -330,10 +355,24 @@ fn append_external_event_once(
             )),
         );
     }
-    match root.append_external(format!("{}\n", record.render()).as_bytes()) {
+    match append_log_line(root, &format!("{}\n", record.render())) {
         Ok(()) => (ExternalLogStatus::Appended, None),
         Err(error) => (ExternalLogStatus::Deferred, Some(error)),
     }
+}
+
+/// Append one canonical line; the evidence root is crate-private.
+fn append_log_line(root: &EvidenceRoot, text: &str) -> Result<(), SearchError> {
+    let path = root.root_path().join(EXTERNAL_LOG_FILE);
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .map_err(|_| io_error("external log cannot be opened for append"))?;
+    std::io::Write::write_all(&mut file, text.as_bytes())
+        .map_err(|_| io_error("external log record cannot be written"))?;
+    file.sync_all()
+        .map_err(|_| io_error("external log record cannot be synchronized"))
 }
 
 /// Reconcile every completed marker into the external log.
@@ -368,26 +407,20 @@ pub fn reconcile_external_log(
             report.deferred += 1;
             continue;
         }
-        // The reconciler projects only evidence the unified reader confirms as
-        // committed; inconsistent or unreadable stores are reported and left
-        // byte-identical.
-        let state = read_stored_evidence(root, snapshot.token, None)?;
-        if state != StoredEvidenceState::Committed {
-            report.deferred += 1;
-            continue;
+        // Projection validates the evidence and writes under the token lock;
+        // inconsistent or unreadable stores are reported and left byte-identical.
+        let outcome = project_token(root, snapshot.token)?;
+        if outcome.committed {
+            report.examined += 1;
         }
-        report.examined += 1;
-        let record = ExternalRecord::from_snapshot(snapshot);
-        let (status, error) = append_external_event_once(root, &record);
-        match status {
+        match outcome.status {
             ExternalLogStatus::Appended => report.appended += 1,
             ExternalLogStatus::AlreadyPresent => report.already_present += 1,
-            ExternalLogStatus::Deferred => {
+            ExternalLogStatus::Deferred | ExternalLogStatus::NotAttempted => {
                 report.deferred += 1;
-                let _ = error;
             }
-            ExternalLogStatus::NotAttempted => report.deferred += 1,
         }
+        let _ = outcome.error;
     }
     Ok(report)
 }

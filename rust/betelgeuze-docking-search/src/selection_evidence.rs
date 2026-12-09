@@ -119,21 +119,21 @@ impl EvidenceRoot {
         self.path.join("runs")
     }
 
-    /// Append one line to the external projection log.
-    pub fn append_external(&self, bytes: &[u8]) -> Result<(), SearchError> {
-        ensure_directory(&self.path)?;
-        let path = self
-            .path
-            .join(crate::selection_external_log::EXTERNAL_LOG_FILE);
-        let mut file = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)
-            .map_err(|_| io_error("external log cannot be opened for append"))?;
-        file.write_all(bytes)
-            .map_err(|_| io_error("external log record cannot be written"))?;
-        file.sync_all()
-            .map_err(|_| io_error("external log record cannot be synchronized"))
+    /// Path of the evidence root.
+    ///
+    /// Crate-private: the external-log module is the only code that writes the
+    /// projection log, so no public raw-append path exists.
+    ///
+    /// ```compile_fail
+    /// // The raw external-log append is crate-private; callers project through
+    /// // `project_verified_commit` or `reconcile_external_log`.
+    /// fn bypass(root: &betelgeuze_docking_search::EvidenceRoot) {
+    ///     root.append_external(b"{}\n").unwrap();
+    /// }
+    /// ```
+    #[must_use]
+    pub(crate) fn root_path(&self) -> &Path {
+        &self.path
     }
 
     #[must_use]
