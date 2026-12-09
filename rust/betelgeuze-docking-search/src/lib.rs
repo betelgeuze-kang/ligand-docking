@@ -38,6 +38,7 @@ mod selection_correspondence;
 mod selection_evidence;
 mod selection_evidence_codec;
 mod selection_external_log;
+mod selection_run;
 mod selection_slots;
 mod sha256;
 mod short_range;
@@ -226,6 +227,11 @@ pub use selection_external_log::{
     project_verified_commit, reconcile_external_log, scan_external_log, ExternalLogScan,
     ExternalLogStatus, ExternalRecord, SelectionExternalLogReconcileReport,
     EXTERNAL_EVENT_SCHEMA_ID, EXTERNAL_LOG_FILE,
+};
+pub use selection_run::{
+    run_selection_once, ConsumedState, DurableClaimState, EngineOutput, NotAttemptedReason,
+    RunRequest, TransactionFailure, TransactionOutcome, TransactionRecord, RUN_ENVELOPE_FILE,
+    SELECTION_APPROVAL_FILE,
 };
 pub use selection_slots::{
     selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,
