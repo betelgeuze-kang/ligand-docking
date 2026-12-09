@@ -36,6 +36,7 @@ mod search;
 mod selection_admission;
 mod selection_correspondence;
 mod selection_evidence;
+mod selection_external_log;
 mod selection_slots;
 mod sha256;
 mod short_range;
@@ -208,9 +209,16 @@ pub use selection_correspondence::{
     SlotCorrespondence, SlotRelation, CANDIDATE_CORRESPONDENCE_CONTRACT_ID,
 };
 pub use selection_evidence::{
-    persisted_decision, read_claim, read_terminal_marker, write_claim, write_terminal_marker,
-    EvidenceLock, EvidenceRoot, EvidenceWrite, TerminalMarker, TerminalStatus, TokenClaim,
-    CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LOCK_FILE_SUFFIX, TERMINAL_MARKER_SCHEMA_ID,
+    evidence_matches_marker, parse_terminal_marker, persisted_decision, publish_evidence_document,
+    read_claim, read_terminal_marker, write_claim, write_terminal_marker, EvidenceLock,
+    EvidenceRoot, EvidenceWrite, MarkerSnapshot, TerminalMarker, TerminalStatus, TokenClaim,
+    CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LEDGER_FILE, LOCK_FILE_SUFFIX, RECEIPT_FILE,
+    TERMINAL_MARKER_SCHEMA_ID,
+};
+pub use selection_external_log::{
+    append_external_event_once, reconcile_external_log, scan_external_log, ExternalLogScan,
+    ExternalLogStatus, ExternalRecord, SelectionExternalLogReconcileReport,
+    EXTERNAL_EVENT_SCHEMA_ID, EXTERNAL_LOG_FILE,
 };
 pub use selection_slots::{
     selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,

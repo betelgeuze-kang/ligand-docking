@@ -110,6 +110,28 @@ impl EvidenceRoot {
             .join(format!("{}{CLAIM_SUFFIX}", hex(token.bytes())))
     }
 
+    /// Append one line to the external projection log.
+    pub fn append_external(&self, bytes: &[u8]) -> Result<(), SearchError> {
+        ensure_directory(&self.path)?;
+        let path = self
+            .path
+            .join(crate::selection_external_log::EXTERNAL_LOG_FILE);
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .map_err(|_| io_error("external log cannot be opened for append"))?;
+        file.write_all(bytes)
+            .map_err(|_| io_error("external log record cannot be written"))?;
+        file.sync_all()
+            .map_err(|_| io_error("external log record cannot be synchronized"))
+    }
+
+    #[must_use]
+    pub fn runs_directory(&self) -> PathBuf {
+        self.path.join("runs")
+    }
+
     #[must_use]
     pub fn run_directory(&self, token: AdmissionToken) -> PathBuf {
         self.path.join("runs").join(hex(token.bytes()))
@@ -205,7 +227,8 @@ pub enum TerminalStatus {
 }
 
 impl TerminalStatus {
-    const fn id(self) -> &'static str {
+    #[must_use]
+    pub const fn id(self) -> &'static str {
         match self {
             Self::Success => "SUCCESS",
             Self::Failure => "FAILURE",
@@ -383,7 +406,7 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<EvidenceWrite, SearchError> {
     }
 }
 
-fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, SearchError> {
+pub(crate) fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, SearchError> {
     match fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -633,4 +656,141 @@ mod tests {
         assert!(root.try_lock(token(56)).expect("second").is_none());
         fs::remove_file(&path).expect("cleanup");
     }
+}
+
+/// Evidence documents a terminal marker binds by digest.
+pub const RECEIPT_FILE: &str = "receipt.json";
+pub const LEDGER_FILE: &str = "ledger.json";
+
+impl TerminalMarker {
+    #[must_use]
+    pub const fn token(&self) -> AdmissionToken {
+        self.token
+    }
+
+    #[must_use]
+    pub const fn terminal_status(&self) -> TerminalStatus {
+        self.terminal_status
+    }
+
+    #[must_use]
+    pub const fn receipt_sha256(&self) -> [u8; 32] {
+        self.receipt_sha256
+    }
+
+    #[must_use]
+    pub const fn ledger_sha256(&self) -> [u8; 32] {
+        self.ledger_sha256
+    }
+}
+
+/// Marker fields recovered from a strictly canonical marker document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarkerSnapshot {
+    pub token: AdmissionToken,
+    pub terminal_status: TerminalStatus,
+    pub terminal_sha256: [u8; 32],
+    pub receipt_sha256: [u8; 32],
+    pub ledger_sha256: [u8; 32],
+}
+
+/// Parse terminal-marker bytes.
+///
+/// The document must be byte-for-byte canonical for the fields it declares:
+/// any reordering, extra key, missing trailing newline or trailing byte is
+/// rejected. This is the only accepted shape for a completed marker.
+#[must_use]
+pub fn parse_terminal_marker(bytes: &[u8]) -> Option<MarkerSnapshot> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let token = parse_hex_32(field(text, "token")?)?;
+    let status = match field(text, "terminal_status")? {
+        "SUCCESS" => TerminalStatus::Success,
+        "FAILURE" => TerminalStatus::Failure,
+        "ABORTED" => TerminalStatus::Aborted,
+        "CONTRACT_VIOLATION" => TerminalStatus::ContractViolation,
+        _ => return None,
+    };
+    let receipt_sha256 = parse_hex_32(field(text, "receipt_sha256")?)?;
+    let ledger_sha256 = parse_hex_32(field(text, "ledger_sha256")?)?;
+    let marker = TerminalMarker::new(
+        AdmissionToken::new(token),
+        status,
+        receipt_sha256,
+        ledger_sha256,
+    );
+    if marker.render() != text {
+        return None;
+    }
+    Some(MarkerSnapshot {
+        token: AdmissionToken::new(token),
+        terminal_status: status,
+        terminal_sha256: marker.sha256(),
+        receipt_sha256,
+        ledger_sha256,
+    })
+}
+
+fn field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let needle = format!("\"{key}\":");
+    let start = text.find(&needle)? + needle.len();
+    let rest = &text[start..];
+    let quoted = rest.strip_prefix('"')?;
+    let end = quoted.find('"')?;
+    Some(&quoted[..end])
+}
+
+fn parse_hex_32(value: &str) -> Option<[u8; 32]> {
+    if value.len() != 64 || !value.is_ascii() {
+        return None;
+    }
+    let mut bytes = [0u8; 32];
+    for (index, slot) in bytes.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(value.get(index * 2..index * 2 + 2)?, 16).ok()?;
+    }
+    Some(bytes)
+}
+
+/// Publish a receipt or ledger document for `token`, returning its digest.
+///
+/// Publication never overwrites: an existing document is a contract violation,
+/// because the terminal marker is expected to bind exactly one immutable copy.
+pub fn publish_evidence_document(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+    file: &str,
+    bytes: &[u8],
+) -> Result<[u8; 32], SearchError> {
+    let directory = root.run_directory(token);
+    ensure_directory(&directory)?;
+    let path = directory.join(file);
+    match write_new(&path, bytes)? {
+        EvidenceWrite::Written => {}
+        EvidenceWrite::AlreadyExists => {
+            return Err(SearchError::new(
+                SearchErrorCode::InternalInvariant,
+                "selection evidence document already exists; it is never overwritten",
+            ))
+        }
+    }
+    Ok(digest(bytes))
+}
+
+/// Verify that the published receipt and ledger match the marker digests.
+pub fn evidence_matches_marker(
+    root: &EvidenceRoot,
+    marker: &TerminalMarker,
+) -> Result<bool, SearchError> {
+    let directory = root.run_directory(marker.token);
+    let receipt = read_optional(&directory.join(RECEIPT_FILE))?;
+    let ledger = read_optional(&directory.join(LEDGER_FILE))?;
+    let (Some(receipt), Some(ledger)) = (receipt, ledger) else {
+        return Ok(false);
+    };
+    Ok(digest(&receipt) == marker.receipt_sha256 && digest(&ledger) == marker.ledger_sha256)
+}
+
+fn digest(bytes: &[u8]) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update(bytes);
+    hash.finalize()
 }

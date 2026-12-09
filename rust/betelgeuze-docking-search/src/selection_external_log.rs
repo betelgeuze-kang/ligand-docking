@@ -1,0 +1,293 @@
+//! External terminal log: a derived, append-only projection of markers.
+//!
+//! The terminal marker is the single authority. This log records one row per
+//! completed terminal marker so other systems can observe completions without
+//! reading the evidence tree. It is never authoritative and is never rewritten:
+//! a torn tail or a duplicate id with a different digest is reported as a
+//! deferred projection, not repaired silently.
+
+use crate::selection_admission::AdmissionToken;
+use crate::selection_evidence::{
+    parse_terminal_marker, read_optional, MarkerSnapshot, TerminalStatus,
+};
+use crate::sha256::Sha256;
+use crate::{EvidenceRoot, SearchError, SearchErrorCode};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Name of the external log file inside the evidence root.
+pub const EXTERNAL_LOG_FILE: &str = "failure-events.jsonl";
+/// Schema id of one external event row.
+pub const EXTERNAL_EVENT_SCHEMA_ID: &str = "o24.engine_v2.external_event/1.0.0";
+
+/// Outcome of one projection attempt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExternalLogStatus {
+    Appended,
+    AlreadyPresent,
+    Deferred,
+    NotAttempted,
+}
+
+impl ExternalLogStatus {
+    #[must_use]
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Appended => "APPENDED",
+            Self::AlreadyPresent => "ALREADY_PRESENT",
+            Self::Deferred => "DEFERRED",
+            Self::NotAttempted => "NOT_ATTEMPTED",
+        }
+    }
+}
+
+/// One external event derived from a completed marker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ExternalRecord {
+    pub token: AdmissionToken,
+    pub terminal_status: TerminalStatus,
+    pub terminal_sha256: [u8; 32],
+    pub receipt_sha256: [u8; 32],
+    pub ledger_sha256: [u8; 32],
+}
+
+impl ExternalRecord {
+    /// Build the projection record for a completed marker.
+    #[must_use]
+    pub const fn from_snapshot(snapshot: MarkerSnapshot) -> Self {
+        Self {
+            token: snapshot.token,
+            terminal_status: snapshot.terminal_status,
+            terminal_sha256: snapshot.terminal_sha256,
+            receipt_sha256: snapshot.receipt_sha256,
+            ledger_sha256: snapshot.ledger_sha256,
+        }
+    }
+
+    /// Stable event identity for this completion.
+    #[must_use]
+    pub fn event_id(&self) -> String {
+        let mut hash = Sha256::new();
+        hash.update(&self.token.bytes());
+        hash.update(hex(&self.terminal_sha256).as_bytes());
+        hash.update(self.terminal_status.id().as_bytes());
+        hex(&hash.finalize())
+    }
+
+    /// Canonical JSON line (no trailing newline).
+    #[must_use]
+    pub fn render(&self) -> String {
+        format!(
+            "{{\"schema_id\":\"{EXTERNAL_EVENT_SCHEMA_ID}\",\"event_id\":\"{}\",\"token\":\"{}\",\"terminal_status\":\"{}\",\"terminal_sha256\":\"{}\",\"receipt_sha256\":\"{}\",\"ledger_sha256\":\"{}\"}}",
+            self.event_id(),
+            hex(&self.token.bytes()),
+            self.terminal_status.id(),
+            hex(&self.terminal_sha256),
+            hex(&self.receipt_sha256),
+            hex(&self.ledger_sha256)
+        )
+    }
+}
+
+/// Scan result for the external log.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExternalLogScan {
+    pub event_ids: BTreeSet<String>,
+    pub terminal_sha256_by_event: BTreeMap<String, [u8; 32]>,
+    pub duplicate_conflict: bool,
+    pub torn_tail: bool,
+}
+
+/// Counters for one reconcile sweep.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelectionExternalLogReconcileReport {
+    pub examined: u64,
+    pub appended: u64,
+    pub already_present: u64,
+    pub deferred: u64,
+}
+
+impl SelectionExternalLogReconcileReport {
+    /// True when nothing was deferred.
+    #[must_use]
+    pub const fn is_complete(&self) -> bool {
+        self.deferred == 0
+    }
+}
+
+/// Scan the external log.
+pub fn scan_external_log(root: &EvidenceRoot) -> Result<ExternalLogScan, SearchError> {
+    let path = root.path().join(EXTERNAL_LOG_FILE);
+    let Some(bytes) = read_optional(&path)? else {
+        return Ok(ExternalLogScan::default());
+    };
+    let text = std::str::from_utf8(&bytes)
+        .map_err(|_| commit_state_unknown("external log is not UTF-8"))?;
+    if text.is_empty() {
+        return Ok(ExternalLogScan::default());
+    }
+    let mut scan = ExternalLogScan::default();
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    if lines.last() == Some(&"") {
+        lines.pop();
+    } else {
+        scan.torn_tail = true;
+        lines.pop();
+    }
+    for line in lines {
+        let Some(event_id) = parse_field(line, "event_id") else {
+            return Err(commit_state_unknown("external log record has no event id"));
+        };
+        let Some(terminal) = parse_field(line, "terminal_sha256") else {
+            return Err(commit_state_unknown(
+                "external log record has no terminal digest",
+            ));
+        };
+        let Some(terminal) = parse_hex_32(terminal) else {
+            return Err(commit_state_unknown(
+                "external log record has a malformed terminal digest",
+            ));
+        };
+        if let Some(previous) = scan.terminal_sha256_by_event.get(event_id) {
+            if *previous != terminal {
+                scan.duplicate_conflict = true;
+            }
+        }
+        scan.terminal_sha256_by_event
+            .entry(event_id.to_owned())
+            .or_insert(terminal);
+        scan.event_ids.insert(event_id.to_owned());
+    }
+    Ok(scan)
+}
+
+/// Append one event unless an equivalent row is already present.
+pub fn append_external_event_once(
+    root: &EvidenceRoot,
+    record: &ExternalRecord,
+) -> (ExternalLogStatus, Option<SearchError>) {
+    let _lock = match root.try_lock(record.token) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => {
+            return (
+                ExternalLogStatus::Deferred,
+                Some(SearchError::new(
+                    SearchErrorCode::InvalidConfiguration,
+                    "external log append deferred; the evidence lock is held",
+                )),
+            )
+        }
+        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    };
+    let scan = match scan_external_log(root) {
+        Ok(scan) => scan,
+        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    };
+    if scan.torn_tail {
+        return (
+            ExternalLogStatus::Deferred,
+            Some(commit_state_unknown(
+                "external log ends with a torn record; it is never rewritten",
+            )),
+        );
+    }
+    if scan.duplicate_conflict {
+        return (
+            ExternalLogStatus::Deferred,
+            Some(commit_state_unknown(
+                "external log holds conflicting duplicate event ids",
+            )),
+        );
+    }
+    let event_id = record.event_id();
+    if let Some(existing) = scan.terminal_sha256_by_event.get(&event_id) {
+        if *existing == record.terminal_sha256 {
+            return (ExternalLogStatus::AlreadyPresent, None);
+        }
+        return (
+            ExternalLogStatus::Deferred,
+            Some(commit_state_unknown(
+                "external event already exists with a different payload",
+            )),
+        );
+    }
+    match root.append_external(format!("{}\n", record.render()).as_bytes()) {
+        Ok(()) => (ExternalLogStatus::Appended, None),
+        Err(error) => (ExternalLogStatus::Deferred, Some(error)),
+    }
+}
+
+/// Reconcile every completed marker into the external log.
+pub fn reconcile_external_log(
+    root: &EvidenceRoot,
+) -> Result<SelectionExternalLogReconcileReport, SearchError> {
+    let runs = root.runs_directory();
+    let mut report = SelectionExternalLogReconcileReport::default();
+    let entries = match std::fs::read_dir(&runs) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(report),
+        Err(_) => return Err(io_error("selection evidence runs directory cannot be read")),
+    };
+    for entry in entries {
+        let entry =
+            entry.map_err(|_| io_error("selection evidence runs directory cannot be read"))?;
+        let path = entry.path();
+        if !path.is_dir() || path.file_name().and_then(std::ffi::OsStr::to_str) == Some("locks") {
+            continue;
+        }
+        let Some(bytes) = read_optional(&path.join("terminal-commit.json"))? else {
+            continue;
+        };
+        let Some(snapshot) = parse_terminal_marker(&bytes) else {
+            continue;
+        };
+        report.examined += 1;
+        let record = ExternalRecord::from_snapshot(snapshot);
+        let (status, error) = append_external_event_once(root, &record);
+        match status {
+            ExternalLogStatus::Appended => report.appended += 1,
+            ExternalLogStatus::AlreadyPresent => report.already_present += 1,
+            ExternalLogStatus::Deferred => {
+                report.deferred += 1;
+                let _ = error;
+            }
+            ExternalLogStatus::NotAttempted => report.deferred += 1,
+        }
+    }
+    Ok(report)
+}
+
+fn parse_field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let needle = format!("\"{key}\":\"");
+    let start = line.find(&needle)? + needle.len();
+    let rest = &line[start..];
+    let end = rest.find('"')?;
+    Some(&rest[..end])
+}
+
+fn parse_hex_32(value: &str) -> Option<[u8; 32]> {
+    if value.len() != 64 {
+        return None;
+    }
+    let mut bytes = [0u8; 32];
+    for (index, slot) in bytes.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(value.get(index * 2..index * 2 + 2)?, 16).ok()?;
+    }
+    Some(bytes)
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
+}
+
+fn io_error(detail: &'static str) -> SearchError {
+    SearchError::io(SearchErrorCode::Evaluator, detail)
+}
+
+fn commit_state_unknown(detail: &'static str) -> SearchError {
+    SearchError::new(SearchErrorCode::InternalInvariant, detail)
+}
