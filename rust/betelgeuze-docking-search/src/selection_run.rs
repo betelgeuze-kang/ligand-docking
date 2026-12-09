@@ -127,6 +127,16 @@ pub enum TransactionOutcome {
         record: TransactionRecord,
         failure: TransactionFailure,
     },
+    /// The engine aborted on its own terms: claim kept, no marker written.
+    EngineAborted {
+        record: TransactionRecord,
+        reason: String,
+    },
+    /// A fixed64 lane invariant was violated: nothing is committed.
+    EngineFixed64InvariantsViolated {
+        record: TransactionRecord,
+        rollback: RollbackReport,
+    },
     /// The transaction was refused before the engine ran.
     NotAttempted {
         record: TransactionRecord,
@@ -137,6 +147,26 @@ pub enum TransactionOutcome {
         record: TransactionRecord,
         failure: TransactionFailure,
     },
+}
+
+/// Why the engine stopped without producing a commit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EngineStop {
+    /// The engine failed in a way that writes no evidence commit.
+    Failed(TransactionFailure),
+    /// The engine aborted on its own terms; the durable claim stays and no
+    /// terminal marker is written.
+    Aborted(String),
+    /// A fixed64 lane invariant was violated; nothing is committed.
+    Fixed64InvariantsViolated(RollbackReport),
+}
+
+/// Description of the state the engine rolled back to on an invariant
+/// violation. The transaction writes no evidence either way.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RollbackReport {
+    /// Human-readable rollback description.
+    pub detail: String,
 }
 
 /// A resolved request: canonical envelope, approval, and the exact data objects
@@ -226,8 +256,16 @@ fn ledger_document(result: &SearchResult, receipt_file_sha256: [u8; 32]) -> Vec<
 fn engine_output_from_input(
     input: &SearchInput,
     config: &SearchConfig,
-) -> Result<EngineOutput, crate::SearchError> {
-    let result = search_short_range(input, config, ShortRangeConfig::default())?;
+) -> Result<EngineOutput, EngineStop> {
+    let result = match search_short_range(input, config, ShortRangeConfig::default()) {
+        Ok(result) => result,
+        Err(error) => {
+            return Err(EngineStop::Failed(TransactionFailure::new(
+                "engine",
+                error.to_string(),
+            )))
+        }
+    };
     let receipt_document = receipt_document(&result);
     let receipt_sha256 = sha256_plain(&receipt_document);
     let ledger_document = ledger_document(&result, receipt_sha256);
@@ -249,7 +287,7 @@ pub fn run_selection_once(root: &EvidenceRoot, request: &RunRequest) -> Transact
 
 fn run_with_engine<F>(root: &EvidenceRoot, request: &RunRequest, engine: F) -> TransactionOutcome
 where
-    F: FnOnce(&SearchInput, &SearchConfig) -> Result<EngineOutput, crate::SearchError>,
+    F: FnOnce(&SearchInput, &SearchConfig) -> Result<EngineOutput, EngineStop>,
 {
     let token = AdmissionToken::new(request.envelope.token());
     let mut record = TransactionRecord {
@@ -371,12 +409,17 @@ where
     record.engine_attempts_this_call = 1;
     let output = match engine(&request.input, &request.config) {
         Ok(output) => output,
-        Err(error) => {
+        Err(EngineStop::Failed(failure)) => {
             record.admission_consumed_this_call = Some(ConsumedState::Consumed);
-            return TransactionOutcome::EngineFailed {
-                record,
-                failure: TransactionFailure::new("engine", error.to_string()),
-            };
+            return TransactionOutcome::EngineFailed { record, failure };
+        }
+        Err(EngineStop::Aborted(reason)) => {
+            record.admission_consumed_this_call = Some(ConsumedState::Consumed);
+            return TransactionOutcome::EngineAborted { record, reason };
+        }
+        Err(EngineStop::Fixed64InvariantsViolated(rollback)) => {
+            record.admission_consumed_this_call = Some(ConsumedState::Consumed);
+            return TransactionOutcome::EngineFixed64InvariantsViolated { record, rollback };
         }
     };
     record.evaluator_calls = match record.evaluator_calls.checked_add(output.evaluator_calls) {
@@ -643,10 +686,10 @@ mod tests {
                 Ok(engine_output(&request.envelope))
             } else {
                 let _ = (input, config);
-                Err(crate::SearchError::new(
-                    crate::SearchErrorCode::Evaluator,
+                Err(EngineStop::Failed(TransactionFailure::new(
+                    "engine",
                     "fixture engine failure",
-                ))
+                )))
             }
         })
     }
@@ -656,6 +699,8 @@ mod tests {
             TransactionOutcome::EngineCommitted { record }
             | TransactionOutcome::AlreadyCommitted { record }
             | TransactionOutcome::EngineFailed { record, .. }
+            | TransactionOutcome::EngineAborted { record, .. }
+            | TransactionOutcome::EngineFixed64InvariantsViolated { record, .. }
             | TransactionOutcome::NotAttempted { record, .. }
             | TransactionOutcome::CommitStateUnknown { record, .. } => record,
         }
@@ -846,6 +891,220 @@ mod tests {
             "{outcome:?}"
         );
         assert_eq!(second.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn an_aborted_engine_keeps_the_claim_and_writes_no_marker() {
+        let root = unique_root("aborted");
+        let request = fixture_request();
+        let calls = AtomicUsize::new(0);
+        let outcome = run_with_engine(&root, &request, |_, _| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Err(EngineStop::Aborted("stopped by the caller".to_owned()))
+        });
+        let record = record_of(&outcome);
+        assert!(
+            matches!(outcome, TransactionOutcome::EngineAborted { .. }),
+            "{outcome:?}"
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            record.admission_consumed_this_call,
+            Some(ConsumedState::Consumed)
+        );
+        assert_eq!(record.durable_claim, Some(DurableClaimState::Present));
+        assert_eq!(record.engine_attempts_this_call, 1);
+        assert!(!record.evidence_persisted);
+        assert_eq!(record.terminal_status, None);
+        assert!(!root
+            .run_directory(AdmissionToken::new(token()))
+            .join(MARKER_NAME)
+            .exists());
+        let restarted = AtomicUsize::new(0);
+        let retry = run_with_counter(&root, &request, &restarted, true);
+        assert!(
+            matches!(
+                retry,
+                TransactionOutcome::NotAttempted {
+                    reason: NotAttemptedReason::StateUnknown,
+                    ..
+                }
+            ),
+            "{retry:?}"
+        );
+        assert_eq!(restarted.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_fixed64_invariant_violation_writes_no_evidence() {
+        let root = unique_root("fixed64");
+        let request = fixture_request();
+        let outcome = run_with_engine(&root, &request, |_, _| {
+            Err(EngineStop::Fixed64InvariantsViolated(RollbackReport {
+                detail: "lane 7 offset mismatch".to_owned(),
+            }))
+        });
+        let record = record_of(&outcome);
+        assert!(
+            matches!(
+                outcome,
+                TransactionOutcome::EngineFixed64InvariantsViolated { .. }
+            ),
+            "{outcome:?}"
+        );
+        assert!(!record.evidence_persisted);
+        assert_eq!(
+            record.admission_consumed_this_call,
+            Some(ConsumedState::Consumed)
+        );
+        assert_eq!(record.durable_claim, Some(DurableClaimState::Present));
+        assert!(!root
+            .run_directory(AdmissionToken::new(token()))
+            .join(RECEIPT_FILE)
+            .exists());
+    }
+
+    #[test]
+    fn a_killed_engine_holder_leaves_the_claim_and_blocks_restart() {
+        let root = unique_root("kill9");
+        let mut child = spawn_selection_child(&root, "hold-engine", None);
+        let ready = root.path().join("engine-started");
+        for _ in 0..100 {
+            if ready.is_file() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(ready.is_file(), "child engine did not start");
+        let _ = child.kill();
+        let _ = child.wait();
+        let token = AdmissionToken::new(token());
+        assert!(
+            root.claim_path(token).is_file(),
+            "claim must survive the kill"
+        );
+        assert!(!root.run_directory(token).join(MARKER_NAME).exists());
+        let request = fixture_request();
+        let calls = AtomicUsize::new(0);
+        let outcome = run_with_counter(&root, &request, &calls, true);
+        assert!(
+            matches!(
+                outcome,
+                TransactionOutcome::NotAttempted {
+                    reason: NotAttemptedReason::StateUnknown,
+                    ..
+                }
+            ),
+            "{outcome:?}"
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_receipt_without_a_marker_after_a_crash_is_commit_state_unknown() {
+        let root = unique_root("receipt-crash");
+        let token = AdmissionToken::new(token());
+        let request = fixture_request();
+        write_claim(
+            &root,
+            &TokenClaim::new(token, Some(request.approval.approval_sha256())),
+        )
+        .expect("claim");
+        let output = engine_output(&request.envelope);
+        publish_evidence_document(&root, token, RECEIPT_FILE, &output.receipt_document)
+            .expect("receipt");
+        let calls = AtomicUsize::new(0);
+        let outcome = run_with_counter(&root, &request, &calls, true);
+        assert!(
+            matches!(
+                outcome,
+                TransactionOutcome::NotAttempted {
+                    reason: NotAttemptedReason::StateUnknown,
+                    ..
+                }
+            ),
+            "{outcome:?}"
+        );
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(root.run_directory(token).join(RECEIPT_FILE).is_file());
+        assert!(!root.run_directory(token).join(MARKER_NAME).exists());
+    }
+
+    #[test]
+    fn two_processes_contend_for_one_token_and_only_one_engine_runs() {
+        let root = unique_root("contend");
+        let out_a = root.path().join("child-a.out");
+        let out_b = root.path().join("child-b.out");
+        let mut a = spawn_selection_child(&root, "run", Some(&out_a));
+        let mut b = spawn_selection_child(&root, "run", Some(&out_b));
+        let _ = a.wait();
+        let _ = b.wait();
+        let text_a = std::fs::read_to_string(&out_a).expect("child a");
+        let text_b = std::fs::read_to_string(&out_b).expect("child b");
+        let committed = u8::from(text_a.contains("EngineCommitted"))
+            + u8::from(text_b.contains("EngineCommitted"));
+        assert_eq!(
+            committed, 1,
+            "exactly one child commits: {text_a} | {text_b}"
+        );
+        let other = if text_a.contains("EngineCommitted") {
+            &text_b
+        } else {
+            &text_a
+        };
+        assert!(
+            other.contains("Blocked") || other.contains("AlreadyCommitted"),
+            "loser must be Blocked or AlreadyCommitted: {other}"
+        );
+        let token = AdmissionToken::new(token());
+        assert!(root.run_directory(token).join(MARKER_NAME).is_file());
+    }
+
+    fn spawn_selection_child(
+        root: &EvidenceRoot,
+        mode: &str,
+        out: Option<&std::path::Path>,
+    ) -> std::process::Child {
+        let mut command = std::process::Command::new(std::env::current_exe().expect("test binary"));
+        command
+            .arg("--exact")
+            .arg("selection_run::tests::selection_child_worker")
+            .arg("--nocapture")
+            .env("O24_S7_CHILD_MODE", mode)
+            .env("O24_S7_ROOT", root.path())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        if let Some(out) = out {
+            command.env("O24_S7_OUT", out);
+        }
+        command.spawn().expect("child")
+    }
+
+    #[test]
+    fn selection_child_worker() {
+        let Ok(mode) = std::env::var("O24_S7_CHILD_MODE") else {
+            return;
+        };
+        let root_path = std::env::var("O24_S7_ROOT").expect("root");
+        let root = EvidenceRoot::open(root_path).expect("open root");
+        let request = fixture_request();
+        match mode.as_str() {
+            "hold-engine" => {
+                std::fs::write(root.path().join("engine-started"), b"1").expect("ready marker");
+                let _ = run_with_engine(&root, &request, |_, _| {
+                    std::thread::sleep(std::time::Duration::from_secs(30));
+                    Ok(engine_output(&request.envelope))
+                });
+            }
+            "run" => {
+                let calls = AtomicUsize::new(0);
+                let outcome = run_with_counter(&root, &request, &calls, true);
+                if let Ok(path) = std::env::var("O24_S7_OUT") {
+                    std::fs::write(path, format!("{outcome:?}")).expect("write outcome");
+                }
+            }
+            _ => {}
+        }
     }
 
     #[test]

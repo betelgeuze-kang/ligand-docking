@@ -45,3 +45,23 @@
 - 침묵 재시도 없음: `EngineAttempt`는 1회용 함수 인자로 모델링.
 - 프로세스 장애 복구만 지원(전원 장애 내구성 제외, 디렉터리 fsync 없음).
 - `EngineAborted`/`EngineFixed64InvariantsViolated`는 outcome enum에만 존재하고 아직 발행되지 않음(07-05).
+
+## 07-05 엔진 정지 outcome (후속 슬라이스)
+
+- `EngineStop { Failed(TransactionFailure), Aborted(String), Fixed64InvariantsViolated(RollbackReport) }` 도입.
+- `TransactionOutcome`에 `EngineAborted`·`EngineFixed64InvariantsViolated` 발행: 엔진 1회 시도 후 claim 유지, marker/receipt/ledger **미기록**, `evidence_persisted=false`, `terminal_status=None`.
+- shipped 경로는 `search_short_range` 오류를 `EngineStop::Failed`로 매핑(동작 불변). abort/fixed64 신호는 엔진 계약이 제공할 때만 발생.
+- 테스트: abort → claim 유지·재시작 StateUnknown, fixed64 → 증거 미기록.
+
+## 07-06 잔여 실패 경계
+
+| 경계 | 테스트 | 결과 |
+|---|---|---|
+| #7 kill -9 (엔진 실행 중) | `a_killed_engine_holder_leaves_the_claim_and_blocks_restart` | claim 생존, kernel lock 자동 해제, 재시작 `StateUnknown`, 엔진 0 |
+| #8 receipt 게시 후 종료 | `a_receipt_without_a_marker_after_a_crash_is_commit_state_unknown` | `StateUnknown`, receipt 보존, marker 없음 |
+| #11 동시 2프로세스 | `two_processes_contend_for_one_token_and_only_one_engine_runs` | 정확히 1 프로세스 `EngineCommitted`, 패자 `Blocked`/`AlreadyCommitted` |
+| #5 확장: commit 없는 evidence | `evidence_without_a_commit_blocks_execution` | 엔진 전 거부 |
+| #9 marker 게시 중 종료 | `a_lost_ledger_after_commit_is_commit_state_unknown` 등 reader 테스트 | `CommitStateUnknown`, 엔진 0 |
+| lock 해제 실패 | NOT_OBSERVABLE | `unlock` 실패를 강제할 수단 없음(close 시점 kernel 보장) — 문서화 |
+
+- `selection_run` 테스트 **25**, crate 전체 **220 passed / 0 failed**, fmt·clippy PASS.
