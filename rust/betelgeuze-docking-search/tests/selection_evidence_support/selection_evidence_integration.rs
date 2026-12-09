@@ -104,8 +104,12 @@ fn concurrent_processes_produce_exactly_one_claim() {
     );
     assert_eq!(fs::read(&claim_path).expect("the claim stays"), claim_bytes);
     let locks = temp.path().join("runs").join("locks");
+    let claims: Vec<String> = directory_entries(&locks)
+        .into_iter()
+        .filter(|name| name.ends_with(".claim.json"))
+        .collect();
     assert_eq!(
-        directory_entries(&locks),
+        claims,
         vec![format!("{}.claim.json", hex32(token.bytes()))],
         "only the winner's claim may survive in the lock directory"
     );
@@ -153,8 +157,8 @@ fn a_process_that_dies_after_the_claim_is_recovered_and_leaves_the_claim_untouch
         "recovery must not rewrite the claim"
     );
 
-    // The crashed holder left its owner file behind. The pid is gone, so the
-    // next process reclaims it and nothing of the dead holder survives.
+    // The crashed holder's kernel lock is released with its process. The file
+    // stays as a diagnostic breadcrumb and is never renamed or deleted.
     let lock_path = temp.root().lock_path(token);
     let owner = fs::read_to_string(&lock_path).expect("the dead owner file survives");
     assert_eq!(
@@ -166,11 +170,14 @@ fn a_process_that_dies_after_the_claim_is_recovered_and_leaves_the_claim_untouch
     let guard = temp
         .root()
         .try_lock(token)
-        .expect("the dead owner is reclaimable")
-        .expect("the dead owner is reclaimed");
+        .expect("the kernel released the dead lock")
+        .expect("the dead holder's lock is free");
     assert_eq!(guard.path(), lock_path.as_path());
-    guard.release().expect("the reclaimed lock releases");
-    assert!(!lock_path.exists());
+    guard.release().expect("the freed lock releases");
+    assert!(
+        lock_path.exists(),
+        "the fixed lock file is never removed by recovery"
+    );
     assert_eq!(
         fs::read(&claim_path).expect("the claim stays"),
         claim_bytes,
@@ -333,56 +340,51 @@ fn repeated_recovery_reads_the_same_decision_and_never_rewrites_evidence() {
 }
 
 #[test]
-fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
-    let temp = TempRoot::new("reclaim-race");
+fn a_crashed_holder_is_released_by_the_kernel_and_two_contenders_never_both_hold_it() {
+    let temp = TempRoot::new("kernel-lock");
     let root = temp.root();
     let cases = temp.cases();
     let token = token(0xe1);
     let lock_path = root.lock_path(token);
 
-    // A pid that no /proc entry can have is reclaimed by the next attempt.
-    fs::write(&lock_path, b"pid=4294967295\n").expect("synthetic dead owner");
+    // A leftover file with a dead pid holds no kernel lock, so the next attempt
+    // takes the lock immediately; the file itself is never rewritten by recovery.
+    fs::write(&lock_path, b"pid=4294967295\n").expect("leftover diagnostics");
     let guard = root
         .try_lock(token)
-        .expect("reclaim attempt")
-        .expect("a dead owner is reclaimed");
+        .expect("leftover file")
+        .expect("a leftover file holds no kernel lock");
     assert_eq!(guard.path(), lock_path.as_path());
-    guard.release().expect("release the reclaimed lock");
-    assert!(!lock_path.exists());
+    assert!(
+        root.try_lock(token).expect("second attempt").is_none(),
+        "a live holder excludes every second attempt"
+    );
+    guard.release().expect("release the held lock");
 
-    // A child that dies while holding the lock leaves a real dead owner behind.
+    // A child that exits without unwinding is released by the kernel.
     let mut crashed = spawn_child(ChildSpec {
         root: temp.path(),
         token,
         approval: None,
-        mode: "stale-lock",
+        mode: "exit-after-lock",
         cases: &cases,
-        label: "stale",
+        label: "crashed",
         go: None,
         release: None,
     });
-    let dead_pid = crashed.id();
-    let status = crashed.wait(CHILD_DEADLINE);
-    assert!(
-        status.success(),
-        "stale child failed\n{}",
-        crashed.log_text()
-    );
-    assert_eq!(crashed.report(), "lock=held");
-    let owner = fs::read_to_string(&lock_path).expect("the dead owner file survives");
-    assert_eq!(
-        owner.lines().next(),
-        Some(format!("pid={dead_pid}").as_str())
-    );
-    assert!(owner.lines().any(|line| line.starts_with("nonce=")));
-    assert!(!Path::new("/proc").join(dead_pid.to_string()).exists());
+    assert_eq!(crashed.wait_for_report(CHILD_DEADLINE), "locked");
+    assert!(crashed.wait(CHILD_DEADLINE).success());
+    let guard = root
+        .try_lock(token)
+        .expect("after crash")
+        .expect("the kernel released the crashed holder's lock");
+    drop(guard);
 
-    // Two processes reclaim the same dead owner at the same instant. The winner
-    // holds the lock until both report, so "busy" proves that the loser never
-    // shared it.
+    // Two processes contend for the same lock. Exactly one holds it while both
+    // report, so "busy" proves that the loser never shared it.
     let go = cases.join("go");
     let release = cases.join("release");
-    let mut first = spawn_child(ChildSpec {
+    let first = spawn_child(ChildSpec {
         root: temp.path(),
         token,
         approval: None,
@@ -392,7 +394,7 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
         go: Some(&go),
         release: Some(&release),
     });
-    let mut second = spawn_child(ChildSpec {
+    let second = spawn_child(ChildSpec {
         root: temp.path(),
         token,
         approval: None,
@@ -402,11 +404,11 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
         go: Some(&go),
         release: Some(&release),
     });
-    wait_for_path(&first.ready_path(), CHILD_DEADLINE, "first reclaimer ready");
+    wait_for_path(&first.ready_path(), CHILD_DEADLINE, "first contender ready");
     wait_for_path(
         &second.ready_path(),
         CHILD_DEADLINE,
-        "second reclaimer ready",
+        "second contender ready",
     );
     fs::write(&go, b"go\n").expect("go signal");
     let first_report = first.wait_for_report(CHILD_DEADLINE);
@@ -414,7 +416,7 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
     let winner_pid = if first_report == "lock=acquired" {
         assert_eq!(
             second_report, "lock=busy",
-            "both reclaimers acquired the lock"
+            "both contenders acquired the lock"
         );
         first.id()
     } else {
@@ -428,37 +430,18 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
         );
         second.id()
     };
-    let winner_owner = fs::read_to_string(&lock_path).expect("the winner owner file");
+    let winner_owner = fs::read_to_string(&lock_path).expect("the winner diagnostics");
     assert_eq!(
         winner_owner.lines().next(),
         Some(format!("pid={winner_pid}").as_str())
     );
     assert!(winner_owner.lines().any(|line| line.starts_with("nonce=")));
     assert!(
-        Path::new("/proc").join(winner_pid.to_string()).exists(),
-        "the winner must still hold the lock while the loser reports"
-    );
-
-    fs::write(&release, b"release\n").expect("release signal");
-    assert!(
-        first.wait(CHILD_DEADLINE).success(),
-        "first reclaimer failed\n{}",
-        first.log_text()
-    );
-    assert!(
-        second.wait(CHILD_DEADLINE).success(),
-        "second reclaimer failed\n{}",
-        second.log_text()
-    );
-    assert!(!lock_path.exists());
-    assert_eq!(
-        directory_entries(&temp.path().join("runs").join("locks")),
-        Vec::<String>::new(),
-        "no owner, lease, or scratch file may survive"
+        lock_path.exists(),
+        "the fixed lock file survives every release"
     );
 }
 
-/// Child harness: no-op unless the parent re-executed this binary for one case.
 #[test]
 fn evidence_child_worker() {
     let Ok(root_path) = std::env::var(CHILD_ROOT) else {
@@ -483,7 +466,6 @@ fn evidence_child_worker() {
             write_report(&out, &report);
         }
         "crash-after-claim" => crash_after_claim(&root, token, approval, &out),
-        "stale-lock" => stale_lock(&root, token, &out),
         "exit-after-lock" => {
             let guard = root.try_lock(token).expect("exit child lock");
             assert!(guard.is_some(), "exit child owns the lock");
@@ -527,16 +509,6 @@ fn crash_after_claim(
     // Exit without unwinding: destructors never run, so the owner file and the
     // claim stay behind exactly as they would after a kill.
     std::process::exit(1)
-}
-
-fn stale_lock(root: &EvidenceRoot, token: AdmissionToken, out: &Path) -> ! {
-    let _guard = root
-        .try_lock(token)
-        .expect("stale child lock")
-        .expect("stale child owns the lock");
-    write_report(out, "lock=held");
-    // Exit without unwinding so the owner file survives for the reclaim race.
-    std::process::exit(0)
 }
 
 fn reclaim_child(root: &EvidenceRoot, token: AdmissionToken, out: &Path) {

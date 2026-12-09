@@ -7,7 +7,8 @@
 //!
 //! Writes are create-new only: a live root is never overwritten. The token lock
 //! becomes visible only after its owner pid is recorded, and an abandoned lock
-//! is reclaimed through an atomic rename that exactly one reclaimer can win.
+//! is owned by a kernel advisory lock on a fixed file: a crashed holder is
+//! released by the kernel, and no recovery step renames or unlinks the file.
 //! Reads are fail-closed: an unreadable file becomes an explicit I/O error, not
 //! a silent "absent", and a marker must be the complete canonical record. The
 //! module records no timestamps so equal inputs produce equal bytes.
@@ -15,7 +16,6 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::selection_admission::{
     admission_decision, AdmissionDecision, AdmissionToken, SelectionAdmission, StoredTokenEvidence,
@@ -35,9 +35,6 @@ const CLAIM_SUFFIX: &str = ".claim.json";
 /// Suffix of the kernel lock file guarding one admission token.
 pub const LOCK_FILE_SUFFIX: &str = ".flock";
 const MARKER_FILE: &str = "terminal-commit.json";
-
-/// Distinguishes private lock scratch files within one process.
-static LOCK_TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// An evidence root that owns the run layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,11 +72,9 @@ impl EvidenceRoot {
 
     /// Try to take the exclusive token lock.
     ///
-    /// The lock is an owner file published atomically once its pid is recorded;
-    /// it is released by removing the file. A holder whose process is gone is
-    /// reclaimed once, through a rename only one reclaimer can win. Returns
-    /// `Ok(None)` while another live process holds it, or while the owner file
-    /// cannot prove that its owner is dead.
+    /// The lock is a kernel advisory lock on a fixed file. `Ok(None)` means a
+    /// live holder owns it; a holder that exits or crashes is released by the
+    /// kernel, so no recovery step scans `/proc` or rewrites the file.
     pub fn try_lock(&self, token: AdmissionToken) -> Result<Option<EvidenceLock>, SearchError> {
         self.try_lock_path(&self.lock_path(token))
     }
@@ -90,28 +85,24 @@ impl EvidenceRoot {
     }
 
     fn try_lock_path(&self, path: &Path) -> Result<Option<EvidenceLock>, SearchError> {
-        for _ in 0..8 {
-            match create_owner_file(path) {
-                Ok(nonce) => {
-                    return Ok(Some(EvidenceLock {
-                        path: path.to_path_buf(),
-                        nonce,
-                        released: false,
-                    }))
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                    match lock_owner_state(path)? {
-                        LockOwner::Alive | LockOwner::Unverified => return Ok(None),
-                        LockOwner::Dead => reclaim_stale_lock(path)?,
-                        LockOwner::Gone => {}
-                    }
-                }
-                Err(_) => return Err(io_error("selection evidence lock file cannot be created")),
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+            .map_err(|_| io_error("selection evidence lock file cannot be opened"))?;
+        match rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
+            Ok(()) => {
+                write_lock_diagnostics(&file);
+                Ok(Some(EvidenceLock {
+                    file,
+                    path: path.to_path_buf(),
+                }))
             }
+            Err(error) if error == rustix::io::Errno::WOULDBLOCK => Ok(None),
+            Err(_) => Err(io_error("selection evidence lock cannot be taken")),
         }
-        // A contested reclaim that never settles is treated as contended so the
-        // caller fails toward exclusion instead of spinning.
-        Ok(None)
     }
 
     #[must_use]
@@ -163,45 +154,21 @@ pub enum EvidenceWrite {
     AlreadyExists,
 }
 
-/// A held kernel lock on one admission token.
+/// A held OS advisory lock on one admission token (or the external log).
 ///
-/// The lock is advisory only between cooperating writers that use this module;
-/// it is not a substitute for the claim's create-new write. Dropping the guard
-/// releases the kernel lock.
+/// The kernel owns the lock: it is released when the handle closes, including
+/// when the process dies. The fixed lock file is never renamed or unlinked, so
+/// no recovery step can race a live owner. The `pid=`/`nonce=` line inside the
+/// file is diagnostic only and grants no authority.
 #[derive(Debug)]
 pub struct EvidenceLock {
+    file: std::fs::File,
     path: PathBuf,
-    nonce: String,
-    released: bool,
 }
 
 impl Drop for EvidenceLock {
     fn drop(&mut self) {
-        if self.released {
-            return;
-        }
-        let _ = remove_owned_file(&self.path, &self.nonce);
-    }
-}
-
-/// Remove the owner file only while `nonce` still owns it.
-///
-/// Returns an I/O error when the file exists but cannot be inspected or removed,
-/// so an explicit `release` can report a lock that is still held. A vanished
-/// file is treated as already released.
-fn remove_owned_file(path: &Path, nonce: &str) -> Result<(), SearchError> {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(_) => return Err(io_error("lock owner file cannot be read for release")),
-    };
-    if lock_owner_nonce(&text).is_none_or(|owner| owner != nonce) {
-        return Ok(());
-    }
-    match fs::remove_file(path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(_) => Err(io_error("lock owner file cannot be removed")),
+        let _ = rustix::fs::flock(&self.file, rustix::fs::FlockOperation::Unlock);
     }
 }
 
@@ -214,14 +181,33 @@ impl EvidenceLock {
 
     /// Release the lock explicitly.
     ///
-    /// Propagates inspection/removal failures instead of reporting success for
-    /// a lock that is still owned by this process. Dropping the guard keeps the
-    /// best-effort behaviour.
-    pub fn release(mut self) -> Result<(), SearchError> {
-        let result = remove_owned_file(&self.path, &self.nonce);
-        self.released = true;
-        result
+    /// The kernel drops the lock when the handle closes; this reports an unlock
+    /// failure instead of reporting success for a lock still held.
+    pub fn release(self) -> Result<(), SearchError> {
+        match rustix::fs::flock(&self.file, rustix::fs::FlockOperation::Unlock) {
+            Ok(()) => Ok(()),
+            Err(_) => Err(io_error("selection evidence lock cannot be released")),
+        }
     }
+}
+
+/// Best-effort owner diagnostics: never authority, only a crash breadcrumb.
+fn write_lock_diagnostics(file: &std::fs::File) {
+    use std::io::{Seek, SeekFrom};
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos());
+    let mut handle = file;
+    let _ = handle.set_len(0);
+    let _ = handle.seek(SeekFrom::Start(0));
+    let _ = handle.write_all(
+        format!(
+            "pid={}\nnonce={:x}{nonce:x}\n",
+            std::process::id(),
+            std::process::id()
+        )
+        .as_bytes(),
+    );
 }
 
 /// Claim content: the token and the approval it binds.
@@ -255,24 +241,66 @@ impl TokenClaim {
     /// True when the stored bytes bind this claim's token and approval.
     #[must_use]
     pub fn matches(&self, bytes: &[u8]) -> bool {
-        let Ok(text) = std::str::from_utf8(bytes) else {
-            return false;
-        };
-        text == self.render()
+        parse_token_claim(bytes, self.token).is_some_and(|claim| claim == *self)
     }
 
     /// True when `bytes` is a canonical claim for `token`, whatever approval it records.
     #[must_use]
     pub fn records_token(bytes: &[u8], token: AdmissionToken) -> bool {
-        let Ok(text) = std::str::from_utf8(bytes) else {
-            return false;
-        };
-        let prefix = format!(
-            "{{\"schema_id\":\"{CLAIM_SCHEMA_ID}\",\"token\":\"{}\"",
-            hex(token.bytes())
-        );
-        text.starts_with(&prefix)
+        parse_token_claim(bytes, token).is_some()
     }
+}
+
+/// Parse a stored claim; only the complete canonical document is accepted.
+///
+/// Both `matches` and `records_token` go through this parser, so a truncated,
+/// extended, reordered or field-corrupted claim can never be accepted by one
+/// caller while rejected by another. The approval policy is the caller's.
+#[must_use]
+pub fn parse_token_claim(bytes: &[u8], token: AdmissionToken) -> Option<TokenClaim> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let prefix = format!(
+        "{{\"schema_id\":\"{CLAIM_SCHEMA_ID}\",\"token\":\"{}\",\"approval_sha256\":",
+        hex(token.bytes())
+    );
+    let rest = text.strip_prefix(&prefix)?;
+    let (approval_sha256, rest) = if let Some(rest) = rest.strip_prefix("null") {
+        (None, rest)
+    } else {
+        let rest = rest.strip_prefix('"')?;
+        let (digest, rest) = rest.split_once('"')?;
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            return None;
+        }
+        (Some(parse_hex_32(digest)?), rest)
+    };
+    let rest = rest.strip_prefix(",\"layout\":\"")?;
+    let (layout, rest) = rest.split_once('"')?;
+    if layout != EVIDENCE_LAYOUT_ID || rest != "}\n" {
+        return None;
+    }
+    let claim = TokenClaim::new(token, approval_sha256);
+    (claim.render() == text).then_some(claim)
+}
+
+/// Parse exactly 64 lowercase hex digits into a digest.
+fn parse_hex_32(value: &str) -> Option<[u8; 32]> {
+    if value.len() != 64
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return None;
+    }
+    let mut bytes = [0u8; 32];
+    for (index, slot) in bytes.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(value.get(index * 2..index * 2 + 2)?, 16).ok()?;
+    }
+    Some(bytes)
 }
 
 /// Terminal status recorded by the marker.
@@ -511,100 +539,6 @@ pub fn persisted_decision(
         }
     };
     Ok(admission_decision(evidence, admission))
-}
-
-/// Liveness of the pid recorded in an existing owner file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum LockOwner {
-    /// The recorded pid still has a `/proc` entry.
-    Alive,
-    /// The recorded pid is gone.
-    Dead,
-    /// The owner file vanished after the create attempt; retry the create.
-    Gone,
-    /// The owner file exists but does not record a pid. It proves nothing, so
-    /// it is never reclaimed: two live holders are worse than one stuck token.
-    Unverified,
-}
-
-/// Publish the owner record at `path` only once its pid is on disk.
-///
-/// A plain create-then-write exposes an empty owner file for a few syscalls,
-/// and a concurrent contender would read "no pid" as an abandoned lock. Writing
-/// a private file and linking it into place makes the lock either absent or
-/// owned by a verifiable pid.
-fn create_owner_file(path: &Path) -> std::io::Result<String> {
-    let unique = LOCK_TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_nanos());
-    let nonce = format!("{:x}{:x}{:x}", std::process::id(), unique, nanos);
-    let name = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("lock");
-    let temp = path.with_file_name(format!(".{name}.{}-{unique}.tmp", std::process::id()));
-    let mut file = fs::File::create(&temp)?;
-    let written = file
-        .write_all(format!("pid={}\nnonce={nonce}\n", std::process::id()).as_bytes())
-        .and_then(|()| file.sync_all());
-    drop(file);
-    let linked = match written {
-        Ok(()) => fs::hard_link(&temp, path),
-        Err(error) => Err(error),
-    };
-    let _ = fs::remove_file(&temp);
-    linked.map(|()| nonce)
-}
-
-fn lock_owner_state(path: &Path) -> Result<LockOwner, SearchError> {
-    match fs::read_to_string(path) {
-        Ok(text) => Ok(match lock_pid(&text) {
-            Some(pid) if Path::new("/proc").join(pid.to_string()).exists() => LockOwner::Alive,
-            Some(_) => LockOwner::Dead,
-            None => LockOwner::Unverified,
-        }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(LockOwner::Gone),
-        Err(_) => Err(io_error("selection evidence lock cannot be inspected")),
-    }
-}
-
-fn lock_owner_nonce(text: &str) -> Option<&str> {
-    text.lines()
-        .find_map(|line| line.strip_prefix("nonce="))
-        .map(str::trim)
-}
-
-fn lock_pid(text: &str) -> Option<u32> {
-    text.lines()
-        .next()
-        .and_then(|line| line.strip_prefix("pid="))
-        .and_then(|value| value.trim().parse::<u32>().ok())
-}
-
-/// Move an abandoned owner file out of the lock path atomically.
-///
-/// Only the reclaimer whose rename succeeds may discard the stale record; a
-/// loser sees `NotFound` and retries the create. Removing the owner file in
-/// place would let two reclaimers both delete each other's fresh owner file and
-/// leave two live holders for one token.
-fn reclaim_stale_lock(path: &Path) -> Result<(), SearchError> {
-    // A unique quarantine name keeps two reclaimers from sharing (and one
-    // deleting) the same successor file: only the process that renamed the
-    // stale owner removes it, and the loser sees `NotFound` and retries.
-    static RECLAIM_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let sequence = RECLAIM_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let quarantine = path.with_extension(format!("stale.{}.{sequence}", std::process::id()));
-    match fs::rename(path, &quarantine) {
-        Ok(()) => {
-            let _ = fs::remove_file(&quarantine);
-            Ok(())
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(_) => Err(io_error(
-            "stale selection evidence lock cannot be reclaimed",
-        )),
-    }
 }
 
 /// Test-only shorthand: a complete canonical marker record.
@@ -959,6 +893,63 @@ mod tests {
     }
 
     #[test]
+    fn claims_are_parsed_strictly_and_the_approval_policy_stays_with_the_caller() {
+        let token = token(60);
+        let claim = TokenClaim::new(token, Some([0xab; 32]));
+        let text = claim.render();
+        assert!(TokenClaim::records_token(text.as_bytes(), token));
+        assert!(claim.matches(text.as_bytes()));
+
+        let truncated = &text.as_bytes()[..text.len() - 1];
+        assert!(!TokenClaim::records_token(truncated, token));
+        assert!(!TokenClaim::records_token(format!("{text}x").as_bytes(), token));
+        assert!(!TokenClaim::records_token(
+            text.replace('\n', "\r\n").as_bytes(),
+            token
+        ));
+        assert!(!TokenClaim::records_token(
+            text.replace(&"ab".repeat(32), &"AB".repeat(32)).as_bytes(),
+            token
+        ));
+        assert!(!TokenClaim::records_token(
+            text.replace(",\"layout\"", ",\"extra\":null,\"layout\"")
+                .as_bytes(),
+            token
+        ));
+
+        // The approval policy is the caller's: a canonical claim for another
+        // approval still proves the token, but never matches a bound claim.
+        let other = TokenClaim::new(token, None);
+        assert!(TokenClaim::records_token(other.render().as_bytes(), token));
+        assert!(!claim.matches(other.render().as_bytes()));
+        assert!(!claim.matches(TokenClaim::new(token, Some([0xcd; 32])).render().as_bytes()));
+    }
+
+    #[test]
+    fn a_held_kernel_lock_is_exclusive_until_released() {
+        let root = fixture_root("lock-exclusive");
+        let first = root.try_lock(token(58)).expect("first").expect("free");
+        assert!(root.try_lock(token(58)).expect("second").is_none());
+        first.release().expect("release");
+        let second = root.try_lock(token(58)).expect("third").expect("freed");
+        drop(second);
+        assert!(root.try_lock(token(58)).expect("fourth").is_some());
+    }
+
+    #[test]
+    fn a_leftover_lock_file_holds_no_kernel_lock() {
+        let root = fixture_root("lock-leftover");
+        let path = root.lock_path(token(59));
+        fs::write(&path, b"pid=4294967295\nnonce=dead\n").expect("leftover");
+        let guard = root
+            .try_lock(token(59))
+            .expect("leftover file")
+            .expect("no kernel lock is held");
+        guard.release().expect("release");
+        assert!(path.exists(), "the fixed lock file is never removed");
+    }
+
+    #[test]
     fn truncated_marker_record_is_never_recognized() {
         let marker = marker(57);
         let rendered = marker.render();
@@ -973,70 +964,31 @@ mod tests {
     }
 
     #[test]
-    fn unverifiable_owner_file_is_not_reclaimed() {
-        let root = fixture_root("lock-unverified");
-        let path = root.lock_path(token(58));
-        fs::write(&path, b"garbage").expect("corrupt owner");
-        assert!(root.try_lock(token(58)).expect("attempt").is_none());
-        assert_eq!(fs::read(&path).expect("owner survives"), b"garbage");
-        fs::write(&path, b"").expect("empty owner");
-        assert!(root.try_lock(token(58)).expect("attempt").is_none());
-        fs::remove_file(&path).expect("cleanup");
-    }
-
-    #[test]
-    fn leftover_quarantine_does_not_block_reclaim() {
-        let root = fixture_root("lock-quarantine");
-        let path = root.lock_path(token(59));
-        let quarantine = path.with_extension("stale");
-        fs::write(&path, b"pid=4294967295\n").expect("stale lock");
-        fs::write(&quarantine, b"pid=4294967295\n").expect("leftover quarantine");
-        let guard = root.try_lock(token(59)).expect("reclaim").expect("guard");
-        drop(guard);
-        assert!(!path.exists(), "the stale owner is reclaimed");
-        assert!(
-            quarantine.exists(),
-            "an unrelated artifact is never deleted by recovery"
-        );
-    }
-
-    #[test]
-    fn stale_owner_file_is_reclaimed_once() {
-        let root = fixture_root("lock-stale");
-        let path = root.lock_path(token(56));
-        fs::write(&path, b"pid=4294967\n").expect("stale lock");
-        let guard = root.try_lock(token(56)).expect("reclaim").expect("guard");
-        drop(guard);
-        // A live owner is not reclaimed.
-        fs::write(&path, format!("pid={}\n", std::process::id()).as_bytes()).expect("owner");
-        assert!(root.try_lock(token(56)).expect("second").is_none());
-        fs::remove_file(&path).expect("cleanup");
-    }
-
-    #[test]
-    fn explicit_release_removes_the_owner_file() {
+    fn explicit_release_frees_the_lock_but_keeps_the_file() {
         let root = fixture_root("release-ok");
         let guard = root.try_lock(token(31)).expect("lock").expect("acquired");
         let path = guard.path().to_path_buf();
         assert!(guard.release().is_ok());
-        assert!(!path.exists());
+        assert!(
+            path.exists(),
+            "the fixed lock file is never removed by release"
+        );
+        assert!(
+            root.try_lock(token(31)).expect("reacquire").is_some(),
+            "the kernel lock is free after release"
+        );
     }
 
     #[test]
-    fn explicit_release_reports_an_owner_file_it_cannot_remove() {
-        let root = fixture_root("release-error");
+    fn dropping_the_guard_releases_the_kernel_lock() {
+        let root = fixture_root("release-drop");
         let guard = root.try_lock(token(32)).expect("lock").expect("acquired");
-        let path = guard.path().to_path_buf();
-        std::fs::remove_file(&path).expect("owner file");
-        std::fs::create_dir(&path).expect("placeholder directory");
-        let error = guard
-            .release()
-            .expect_err("a directory is not removable as a file");
-        assert!(
-            error.detail().contains("lock owner file cannot be"),
-            "{error}"
-        );
-        let _ = std::fs::remove_dir(&path);
+        drop(guard);
+        let again = root
+            .try_lock(token(32))
+            .expect("after drop")
+            .expect("closing the handle releases the lock");
+        drop(again);
     }
 }
 

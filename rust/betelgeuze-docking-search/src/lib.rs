@@ -209,14 +209,15 @@ pub use selection_correspondence::{
     SlotCorrespondence, SlotRelation, CANDIDATE_CORRESPONDENCE_CONTRACT_ID,
 };
 pub use selection_evidence::{
-    evidence_matches_marker, marker_snapshot, parse_terminal_marker, persisted_decision,
-    publish_evidence_document, read_claim, read_stored_evidence, read_terminal_marker, write_claim,
-    write_terminal_marker, EvidenceLock, EvidenceRoot, EvidenceWrite, MarkerSnapshot,
-    StoredEvidenceState, TerminalMarker, TerminalStatus, TokenClaim, CLAIM_SCHEMA_ID,
-    EVIDENCE_LAYOUT_ID, LEDGER_FILE, LOCK_FILE_SUFFIX, RECEIPT_FILE, TERMINAL_MARKER_SCHEMA_ID,
+    evidence_matches_marker, marker_snapshot, parse_terminal_marker, parse_token_claim,
+    persisted_decision, publish_evidence_document, read_claim, read_stored_evidence,
+    read_terminal_marker, write_claim, write_terminal_marker, EvidenceLock, EvidenceRoot,
+    EvidenceWrite, MarkerSnapshot, StoredEvidenceState, TerminalMarker, TerminalStatus, TokenClaim,
+    CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LEDGER_FILE, LOCK_FILE_SUFFIX, RECEIPT_FILE,
+    TERMINAL_MARKER_SCHEMA_ID,
 };
 pub use selection_external_log::{
-    append_external_event_once, reconcile_external_log, scan_external_log, ExternalLogScan,
+    project_verified_commit, reconcile_external_log, scan_external_log, ExternalLogScan,
     ExternalLogStatus, ExternalRecord, SelectionExternalLogReconcileReport,
     EXTERNAL_EVENT_SCHEMA_ID, EXTERNAL_LOG_FILE,
 };

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use betelgeuze_docking_search::{
-    append_external_event_once, evidence_matches_marker, marker_snapshot, parse_terminal_marker,
+    evidence_matches_marker, marker_snapshot, parse_terminal_marker, project_verified_commit,
     publish_evidence_document, reconcile_external_log, scan_external_log, write_claim,
     write_terminal_marker, AdmissionToken, EvidenceRoot, ExternalLogStatus, ExternalRecord,
     TerminalMarker, TerminalStatus, TokenClaim, EXTERNAL_LOG_FILE, LEDGER_FILE, RECEIPT_FILE,
@@ -143,7 +143,7 @@ fn torn_tail_defers_without_rewriting() {
         )
         .unwrap(),
     );
-    let (status, error) = append_external_event_once(&root, &record);
+    let (status, error) = project_verified_commit(&root, record.token);
     assert_eq!(status, ExternalLogStatus::Deferred);
     assert!(error.unwrap().detail().contains("torn record"));
     assert_eq!(
@@ -175,7 +175,7 @@ fn duplicate_event_with_different_digest_defers() {
     let second = first.replace(&hex(&record.receipt_sha256), &"22".repeat(32));
     std::fs::write(&log, format!("{first}\n{second}\n")).unwrap();
 
-    let (status, error) = append_external_event_once(&root, &record);
+    let (status, error) = project_verified_commit(&root, record.token);
     assert_eq!(status, ExternalLogStatus::Deferred);
     assert!(error.unwrap().detail().contains("conflicting duplicate"));
 }
@@ -254,7 +254,7 @@ fn concurrent_appends_of_different_tokens_never_interleave() {
             let root = shared;
             scope.spawn(move || {
                 for _ in 0..50 {
-                    let (status, _) = append_external_event_once(root, record);
+                    let (status, _) = project_verified_commit(root, record.token);
                     if status != ExternalLogStatus::Deferred {
                         return;
                     }
@@ -277,35 +277,25 @@ fn concurrent_appends_of_different_tokens_never_interleave() {
 }
 
 #[test]
-fn a_stale_guard_never_releases_its_successor() {
-    let (root, _path) = root("resume");
+fn a_released_guard_never_disturbs_the_next_owner() {
+    let (root, _path) = root("successor");
     let token = token(0x7a);
-    let stale_guard = root.try_lock(token).unwrap().unwrap();
-    let lock_path = root.lock_path(token);
-    let text = std::fs::read_to_string(&lock_path).unwrap();
-    let nonce = text
-        .lines()
-        .find_map(|line| line.strip_prefix("nonce="))
-        .unwrap()
-        .trim()
-        .to_owned();
-    std::fs::write(&lock_path, format!("pid=4294967295\nnonce={nonce}\n")).unwrap();
-
-    let successor = root
+    let first = root.try_lock(token).unwrap().unwrap();
+    assert!(root.try_lock(token).unwrap().is_none());
+    first.release().unwrap();
+    let second = root
         .try_lock(token)
         .unwrap()
-        .expect("stale owner is reclaimed");
-    drop(stale_guard);
-    assert!(
-        lock_path.exists(),
-        "the stale guard must not delete the successor's lock"
-    );
+        .expect("the lock is free after release");
     assert!(
         root.try_lock(token).unwrap().is_none(),
-        "successor still owns the token"
+        "the second owner is exclusive"
     );
-    drop(successor);
-    assert!(root.try_lock(token).unwrap().is_some());
+    drop(second);
+    assert!(
+        root.try_lock(token).unwrap().is_some(),
+        "closing the handle releases the kernel lock"
+    );
 }
 
 #[test]
@@ -331,7 +321,7 @@ fn a_record_that_lost_its_closing_brace_defers_without_rewriting() {
         error.detail().contains("complete canonical record"),
         "{error}"
     );
-    let (status, error) = append_external_event_once(&root, &record);
+    let (status, error) = project_verified_commit(&root, record.token);
     assert_eq!(status, ExternalLogStatus::Deferred);
     assert!(error
         .unwrap()
@@ -383,7 +373,7 @@ fn a_forged_event_id_is_rejected() {
         .replace(&record.event_id(), &"ab".repeat(32));
     std::fs::write(path.join(EXTERNAL_LOG_FILE), format!("{line}\n")).unwrap();
 
-    let (status, error) = append_external_event_once(&root, &record);
+    let (status, error) = project_verified_commit(&root, record.token);
     assert_eq!(status, ExternalLogStatus::Deferred);
     assert!(error
         .unwrap()
@@ -408,7 +398,7 @@ fn same_event_id_with_a_different_receipt_defers_on_append() {
         .replace(&hex(&record.receipt_sha256), &"33".repeat(32));
     std::fs::write(path.join(EXTERNAL_LOG_FILE), format!("{other}\n")).unwrap();
 
-    let (status, error) = append_external_event_once(&root, &record);
+    let (status, error) = project_verified_commit(&root, record.token);
     assert_eq!(status, ExternalLogStatus::Deferred);
     assert!(error
         .unwrap()

@@ -8,8 +8,8 @@
 
 use crate::selection_admission::AdmissionToken;
 use crate::selection_evidence::{
-    marker_snapshot, read_optional, read_stored_evidence, MarkerSnapshot, StoredEvidenceState,
-    TerminalStatus,
+    marker_snapshot, read_optional, read_stored_evidence, read_terminal_marker, MarkerSnapshot,
+    StoredEvidenceState, TerminalStatus,
 };
 use crate::sha256::Sha256;
 use crate::{EvidenceRoot, SearchError, SearchErrorCode};
@@ -211,8 +211,62 @@ pub fn scan_external_log(root: &EvidenceRoot) -> Result<ExternalLogScan, SearchE
     Ok(scan)
 }
 
+/// Project a verified terminal commit into the external log.
+///
+/// This is the only public projection entry point: the record is derived from
+/// committed evidence (claim + marker bound to receipt/ledger), never from a
+/// caller-supplied record.
+pub fn project_verified_commit(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+) -> (ExternalLogStatus, Option<SearchError>) {
+    match read_stored_evidence(root, token, None) {
+        Ok(StoredEvidenceState::Committed) => {}
+        Ok(_) => {
+            return (
+                ExternalLogStatus::Deferred,
+                Some(commit_state_unknown(
+                    "external log projection requires committed evidence",
+                )),
+            )
+        }
+        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    }
+    let marker = match read_terminal_marker(root, token) {
+        Ok(Some(bytes)) => bytes,
+        Ok(None) => {
+            return (
+                ExternalLogStatus::Deferred,
+                Some(commit_state_unknown(
+                    "external log projection requires a terminal marker",
+                )),
+            )
+        }
+        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    };
+    let Some(snapshot) = marker_snapshot(&marker) else {
+        return (
+            ExternalLogStatus::Deferred,
+            Some(commit_state_unknown(
+                "external log projection requires a canonical terminal marker",
+            )),
+        );
+    };
+    if snapshot.token != token {
+        return (
+            ExternalLogStatus::Deferred,
+            Some(commit_state_unknown(
+                "terminal marker names a different token",
+            )),
+        );
+    }
+    append_external_event_once(root, &ExternalRecord::from_snapshot(snapshot))
+}
+
 /// Append one event unless an equivalent row is already present.
-pub fn append_external_event_once(
+///
+/// Private: only verified projections may reach this low-level append.
+fn append_external_event_once(
     root: &EvidenceRoot,
     record: &ExternalRecord,
 ) -> (ExternalLogStatus, Option<SearchError>) {
