@@ -35,6 +35,7 @@ mod scorer_v1;
 mod search;
 mod selection_admission;
 mod selection_correspondence;
+mod selection_evidence;
 mod selection_slots;
 mod sha256;
 mod short_range;
@@ -205,6 +206,11 @@ pub use selection_admission::{
 pub use selection_correspondence::{
     origin_for_lane, selection_slot_correspondence, CandidateOrigin, SelectionSlotCorrespondence,
     SlotCorrespondence, SlotRelation, CANDIDATE_CORRESPONDENCE_CONTRACT_ID,
+};
+pub use selection_evidence::{
+    persisted_decision, read_claim, read_terminal_marker, write_claim, write_terminal_marker,
+    EvidenceLock, EvidenceRoot, EvidenceWrite, TerminalMarker, TerminalStatus, TokenClaim,
+    CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LOCK_FILE_SUFFIX, TERMINAL_MARKER_SCHEMA_ID,
 };
 pub use selection_slots::{
     selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,
