@@ -1,0 +1,29 @@
+# Engine V2 이식 — 단위 06b: publish→marker 경계와 06 체크리스트
+
+STATUS: IMPLEMENTED_AND_UNIT_VERIFIED · 2026-12-09
+BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD 체크리스트 8항 대응.
+
+## 8항 체크리스트 대응
+
+| # | 항목 | 증거 |
+|---|---|---|
+| 1 | compile + 대상 테스트 PASS | crate 166 passed / 0 failed, fmt·clippy `-D warnings` PASS |
+| 2 | 단일 소유권 | lock owner를 임시 파일 `hard_link`로 게시(빈 owner 노출 제거), stale 회수는 `rename` 경쟁 1회, 미검증 owner는 회수 금지. 4-프로세스 claim 경쟁 포함 통합 7건 |
+| 3 | publish→marker INCOMPLETE + token burned | `published_evidence_without_marker_is_recoverable_and_never_republished` — claim+receipt/ledger, marker 없음 → `RecoveredIncomplete`, admission 미소비, 재발행 거부, marker 기록 후 `AlreadyCommitted` |
+| 4 | commit→external log DEFERRED | `a_torn_log_defers_projection_but_never_touches_the_marker` — 로그 손상 시 `deferred=1`, marker 바이트 불변 |
+| 5 | reconcile 멱등 | `reconcile_projects_a_committed_marker_once_and_leaves_it_alone` — 1회차 append 1, 2회차 already_present 1, marker 불변 |
+| 6 | 1.0 호환 + 손상 marker 거부 | strict canonical parser가 1.1만 수용, 1.0/알 수 없는 버전·절단·추가 바이트는 fail-closed(`CommitStateUnknown`). Engine V2에는 1.0 writer 이력이 없으므로 legacy read path는 **의도적 미구현**이며 이 결정을 기록 |
+| 7 | Engine V2 회귀 | `rust_engine_v2` pyo3 crate `cargo check --offline` PASS(26.04s), crate 전체 테스트 PASS |
+| 8 | 최종 SHA 증거 | 본 커밋 해시는 PR #639/#640 본문에 기록 |
+
+## 병합한 단위 06 내용
+
+- `agent/o24-port-u6`의 lock 경화(owner 게시 원자화, stale rename 회수, 무검증 owner 보존)와 통합 7건을 06a 위로 병합.
+- strict marker parser는 단일 구현(`parse_terminal_marker`)으로 통합하고 `persisted_decision`이 이를 사용.
+- 충돌 해소: `src/lib.rs`(모듈·재수출 병합), `src/selection_evidence.rs`(u6 판본 채택 후 06a 접근자·snapshot·publish/verify 부착).
+
+## 경계
+
+- receipt/ledger는 opaque 바이트 + digest 결속만 담당한다. 문서 내부 스키마 검증은 후속 evidence 단위.
+- external log는 파생 투영이며 복구·재작성 API를 제공하지 않는다.
+- 1.0 legacy reader는 Engine V2에 필드 산출물이 없어 미구현(fail-closed)임을 06 완료 판정 시 명시한다.

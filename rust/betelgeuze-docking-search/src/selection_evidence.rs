@@ -5,14 +5,17 @@
 //! ledger digests. The external log stays a derived projection (unit 05) and is
 //! never authoritative here.
 //!
-//! Writes are create-new only: a live root is never overwritten. Reads are
-//! fail-closed: an unreadable file becomes an explicit I/O error, not a silent
-//! "absent". The module records no timestamps so equal inputs produce equal
-//! bytes.
+//! Writes are create-new only: a live root is never overwritten. The token lock
+//! becomes visible only after its owner pid is recorded, and an abandoned lock
+//! is reclaimed through an atomic rename that exactly one reclaimer can win.
+//! Reads are fail-closed: an unreadable file becomes an explicit I/O error, not
+//! a silent "absent", and a marker must be the complete canonical record. The
+//! module records no timestamps so equal inputs produce equal bytes.
 
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::selection_admission::{
     admission_decision, AdmissionDecision, AdmissionToken, SelectionAdmission, StoredTokenEvidence,
@@ -32,6 +35,9 @@ const CLAIM_SUFFIX: &str = ".claim.json";
 /// Suffix of the kernel lock file guarding one admission token.
 pub const LOCK_FILE_SUFFIX: &str = ".flock";
 const MARKER_FILE: &str = "terminal-commit.json";
+
+/// Distinguishes private lock scratch files within one process.
+static LOCK_TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// An evidence root that owns the run layout.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,37 +75,29 @@ impl EvidenceRoot {
 
     /// Try to take the exclusive token lock.
     ///
-    /// The lock is an owner file created with `create_new`; it is released by
-    /// removing the file. A holder whose process is gone is reclaimed once.
-    /// Returns `Ok(None)` while another live process holds it.
+    /// The lock is an owner file published atomically once its pid is recorded;
+    /// it is released by removing the file. A holder whose process is gone is
+    /// reclaimed once, through a rename only one reclaimer can win. Returns
+    /// `Ok(None)` while another live process holds it, or while the owner file
+    /// cannot prove that its owner is dead.
     pub fn try_lock(&self, token: AdmissionToken) -> Result<Option<EvidenceLock>, SearchError> {
         let path = self.lock_path(token);
-        for _ in 0..2 {
-            match fs::OpenOptions::new()
-                .create_new(true)
-                .write(true)
-                .open(&path)
-            {
-                Ok(mut file) => {
-                    let owner = format!("pid={}\n", std::process::id());
-                    file.write_all(owner.as_bytes())
-                        .map_err(|_| io_error("selection evidence lock cannot be recorded"))?;
-                    file.sync_all()
-                        .map_err(|_| io_error("selection evidence lock cannot be recorded"))?;
-                    return Ok(Some(EvidenceLock { path }));
-                }
+        for _ in 0..8 {
+            match create_owner_file(&path) {
+                Ok(()) => return Ok(Some(EvidenceLock { path })),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                    if lock_owner_is_alive(&path) {
-                        return Ok(None);
+                    match lock_owner_state(&path)? {
+                        LockOwner::Alive | LockOwner::Unverified => return Ok(None),
+                        LockOwner::Dead => reclaim_stale_lock(&path)?,
+                        LockOwner::Gone => {}
                     }
-                    fs::remove_file(&path).map_err(|_| {
-                        io_error("stale selection evidence lock cannot be reclaimed")
-                    })?;
                 }
                 Err(_) => return Err(io_error("selection evidence lock file cannot be created")),
             }
         }
-        self.try_lock(token)
+        // A contested reclaim that never settles is treated as contended so the
+        // caller fails toward exclusion instead of spinning.
+        Ok(None)
     }
 
     #[must_use]
@@ -108,6 +106,12 @@ impl EvidenceRoot {
             .join("runs")
             .join("locks")
             .join(format!("{}{CLAIM_SUFFIX}", hex(token.bytes())))
+    }
+
+    /// Root of all per-token run directories.
+    #[must_use]
+    pub fn runs_directory(&self) -> PathBuf {
+        self.path.join("runs")
     }
 
     /// Append one line to the external projection log.
@@ -125,11 +129,6 @@ impl EvidenceRoot {
             .map_err(|_| io_error("external log record cannot be written"))?;
         file.sync_all()
             .map_err(|_| io_error("external log record cannot be synchronized"))
-    }
-
-    #[must_use]
-    pub fn runs_directory(&self) -> PathBuf {
-        self.path.join("runs")
     }
 
     #[must_use]
@@ -284,6 +283,26 @@ impl TerminalMarker {
         hash.update(self.render().as_bytes());
         hash.finalize()
     }
+
+    #[must_use]
+    pub const fn token(&self) -> AdmissionToken {
+        self.token
+    }
+
+    #[must_use]
+    pub const fn terminal_status(&self) -> TerminalStatus {
+        self.terminal_status
+    }
+
+    #[must_use]
+    pub const fn receipt_sha256(&self) -> [u8; 32] {
+        self.receipt_sha256
+    }
+
+    #[must_use]
+    pub const fn ledger_sha256(&self) -> [u8; 32] {
+        self.ledger_sha256
+    }
 }
 
 /// Write a claim; never overwrites an existing file.
@@ -352,24 +371,157 @@ pub fn persisted_decision(
     Ok(admission_decision(evidence, admission))
 }
 
-fn lock_owner_is_alive(path: &Path) -> bool {
-    let Ok(text) = fs::read_to_string(path) else {
-        return false;
+/// Liveness of the pid recorded in an existing owner file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LockOwner {
+    /// The recorded pid still has a `/proc` entry.
+    Alive,
+    /// The recorded pid is gone.
+    Dead,
+    /// The owner file vanished after the create attempt; retry the create.
+    Gone,
+    /// The owner file exists but does not record a pid. It proves nothing, so
+    /// it is never reclaimed: two live holders are worse than one stuck token.
+    Unverified,
+}
+
+/// Publish the owner record at `path` only once its pid is on disk.
+///
+/// A plain create-then-write exposes an empty owner file for a few syscalls,
+/// and a concurrent contender would read "no pid" as an abandoned lock. Writing
+/// a private file and linking it into place makes the lock either absent or
+/// owned by a verifiable pid.
+fn create_owner_file(path: &Path) -> std::io::Result<()> {
+    let unique = LOCK_TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("lock");
+    let temp = path.with_file_name(format!(".{name}.{}-{unique}.tmp", std::process::id()));
+    let mut file = fs::File::create(&temp)?;
+    let written = file
+        .write_all(format!("pid={}\n", std::process::id()).as_bytes())
+        .and_then(|()| file.sync_all());
+    drop(file);
+    let linked = match written {
+        Ok(()) => fs::hard_link(&temp, path),
+        Err(error) => Err(error),
     };
-    let Some(pid) = text
-        .lines()
+    let _ = fs::remove_file(&temp);
+    linked
+}
+
+fn lock_owner_state(path: &Path) -> Result<LockOwner, SearchError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(match lock_pid(&text) {
+            Some(pid) if Path::new("/proc").join(pid.to_string()).exists() => LockOwner::Alive,
+            Some(_) => LockOwner::Dead,
+            None => LockOwner::Unverified,
+        }),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(LockOwner::Gone),
+        Err(_) => Err(io_error("selection evidence lock cannot be inspected")),
+    }
+}
+
+fn lock_pid(text: &str) -> Option<u32> {
+    text.lines()
         .next()
         .and_then(|line| line.strip_prefix("pid="))
         .and_then(|value| value.trim().parse::<u32>().ok())
-    else {
-        return false;
-    };
-    Path::new("/proc").join(pid.to_string()).exists()
 }
 
+/// Move an abandoned owner file out of the lock path atomically.
+///
+/// Only the reclaimer whose rename succeeds may discard the stale record; a
+/// loser sees `NotFound` and retries the create. Removing the owner file in
+/// place would let two reclaimers both delete each other's fresh owner file and
+/// leave two live holders for one token.
+fn reclaim_stale_lock(path: &Path) -> Result<(), SearchError> {
+    let quarantine = path.with_extension("stale");
+    match fs::rename(path, &quarantine) {
+        Ok(()) => {
+            let _ = fs::remove_file(&quarantine);
+            Ok(())
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(io_error(
+            "stale selection evidence lock cannot be reclaimed",
+        )),
+    }
+}
+
+/// True when `bytes` is the complete canonical marker record.
+///
+/// A prefix check is not enough: a truncated record still starts with the
+/// schema id, and accepting it would report committed evidence for a run whose
+/// marker was never finished. Every field, the trailing newline and the absence
+/// of trailing bytes are required.
 fn marker_is_recognized(bytes: &[u8]) -> bool {
-    let prefix = format!("{{\"schema_id\":\"{TERMINAL_MARKER_SCHEMA_ID}\"");
-    bytes.starts_with(prefix.as_bytes())
+    parse_terminal_marker(bytes).is_some()
+}
+
+/// Parse a terminal marker; only the complete canonical document is accepted.
+#[must_use]
+pub fn parse_terminal_marker(bytes: &[u8]) -> Option<TerminalMarker> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let rest = text
+        .strip_prefix("{\"schema_id\":\"")?
+        .strip_prefix(TERMINAL_MARKER_SCHEMA_ID)?
+        .strip_prefix("\",\"token\":\"")?;
+    let (token, rest) = take_hex32(rest)?;
+    let rest = rest.strip_prefix("\",\"terminal_status\":\"")?;
+    let (terminal_status, rest) = take_status(rest)?;
+    let rest = rest.strip_prefix("\",\"receipt_sha256\":\"")?;
+    let (receipt_sha256, rest) = take_hex32(rest)?;
+    let rest = rest.strip_prefix("\",\"ledger_sha256\":\"")?;
+    let (ledger_sha256, rest) = take_hex32(rest)?;
+    let rest = rest.strip_prefix("\",\"evidence_complete\":true}\n")?;
+    if !rest.is_empty() {
+        return None;
+    }
+    Some(TerminalMarker::new(
+        AdmissionToken::new(token),
+        terminal_status,
+        receipt_sha256,
+        ledger_sha256,
+    ))
+}
+
+fn take_hex32(value: &str) -> Option<([u8; 32], &str)> {
+    let head = value.get(..64)?;
+    let tail = value.get(64..)?;
+    Some((parse_hex32(head)?, tail))
+}
+
+fn parse_hex32(value: &str) -> Option<[u8; 32]> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 64 {
+        return None;
+    }
+    let mut out = [0u8; 32];
+    for (index, pair) in bytes.chunks_exact(2).enumerate() {
+        out[index] = (hex_digit(pair[0])? << 4) | hex_digit(pair[1])?;
+    }
+    Some(out)
+}
+
+fn hex_digit(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        _ => None,
+    }
+}
+
+fn take_status(value: &str) -> Option<(TerminalStatus, &str)> {
+    [
+        (TerminalStatus::Success, "SUCCESS"),
+        (TerminalStatus::Failure, "FAILURE"),
+        (TerminalStatus::Aborted, "ABORTED"),
+        (TerminalStatus::ContractViolation, "CONTRACT_VIOLATION"),
+    ]
+    .into_iter()
+    .find_map(|(status, id)| value.strip_prefix(id).map(|rest| (status, rest)))
 }
 
 fn ensure_directory(path: &Path) -> Result<(), SearchError> {
@@ -645,6 +797,45 @@ mod tests {
     }
 
     #[test]
+    fn truncated_marker_record_is_never_recognized() {
+        let marker = marker(57);
+        let rendered = marker.render();
+        assert!(marker_is_recognized(rendered.as_bytes()));
+        for cut in [0, 1, 14, 40, rendered.len() / 2, rendered.len() - 1] {
+            assert!(
+                !marker_is_recognized(&rendered.as_bytes()[..cut]),
+                "a record truncated at {cut} bytes must not count as committed"
+            );
+        }
+        assert!(!marker_is_recognized(format!("{rendered}x").as_bytes()));
+    }
+
+    #[test]
+    fn unverifiable_owner_file_is_not_reclaimed() {
+        let root = fixture_root("lock-unverified");
+        let path = root.lock_path(token(58));
+        fs::write(&path, b"garbage").expect("corrupt owner");
+        assert!(root.try_lock(token(58)).expect("attempt").is_none());
+        assert_eq!(fs::read(&path).expect("owner survives"), b"garbage");
+        fs::write(&path, b"").expect("empty owner");
+        assert!(root.try_lock(token(58)).expect("attempt").is_none());
+        fs::remove_file(&path).expect("cleanup");
+    }
+
+    #[test]
+    fn leftover_quarantine_does_not_block_reclaim() {
+        let root = fixture_root("lock-quarantine");
+        let path = root.lock_path(token(59));
+        let quarantine = path.with_extension("stale");
+        fs::write(&path, b"pid=4294967295\n").expect("stale lock");
+        fs::write(&quarantine, b"pid=4294967295\n").expect("leftover quarantine");
+        let guard = root.try_lock(token(59)).expect("reclaim").expect("guard");
+        drop(guard);
+        assert!(!path.exists());
+        assert!(!quarantine.exists());
+    }
+
+    #[test]
     fn stale_owner_file_is_reclaimed_once() {
         let root = fixture_root("lock-stale");
         let path = root.lock_path(token(56));
@@ -662,29 +853,7 @@ mod tests {
 pub const RECEIPT_FILE: &str = "receipt.json";
 pub const LEDGER_FILE: &str = "ledger.json";
 
-impl TerminalMarker {
-    #[must_use]
-    pub const fn token(&self) -> AdmissionToken {
-        self.token
-    }
-
-    #[must_use]
-    pub const fn terminal_status(&self) -> TerminalStatus {
-        self.terminal_status
-    }
-
-    #[must_use]
-    pub const fn receipt_sha256(&self) -> [u8; 32] {
-        self.receipt_sha256
-    }
-
-    #[must_use]
-    pub const fn ledger_sha256(&self) -> [u8; 32] {
-        self.ledger_sha256
-    }
-}
-
-/// Marker fields recovered from a strictly canonical marker document.
+/// Marker fields plus the digest of the marker document itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarkerSnapshot {
     pub token: AdmissionToken,
@@ -694,60 +863,17 @@ pub struct MarkerSnapshot {
     pub ledger_sha256: [u8; 32],
 }
 
-/// Parse terminal-marker bytes.
-///
-/// The document must be byte-for-byte canonical for the fields it declares:
-/// any reordering, extra key, missing trailing newline or trailing byte is
-/// rejected. This is the only accepted shape for a completed marker.
+/// Parse marker bytes and recover the fields the projection needs.
 #[must_use]
-pub fn parse_terminal_marker(bytes: &[u8]) -> Option<MarkerSnapshot> {
-    let text = std::str::from_utf8(bytes).ok()?;
-    let token = parse_hex_32(field(text, "token")?)?;
-    let status = match field(text, "terminal_status")? {
-        "SUCCESS" => TerminalStatus::Success,
-        "FAILURE" => TerminalStatus::Failure,
-        "ABORTED" => TerminalStatus::Aborted,
-        "CONTRACT_VIOLATION" => TerminalStatus::ContractViolation,
-        _ => return None,
-    };
-    let receipt_sha256 = parse_hex_32(field(text, "receipt_sha256")?)?;
-    let ledger_sha256 = parse_hex_32(field(text, "ledger_sha256")?)?;
-    let marker = TerminalMarker::new(
-        AdmissionToken::new(token),
-        status,
-        receipt_sha256,
-        ledger_sha256,
-    );
-    if marker.render() != text {
-        return None;
-    }
+pub fn marker_snapshot(bytes: &[u8]) -> Option<MarkerSnapshot> {
+    let marker = parse_terminal_marker(bytes)?;
     Some(MarkerSnapshot {
-        token: AdmissionToken::new(token),
-        terminal_status: status,
+        token: marker.token(),
+        terminal_status: marker.terminal_status(),
         terminal_sha256: marker.sha256(),
-        receipt_sha256,
-        ledger_sha256,
+        receipt_sha256: marker.receipt_sha256(),
+        ledger_sha256: marker.ledger_sha256(),
     })
-}
-
-fn field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
-    let needle = format!("\"{key}\":");
-    let start = text.find(&needle)? + needle.len();
-    let rest = &text[start..];
-    let quoted = rest.strip_prefix('"')?;
-    let end = quoted.find('"')?;
-    Some(&quoted[..end])
-}
-
-fn parse_hex_32(value: &str) -> Option<[u8; 32]> {
-    if value.len() != 64 || !value.is_ascii() {
-        return None;
-    }
-    let mut bytes = [0u8; 32];
-    for (index, slot) in bytes.iter_mut().enumerate() {
-        *slot = u8::from_str_radix(value.get(index * 2..index * 2 + 2)?, 16).ok()?;
-    }
-    Some(bytes)
 }
 
 /// Publish a receipt or ledger document for `token`, returning its digest.
@@ -780,13 +906,13 @@ pub fn evidence_matches_marker(
     root: &EvidenceRoot,
     marker: &TerminalMarker,
 ) -> Result<bool, SearchError> {
-    let directory = root.run_directory(marker.token);
+    let directory = root.run_directory(marker.token());
     let receipt = read_optional(&directory.join(RECEIPT_FILE))?;
     let ledger = read_optional(&directory.join(LEDGER_FILE))?;
     let (Some(receipt), Some(ledger)) = (receipt, ledger) else {
         return Ok(false);
     };
-    Ok(digest(&receipt) == marker.receipt_sha256 && digest(&ledger) == marker.ledger_sha256)
+    Ok(digest(&receipt) == marker.receipt_sha256() && digest(&ledger) == marker.ledger_sha256())
 }
 
 fn digest(bytes: &[u8]) -> [u8; 32] {

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use betelgeuze_docking_search::{
-    append_external_event_once, evidence_matches_marker, parse_terminal_marker,
+    append_external_event_once, evidence_matches_marker, marker_snapshot, parse_terminal_marker,
     publish_evidence_document, reconcile_external_log, scan_external_log, write_terminal_marker,
     AdmissionToken, EvidenceRoot, ExternalLogStatus, ExternalRecord, TerminalMarker,
     TerminalStatus, EXTERNAL_LOG_FILE, LEDGER_FILE, RECEIPT_FILE,
@@ -132,7 +132,7 @@ fn torn_tail_defers_without_rewriting() {
     let scan = scan_external_log(&root).unwrap();
     assert!(scan.torn_tail);
     let record = ExternalRecord::from_snapshot(
-        parse_terminal_marker(
+        marker_snapshot(
             &std::fs::read(
                 path.join("runs")
                     .join("35".repeat(32))
@@ -168,7 +168,7 @@ fn duplicate_event_with_different_digest_defers() {
             .join("terminal-commit.json"),
     )
     .unwrap();
-    let record = ExternalRecord::from_snapshot(parse_terminal_marker(&marker_bytes).unwrap());
+    let record = ExternalRecord::from_snapshot(marker_snapshot(&marker_bytes).unwrap());
     let first = record
         .render()
         .replace(&hex(&record.terminal_sha256), &"11".repeat(32));

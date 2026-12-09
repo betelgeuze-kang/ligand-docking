@@ -7,9 +7,7 @@
 //! deferred projection, not repaired silently.
 
 use crate::selection_admission::AdmissionToken;
-use crate::selection_evidence::{
-    parse_terminal_marker, read_optional, MarkerSnapshot, TerminalStatus,
-};
+use crate::selection_evidence::{marker_snapshot, read_optional, MarkerSnapshot, TerminalStatus};
 use crate::sha256::Sha256;
 use crate::{EvidenceRoot, SearchError, SearchErrorCode};
 use std::collections::{BTreeMap, BTreeSet};
@@ -237,7 +235,7 @@ pub fn reconcile_external_log(
         let Some(bytes) = read_optional(&path.join("terminal-commit.json"))? else {
             continue;
         };
-        let Some(snapshot) = parse_terminal_marker(&bytes) else {
+        let Some(snapshot) = marker_snapshot(&bytes) else {
             continue;
         };
         report.examined += 1;
