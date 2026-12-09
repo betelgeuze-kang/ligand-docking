@@ -31,13 +31,13 @@
 ### 2.1 순서 불변조건
 
 1. envelope·approval 검증 (엔진 호출 0회, lock 외 파일 0)
-2. lock 획득 (`EvidenceRoot::try_lock`) — 실패 시 `Busy`, 다른 파일 미변경
+2. lock 획득 (`EvidenceRoot::try_lock`, 커널 advisory lock·고정 경로 — 회수 과정에서 파일 rename/unlink 금지) — 실패 시 `Busy`, 다른 파일 미변경
 3. claim 확인 (`read_claim`) — 비정상 claim은 `CommitStateUnknown`
 4. admission 결정 (`persisted_decision`) — Ready가 아니면 종료
 5. claim 게시 (create-new) → admission consume (1회)
 6. 계산 시작 (evaluator 호출은 이 시점 이후에만)
 7. receipt 게시 → ledger 게시 → terminal marker 게시 (`complete`)
-8. external log 투영 (`append_external_event_once`) — 실패해도 커밋 결과 불변
+8. external log 투영 (`project_verified_commit`, 커밋된 증거만 — 저수준 append는 비공개) — 실패해도 커밋 결과 불변
 
 ### 2.2 단계별 실패 의미
 
@@ -47,9 +47,9 @@
 | lock | `Busy` | 0 |
 | claim 판독 | `CommitStateUnknown` | 0 |
 | claim 게시 | create-new 충돌 → 재판독 후 결정 | 기존 claim 보존 |
-| consume 이후 계산 실패 | marker 없음, `RecoveredIncomplete`/`RecoveryRequired`(재시작) | evidence 정책에 따름 |
+| consume 이후 계산 실패 | marker 없음, `RecoveredIncomplete` (재시작) | evidence 정책에 따름 |
 | publish 일부 실패 | 이전 publish 파일 삭제 금지, marker 미게시 | 부분 evidence |
-| marker 게시 실패 | 커밋 없음 → 재시작 시 Incomplete/RecoveryRequired | claim 유지 |
+| marker 게시 실패 | 커밋 없음 → 재시작 시 `CommitStateUnknown` (수리 판정) | claim 유지 |
 | log 투영 실패 | 커밋 유효, `DEFERRED` 보고 | marker 불변 |
 | commit 후 lock release 실패 | **커밋 유효**, cleanup 오류 전파 | marker 불변 (되돌리지 않음) |
 
@@ -66,16 +66,16 @@
 
 | # | 관측 | 결정 | 부수 효과 |
 |---|---|---|---|
-| a | marker 완전(1.1) + claim 일치 | `AlreadyCommitted` | 변경 없음 |
+| a | marker 완전(1.1) + claim 일치 + receipt/ledger digest 결속 | `AlreadyCommitted` | 변경 없음 |
 | b | marker 완전(1.1) + claim 부재 | `CommitStateUnknown` | 변경 없음 (marker만으로 재실행을 허가하지 않는다) |
 | c | marker 완전(1.1) + claim 승인 불일치 | `CommitStateUnknown` | 변경 없음 |
 | d | marker 손상·1.0(9필드)·절단 | `CommitStateUnknown` | 변경 없음 |
-| e | marker 없음 + claim 정상 | `RecoveredIncomplete` (burn) | marker INCOMPLETE 기록, 이후 c/d |
+| e | marker 없음 + claim 정상 | `RecoveredIncomplete` (burn) | 변경 없음 — 유효한 terminal evidence 없이 INCOMPLETE marker를 자동 생성하지 않는다(수리는 운영자 승인 경로) |
 | f | marker 없음 + claim 손상 | `CommitStateUnknown` | 변경 없음 |
-| g | marker·claim 없음 + evidence 조각 존재 | `RecoveryRequired` | 변경 없음 |
+| g | marker·claim 없음 + evidence 조각 존재 | `CommitStateUnknown` | 변경 없음 |
 | h | marker·claim·evidence 없음 | `Ready` (approval 있으면) / `ApprovalRequired` | 없음 |
 | i | approval 불일치(claim 존재) | `CommitStateUnknown` | 변경 없음 |
-| j | marker 완전 + external log 절단 | `AlreadyCommitted` + 재투영 | log만 append, marker 불변 |
+| j | marker 완전 + external log 절단 | `AlreadyCommitted` + 투영 `Deferred` | log append 시도만, marker 불변 (저장 상태와 투영 상태는 별도 축) |
 
 주의: (b)는 GPT 재검토 판정(2026-12-09)에 따라 **CommitStateUnknown**으로 확정한다 — marker 완전 + claim 부재는 자동 실행 허가가 아니라 수리·판정 대상이다. 현재 단위 06 구현이 이미 이 계약을 따른다(`read_stored_evidence` → `Inconsistent` → `Unreadable`). (b)와 (a)를 구분하는 계약 테스트를 고정한다.
 
@@ -98,6 +98,7 @@
 ## 4. 엄격 판독 요구 (stored evidence)
 
 - claim·marker·receipt·ledger는 **바이트로 읽고** canonical 형식과 정확히 일치할 때만 인정한다.
+- claim은 단일 파서(`parse_token_claim`)로만 판독한다 — `matches`(approval 결속 비교)와 `records_token`(token 증명)이 같은 파서를 통과하고, 승인 정책만 호출자에 남는다.
 - 허용: UTF-8 canonical 문서 + 정확히 1개의 말미 개행. 그 외 바이트(추가 개행, CRLF, 후행 쓰레기, 절단)는 `CommitStateUnknown`.
 - 1.0(9필드) marker는 **읽지 않고** `CommitStateUnknown`으로 판정한다(마이그레이션 도구로만 변환).
 - 0바이트 marker, schema id만 있는 marker, 다른 token의 marker는 모두 손상으로 취급한다.
@@ -108,8 +109,8 @@
 | 장애 유형 | 지원 판정 |
 |---|---|
 | 정상 프로세스 종료 | 지원 (단위 06 실증: 179 테스트·강제 종료 child) |
-| 프로세스 crash/kill | 지원 (강제 종료 후 reclaim·publish→marker 복구 실증) |
-| 동시 프로세스 접근 | 지원 (4프로세스 claim 경쟁, 이중 reclaim, 서로 다른 token append 실증) |
+| 프로세스 crash/kill | 지원 (커널이 lock을 해제 — 강제 종료 후 회수·publish→marker 복구 실증) |
+| 동시 프로세스 접근 | 지원 (4프로세스 claim 경쟁, 이중 contender, 서로 다른 token append 실증) |
 | OS crash | **보장하지 않음** (디렉터리 fsync 부재) |
 | 전원 손실 | **보장하지 않음** |
 | 분산·네트워크 파일시스템 | **별도 검증 전 지원하지 않음** |
@@ -130,9 +131,10 @@
 | 손상 evidence → Unknown | 동일 파일 `tampered_evidence_is_unknown_and_never_projected` | 존재 (단위 06) |
 | event id 재계산·status/hex 거부 | `selection_external_log_integration.rs` `a_forged_event_id_is_rejected` | 존재 (단위 06) |
 | payload 필드 충돌 | 동일 파일 `same_event_id_with_a_different_receipt_defers_on_append`, `duplicate_event_with_different_digest_defers` | 존재 (단위 06) |
-| 강제 종료 후 lock 회수 | `selection_evidence_integration.rs` `a_killed_holder_is_reclaimed_after_its_process_exits` | 존재 (단위 06) |
-| 이중 reclaimer 경쟁 | 동일 파일 `a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock` | 존재 (단위 06) |
-| 로그 잔여물 무해성 | `selection_evidence.rs` 단위 `leftover_quarantine_does_not_block_reclaim` | 존재 (단위 06) |
+| 강제 종료 후 lock 회수 | `selection_evidence_integration.rs` `a_crashed_holder_is_released_by_the_kernel_and_two_contenders_never_both_hold_it` | 존재 (단위 06) |
+| 이중 contender 경쟁 | 동일 파일 `a_crashed_holder_is_released_by_the_kernel_and_two_contenders_never_both_hold_it`, 단위 `a_held_kernel_lock_is_exclusive_until_released` | 존재 (단위 06) |
+| 로그 잔여물 무해성 | `selection_evidence.rs` 단위 `a_leftover_lock_file_holds_no_kernel_lock` | 존재 (단위 06) |
+| claim 단일 엄격 파서 | `selection_evidence.rs` 단위 `claims_are_parsed_strictly_and_the_approval_policy_stays_with_the_caller` | 존재 (단위 06 P0-2) |
 | **재시작 우선순위 전이표 전체** | 부분 (a·b·d·e·j 실증, c·f·g·h·i 미실증) | **일부 부재 (단위 07)** |
 | **strict 바이트(추가 개행/CRLF/1.0)** | 부분(marker) | **보강 필요** |
 | marker 없는 claim+evidence (g) | 부분 | 보강 필요 |
