@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use betelgeuze_docking_search::{
     persisted_decision, publish_evidence_document, reconcile_external_log, write_claim,
-    write_terminal_marker, AdmissionDecision, AdmissionToken, EvidenceRoot, SelectionAdmission,
-    TerminalMarker, TerminalStatus, TokenClaim, EXTERNAL_LOG_FILE, LEDGER_FILE, RECEIPT_FILE,
+    write_terminal_marker, AdmissionDecision, AdmissionToken, EvidenceRoot, EvidenceWrite,
+    SelectionAdmission, TerminalMarker, TerminalStatus, TokenClaim, EXTERNAL_LOG_FILE, LEDGER_FILE,
+    RECEIPT_FILE,
 };
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -195,6 +196,33 @@ fn a_marker_without_a_claim_is_unknown_and_not_projected() {
         std::fs::read(marker_path(&path, token)).unwrap(),
         marker_bytes,
         "a rejected projection never edits the evidence"
+    );
+}
+
+#[test]
+fn a_truncated_claim_is_unknown_for_admission_and_projection() {
+    let (root, path) = root("truncated-claim");
+    let token = token(0x6b);
+    let approval = [0x6c; 32];
+    let admission = SelectionAdmission::new_with_approval(token, approval);
+    let claim = TokenClaim::new(token, Some(approval));
+    assert_eq!(write_claim(&root, &claim), Ok(EvidenceWrite::Written));
+    let claim_path = root.claim_path(token);
+    let text = std::fs::read(&claim_path).unwrap();
+    let truncated = text[..text.len() - 1].to_vec();
+    std::fs::write(&claim_path, &truncated).unwrap();
+
+    assert_eq!(
+        persisted_decision(&root, &admission),
+        Ok(AdmissionDecision::CommitStateUnknown),
+        "a claim one byte short is not a claim"
+    );
+    let report = reconcile_external_log(&root).unwrap();
+    assert_eq!(report.examined, 0);
+    assert_eq!(
+        std::fs::read(&claim_path).unwrap(),
+        truncated,
+        "the corrupt claim is preserved, never repaired"
     );
 }
 

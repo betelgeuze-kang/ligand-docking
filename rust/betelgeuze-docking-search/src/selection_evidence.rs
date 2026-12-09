@@ -902,7 +902,10 @@ mod tests {
 
         let truncated = &text.as_bytes()[..text.len() - 1];
         assert!(!TokenClaim::records_token(truncated, token));
-        assert!(!TokenClaim::records_token(format!("{text}x").as_bytes(), token));
+        assert!(!TokenClaim::records_token(
+            format!("{text}x").as_bytes(),
+            token
+        ));
         assert!(!TokenClaim::records_token(
             text.replace('\n', "\r\n").as_bytes(),
             token
