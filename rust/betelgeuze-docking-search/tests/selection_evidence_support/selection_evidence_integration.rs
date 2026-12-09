@@ -1,7 +1,7 @@
 //! Integrated failure and concurrency verification for durable selection evidence.
 //!
 //! Every cross-process case runs through the O24 child harness: this test binary
-//! re-executes itself with `--exact evidence_child_worker`, and the worker acts
+//! re-executes itself with `--exact <module>::evidence_child_worker`, and the worker acts
 //! only when `O24_EVIDENCE_CHILD_ROOT` is set. Children report through files so
 //! the parent asserts on outcomes instead of printed output.
 //!
@@ -34,8 +34,8 @@ const CHILD_GO: &str = "O24_EVIDENCE_CHILD_GO";
 const CHILD_RELEASE: &str = "O24_EVIDENCE_CHILD_RELEASE";
 
 /// Test name of the child harness. An integration-test crate is the test crate
-/// root, so the name carries no module prefix; `--exact` pins it either way.
-const CHILD_TEST: &str = "evidence_child_worker";
+/// root of `tests/search_contract.rs`, so the filter needs the module prefix.
+const CHILD_TEST: &str = "selection_evidence_integration::evidence_child_worker";
 
 /// Upper bound for one child transition (start, exit, or report).
 const CHILD_DEADLINE: Duration = Duration::from_secs(30);
