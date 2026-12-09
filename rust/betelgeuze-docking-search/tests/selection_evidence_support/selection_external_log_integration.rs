@@ -170,10 +170,9 @@ fn duplicate_event_with_different_digest_defers() {
     )
     .unwrap();
     let record = ExternalRecord::from_snapshot(marker_snapshot(&marker_bytes).unwrap());
-    let first = record
-        .render()
-        .replace(&hex(&record.terminal_sha256), &"11".repeat(32));
-    let second = first.replace(&"11".repeat(32), &"22".repeat(32));
+    // Same event id (token, status and terminal digest), different receipt.
+    let first = record.render();
+    let second = first.replace(&hex(&record.receipt_sha256), &"22".repeat(32));
     std::fs::write(&log, format!("{first}\n{second}\n")).unwrap();
 
     let (status, error) = append_external_event_once(&root, &record);
@@ -365,4 +364,54 @@ fn a_marker_outside_its_run_directory_is_not_projected() {
     let text = std::fs::read_to_string(path.join(EXTERNAL_LOG_FILE)).unwrap();
     assert_eq!(text.lines().count(), 1);
     assert!(text.contains(&"38".repeat(32)));
+}
+
+#[test]
+fn a_forged_event_id_is_rejected() {
+    let (root, path) = root("forged-id");
+    publish(&path, token(0x58), b"r-58", b"l-58");
+    std::fs::create_dir_all(path.join("runs").join("locks")).unwrap();
+    let marker_bytes = std::fs::read(
+        path.join("runs")
+            .join("58".repeat(32))
+            .join("terminal-commit.json"),
+    )
+    .unwrap();
+    let record = ExternalRecord::from_snapshot(marker_snapshot(&marker_bytes).unwrap());
+    let line = record
+        .render()
+        .replace(&record.event_id(), &"ab".repeat(32));
+    std::fs::write(path.join(EXTERNAL_LOG_FILE), format!("{line}\n")).unwrap();
+
+    let (status, error) = append_external_event_once(&root, &record);
+    assert_eq!(status, ExternalLogStatus::Deferred);
+    assert!(error
+        .unwrap()
+        .detail()
+        .contains("event id does not match its record"));
+}
+
+#[test]
+fn same_event_id_with_a_different_receipt_defers_on_append() {
+    let (root, path) = root("payload-conflict");
+    publish(&path, token(0x59), b"r-59", b"l-59");
+    std::fs::create_dir_all(path.join("runs").join("locks")).unwrap();
+    let marker_bytes = std::fs::read(
+        path.join("runs")
+            .join("59".repeat(32))
+            .join("terminal-commit.json"),
+    )
+    .unwrap();
+    let record = ExternalRecord::from_snapshot(marker_snapshot(&marker_bytes).unwrap());
+    let other = record
+        .render()
+        .replace(&hex(&record.receipt_sha256), &"33".repeat(32));
+    std::fs::write(path.join(EXTERNAL_LOG_FILE), format!("{other}\n")).unwrap();
+
+    let (status, error) = append_external_event_once(&root, &record);
+    assert_eq!(status, ExternalLogStatus::Deferred);
+    assert!(error
+        .unwrap()
+        .detail()
+        .contains("already exists with a different payload"));
 }

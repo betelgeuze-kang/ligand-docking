@@ -67,3 +67,20 @@ Contract changes this round:
 Tests: `search_contract` carries the new `a_marker_without_a_claim_is_unknown_and_not_projected`,
 `tampered_evidence_is_unknown_and_never_projected`, and
 `evidence_without_claim_or_marker_is_unknown` cases.
+
+## Strict external records and lock hardening (P0)
+
+- The scanner validates every stored row field by field: canonical lowercase
+  hex for the event id, token, terminal/receipt/ledger digests, a known
+  terminal status, and an event id that recomputes from the row's own
+  token/status/terminal digest. Forged ids or uppercase hex fail closed.
+- Scan keeps the full record per event id, so re-appending the same id with the
+  same terminal digest but a different receipt/ledger is a payload conflict,
+  never `AlreadyPresent`; identical rows dedupe silently.
+- Stale-lock reclaim renames the owner file to a unique
+  `<name>.stale.<pid>.<sequence>` quarantine before removing it, so two
+  reclaimers never delete each other's successor. Leftover quarantine artifacts
+  are inert and are never deleted by recovery.
+- New cross-process evidence: a holder that acquires the lock and exits without
+  running destructors (`exit-after-lock` child) leaves the owner file behind;
+  the next process reclaims it and becomes the single owner.

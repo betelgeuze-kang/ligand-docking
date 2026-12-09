@@ -484,6 +484,13 @@ fn evidence_child_worker() {
         }
         "crash-after-claim" => crash_after_claim(&root, token, approval, &out),
         "stale-lock" => stale_lock(&root, token, &out),
+        "exit-after-lock" => {
+            let guard = root.try_lock(token).expect("exit child lock");
+            assert!(guard.is_some(), "exit child owns the lock");
+            write_report(&out, "locked");
+            // Skip every destructor: the owner file must survive as a crash trace.
+            std::process::exit(0);
+        }
         "reclaim" => reclaim_child(&root, token, &out),
         other => panic!("unknown child mode: {other}"),
     }
@@ -778,4 +785,53 @@ fn spawn_child(spec: ChildSpec<'_>) -> ChildCase {
         out,
         log: log_path,
     }
+}
+
+#[test]
+fn a_killed_holder_is_reclaimed_after_its_process_exits() {
+    let temp = TempRoot::new("killed-holder");
+    let cases = temp.cases();
+    let token = token(0x14);
+    let mut holder = spawn_child(ChildSpec {
+        root: temp.path(),
+        token,
+        approval: None,
+        mode: "exit-after-lock",
+        cases: &cases,
+        label: "holder",
+        go: None,
+        release: None,
+    });
+    assert_eq!(holder.wait_for_report(CHILD_DEADLINE), "locked");
+    assert!(holder.wait(CHILD_DEADLINE).success());
+
+    let owner_path = temp
+        .path()
+        .join("runs")
+        .join("locks")
+        .join(format!("{}.flock", hex32(token.bytes())));
+    let owner = fs::read_to_string(&owner_path).expect("dead owner file remains");
+    let dead_pid = owner
+        .lines()
+        .next()
+        .and_then(|line| line.strip_prefix("pid="))
+        .and_then(|value| value.parse::<u32>().ok())
+        .expect("owner record names the dead process");
+    assert_ne!(dead_pid, std::process::id());
+
+    let root = EvidenceRoot::open(temp.path()).expect("root");
+    let guard = root
+        .try_lock(token)
+        .expect("reclaim after death")
+        .expect("the dead owner is reclaimed");
+    let rewritten = fs::read_to_string(&owner_path).expect("owner record");
+    assert_eq!(
+        rewritten
+            .lines()
+            .next()
+            .and_then(|line| line.strip_prefix("pid=")),
+        Some(std::process::id().to_string().as_str()),
+        "the new owner replaced the crashed owner atomically"
+    );
+    drop(guard);
 }

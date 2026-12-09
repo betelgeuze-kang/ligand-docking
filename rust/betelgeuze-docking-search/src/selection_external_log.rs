@@ -101,7 +101,8 @@ impl ExternalRecord {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ExternalLogScan {
     pub event_ids: BTreeSet<String>,
-    pub terminal_sha256_by_event: BTreeMap<String, [u8; 32]>,
+    /// Full parsed record per event id, for payload equality.
+    pub records: BTreeMap<String, ExternalRecord>,
     pub duplicate_conflict: bool,
     pub torn_tail: bool,
 }
@@ -151,24 +152,60 @@ pub fn scan_external_log(root: &EvidenceRoot) -> Result<ExternalLogScan, SearchE
         let Some(event_id) = parse_field(line, "event_id") else {
             return Err(commit_state_unknown("external log record has no event id"));
         };
-        let Some(terminal) = parse_field(line, "terminal_sha256") else {
+        if !canonical_hex64(event_id) {
             return Err(commit_state_unknown(
-                "external log record has no terminal digest",
+                "external log record has a malformed event id",
+            ));
+        }
+        let Some(token) = parse_field(line, "token").and_then(parse_hex_32_strict) else {
+            return Err(commit_state_unknown(
+                "external log record has a malformed token",
             ));
         };
-        let Some(terminal) = parse_hex_32(terminal) else {
+        let Some(status) = parse_field(line, "terminal_status").and_then(parse_terminal_status)
+        else {
+            return Err(commit_state_unknown(
+                "external log record has an unknown terminal status",
+            ));
+        };
+        let Some(terminal_sha256) =
+            parse_field(line, "terminal_sha256").and_then(parse_hex_32_strict)
+        else {
             return Err(commit_state_unknown(
                 "external log record has a malformed terminal digest",
             ));
         };
-        if let Some(previous) = scan.terminal_sha256_by_event.get(event_id) {
-            if *previous != terminal {
+        let Some(receipt_sha256) =
+            parse_field(line, "receipt_sha256").and_then(parse_hex_32_strict)
+        else {
+            return Err(commit_state_unknown(
+                "external log record has a malformed receipt digest",
+            ));
+        };
+        let Some(ledger_sha256) = parse_field(line, "ledger_sha256").and_then(parse_hex_32_strict)
+        else {
+            return Err(commit_state_unknown(
+                "external log record has a malformed ledger digest",
+            ));
+        };
+        let record = ExternalRecord {
+            token: AdmissionToken::new(token),
+            terminal_status: status,
+            terminal_sha256,
+            receipt_sha256,
+            ledger_sha256,
+        };
+        if record.event_id() != event_id {
+            return Err(commit_state_unknown(
+                "external log event id does not match its record",
+            ));
+        }
+        if let Some(previous) = scan.records.get(event_id) {
+            if previous != &record {
                 scan.duplicate_conflict = true;
             }
         }
-        scan.terminal_sha256_by_event
-            .entry(event_id.to_owned())
-            .or_insert(terminal);
+        scan.records.entry(event_id.to_owned()).or_insert(record);
         scan.event_ids.insert(event_id.to_owned());
     }
     Ok(scan)
@@ -228,8 +265,8 @@ pub fn append_external_event_once(
         );
     }
     let event_id = record.event_id();
-    if let Some(existing) = scan.terminal_sha256_by_event.get(&event_id) {
-        if *existing == record.terminal_sha256 {
+    if let Some(existing) = scan.records.get(&event_id) {
+        if existing == record {
             return (ExternalLogStatus::AlreadyPresent, None);
         }
         return (
@@ -377,6 +414,33 @@ fn parse_field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let rest = &line[start..];
     let end = rest.find('"')?;
     Some(&rest[..end])
+}
+
+/// True for exactly 64 lowercase hex digits.
+fn canonical_hex64(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// Parse a digest only when its text is canonical lowercase hex.
+fn parse_hex_32_strict(value: &str) -> Option<[u8; 32]> {
+    if !canonical_hex64(value) {
+        return None;
+    }
+    parse_hex_32(value)
+}
+
+/// Map the stored status text back to the terminal status.
+fn parse_terminal_status(value: &str) -> Option<TerminalStatus> {
+    match value {
+        "SUCCESS" => Some(TerminalStatus::Success),
+        "FAILURE" => Some(TerminalStatus::Failure),
+        "ABORTED" => Some(TerminalStatus::Aborted),
+        "CONTRACT_VIOLATION" => Some(TerminalStatus::ContractViolation),
+        _ => None,
+    }
 }
 
 fn parse_hex_32(value: &str) -> Option<[u8; 32]> {

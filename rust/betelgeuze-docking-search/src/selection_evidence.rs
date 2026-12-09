@@ -589,7 +589,12 @@ fn lock_pid(text: &str) -> Option<u32> {
 /// place would let two reclaimers both delete each other's fresh owner file and
 /// leave two live holders for one token.
 fn reclaim_stale_lock(path: &Path) -> Result<(), SearchError> {
-    let quarantine = path.with_extension("stale");
+    // A unique quarantine name keeps two reclaimers from sharing (and one
+    // deleting) the same successor file: only the process that renamed the
+    // stale owner removes it, and the loser sees `NotFound` and retries.
+    static RECLAIM_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let sequence = RECLAIM_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let quarantine = path.with_extension(format!("stale.{}.{sequence}", std::process::id()));
     match fs::rename(path, &quarantine) {
         Ok(()) => {
             let _ = fs::remove_file(&quarantine);
@@ -988,8 +993,11 @@ mod tests {
         fs::write(&quarantine, b"pid=4294967295\n").expect("leftover quarantine");
         let guard = root.try_lock(token(59)).expect("reclaim").expect("guard");
         drop(guard);
-        assert!(!path.exists());
-        assert!(!quarantine.exists());
+        assert!(!path.exists(), "the stale owner is reclaimed");
+        assert!(
+            quarantine.exists(),
+            "an unrelated artifact is never deleted by recovery"
+        );
     }
 
     #[test]
