@@ -49,7 +49,8 @@
 | claim 게시 | create-new 충돌 → 재판독 후 결정 | 기존 claim 보존 |
 | consume 이후 계산 실패 | marker 없음, `RecoveredIncomplete` (재시작) | evidence 정책에 따름 |
 | publish 일부 실패 | 이전 publish 파일 삭제 금지, marker 미게시 | 부분 evidence |
-| marker 게시 실패 | 커밋 없음 → 재시작 시 `CommitStateUnknown` (수리 판정) | claim 유지 |
+| marker 게시 실패 — claim 정상·marker 없음 | 커밋 없음 → 재시작 시 `RecoveredIncomplete` | claim 유지 |
+| marker 게시 실패 — 손상 marker 존재 | 커밋 없음 → 재시작 시 `CommitStateUnknown` | 변경 없음 |
 | log 투영 실패 | 커밋 유효, `DEFERRED` 보고 | marker 불변 |
 | commit 후 lock release 실패 | **커밋 유효**, cleanup 오류 전파 | marker 불변 (되돌리지 않음) |
 
@@ -76,6 +77,8 @@
 | h | marker·claim·evidence 없음 | `Ready` (approval 있으면) / `ApprovalRequired` | 없음 |
 | i | approval 불일치(claim 존재) | `CommitStateUnknown` | 변경 없음 |
 | j | marker 완전 + external log 절단 | `AlreadyCommitted` + 투영 `Deferred` | log append 시도만, marker 불변 (저장 상태와 투영 상태는 별도 축) |
+
+재시작 판정은 실패 원인이 아니라 **관측된 저장 상태**로 결정한다. claim이 정상이고 marker만 없는 경우(게시 실패·중단)는 `RecoveredIncomplete`이고, 손상 marker·claim 부재·불일치는 `CommitStateUnknown`이다.
 
 주의: (b)는 GPT 재검토 판정(2026-12-09)에 따라 **CommitStateUnknown**으로 확정한다 — marker 완전 + claim 부재는 자동 실행 허가가 아니라 수리·판정 대상이다. 현재 단위 06 구현이 이미 이 계약을 따른다(`read_stored_evidence` → `Inconsistent` → `Unreadable`). (b)와 (a)를 구분하는 계약 테스트를 고정한다.
 
