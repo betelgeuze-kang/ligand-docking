@@ -81,6 +81,7 @@ fn published_evidence_without_marker_is_recoverable_and_never_republished() {
 fn reconcile_projects_a_committed_marker_once_and_leaves_it_alone() {
     let (root, path) = root("project");
     let token = token(0x52);
+    write_claim(&root, &TokenClaim::new(token, Some([0x5a; 32]))).unwrap();
     let receipt = publish_evidence_document(&root, token, RECEIPT_FILE, b"r-52").unwrap();
     let ledger = publish_evidence_document(&root, token, LEDGER_FILE, b"l-52").unwrap();
     let marker = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger);
@@ -112,6 +113,7 @@ fn reconcile_projects_a_committed_marker_once_and_leaves_it_alone() {
 fn a_torn_log_defers_projection_but_never_touches_the_marker() {
     let (root, path) = root("deferred");
     let token = token(0x53);
+    write_claim(&root, &TokenClaim::new(token, Some([0x5a; 32]))).unwrap();
     let receipt = publish_evidence_document(&root, token, RECEIPT_FILE, b"r-53").unwrap();
     let ledger = publish_evidence_document(&root, token, LEDGER_FILE, b"l-53").unwrap();
     let marker = TerminalMarker::new(token, TerminalStatus::Failure, receipt, ledger);
@@ -166,4 +168,82 @@ fn truncated_or_unknown_version_markers_fail_closed() {
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+#[test]
+fn a_marker_without_a_claim_is_unknown_and_not_projected() {
+    let (root, path) = root("marker-only");
+    let token = token(0x55);
+    let admission = SelectionAdmission::new_with_approval(token, [0xcc; 32]);
+    let receipt = publish_evidence_document(&root, token, RECEIPT_FILE, b"r-55").unwrap();
+    let ledger = publish_evidence_document(&root, token, LEDGER_FILE, b"l-55").unwrap();
+    let marker = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger);
+    write_terminal_marker(&root, &marker).unwrap();
+    let marker_bytes = std::fs::read(marker_path(&path, token)).unwrap();
+
+    assert_eq!(
+        persisted_decision(&root, &admission).unwrap(),
+        AdmissionDecision::CommitStateUnknown,
+        "a marker that no claim authenticates must not authorize a rerun"
+    );
+    let report = reconcile_external_log(&root).unwrap();
+    assert_eq!(
+        (report.examined, report.appended, report.deferred),
+        (0, 0, 1)
+    );
+    assert_eq!(
+        std::fs::read(marker_path(&path, token)).unwrap(),
+        marker_bytes,
+        "a rejected projection never edits the evidence"
+    );
+}
+
+#[test]
+fn tampered_evidence_is_unknown_and_never_projected() {
+    let (root, path) = root("tampered");
+    let token = token(0x56);
+    let admission = SelectionAdmission::new_with_approval(token, [0xdd; 32]);
+    write_claim(&root, &TokenClaim::new(token, Some([0xdd; 32]))).unwrap();
+    let receipt = publish_evidence_document(&root, token, RECEIPT_FILE, b"r-56").unwrap();
+    let ledger = publish_evidence_document(&root, token, LEDGER_FILE, b"l-56").unwrap();
+    let marker = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger);
+    write_terminal_marker(&root, &marker).unwrap();
+    std::fs::write(
+        path.join("runs")
+            .join(hex(&token.bytes()))
+            .join(RECEIPT_FILE),
+        b"substituted",
+    )
+    .unwrap();
+
+    assert_eq!(
+        persisted_decision(&root, &admission).unwrap(),
+        AdmissionDecision::CommitStateUnknown,
+        "a receipt that no longer matches the marker must fail closed"
+    );
+    let report = reconcile_external_log(&root).unwrap();
+    assert_eq!(
+        (report.examined, report.appended, report.deferred),
+        (0, 0, 1)
+    );
+    assert!(
+        std::fs::read(path.join(EXTERNAL_LOG_FILE))
+            .unwrap_or_default()
+            .is_empty(),
+        "a failed projection writes no event"
+    );
+}
+
+#[test]
+fn evidence_without_claim_or_marker_is_unknown() {
+    let (root, _path) = root("trace-only");
+    let token = token(0x57);
+    let admission = SelectionAdmission::new_with_approval(token, [0xee; 32]);
+    publish_evidence_document(&root, token, RECEIPT_FILE, b"r-57").unwrap();
+
+    assert_eq!(
+        persisted_decision(&root, &admission).unwrap(),
+        AdmissionDecision::CommitStateUnknown,
+        "published evidence with no claim is a trace, not an empty store"
+    );
 }

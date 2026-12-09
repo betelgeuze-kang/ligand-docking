@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use betelgeuze_docking_search::{
     append_external_event_once, evidence_matches_marker, marker_snapshot, parse_terminal_marker,
-    publish_evidence_document, reconcile_external_log, scan_external_log, write_terminal_marker,
-    AdmissionToken, EvidenceRoot, ExternalLogStatus, ExternalRecord, TerminalMarker,
-    TerminalStatus, EXTERNAL_LOG_FILE, LEDGER_FILE, RECEIPT_FILE,
+    publish_evidence_document, reconcile_external_log, scan_external_log, write_claim,
+    write_terminal_marker, AdmissionToken, EvidenceRoot, ExternalLogStatus, ExternalRecord,
+    TerminalMarker, TerminalStatus, TokenClaim, EXTERNAL_LOG_FILE, LEDGER_FILE, RECEIPT_FILE,
 };
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -38,6 +38,7 @@ fn publish(
     ledger: &[u8],
 ) -> TerminalMarker {
     let root = EvidenceRoot::open(root_path).unwrap();
+    write_claim(&root, &TokenClaim::new(token, Some([0x5a; 32]))).unwrap();
     let receipt_sha256 = publish_evidence_document(&root, token, RECEIPT_FILE, receipt).unwrap();
     let ledger_sha256 = publish_evidence_document(&root, token, LEDGER_FILE, ledger).unwrap();
     let marker = TerminalMarker::new(
@@ -227,6 +228,7 @@ fn concurrent_appends_of_different_tokens_never_interleave() {
     let mut records = Vec::new();
     for byte in 0x70..0x74u8 {
         let token = token(byte);
+        write_claim(&root, &TokenClaim::new(token, Some([0x5a; 32]))).unwrap();
         let receipt =
             publish_evidence_document(&root, token, RECEIPT_FILE, format!("r-{byte}").as_bytes())
                 .unwrap();

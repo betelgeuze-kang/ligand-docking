@@ -260,6 +260,19 @@ impl TokenClaim {
         };
         text == self.render()
     }
+
+    /// True when `bytes` is a canonical claim for `token`, whatever approval it records.
+    #[must_use]
+    pub fn records_token(bytes: &[u8], token: AdmissionToken) -> bool {
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return false;
+        };
+        let prefix = format!(
+            "{{\"schema_id\":\"{CLAIM_SCHEMA_ID}\",\"token\":\"{}\"",
+            hex(token.bytes())
+        );
+        text.starts_with(&prefix)
+    }
 }
 
 /// Terminal status recorded by the marker.
@@ -382,36 +395,119 @@ pub fn read_terminal_marker(
     read_optional(&root.terminal_marker_path(token))
 }
 
+/// Unified verdict for the durable evidence of one admission token.
+///
+/// The admission path and the external-log reconciler read the same verdict so
+/// that a state one of them accepts can never be rejected by the other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StoredEvidenceState {
+    /// No claim, no marker, and no published evidence for the token.
+    Pristine,
+    /// A claim that records the token exists, but no terminal marker.
+    Incomplete,
+    /// Claim, marker, and receipt/ledger binding all agree.
+    Committed,
+    /// Files exist but their combination or binding contradicts itself.
+    Inconsistent,
+    /// Files exist but cannot be parsed or read as the expected documents.
+    Unreadable,
+}
+
+/// Read the stored evidence for `token` and classify it.
+///
+/// `approval_sha256` is the approval of the caller when one exists; when it is
+/// `None` (the reconciler has no admission) the claim only has to record the
+/// token. Every contradiction fails toward `Inconsistent`; unparsable or
+/// unreadable documents fail toward `Unreadable`.
+pub fn read_stored_evidence(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+    approval_sha256: Option<[u8; 32]>,
+) -> Result<StoredEvidenceState, SearchError> {
+    let claim = read_claim(root, token)?;
+    let marker = read_terminal_marker(root, token)?;
+    let trace = run_directory_has_evidence(root, token)?;
+    let claim_ok = claim.as_deref().is_some_and(|bytes| match approval_sha256 {
+        Some(approval) => TokenClaim::new(token, Some(approval)).matches(bytes),
+        None => TokenClaim::records_token(bytes, token),
+    });
+    let state = match (claim, marker) {
+        (None, None) => {
+            if trace {
+                StoredEvidenceState::Inconsistent
+            } else {
+                StoredEvidenceState::Pristine
+            }
+        }
+        // A marker without a claim cannot be authenticated; the run is not
+        // retried either, so the token is unknown until an operator inspects it.
+        (None, Some(bytes)) => match marker_snapshot(&bytes) {
+            None => StoredEvidenceState::Unreadable,
+            Some(_) => StoredEvidenceState::Inconsistent,
+        },
+        (Some(_), None) => {
+            if claim_ok {
+                StoredEvidenceState::Incomplete
+            } else {
+                StoredEvidenceState::Inconsistent
+            }
+        }
+        (Some(_), Some(bytes)) => match marker_snapshot(&bytes) {
+            None => StoredEvidenceState::Unreadable,
+            Some(snapshot) if snapshot.token != token => StoredEvidenceState::Inconsistent,
+            Some(snapshot) => {
+                if !claim_ok || !marker_bound_to_evidence(root, &snapshot)? {
+                    StoredEvidenceState::Inconsistent
+                } else {
+                    StoredEvidenceState::Committed
+                }
+            }
+        },
+    };
+    Ok(state)
+}
+
+fn run_directory_has_evidence(
+    root: &EvidenceRoot,
+    token: AdmissionToken,
+) -> Result<bool, SearchError> {
+    let directory = root.run_directory(token);
+    Ok(read_optional(&directory.join(RECEIPT_FILE))?.is_some()
+        || read_optional(&directory.join(LEDGER_FILE))?.is_some())
+}
+
+fn marker_bound_to_evidence(
+    root: &EvidenceRoot,
+    snapshot: &MarkerSnapshot,
+) -> Result<bool, SearchError> {
+    let directory = root.run_directory(snapshot.token);
+    let (Some(receipt), Some(ledger)) = (
+        read_optional(&directory.join(RECEIPT_FILE))?,
+        read_optional(&directory.join(LEDGER_FILE))?,
+    ) else {
+        return Ok(false);
+    };
+    Ok(digest(&receipt) == snapshot.receipt_sha256 && digest(&ledger) == snapshot.ledger_sha256)
+}
+
 /// Resolve the admission decision from persisted evidence.
 ///
-/// The decision is pure: it reads the claim and the marker, never consumes the
-/// admission object, and fails closed on unreadable state.
+/// The decision is pure: it reads the claim, the marker, and the published
+/// receipt/ledger, never consumes the admission object, and fails closed on any
+/// state the unified reader cannot authenticate.
 pub fn persisted_decision(
     root: &EvidenceRoot,
     admission: &SelectionAdmission,
 ) -> Result<AdmissionDecision, SearchError> {
-    let token = admission.token();
-    let claim = read_claim(root, token)?;
-    let marker = read_terminal_marker(root, token)?;
-    let evidence = match (claim, marker) {
-        (None, _) => StoredTokenEvidence::Absent,
-        (Some(bytes), Some(marker)) => {
-            let expected = TokenClaim::new(token, admission.approval_sha256());
-            if expected.matches(&bytes) && marker_is_recognized(&marker) {
-                StoredTokenEvidence::Committed
-            } else {
-                StoredTokenEvidence::Unreadable
-            }
-        }
-        (Some(bytes), None) => {
-            let expected = TokenClaim::new(token, admission.approval_sha256());
-            if expected.matches(&bytes) {
-                StoredTokenEvidence::Incomplete {
-                    claim_verified: true,
-                }
-            } else {
-                StoredTokenEvidence::Unreadable
-            }
+    let state = read_stored_evidence(root, admission.token(), admission.approval_sha256())?;
+    let evidence = match state {
+        StoredEvidenceState::Pristine => StoredTokenEvidence::Absent,
+        StoredEvidenceState::Incomplete => StoredTokenEvidence::Incomplete {
+            claim_verified: true,
+        },
+        StoredEvidenceState::Committed => StoredTokenEvidence::Committed,
+        StoredEvidenceState::Inconsistent | StoredEvidenceState::Unreadable => {
+            StoredTokenEvidence::Unreadable
         }
     };
     Ok(admission_decision(evidence, admission))
@@ -506,12 +602,8 @@ fn reclaim_stale_lock(path: &Path) -> Result<(), SearchError> {
     }
 }
 
-/// True when `bytes` is the complete canonical marker record.
-///
-/// A prefix check is not enough: a truncated record still starts with the
-/// schema id, and accepting it would report committed evidence for a run whose
-/// marker was never finished. Every field, the trailing newline and the absence
-/// of trailing bytes are required.
+/// Test-only shorthand: a complete canonical marker record.
+#[cfg(test)]
 fn marker_is_recognized(bytes: &[u8]) -> bool {
     parse_terminal_marker(bytes).is_some()
 }
@@ -723,9 +815,14 @@ mod tests {
             persisted_decision(&root, &admission),
             Ok(AdmissionDecision::RecoveredIncomplete)
         );
-        // Claim plus marker: committed.
+        // Claim plus marker plus published evidence: committed.
+        let receipt = publish_evidence_document(&root, token(21), RECEIPT_FILE, b"r-21")
+            .expect("receipt");
+        let ledger = publish_evidence_document(&root, token(21), LEDGER_FILE, b"l-21")
+            .expect("ledger");
+        let marker = TerminalMarker::new(token(21), TerminalStatus::Success, receipt, ledger);
         assert_eq!(
-            write_terminal_marker(&root, &marker(21)),
+            write_terminal_marker(&root, &marker),
             Ok(EvidenceWrite::Written)
         );
         assert_eq!(
@@ -834,10 +931,14 @@ mod tests {
                 Ok(EvidenceWrite::Written)
             );
         }
+        let receipt = publish_evidence_document(&root, token(55), RECEIPT_FILE, b"r-55")
+            .expect("receipt");
+        let ledger = publish_evidence_document(&root, token(55), LEDGER_FILE, b"l-55")
+            .expect("ledger");
         assert_eq!(
             write_terminal_marker(
                 &root,
-                &TerminalMarker::new(token(55), TerminalStatus::Success, [1; 32], [2; 32])
+                &TerminalMarker::new(token(55), TerminalStatus::Success, receipt, ledger)
             ),
             Ok(EvidenceWrite::Written)
         );

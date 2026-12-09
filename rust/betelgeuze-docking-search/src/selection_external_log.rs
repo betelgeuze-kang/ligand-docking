@@ -7,7 +7,10 @@
 //! deferred projection, not repaired silently.
 
 use crate::selection_admission::AdmissionToken;
-use crate::selection_evidence::{marker_snapshot, read_optional, MarkerSnapshot, TerminalStatus};
+use crate::selection_evidence::{
+    marker_snapshot, read_optional, read_stored_evidence, MarkerSnapshot, StoredEvidenceState,
+    TerminalStatus,
+};
 use crate::sha256::Sha256;
 use crate::{EvidenceRoot, SearchError, SearchErrorCode};
 use std::collections::{BTreeMap, BTreeSet};
@@ -264,11 +267,21 @@ pub fn reconcile_external_log(
             continue;
         };
         let Some(snapshot) = marker_snapshot(&bytes) else {
+            // A marker that cannot be parsed is reported, not silently skipped.
+            report.deferred += 1;
             continue;
         };
         // A valid marker copied into another run directory must not become a
         // completion event for that directory's token.
         if path != root.run_directory(snapshot.token) {
+            report.deferred += 1;
+            continue;
+        }
+        // The reconciler projects only evidence the unified reader confirms as
+        // committed; inconsistent or unreadable stores are reported and left
+        // byte-identical.
+        let state = read_stored_evidence(root, snapshot.token, None)?;
+        if state != StoredEvidenceState::Committed {
             report.deferred += 1;
             continue;
         }

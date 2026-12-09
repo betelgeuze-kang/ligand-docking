@@ -20,9 +20,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use betelgeuze_docking_search::{
-    persisted_decision, write_claim, write_terminal_marker, AdmissionDecision, AdmissionToken,
-    EvidenceRoot, EvidenceWrite, SearchErrorKind, SelectionAdmission, TerminalMarker,
-    TerminalStatus, TokenClaim,
+    persisted_decision, publish_evidence_document, write_claim, write_terminal_marker,
+    AdmissionDecision, AdmissionToken, EvidenceRoot, EvidenceWrite, SearchErrorKind,
+    SelectionAdmission, TerminalMarker, TerminalStatus, TokenClaim, LEDGER_FILE, RECEIPT_FILE,
 };
 
 const CHILD_ROOT: &str = "O24_EVIDENCE_CHILD_ROOT";
@@ -216,6 +216,9 @@ fn truncated_and_garbage_markers_are_fail_closed_and_left_in_place() {
     }
 
     // Tightening the parse must not reject the canonical record.
+    let receipt = publish_evidence_document(root, token, RECEIPT_FILE, b"r-51").expect("receipt");
+    let ledger = publish_evidence_document(root, token, LEDGER_FILE, b"l-51").expect("ledger");
+    let valid = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger).render();
     fs::write(&marker_path, valid.as_bytes()).expect("valid marker write");
     assert_eq!(
         persisted_decision(root, &admission),
@@ -306,7 +309,9 @@ fn repeated_recovery_reads_the_same_decision_and_never_rewrites_evidence() {
     assert_eq!(directory_entries(&locks), locks_before);
 
     // A committed token resolves identically on every read as well.
-    let marker = TerminalMarker::new(token, TerminalStatus::Success, [0xc1; 32], [0xd1; 32]);
+    let receipt = publish_evidence_document(root, token, RECEIPT_FILE, b"r-a1").expect("receipt");
+    let ledger = publish_evidence_document(root, token, LEDGER_FILE, b"l-a1").expect("ledger");
+    let marker = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger);
     assert_eq!(
         write_terminal_marker(root, &marker),
         Ok(EvidenceWrite::Written)
