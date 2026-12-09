@@ -10,7 +10,8 @@ BASIS: main `271a78618`, 단위 06 GPT 검토(HOLD)의 체크리스트 중
 |---|---|
 | 권위 | terminal marker = 유일한 완료 권위. external log는 파생 투영 |
 | 행 형식 | `failure-events.jsonl`, `schema_id=o24.engine_v2.external_event/1.0.0` |
-| event_id | `sha256(token ‖ terminal_sha256 ‖ terminal_status)` |
+| event_id | `sha256(domain ‖ len(u64 BE)‖token ‖ len‖terminal_sha256_hex ‖ len‖terminal_status)` — 필드 경계 고정 |
+| 직렬화 | append는 `runs/locks/log.lock` 전용 lock으로 직렬화(다른 token 동시 append도 행 손상 없음) |
 | 중복 | 동일 event_id + 동일 terminal digest → `ALREADY_PRESENT` |
 | 충돌 | 동일 event_id + 다른 digest → `DEFERRED` (rewrite 금지) |
 | torn tail | `DEFERRED`, 로그 절대 재작성·절단 금지 |

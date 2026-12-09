@@ -156,10 +156,12 @@ fn a_process_that_dies_after_the_claim_is_recovered_and_leaves_the_claim_untouch
     // The crashed holder left its owner file behind. The pid is gone, so the
     // next process reclaims it and nothing of the dead holder survives.
     let lock_path = temp.root().lock_path(token);
+    let owner = fs::read_to_string(&lock_path).expect("the dead owner file survives");
     assert_eq!(
-        fs::read_to_string(&lock_path).expect("the dead owner file survives"),
-        format!("pid={child_pid}\n")
+        owner.lines().next(),
+        Some(format!("pid={child_pid}").as_str())
     );
+    assert!(owner.lines().any(|line| line.starts_with("nonce=")));
     assert!(!Path::new("/proc").join(child_pid.to_string()).exists());
     let guard = temp
         .root()
@@ -362,10 +364,12 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
         crashed.log_text()
     );
     assert_eq!(crashed.report(), "lock=held");
+    let owner = fs::read_to_string(&lock_path).expect("the dead owner file survives");
     assert_eq!(
-        fs::read_to_string(&lock_path).expect("the dead owner file survives"),
-        format!("pid={dead_pid}\n")
+        owner.lines().next(),
+        Some(format!("pid={dead_pid}").as_str())
     );
+    assert!(owner.lines().any(|line| line.starts_with("nonce=")));
     assert!(!Path::new("/proc").join(dead_pid.to_string()).exists());
 
     // Two processes reclaim the same dead owner at the same instant. The winner
@@ -419,10 +423,12 @@ fn a_dead_owner_is_reclaimed_and_two_reclaimers_never_both_hold_the_lock() {
         );
         second.id()
     };
+    let winner_owner = fs::read_to_string(&lock_path).expect("the winner owner file");
     assert_eq!(
-        fs::read_to_string(&lock_path).expect("the winner owner file"),
-        format!("pid={winner_pid}\n")
+        winner_owner.lines().next(),
+        Some(format!("pid={winner_pid}").as_str())
     );
+    assert!(winner_owner.lines().any(|line| line.starts_with("nonce=")));
     assert!(
         Path::new("/proc").join(winner_pid.to_string()).exists(),
         "the winner must still hold the lock while the loser reports"

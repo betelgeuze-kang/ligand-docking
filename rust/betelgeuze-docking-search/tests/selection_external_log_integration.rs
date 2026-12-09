@@ -201,3 +201,108 @@ fn non_canonical_marker_is_rejected() {
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
+
+#[test]
+fn cross_token_substitution_is_rejected() {
+    let (root, path) = root("substitute");
+    let marker_a = publish(&path, token(0x61), b"receipt-a", b"ledger-a");
+    let marker_b = publish(&path, token(0x62), b"receipt-b", b"ledger-b");
+    let receipt_a =
+        std::fs::read(path.join("runs").join("61".repeat(32)).join(RECEIPT_FILE)).unwrap();
+    std::fs::write(
+        path.join("runs").join("62".repeat(32)).join(RECEIPT_FILE),
+        receipt_a,
+    )
+    .unwrap();
+    assert!(evidence_matches_marker(&root, &marker_a).unwrap());
+    assert!(
+        !evidence_matches_marker(&root, &marker_b).unwrap(),
+        "another token's receipt must never satisfy a marker"
+    );
+}
+
+#[test]
+fn concurrent_appends_of_different_tokens_never_interleave() {
+    let (root, path) = root("concurrent");
+    let mut records = Vec::new();
+    for byte in 0x70..0x74u8 {
+        let token = token(byte);
+        let receipt =
+            publish_evidence_document(&root, token, RECEIPT_FILE, format!("r-{byte}").as_bytes())
+                .unwrap();
+        let ledger =
+            publish_evidence_document(&root, token, LEDGER_FILE, format!("l-{byte}").as_bytes())
+                .unwrap();
+        let marker = TerminalMarker::new(token, TerminalStatus::Success, receipt, ledger);
+        write_terminal_marker(&root, &marker).unwrap();
+        records.push(ExternalRecord::from_snapshot(
+            marker_snapshot(
+                &std::fs::read(
+                    path.join("runs")
+                        .join(hex(&token.bytes()))
+                        .join("terminal-commit.json"),
+                )
+                .unwrap(),
+            )
+            .unwrap(),
+        ));
+    }
+    let shared = &root;
+    std::thread::scope(|scope| {
+        for record in &records {
+            let root = shared;
+            scope.spawn(move || {
+                for _ in 0..50 {
+                    let (status, _) = append_external_event_once(root, record);
+                    if status != ExternalLogStatus::Deferred {
+                        return;
+                    }
+                    std::thread::yield_now();
+                }
+                panic!("append never settled");
+            });
+        }
+    });
+    let text = std::fs::read_to_string(path.join(EXTERNAL_LOG_FILE)).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), records.len());
+    for line in lines {
+        assert!(line.starts_with("{\"schema_id\":\""), "{line}");
+        assert!(line.ends_with('}'), "torn row: {line}");
+        assert!(line.contains("\"event_id\":\""));
+    }
+    let report = reconcile_external_log(&root).unwrap();
+    assert_eq!((report.appended, report.deferred), (0, 0));
+}
+
+#[test]
+fn a_stale_guard_never_releases_its_successor() {
+    let (root, _path) = root("resume");
+    let token = token(0x7a);
+    let stale_guard = root.try_lock(token).unwrap().unwrap();
+    let lock_path = root.lock_path(token);
+    let text = std::fs::read_to_string(&lock_path).unwrap();
+    let nonce = text
+        .lines()
+        .find_map(|line| line.strip_prefix("nonce="))
+        .unwrap()
+        .trim()
+        .to_owned();
+    std::fs::write(&lock_path, format!("pid=4294967295\nnonce={nonce}\n")).unwrap();
+
+    let successor = root
+        .try_lock(token)
+        .unwrap()
+        .expect("stale owner is reclaimed");
+    drop(stale_guard);
+    assert!(
+        lock_path.exists(),
+        "the stale guard must not delete the successor's lock"
+    );
+    assert!(
+        root.try_lock(token).unwrap().is_none(),
+        "successor still owns the token"
+    );
+    drop(successor);
+    assert!(root.try_lock(token).unwrap().is_some());
+}

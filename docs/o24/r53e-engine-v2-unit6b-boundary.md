@@ -8,11 +8,11 @@ BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD �
 | # | 항목 | 증거 |
 |---|---|---|
 | 1 | compile + 대상 테스트 PASS | crate 166 passed / 0 failed, fmt·clippy `-D warnings` PASS |
-| 2 | 단일 소유권 | lock owner를 임시 파일 `hard_link`로 게시(빈 owner 노출 제거), stale 회수는 `rename` 경쟁 1회, 미검증 owner는 회수 금지. 4-프로세스 claim 경쟁 포함 통합 7건 |
+| 2 | 단일 소유권 | owner `hard_link` 게시 + nonce 기반 해제(자기 lock만 삭제, stale guard가 후계자 lock을 지우지 못함) + stale `rename` 경쟁 1회 회수 + 미검증 owner 보존. 4-프로세스 경쟁·stale 재개 가드 테스트 포함 |
 | 3 | publish→marker INCOMPLETE + token burned | `published_evidence_without_marker_is_recoverable_and_never_republished` — claim+receipt/ledger, marker 없음 → `RecoveredIncomplete`, admission 미소비, 재발행 거부, marker 기록 후 `AlreadyCommitted` |
-| 4 | commit→external log DEFERRED | `a_torn_log_defers_projection_but_never_touches_the_marker` — 로그 손상 시 `deferred=1`, marker 바이트 불변 |
+| 4 | commit→external log DEFERRED | `a_torn_log_defers_projection_but_never_touches_the_marker` — 로그 손상 시 `deferred=1`, marker 바이트 불변. 서로 다른 token 동시 append는 `log.lock` 직렬화(4-thread 테스트) |
 | 5 | reconcile 멱등 | `reconcile_projects_a_committed_marker_once_and_leaves_it_alone` — 1회차 append 1, 2회차 already_present 1, marker 불변 |
-| 6 | 1.0 호환 + 손상 marker 거부 | strict canonical parser가 1.1만 수용, 1.0/알 수 없는 버전·절단·추가 바이트는 fail-closed(`CommitStateUnknown`). Engine V2에는 1.0 writer 이력이 없으므로 legacy read path는 **의도적 미구현**이며 이 결정을 기록 |
+| 6 | 1.0 호환 + 손상 marker 거부 | strict canonical parser가 1.1만 수용, 1.0/알 수 없는 버전·절단·추가 바이트는 fail-closed(`CommitStateUnknown`). Engine V2에는 1.0 writer 이력이 없으므로 legacy read path는 **의도적 미구현**. V1/V2 저장 경로 공유 여부는 미확인(후속 확인 항목) |
 | 7 | Engine V2 회귀 | `rust_engine_v2` pyo3 crate `cargo check --offline` PASS(26.04s), crate 전체 테스트 PASS |
 | 8 | 최종 SHA 증거 | 본 커밋 해시는 PR #639/#640 본문에 기록 |
 
@@ -21,6 +21,21 @@ BASIS: main `271a78618` → 06a `a3ab73d4f` 위에 적층. 단위 06 GPT HOLD �
 - `agent/o24-port-u6`의 lock 경화(owner 게시 원자화, stale rename 회수, 무검증 owner 보존)와 통합 7건을 06a 위로 병합.
 - strict marker parser는 단일 구현(`parse_terminal_marker`)으로 통합하고 `persisted_decision`이 이를 사용.
 - 충돌 해소: `src/lib.rs`(모듈·재수출 병합), `src/selection_evidence.rs`(u6 판본 채택 후 06a 접근자·snapshot·publish/verify 부착).
+
+## GPT P0 재확인 (2026-12-09)
+
+| P0 항목 | 증거 |
+|---|---|
+| stale owner 재개 시 동시 커밋 | nonce 기반 해제: stale guard drop이 후계자 lock을 삭제하지 못함(`a_stale_guard_never_releases_its_successor`) |
+| lock 회수 경쟁 | `rename` 원자 회수 + 회수 실패 시 재시도, 무검증 owner는 회수 금지 |
+| 서로 다른 token 동시 external log | 전용 `log.lock` 직렬화, 4-thread append 후 4행 무손상 검증 |
+| receipt/ledger 누락·변조·교차 대체 | digest 결속 + 교차 대체 테스트(`cross_token_substitution_is_rejected`) |
+
+## 내구성 계약
+
+- fsync 범위: claim, marker, receipt/ledger, external log 파일은 `sync_all` 후 게시한다.
+- 디렉터리 fsync는 하지 않는다. 디렉터리 엔트리 내구성(전원 장애 시 rename/link 유실)은 미보장이며, 이 한계를 명시한다.
+- 프로세스 종료(비정상 포함)와 시스템 전원 장애는 구분한다. 후자는 위 fsync 한계로 보장하지 않는다.
 
 ## 경계
 

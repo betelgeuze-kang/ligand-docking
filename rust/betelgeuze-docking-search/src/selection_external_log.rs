@@ -62,12 +62,20 @@ impl ExternalRecord {
     }
 
     /// Stable event identity for this completion.
+    ///
+    /// Every field is length-prefixed (u64 big endian) after a fixed domain
+    /// tag, so no two field tuples can produce the same byte stream.
     #[must_use]
     pub fn event_id(&self) -> String {
+        let token = self.token.bytes();
+        let digest = hex(&self.terminal_sha256);
+        let status = self.terminal_status.id();
         let mut hash = Sha256::new();
-        hash.update(&self.token.bytes());
-        hash.update(hex(&self.terminal_sha256).as_bytes());
-        hash.update(self.terminal_status.id().as_bytes());
+        hash.update(b"o24.engine_v2.external_event_id/1.0.0");
+        for field in [token.as_slice(), digest.as_bytes(), status.as_bytes()] {
+            hash.update(&(field.len() as u64).to_be_bytes());
+            hash.update(field);
+        }
         hex(&hash.finalize())
     }
 
@@ -171,6 +179,21 @@ pub fn append_external_event_once(
                 Some(SearchError::new(
                     SearchErrorCode::InvalidConfiguration,
                     "external log append deferred; the evidence lock is held",
+                )),
+            )
+        }
+        Err(error) => return (ExternalLogStatus::Deferred, Some(error)),
+    };
+    // Appends from different tokens are serialized by a dedicated log lock so
+    // two writers can never interleave their rows.
+    let _log_lock = match root.try_log_lock() {
+        Ok(Some(lock)) => lock,
+        Ok(None) => {
+            return (
+                ExternalLogStatus::Deferred,
+                Some(SearchError::new(
+                    SearchErrorCode::InvalidConfiguration,
+                    "external log append deferred; the log lock is held",
                 )),
             )
         }

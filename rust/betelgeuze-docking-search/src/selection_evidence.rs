@@ -81,14 +81,27 @@ impl EvidenceRoot {
     /// `Ok(None)` while another live process holds it, or while the owner file
     /// cannot prove that its owner is dead.
     pub fn try_lock(&self, token: AdmissionToken) -> Result<Option<EvidenceLock>, SearchError> {
-        let path = self.lock_path(token);
+        self.try_lock_path(&self.lock_path(token))
+    }
+
+    /// Guard the shared external-log append with its own lock file.
+    pub fn try_log_lock(&self) -> Result<Option<EvidenceLock>, SearchError> {
+        self.try_lock_path(&self.runs_directory().join("locks").join("log.lock"))
+    }
+
+    fn try_lock_path(&self, path: &Path) -> Result<Option<EvidenceLock>, SearchError> {
         for _ in 0..8 {
-            match create_owner_file(&path) {
-                Ok(()) => return Ok(Some(EvidenceLock { path })),
+            match create_owner_file(path) {
+                Ok(nonce) => {
+                    return Ok(Some(EvidenceLock {
+                        path: path.to_path_buf(),
+                        nonce,
+                    }))
+                }
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                    match lock_owner_state(&path)? {
+                    match lock_owner_state(path)? {
                         LockOwner::Alive | LockOwner::Unverified => return Ok(None),
-                        LockOwner::Dead => reclaim_stale_lock(&path)?,
+                        LockOwner::Dead => reclaim_stale_lock(path)?,
                         LockOwner::Gone => {}
                     }
                 }
@@ -157,11 +170,16 @@ pub enum EvidenceWrite {
 #[derive(Debug)]
 pub struct EvidenceLock {
     path: PathBuf,
+    nonce: String,
 }
 
 impl Drop for EvidenceLock {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.path);
+        if lock_owner_nonce(&fs::read_to_string(&self.path).unwrap_or_default())
+            .is_some_and(|nonce| nonce == self.nonce)
+        {
+            let _ = fs::remove_file(&self.path);
+        }
     }
 }
 
@@ -174,7 +192,7 @@ impl EvidenceLock {
 
     /// Release the lock explicitly (equivalent to dropping the guard).
     pub fn release(self) -> Result<(), SearchError> {
-        fs::remove_file(&self.path).map_err(|_| io_error("selection evidence lock release failed"))
+        Ok(())
     }
 }
 
@@ -391,8 +409,12 @@ enum LockOwner {
 /// and a concurrent contender would read "no pid" as an abandoned lock. Writing
 /// a private file and linking it into place makes the lock either absent or
 /// owned by a verifiable pid.
-fn create_owner_file(path: &Path) -> std::io::Result<()> {
+fn create_owner_file(path: &Path) -> std::io::Result<String> {
     let unique = LOCK_TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos());
+    let nonce = format!("{:x}{:x}{:x}", std::process::id(), unique, nanos);
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -400,7 +422,7 @@ fn create_owner_file(path: &Path) -> std::io::Result<()> {
     let temp = path.with_file_name(format!(".{name}.{}-{unique}.tmp", std::process::id()));
     let mut file = fs::File::create(&temp)?;
     let written = file
-        .write_all(format!("pid={}\n", std::process::id()).as_bytes())
+        .write_all(format!("pid={}\nnonce={nonce}\n", std::process::id()).as_bytes())
         .and_then(|()| file.sync_all());
     drop(file);
     let linked = match written {
@@ -408,7 +430,7 @@ fn create_owner_file(path: &Path) -> std::io::Result<()> {
         Err(error) => Err(error),
     };
     let _ = fs::remove_file(&temp);
-    linked
+    linked.map(|()| nonce)
 }
 
 fn lock_owner_state(path: &Path) -> Result<LockOwner, SearchError> {
@@ -421,6 +443,12 @@ fn lock_owner_state(path: &Path) -> Result<LockOwner, SearchError> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(LockOwner::Gone),
         Err(_) => Err(io_error("selection evidence lock cannot be inspected")),
     }
+}
+
+fn lock_owner_nonce(text: &str) -> Option<&str> {
+    text.lines()
+        .find_map(|line| line.strip_prefix("nonce="))
+        .map(str::trim)
 }
 
 fn lock_pid(text: &str) -> Option<u32> {
