@@ -803,6 +803,74 @@ mod tests {
     }
 
     #[test]
+    fn evidence_without_a_commit_blocks_execution() {
+        let root = unique_root("conflict");
+        let token = AdmissionToken::new(token());
+        std::fs::create_dir_all(root.run_directory(token)).expect("run dir");
+        std::fs::write(root.run_directory(token).join("receipt.json"), b"{}").expect("receipt");
+        let request = fixture_request();
+        let calls = AtomicUsize::new(0);
+        let outcome = run_with_counter(&root, &request, &calls, true);
+        let record = record_of(&outcome);
+        assert!(
+            matches!(outcome, TransactionOutcome::CommitStateUnknown { .. }),
+            "{outcome:?}"
+        );
+        assert_eq!(
+            record.admission_consumed_this_call,
+            Some(ConsumedState::NotConsumed)
+        );
+        assert_eq!(record.engine_attempts_this_call, 0);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert_eq!(
+            std::fs::read(root.run_directory(token).join("receipt.json")).expect("receipt"),
+            b"{}"
+        );
+    }
+
+    #[test]
+    fn a_lost_ledger_after_commit_is_commit_state_unknown() {
+        let root = unique_root("lost-ledger");
+        let request = fixture_request();
+        let first = AtomicUsize::new(0);
+        assert!(matches!(
+            run_with_counter(&root, &request, &first, true),
+            TransactionOutcome::EngineCommitted { .. }
+        ));
+        let token = AdmissionToken::new(token());
+        std::fs::remove_file(root.run_directory(token).join("ledger.json")).expect("ledger");
+        let second = AtomicUsize::new(0);
+        let outcome = run_with_counter(&root, &request, &second, true);
+        assert!(
+            matches!(outcome, TransactionOutcome::CommitStateUnknown { .. }),
+            "{outcome:?}"
+        );
+        assert_eq!(second.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn repeated_replays_are_idempotent_and_never_project_twice() {
+        let root = unique_root("replays");
+        let request = fixture_request();
+        let first = AtomicUsize::new(0);
+        assert!(matches!(
+            run_with_counter(&root, &request, &first, true),
+            TransactionOutcome::EngineCommitted { .. }
+        ));
+        for _ in 0..3 {
+            let calls = AtomicUsize::new(0);
+            let outcome = run_with_counter(&root, &request, &calls, true);
+            assert!(
+                matches!(outcome, TransactionOutcome::AlreadyCommitted { .. }),
+                "{outcome:?}"
+            );
+            assert_eq!(calls.load(Ordering::SeqCst), 0);
+        }
+        let log = std::fs::read_to_string(root.path().join("failure-events.jsonl")).expect("log");
+        assert_eq!(log.lines().count(), 1);
+    }
+
+    #[test]
     fn a_replay_is_already_committed_without_an_engine_call() {
         let root = unique_root("replay");
         let request = fixture_request();
