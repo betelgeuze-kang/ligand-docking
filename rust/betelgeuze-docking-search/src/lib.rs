@@ -36,6 +36,7 @@ mod search;
 mod selection_admission;
 mod selection_correspondence;
 mod selection_evidence;
+mod selection_evidence_codec;
 mod selection_external_log;
 mod selection_slots;
 mod sha256;
@@ -215,6 +216,11 @@ pub use selection_evidence::{
     EvidenceWrite, MarkerSnapshot, StoredEvidenceState, TerminalMarker, TerminalStatus, TokenClaim,
     CLAIM_SCHEMA_ID, EVIDENCE_LAYOUT_ID, LEDGER_FILE, LOCK_FILE_SUFFIX, RECEIPT_FILE,
     TERMINAL_MARKER_SCHEMA_ID,
+};
+pub use selection_evidence_codec::{
+    bind_commit, CodecError, RunEnvelope, RunIdentity, SelectionApproval, RUN_ENVELOPE_DOMAIN,
+    RUN_ENVELOPE_SCHEMA_ID, RUN_IDENTITY_DOMAIN, SELECTION_APPROVAL_DOMAIN,
+    SELECTION_APPROVAL_SCHEMA_ID,
 };
 pub use selection_external_log::{
     project_verified_commit, reconcile_external_log, scan_external_log, ExternalLogScan,
