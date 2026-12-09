@@ -4,6 +4,7 @@ STATUS: DESIGN_REVISION_FOR_FINAL_APPROVAL · 2026-12-09 · v6
 SCOPE: 설계 문서만. Rust/Python 구현·기본 제품 경로 변경·과학 실행·실제 evaluator 호출 금지.
 BASIS: main `8d13dde6e` (단위 06 APPROVED), v5 `2fd6cac61`, GPT v5 검토 (DESIGN HOLD / ARCHITECTURE APPROVED).
 REVISION NOTE: v6는 검토 결정 §17-1..7과 P0-A..P0-F, 작업 지시 1–17을 반영한다. 코드 변경 0, evaluator 호출 0.
+V6.1 NOTE: GPT v6 판정(DESIGN_V6 HOLD, REQUIRED_REVISION=V6.1_CONTRACT_CORRECTION, REMAINING_DESIGN_P0=G,H,I)에 따라 §3.1·§5.1·§9·§10·§6·§8을 정정했다(§23·§24).
 
 ## 1. 목표
 
@@ -38,6 +39,20 @@ REVISION NOTE: v6는 검토 결정 §17-1..7과 P0-A..P0-F, 작업 지시 1–17
 - `authority` 문자열은 승인 권한의 증명이 아니다. v6의 신뢰 모델은 **신뢰된 로컬 호출자(trusted local caller)**이며, 서명·인증 서버는 이번 단위 범위가 아니다. 이 한계를 문서와 결과 레코드에 명시한다.
 - **RunIdentity 결속**: claim에는 저장하지 않는다(스키마 1.0 고정). receipt/ledger/marker는 `RunIdentity`를 직접 저장하지 않고, marker의 receipt/ledger digest + claim의 `approval_sha256`을 통해 전이 검증한다(replay·recovery 시 동일 절차).
 - **엔진 receipt identity와 저장 파일 digest 분리**(지시 14): `SearchReceipt`의 digest(engine identity)와 저장된 `receipt.json` 바이트 digest는 별개 필드로 기록한다. marker는 저장 파일 digest를 결속한다.
+
+### 3.1 구조적 결속 vs 의미적 결속 (P0-G)
+
+v6 §7의 `evidence_persisted` 정의는 **기존 reader가 의미적 결속까지 검증한다고 가정한 오류**가 있었다. 기준 main의 `marker_bound_to_evidence`(`src/selection_evidence.rs:507-519`)는 receipt/ledger **저장 바이트**가 marker digest와 일치하는지만 본다.
+
+| 검증 | 담당 | 내용 |
+|---|---|---|
+| 구조적 결속 | 기존 reader(단일 진실 공급원) | claim–approval digest, marker schema, marker–token, 저장 파일 digest |
+| 의미적 결속 | 신규 codec(`selection_evidence_codec`) | canonical decoding, receipt/ledger 의미 검증, RunIdentity·실행 결과 대응 |
+| 판정 | `selection_run` | 두 검증 **모두** 성공해야 `evidence_persisted=true` |
+
+- 기존 reader는 변경·완화하지 않는다. claim 1.0·marker 1.1 스키마 변경도 요구하지 않는다.
+- RunIdentity 결속은 기존 필드 조합으로 증명 가능한지 먼저 확인하고, 불가능하면 **구현 승인 전 별도 판단**한다(추측 상수·임의 필드 추가 금지).
+- codec의 필드 배치·직렬화 세부는 구현 승인 라운드에서 확정하되, **책임 분리는 지금 확정**한다.
 
 ## 4. 진입 파이프라인 (고정 순서)
 
@@ -74,6 +89,16 @@ REVISION NOTE: v6는 검토 결정 §17-1..7과 P0-A..P0-F, 작업 지시 1–17
   | Unverifiable | `CommitStateUnknown`, fail-closed |
 - 소비 여부를 확정할 수 없으면 `false`로 강제 기록하지 않고 `Consumed / NotConsumed / Unknown` 내부 판정을 쓴다.
 
+### 5.1 DurableClaimState (P0-H)
+
+```rust
+pub enum DurableClaimState { Present, Absent, Unknown }
+```
+
+- `Present` = 지원 장애 모델 내에서 **유효한** claim(파싱·내용 검증 통과)이 저장돼 있음. 손상된 claim 파일의 존재는 `Present`가 아니다.
+- `Absent` = 유효 claim 부재를 확인.
+- `Unknown` = I/O 오류·게시 흔적 불확정 등으로 존재/부재를 단정할 수 없음. `false`로 기록 금지.
+
 ## 6. RunLease / EngineAttempt (P0-B)
 
 ```rust
@@ -88,7 +113,8 @@ pub struct EngineAttempt<'a> { /* !Clone, !Copy */ }
 ```
 
 - lease는 **커밋 검증 완료까지** lock을 보유한다. EngineAttempt만 엔진 실행 권한을 가지며 `&mut self`로 1회 소비된다.
-- EngineAttempt는 `Clone`/`Copy` 없음. 실행 권한 재발급 없음. 오류 반환 후 재발급 없음.
+- EngineAttempt는 `Clone`/`Copy` 없음. **발급과 실제 엔진 실행 권한 모두 1회 소비**된다. 오류 반환 후 재발급 없음.
+- 살아 있는 EngineAttempt는 lease(=token lock) 유효 수명 밖에서 엔진을 실행할 수 없다(타입·구조로 강제).
 - 실제 제품 실행 호출은 crate 내부가 제어하고, mock 주입은 내부 테스트 경계로 제한한다. generic `run_selection_once(request, runner)` 공개 API는 두지 않는다.
 - 기존 비트랜잭션 `search` API는 유지한다. “RunLease 유일 진입점” 보장은 **단위 07 opt-in 트랜잭션 내부에 한정**하며, 전체 Engine V2 실행을 통제한다고 기록하지 않는다.
 
@@ -104,12 +130,14 @@ pub struct EngineAttempt<'a> { /* !Clone, !Copy */ }
 - 공개 API는 `project_verified_commit`만. raw append 비공개.
 - 같으면 `AlreadyPresent`, 다르면 `Deferred`(log 불변), torn tail이면 `Deferred`.
 - 외부 로그는 판정에 사용하지 않는다.
+- 투영 진입은 단위 07의 의미적 검증(P0-G codec 검증 포함)을 우회하지 못한다. 구조 검증만 통과한 행을 외부에 반영하지 않는다.
 
 ## 9. 재시작 상태 판정 (P0-C)
 
 | claim | receipt/ledger | marker | 판정 | 허용 행동 |
 |---|---|---|---|---|
 | 없음 | 없음 | 없음 | `Ready`(approval 있을 때) | 실행 |
+| 없음 | receipt/ledger 존재 | 없음/완전 | `Inconsistent` | `CommitStateUnknown`(자동 실행·자동 커밋 금지) |
 | 없음 | — | 완전 | `Inconsistent` | `CommitStateUnknown` |
 | 있음 | 없음 | 없음 | `Incomplete` | **실행 금지, 증거 보존** |
 | 있음 | receipt만 | 없음 | `Incomplete` | 실행 금지, 수리 대상(자동 게시 없음) |
@@ -124,13 +152,14 @@ pub struct EngineAttempt<'a> { /* !Clone, !Copy */ }
 ```rust
 pub enum TransactionOutcome {
     EngineCommitted        { record: JudgedTransactionRecord, /* digests */ },
+    AlreadyCommitted       { record: JudgedTransactionRecord, /* 기존 커밋 */ },
     EngineFailed           { record: JudgedTransactionRecord, failure: TransactionFailure },
     EngineAborted          { record: JudgedTransactionRecord, reason: String },
     EngineFixed64InvariantsViolated { record: JudgedTransactionRecord, rollback: RollbackReport },
     CommitStateUnknown     { record: JudgedTransactionRecord, failure: TransactionFailure },
     NotAttempted           { record: JudgedTransactionRecord, reason: NotAttemptedReason },
 }
-pub enum NotAttemptedReason { ApprovalRejected, IdentityUnconfirmed, LegacyExecutionRefused, Blocked, AlreadyCommitted, StateUnknown, PreconditionFailed }
+pub enum NotAttemptedReason { ApprovalRejected, IdentityUnconfirmed, LegacyExecutionRefused, Blocked, StateUnknown, PreconditionFailed }
 ```
 
 | 상황 | outcome_class | terminal_status | evidence_persisted |
@@ -142,7 +171,21 @@ pub enum NotAttemptedReason { ApprovalRejected, IdentityUnconfirmed, LegacyExecu
 | 커밋 판정 불능 | UNKNOWN | None | false |
 | 엔진 미실행 | NotAttempted | None | false |
 
-`JudgedTransactionRecord`(P0-D): `admission_consumed_this_call: Consumed/NotConsumed/Unknown`, `durable_claim_present: bool`, `engine_attempts_this_call: u8`(0/1), `evaluator_calls: u64`, `evidence_persisted: bool`, `terminal_status: Option<String>`, digest 필드. 엔진이 이미 호출된 상태를 `NotAttempted`로 반환하지 않는다. replay는 `NotAttempted(AlreadyCommitted)` 또는 독립 변형 중 하나로 표현하되, **이번 호출에서 엔진을 실행하지 않았다는 사실**을 보존한다.
+`JudgedTransactionRecord`(P0-D·H·I): `admission_consumed_this_call: Consumed/NotConsumed/Unknown`, `durable_claim: DurableClaimState`, `engine_attempts_this_call: u8`(0/1), `evaluator_calls: u64`, `evidence_persisted: bool`, `terminal_status: Option<String>`, digest 필드.
+
+**P0-I (replay 고정)**: 독립 `AlreadyCommitted` 변형을 채택한다.
+
+| 필드 | 신규 성공 | 성공 커밋 replay |
+|---|---|---|
+| Outcome | `EngineCommitted` | `AlreadyCommitted` |
+| 이번 호출 소비 | Consumed | NotConsumed |
+| 저장 claim | Present | Present |
+| 엔진 실행 횟수 | 1 | 0 |
+| Evaluator 호출 | 실제 횟수 | 0 |
+| evidence_persisted | true | true |
+| terminal_status | SUCCESS | SUCCESS |
+
+미커밋 `EngineFailed`는 `FAILED / terminal_status=None / evidence_persisted=false`로 매핑한다. 엔진이 이미 호출된 상태를 `NotAttempted`로 반환하지 않는다.
 
 ## 11. 실패 주입 지점
 
@@ -297,3 +340,29 @@ a/b/c 모두 검사하되 **문자열 검색 금지**, 실행 계약 기준으�
 - 기존 단위 01–06 승인 상태 유지. Engine V2 구조 재설계 없음.
 - 미확인(구현 승인 전 확정): `no_associated_simulation_failure` 원문 정의, V1 저장 레이아웃 근거 상수·fixture, receipt/ledger codec의 기존 reader 결속 세부.
 - **단위 07은 v6 설계 최종 승인 이후 별도 라운드에서 구현 승인한다.**
+
+## 23. v6 → v6.1 변경표
+
+| # | v6 | v6.1 | 사유 |
+|---|---|---|---|
+| 1 | evidence_persisted = 기존 reader 검증 | 구조 결속(reader) + 의미 결속(codec) 동시 성공 | P0-G |
+| 2 | `durable_claim_present: bool` | `DurableClaimState {Present,Absent,Unknown}` | P0-H |
+| 3 | replay를 NotAttempted 사유 또는 독립 변형 | 독립 `AlreadyCommitted` 확정 | P0-I |
+| 4 | claim 없음+증거만 존재 미명시 | §9에 `Inconsistent` 행 추가 | P1 |
+| 5 | EngineAttempt 발급만 1회 | 실행 권한도 1회 소비, lock 수명 밖 실행 금지 | P1 |
+| 6 | 투영 진입 조건 미명시 | 의미 검증 우회 금지 명시 | P1 |
+
+## 24. P0-G/H/I 해소 근거
+
+| P0 | 해소 위치 | 근거 |
+|---|---|---|
+| P0-G | §3.1, §8 | 기존 reader(`src/selection_evidence.rs:507-519`)는 구조 검증, codec은 의미 검증, `selection_run`이 둘 다 요구 |
+| P0-H | §5.1, §10 | 3상태 enum, 손상 claim은 Present 아님, Unknown을 false로 기록 금지 |
+| P0-I | §10 | 7변형 + 필드 고정표(신규 성공 vs replay) |
+
+## 25. 확인 사항 (v6.1)
+
+- 코드 변경 0, evaluator 호출 0, 과학 실행 0.
+- 미확인 3건(`no_associated_simulation_failure` 원문, V1 layout 상수·fixture, codec 세부 결속)은 구현 승인 전 확정. 추측 상수·임의 호환 구현 금지.
+- 동시 실행 패자는 실행 시점에 따라 `Blocked` 또는 `AlreadyCommitted` 모두 허용(테스트는 두 경우 수용).
+- 실행 중복 방지 범위: 동일 evidence root + 동일 token + 협력적 호출자 범위로 명시한다.
