@@ -1,0 +1,121 @@
+# Unit 07 설계 보강 — 도메인 경계, 호출 계약, 재시작 우선순위
+
+> 상태: **DESIGN_ONLY_NOT_IMPLEMENTED** (병렬 작업 C — 설계 보강)
+> 기준: `origin/main` `271a78618` (단위 1–5). 단위 06(PR #640)은 아직 main에 미병합.
+> 원문: `O24-R53E-UNIT7-ENGINE-RUN-DESIGN.md` (round53e). 이 문서는 §3–§6을 보강하고, §7의 테스트 인벤토리를 추가한다.
+> 범위: 설계·계약·인벤토리만. 코드·테스트·CI·제품 경로 변경 없음.
+
+## 1. 도메인 경계 — selection-run evidence vs release attestation
+
+두 계약은 같은 "evidence"라는 단어를 쓰지만 수명주기·소유자·저장 위치·권위가 모두 다르다. 단위 07 착수 전에 다음을 계약으로 고정한다.
+
+| 항목 | selection-run evidence (단위 04–06) | release/review attestation (`evidence_contracts*.py`) |
+|---|---|---|
+| 대상 | 실행 1회의 admission·receipt·ledger·marker | PR·릴리스에 대한 GitHub review 증거 |
+| 권위 | terminal marker가 유일한 커밋 권위 | GitHub API 응답 + 서명/정책 계층 |
+| 저장 | `runs/<token>/…`, `runs/locks/…`, `failure-events.jsonl` | 별도 경로(스크립트가 관리) |
+| 수명 | 실행 단위, 재시작·복구 대상 | 검토·릴리스 단위, 재생성 가능 |
+| 소비자 | transaction layer, 재시작 경로 | release CI·심의 문서 |
+
+규칙:
+
+1. **타입·스키마 공유 금지** — selection evidence 타입을 attestation 스키마로 재사용하지 않고, 그 반대도 금지한다.
+2. **교차 판독 금지** — transaction layer는 attestation 저장소를 읽지 않는다. 예외가 필요하면 별도 계약으로 승인받는다.
+3. **digest는 불투명 입력** — 상위 계층이 selection evidence의 digest를 attestation에 인용할 수는 있지만, 그 역방향 조회로 커밋 여부를 판정하지 않는다.
+4. **버전 관리 분리** — 두 계약은 각자의 schema id·버전·마이그레이션 정책을 갖는다. 하나의 "증거 계약 vN"으로 통합하지 않는다.
+
+이 경계를 어기면 실패 처리·복구·스키마 버전 관리가 서로 종속되므로, 단위 07 구현은 이 표를 전제 조건으로 둔다.
+
+## 2. 호출 계약 (begin → run → complete)
+
+### 2.1 순서 불변조건
+
+1. envelope·approval 검증 (엔진 호출 0회, lock 외 파일 0)
+2. lock 획득 (`EvidenceRoot::try_lock`) — 실패 시 `Busy`, 다른 파일 미변경
+3. claim 확인 (`read_claim`) — 비정상 claim은 `CommitStateUnknown`
+4. admission 결정 (`persisted_decision`) — Ready가 아니면 종료
+5. claim 게시 (create-new) → admission consume (1회)
+6. 계산 시작 (evaluator 호출은 이 시점 이후에만)
+7. receipt 게시 → ledger 게시 → terminal marker 게시 (`complete`)
+8. external log 투영 (`append_external_event_once`) — 실패해도 커밋 결과 불변
+
+### 2.2 단계별 실패 의미
+
+| 단계 실패 | 결과 | 파일 상태 |
+|---|---|---|
+| envelope/approval | 엔진 0회, `EnvelopeInvalid`/`ApprovalRequired` | lock 외 0 |
+| lock | `Busy` | 0 |
+| claim 판독 | `CommitStateUnknown` | 0 |
+| claim 게시 | create-new 충돌 → 재판독 후 결정 | 기존 claim 보존 |
+| consume 이후 계산 실패 | marker 없음, `RecoveredIncomplete`/`RecoveryRequired`(재시작) | evidence 정책에 따름 |
+| publish 일부 실패 | 이전 publish 파일 삭제 금지, marker 미게시 | 부분 evidence |
+| marker 게시 실패 | 커밋 없음 → 재시작 시 Incomplete/RecoveryRequired | claim 유지 |
+| log 투영 실패 | 커밋 유효, `DEFERRED` 보고 | marker 불변 |
+
+### 2.3 API 계약 (초안 유지)
+
+- `begin(envelope) -> BeginOutcome` — Ready 외 반환은 모두 "변경 없음"이어야 한다.
+- `RunLease::complete(receipt, ledger, status) -> CompletionOutcome` — 내부 순서 고정, 실패 시 부분 파일 보존.
+- `RunLease`는 `Drop`으로 lock만 해제하며 marker/claim을 건드리지 않는다.
+- consume은 claim 게시 직후, 계산 시작 전에 1회만.
+
+## 3. 재시작 우선순위 (a–j)
+
+재시작·재실행 시 판정 순서를 고정한다. 위에서 먼저 일치하는 행이 결정이며, 아래 행은 평가하지 않는다.
+
+| # | 관측 | 결정 | 부수 효과 |
+|---|---|---|---|
+| a | marker 완전(1.1) + claim 일치 | `AlreadyCommitted` | 변경 없음 |
+| b | marker 완전(1.1) + claim 부재 | `AlreadyCommitted` | 변경 없음 (marker가 권위) |
+| c | marker 완전(1.1) + claim 승인 불일치 | `CommitStateUnknown` | 변경 없음 |
+| d | marker 손상·1.0(9필드)·절단 | `CommitStateUnknown` | 변경 없음 |
+| e | marker 없음 + claim 정상 | `RecoveredIncomplete` (burn) | marker INCOMPLETE 기록, 이후 c/d |
+| f | marker 없음 + claim 손상 | `CommitStateUnknown` | 변경 없음 |
+| g | marker·claim 없음 + evidence 조각 존재 | `RecoveryRequired` | 변경 없음 |
+| h | marker·claim·evidence 없음 | `Ready` (approval 있으면) / `ApprovalRequired` | 없음 |
+| i | approval 불일치(claim 존재) | `CommitStateUnknown` | 변경 없음 |
+| j | marker 완전 + external log 절단 | `AlreadyCommitted` + 재투영 | log만 append, marker 불변 |
+
+주의: (b)는 현재 구현(`persisted_decision`이 claim 부재 시 `Absent`로 판정)과 다르다. 단위 07 구현 시 marker 우선으로 수정하고, 이 차이를 계약 테스트로 고정한다.
+
+## 4. 엄격 판독 요구 (stored evidence)
+
+- claim·marker·receipt·ledger는 **바이트로 읽고** canonical 형식과 정확히 일치할 때만 인정한다.
+- 허용: UTF-8 canonical 문서 + 정확히 1개의 말미 개행. 그 외 바이트(추가 개행, CRLF, 후행 쓰레기, 절단)는 `CommitStateUnknown`.
+- 1.0(9필드) marker는 **읽지 않고** `CommitStateUnknown`으로 판정한다(마이그레이션 도구로만 변환).
+- 0바이트 marker, schema id만 있는 marker, 다른 token의 marker는 모두 손상으로 취급한다.
+- external log의 torn tail은 예외다 — 판정을 바꾸지 않고 `DEFERRED`로 보고하고 재투영한다.
+
+## 5. 테스트 인벤토리 (병렬 작업 A)
+
+| 계약 | 현재 증거 | 상태 |
+|---|---|---|
+| lock 1개 보장 | `tests/selection_evidence_support/selection_evidence_integration.rs` (동시 4프로세스) | 존재 |
+| claim-create-new | 동일 파일 `a_process_that_dies_after_the_claim…` | 존재 |
+| marker INCOMPLETE | `selection_evidence_lifecycle.rs` | 존재 |
+| publish 후 marker 이전 종료 | `selection_evidence_lifecycle.rs` | 존재 |
+| log 투영 멱등 | `selection_external_log_integration.rs` | 존재 |
+| 손상 marker | 동일 파일 | 존재 |
+| **재시작 우선순위 a–j** | — | **부재 (구현 단계에서 작성)** |
+| **strict 바이트(추가 개행/CRLF/1.0)** | 부분(marker) | **보강 필요** |
+| marker 없는 claim+evidence (g) | 부분 | 보강 필요 |
+
+## 6. 장애 매트릭스 정합
+
+기존 §6의 9개 주입 지점을 재시작 우선순위에 매핑한다.
+
+- 승인 실패 → (i)/(0회)
+- 승인 후 입력 변조 → envelope 검증(0회)
+- 계산 중 종료 → (e)
+- publish 이전 종료 → (g)
+- publish 후 marker 이전 종료 → (e)
+- marker 후 log 이전 종료 → (j)
+- 완료 후 동일 요청 → (a)/(b)
+- 동시 2프로세스 → lock 1개
+- evidence 변조 후 재시작 → (c)/(d)/(f)
+
+## 7. 남은 결정 사항
+
+1. (b) marker만 존재하는 경우를 AlreadyCommitted로 확정할지 — 이 문서는 확정 제안.
+2. strict 판독을 claim에도 적용할지(현재 claim `matches`가 canonical 전체 일치를 요구하는지 확인 필요).
+3. 재시작 우선순위 테스트를 단위 테스트로 둘지, 2프로세스 통합으로 둘지 — a~d, f는 단위로 충분, g는 통합 권장.
