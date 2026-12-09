@@ -201,7 +201,7 @@ fn a_marker_without_a_claim_is_unknown_and_not_projected() {
 
 #[test]
 fn a_truncated_claim_is_unknown_for_admission_and_projection() {
-    let (root, path) = root("truncated-claim");
+    let (root, _path) = root("truncated-claim");
     let token = token(0x6b);
     let approval = [0x6c; 32];
     let admission = SelectionAdmission::new_with_approval(token, approval);

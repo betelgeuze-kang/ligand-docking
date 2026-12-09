@@ -299,6 +299,23 @@ fn a_released_guard_never_disturbs_the_next_owner() {
 }
 
 #[test]
+fn projecting_an_uncommitted_token_defers_without_appending() {
+    let (root, path) = root("uncommitted");
+    let token = token(0x6c);
+    write_claim(&root, &TokenClaim::new(token, Some([0x5a; 32]))).unwrap();
+    let (status, error) = project_verified_commit(&root, token);
+    assert_eq!(status, ExternalLogStatus::Deferred);
+    assert!(error
+        .unwrap()
+        .detail()
+        .contains("requires committed evidence"));
+    assert!(
+        !path.join(EXTERNAL_LOG_FILE).exists(),
+        "nothing is appended"
+    );
+}
+
+#[test]
 fn a_record_that_lost_its_closing_brace_defers_without_rewriting() {
     let (root, path) = root("corrupt-row");
     publish(&path, token(0x37), b"r-37", b"l-37");
