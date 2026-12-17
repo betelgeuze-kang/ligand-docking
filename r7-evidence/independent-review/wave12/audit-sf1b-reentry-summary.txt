@@ -1,0 +1,2 @@
+SF-1B Wave 12 audit: PASS (failures=0, warnings=1, candidates=4, manifest_sha256=2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3)
+  WARN SF1BC_NO_EXPLICIT_COUNTERS: no explicit sf1b_called/sf1c_called fields found; reliance on scorer_called=false and unchanged evaluator counters

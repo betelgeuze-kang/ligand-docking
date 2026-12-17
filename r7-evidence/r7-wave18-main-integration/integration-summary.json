@@ -1,0 +1,215 @@
+{
+  "schema": "r7-wave18-main-integration/1.0.0",
+  "wave": 18,
+  "status": "READY_FOR_INDEPENDENT_REVIEW",
+  "generated_at_utc": "2026-12-16T02:31:13Z",
+  "baseline": {
+    "path": "r7-evidence/r7-wave18-baseline/FILE-SHA.tsv",
+    "entries": 503,
+    "sha256": "8cda0e599099ec907c472508cae301c64d71a1cab640b5694776841cd7910600",
+    "matched": 498,
+    "expected_drift": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "tests/unit/test_r7_sf_wave6_provenance.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave16_independent_qa.py",
+      "tests/unit/test_r7_wave17_independent_qa.py"
+    ]
+  },
+  "changed_files": {
+    "modified_baseline_drift": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "tests/unit/test_r7_sf_wave6_provenance.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave16_independent_qa.py",
+      "tests/unit/test_r7_wave17_independent_qa.py"
+    ],
+    "added": [
+      "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE18.md",
+      "docs/r7/R7-SF1C-REQUEST-LIFECYCLE-WAVE18.md",
+      "tools/r7/audit_sf1b_sf1c_data_contract_wave18.py",
+      "tools/r7/sf1c_request_lifecycle.py",
+      "tests/unit/test_r7_wave18_data_contract.py",
+      "tests/unit/test_r7_wave18_independent_qa.py",
+      "tests/unit/test_r7_wave18_ledger_binding.py",
+      "tests/unit/test_r7_wave18_request_lifecycle.py"
+    ],
+    "legacy_conftest_scope_unchanged": true,
+    "legacy_environment_note": "106 legacy Wave5-7 tests pass under the existing four-file autouse temp-boundary fixture; this is not reported as an unmodified-environment result"
+  },
+  "tests": {
+    "full_r7": {
+      "command": "python3 -m pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py -q --tb=short",
+      "passed": 2126,
+      "failed": 0,
+      "skipped": 1,
+      "warnings": 2,
+      "seconds": 137.75,
+      "exit_code": 0,
+      "log": "r7-evidence/r7-wave18-main-integration/pytest-full.log",
+      "log_sha256": "c7587d4fb4b8d08439f54a2e1c0e6d5495cd1e48862592e2a25a3e2b14a37b12"
+    },
+    "wave18_targeted": {
+      "agent_a_data_contract": 9,
+      "agent_b_ledger_binding": 8,
+      "agent_c_independent_qa": 11,
+      "main_lifecycle": 7,
+      "wave6_provenance": 4
+    },
+    "agent_c_combined_21_files": 278,
+    "legacy_four_files_fixture_environment": 106
+  },
+  "agents": {
+    "agent_a": {
+      "status": "complete",
+      "manifest_sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+      "report_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+      "manifest_check": "10/10",
+      "data_contract": {
+        "blockers_remaining": 8,
+        "gaps_remaining": 1,
+        "findings_total": 15,
+        "findings_open": 9,
+        "findings_closed": 6,
+        "matrix_rows": 116,
+        "classification_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 58,
+          "RUNTIME_REQUIRED": 33,
+          "AUTHORITY_REQUIRED": 21,
+          "SCIENTIFIC_REQUIRED": 4
+        },
+        "closed_in_wave18": [],
+        "product_objects_persisted": false,
+        "authority_values_created": false,
+        "scientific_validation_claimed": false
+      },
+      "tests": {
+        "wave18_data_contract": 9
+      }
+    },
+    "agent_b": {
+      "status": "complete",
+      "manifest_sha256": "6a3a02e201e15c9bde3a0705d96bbbc3bee87ab171b99d1a2f0e997a587c35fa",
+      "manifest_check": "7/7",
+      "source": {
+        "external_real_scorer_entry_sha256": "85eca59c04c7b130c2dd4d925d572f8c7fedb455df86067734be863d7ec34e9d",
+        "external_scoring_runner_sha256": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f",
+        "external_real_scorer_adapter_sha256": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9"
+      },
+      "tests": {
+        "wave18_ledger_binding": 8
+      },
+      "policy": {
+        "production_factory_injection_requires_production_store": true,
+        "is_production_seam_alone_is_not_exemption": true,
+        "explicit_test_double_separate": true,
+        "mixed_marker_error": "MOCK_REAL_MIXING",
+        "verify_and_claim_use_same_policy": true
+      }
+    },
+    "agent_c": {
+      "status": "complete",
+      "manifest_sha256": "279246baf4ebbed9b4234f129ef1db779013b5ac8f81d696f0aba8d2c47bc1c2",
+      "manifest_check": "17/17",
+      "tests": {
+        "independent_qa": 11,
+        "combined_21_files": 278
+      },
+      "agent_a_closure_checks": "36/36",
+      "agent_a_closure_checks_sha256": "agent-a-closure-verification.json",
+      "fixture_scope_unchanged": true,
+      "historical_manifests": 18,
+      "historical_entries": 1581,
+      "historical_evidence_entries_preserved": 88,
+      "historical_evidence_entries_total": 88,
+      "historical_drift_entries": 39,
+      "historical_drift_unique_paths": 15,
+      "historical_evidence_modified": 0
+    }
+  },
+  "production_factory_p0": {
+    "status": "IMPLEMENTED_AND_INDEPENDENT_QA_VERIFIED_FINAL_REVIEW_PENDING",
+    "default_production_synthetic_store_rejected": true,
+    "injected_production_factory_synthetic_store_rejected": true,
+    "production_store_accepted": true,
+    "explicit_test_double_synthetic_store_allowed": true,
+    "store_identity_tamper_rejected_before_claim": true
+  },
+  "p0_2": {
+    "status": "PASS_RETAINED"
+  },
+  "p0_3": {
+    "status": "PASS_RETAINED"
+  },
+  "request_lifecycle": {
+    "status": "DRAFT_BLOCKED",
+    "tool_sha256": "bef039309e6783aba5ec1de18a890b7e544574a9b7f4d76957b837632461be93",
+    "manifest_sha256": "99bb1ef20cf696fbf39fcd09399c6894f06dd9c45b7cc1cfd530822e9fa8358a",
+    "generation_conditions": {
+      "G1": "PASS",
+      "G2": "PASS",
+      "G3": "FINAL_REVIEW_PENDING",
+      "G4": "PASS",
+      "G5": "UNMET_8_SOFTWARE_BLOCKERS",
+      "G6": "UNMET_AUTHORITY_RUNTIME_INPUTS"
+    },
+    "approval_conditions": "NOT_EVALUATED_NO_REQUEST",
+    "new_request_package_created": false,
+    "wave14_request": "FROZEN_STALE_NOT_EXECUTABLE",
+    "wave14_manifest_check": "6/6",
+    "execution_authorized": false
+  },
+  "data_contract": {
+    "blockers_remaining": 8,
+    "gaps_remaining": 1,
+    "closed_in_wave18": [],
+    "ligand_reference_scope": "SOURCE_CONVERTER_VERIFIED_WAVE17_PRESERVED",
+    "product_value_materialized": false,
+    "scientific_validation_claimed": false
+  },
+  "evidence_integrity": {
+    "wave18_baseline": {
+      "entries": 503,
+      "matched": 498,
+      "drift": 5,
+      "sha256": "8cda0e599099ec907c472508cae301c64d71a1cab640b5694776841cd7910600"
+    },
+    "wave14_request": {
+      "matched": 6,
+      "total": 6
+    },
+    "historical_wave15_17": {
+      "evidence_modified": false,
+      "evidence_re_pinned": false,
+      "manifests": 18,
+      "entries": 1581,
+      "evidence_entries_preserved": 88,
+      "drift_entries": 39,
+      "unique_drift_paths": 15
+    }
+  },
+  "gates": {
+    "wave18_development_evidence": "READY_FOR_INDEPENDENT_REVIEW",
+    "production_factory_p0": "IMPLEMENTED_QA_VERIFIED_FINAL_REVIEW_PENDING",
+    "P0-2": "PASS_RETAINED",
+    "P0-3": "PASS_RETAINED",
+    "request_generation_cycle": "REMOVED",
+    "SF-1C_new_request": "NOT_GENERATED_DRAFT_BLOCKED",
+    "SF-1C_actual_scoring": "NOT_AUTHORIZED",
+    "SF-1B_additional_reentry": "PROHIBITED",
+    "R7-1C": "HOLD",
+    "R8": "HOLD",
+    "Production": "HOLD"
+  },
+  "no_real_execution": true,
+  "evaluator_cumulative": 104,
+  "outputs": [
+    "README.md",
+    "no-execution-statement.md",
+    "integration-summary.json",
+    "pytest-full.log",
+    "changed-files.tsv",
+    "evidence-manifest-check.tsv",
+    "FILE-SHA.tsv"
+  ]
+}

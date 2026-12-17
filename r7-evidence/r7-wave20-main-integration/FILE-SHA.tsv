@@ -1,0 +1,7 @@
+sha256	bytes	path
+112802792c2f5bfe500cbc1d089caccfc19b0c108277b73666db99e6b43ad323	5211	r7-evidence/r7-wave20-main-integration/README.md
+f24ca3f20eb0e81cc8402a81bff44d4e6f0c3f27be28adaf79ffbf7c2970747e	1675	r7-evidence/r7-wave20-main-integration/changed-files.tsv
+dbc39dd1fe923c45ef6f2be72dc2fe71a9f7e87df622f6fa2b1377f3d2eeda60	983	r7-evidence/r7-wave20-main-integration/evidence-manifest-check.tsv
+8af01cd60d10ed4742c50bf2f1c0302a9837feb324cffed5c7402849d7890deb	395	r7-evidence/r7-wave20-main-integration/no-execution-statement.md
+c70a1df2ca88748dcc06a71f533e7b45f538ab0781ee5b3f1e9406e83980c937	3955	r7-evidence/r7-wave20-main-integration/pytest-union.log
+7a752e6f314d4bf231d0ef5de27ad6613bc1c98c740fedad2aa455dd14194b58	9301	r7-evidence/r7-wave20-main-integration/verification-report.json

@@ -1,0 +1,7 @@
+sha256	bytes	path
+b50979700630c9a63a4c674fe3cffd61038cfc4e425f4b34974677668efb6806	91152	tools/r7/audit_sf1c_wave19_runtime_readiness.py
+931a021527518aa89d77dcf8b58887ba005b83862f9d69e12f0725f39902be92	15555	tests/unit/test_r7_wave19_runtime_readiness.py
+2464c3f8f4f7bc25609eb2fb5dd99bcd32cbaddde3c76aa8a5bcd37cf024be61	4978	r7-evidence/r7-wave19-agent-b-runtime-readiness/README.md
+189bb5c6e5ffff64bdf0b335691df27d162baf730980ec4a1b68e23b4b74903e	50140	r7-evidence/r7-wave19-agent-b-runtime-readiness/identity-matrix.tsv
+5b9166290eee0ae8f2f2aca716e86953af555cabac2f7cdce065529553a091c9	833	r7-evidence/r7-wave19-agent-b-runtime-readiness/no-execution-statement.md
+c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4	84293	r7-evidence/r7-wave19-agent-b-runtime-readiness/runtime-readiness.json

@@ -1,0 +1,61 @@
+{
+  "input_preparation": {
+    "candidate_count": 4,
+    "independent_records": true,
+    "no_inherited_score": true,
+    "original_and_successor_distinct": true,
+    "pin_verified": true,
+    "shared_binding_identity": true,
+    "shared_target_identity": true,
+    "target_context_reused": true
+  },
+  "native_identity_static": {
+    "all_static_files_present": true,
+    "cargo_lock_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/rust_engine_v2/Cargo.lock",
+    "cargo_lock_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+    "extension_path": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+    "extension_sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+    "native_extension_imported": false,
+    "note": "static file hashes only; build receipt/config pin fields are supplied by the approval package, not inferred by importing",
+    "scorer_instantiated_or_called": false,
+    "scorer_source_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/betelgeuze_engine_v2/docking/scorer_v1.py",
+    "scorer_source_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "scorer_v1_imported_by_package_init": true
+  },
+  "persistent_ledger": {
+    "call_attempted": 4,
+    "claim_persisted": true,
+    "denominator_preserved": true,
+    "entries_reloaded": 4,
+    "failure_class_counts": {
+      "FAILED_CALL": 0,
+      "FAILED_PERSISTENCE": 0,
+      "FAILED_PRE_CALL": 0
+    },
+    "real_scorer_called": 0,
+    "replay_error_code": "APPROVAL_REUSED",
+    "replay_is_approval_reused": true,
+    "replay_rejected_after_restart": true,
+    "requested": 4,
+    "rows": 4,
+    "state_counts": {
+      "completed": 4,
+      "failed": 0,
+      "not_run": 0,
+      "started": 0
+    },
+    "used_approvals_reloaded": 1
+  },
+  "schema": "r7-sf-wave4-verification/1.0.0",
+  "scope": {
+    "approval_issued": false,
+    "minimization_or_docking": false,
+    "real_casf_inputs_loaded": false,
+    "real_scorer_calls": 0,
+    "real_scoring_status": "HOLD",
+    "synthetic_fixtures_only": true,
+    "wave": "4"
+  },
+  "scorer_instantiated_or_called_during_verification": false,
+  "scorer_v1_loaded_by_package_import": true
+}

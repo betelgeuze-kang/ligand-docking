@@ -1,0 +1,72 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-performance/1.0.0",
+  "denominators": null,
+  "inputs": {
+    "population": {
+      "path": "r7-evidence/independent-review/wave2/inputs/population-cost.tsv",
+      "sha256": "31a1423baf2908ac733055d71ed6bf55b4ada8712b8670858811b33622388299"
+    }
+  },
+  "inversions": null,
+  "performance": null,
+  "population_cost": {
+    "contract": "r7-independent-performance/1.0.0",
+    "default_call_cap": 64,
+    "target_count": 5,
+    "targets": {
+      "1gpk": {
+        "call_cap": 64,
+        "numbered_candidates": 64,
+        "overflow": 0,
+        "scorer_calls_under_cap": 64,
+        "target": "1gpk",
+        "within_cap": true
+      },
+      "2xb8": {
+        "call_cap": 64,
+        "numbered_candidates": 69,
+        "overflow": 5,
+        "scorer_calls_under_cap": 64,
+        "target": "2xb8",
+        "within_cap": false
+      },
+      "3b27": {
+        "call_cap": 64,
+        "numbered_candidates": 71,
+        "overflow": 7,
+        "scorer_calls_under_cap": 64,
+        "target": "3b27",
+        "within_cap": false
+      },
+      "3uo4": {
+        "call_cap": 64,
+        "numbered_candidates": 85,
+        "overflow": 21,
+        "scorer_calls_under_cap": 64,
+        "target": "3uo4",
+        "within_cap": false
+      },
+      "4ivc": {
+        "call_cap": 64,
+        "numbered_candidates": 71,
+        "overflow": 7,
+        "scorer_calls_under_cap": 64,
+        "target": "4ivc",
+        "within_cap": false
+      }
+    },
+    "targets_over_cap": [
+      "2xb8",
+      "3b27",
+      "3uo4",
+      "4ivc"
+    ],
+    "targets_within_cap": [
+      "1gpk"
+    ],
+    "total_candidates": 360,
+    "total_overflow": 40,
+    "total_scorer_calls_under_cap": 320
+  }
+}

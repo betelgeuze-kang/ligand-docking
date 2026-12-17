@@ -1,0 +1,57 @@
+{
+  "checks": {
+    "contracts": {
+      "r7_1c_connection": "r7-1c-product-search-connection/1.0.0",
+      "r7_1c_dry_run": "r7-1c-product-search-dry-run/1.0.0",
+      "r7_1c_stage": "r7-1c-docking-search-stage/1.1.0",
+      "r7_1gpk_prep": "r7-sf1a-input-preparation/1.0.0",
+      "sf1_call_accounting": "r7-sf1-call-accounting/1.0.0",
+      "sf1_call_accounting_keys": [
+        "calls_reserved",
+        "calls_started",
+        "calls_completed",
+        "calls_failed",
+        "calls_not_run",
+        "calls_budget_consumed",
+        "real_scorer_calls",
+        "native_evaluator_calls_before",
+        "native_evaluator_calls_after",
+        "calls_pre_call_blocked",
+        "calls_contract_violations"
+      ],
+      "sf1_entry": "r7-sf1-real-scorer-entry/1.0.0",
+      "sf1_max_call_wall_seconds": 60.0,
+      "sf1_max_calls": 4,
+      "sf1_result": "r7-sf1-scoring-run-result/1.1.0",
+      "sf1_score_result": "r7-sf1-score-result/1.1.0",
+      "supervisor": "r7-wave6-scorer-resource-supervisor/1.0.0"
+    },
+    "r7-evidence_independent-review_wave6_FILE-SHA.tsv": {
+      "checked": 20,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1c-wave6_FILE-SHA.tsv": {
+      "checked": 7,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-prep_FILE-SHA.tsv": {
+      "checked": 6,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf-wave6_FILE-SHA.tsv": {
+      "checked": 14,
+      "failures": 0,
+      "ok": true
+    },
+    "union_pytest": {
+      "last_line": "1366 passed, 1 skipped in 39.18s",
+      "passed": true
+    }
+  },
+  "contract": "r7-wave6-integration/1.0.0",
+  "failures": [],
+  "ok": true
+}

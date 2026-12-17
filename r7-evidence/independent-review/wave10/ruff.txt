@@ -1,0 +1,6 @@
+$ ruff check tests/unit/test_r7_independent_wave10_identity.py tests/unit/test_r7_independent_wave10_cli_e2e.py tests/unit/r7_wave10_independent_fixtures.py tools/r7/audit_wave10_independent_qa.py
+All checks passed!
+ruff_check_exit=0
+$ ruff format --check tests/unit/test_r7_independent_wave10_identity.py tests/unit/test_r7_independent_wave10_cli_e2e.py tests/unit/r7_wave10_independent_fixtures.py tools/r7/audit_wave10_independent_qa.py
+4 files already formatted
+ruff_format_check_exit=0

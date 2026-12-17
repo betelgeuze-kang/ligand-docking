@@ -1,0 +1,10 @@
+sha256	bytes	path
+44b3df76c9fd05c71a1ef8879182e094d0de3608821d499cb6736268dd0a8944	4336	r7-evidence/r7-sf1c-wave19-request-lifecycle/README.md
+462e43e4bd0d10e0266891f36f141cb051131d1864d0c02e94f5292a48b60a02	977	r7-evidence/r7-sf1c-wave19-request-lifecycle/approval-conditions.tsv
+2bbe00d9500c47f245fb1a2375add1855888f08af5496cd26e61b4ed3b91b501	16202	r7-evidence/r7-sf1c-wave19-request-lifecycle/external-dependencies.tsv
+42a6f6ce158640812053c2f36fe43ab59261369cf776ef1a746560438527afe9	1910	r7-evidence/r7-sf1c-wave19-request-lifecycle/generation-conditions.tsv
+a66a562ec078007c68f1486ddcf7195f71c3d9f771cec1dc804483623f6aab89	1930	r7-evidence/r7-sf1c-wave19-request-lifecycle/generator-status.json
+9cc9fa644fce7cd39ec0c19d6356e4e0d70c7c51005d6dc5a076192cffb57e8a	40146	r7-evidence/r7-sf1c-wave19-request-lifecycle/lifecycle-report.json
+a43a49d69bf77e0a12931e53f07d342f9a12f1be0b900aefe3b57ec368bfe330	427	r7-evidence/r7-sf1c-wave19-request-lifecycle/no-execution-statement.md
+d429b99caeebc9323ae4f48381d37e8759a090ea74dc45a0d50173341e6943ca	550	r7-evidence/r7-sf1c-wave19-request-lifecycle/transition-matrix.tsv
+7448a5bb8cfba2dc0d2ee049c3f6454e4b5058da9bdd50c20c1eaad1863cf55b	1558	r7-evidence/r7-sf1c-wave19-request-lifecycle/wave18-final-review-intake.json

@@ -1,0 +1,80 @@
+{
+  "contract": "r7-1a3b-correspondence/1.0.0",
+  "static_only": true,
+  "targets": {
+    "1gpk": {
+      "candidates": [
+        "HUP:A:1540 "
+      ],
+      "matched": [
+        "HUP:A:1540 "
+      ],
+      "mol0_heavy": {
+        "C": 15,
+        "N": 2,
+        "O": 1
+      },
+      "reason": "",
+      "status": "MATCHED_UNIQUE"
+    },
+    "2xb8": {
+      "candidates": [
+        "XNW:A:1144 "
+      ],
+      "matched": [
+        "XNW:A:1144 "
+      ],
+      "mol0_heavy": {
+        "C": 15,
+        "O": 7
+      },
+      "reason": "",
+      "status": "MATCHED_UNIQUE"
+    },
+    "3b27": {
+      "candidates": [
+        "B2T:A:1 "
+      ],
+      "matched": [
+        "B2T:A:1 "
+      ],
+      "mol0_heavy": {
+        "C": 10,
+        "Cl": 1,
+        "N": 4,
+        "S": 1
+      },
+      "reason": "",
+      "status": "MATCHED_UNIQUE"
+    },
+    "3uo4": {
+      "candidates": [
+        "0C0:A:1 "
+      ],
+      "matched": [
+        "0C0:A:1 "
+      ],
+      "mol0_heavy": {
+        "C": 23,
+        "N": 4,
+        "O": 2
+      },
+      "reason": "",
+      "status": "MATCHED_UNIQUE"
+    },
+    "4ivc": {
+      "candidates": [
+        "1J6:A:1201 ",
+        "1J6:B:1201 "
+      ],
+      "matched": [],
+      "mol0_heavy": {
+        "C": 18,
+        "N": 5,
+        "O": 1
+      },
+      "reason": "multiple residues match; selection deferred to coordinate evidence",
+      "status": "AMBIGUOUS"
+    }
+  }
+}

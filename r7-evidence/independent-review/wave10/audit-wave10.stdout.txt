@@ -1,0 +1,117 @@
+{
+  "checks": [
+    {
+      "detail": "missing=[]",
+      "id": "W10-FILES-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "molecule artifact contract + ligand/receptor write/read/verify API",
+      "id": "W10-ARTIFACT-API",
+      "ok": true
+    },
+    {
+      "detail": "artifact record binds topology/coordinate/charge/identity + H-parent",
+      "id": "W10-ARTIFACT-TAMPER-BINDINGS",
+      "ok": true
+    },
+    {
+      "detail": "SF-1A store writes/verifies/loads ligand/receptor/reference artifacts",
+      "id": "W10-STORE-API",
+      "ok": true
+    },
+    {
+      "detail": "manifest completeness is explicit and necessary for load_sf1a_run",
+      "id": "W10-STORE-COMPLETENESS-BLOCKS-PARTIAL",
+      "ok": true
+    },
+    {
+      "detail": "SF-1B context binds prepared systems, reference coordinates and residue identity",
+      "id": "W10-SF1B-CONTEXT-1.1.0",
+      "ok": true
+    },
+    {
+      "detail": "prepared-run binds context, proposal identities, dry-run and zero scorer calls",
+      "id": "W10-SF1B-PREPARED-RUN",
+      "ok": true
+    },
+    {
+      "detail": "SF-1B final CLI consumes store, rebuilds prepared context and fails closed with exit 2",
+      "id": "W10-SF1B-CLI-SURFACE",
+      "ok": true
+    },
+    {
+      "detail": "SF-1B CLI imports no CASF/PDB loader and has no synthetic bypass flag",
+      "id": "W10-SF1B-CLI-NO-SOURCE-ACCESS",
+      "ok": true
+    },
+    {
+      "detail": "handoff scorer evidence={'betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py': {'identifiers': [], 'scorer_imports': []}, 'betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py': {'identifiers': [], 'scorer_imports': []}, 'betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py': {'identifiers': [], 'scorer_imports': []}, 'betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py': {'identifiers': [], 'scorer_imports': []}, 'tools/r7/run_sf1b_prepared_reentry.py': {'identifiers': [], 'scorer_imports': []}, 'tools/r7/run_sf1a_preparation.py': {'identifiers': [], 'scorer_imports': []}}",
+      "id": "W10-NATIVE-SCORER-ABSENT-FROM-HANDOFF",
+      "ok": true
+    },
+    {
+      "detail": "SF-1A preparation CLI carries no native-scorer entry point",
+      "id": "W10-SF1A-CLI-SCORER-ZERO",
+      "ok": true
+    },
+    {
+      "detail": "final-CLI items 1-10 present, missing=[]",
+      "id": "W10-QA-CLI-MATRIX-COVERAGE",
+      "ok": true
+    },
+    {
+      "detail": "runtime spy targets native scorer, asserts zero calls and cumulative 104",
+      "id": "W10-QA-SPY-NO-SCORER-CALLS",
+      "ok": true
+    },
+    {
+      "detail": "identity items present, missing=[]",
+      "id": "W10-QA-IDENTITY-MATRIX-COVERAGE",
+      "ok": true
+    },
+    {
+      "detail": "QA tests use synthetic fixtures only and name no real CASF data path",
+      "id": "W10-QA-SYNTHETIC-ONLY",
+      "ok": true
+    },
+    {
+      "detail": "Wave-10 QA doc records matrix verdicts, evidence manifest and validation command",
+      "id": "W10-QA-DOC-COMPLETE",
+      "ok": true
+    }
+  ],
+  "contract": "r7-wave10-independent-audit/1.0.0",
+  "evaluator_calls_this_audit": 0,
+  "evaluator_global_calls": 104,
+  "files": {
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py": "be64140025d7965d78b76796aca59b65f16a7f1a58c78225622599cd21aa3d55",
+    "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py": "e784338cd7575f5c5cfb350dbf0c62e671d76364c9b1d53c5888c1174ae9f387",
+    "betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+    "docs/r7/R7-INDEPENDENT-QA-WAVE10.md": "d7428f2ba4f07840e7539daae12a4d6a72ca8242fe0fe521f96bb9cfbe0a6f1f",
+    "tests/unit/r7_wave10_independent_fixtures.py": "79a8d346b6bfc7c04007c5f44e0ee72e5a6dfada05791ecea32ed28d56d190bd",
+    "tests/unit/test_r7_independent_wave10_cli_e2e.py": "419f3c2b52db5702d78684376fddf314456c8057e8e0b30881f43964365ea777",
+    "tests/unit/test_r7_independent_wave10_identity.py": "01fcdb1424b1a4505a855c957feb7f49674204f1ac6143ed42f3736fac9af809",
+    "tests/unit/test_r7_independent_wave9_fixtures.py": "c915c53c046db11aebce4549282026d4d1c0ccc92d131e240e6d85f2872ba392",
+    "tools/r7/run_sf1a_preparation.py": "e61fd24fc3ffd7c93c00cca0d903baa7ca0e468d51797b181adb64be5b54e5fe",
+    "tools/r7/run_sf1b_prepared_reentry.py": "448c4f420ac8135aed07e77fd29de970f6ca296f48f9d8b66e911bdc9736eef4"
+  },
+  "generated_at": "2026-12-15T09:10:03.490287+00:00",
+  "limitations": [
+    "Static source/AST audit only; product modules are never imported.",
+    "Behavioral matrix evidence is in the independent Wave-10 pytest log; this audit records contract presence and QA coverage.",
+    "No real CASF data was opened; all fixtures are synthetic.",
+    "The cumulative evaluator count stays 104; this audit makes no call."
+  ],
+  "root": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6",
+  "scope": "static-contract-audit",
+  "summary": {
+    "failed_checks": [],
+    "passed": 16,
+    "total": 16,
+    "verdict": "PASS"
+  }
+}

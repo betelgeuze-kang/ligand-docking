@@ -1,0 +1,2517 @@
+{
+  "audit_ok": false,
+  "bundles": {
+    "r7-evidence/independent-review/wave10": {
+      "known_status": true,
+      "manifest": {
+        "checked": 28,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave10/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 28,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave11-sf1a": {
+      "known_status": true,
+      "manifest": {
+        "checked": 8,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave11-sf1a/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 8,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave2": {
+      "known_status": true,
+      "manifest": {
+        "checked": 24,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave2/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 24,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave3": {
+      "known_status": true,
+      "manifest": {
+        "checked": 25,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave3/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 25,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave4": {
+      "known_status": true,
+      "manifest": {
+        "checked": 7,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave4/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 7,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave5": {
+      "known_status": true,
+      "manifest": {
+        "checked": 12,
+        "failures": [
+          {
+            "actual_sha256": "a0dc215407cb73334d1f6a6362b261dc640a618f8060c44e891f46af68764f06",
+            "expected_sha256": "9b8f1c7ba1ce4c6d30b6decbd524412c7c19e037ea09b7c6dc8781ba3423d181",
+            "line": 9,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave5_limits.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "ff39c88f12f989e114468401819c43554720699ece460d82139830b7f90b933b",
+            "expected_sha256": "d9ccc1fe381a64014b0607098f55c2a65e9b31b438bf8d815d8de22d280395ff",
+            "line": 10,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave5_mixing.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave5/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 10,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 2
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave6": {
+      "known_status": true,
+      "manifest": {
+        "checked": 20,
+        "failures": [
+          {
+            "actual_sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+            "expected_sha256": "d603a60111fe5742fff19953be4a44bcbfb6bb8bf7c8c32ff6a8deedd750f071",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+            "expected_sha256": "1ec1771d7f6df42da07ee5bd5dafbe2c6719d59614a2ff40f6615ce879904104",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "238ade7433cd5a8322d3791fbbfbc9354b2f4fbcd017533b92e79fd53dddb894",
+            "expected_sha256": "cd85fe19477afc655e028bfd634e4dcf7ae9d64d87483d0f13408b9687f0f5c6",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bc3aac8f4a5aae1263cd59de0d4db75f1219db248d3b5c1f08527c5e9fe3269d",
+            "expected_sha256": "e3372c7612fbd305915b7a06cadd17f76f1d463c31bf19208631e6366a487689",
+            "line": 17,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave6_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "16a338e44ae20aa88c5255617993d4d8128dcc254b88dc9ed69c7f3a0d708ae9",
+            "expected_sha256": "1f53e78cd6d3b6d3b5715daaf672d8c717f520c5ada6d47f81ad9e94865d05a9",
+            "line": 19,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave6_integration.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave6/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 15,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 26,
+        "failures": [
+          {
+            "actual_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+            "expected_sha256": "1f8c4e28300f461e96f0d6395b2ffcd35af2a361aa8f59653c8d8c0e9f1cf2be",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "eb805dc3734b775317b2cf5ce3d3468a0655e4de34c1ab7f75d5cedcd801c2b6",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "238ade7433cd5a8322d3791fbbfbc9354b2f4fbcd017533b92e79fd53dddb894",
+            "expected_sha256": "6405dd4c41bbf225fb4a3cab0e2347e0ffe69633154466db7484124a8cb90234",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+            "expected_sha256": "0201874307a194850b111b0f7cdd471eeb4fdf193016d8fda597aa9792e68bfb",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "c55dadf072088d49d25e794e30539091477daceaef7148dae34c687068514d4b",
+            "expected_sha256": "640cafacd15e29f14166ef658bc6e7bd314daa604d28c26b7b44d8b07fc9874c",
+            "line": 22,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave7_candidates.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave7/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 21,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 20,
+        "failures": [
+          {
+            "actual_sha256": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+            "expected_sha256": "8b048f9914225e321d14b39797934627b30aa2ddf421a00b47170878cfb7e9ef",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+            "expected_sha256": "0ceb5f6ffa31720d9204117ff07738d1fea2456247c81abe02138a7526d6d47b",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "83866a33c30c481feda1fb8f0bc158a0980e26ae4225f848ea9f17dfdc11b87a",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+            "expected_sha256": "1f8c4e28300f461e96f0d6395b2ffcd35af2a361aa8f59653c8d8c0e9f1cf2be",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e61fd24fc3ffd7c93c00cca0d903baa7ca0e468d51797b181adb64be5b54e5fe",
+            "expected_sha256": "602c3360619f91fde74499ccf9e569ac92a2f34bbe1c956eac8524b53d81918d",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_sf1a_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "0c9e4ee37df965eb3097419adcd964e34a2bc344b91bef929fd40bc73b5b72f5",
+            "expected_sha256": "896358c517587bda4d33d3f992440e775fe6bc42024ede8ca7c0d30406e4a9f5",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_runner_w8.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d495fa31f600e4a3bc377b14ef59264d4f080a74d2f08fe899c3fe61c0e239d1",
+            "expected_sha256": "c838e8c18bb15ba2de30ab42f6791397264a849b433204efac01b2422dfa0dfc",
+            "line": 10,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave8_sf1a_cli.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8560ddeae612c8636a7c82e55eeb379ecb4439ac8f0b2113eda73f2126315670",
+            "expected_sha256": "3a6c3391c3b5791588a51a5bcaf95961f11c96ae5211edc31568b9ac3a42b4c5",
+            "line": 11,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave8_boundaries.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave8/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 12,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 8
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave9": {
+      "known_status": true,
+      "manifest": {
+        "checked": 34,
+        "failures": [
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "a81e4c7dfa4b79fb4052b4d45b6d1c3d3c6f6d3ff6560648b31ae15d42f96df8",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "da85f10b4adaa22204678deb1f8a3e19a654737685021cc2771a4ed0fc3ca3bb",
+            "expected_sha256": "090c7f12f1da0d8ad7ca98f89f8977fc1ca820296b3b39ea8428b3efbec48c4d",
+            "line": 9,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-PREPARATION-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave9/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 32,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 2
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a2": {
+      "known_status": true,
+      "manifest": {
+        "checked": 82,
+        "failures": [
+          {
+            "actual_sha256": "675177d6b2a440444417071954f0e7724a9910d8985be8a292943f4bc3fc4aa3",
+            "expected_sha256": "94d7832a1f41a47e27fa85b6fecefd8d562f04745faf611dbfc7a97d28ece600",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/isolated_pickle_loader.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9e704a00516442e84b78bee32f35b5b65a3235143e85b0bde0ac3506dcd70da2",
+            "expected_sha256": "93ddf6ab3ac25c624274c5f02e1f2399b049ace50f47baf872a23edb5b0fcfe6",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/ligand_residue_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d7514e151f2b31a2df6e3acd1d2f32dbdad0611332d72fe5f904985842b8c4ee",
+            "expected_sha256": "c3dd5127e0f0ec6ac97b14402d54ad103d879e701b2a6bd7b85fc801cc494aa8",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/loader_identity.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d527f41a0f4519de16e301a7dc8142e30482a8d58ac22071c43193ddbd98589a",
+            "expected_sha256": "5249ee7f5540cc954e88bbb03542d1ff4c1652f7599c859fcf6c717d83c9fe4e",
+            "line": 54,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/r7-1a3b/tests.log",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "809d87c4a3cc8e8d807706193e20cc10b6c1fabf5d9a75fb5f86f1831daa4a2f",
+            "expected_sha256": "11bb059fd262c53c98fce7c00577e47460ec48c9f62eb39966d8f07d25976c61",
+            "line": 78,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1a3b_correspondence.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a2/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 77,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a3b": {
+      "known_status": true,
+      "manifest": {
+        "checked": 46,
+        "failures": [
+          {
+            "actual_sha256": "a5327179acf93fe84011ae81b01025ff9764369a5183c4d3b8499b442af8d5a8",
+            "expected_sha256": "1a9aaa686875a24c432c85817031c3f6e399bfadeb78097972d48669b6b559d0",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1A-3B-RESULT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8",
+            "expected_sha256": "6bb6bb985d36994e2b3a9f8c13ffcf51b217abd85851be1fc13530eb0e153f92",
+            "line": 20,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/coordinate_inspector.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "4594abb22162e69ca43dd0a38a6b910442a473c2755010ef1ca7ef7932f2c760",
+            "line": 22,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "4278681eb968f1d2801e62320837afec851b67c8e35983a3163360f9637a08ee",
+            "expected_sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475",
+            "line": 24,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/summarize_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "675177d6b2a440444417071954f0e7724a9910d8985be8a292943f4bc3fc4aa3",
+            "expected_sha256": "94d7832a1f41a47e27fa85b6fecefd8d562f04745faf611dbfc7a97d28ece600",
+            "line": 31,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/isolated_pickle_loader.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d7514e151f2b31a2df6e3acd1d2f32dbdad0611332d72fe5f904985842b8c4ee",
+            "expected_sha256": "c3dd5127e0f0ec6ac97b14402d54ad103d879e701b2a6bd7b85fc801cc494aa8",
+            "line": 32,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/loader_identity.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a3b/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 40,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 6
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a3b-rev7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 20,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a3b-rev7/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 20,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b": {
+      "known_status": true,
+      "manifest": {
+        "checked": 8,
+        "failures": [
+          {
+            "actual_sha256": "58c4fcb2777d4902779ea2557da01fc1bbc3216912af57865706b80287ef59e7",
+            "expected_sha256": "543ff3610806a190dc1d473566c193533a88bc135a15be5a1b6e8b02542aa774",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1B-SELECTION-RULES.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "ee0ab60ea907c9e5a565742755b0242a4842c8a1efdfe1b3dc4047dfd26b9563",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+            "expected_sha256": "77d1a3cd5e07683b9331c5bce02445dfad18c2a5665f5c7f19c8899d1ee5b78b",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/derive_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "af5959fda7f4b328a1499af214ba7d24da89db6fc102714f00cb7fe4cc5fdce6",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 4,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 4
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev2": {
+      "known_status": true,
+      "manifest": {
+        "checked": 13,
+        "failures": [
+          {
+            "actual_sha256": "14ca81cd9e21f510603f5a524bcd1a4193575b66d1c796c3e5fb24b0d4fd1010",
+            "expected_sha256": "db2e388aeed4d9181407d305cc018813ebda6fc3e7ad7eaa48f280d240817ff8",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1B-REV2-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "9f7dac0bf7559bcbe131051f700b7ab0d6e0974a4e47cf8dbcb094a58b9b601f",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+            "expected_sha256": "069125b45568d1069b6dbefe68d81824cb9c489edd7806f464bb08b1fe863bfa",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/derive_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "03511a80a9de96ba5ea7d03cedd70d8fc70287ca6ad53fac656672576e2b7e33",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b-rev2/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 9,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 4
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev3": {
+      "known_status": true,
+      "manifest": {
+        "checked": 15,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "383414d270a515f270b6188218c5970232fb8666dca2e2125d38588b33a2db4f",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "3e5292e58686277b27a8fe76ad82641f45bd5228a0ca709205709eac25ea0d5e",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+            "expected_sha256": "a53f1284792d96d26c08a8aede9348d0178e9c169b972c75a69fdc6defbceb41",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/derive_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "faf99b8ede26c3b17804b7babbec530e1ff85cd2fd62e868b346f4123b4d8b00",
+            "expected_sha256": "488fe4dfaa31966e6f3159e888fc1136e4a114d1767012a0b70b217d2f2d7755",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "861cd605cd6c97faf4ff46de7afeafaae1bf9f7068f2c16715e876f57634c0c1",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e4d23fa076295c382eb62a653bf757fa771e41713f2a8088212d7fd467cd7c0b",
+            "expected_sha256": "28e5f9665deccf3b031c5f5f7c8d562a32972314083cf45519c69ed1122a449b",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1B-REV3-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b-rev3/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 9,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 6
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev4": {
+      "known_status": true,
+      "manifest": {
+        "checked": 27,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "fbd65f092025b50668ffd4cb1693afe7b7b455c572e969b9682f00784ec4e873",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "e351adc4c42ab6953098facfa8c6047fc4bf61f4a4695af1fb36ba616f0d0df7",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "5ac9b470f49dc86be0c051b19b0e0a7943bf57314a91ba7e3b760a16eb28bada",
+            "expected_sha256": "40bab9a69e1f2886f5707b0c37ed2c8142e9628685a505439d3979f31341eb74",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-SCORING-FEASIBILITY.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "893d2c1754ccd8f5613bb26c68d278f592f1c39d186376e1e152946659975180",
+            "expected_sha256": "9c53dfc1c151eb54c6de62f12fc681eeb2e50ee559d694ca74a58a56b1fab95f",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/r7-sf/audit.json",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "faf99b8ede26c3b17804b7babbec530e1ff85cd2fd62e868b346f4123b4d8b00",
+            "expected_sha256": "5b09b13c53dac1b1314dc58f9e50e20f806d39c0af87be1636e253df641bcc0f",
+            "line": 20,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "3bbb3ee4a569eadff7092140a0d7050dd3ba3ccf1d2820a5fa40011c16a62f86",
+            "expected_sha256": "82f2387d3abd0f73990ffe0ca4aecdafdb8517e2647ef83fb65de7fea96b0966",
+            "line": 21,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b4_runner_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "2b1f1cd4908731ae69c0d28678c15650cd6b74c64b5f80449c3fa2f8bc0b8adf",
+            "line": 22,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+            "expected_sha256": "a53f1284792d96d26c08a8aede9348d0178e9c169b972c75a69fdc6defbceb41",
+            "line": 25,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/derive_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "4cfddd8c46500b78afeddaa4c851462425cd16cfb04a66d9cee93a77e586796a",
+            "line": 26,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "4278681eb968f1d2801e62320837afec851b67c8e35983a3163360f9637a08ee",
+            "expected_sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475",
+            "line": 27,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/summarize_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b-rev4/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 17,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 10
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b5": {
+      "known_status": true,
+      "manifest": {
+        "checked": 21,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "d0e6b19f012fb77f371e1528fa8ade2664688658748f76801ee9af551ad9f7b4",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "6d1d74ec5a358d52d43bcf3a7097826d1a0772ddc79877017a223ae43270b61a",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "e3be21f06d01fe531cabc49a8b352e995169ff98befe70cecf8352ea929f8562",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+            "expected_sha256": "a53f1284792d96d26c08a8aede9348d0178e9c169b972c75a69fdc6defbceb41",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/derive_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "faf99b8ede26c3b17804b7babbec530e1ff85cd2fd62e868b346f4123b4d8b00",
+            "expected_sha256": "42bc502f29d197014f2826c005edfc7d69bf2ccba7887672a82d6e5d53c8111c",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "42983c3c7f5e3b4bdbadbaccb24dc709f23139f37482044e74fa67479963bd70",
+            "line": 9,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "3bbb3ee4a569eadff7092140a0d7050dd3ba3ccf1d2820a5fa40011c16a62f86",
+            "expected_sha256": "3b3a3fd87682d70c0e2288048233a4cb5ecd4cfdd9e5c885f72f98f2e69fe90a",
+            "line": 10,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b4_runner_contract.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b5/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 14,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 7
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b6": {
+      "known_status": true,
+      "manifest": {
+        "checked": 14,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "3a0ac2f889440ef81186bd8aecead800e0911d4ba2d63dc41be1d2efd1e3024f",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "657902821b7aba20d594ab12475a8e35a08b90b539338c2aa6bec835b029a963",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "08d0a6ab44b50bd9b80929d58da808ffc4a30992a0e24bcfe89277755c29a11d",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "674159044a6d0db9575f98094ce005cbf1a002d4d8b3a1294363212f2f4d3440",
+            "expected_sha256": "e0b74059e5e14efb07b8ca7638111042bbbaeb6d42add3614285e194d4c7a8c4",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/verify_rev6_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "df7ec4bef2257e158cad3fa583b7df8756dd324af9c9bdffc42c4e748bae7c17",
+            "expected_sha256": "be0bb76271539e8f787bf520be6ccb52573091eeeb66b89dff982c7674d90c65",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "faf99b8ede26c3b17804b7babbec530e1ff85cd2fd62e868b346f4123b4d8b00",
+            "expected_sha256": "baf6abfeea6db6ebe5a736b2d818421877c140218dbc7034719043932d0f9499",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "3bbb3ee4a569eadff7092140a0d7050dd3ba3ccf1d2820a5fa40011c16a62f86",
+            "expected_sha256": "06307c19b7313555a5a9319fce34254e2dd61cddfde09757bf197a52058a84a2",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b4_runner_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "6d1e73f16bb2725c7b42e6f1e8f06cd408e5f8ca0f09e240826c07df5af7b248",
+            "expected_sha256": "963b123330922964f9b30579571d2017bc7968ae33a93ad6e887ca587eaae24e",
+            "line": 9,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b6_contract.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b6/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 6,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 8
+        }
+      },
+      "note": "status token is outside the policy table (legacy Wave 1 immutable marker)",
+      "policy_table_status": false,
+      "status": "CURRENT_VERIFIED_PRE_WAVE2"
+    },
+    "r7-evidence/r7-1b7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 16,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "a19e4e004b286db7c5bdede2a1fc7336a9d4cf342ad46cb81758a2cf6c63e2a8",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "b78421f912a8276743986622d3ff2c3fc8598b986dd40a9643c64b536dc072d3",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "cd0c2a5921692f16c83f77bcb582424aa074bdbb31e69746104ffb9c1d6d250e",
+            "expected_sha256": "bb351ec535e8c0f362bf8789c9a115fa172367e3d9ff761e29975203b396e829",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "6d1e73f16bb2725c7b42e6f1e8f06cd408e5f8ca0f09e240826c07df5af7b248",
+            "expected_sha256": "5e58ff28c1e799a1378f0a9eecca723f3f642e62b8b57a97b9564e07c544299c",
+            "line": 9,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b6_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "6d996ed7a66667e0cd35eba24d94549ec29fa34de9f8a475431fe43cc2954109",
+            "expected_sha256": "1cba828c1ced568a7a8bdf50c77404465c89ce5de01decf892ca9c743eb1bb5c",
+            "line": 13,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1B-REV7-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eb790140d39df5fce0caeb319e1d87dceca01b4b527ae50032052560121bd2ad",
+            "expected_sha256": "992fa6ace9db491539c93f0bc4cdf579280f79f01cba80487af6060acf8ff599",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1A3B-REV7-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 9,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 7
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b7-exec": {
+      "known_status": true,
+      "manifest": {
+        "checked": 15,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "ef2a48f3cd3163243a0df874ad762f9f146d512a2417efc2fffa33ea08b4e4fb",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "55484341b634704b42ddd535dea558af8e7a041dab5e332060d953fc8e35b852",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "cd0c2a5921692f16c83f77bcb582424aa074bdbb31e69746104ffb9c1d6d250e",
+            "expected_sha256": "0c6b159ce1d6fa2dc9ce8c9593c4ba2116c296908a1c07928309c30d82240630",
+            "line": 10,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "091af7ffd36ab69173007455df04d945c079fcde72d03ee3b30d0c5701be9f40",
+            "expected_sha256": "111f4fcec0ad0dfbedf69c68e806603e8219bf84b46803f034cd1c3c96cae7e8",
+            "line": 11,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_control.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7-exec/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 10,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 12,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b8/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 12,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1c": {
+      "known_status": true,
+      "manifest": {
+        "checked": 5,
+        "failures": [
+          {
+            "actual_sha256": "f5ab4f621e05874fa92390b1abc7f536133b7fb1658c5760b6729da1b99180d8",
+            "expected_sha256": "f52f66cc0d503c355f080d383b4ff94c23ccf31db6451c6152243525aeda0501",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_docking_search_stage.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1c/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 4,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 1
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1c-search-handoff": {
+      "known_status": true,
+      "manifest": {
+        "checked": 12,
+        "failures": [
+          {
+            "actual_sha256": "c4b7a12d93998be88632415b189c7d854cbcbac120e407516798f0fa2d0a3d1b",
+            "expected_sha256": "5e3ae67a7aa1713da43d764732ef81a351437bacc0f5d1baf6ca7e6bf8026049",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-EXECUTION-APPROVAL-DRAFT.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1c-search-handoff/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 11,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 1
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1c-wave6": {
+      "known_status": true,
+      "manifest": {
+        "checked": 7,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1c-wave6/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 7,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-artifact-store-w10": {
+      "known_status": true,
+      "manifest": {
+        "checked": 10,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-artifact-store-w10/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 10,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-loader-w8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 5,
+        "failures": [
+          {
+            "actual_sha256": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+            "expected_sha256": "8b048f9914225e321d14b39797934627b30aa2ddf421a00b47170878cfb7e9ef",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+            "expected_sha256": "0ceb5f6ffa31720d9204117ff07738d1fea2456247c81abe02138a7526d6d47b",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "c104b6397bb9046a97bbe28e09e89a9262bf9072eb402dceebc29c75cf80e586",
+            "expected_sha256": "751b27208603db5405ce96bbc8a697e84a07b9f69c7826c594acfa0b3b6ea348",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_casf_loader.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "712bd08affbc77dd4fd9767e1dc241e4edef9504375aa2349f7ef7eccbebb80f",
+            "expected_sha256": "71acb0af78b02b7ca1b24f30d8ec4848fec6b75d9d5c6c009c2efeffff2242ca",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_complex_provider.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "3dd24c0b2c9f89f92547edf03b75b74ea141a07c2ecd7efffb2e3f0df23f840f",
+            "expected_sha256": "27456c5a73d4b46661092a93968f7a8bb71a8aa13a137b745685156f9010a65d",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-CASF-LOADER-AND-PROVIDER.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-loader-w8/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 0,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-loader-w9": {
+      "known_status": true,
+      "manifest": {
+        "checked": 11,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-loader-w9/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 11,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-molecule-serialization-w10": {
+      "known_status": true,
+      "manifest": {
+        "checked": 8,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-molecule-serialization-w10/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 8,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-prep": {
+      "known_status": true,
+      "manifest": {
+        "checked": 6,
+        "failures": [
+          {
+            "actual_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+            "expected_sha256": "de0416ca11f85884f18498ac28a295912c0bd42d0f3ad926d03664888f2dcc2e",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "253683bc52d3ea3e45fe6c413776caf179187166187654b6f98b980f0da9fb8a",
+            "expected_sha256": "d088611e71f36173abab2a13b4b657897c4353ea4d8f340a58450eb6f5c12dbd",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+            "expected_sha256": "efcea4eda2c993996929c573a1de50ca6d9a8105bdf62e74aa173c4b9a5c8ef4",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d9c72bdf6f4b16e66dfc7726fa6cbf5a911beccf3f3664f128281f92a00c6933",
+            "expected_sha256": "df1c9144de8fff4cc40b0cba6a6aed6a24b1fc56a67c989f8c42b92a62844537",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-INPUT-PREPARATION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-prep/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 2,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 4
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-prep-w7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 8,
+        "failures": [
+          {
+            "actual_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+            "expected_sha256": "1f8c4e28300f461e96f0d6395b2ffcd35af2a361aa8f59653c8d8c0e9f1cf2be",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "eb805dc3734b775317b2cf5ce3d3468a0655e4de34c1ab7f75d5cedcd801c2b6",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "253683bc52d3ea3e45fe6c413776caf179187166187654b6f98b980f0da9fb8a",
+            "expected_sha256": "cfe370d0bf9bbb6ee2b375454d5171651206be80dba689e4cce0a4bf803fe862",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "1eeea280124968089dbde29b6b8d2e286ac9ca92f8e8a7f292bd3264b3ebe492",
+            "expected_sha256": "853ce890be588b211b5d73b714a89b15e18adeec7df412a49838eab12e25ebc7",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+            "expected_sha256": "0201874307a194850b111b0f7cdd471eeb4fdf193016d8fda597aa9792e68bfb",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-prep-w7/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 3,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-runner-w8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 7,
+        "failures": [
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "83866a33c30c481feda1fb8f0bc158a0980e26ae4225f848ea9f17dfdc11b87a",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e61fd24fc3ffd7c93c00cca0d903baa7ca0e468d51797b181adb64be5b54e5fe",
+            "expected_sha256": "602c3360619f91fde74499ccf9e569ac92a2f34bbe1c956eac8524b53d81918d",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_sf1a_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "0c9e4ee37df965eb3097419adcd964e34a2bc344b91bef929fd40bc73b5b72f5",
+            "expected_sha256": "896358c517587bda4d33d3f992440e775fe6bc42024ede8ca7c0d30406e4a9f5",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_runner_w8.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "da85f10b4adaa22204678deb1f8a3e19a654737685021cc2771a4ed0fc3ca3bb",
+            "expected_sha256": "1ccf75125f055a7e3163c53e939249f6a0fc8f94398db2c89f9db1309365dc6e",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-PREPARATION-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "c4b7a12d93998be88632415b189c7d854cbcbac120e407516798f0fa2d0a3d1b",
+            "expected_sha256": "7b7b9853a36f23a357ed259409eeb4d94ea3d54c6a11da861799647af6828c2a",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-EXECUTION-APPROVAL-DRAFT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+            "expected_sha256": "a51a9544d8f5e6549fbd548cb77dd9bebcd273d19a3cdcc3c82e95d3b7cdeecc",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-runner-w8/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 1,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 6
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-runner-w9": {
+      "known_status": true,
+      "manifest": {
+        "checked": 7,
+        "failures": [
+          {
+            "actual_sha256": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+            "expected_sha256": "a81e4c7dfa4b79fb4052b4d45b6d1c3d3c6f6d3ff6560648b31ae15d42f96df8",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "da85f10b4adaa22204678deb1f8a3e19a654737685021cc2771a4ed0fc3ca3bb",
+            "expected_sha256": "090c7f12f1da0d8ad7ca98f89f8977fc1ca820296b3b39ea8428b3efbec48c4d",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-PREPARATION-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1gpk-runner-w9/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 5,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 2
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w10": {
+      "known_status": true,
+      "manifest": {
+        "checked": 19,
+        "failures": [
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "88da2e445da01567ee547c7081e53f6a2f4c873debd399e41ec472d8e4c3f60c",
+            "line": 11,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w10/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 18,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 1
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w11": {
+      "known_status": true,
+      "manifest": {
+        "checked": 24,
+        "failures": [
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "96b36c658b07f1ed8f87ac77ff30f0326749e3480c88d7062c3d2364bf0aadb7",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w11/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 23,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 1
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w2": {
+      "known_status": true,
+      "manifest": {
+        "checked": 74,
+        "failures": [
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "a19e4e004b286db7c5bdede2a1fc7336a9d4cf342ad46cb81758a2cf6c63e2a8",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "b78421f912a8276743986622d3ff2c3fc8598b986dd40a9643c64b536dc072d3",
+            "line": 11,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "6d1e73f16bb2725c7b42e6f1e8f06cd408e5f8ca0f09e240826c07df5af7b248",
+            "expected_sha256": "5e58ff28c1e799a1378f0a9eecca723f3f642e62b8b57a97b9564e07c544299c",
+            "line": 20,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b6_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "cd0c2a5921692f16c83f77bcb582424aa074bdbb31e69746104ffb9c1d6d250e",
+            "expected_sha256": "bb351ec535e8c0f362bf8789c9a115fa172367e3d9ff761e29975203b396e829",
+            "line": 21,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "2186b279461c0889e1ee48e730893c91a737cafcff35d4561ce7c43064c7b2f8",
+            "expected_sha256": "982b6837455fe02b8727d04502b7343964042e927a488eda04652f6feeeb529b",
+            "line": 29,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_evidence_policy.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a4e9d332617232ee4425777c0323d3a528bf565953256f1d8c110072f622aafa",
+            "expected_sha256": "a3ebe48858191f48a19df4afc5f1efbc2124b1d748ec94d5bded6ee10175d9dc",
+            "line": 44,
+            "message": "sha256 mismatch",
+            "path": "tests/integration/test_r7_independent_failure_accounting.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bcfcc29bf7b32100e0a3cbd388e4d0e120f4fa728f53efafcf68646bf989bb49",
+            "expected_sha256": "b5cdfa4373d6f1457b2f48848be0cca8091c01260bda7444168af798e8a61f42",
+            "line": 47,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/audit_r7_evidence_policy.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f7fdb991d7acef865217b9cacc892feee779ee9be9f1675533450ef4bac8b9ee",
+            "expected_sha256": "ec309dfed2816cfb02d00bfb49f9551c4a0195d4ed6dbd4f2b36f07b5a5b24e1",
+            "line": 49,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/audit_r7_performance.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "6d996ed7a66667e0cd35eba24d94549ec29fa34de9f8a475431fe43cc2954109",
+            "expected_sha256": "1cba828c1ced568a7a8bdf50c77404465c89ce5de01decf892ca9c743eb1bb5c",
+            "line": 52,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1B-REV7-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eb790140d39df5fce0caeb319e1d87dceca01b4b527ae50032052560121bd2ad",
+            "expected_sha256": "992fa6ace9db491539c93f0bc4cdf579280f79f01cba80487af6060acf8ff599",
+            "line": 53,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1A3B-REV7-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "7d22908c2cc8f4dbbe5353cb478f04513a9b17dc56390bd6da4393903ba91d14",
+            "expected_sha256": "fb7cd8f41a9a8367d7a20361beb155636299c89eb017a0a0b0c73391fa750272",
+            "line": 55,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "4dc4d933d58dc34f798d9bfc9b29831f7e64bd56dad9fe3ad930c1c8df9c61b8",
+            "expected_sha256": "e64da052917b74fd86461ce06f8ff64cb16bbdcb9e6609c446ff25d357db2bd9",
+            "line": 57,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-EVALUATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "5f9bcdcd500035d40acf33e95701fa3d5b1e9d94253e5f5ae644a4f8706be73f",
+            "line": 75,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w2/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 60,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 14
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w3": {
+      "known_status": true,
+      "manifest": {
+        "checked": 65,
+        "failures": [
+          {
+            "actual_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+            "expected_sha256": "5ad81f7ae6509ae566d2db142824760cddb99096816186ea861ebde28a0fe555",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d5057a903b2b7f2d44cd0d8ea06c276a7c9fe430252adb8763df4ce865d64b78",
+            "expected_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "8ab453c60aaf6bd2075e6bfe6bf8d2875fc9599a96d652add9d37494ef107f64",
+            "expected_sha256": "ef2a48f3cd3163243a0df874ad762f9f146d512a2417efc2fffa33ea08b4e4fb",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "4dc4d933d58dc34f798d9bfc9b29831f7e64bd56dad9fe3ad930c1c8df9c61b8",
+            "expected_sha256": "5fed6f589d444df65fb67e97de8d50dc95327bbdd898dcacbae6d1816a3f0d2a",
+            "line": 12,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-EVALUATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "7d22908c2cc8f4dbbe5353cb478f04513a9b17dc56390bd6da4393903ba91d14",
+            "expected_sha256": "0cf4526695eb82dc878f624d21b722bf3f3f5c380d75d50e3cf89d7a69672c64",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "64bf17397490a764cd9a5dc621d213c483fc3337aacbfa7809b755f5af91edac",
+            "expected_sha256": "bb18624ced7679f146f8afbbda23bca52a6656ca2951e69d4a27195cc1f4e6ff",
+            "line": 16,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "1aebf5596eb060b42dce901bd723e50ec97e39ef10ce257e5230b71ec2f88baf",
+            "line": 18,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "cd0c2a5921692f16c83f77bcb582424aa074bdbb31e69746104ffb9c1d6d250e",
+            "expected_sha256": "0c6b159ce1d6fa2dc9ce8c9593c4ba2116c296908a1c07928309c30d82240630",
+            "line": 57,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_contract.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "091af7ffd36ab69173007455df04d945c079fcde72d03ee3b30d0c5701be9f40",
+            "expected_sha256": "111f4fcec0ad0dfbedf69c68e806603e8219bf84b46803f034cd1c3c96cae7e8",
+            "line": 58,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1b7_control.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bcfcc29bf7b32100e0a3cbd388e4d0e120f4fa728f53efafcf68646bf989bb49",
+            "expected_sha256": "af3b7454b19920e883350b55646f6a7a1e3672ceac8078bce6ad09592acf58ac",
+            "line": 62,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/audit_r7_evidence_policy.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "639d8705c5ecbf0ba1b84aadb8606a7ecb8c0d35b673aa95bb09c062ac40c0e0",
+            "expected_sha256": "55484341b634704b42ddd535dea558af8e7a041dab5e332060d953fc8e35b852",
+            "line": 64,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/run_coordinate_correspondence.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w3/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 54,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 11
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w4": {
+      "known_status": true,
+      "manifest": {
+        "checked": 57,
+        "failures": [
+          {
+            "actual_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+            "expected_sha256": "7beb2a0d1839ad41af7f340a7d7728dc8b946b4f9d65f76599abc71b28717da9",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "605f829a3a6426960e4c65d7ea80f0fe293c6c77a7a49af1e9a007888ab9b34d",
+            "expected_sha256": "e4670cdd43a5d4a8f4e39165731175a6b2c4b4ba6b385ed370164ea7f668072c",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave4_ledger.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9349080fc2b34896f7e41ddebcf910e9578dc428976614d9460d028d62bb89f1",
+            "expected_sha256": "1fb5e5bc198c9e0f7df09286f3334240c39341b7560034140020e9d6f6d28a6a",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave4_ledger.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bcfcc29bf7b32100e0a3cbd388e4d0e120f4fa728f53efafcf68646bf989bb49",
+            "expected_sha256": "02f3d544014c200c2eb5bad2afccd4bf8854cb8daf54e640cd9cf159f33dcd92",
+            "line": 12,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/audit_r7_evidence_policy.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "50183ca8926126eb68020dcc25e0ac6c0f5967cb6893bf76304c9286c0204c61",
+            "expected_sha256": "750cde1fb40ac5a726e2175c88298225142d8d88b11ddcf2145584fa09bf6e76",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-SCORING-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "7d22908c2cc8f4dbbe5353cb478f04513a9b17dc56390bd6da4393903ba91d14",
+            "expected_sha256": "bb95fdf925cce8eb7b7bae13006403263091974ed7cfd850cd34ac718fcd8ba1",
+            "line": 17,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "b4b497bd62c99091cd8d8388822d30269929fb279efd6fe521d8fa845445bb62",
+            "line": 21,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w4/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 50,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 7
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w5": {
+      "known_status": true,
+      "manifest": {
+        "checked": 58,
+        "failures": [
+          {
+            "actual_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+            "expected_sha256": "fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+            "expected_sha256": "1204645911c0afb58b128eae96f18b486b64aaead597a92aa4fd0a37fe406151",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f5ab4f621e05874fa92390b1abc7f536133b7fb1658c5760b6729da1b99180d8",
+            "expected_sha256": "f52f66cc0d503c355f080d383b4ff94c23ccf31db6451c6152243525aeda0501",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_docking_search_stage.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9d0cb75fe0bedf22ee5b9aec2a53046901b87227e0fab447cb0ef3171c883e12",
+            "expected_sha256": "1576207b3976c056ce8641f350f67209619090216f1c4878dd5a6f92b74c1ea4",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-EXECUTION-ENTRY.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "50183ca8926126eb68020dcc25e0ac6c0f5967cb6893bf76304c9286c0204c61",
+            "expected_sha256": "13b9a5afd8ad0760ade498254ac1701ec9a4f1adac634923e1b79fd8a8a6df1c",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-SCORING-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "2eff4833d848f6fa65bd657f023fc63b5ac8b2a923dbd19fd2569ce88189d88c",
+            "line": 17,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a0dc215407cb73334d1f6a6362b261dc640a618f8060c44e891f46af68764f06",
+            "expected_sha256": "9b8f1c7ba1ce4c6d30b6decbd524412c7c19e037ea09b7c6dc8781ba3423d181",
+            "line": 49,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave5_limits.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "ff39c88f12f989e114468401819c43554720699ece460d82139830b7f90b933b",
+            "expected_sha256": "d9ccc1fe381a64014b0607098f55c2a65e9b31b438bf8d815d8de22d280395ff",
+            "line": 50,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave5_mixing.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9f6c156bf49760f3265a7dc2d0fcf99761f92dedc109d98471292d74a65a13cb",
+            "expected_sha256": "a8258f1a475b5294be30900b3cf636357463deab4a1b5794fe4ad25fda6c376e",
+            "line": 54,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave5_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bcfcc29bf7b32100e0a3cbd388e4d0e120f4fa728f53efafcf68646bf989bb49",
+            "expected_sha256": "52ecaf4da51b9f8888d506e23ba2a0feed61d0f47a8bd34a878fd232684bb327",
+            "line": 56,
+            "message": "sha256 mismatch",
+            "path": "tools/r7/audit_r7_evidence_policy.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w5/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 48,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 10
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w6": {
+      "known_status": true,
+      "manifest": {
+        "checked": 46,
+        "failures": [
+          {
+            "actual_sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+            "expected_sha256": "d603a60111fe5742fff19953be4a44bcbfb6bb8bf7c8c32ff6a8deedd750f071",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+            "expected_sha256": "1ec1771d7f6df42da07ee5bd5dafbe2c6719d59614a2ff40f6615ce879904104",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+            "expected_sha256": "de0416ca11f85884f18498ac28a295912c0bd42d0f3ad926d03664888f2dcc2e",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "238ade7433cd5a8322d3791fbbfbc9354b2f4fbcd017533b92e79fd53dddb894",
+            "expected_sha256": "cd85fe19477afc655e028bfd634e4dcf7ae9d64d87483d0f13408b9687f0f5c6",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+            "expected_sha256": "efcea4eda2c993996929c573a1de50ca6d9a8105bdf62e74aa173c4b9a5c8ef4",
+            "line": 11,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "25b294ccf4909eddf2ff66008e78d39bf7cf9b4d16f128021786fb1027175367",
+            "expected_sha256": "299202d07c7b0f8df1845d1746735a1870945e6635b65aaef6c356e59ef5d18b",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-CALL-ACCOUNTING.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "86224a7315afda8d188f19069b66ead0a3832b3deec9ae57aafd0b264ee6e53a",
+            "expected_sha256": "c5b949e7004dcc09e2f72ea8573f3dd0b3c0813227b76877660d48be44acb584",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-REAL-SCORER-ADAPTER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "d9c72bdf6f4b16e66dfc7726fa6cbf5a911beccf3f3664f128281f92a00c6933",
+            "expected_sha256": "df1c9144de8fff4cc40b0cba6a6aed6a24b1fc56a67c989f8c42b92a62844537",
+            "line": 17,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-INPUT-PREPARATION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "309d4baffb3ccf01f8299b5471b134a97a569baa489fd280724478a11ca0b40c",
+            "line": 18,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "253683bc52d3ea3e45fe6c413776caf179187166187654b6f98b980f0da9fb8a",
+            "expected_sha256": "d088611e71f36173abab2a13b4b657897c4353ea4d8f340a58450eb6f5c12dbd",
+            "line": 35,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_1gpk_preparation.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "bc3aac8f4a5aae1263cd59de0d4db75f1219db248d3b5c1f08527c5e9fe3269d",
+            "expected_sha256": "e3372c7612fbd305915b7a06cadd17f76f1d463c31bf19208631e6366a487689",
+            "line": 41,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave6_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "16a338e44ae20aa88c5255617993d4d8128dcc254b88dc9ed69c7f3a0d708ae9",
+            "expected_sha256": "1f53e78cd6d3b6d3b5715daaf672d8c717f520c5ada6d47f81ad9e94865d05a9",
+            "line": 43,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_independent_wave6_integration.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e8aabcda874173d256ae67055a5511c3134731d0e9ae18a8e27f0ac4a3f3ee0a",
+            "expected_sha256": "0d3327ebf552079c390eaf47dfc6269c383f343c342e5def4cbdee977116f982",
+            "line": 46,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave6_adapter.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w6/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 33,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 13
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 4,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w7/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 4,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 4,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w8/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 4,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w9": {
+      "known_status": true,
+      "manifest": {
+        "checked": 16,
+        "failures": [
+          {
+            "actual_sha256": "c4b7a12d93998be88632415b189c7d854cbcbac120e407516798f0fa2d0a3d1b",
+            "expected_sha256": "295175aff077d068054657185ce9f37dba93daf432b81f0b0e657efc5a50b412",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-EXECUTION-APPROVAL-DRAFT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "da85f10b4adaa22204678deb1f8a3e19a654737685021cc2771a4ed0fc3ca3bb",
+            "expected_sha256": "090c7f12f1da0d8ad7ca98f89f8977fc1ca820296b3b39ea8428b3efbec48c4d",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1A-PREPARATION-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "ebcd689e3c330e5133600949edf3468a089313937acc048f63913d1aa2251ba5",
+            "expected_sha256": "5710cd4a5ec249498f1ed033e656d526e413abd275e92442c1cb58733330eff1",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF1A-SF1B-FIELD-AUDIT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "eff717999d2feb63b5fbf731bb079dbcc7c85aee6a4a9d0c80e100895425ccef",
+            "expected_sha256": "ce708b8f46fd25c7093040b193550aa05c4e7489d34dd775d2cc60819c8056a8",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "r7-evidence/archive-status.json",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-parallel-integration-w9/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 12,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 4
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-1-selection": {
+      "known_status": true,
+      "manifest": {
+        "checked": 4,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-1-selection/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 4,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave2": {
+      "known_status": true,
+      "manifest": {
+        "checked": 4,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave2/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 4,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf-wave3": {
+      "known_status": true,
+      "manifest": {
+        "checked": 11,
+        "failures": [
+          {
+            "actual_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+            "expected_sha256": "5ad81f7ae6509ae566d2db142824760cddb99096816186ea861ebde28a0fe555",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "64bf17397490a764cd9a5dc621d213c483fc3337aacbfa7809b755f5af91edac",
+            "expected_sha256": "bb18624ced7679f146f8afbbda23bca52a6656ca2951e69d4a27195cc1f4e6ff",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-RUNNER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "7d22908c2cc8f4dbbe5353cb478f04513a9b17dc56390bd6da4393903ba91d14",
+            "expected_sha256": "0cf4526695eb82dc878f624d21b722bf3f3f5c380d75d50e3cf89d7a69672c64",
+            "line": 8,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-EXTERNAL-SCORING-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave3/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 8,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 3
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave4": {
+      "known_status": true,
+      "manifest": {
+        "checked": 5,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave4/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 5,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave5": {
+      "known_status": true,
+      "manifest": {
+        "checked": 17,
+        "failures": [
+          {
+            "actual_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+            "expected_sha256": "fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+            "expected_sha256": "1204645911c0afb58b128eae96f18b486b64aaead597a92aa4fd0a37fe406151",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9d0cb75fe0bedf22ee5b9aec2a53046901b87227e0fab447cb0ef3171c883e12",
+            "expected_sha256": "1576207b3976c056ce8641f350f67209619090216f1c4878dd5a6f92b74c1ea4",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-EXECUTION-ENTRY.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "50183ca8926126eb68020dcc25e0ac6c0f5967cb6893bf76304c9286c0204c61",
+            "expected_sha256": "13b9a5afd8ad0760ade498254ac1701ec9a4f1adac634923e1b79fd8a8a6df1c",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-SCORING-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9f6c156bf49760f3265a7dc2d0fcf99761f92dedc109d98471292d74a65a13cb",
+            "expected_sha256": "a8258f1a475b5294be30900b3cf636357463deab4a1b5794fe4ad25fda6c376e",
+            "line": 17,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave5_entry.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave5/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 12,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 5
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave6": {
+      "known_status": true,
+      "manifest": {
+        "checked": 14,
+        "failures": [
+          {
+            "actual_sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+            "expected_sha256": "d603a60111fe5742fff19953be4a44bcbfb6bb8bf7c8c32ff6a8deedd750f071",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+            "expected_sha256": "1ec1771d7f6df42da07ee5bd5dafbe2c6719d59614a2ff40f6615ce879904104",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "25b294ccf4909eddf2ff66008e78d39bf7cf9b4d16f128021786fb1027175367",
+            "expected_sha256": "299202d07c7b0f8df1845d1746735a1870945e6635b65aaef6c356e59ef5d18b",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-CALL-ACCOUNTING.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "9d0cb75fe0bedf22ee5b9aec2a53046901b87227e0fab447cb0ef3171c883e12",
+            "expected_sha256": "5867bf834a50b4d6070d034005775d091a93a3aeffb1ffaf2b5a98e6cbbebce0",
+            "line": 6,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-EXECUTION-ENTRY.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "86224a7315afda8d188f19069b66ead0a3832b3deec9ae57aafd0b264ee6e53a",
+            "expected_sha256": "c5b949e7004dcc09e2f72ea8573f3dd0b3c0813227b76877660d48be44acb584",
+            "line": 7,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1-REAL-SCORER-ADAPTER.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e8aabcda874173d256ae67055a5511c3134731d0e9ae18a8e27f0ac4a3f3ee0a",
+            "expected_sha256": "0d3327ebf552079c390eaf47dfc6269c383f343c342e5def4cbdee977116f982",
+            "line": 14,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave6_adapter.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "a5741b23af541f4b1f9562666e9014c676a8870bfa2ae2c7bdb68bae3174d060",
+            "expected_sha256": "494b7ff8f7516dcbbd0cb8ed12f59913c11d51f27a9ce4a0b520674f59402f7e",
+            "line": 15,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf_wave6_provenance.py",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave6/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 7,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 7
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave7": {
+      "known_status": true,
+      "manifest": {
+        "checked": 11,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf-wave7/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 11,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1a-1gpk-001": {
+      "known_status": true,
+      "manifest": {
+        "checked": 33,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 33,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1b-context-w8": {
+      "known_status": true,
+      "manifest": {
+        "checked": 4,
+        "failures": [
+          {
+            "actual_sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+            "expected_sha256": "b655e3f75472c587e82cea57a1e68f9063fe1cbf0c4d5cee6392e15ac704e724",
+            "line": 2,
+            "message": "sha256 mismatch",
+            "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "e5d65d21076afb4bfbb8d08843fa923be82ba74769613b77f4123fcff465adeb",
+            "expected_sha256": "478079a0845360e0e34d7c879b87e7fbef3e3ae40f59e94df09cecbcdac7c338",
+            "line": 3,
+            "message": "sha256 mismatch",
+            "path": "tests/unit/test_r7_sf1b_prepared_context.py",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55",
+            "expected_sha256": "ff4cd54050016bb76b5ae8e42cac266149f707cdf0c6ade9c2d26fabd9c0340a",
+            "line": 4,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+            "status": "HASH_MISMATCH"
+          },
+          {
+            "actual_sha256": "20fda745eda3515c23ed904531e25890e180a79321d635ea9b72f06a9f905e47",
+            "expected_sha256": "7e00ae9b7f3154119e2612d768e363844661335f801d7fb2e6aa23a881e6ee2a",
+            "line": 5,
+            "message": "sha256 mismatch",
+            "path": "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+            "status": "HASH_MISMATCH"
+          }
+        ],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1b-context-w8/FILE-SHA.tsv",
+        "ok": false,
+        "ok_count": 0,
+        "present": true,
+        "status": "FAIL",
+        "status_counts": {
+          "HASH_MISMATCH": 4
+        }
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf1b-wave11": {
+      "known_status": true,
+      "manifest": {
+        "checked": 8,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1b-wave11/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 8,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "note": null,
+      "policy_table_status": true,
+      "status": "CURRENT_VERIFIED"
+    }
+  },
+  "contract": "r7-independent-evidence-policy/1.0.0",
+  "current_wave": {
+    "r7-evidence/independent-review/wave11-sf1a": {
+      "manifest": {
+        "checked": 8,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/independent-review/wave11-sf1a/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 8,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "ok": true,
+      "present": true
+    },
+    "r7-evidence/r7-sf1a-1gpk-001": {
+      "manifest": {
+        "checked": 33,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 33,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "ok": true,
+      "present": true
+    },
+    "r7-evidence/r7-sf1b-wave11": {
+      "manifest": {
+        "checked": 8,
+        "failures": [],
+        "manifest": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1b-wave11/FILE-SHA.tsv",
+        "ok": true,
+        "ok_count": 8,
+        "present": true,
+        "status": "PASS",
+        "status_counts": {}
+      },
+      "ok": true,
+      "present": true
+    }
+  },
+  "expected_policy": "past-evidence-not-re-pinned",
+  "pending_current_wave": [],
+  "policy": "past-evidence-not-re-pinned",
+  "require_current": true,
+  "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "status_path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/archive-status.json",
+  "violations": [
+    {
+      "code": "CURRENT_MANIFEST_DRIFT",
+      "detail": "bundle is classified CURRENT_VERIFIED but its manifest does not verify",
+      "path": "r7-evidence/r7-parallel-integration-w11"
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "additional": "HISTORICAL_REPRODUCTION_UNVERIFIED applies where the exact source snapshot of a past run is not recoverable; stored audit outputs record MISMATCH rather than silent acceptance.",
+  "bundles": {
+    "r7-evidence/independent-review/wave10": {
+      "note": "Wave 12: Agent A H-geometry persistence changed r7_1gpk_preparation*.py / r7_sf1a_artifact_store.py; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave11-sf1a": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave12": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave2": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave3": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave4": {
+      "note": "Wave 5 edits: source/tests changed after this bundle; outputs unchanged",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave5": {
+      "note": "Wave 6: 14 stale independent test expectations updated to stop-on-first-failure / pre-call accounting contract; Wave 5 manifest not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave6": {
+      "note": "Wave 7: production worker seam restricted to external_real_scorer_worker:score_pose; wave6 independent tests adjusted (historical manifest kept, not re-pinned)",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave7": {
+      "note": "Wave 8: r7_1gpk_preparation_runner.py, R7-1GPK-PREPARATION-CONTRACT.md and QA-owned wave7 candidate test migrated/updated; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave8": {
+      "note": "Wave 9: test_r7_independent_wave8_boundaries.py clock fixture migrated to Wave 9 progress checkpoints (assertions unchanged); historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/independent-review/wave9": {
+      "note": "Wave 10 edits to SF-1B prepared-context contract doc; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a2": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a3b": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a3b-rev7": {
+      "note": "Wave 5 edits: source/tests changed after this bundle; outputs unchanged",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev2": {
+      "note": "eligibility row schema predates correspondence_status",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev3": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev4": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b5": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b6": {
+      "note": "Wave 1 evidence; kept immutable in Wave 2",
+      "status": "CURRENT_VERIFIED_PRE_WAVE2"
+    },
+    "r7-evidence/r7-1b7": {
+      "note": "Wave 2 source drift after Wave 3 edits",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b7-exec": {
+      "note": "Wave 5 REV8 changed run_coordinate_correspondence.py (35->40 cols) after this bundle",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b8": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1c": {
+      "note": "Wave 6: r7_docking_search_stage.py contract 1.1.0 and tests changed after this bundle",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1c-search-handoff": {
+      "note": "Wave 8: R7-SF-1A-EXECUTION-APPROVAL-DRAFT.md updated; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1c-wave6": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-artifact-store-w10": {
+      "note": "Wave 12: Agent A H-geometry persistence changed r7_1gpk_preparation*.py / r7_sf1a_artifact_store.py; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-loader-w8": {
+      "note": "Wave 9: r7_1gpk_casf_loader.py gained extensionless filenames/bwrap forcing/identity checks; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-loader-w9": {
+      "note": "Wave 12: Agent A H-geometry persistence changed r7_1gpk_preparation*.py / r7_sf1a_artifact_store.py; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-molecule-serialization-w10": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-1gpk-prep": {
+      "note": "Wave 7: r7_1gpk_preparation.py/tests/docs changed by explicit-H PRESERVE default; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-prep-w7": {
+      "note": "Wave 8: runner/contract doc updated with approval/limits/preparation-binding contract; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-runner-w8": {
+      "note": "Wave 9: runner/CLI gained supervised execution and worker; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1gpk-runner-w9": {
+      "note": "Wave 10 artifact-store integration changed r7_1gpk_preparation_runner.py; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w10": {
+      "note": "Wave 11: archive-status.json updated for Wave 11 bundles; historical manifest kept, not re-pinned (Wave 10 evidence preserved)",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w11": {
+      "note": "Wave 12: archive-status.json updated for Wave 12 bundles; historical manifest kept, not re-pinned (Wave 11 evidence preserved)",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w12": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w2": {
+      "note": "Wave 2 integration evidence superseded by Wave 3 edits",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w3": {
+      "note": "Wave 4 source edits drift Wave 3 integration manifest",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w4": {
+      "note": "Wave 5 edits: source/tests changed after this bundle; outputs unchanged",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w5": {
+      "note": "Wave 6 edits changed stage contract, entry/runner and independent tests after this bundle",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w6": {
+      "note": "Wave 7: union suite and integration checks superseded by wave7; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-parallel-integration-w7": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w8": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w9": {
+      "note": "Wave 10 edits to approval draft / field audit / runner; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-1-selection": {
+      "note": "Wave 5 edits: source/tests changed after this bundle; outputs unchanged",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave2": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf-wave3": {
+      "note": "Wave 4 edits to external_scoring_runner.py and SF docs",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave4": {
+      "note": "Wave 5 edits: source/tests changed after this bundle; outputs unchanged",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave5": {
+      "note": "Wave 6: real scorer adapter, entry/runner, request doc changed after this bundle",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave6": {
+      "note": "Wave 7: external_real_scorer_* changed by native worker contract; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf-wave7": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1a-1gpk-001": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1a-hgeometry-w12": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1b-context-w8": {
+      "note": "Wave 10 edits to r7_sf1b_prepared_context.py and contract doc; historical manifest kept, not re-pinned",
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-sf1b-sf1c-compat-w12": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1b-wave11": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1b-wave12-approval": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf1b-wave12-baseline": {
+      "status": "CURRENT_VERIFIED"
+    }
+  },
+  "policy": "past-evidence-not-re-pinned",
+  "updated": "2026-12-15 wave10"
+}

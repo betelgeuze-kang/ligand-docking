@@ -1,0 +1,371 @@
+target	file	role	eligibility	metric_contract	frame_offset_angstrom	mapping_gap_angstrom	mapping_sha256	copy_status	flags	reason
+1gpk	1gpk	ligand_alias	EXCLUDED_REFERENCE_ALIAS				53bd9344c3e44d7f60b512c563e79fc57f53fe614c91f22dfe95b8a927394ce2			reference alias row; not a numbered candidate
+1gpk	1gpk_159	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_182	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_194	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_231	numbered_candidate	LEGACY_DIAGNOSTIC				7c70a138e247ac4ca06d16b2c2c73dd89c582f383005d80a8a2eed889c64d8d4			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_239	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_267	numbered_candidate	LEGACY_DIAGNOSTIC				e406a86f4d155c0cc6f7e4fc6eb459c10e0920f28f2d6f373a8c286c1a4fa26f			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_280	numbered_candidate	LEGACY_DIAGNOSTIC				fee9b5e8a766d5a2d4af00812fc834987a05415a0d5d229affa66079e9ea4933			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_328	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_364	numbered_candidate	LEGACY_DIAGNOSTIC				4a956272f907007ef402eaf8b5980d08e552b016d9eed9f435aaa6cc2955998a			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_404	numbered_candidate	LEGACY_DIAGNOSTIC				d1376d2fffff58b10ebf1f69a1b6fc8c384fc893642a653847e61fea2450e899			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_407	numbered_candidate	LEGACY_DIAGNOSTIC				1b591acdbfa34930c634aff49d415aff2ea87a39aa6b15e5adca3a46388decd1			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_409	numbered_candidate	LEGACY_DIAGNOSTIC				6852a1c3956432a1ed2ed7ca01dd02b2f896c100cad1f73538102a8218491b72			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_415	numbered_candidate	LEGACY_DIAGNOSTIC				1bb02595199abd8b1ae8d9f648d71e8cb5dfd4b3091d127d4abbbd260a035726			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_419	numbered_candidate	LEGACY_DIAGNOSTIC				1b591acdbfa34930c634aff49d415aff2ea87a39aa6b15e5adca3a46388decd1			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_420	numbered_candidate	LEGACY_DIAGNOSTIC				a50822f0fbb00087ac8159769ed63adc2732d924b1babc4ecc1fd1fad9dee88d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_427	numbered_candidate	LEGACY_DIAGNOSTIC				6852a1c3956432a1ed2ed7ca01dd02b2f896c100cad1f73538102a8218491b72			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_428	numbered_candidate	LEGACY_DIAGNOSTIC				cbcc82d8d4ef92170d0801c782902c860ea2f2ae9334b22a919da0925c2a72e3			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_429	numbered_candidate	LEGACY_DIAGNOSTIC				c9dd4b7b7e25440305b700675933815fe54551a7fb8825c36ab35e7c2c0cd1f7			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_437	numbered_candidate	LEGACY_DIAGNOSTIC				fb2f4bcd47d27b7600e0b93eea3688a066676bd6625ca5cc9198b3eedd634dea			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_450	numbered_candidate	LEGACY_DIAGNOSTIC				71e79247f5b908290ec0281219e66c324585054f19535ea60f34a8a9616847e6			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_46	numbered_candidate	LEGACY_DIAGNOSTIC				02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_460	numbered_candidate	LEGACY_DIAGNOSTIC				d40f8a9580eb1be7bb96373c521a0583275ae5c8b5a1f3b9d76279f7ddc04e0e			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_463	numbered_candidate	LEGACY_DIAGNOSTIC				1b591acdbfa34930c634aff49d415aff2ea87a39aa6b15e5adca3a46388decd1			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_465	numbered_candidate	LEGACY_DIAGNOSTIC				96bd3f6b26162849be8e4512d067724dfb0ee1467863fd5026187264bca18858			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_473	numbered_candidate	LEGACY_DIAGNOSTIC				ea996a6e446c1c17ea50932c3347b41cfdde29ccec5019cd11a89dbf48ce27bb			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_477	numbered_candidate	LEGACY_DIAGNOSTIC				cf04421ac38c30a0a6bfcc999ab850e106ad786faad04799d52633afb3cd7594			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_494	numbered_candidate	LEGACY_DIAGNOSTIC				56602005f808461b01f28d191ad8038b54bca885ed9640b882c121fc23fe040e			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_496	numbered_candidate	LEGACY_DIAGNOSTIC				1d9d8395bf2681ec7a3f4851cfa2f6264aa9c9e0ecc76ff6b027ab2654c4ae1d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_548	numbered_candidate	LEGACY_DIAGNOSTIC				b5396b3ed971a633448c0a5f51eca6f67f5149fe6b3fd81c5de1421c099fcd2d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_560	numbered_candidate	LEGACY_DIAGNOSTIC				99ce889112e98c312d8096dd7656b624d2c84f72544bdb36da4a7050b5c4148a			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_569	numbered_candidate	LEGACY_DIAGNOSTIC				6d3e9d3bc38cabb8a5f92aff57eb2ace9402c183e4b751e8a54366f5135a61b9			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_571	numbered_candidate	LEGACY_DIAGNOSTIC				6852a1c3956432a1ed2ed7ca01dd02b2f896c100cad1f73538102a8218491b72			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_577	numbered_candidate	LEGACY_DIAGNOSTIC				52fc623fa5d7072583ec571aba73b18f20951f04d844a08e61d9af827d57ee8e			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_578	numbered_candidate	LEGACY_DIAGNOSTIC				ae6f8da8729549ad6ac4a4155a4cad035568405521ee442c8d9ed99e2a189576			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_583	numbered_candidate	LEGACY_DIAGNOSTIC				5f0217a81f3905d595553df6d12503da1b63ab1f33b1288eeebf85fe6040458a			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_588	numbered_candidate	LEGACY_DIAGNOSTIC				677661fbf544a4374e531d127fefdc784f57924f8c8b9e566f6f7bba7d6fb7cb			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_590	numbered_candidate	LEGACY_DIAGNOSTIC				0cef0b308e9a46b19fa5607a136abaf172b10b413919ccae1c1d7e157052b0d0			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_600	numbered_candidate	LEGACY_DIAGNOSTIC				624fb5bf1deddf948bc8fab0d0500e748c1587598d690bce9ca4f7f2ac926118			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_609	numbered_candidate	LEGACY_DIAGNOSTIC				806eef7b6b547e9e813e4d1e836af97bcdbb2384425884d2ca8a5b522ec2f78b			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_612	numbered_candidate	LEGACY_DIAGNOSTIC				359405ecc4b1ca6f6cc65a5acaa2520d0fb92167b6fd99fa4273fc568af812c6			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_625	numbered_candidate	LEGACY_DIAGNOSTIC				066b687fdd8b3363b908988dc2f8946d78c91fbcc6bfa2bc00f9044ae728f716			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_641	numbered_candidate	LEGACY_DIAGNOSTIC				f68d308f623de09c951aae07c4ca083ecd545688feb90f3e981e37d03a46d478			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_660	numbered_candidate	LEGACY_DIAGNOSTIC				94895d30d2d89efeb4b1825adaa74c152847868355b4d67e2dcec0d0d2ea435d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_666	numbered_candidate	LEGACY_DIAGNOSTIC				3bbf56a96db1385f8bbc09f09fe2aac17c55e6434431bbe4e93320b412bbcfec			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_668	numbered_candidate	LEGACY_DIAGNOSTIC				e92f13ab716854ec6e9e7000c13e3091b6c1ce4f51cafa15f4e42cfdf48edd46			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_67	numbered_candidate	LEGACY_DIAGNOSTIC				a84b2494d98ef7762514b1901efeaef5cc216aa72f4bd4cae0af1f69f1fc0e58			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_683	numbered_candidate	LEGACY_DIAGNOSTIC				1941a31ea858cf9df59360c9ec5ffcde39b34bdf838bbf2eb34b7096c1a4ef1e			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_689	numbered_candidate	LEGACY_DIAGNOSTIC				18c6475374eb26f02a8dec35606464dba8ddae7ad2a6559e8cd7caa6fe8c6fc8			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_697	numbered_candidate	LEGACY_DIAGNOSTIC				64c36ac18f37eb4ad07c7bface10eedf1aa01e152cbae8360aeea4474c99dec4			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_700	numbered_candidate	LEGACY_DIAGNOSTIC				d25a9c72135c117992505176511dd26e65caa76804ce651e9dca74fb71b2ed6b			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_735	numbered_candidate	LEGACY_DIAGNOSTIC				0eb488e2357e121556519ec6b83210eadf7106b98559f712583a9c6e85bfde0a			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_764	numbered_candidate	LEGACY_DIAGNOSTIC				4807334862a82918c9da8b36bb8e28effb98d22289c10bd9d8fbb1eb93151807			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_779	numbered_candidate	LEGACY_DIAGNOSTIC				bc12d1d56e40725f26baef9fb2d0dc2b9bc07e978edd51c58e7982818e121916			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_782	numbered_candidate	LEGACY_DIAGNOSTIC				21b84b13d4fc051a241f9901c02a25cd5aa8d076cd3024d085e87fe5d5594eed			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_783	numbered_candidate	LEGACY_DIAGNOSTIC				06599ff95c1a441d3eb4b23a76f46b3d5236e9413a174ef0b8ec10c5af68f808			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_785	numbered_candidate	LEGACY_DIAGNOSTIC				6e6d98fc64f3b86d5073c7dfd31231bb721091ef5125eb859dcc419935a7e69d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_788	numbered_candidate	LEGACY_DIAGNOSTIC				26ed1ac8c43dad4b30676cfb681d04c5cc2fd53522d69daa36cd89419a295c6c			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_793	numbered_candidate	LEGACY_DIAGNOSTIC				47d6e38de54f6d03e4b1c8009383052c04549aaf07f28a975f288c36bc5be147			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_794	numbered_candidate	LEGACY_DIAGNOSTIC				e2d780efee1f9a544c3cbda8e5247c1a252e5f3913c69a0b0dbe1734ed43fecc			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_850	numbered_candidate	LEGACY_DIAGNOSTIC				e60f719495ef692ab1081b6eef1450c49d3b176957d3b9817e55da887d236e9a			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_874	numbered_candidate	LEGACY_DIAGNOSTIC				6f9f43629180f75e4aa312a74f23c10fbc0f30747383356f615c0215d72f5dae			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_95	numbered_candidate	LEGACY_DIAGNOSTIC				98998108f987bc2488a325e28b651335a1527cc91cf0edb6876f0cd334eb3945			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_984	numbered_candidate	LEGACY_DIAGNOSTIC				cb3449c349fc0247918f61125aa30a7922f33c678875f98bb6756bfebe0df63e			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_988	numbered_candidate	LEGACY_DIAGNOSTIC				ed608a7783b6afba8e4a58d7fd6055593f87a5abdd5e721ba134179e4f93329d			row predates the R7-1B2 correspondence contract; diagnostic only
+1gpk	1gpk_ligand	ligand_alias	EXCLUDED_REFERENCE_ALIAS				53bd9344c3e44d7f60b512c563e79fc57f53fe614c91f22dfe95b8a927394ce2			reference alias row; not a numbered candidate
+2xb8	2xb8	ligand_alias	EXCLUDED_REFERENCE_ALIAS				7619ab04dde12bbe0bdd92a0736a905dbb6a70582d66759f0165477421b40cd6			reference alias row; not a numbered candidate
+2xb8	2xb8_133	numbered_candidate	LEGACY_DIAGNOSTIC				dfc97d233f06334e68ef21d1a50635f6580f268e8912b1f872e5075f912e159c			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_268	numbered_candidate	LEGACY_DIAGNOSTIC				3e5398a76c96cc0a6bf19c43c406eb48f37f38ff6367568ea80dea6267516c39			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_28	numbered_candidate	LEGACY_DIAGNOSTIC				859c40cfb6b40cad0e381fa0f920bfa084aafc9c5071a4a5a1d138146facd812			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_282	numbered_candidate	LEGACY_DIAGNOSTIC				e83fbf62456873524d585122d9d4b3cc71646991a026c60e206a623dab9a0809			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_285	numbered_candidate	LEGACY_DIAGNOSTIC				87abc12a83927bd93dd344995073996b2587f92288968280bcf679c63e5f1e1c			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_35	numbered_candidate	LEGACY_DIAGNOSTIC				7c1c3ce5bfb246d5b5bc72eceef72856c03d8857191e5b18589ac9176feae581			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_408	numbered_candidate	LEGACY_DIAGNOSTIC				dadfab6f3496de4372e1726f0bb45b130529eb870e04fa0613e9a6800a89260b			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_423	numbered_candidate	LEGACY_DIAGNOSTIC				0fdfb3e76ffe1f3c3012062490a43acb40ea25f5a921014337f0c3e1e43d3187			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_428	numbered_candidate	LEGACY_DIAGNOSTIC				c430a5a72c9e2fe66a2359f42b6acaf12cf0dc12f4aa84e0be7c2d5cc6b71c00			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_433	numbered_candidate	LEGACY_DIAGNOSTIC				ec02799bdb25f6dae9724c488cc1880314d35837fd56fb89613a713a70b61531			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_435	numbered_candidate	LEGACY_DIAGNOSTIC				e6d3fb549ac4036a8bc435a9433a7aa0efe9ae10587240085b8b0f5adbd933ac			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_436	numbered_candidate	LEGACY_DIAGNOSTIC				a93fa383121fb6aade182b37485d0aed188043f9f7f7fb4808b3e414f179f79f			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_437	numbered_candidate	LEGACY_DIAGNOSTIC				7d1fcf8ecb7ad946bb5744f3697abbdfc4f8f51534177351839e6f5d132152b4			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_439	numbered_candidate	LEGACY_DIAGNOSTIC				d038f8da342081388fac9593ec58dfab0a541c87aba2d2f07f454085ac279f7d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_451	numbered_candidate	LEGACY_DIAGNOSTIC				77036cbdcec661547759d89d3c952e88e27d49ef5a5874554c80da2d9cdc3285			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_452	numbered_candidate	LEGACY_DIAGNOSTIC				a9c624cf690fc5617c83d7f38a97fd3a350c5a810da44c373d35ae17d117c319			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_459	numbered_candidate	LEGACY_DIAGNOSTIC				c3f4de399515506aa23d8f9c31fa3ca699cc13258e6fa6fd8a75f1b70ee524eb			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_462	numbered_candidate	LEGACY_DIAGNOSTIC				fcda07752237c411a5a9bb491d8a7bf7ddbcfae110e3753fdd35a2fb03e57ca0			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_464	numbered_candidate	LEGACY_DIAGNOSTIC				a047979d1cdcf15f67375a9630abe573c26e9d5c312acd69f72f3338526bae9c			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_465	numbered_candidate	LEGACY_DIAGNOSTIC				7a57f30521c56aef54019126000e383a3430d3cf8378d08bd746fa2eafa6186d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_473	numbered_candidate	LEGACY_DIAGNOSTIC				26fb52bd1f74c1295a551215bc065a88025359a3ee444c221f29cbfbb1e0db21			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_478	numbered_candidate	LEGACY_DIAGNOSTIC				fd971f95b3a884cea21bbf98a236434fcdf77972f4bfb73f51c5bc7ff418bd94			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_481	numbered_candidate	LEGACY_DIAGNOSTIC				c0678aa97fdb20c2206524dbbaf757a8d6d31e7f487de891d50b6985f7888e1d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_483	numbered_candidate	LEGACY_DIAGNOSTIC				d955bc20787237691867db602e6b91d5ea288941ff363c5956eb68f227e94374			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_484	numbered_candidate	LEGACY_DIAGNOSTIC				8cda0c5e84118d3527c1fb3ffb33abe2dba07fa9701c7f5eac0a5ae30972d2a4			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_486	numbered_candidate	LEGACY_DIAGNOSTIC				6fa93985c423302683f43118f3724a29933f1e6ef4d1dcb0f230e795f9e0159b			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_487	numbered_candidate	LEGACY_DIAGNOSTIC				32ee4f8dccda58b52bdbf518b800732a11ba0605c9f5906ad182004d0179c107			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_490	numbered_candidate	LEGACY_DIAGNOSTIC				f905f09bb844461ae99f08eacc2e1e3865998c080c966fe35f58f00783886ecf			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_523	numbered_candidate	LEGACY_DIAGNOSTIC				52d8f773fd5b5d6ca728d221e6bedd7f4b0a94f364e14ae92b1375408ed1f4ff			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_525	numbered_candidate	LEGACY_DIAGNOSTIC				4393966cac336a5b8531023565de18c8b12427f003051b7c5aad14f9e24999db			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_537	numbered_candidate	LEGACY_DIAGNOSTIC				abba09d23ea34b33b4f4e5154ae3a9dd33668a6f283a0a820df5c8efdb9abbea			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_542	numbered_candidate	LEGACY_DIAGNOSTIC				df5831f93581397712c88c8ebe68bb056d1057969bcd598d2396910dca1a60ec			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_546	numbered_candidate	LEGACY_DIAGNOSTIC				3337bb3d3ef0ba47ee7605cfce325d2f869127dbadf11df2d847bbeae7c02050			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_556	numbered_candidate	LEGACY_DIAGNOSTIC				055809d2be2f859ac6f6d93ef1514128fa41fbd96734cf8f94e4f3e36e091ce0			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_558	numbered_candidate	LEGACY_DIAGNOSTIC				3c796574180591192c2bdd48410ef6ca7297dd61aadd448aa9de6e1b1d40e824			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_560	numbered_candidate	LEGACY_DIAGNOSTIC				f120363bc5354723e064af34fa01f8d08bce087351fe2781fc6f64b3564b01b4			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_568	numbered_candidate	LEGACY_DIAGNOSTIC				67564525968da4a451cc46c48e5d8fe80f484e5e45e9df96a9153512f91441ad			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_572	numbered_candidate	LEGACY_DIAGNOSTIC				2b302deb1ab46a4893c829c41159068d79a9a28f5d2b759f1cb99b32bbeaac42			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_573	numbered_candidate	LEGACY_DIAGNOSTIC				e2ff714553ad77538c4a27d5c579d81820c3d357c78830ec2271f18cd95045fe			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_574	numbered_candidate	LEGACY_DIAGNOSTIC				e19af2a3d6f23e087a6a74bbeba0942f4372e39bc07d4b6da387db387e0fed2c			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_576	numbered_candidate	LEGACY_DIAGNOSTIC				736fa1d572575deefd38c8460fc1a6ba416e1c3819d48ba8c7c0ca78769b8495			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_585	numbered_candidate	LEGACY_DIAGNOSTIC				d8fb00e0e7dffd27cb58af1730495b02e39fa0fadba4c58af22a42d645f3c2d8			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_587	numbered_candidate	LEGACY_DIAGNOSTIC				9677d3db4de18cf08e514d46f88fa5b47752e677486b585a8070086a41a93ca6			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_590	numbered_candidate	LEGACY_DIAGNOSTIC				32ae7012dc9e91c8133d4c8a2bee1aebee6cd34a9ad531f19d1102552d3f6744			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_597	numbered_candidate	LEGACY_DIAGNOSTIC				496b15ae649e09122f88c5787666aefc508ae95681bf1cd63c309f35fdbad80d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_616	numbered_candidate	LEGACY_DIAGNOSTIC				ee82154f159a27c60baceff4fe399463a078d2ac341d1f744b733bf858547956			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_617	numbered_candidate	LEGACY_DIAGNOSTIC				111a492b6d9fe6d78ca70b055d34b86c803c6160003a31faa2a7563a472237f2			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_620	numbered_candidate	LEGACY_DIAGNOSTIC				3cc77513f9b32ff4570d562afe474524ac3f231b4cb00f9f6d1a1eb1fde0e4a2			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_635	numbered_candidate	LEGACY_DIAGNOSTIC				4ba6501fb73432288e1baaeadcbfe69d93ae6aa15826628718789d2d41a2413d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_647	numbered_candidate	LEGACY_DIAGNOSTIC				5a456cf7cf0442d1c097c3e8f76c89d1b8fa598e81e70885fbffe11d5ad78172			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_650	numbered_candidate	LEGACY_DIAGNOSTIC				064b88598ff489c74c0ccbae130629a793f0297bc4bc2fb61a02d05e6415eaee			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_657	numbered_candidate	LEGACY_DIAGNOSTIC				79c8545ea6be5b91c684f88c8abe5976f73934fa21b6ebf4fa5e5a089881e369			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_673	numbered_candidate	LEGACY_DIAGNOSTIC				c3b4d55a3f3d9546b48a2b2a6ab7eabca36022c0f9a29b7e8a70f8557fdfd776			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_675	numbered_candidate	LEGACY_DIAGNOSTIC				3da33c7d0f202a3e730eaca987d39bbccc548d36921e2b9b208e7ec489580058			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_676	numbered_candidate	LEGACY_DIAGNOSTIC				bd8c41e07266f76728779af7ffb678a4c6b71e5f56f2cd6c3900cd63845bafb0			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_679	numbered_candidate	LEGACY_DIAGNOSTIC				6e5d40ee58e6be889f8826fb7235dcd8489aca870d10b436c88b1bd5eb5128e5			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_682	numbered_candidate	LEGACY_DIAGNOSTIC				dc5925f31c5464b6fea91261aef3d100ca31b63c14aa84ba01f70c5345fb4dff			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_684	numbered_candidate	LEGACY_DIAGNOSTIC				241acf6e721062af94a7a09f210588a88031360d3f981cdc1e972065274695d8			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_691	numbered_candidate	LEGACY_DIAGNOSTIC				187fa2351c2c3bc4bcc939b4361e1c6fabe0a174d86e5605cb44bc764a841105			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_695	numbered_candidate	LEGACY_DIAGNOSTIC				f7b0a3506c43e4e3bf2d57d2bd0dcec2f56496a48d173896fafe81e9e22bb8e9			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_697	numbered_candidate	LEGACY_DIAGNOSTIC				3dcbf3f5cf7cf5647f15258d631dd18f304f67fe634bc9cb1d3efb224a533114			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_735	numbered_candidate	LEGACY_DIAGNOSTIC				9b88d30e2824228ded5396086f56e83ec87acbbc48e83a8066bd4552299d4281			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_760	numbered_candidate	LEGACY_DIAGNOSTIC				ba8288ee69122d512179acf0b19ccd5f020b38ed287bab24c88c66c4f9fc0a89			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_761	numbered_candidate	LEGACY_DIAGNOSTIC				bbe305a65929873c8fc3229eccfa843ed191410f79518193d0b2d5f515ff236d			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_765	numbered_candidate	LEGACY_DIAGNOSTIC				dc19faae9b8df7f55d0043a199d68f7adb215d3c41ecc1459ca702a69bcbf543			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_767	numbered_candidate	LEGACY_DIAGNOSTIC				c113c07c791d0a76de1723eb49e269fcfadd1bf650ec39bda99580f0f7abcdf1			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_768	numbered_candidate	LEGACY_DIAGNOSTIC				5c842d1a0e74d89d8b2bcaa551d1dad1ea3749a69414fb57e75bc5711c6f2d58			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_775	numbered_candidate	LEGACY_DIAGNOSTIC				e5b0bb03c453360d23ce1ddba0ff1b1a2f659a1ed66f2629204c17b91ff8bdf5			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_776	numbered_candidate	LEGACY_DIAGNOSTIC				2d7e8f5704e14d40f6d5c2164bea51f66e04461b85ea4e360c0aa4f291088575			row predates the R7-1B2 correspondence contract; diagnostic only
+2xb8	2xb8_ligand	ligand_alias	EXCLUDED_REFERENCE_ALIAS				7619ab04dde12bbe0bdd92a0736a905dbb6a70582d66759f0165477421b40cd6			reference alias row; not a numbered candidate
+3b27	3b27	ligand_alias	EXCLUDED_REFERENCE_ALIAS				67dc3b510e258a2782927800b181f78536380c817958cb8d79baead81e1dab2b			reference alias row; not a numbered candidate
+3b27	3b27_106	numbered_candidate	LEGACY_DIAGNOSTIC				57c5326e2215d3d9f6c9d709438b60df9f1a0a330b194f5d60d889bb2e3ebf0e			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_110	numbered_candidate	LEGACY_DIAGNOSTIC				70cc79e78ad6bd2d4e8238974f5c033346288c0321735600e8041433317c4115			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_119	numbered_candidate	LEGACY_DIAGNOSTIC				08fe28af03f1dc84e461b4f3018edd831a1b543a10aa37e25382326b994a3e09			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_120	numbered_candidate	LEGACY_DIAGNOSTIC				58ab1ddaddfd244ba8c522d052442908cf03596ddfa883be1cfaf6b8fac25bbe			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_123	numbered_candidate	LEGACY_DIAGNOSTIC				7f4e42798740c71c60d881e10c9e7387bcb4e7619dfec27dabcd94eaecc9110c			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_130	numbered_candidate	LEGACY_DIAGNOSTIC				ec87265070d683cddfa99d3d204aaf06bee27ed83dc8a02651cdc44068e29ef0			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_139	numbered_candidate	LEGACY_DIAGNOSTIC				e383b93b5554ef5f384d62e0466e1977c20c3a2798c816dcca7101f77e806c03			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_147	numbered_candidate	LEGACY_DIAGNOSTIC				b2a43fa3305705c6200f8315e9bde92089df9d6083b8ccc402ce9eb7b7100cb5			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_164	numbered_candidate	LEGACY_DIAGNOSTIC				8569dd7f191afc112f75e54ad6fbdc060776b7a7e293fcd40aff469a9b415594			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_168	numbered_candidate	LEGACY_DIAGNOSTIC				c616122209dbfc76365d65ce567db3cf17375b58d3e89315b57ebc9b6945cc3e			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_178	numbered_candidate	LEGACY_DIAGNOSTIC				e7778cb3d5ec91b4267655513f51847dfeb8e558bd53bff451b1f2e5c70d6ef0			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_19	numbered_candidate	LEGACY_DIAGNOSTIC				0aa889678093b041d8c34567f5cf05de7de7e5749097e6a66ec76fdadeb1c739			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_199	numbered_candidate	LEGACY_DIAGNOSTIC				5eb97f5530e909242c615f4a74c3f68ff217dbd9944c7f530519a8237d1f435b			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_264	numbered_candidate	LEGACY_DIAGNOSTIC				c9da12c78aa0df937a1a57a9d3b886a6cffcf1ccb0bb55c6bb33c8d0af1f41a0			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_307	numbered_candidate	LEGACY_DIAGNOSTIC				6587778e297426949bc4bef7341e5e16087f51e9e20097952b52d594e5d0baf6			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_311	numbered_candidate	LEGACY_DIAGNOSTIC				f0522f894d088aa6b2bf90e200fa7b2862b11167c708c49f4e46aaf2995615e3			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_337	numbered_candidate	LEGACY_DIAGNOSTIC				169ecc9dbbf365e26b8cd0d39d6542eb629d9cb5d7f33fd86c9710ce716c31d8			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_340	numbered_candidate	LEGACY_DIAGNOSTIC				655c4f609e0f7cc29040fcfc704f4281502afe6a81eca68b73cb1720b6a8db29			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_351	numbered_candidate	LEGACY_DIAGNOSTIC				b874e212049924160dd99e30dabcd11b74ccae5c82a96b141ac30b6a0b1700a3			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_366	numbered_candidate	LEGACY_DIAGNOSTIC				38327631029753d33ec354c93c2fc7d442da990309592f66cbf4f8bfc1de9574			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_414	numbered_candidate	LEGACY_DIAGNOSTIC				c8ccc85e6cdffe5441fa82ed0e23b151b6f90b5bc1b3b45f1d9d619c8e79a04d			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_417	numbered_candidate	LEGACY_DIAGNOSTIC				b4faefb0711a460ae5ba79263db4ae13f1fc8b1227b65b940c41e65e4662bd9b			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_419	numbered_candidate	LEGACY_DIAGNOSTIC				0f1e64e0389a8105fe8c4714c81ff1da098808eb3256f1c7346215b524e30636			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_423	numbered_candidate	LEGACY_DIAGNOSTIC				86ebc115eef7b2cf2cea33c2501157ae24bb591198df4b6b756cce39df52a3e4			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_431	numbered_candidate	LEGACY_DIAGNOSTIC				31d1a948312676fd41e12d4792bf231e550ae84fac083a5f90a2fc5fd865eb30			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_433	numbered_candidate	LEGACY_DIAGNOSTIC				f9da43c479839d7e7e8d4636294c183b2be34bb692d59b951d063a9e0f1833d7			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_436	numbered_candidate	LEGACY_DIAGNOSTIC				156336a4cd387e8c91b9a193ac8955ecd7cef764e6322d84532977f9db577230			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_439	numbered_candidate	LEGACY_DIAGNOSTIC				2914eeb57234026de9a3c432d78da79cf06b3e9506dc4ee1d478a10ca103e5a2			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_450	numbered_candidate	LEGACY_DIAGNOSTIC				858dc797431047795b86feb27f5e72edb38e9abd5f95c9d67b537c474bdfdd26			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_457	numbered_candidate	LEGACY_DIAGNOSTIC				a8ae1c7f4960f47ee7976ffa1372d5d1f7100d283772b04f9d64e90e3509f3f2			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_458	numbered_candidate	LEGACY_DIAGNOSTIC				0dde2b1a41e49728201a8d14a37f7628397f255008913b646af1da6ea9ca68d3			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_469	numbered_candidate	LEGACY_DIAGNOSTIC				ba74a9de55852676f0c817db2204aaa41cd70aa1c0c7edadbc00efe367d284ec			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_474	numbered_candidate	LEGACY_DIAGNOSTIC				021aec9967bb4bac92d21265f84d11946cc753887702aeafd3894e7f56ece109			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_487	numbered_candidate	LEGACY_DIAGNOSTIC				08ec412d8362098132946871a8a4800355a07ed8c8f476b7f4c60f5d7bd38696			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_488	numbered_candidate	LEGACY_DIAGNOSTIC				3a810aad59eb8da34982df8b1dbfd51233da58d117759f2f3f782a3cd98b3531			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_500	numbered_candidate	LEGACY_DIAGNOSTIC				70985652b51562617d57f01b1769407cffe0d08588803cf211bb74f7e7eaa770			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_505	numbered_candidate	LEGACY_DIAGNOSTIC				98546fa12f06b2a81f6e4a75167e93970da4522cb7ec64a4fd1e11313255b1ab			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_515	numbered_candidate	LEGACY_DIAGNOSTIC				fe4c60e708dac25deb42d16b521a509ad1c05e86ec5f81d89bdd1cdf00715915			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_520	numbered_candidate	LEGACY_DIAGNOSTIC				c9f2938f9187cbb7f1599db98605ed7ff49073e55034b44756b269e7911c608c			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_521	numbered_candidate	LEGACY_DIAGNOSTIC				ca409340c65191c52b127122f17e5046c1e3cef04a8e63d40d9e1a67b509a3da			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_532	numbered_candidate	LEGACY_DIAGNOSTIC				86096419e360078d2e86eac6a2d64191015fe6c62733905780a8faaabe96f170			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_537	numbered_candidate	LEGACY_DIAGNOSTIC				67bd5aa98ff387ca0b0a72c83702b6517544db541251358ea56850765ec53134			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_538	numbered_candidate	LEGACY_DIAGNOSTIC				9052600de699f8ba3dbbcad5c9c06f26e2d4609af7fe88f4873f49717b2c3401			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_540	numbered_candidate	LEGACY_DIAGNOSTIC				daa88d60907e7b1a984564bb2025fae960504cd8d3521b70c50660cb86275aba			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_560	numbered_candidate	LEGACY_DIAGNOSTIC				84ff1d74c4c756d713f3c2db64b92f9f121ac06244be1bb755db40f0bafc8890			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_566	numbered_candidate	LEGACY_DIAGNOSTIC				d7ff3a7ef9ab370ada7d59b200fe9d3486b58225ece9d4f9ac94be76a076a6a1			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_577	numbered_candidate	LEGACY_DIAGNOSTIC				3409d6d6cf7666dcf614753e77502b3cb3660fb97be1b8b8908e2c60b8ee32f7			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_581	numbered_candidate	LEGACY_DIAGNOSTIC				6d9ccb5db9d1a8fe5ac93a70b8ac52de34c846a36a06448f53a33c68e552f9c4			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_587	numbered_candidate	LEGACY_DIAGNOSTIC				b4f427c5f2c68488c5470ff542561688a57ddbdc8c6f2a2ad5753978ef1d4102			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_588	numbered_candidate	LEGACY_DIAGNOSTIC				c345d208c2f41bd42f808a124c5719db67ae103b563b1e8740fa3736b7f6653d			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_590	numbered_candidate	LEGACY_DIAGNOSTIC				68d71f760c615766714018d4ef26144e12b859fb3f9107fa9f3766d5def5c97a			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_591	numbered_candidate	LEGACY_DIAGNOSTIC				ed93a0b3ae7f669b2d15a6090f69999de93cd591acf6f7f165b74578929f8b25			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_601	numbered_candidate	LEGACY_DIAGNOSTIC				7f46ed0adbae26e3cdf53778bfb6dd3cba3fd559eb92bb3f98130dcb57aaed47			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_618	numbered_candidate	LEGACY_DIAGNOSTIC				b0237219bbf418d0f56d2ebaf85e63160eff3f84fb90889697562e51747df1cb			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_619	numbered_candidate	LEGACY_DIAGNOSTIC				62c4a85064fa0bd51c996ba820778223bdc8c6ddaa3f212e435db350576fe60b			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_630	numbered_candidate	LEGACY_DIAGNOSTIC				777a99a3c3e9603659ded3806310908aec6990ab362e42f40a588afaa8cd5434			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_634	numbered_candidate	LEGACY_DIAGNOSTIC				bfd9b983a3a0e8d115c276a02c366cd4557e3d25899b9d1d5f07bf488f774060			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_647	numbered_candidate	LEGACY_DIAGNOSTIC				6db2325d438da841f7bb460276223c14c8fe135aa8e3d8236b5a1d759abf334e			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_651	numbered_candidate	LEGACY_DIAGNOSTIC				1cde3d9b72a6716a7f5708bade798e805a49637444ccc8c05f0e255630028336			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_658	numbered_candidate	LEGACY_DIAGNOSTIC				d1a55d5ea787b6e290e6738efd71938d8215b60e2d2336db09fdd88e0c19b612			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_661	numbered_candidate	LEGACY_DIAGNOSTIC				0474e90ac4da96e1e539fd5c5ab94363de056ee36a10e26694ad2c644d6a3963			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_665	numbered_candidate	LEGACY_DIAGNOSTIC				9052600de699f8ba3dbbcad5c9c06f26e2d4609af7fe88f4873f49717b2c3401			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_690	numbered_candidate	LEGACY_DIAGNOSTIC				2581eeea86ddb9279ad7dba10f01b5601854125c0a340db47200f94b6c930d92			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_692	numbered_candidate	LEGACY_DIAGNOSTIC				1978ef5898a0363da7aea59da73e7af28453ece2d7ab60a265ca2893ac8581ce			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_697	numbered_candidate	LEGACY_DIAGNOSTIC				3216772b1d9d3e52fb568c50edaf2bd36b8c9e03da17d622d4f92c5a46dae331			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_741	numbered_candidate	LEGACY_DIAGNOSTIC				ce193f82168d6ccb35f191158271bd7a71474cc436050f4e47e7744aea14433b			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_77	numbered_candidate	LEGACY_DIAGNOSTIC				0ed4f4ef3897305de4a1f4ca71c1228adc9f1da3800ce43b38e52259303b15a2			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_775	numbered_candidate	LEGACY_DIAGNOSTIC				080a443e501008a4b559a7f484a54fc8ce8b25a6e38e410f53afab1de8184d3b			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_782	numbered_candidate	LEGACY_DIAGNOSTIC				545a06d9f57e1339669147e2201b540aeab88fe58405c1c47e35adbb45f3bc83			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_8	numbered_candidate	LEGACY_DIAGNOSTIC				544ef90243a1eede1d239d6ef9b92d9b06c9349db8c653f84c8073e89f6eaf89			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_83	numbered_candidate	LEGACY_DIAGNOSTIC				9f2245168a09ee600860a2fdade71ddfa397cf34fff2d34a1e4024c9240ffee1			row predates the R7-1B2 correspondence contract; diagnostic only
+3b27	3b27_ligand	ligand_alias	EXCLUDED_REFERENCE_ALIAS				67dc3b510e258a2782927800b181f78536380c817958cb8d79baead81e1dab2b			reference alias row; not a numbered candidate
+3uo4	3uo4	ligand_alias	EXCLUDED_REFERENCE_ALIAS				2b8156995470059439a4bd0b507f5dd90200341a99b8d3ee4f64b2901eaedac8			reference alias row; not a numbered candidate
+3uo4	3uo4_137	numbered_candidate	LEGACY_DIAGNOSTIC				3438d24dfeb11833671de759833693bee8297f3d76ed957bde0aace386765ab4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_203	numbered_candidate	LEGACY_DIAGNOSTIC				808edf4420d248dcb505999eb5cccb0105ecc72cb35a010e79888f94ba16e5e4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_239	numbered_candidate	LEGACY_DIAGNOSTIC				613f1ca79e643b9e60cb0bc91a2b272fab1463ba87fd1d5d152f63aae621499c			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_25	numbered_candidate	LEGACY_DIAGNOSTIC				56aad04bd71d40823b268edd981a27ca273b4fc9c22c8c860ee628b348ae320e			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_260	numbered_candidate	LEGACY_DIAGNOSTIC				eb0d94449a7b511513aa4a999e9b67645058a354ec3a9a9b1dd68930742fa116			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_273	numbered_candidate	LEGACY_DIAGNOSTIC				16123d66eb44dd5d0e9ff782d4ba7fcd752e013032331a5f253d59b3d0336ec4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_274	numbered_candidate	LEGACY_DIAGNOSTIC				aeb7cf88555fe87bbb8b5568c9832d314421f74e3bf50b3dd3b9ba2e972a46c0			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_282	numbered_candidate	LEGACY_DIAGNOSTIC				75cdaa482b17e3310bd14ea989f7b800e92ed1088cdb0a02ec5908fa2bf50d4b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_289	numbered_candidate	LEGACY_DIAGNOSTIC				36546ad6bfb3d8a2f96590dd810fa13fa59f15af9fad510b1bb9e304b7006d33			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_293	numbered_candidate	LEGACY_DIAGNOSTIC				d9c0ffad01423caf492309d5ae3274bcbc6561cd576a4b58cc5cbcf7fe1b3959			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_329	numbered_candidate	LEGACY_DIAGNOSTIC				87d426ad04660d83ee8ef7eb94169f682d4652b18d836cd6b58337074939b9e1			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_33	numbered_candidate	LEGACY_DIAGNOSTIC				e4839ce87a8720f5244a1d3bad5a37ed2d9e84246d11e903f631d130add7559b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_343	numbered_candidate	LEGACY_DIAGNOSTIC				0b01f4d2173560cd91d89abc177c46f4a5a4c17f6c49df4fa1a25f48c4915409			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_346	numbered_candidate	LEGACY_DIAGNOSTIC				9648679d84ff4950e41e7a145d464c150bba252ab2e20f534b54b4fdd2ec6c46			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_357	numbered_candidate	LEGACY_DIAGNOSTIC				1a9b901d0e75ce70efcc311800bced6caad15ec69a99adaa4c82da38df995856			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_360	numbered_candidate	LEGACY_DIAGNOSTIC				89e1a6a41404030b19d9de32df8c7e69c07f154457520801eeae84022387cfb3			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_374	numbered_candidate	LEGACY_DIAGNOSTIC				ecdcaec5c91e37437ebebc65e8fe0fb093d7af7881965644424380417c362509			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_381	numbered_candidate	LEGACY_DIAGNOSTIC				46092eccedce38b3a0883deada2f6ba58c348e32cbf74cf7f1b3bd62d663e2ea			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_383	numbered_candidate	LEGACY_DIAGNOSTIC				f9b541c7e0b926bb1b724392cd7d7c3d205e2741dff08fd7974a0507c962c62e			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_386	numbered_candidate	LEGACY_DIAGNOSTIC				a5d9b4a92351600705b4b4482072f4ed90078b76d8112ef68f9266319b60df05			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_388	numbered_candidate	LEGACY_DIAGNOSTIC				96b3ce382108fd1b1bb4e11d1274eb511a73fcbaf57567fa7e813d729d353626			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_422	numbered_candidate	LEGACY_DIAGNOSTIC				8a2133964217eb2cc3f899dfd0103da0ba4fa061f091ab5ce8961e74ce35703a			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_430	numbered_candidate	LEGACY_DIAGNOSTIC				d8f948b8620cab05665789590efe41071345c31a2c4daf9d9eb0c31cbf339f02			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_435	numbered_candidate	LEGACY_DIAGNOSTIC				21dc0f2c8d05cb174a5221c4ec353d6c6ef98f245e9c3658b0577f0f4db91122			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_446	numbered_candidate	LEGACY_DIAGNOSTIC				8b62d2fc0a7989ff809d351ca828e903700000bd7a7bce46c24aa912e321d484			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_451	numbered_candidate	LEGACY_DIAGNOSTIC				4026e2a4597f616643c076dcde90efef4320270383c1f50d816293a7985bdd98			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_453	numbered_candidate	LEGACY_DIAGNOSTIC				f39676b04ce9544193b4bbbb9db35f40fbc48d779b4d367b75908b0d2b5bbeb0			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_462	numbered_candidate	LEGACY_DIAGNOSTIC				75d8128d4918cd3b9a92b6722955c6439eff63fc2cc3d9b72f8a4763898a618c			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_476	numbered_candidate	LEGACY_DIAGNOSTIC				c9405b28cf85f7ffd9642baf0e659b318976fccc4d2eda5cb06a7a84a491070e			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_477	numbered_candidate	LEGACY_DIAGNOSTIC				86b5956e322545e8e75f0f37c4ffbef70e8cc4a8a3ffbeac3bcf87700cb44a42			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_485	numbered_candidate	LEGACY_DIAGNOSTIC				0b1cde2fc3f993ae166afe5f4b8f8d97ab911f5eef53001e4ec3fbb2ba7af3e7			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_488	numbered_candidate	LEGACY_DIAGNOSTIC				3086d25d6dfcee93b560852fab2cb415d50f539d4d7912c6b7a264109a868dd3			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_511	numbered_candidate	LEGACY_DIAGNOSTIC				360d6ae8b1788cb7a4b4c0d63250ef007d745300da4448d64cb1ad334cbd4d17			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_517	numbered_candidate	LEGACY_DIAGNOSTIC				8f2dad40335691e7bea47100c3dee2802090e8b8847842ab0bc4f9021e334a06			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_518	numbered_candidate	LEGACY_DIAGNOSTIC				8df53c65d109479a809895fca01a987956566e16b94bbaf5fa0abf40078dd733			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_521	numbered_candidate	LEGACY_DIAGNOSTIC				ce73e729dd0253efca8bfe76407cd1bf8498df72b92374f3c67ea1ed498b429c			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_531	numbered_candidate	LEGACY_DIAGNOSTIC				90d90bc9257f414c8c39ac2d7fd0c1daddb7333517743969fd73f52c864773a6			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_533	numbered_candidate	LEGACY_DIAGNOSTIC				7f0d910ae41b9d9a3a3393b8a7ac01baaa081423a9d4c6ced6ce816f7e513119			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_555	numbered_candidate	LEGACY_DIAGNOSTIC				c007fd586f77f831bd4fff55b57da7f17b1ebf94abead17cba7f3791b0b41398			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_562	numbered_candidate	LEGACY_DIAGNOSTIC				daa462ce1ea4be4979c263b04cf36f5e1f193e49c20bf0b9d8dfc154568b5b95			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_565	numbered_candidate	LEGACY_DIAGNOSTIC				a72420bcbb1509f9223d566f0b6e84cbdcae294ebd84ad7e0686a9aad49a8a7b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_566	numbered_candidate	LEGACY_DIAGNOSTIC				16787b7dccdf005607ef8b82622f7d019e7eb643983a01132910fc8367c52a2c			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_567	numbered_candidate	LEGACY_DIAGNOSTIC				d821333c7d28ea4813c122adfd6ce407c20333f410aae6df7214bd198f6c1134			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_568	numbered_candidate	LEGACY_DIAGNOSTIC				8f0d6c4ed4e6da6027e657693ff5741732d37f25700a73fc461672af805ef766			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_569	numbered_candidate	LEGACY_DIAGNOSTIC				4f7f61ee90492637a0813b9c350fde65c1bf7b0967f096cafec50f96b04b454f			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_571	numbered_candidate	LEGACY_DIAGNOSTIC				87963745f0b9fa7942eaacb1a877e284be440154128a981f551d0c6a8bf1a6df			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_583	numbered_candidate	LEGACY_DIAGNOSTIC				82efc029a8d0bc82a688addc2754c46c28cfa84a72aa8d7715d8a1910e26a458			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_584	numbered_candidate	LEGACY_DIAGNOSTIC				9bfd50e9ba75c6c459e75b8209bd621b0e5c89a5481736adb228e46ec6ff8e12			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_59	numbered_candidate	LEGACY_DIAGNOSTIC				c525626842cfa75ce2cae180b1939bccf137f734e796c23f0a3bf971a547c41d			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_595	numbered_candidate	LEGACY_DIAGNOSTIC				4f367c2705b6d2b374372efb1080c2984b012f6c073ef7fb9317b624dedbc6b5			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_596	numbered_candidate	LEGACY_DIAGNOSTIC				b01eb05a88b98f2f30f6753b4813d1e6573b60d9b89bc0f0b8d350d26ef63381			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_605	numbered_candidate	LEGACY_DIAGNOSTIC				5d2b198c25ec39f25a7aa34e2d8f7ec1b521ad2c1f557910759e4c9b7e66ee9b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_609	numbered_candidate	LEGACY_DIAGNOSTIC				df19ac07cb485af8b19eaf51c511ebe42f8763a9df11903cf8dfc1f7456a7ce4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_646	numbered_candidate	LEGACY_DIAGNOSTIC				5b958c000b743be2ba404bad0fe2e8bd2fba11d1e013e42cabb568096b118b8f			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_647	numbered_candidate	LEGACY_DIAGNOSTIC				13cd2bdfa90993671cce0051456e3fcc31b5d7672b0c7a3ea453ce29c0ad928b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_658	numbered_candidate	LEGACY_DIAGNOSTIC				b05112365bb8b232b4c0474b560b79b003b3aed2a5b25f6ce2fbbf627e258b7f			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_660	numbered_candidate	LEGACY_DIAGNOSTIC				9fa1609d7b1eb16d6dafcdfb52e4f273cb8e5b9e0191321ab055d396a6fec17b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_669	numbered_candidate	LEGACY_DIAGNOSTIC				7930c63379fe1935b6352bddce204eb45f754cdb8d8d972cb2016aafe36efc1f			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_677	numbered_candidate	LEGACY_DIAGNOSTIC				533b68b92a45700431b4cf8a66d18d2093c1bb7a6cd5739ebde9c4944dd0b513			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_678	numbered_candidate	LEGACY_DIAGNOSTIC				a33e8d67e1635fb1c05123d1263ec372b6cc2525e663ce1a57f179829d8f5b5a			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_679	numbered_candidate	LEGACY_DIAGNOSTIC				c71c3bfd39f07ba2bca1ce69a8b32fde271a81b889a7caa8f570047a4b09e5b8			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_688	numbered_candidate	LEGACY_DIAGNOSTIC				1109daf113e1af6ab030ef06dce64a2cf7f725f13992be633610efc2d039d9c4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_690	numbered_candidate	LEGACY_DIAGNOSTIC				51797f67d179170a15bd932b9118bcda590aacadf28c79711fc2e26ede0a86f1			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_691	numbered_candidate	LEGACY_DIAGNOSTIC				39a7bdb784332ef12206bb4fa88894a159ec966351a98dac3674776b11439d60			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_695	numbered_candidate	LEGACY_DIAGNOSTIC				1a6720089d5c29baba7eba529c562ae5766bb53046559e29cf0a4a15a72760da			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_696	numbered_candidate	LEGACY_DIAGNOSTIC				a3c9553fecd133040cac1adffaf897daaf7ebd7b5870a36b7d9853f85aed3b07			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_698	numbered_candidate	LEGACY_DIAGNOSTIC				eb967754bf52c81a633419031c6a633fbe3955741a1d86ec7446b3050051e821			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_710	numbered_candidate	LEGACY_DIAGNOSTIC				9085b5ddec77f8ee44c2c16162fdc83536c4943afb1adcf616ee771562e9d1ea			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_737	numbered_candidate	LEGACY_DIAGNOSTIC				38fc7377118df432a754de7647e4994367b4d657ec96bc8d1d86030b8e3dfdee			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_747	numbered_candidate	LEGACY_DIAGNOSTIC				0248e897e42940ce0643ad14b9f4e4e46f39973c8d1764691881050df724123b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_749	numbered_candidate	LEGACY_DIAGNOSTIC				f3d39ca2a091b49f0bc855ad81b865b6efd69792b8ea0250c8d012a1da9c732a			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_750	numbered_candidate	LEGACY_DIAGNOSTIC				afb54474724c87614d9a3e357710d498e058c1a7a1584d72154c4306e4cf6fc4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_754	numbered_candidate	LEGACY_DIAGNOSTIC				781b3c10e9a2e3e3ca222b175ceac0fccf11322b8ba0eb2225f5d13fdfa167d7			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_8	numbered_candidate	LEGACY_DIAGNOSTIC				d00a161acc7fc2f322054fba39d8e01e89d49ff862be2aedcdb26b8321ecc8d4			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_820	numbered_candidate	LEGACY_DIAGNOSTIC				e502d671db7b89b03d0718680a675bfb2deeaeb1837ff57e5f12d8e813c0413e			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_822	numbered_candidate	LEGACY_DIAGNOSTIC				97557f32f065516049784761718380e9a73262b9325bde601d4c70107c010d77			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_825	numbered_candidate	LEGACY_DIAGNOSTIC				57bb05157c7eeaa87d07f75d9dad191777d40fd2921b5acbaf478f6e787183a7			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_831	numbered_candidate	LEGACY_DIAGNOSTIC				38fc7377118df432a754de7647e4994367b4d657ec96bc8d1d86030b8e3dfdee			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_837	numbered_candidate	LEGACY_DIAGNOSTIC				cf52f4d6bef5dcee19a9f3064e21c3bc7ad04f688d64f13ab3ff880c726e72a3			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_844	numbered_candidate	LEGACY_DIAGNOSTIC				76f91da5e92b6c4cb70ab99989bdaf7f8114d60c166df9397abdc627c85bf30c			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_845	numbered_candidate	LEGACY_DIAGNOSTIC				9ce72e8493c6e12078394f9cd4c1a5e7ddb57cd3e3839cf0fd32e274a31d7015			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_848	numbered_candidate	LEGACY_DIAGNOSTIC				557fac58b6413fd1c57625c4bd7e7327cf047ea2ae19bab9e490165fd5ea056b			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_89	numbered_candidate	LEGACY_DIAGNOSTIC				428fffac9f1e405c011ab3452520a62a5f9bd5bbbbf2c98d26ad96886b80e90d			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_942	numbered_candidate	LEGACY_DIAGNOSTIC				0982cb34e1b87df0567f7aa3c1458a26d14aa55df73f30b88918815c9daf21fd			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_950	numbered_candidate	LEGACY_DIAGNOSTIC				97557f32f065516049784761718380e9a73262b9325bde601d4c70107c010d77			row predates the R7-1B2 correspondence contract; diagnostic only
+3uo4	3uo4_ligand	ligand_alias	EXCLUDED_REFERENCE_ALIAS				2b8156995470059439a4bd0b507f5dd90200341a99b8d3ee4f64b2901eaedac8			reference alias row; not a numbered candidate
+4ivc	4ivc	ligand_alias	EXCLUDED_REFERENCE_ALIAS				637c11fe214b2bfcc6ec0b515f8d3125ff6720b9bda276fde1440101b8d4eac3			reference alias row; not a numbered candidate
+4ivc	4ivc_20	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				eede946e23444ba132e155b5e1d09347c0295f0ee975637d507ca57351a4a37d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_232	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4a087316f063532d66bfdb2e93ed10a92c3f454e64ff56341c349bd925c86716			ligand identity has more than one consistent residue copy
+4ivc	4ivc_32	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b2de2582df68eaf271f43f87640a803d4023c57e0d38df84bfb357efbbb35b4e			ligand identity has more than one consistent residue copy
+4ivc	4ivc_33	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				6dc01cecab1693de695e6c913bffd81013933eea5f69e50c8f8940a46d93aed5			ligand identity has more than one consistent residue copy
+4ivc	4ivc_409	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				3e832ec4cc1ee217c462f50a4028d92bf4b8121a487cd9e65d6fe9feac361c9b			ligand identity has more than one consistent residue copy
+4ivc	4ivc_411	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				f1a990a03486284dad969a669d72532ad549c7dfe0b4d1672aaf9081de4fe2d9			ligand identity has more than one consistent residue copy
+4ivc	4ivc_428	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				ed14db8e08bb07fedd389dc119e5c2846053a05b340bef73950255cab126495b			ligand identity has more than one consistent residue copy
+4ivc	4ivc_442	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				a9d008353ae33efa1cb42cebaf5409e86151097eae668419dc1b866fcc5fb275			ligand identity has more than one consistent residue copy
+4ivc	4ivc_458	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				7f6d70260741e6c238b60012441a058a05a06d150e3bb9918f72e47fd182c1db			ligand identity has more than one consistent residue copy
+4ivc	4ivc_466	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				8f7ceed741d0eab06eb5c2a25354707825f4bea22256a39098dac38f0631d9ed			ligand identity has more than one consistent residue copy
+4ivc	4ivc_470	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				536eb282b428380fcca246b55cb9eb50fcabb2d3efcd3d59fadbc274cff33279			ligand identity has more than one consistent residue copy
+4ivc	4ivc_472	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b792e514870c74ac16fd42d00327c912dabbd0cc6aa229b0089ff6a69cf1c0d5			ligand identity has more than one consistent residue copy
+4ivc	4ivc_476	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b8373cfefd9342b479818cc32661d6a85c704832499bea22da0fdcf33f21789c			ligand identity has more than one consistent residue copy
+4ivc	4ivc_478	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				bb945e7617b811bf332706890732cc0777745881062e01b7d7be6f16a5ebd25c			ligand identity has more than one consistent residue copy
+4ivc	4ivc_483	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				22f1af0966011f8baf60d3192cdbe62656ecb7cfdf97aa8d9dce86b2e5e9fe11			ligand identity has more than one consistent residue copy
+4ivc	4ivc_489	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				de1a294cecb0db2a6bafa7acec22b853719078ba0764c1795e59357c5b126685			ligand identity has more than one consistent residue copy
+4ivc	4ivc_492	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				2e919c850de5814f0729f630024ad017996097d49c19ce5b9830ee5e713d3b62			ligand identity has more than one consistent residue copy
+4ivc	4ivc_498	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				1304ed1d81bf27de063e3b0f8a04e73e4b6606fb03e38e5e223c6fb87339762d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_515	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b52e37f6ac98e62a7d1908f32eb174dd6e934a8d6d04232fe18ab91feec53bf1			ligand identity has more than one consistent residue copy
+4ivc	4ivc_518	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				f723658be9f057b42264661907879c2c82c42a7c01862ff3d61e12387197f7db			ligand identity has more than one consistent residue copy
+4ivc	4ivc_528	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				d675f71918b3c2e2ba458f68f81d8d004238759148a71b0b95f7c920d9112a09			ligand identity has more than one consistent residue copy
+4ivc	4ivc_534	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				38224d3646bc5adcfeb1324283b121291600de8b0b511fb8551347add797222d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_537	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				85a72718f860e0a78a0302883c90af49bf6abbaaa45231b6557afef1b6cf8dda			ligand identity has more than one consistent residue copy
+4ivc	4ivc_543	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				6030755ffd8e985a0ac3658767ef27d2ee1c16b7bfbbca94703e403650cf0f4d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_544	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				8ed0854348b357f8abb3c138d7967dee5c0163aef397ab19d0c162185e3b9371			ligand identity has more than one consistent residue copy
+4ivc	4ivc_545	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b7112fa645454b8691c6dcd92bb9537f1530983ecd4bb21d166f0f3926610192			ligand identity has more than one consistent residue copy
+4ivc	4ivc_552	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				c2841b48e70ad7c271ef31a6047b4867ccfd3fd946b7ac3aac2873694803b986			ligand identity has more than one consistent residue copy
+4ivc	4ivc_553	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4a7f0428c5603d36d2c470abe9fd0e67be79efb0538b0e33d745ad231c1f8697			ligand identity has more than one consistent residue copy
+4ivc	4ivc_554	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b23d38d14c9dcf686bf756329fdf265ca4004614d6ff5aae98567e1e34526cbf			ligand identity has more than one consistent residue copy
+4ivc	4ivc_555	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				d254d5ec2f2f0ec146103aec9dc66337483603799b1d6f3de090a0b9b51a5006			ligand identity has more than one consistent residue copy
+4ivc	4ivc_560	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				365b052a343072151722d10e25457c8826d858b3b76bac2f8013ce729b9cf501			ligand identity has more than one consistent residue copy
+4ivc	4ivc_561	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				3363b9f7225be4510aa840e01e73a749515c6433477505544f7188e2e06d9ee9			ligand identity has more than one consistent residue copy
+4ivc	4ivc_563	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				56142e9e3a883bb02d8debb6630677e07cfee154eb2b7689cf8c0842cca2e7af			ligand identity has more than one consistent residue copy
+4ivc	4ivc_564	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				d00206e630d42fccc5946e8ab7c289680207c5826c6de22a6104da7ea23b5a44			ligand identity has more than one consistent residue copy
+4ivc	4ivc_571	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b1f0ce87a6ad7dfb626aee633c0bf7b67947cb1e15436e452e4353fbaabaddf4			ligand identity has more than one consistent residue copy
+4ivc	4ivc_575	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				c5bf86cbef59ec28bdee23db5e5fe019c585cbe62d2ac5c24fd51b47344c6ee1			ligand identity has more than one consistent residue copy
+4ivc	4ivc_581	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				dc180acf71d5fd873c2e4a46276cb47a5f8499daf3d60af3262b86f76c7bd63d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_582	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				168df9d19ad487fe4db627826733acbd739b201745991a11edf4e229e76eb41c			ligand identity has more than one consistent residue copy
+4ivc	4ivc_583	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				54d12f4ac44cc9d4a55b5036b193d3771df630f3ff8fbf1477bcbb97018110fd			ligand identity has more than one consistent residue copy
+4ivc	4ivc_584	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				ea3e0eb916a88dcb2d47fc790bf1bc4929817523b4db1b6746c0491de21ed503			ligand identity has more than one consistent residue copy
+4ivc	4ivc_593	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4f7731dd7be0f22544e883e1f65902d55e0cdab2976b26cd9d7ad701db8a063a			ligand identity has more than one consistent residue copy
+4ivc	4ivc_596	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				6d169ec68743d34fe231906578c1bc910c7156cc2df10adcdc35281182eb6685			ligand identity has more than one consistent residue copy
+4ivc	4ivc_600	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				9b480eb8689ba247e68f7b9f863dae9dedee7eb44973f18be36aed16042a9cb7			ligand identity has more than one consistent residue copy
+4ivc	4ivc_610	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4b779188a2543734754858897329629ff469a7c87981e9edce5dfb4f996e6d3b			ligand identity has more than one consistent residue copy
+4ivc	4ivc_612	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				d7db00bde4e794a53adc7bd7c2566da98c88d178b1ad55d7c62ace3346d314ea			ligand identity has more than one consistent residue copy
+4ivc	4ivc_614	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				d7951f5e20ec36fcf4625212e94322a307e1630541a45a81701e59b25b6d1d83			ligand identity has more than one consistent residue copy
+4ivc	4ivc_64	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				05eb3613660a3dfffe0ae791c62bae29c9a02be5a3a32d30e0eccef12dc37dbc			ligand identity has more than one consistent residue copy
+4ivc	4ivc_658	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				b07dc77c207c00944947bc88db663ccf4383ca6e104c05f75520575e00a43cf5			ligand identity has more than one consistent residue copy
+4ivc	4ivc_679	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				ebbe1f4ed5c11963eb6692859b4692e86f0e40ad1d6fba37b89a5fa48e9c2344			ligand identity has more than one consistent residue copy
+4ivc	4ivc_685	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				0708b72ec0b1a3df5fab224806994c4f02fa6de8d6e48a1f369ddaf387949051			ligand identity has more than one consistent residue copy
+4ivc	4ivc_687	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				6550f1419e9293339d000c5371c58a832380e64c26b1acd7ba04e69cfe89b150			ligand identity has more than one consistent residue copy
+4ivc	4ivc_690	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				e6a9c4ca2394a578516708ce1f583b83c0b21556ef3d43a31cecb2cef1bb9957			ligand identity has more than one consistent residue copy
+4ivc	4ivc_695	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				fd04785cdd76d6ffc871f5209fc1873619bfe7e2b7a30340fd7ba1aab00d4ef5			ligand identity has more than one consistent residue copy
+4ivc	4ivc_699	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4311db196e07430e4045c637831a003ecad3657e16fa1134c539fac74781b0f8			ligand identity has more than one consistent residue copy
+4ivc	4ivc_700	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				a2c2c524a8d20a6f18c0378b5617dcc9a42e08590a6361b816fa6048159016f0			ligand identity has more than one consistent residue copy
+4ivc	4ivc_723	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				552fb56b21024e9cbd33182e34657117a07d03f26bc231c093c46fd0ec5fd741			ligand identity has more than one consistent residue copy
+4ivc	4ivc_740	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				6ed27f6ff78c878169aaff454931fe3d74d6844f654fd2a2fe96373e359a2cc4			ligand identity has more than one consistent residue copy
+4ivc	4ivc_743	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				ed7573400e830e2fb25b3118e76fb38beea6e8d57ce32f1999d59e1b54650b40			ligand identity has more than one consistent residue copy
+4ivc	4ivc_757	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				aecff24cd5a00ae8779f9cf5aef29d1b9ab49a6f7a39421b38b542c9ac298755			ligand identity has more than one consistent residue copy
+4ivc	4ivc_758	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				0bdcbc76ae5594ebadc06d4010aec5cf39eb49530d6d1ab388633cdb6b3294e2			ligand identity has more than one consistent residue copy
+4ivc	4ivc_759	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				fca5bf09d3970bdda6520729b48234045b525b1acf2c7ad45e0a0d2475165a20			ligand identity has more than one consistent residue copy
+4ivc	4ivc_760	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				9c92292dbbb6a64b71ad0af046bf3557bcc8d154c4c67817e70413464a8c4870			ligand identity has more than one consistent residue copy
+4ivc	4ivc_764	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				75b79c697e41424ce7d91ca282009d83f99305487636fc3d49268cabba9351bf			ligand identity has more than one consistent residue copy
+4ivc	4ivc_82	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				de2de19465b31629572a41cebe41c44dc83a70998efbcb278da41ea4852e63a2			ligand identity has more than one consistent residue copy
+4ivc	4ivc_831	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				564cfde13f075fd7a9b3b9aaf7ef98d0b6a530ac5377ff4dd1830ab87b645b9c			ligand identity has more than one consistent residue copy
+4ivc	4ivc_841	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				c91195bda1d26fa987eb8f75c544f295c71254b203ed7f4fd51d43e5bde569e5			ligand identity has more than one consistent residue copy
+4ivc	4ivc_860	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				42ce613e4d6093f4f8b96505cc2963819cc8d3accd7dbcd0042efce9ac3c6df9			ligand identity has more than one consistent residue copy
+4ivc	4ivc_862	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				e1c8af3f4cff1f6a5610a48b10a5e07f26ac5fe8c3a40fe4e9dab0b40e9d6d16			ligand identity has more than one consistent residue copy
+4ivc	4ivc_864	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				4fc1597bff0cb6a7a2af4da0e2a0e2d0527979fa153442a402270b38a5786ee6			ligand identity has more than one consistent residue copy
+4ivc	4ivc_944	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				25163294e2d40df0ff9d9834ff880627fb52b292ab864d19136840eb71a34a01			ligand identity has more than one consistent residue copy
+4ivc	4ivc_961	numbered_candidate	EXCLUDED_LIGAND_IDENTITY_AMBIGUOUS				1ec101448911e9a6089fbc86e012886f2c76fcb61c8695529ec961f75063901d			ligand identity has more than one consistent residue copy
+4ivc	4ivc_ligand	ligand_alias	EXCLUDED_REFERENCE_ALIAS				637c11fe214b2bfcc6ec0b515f8d3125ff6720b9bda276fde1440101b8d4eac3			reference alias row; not a numbered candidate

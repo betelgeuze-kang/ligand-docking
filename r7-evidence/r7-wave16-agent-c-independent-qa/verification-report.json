@@ -1,0 +1,73 @@
+{
+  "contract": "r7-wave16-agent-c-independent-qa/1.0.0",
+  "snapshot_kind": "final-implementation-ready",
+  "snapshot_utc": "2026-12-15T22:39:35Z",
+  "snapshot_local": "2026-12-16T07:39:35+09:00",
+  "git_head": "b1ed53c56fc07d6239695eb5b3e4c942a3f07d07",
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "test_file": "tests/unit/test_r7_wave16_independent_qa.py",
+  "test_file_sha256": "067dfe6e690ffeb6a8970022ea06ae538852d56a40eea1d55e5f6222743decaf",
+  "source_hashes": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "55bb11cd94bc6104592882aab9671c712dc31b00bdc4f448d1aac3d159d821d1",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5"
+  },
+  "independent_qa": {
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave16_independent_qa.py --tb=short",
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "seconds": 2.48,
+    "failed_tests": [],
+    "p0_1": {"passed": 7, "failed": 0},
+    "p0_2": {"passed": 4, "failed": 0},
+    "p0_3": {"passed": 5, "failed": 0}
+  },
+  "remaining_counterexamples": [],
+  "initial_snapshot_history": {
+    "snapshot_utc": "2026-12-15T22:30:08Z",
+    "entry_sha256": "eff2ef72fa97098baf6dd70f3cd1711ad94ea6d957e54b1c1efa0d5e6c19e56a",
+    "runner_sha256": "3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5",
+    "independent_qa": {"total": 16, "passed": 11, "failed": 5, "seconds": 2.3},
+    "failed_tests": [
+      "test_p0_1_real_execution_requires_ledger_root_sha256_before_side_effects",
+      "test_p0_1_env_override_change_after_approval_rejected_before_side_effects",
+      "test_p0_1_binding_store_removal_after_approval_rejected_before_side_effects",
+      "test_p0_1_env_override_removal_after_approval_rejected_before_side_effects",
+      "test_p0_1_unbound_approval_reuse_across_rotated_store_and_root_rejected"
+    ],
+    "p0_1_counterexample": {
+      "observed_exception": "AssertionError: scorer factory must not be reached after binding rejection",
+      "expected_exception": "Sf1EntryError",
+      "monitor_started": 1,
+      "monitor_snapshot_calls": 1,
+      "factory_calls": 1,
+      "counter_calls": 3,
+      "ledger_root_exists": true
+    },
+    "resolution": "All five P0-1 tests pass on final entry 55bb11cd... with fail-closed Sf1EntryError and zero side effects; P0-2 and P0-3 passed initially and finally."
+  },
+  "wave14_wave15_regression": {
+    "command": "python3 -m pytest -q tests/unit/test_r7_sf1c_execution_controls.py tests/unit/test_r7_wave15_execution_controls.py tests/unit/test_r7_wave15_data_contract.py tests/unit/test_r7_wave15_request_revalidation.py tests/unit/test_r7_wave14_request_package.py tests/unit/test_r7_wave14_runtime_identity.py tests/unit/test_r7_wave15_independent_qa.py tests/unit/test_r7_wave15_main_integration.py --tb=short",
+    "total": 83,
+    "passed": 83,
+    "failed": 0,
+    "seconds": 6.62,
+    "failed_tests": [],
+    "note": "MAIN added only a declared Wave 16 source-drift allowance to tests/unit/test_r7_wave15_data_contract.py; Agent C made no test edits and past evidence was unchanged. Initial regression was 82 passed / 1 failed on the committed report hash pin; final regression is 83 passed."
+  },
+  "execution": {
+    "real_scorer": false,
+    "native_extension": false,
+    "casf_data": false,
+    "docking_or_molecular": false,
+    "subprocess_in_new_tests": false
+  },
+  "ownership": {
+    "edited_by_agent_c": [
+      "tests/unit/test_r7_wave16_independent_qa.py",
+      "r7-evidence/r7-wave16-agent-c-independent-qa/**"
+    ],
+    "shared_product_source_edited_by_agent_c": false,
+    "fixtures_or_wave14_wave15_evidence_edited_by_agent_c": false
+  }
+}

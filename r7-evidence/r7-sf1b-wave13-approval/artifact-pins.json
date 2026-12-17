@@ -1,0 +1,162 @@
+{
+  "artifact_manifest_complete": true,
+  "artifact_manifest_contract": "r7-sf1a-artifact-manifest/1.0.0",
+  "artifact_manifest_counts": {
+    "artifact_files": 28,
+    "completed_candidates": 4,
+    "failed_candidates": 0,
+    "not_run_candidates": 0,
+    "required_candidates": 4
+  },
+  "artifact_manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+  "artifact_manifest_status": "COMPLETED",
+  "candidate_statuses": {
+    "1gpk_159": "COMPLETED",
+    "1gpk_182": "COMPLETED",
+    "1gpk_194": "COMPLETED",
+    "1gpk_231": "COMPLETED"
+  },
+  "contract": "r7-sf1b-wave13-approval-artifact-pins/1.0.0",
+  "evidence_files": {
+    "FILE-SHA.tsv": {
+      "exists": true,
+      "sha256": "8eeedd1bbb71b784cb665ae950a7a4ac44c9f053b16fb4091321801841f58c5c"
+    },
+    "approval-correction-check.json": {
+      "exists": true,
+      "sha256": "e44f8b7c479759f7abfff8b50d14bddcafc41ec6555c6feb3c5679bd4de09762"
+    },
+    "approval-meta.json": {
+      "exists": true,
+      "sha256": "bc206126ccaca8a1b27bdd5abea24cfc5b458906b94ef7080103363bad1976f5"
+    },
+    "approval.json": {
+      "exists": true,
+      "sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0"
+    },
+    "claim.json": {
+      "exists": true,
+      "sha256": "0e8c43a6b8cf7ff78836974ba6edc5e4209a93973d7d3aed2c94197ff68b3b78"
+    },
+    "cli-run.log": {
+      "exists": true,
+      "sha256": "6b27a7fe0d6addbacb8956ebf18947ba57041cf2f06859bdba6e60f303e5e3eb"
+    }
+  },
+  "ligand_digests": {
+    "1gpk_159": {
+      "atom_count": 37,
+      "bond_count": 39,
+      "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "coordinates_sha256": "a968295ec80cc566e943531146cea90cfbbd4d5ab5de198d4721dc9105a9b3a2",
+      "explicit_hydrogen_count": 19,
+      "file_sha256": {
+        "coordinates.npy": "8c2027a6bac53425c8b6603e513272d2c9249b05c6140718496e92b088ca3322",
+        "record.json": "0b04d68a6d2377bc2b2b71b477deb314023378afb988bd5840b041d96a738148",
+        "topology.json": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      "heavy_atom_count": 18,
+      "identity_sha256": "140ad18ecbefac5e268054a05e28e6b883924f08989971e34e210bdbbf75a1e3",
+      "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+      "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+    },
+    "1gpk_182": {
+      "atom_count": 37,
+      "bond_count": 39,
+      "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "coordinates_sha256": "6ba80aa2dcd3a24dbbfa5562850d110d583a02b2a00e4b390319642014d656d7",
+      "explicit_hydrogen_count": 19,
+      "file_sha256": {
+        "coordinates.npy": "e5914c421199c7f3d32dca71ed6c23f6774465380f51dfae17259e08178fa9a8",
+        "record.json": "5a4a74f036ebd05b44c90bc73c28d1ec6ece3e316677b5ed4dd1c685dad44c0a",
+        "topology.json": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      "heavy_atom_count": 18,
+      "identity_sha256": "924630eec6bde9a0178eb99a7e1c1226580cb01f9c764c4cb6122bd4e33183f5",
+      "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+      "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+    },
+    "1gpk_194": {
+      "atom_count": 37,
+      "bond_count": 39,
+      "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "coordinates_sha256": "b8f434bfc1adb7f6272f06cfd4e58edbc9d07ccbc10137f86e7298fc3745b0f2",
+      "explicit_hydrogen_count": 19,
+      "file_sha256": {
+        "coordinates.npy": "90ba6060495325391eadf7cd4b5e59df5b0352efe56030393e3d08751864efaf",
+        "record.json": "9d7a17e42144888e255b41d63f7d79084b83d06dd6d9de84faa4502ea44cb259",
+        "topology.json": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      "heavy_atom_count": 18,
+      "identity_sha256": "4e657394a64b85349db557f270433a132ce7aa44d6a93d640a40813147825681",
+      "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+      "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+    },
+    "1gpk_231": {
+      "atom_count": 37,
+      "bond_count": 39,
+      "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "coordinates_sha256": "bfb6d3bd55a62a2213c1ab2d70c0ed001f112277b18eea93e8783e44fb3b67d2",
+      "explicit_hydrogen_count": 19,
+      "file_sha256": {
+        "coordinates.npy": "f71fc42ab1760d2ce7bb6a51f8e0897e1bbb00bc349a377cc983264ea06ae31e",
+        "record.json": "dd34f35e66cfb8a826e459f37a628af316fe57e1e9333326f4425c8a756a8d63",
+        "topology.json": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      "heavy_atom_count": 18,
+      "identity_sha256": "b0c4824edc517ab90f5e341462f8ca6296935aaf2aaf7cdee90a8a4df77cd78f",
+      "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+      "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+    }
+  },
+  "no_casf_access": true,
+  "run_files": {
+    "approval.json": {
+      "exists": true,
+      "sha256": "5fbccf78c6bcc3a1da09e363beaa15a543af51251469d5e8ec34e13348ca3c76"
+    },
+    "artifact_manifest.json": {
+      "exists": true,
+      "sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3"
+    },
+    "claim_receipt.json": {
+      "exists": true,
+      "sha256": "b584371e617b0e9fbb075305a1cdca8d2a6b1c1bc344ad146032c5e658012eba"
+    },
+    "failure_ledger.json": {
+      "exists": true,
+      "sha256": "204b4fc037f065cdecb0f7c94c646a9d2b1a96f29f7d1ce21b4924db6eb9d107"
+    },
+    "progress.json": {
+      "exists": true,
+      "sha256": "66b21fd26af27697cfa12960e5b8db9ecef35a6f329d5cecf1662b344098032c"
+    },
+    "receptor_reference.json": {
+      "exists": true,
+      "sha256": "d0a91fbfa97e3abd996d4faa19b9ad19bc48cf3ba6e03fce988fc8afe451e6e4"
+    },
+    "result.json": {
+      "exists": true,
+      "sha256": "fb70da27e23d2fc95aafa4586e5a5d1dc373957725614c39924e5d3d5d01d4c9"
+    }
+  },
+  "run_identity": {
+    "approval_id": "r7-sf1a-1gpk-001",
+    "approval_nonce": "7d5704bccc61127f04bcfa37972595e0",
+    "approval_sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0",
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "claim_sha256": "cfb900175d6275c3c292992569313799c2dc1272ae2c93607c8ebe1058179faa",
+    "preparation_policy": "r7-sf1a-preserve-explicit-h/1.0.0",
+    "target_id": "1gpk"
+  },
+  "sf1a_run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run"
+}

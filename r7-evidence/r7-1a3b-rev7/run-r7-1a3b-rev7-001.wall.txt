@@ -1,0 +1,2 @@
+Command exited with non-zero status 2
+WALL_SECONDS=64.43 EXIT=2

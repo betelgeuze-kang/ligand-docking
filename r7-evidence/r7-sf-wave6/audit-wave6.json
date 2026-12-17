@@ -1,0 +1,209 @@
+{
+  "checks": [
+    {
+      "detail": "module-level imports are stdlib-only and never torch/native/RDKit/project",
+      "id": "SUP-01-stdlib-only-imports",
+      "status": "PASS"
+    },
+    {
+      "detail": "run_supervised_call exposes worker_module/worker_attr/payload/wall_seconds/memory_bytes/python_executable/env",
+      "id": "SUP-02-public-api",
+      "status": "PASS"
+    },
+    {
+      "detail": "all six statuses defined",
+      "id": "SUP-03-six-statuses",
+      "status": "PASS"
+    },
+    {
+      "detail": "child applies RLIMIT_AS via setrlimit",
+      "id": "SUP-04-RLIMIT_AS",
+      "status": "PASS"
+    },
+    {
+      "detail": "start_new_session + killpg present, no shell=True",
+      "id": "SUP-05-process-group-kill-no-shell",
+      "status": "PASS"
+    },
+    {
+      "detail": "platform capability check + injectable limits_available + limits_unavailable refusal",
+      "id": "SUP-06-refuses-when-limits-unavailable",
+      "status": "PASS"
+    },
+    {
+      "detail": "single Popen, no loop in run_supervised_call",
+      "id": "SUP-07-no-retry-path",
+      "status": "PASS"
+    },
+    {
+      "detail": "1.1.0 contracts, 60 s per-call cap, 300 s total, 4 GiB memory",
+      "id": "ENT-01-contracts-and-limits",
+      "status": "PASS"
+    },
+    {
+      "detail": "run_approved_sf1_scoring exposes supervisor/scorer_loader/native_evaluator_counter",
+      "id": "ENT-02-public-api",
+      "status": "PASS"
+    },
+    {
+      "detail": "MOCK_REAL_MIXING refusal code present",
+      "id": "ENT-03-mock-real-mixing-rejected",
+      "status": "PASS"
+    },
+    {
+      "detail": "all 11 call_accounting keys present",
+      "id": "ENT-04-call-accounting-fields",
+      "status": "PASS"
+    },
+    {
+      "detail": "provenance row fields present",
+      "id": "ENT-05-provenance-fields",
+      "status": "PASS"
+    },
+    {
+      "detail": "verify_execution_approval precedes claim_approval",
+      "id": "ENT-06-approval-first",
+      "status": "PASS"
+    },
+    {
+      "detail": "ApprovalMissingError/APPROVAL_MISSING present",
+      "id": "ENT-07-approval-missing-refusal",
+      "status": "PASS"
+    },
+    {
+      "detail": "real path gate references supervisor/scorer_loader/native counter and blocks",
+      "id": "ENT-08-real-path-requires-supervisor",
+      "status": "PASS"
+    },
+    {
+      "detail": "entry never imports betelgeuze_engine_v2_native",
+      "id": "ENT-09-no-native-import",
+      "status": "PASS"
+    },
+    {
+      "detail": "wall_seconds is bounded by min(60 s, remaining total budget)",
+      "id": "ENT-10-per-call-60s-hard-cap",
+      "status": "PASS"
+    },
+    {
+      "detail": "all non-ok supervisor statuses are referenced",
+      "id": "ENT-11-supervisor-statuses-classified",
+      "status": "PASS"
+    },
+    {
+      "detail": "RealScorerCallBlockedError class present",
+      "id": "ADP-01-blocked-error",
+      "status": "PASS"
+    },
+    {
+      "detail": "build_production_scorer_factory(supervisor, scorer_loader) present",
+      "id": "ADP-02-production-factory",
+      "status": "PASS"
+    },
+    {
+      "detail": "explicit build_test_double_scorer_factory present",
+      "id": "ADP-03-test-double-factory",
+      "status": "PASS"
+    },
+    {
+      "detail": "supervisor called with module:attr worker args and wall_seconds+memory_bytes at line 516",
+      "id": "ADP-04-supervisor-invocation",
+      "status": "PASS"
+    },
+    {
+      "detail": "adapter exposes an importable worker hook or calls run_supervised_call",
+      "id": "ADP-05-supervisor-worker-contract",
+      "status": "PASS"
+    },
+    {
+      "detail": "native/Cargo.lock/scorer_v1.py hash prefixes pinned",
+      "id": "ADP-06-expected-pins",
+      "status": "PASS"
+    },
+    {
+      "detail": "adapter never imports betelgeuze_engine_v2_native",
+      "id": "ADP-07-no-native-import",
+      "status": "PASS"
+    },
+    {
+      "detail": "test-double seam is explicitly named and separate",
+      "id": "ADP-08-test-double-explicit",
+      "status": "PASS"
+    },
+    {
+      "detail": "publish_result checks for an existing result before writing",
+      "id": "RUN-01-result-immutability",
+      "status": "PASS"
+    },
+    {
+      "detail": "snapshot exposes entries/approvals/states/failure-classes/results",
+      "id": "RUN-02-ledger-snapshot-accounting",
+      "status": "PASS"
+    },
+    {
+      "detail": "FAILED_PRE_CALL/FAILED_CALL/FAILED_PERSISTENCE present",
+      "id": "RUN-03-failure-classes",
+      "status": "PASS"
+    },
+    {
+      "detail": "single-use approval and duplicate-call codes present",
+      "id": "RUN-04-approval-single-use",
+      "status": "PASS"
+    },
+    {
+      "detail": "reserve_call/publish_result contain no retry loop",
+      "id": "RUN-05-no-ledger-retry",
+      "status": "PASS"
+    },
+    {
+      "detail": "request doc states 60 s hard cap inside 300 s / 4 GiB and no 'reference' wording",
+      "id": "DOC-01-60s-hard-cap-wording",
+      "status": "PASS"
+    },
+    {
+      "detail": "Wave 6 QA report documents 60 s hard cap, 300 s/4 GiB, evaluator=104, and no real calls",
+      "id": "DOC-02-qa-report",
+      "status": "PASS"
+    }
+  ],
+  "contract": "r7-wave6-scoring-readiness-audit/1.0.0",
+  "evaluator": 104,
+  "exit_code": 0,
+  "failed_checks": [],
+  "files": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+      "bytes": 31769,
+      "sha256": "d603a60111fe5742fff19953be4a44bcbfb6bb8bf7c8c32ff6a8deedd750f071"
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "bytes": 85793,
+      "sha256": "1ec1771d7f6df42da07ee5bd5dafbe2c6719d59614a2ff40f6615ce879904104"
+    },
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": {
+      "bytes": 136689,
+      "sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb"
+    },
+    "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py": {
+      "bytes": 40246,
+      "sha256": "cd85fe19477afc655e028bfd634e4dcf7ae9d64d87483d0f13408b9687f0f5c6"
+    },
+    "docs/r7/R7-INDEPENDENT-QA-WAVE6.md": {
+      "bytes": 20215,
+      "sha256": "a1d2bf5cb548149892778ae936f014a72399ddfcb72b4f3db0cec02396b64d3e"
+    },
+    "docs/r7/R7-SF-1-SCORING-EXECUTION-REQUEST.md": {
+      "bytes": 15973,
+      "sha256": "50183ca8926126eb68020dcc25e0ac6c0f5967cb6893bf76304c9286c0204c61"
+    }
+  },
+  "generated_at_utc": "2026-12-15T03:41:06Z",
+  "limitations": "static audit only: no module import, no subprocess, no real scorer/native call, no CASF loading, no molecule operation, no minimization/docking; behavioral enforcement is covered by tests/unit/test_r7_independent_wave6_*.py",
+  "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "scope": "R7 Wave 6 P0-4",
+  "summary": {
+    "failed": 0,
+    "passed": 33,
+    "total": 33
+  },
+  "verdict": "PASS"
+}

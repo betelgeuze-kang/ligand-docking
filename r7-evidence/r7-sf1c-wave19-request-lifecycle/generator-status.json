@@ -1,0 +1,47 @@
+{
+  "approval_phase": {
+    "approval_issued": false,
+    "evaluated": false,
+    "execution_authorized": false,
+    "note": "This static lifecycle tool never evaluates or grants approval. Even a generated READY_FOR_APPROVAL package remains unapproved; execution is separately NOT_AUTHORIZED."
+  },
+  "current_state": "DRAFT_BLOCKED",
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "execution_controls_final_review": "ACCEPTED_SYNTHETIC_SCOPE_ONLY",
+    "production": "HOLD",
+    "production_factory_p0": "CLOSED",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave18_final_review": "ACCEPTED_FOR_SYNTHETIC_SCOPE",
+    "wave19_request_generation": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS",
+    "wave19_request_lifecycle": "DRAFT_BLOCKED",
+    "wave19_source_synthetic_development": "IN_PROGRESS"
+  },
+  "no_execution_statement": "Static lifecycle assessment only. No approval, execution authorization, scorer call, worker call, docking run, native call or molecular calculation is performed.",
+  "request_generator": {
+    "approval_granting": false,
+    "approval_issued": false,
+    "blocked_by": [
+      "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT",
+      "REQUEST_PARAMETERS_MISSING"
+    ],
+    "emits_status_only": "READY_FOR_APPROVAL",
+    "execution_authorized": false,
+    "implemented": true,
+    "output_dir": "r7-evidence/r7-sf1c-wave19-request",
+    "request_parameters": {
+      "path": "r7-evidence/r7-sf1c-wave19-request-inputs/request-parameters.json",
+      "present": false,
+      "sha256": null,
+      "valid": false
+    },
+    "schema": "r7-sf1c-wave19-execution-request/1.0.0",
+    "status": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS"
+  },
+  "request_package_exists": false,
+  "schema": "r7-sf1c-wave19-request-lifecycle/1.0.0"
+}

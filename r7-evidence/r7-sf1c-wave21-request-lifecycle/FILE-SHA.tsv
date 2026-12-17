@@ -1,0 +1,10 @@
+sha256	bytes	path
+3d9f4604e349234d8c63b1728a3945f94f124148f24b4d028959f7c96c3121bd	592	r7-evidence/r7-sf1c-wave21-request-lifecycle/README.md
+462e43e4bd0d10e0266891f36f141cb051131d1864d0c02e94f5292a48b60a02	977	r7-evidence/r7-sf1c-wave21-request-lifecycle/approval-conditions.tsv
+2bbe00d9500c47f245fb1a2375add1855888f08af5496cd26e61b4ed3b91b501	16202	r7-evidence/r7-sf1c-wave21-request-lifecycle/external-dependencies.tsv
+7e4614105564e3c694a3f57dbc07ddecf69921a557b3a63e214449edef8e4090	16470	r7-evidence/r7-sf1c-wave21-request-lifecycle/g6-validation-status.json
+d7e80c856601a5ed189941c66b818e8ca4253221076d3f3cfff2b477bdf4c2ca	2279	r7-evidence/r7-sf1c-wave21-request-lifecycle/generation-conditions.tsv
+33ab8aa6f9496e0e5d3b532fe588ad69b06d19de8bea3c429827632f5e2b9d95	58043	r7-evidence/r7-sf1c-wave21-request-lifecycle/lifecycle-report.json
+893779d37d00d78a49aad2e8ceb6a9473b01f9ea58ee7d84a68be14e31f88015	379	r7-evidence/r7-sf1c-wave21-request-lifecycle/no-execution-statement.md
+2f632dcac4f7608bd589228bc91a842c473bf55f79737ac27e59a3169bfdb933	2459	r7-evidence/r7-sf1c-wave21-request-lifecycle/phase-boundaries.json
+c9607d57a33be715d81b1c1f6aad8cee3e63da3022185e35f7c27ebbcbab9cef	2296	r7-evidence/r7-sf1c-wave21-request-lifecycle/wave20-final-review-intake.json

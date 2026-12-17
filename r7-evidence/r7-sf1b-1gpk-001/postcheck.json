@@ -1,0 +1,56 @@
+{
+  "schema": "r7-sf1b-reentry-postcheck/1.0.0",
+  "verified_at": "2026-12-15T22:58:17+09:00",
+  "approval_id": "r7-sf1b-1gpk-001",
+  "approval_request_sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67",
+  "frozen_approval_request_unchanged": true,
+  "output_path": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+  "output_exists": true,
+  "output_bytes": 3211,
+  "output_sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+  "reentry_contract": "r7-sf1b-reentry/1.0.0",
+  "status": "PREPARED_CONTEXT_ONLY",
+  "target_id": "1gpk",
+  "candidate_ids": [
+    "1gpk_159",
+    "1gpk_182",
+    "1gpk_194",
+    "1gpk_231"
+  ],
+  "prepared_context_contract": "r7-sf1b-prepared-context/1.1.0",
+  "context_count": 1,
+  "context_artifact_sha256": "95da1930e0582a175f0ee301ad233d63c76c1e4565d7513254a9cac71e52d3fe",
+  "context_bound_set_digest_sha256": "340d9a9a9bf09fc6b1093fdb121f7faabc192e215589ba88dc45cd7b782ccc79",
+  "context_candidate_bindings": 4,
+  "proposal_identity_count": 4,
+  "proposal_identities": {
+    "1gpk_159": "40b5b86f9cde176b3b1a5e631e85594f2ec5ab1c01dcda9a3abfa3382aafe38e",
+    "1gpk_182": "4c037f9abca81ee4c80fefff5f07b94d208a10ad95ef805bbcd37e8aee741740",
+    "1gpk_194": "11515e9a83b38faa0d816b9ad14776372aa3336ca553ac3c02ea3ce35daab8ea",
+    "1gpk_231": "c94825738bacde3c082e8571fd4c669da9710da6c98338ddab9dcf8c7ea6f92a"
+  },
+  "worker_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+  "worker_dry_run_candidate_ids": [
+    "1gpk_159",
+    "1gpk_182",
+    "1gpk_194",
+    "1gpk_231"
+  ],
+  "worker_dry_run_request_sha256": "f68367c5481dc175c84017e1553eef28656f9263140ae36d246d59111c24e2b9",
+  "worker_dry_run_serialized_bytes": 2662,
+  "worker_dry_run_scorer_called": false,
+  "worker_dry_run_evaluator_calls": 0,
+  "scorer_called": false,
+  "evaluator_calls": 0,
+  "cumulative_evaluator_calls_after": 104,
+  "source_manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+  "input_manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+  "source_manifest_matches_input_manifest": true,
+  "source_pins_after": "12/12",
+  "artifact_digests": {
+    "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+    "receptor_system_sha256": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+    "reference_coordinates_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+    "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+  }
+}

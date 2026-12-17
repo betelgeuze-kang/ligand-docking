@@ -1,0 +1,233 @@
+{
+  "schema": "r7.wave17.agent-c.agent-a-closure-verification/1.0.0",
+  "generated_at_utc": "2026-12-16T00:54:50Z",
+  "agent_a_directory": "r7-evidence/r7-wave17-agent-a-data-contract",
+  "agent_a_manifest": {
+    "entry_count": 10,
+    "all_entries_match": true,
+    "entries": [
+      {
+        "path": "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE17.md",
+        "expected_sha256": "ce8849b031281cdf7a28b496682c37e111296c42bbd6c5ca5cbb3f5d4dd6e56d",
+        "actual_sha256": "ce8849b031281cdf7a28b496682c37e111296c42bbd6c5ca5cbb3f5d4dd6e56d",
+        "match": true
+      },
+      {
+        "path": "tools/r7/audit_sf1b_sf1c_data_contract_wave17.py",
+        "expected_sha256": "ed4a28d242312db3da61e7b3e11f45ab3a8913cb378b7c43047b3717825181ae",
+        "actual_sha256": "ed4a28d242312db3da61e7b3e11f45ab3a8913cb378b7c43047b3717825181ae",
+        "match": true
+      },
+      {
+        "path": "tests/unit/test_r7_wave17_data_contract.py",
+        "expected_sha256": "73104a8bab4fb5b029599933153ba205c07240f94fab633e24019d2e6d6e08fb",
+        "actual_sha256": "73104a8bab4fb5b029599933153ba205c07240f94fab633e24019d2e6d6e08fb",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/README.md",
+        "expected_sha256": "52343f1b3dc15aa719c0decb7576626bde7439356d402545b7fcb2707c6aa198",
+        "actual_sha256": "52343f1b3dc15aa719c0decb7576626bde7439356d402545b7fcb2707c6aa198",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/no-execution-statement.md",
+        "expected_sha256": "77f939dbd2566a1cf0112bcfb8a75c2dc83a49d0e84e14013e8bdcc5d9a8e156",
+        "actual_sha256": "77f939dbd2566a1cf0112bcfb8a75c2dc83a49d0e84e14013e8bdcc5d9a8e156",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json",
+        "expected_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+        "actual_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/provenance-matrix.tsv",
+        "expected_sha256": "bab771b4c508dbe243371c813c710a714964ad1190747dd3b8db564092ba0d68",
+        "actual_sha256": "bab771b4c508dbe243371c813c710a714964ad1190747dd3b8db564092ba0d68",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/finding-status.tsv",
+        "expected_sha256": "168bbc4b330c4c46387efbf1d49f3204b3ff553c4aff02c0e7bb0d6ef05d170e",
+        "actual_sha256": "168bbc4b330c4c46387efbf1d49f3204b3ff553c4aff02c0e7bb0d6ef05d170e",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/request-blocker-status.tsv",
+        "expected_sha256": "1388f83a54e70270d1f5f05fa1b48c5075248f17f1fd9324312b6f6a9b669c76",
+        "actual_sha256": "1388f83a54e70270d1f5f05fa1b48c5075248f17f1fd9324312b6f6a9b669c76",
+        "match": true
+      },
+      {
+        "path": "r7-evidence/r7-wave17-agent-a-data-contract/test-log.txt",
+        "expected_sha256": "6d85ea1419406519b6408c123ac2d47f3440f8467f8381296d158a3a4b978de9",
+        "actual_sha256": "6d85ea1419406519b6408c123ac2d47f3440f8467f8381296d158a3a4b978de9",
+        "match": true
+      }
+    ]
+  },
+  "agent_a_report_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+  "agent_c_reproduction_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+  "reproduction_bytes_identical": true,
+  "declared_baseline_drift": {
+    "count": 4,
+    "paths": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave15_execution_controls.py"
+    ],
+    "expected_paths": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave15_execution_controls.py"
+    ],
+    "matches_expected": true,
+    "new_test_conftest_outside_baseline": true
+  },
+  "legacy_wave5_7_test_files_restored_exactly": {
+    "all_match": true,
+    "entries": [
+      {
+        "path": "tests/unit/test_r7_sf_wave5_entry.py",
+        "wave17_baseline_sha256": "a3f26403baec351ef9ce895af16c6040e4e621fe971170eb559a3510fceb0e82",
+        "actual_sha256": "a3f26403baec351ef9ce895af16c6040e4e621fe971170eb559a3510fceb0e82",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_independent_wave6_contract.py",
+        "wave17_baseline_sha256": "0283dbf089e2c7cdbf428f004dc213441cb35b1fde1a074706056d961dbe4d64",
+        "actual_sha256": "0283dbf089e2c7cdbf428f004dc213441cb35b1fde1a074706056d961dbe4d64",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_independent_wave6_integration.py",
+        "wave17_baseline_sha256": "b7f955ed318713fb83e74d31ec65291f12c91d195812bd32b1e1762e55197353",
+        "actual_sha256": "b7f955ed318713fb83e74d31ec65291f12c91d195812bd32b1e1762e55197353",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_sf_wave7_worker.py",
+        "wave17_baseline_sha256": "01e3ddbc3de54fc8f56df51d3b2d6077630c833b756c68a47b17612d74683cde",
+        "actual_sha256": "01e3ddbc3de54fc8f56df51d3b2d6077630c833b756c68a47b17612d74683cde",
+        "exact_baseline_match": true
+      }
+    ]
+  },
+  "closure": {
+    "row_class_counts": {
+      "A": 1,
+      "B": 58,
+      "C": 33,
+      "D": 24
+    },
+    "total_rows": 116,
+    "ligand_reference_status": "RESOLVED_IN_WAVE17_SOURCE_CONVERTER_SCOPE",
+    "reference_closed_at_source_converter_scope": true,
+    "remaining_before_wave17": {
+      "blockers": 9,
+      "gaps": 1,
+      "total": 10
+    },
+    "remaining_after_wave17": {
+      "blockers": 8,
+      "gaps": 1,
+      "total": 9
+    },
+    "product_value_materialized_rows": 0,
+    "scientifically_validated_rows": 0,
+    "findings_with_materialized_values": []
+  },
+  "evidence_persistence": {
+    "full_product_object_shapes_persisted": false,
+    "materialized_reference_binding_jsonl_present": false,
+    "policy": "No ExternalScoringContext, ExternalLigandTopology, ExternalReferenceBinding, ExternalPoseInput, product_proposal, scorer, backend, native, or authority object full shape is persisted in Wave17 evidence JSON. Only hashes, fingerprints, schema-id strings, counts, booleans, validation facts and field-name lists are persisted.",
+    "note": "Agent A intentionally removed the full materialized reference-binding artifact per the Wave 16 frozen scanner/no-stored-product-object guarantee (lead confirmation, 2026-12-16). Only schema-less facts and validation hashes remain."
+  },
+  "stored_object_scan": {
+    "product_object_hits": [],
+    "product_parse_errors": [],
+    "scanned_json_files": 223,
+    "authority_object_hits": [],
+    "authority_parse_errors": [],
+    "product_check_passed": true,
+    "authority_check_passed": true
+  },
+  "independent_reference_binding_check": {
+    "path": "r7-evidence/r7-wave17-agent-c-independent-qa/agent-a-closure-reproduction/reference-binding-independent-check.json",
+    "stored_checks": {
+      "reference_coordinate_digest_matches_stored": true,
+      "receptor_reference_coordinate_matches": true,
+      "mapping_sha256_matches_stored": true,
+      "reference_atom_count_matches": true,
+      "ligand_key": "HUP:A:1540 ",
+      "coordinate_frame": "CARTESIAN_FROZEN_COMPLEX"
+    },
+    "computed": {
+      "reference_system_sha256": "f8d3a13601d56687f54950e598e8dcb09434629309ada4dd363e336e36648cb5",
+      "receptor_system_sha256": "bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007",
+      "reference_coordinate_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+      "reference_frame_id": "r7-sf1c-frame-v1-74ea9e778b518b9c7c1782544c9802ad",
+      "pocket_atom_count": 4162,
+      "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+    },
+    "reference_ligand_sha256": "7711b1fcbdbfda6016ac5f831cdece0a65b727a1b5faf78b785c724bb72f50f6",
+    "reference_residue_sha256": "fcf8bf4225edae80e6520c12353c8c8504bf00d4597ff509f880d9d5e463fddc",
+    "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+    "fingerprint_sha256": "cde546025e1b2c745963265f0d0a5a96e40011d09e7032d803db56112ac11e9f",
+    "report_checks": {
+      "computed_facts_equal_report": true,
+      "fingerprint_matches_report": true,
+      "receptor_matches_sf1b_identity": true,
+      "reference_independent_of_agent_a_tool": true
+    },
+    "all_checks_true": true
+  },
+  "wording_scan": {
+    "FILE-SHA.tsv": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    },
+    "README.md": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    },
+    "audit-report.json": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": true,
+      "mentions_AUTHORIZED": true
+    },
+    "finding-status.tsv": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    },
+    "no-execution-statement.md": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    },
+    "provenance-matrix.tsv": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    },
+    "request-blocker-status.tsv": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": true,
+      "mentions_AUTHORIZED": true
+    },
+    "test-log.txt": {
+      "contains_PINNED_claim": false,
+      "mentions_authorized_run": false,
+      "mentions_AUTHORIZED": false
+    }
+  },
+  "wording_note": "No 'PINNED' claim appears. 'authorized run' / 'AUTHORIZED' occurrences are explicit absence/gate statements, not claims of authorization; the report's residual risks state no authorized SF1C execution.",
+  "all_verification_checks_passed": true
+}

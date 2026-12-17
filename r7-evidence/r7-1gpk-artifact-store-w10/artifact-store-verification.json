@@ -1,0 +1,37 @@
+{
+  "complete_run": {
+    "artifact_file_count": 28,
+    "candidate_count": 4,
+    "coordinate_round_trips": 4,
+    "file_count_checked": 23,
+    "manifest_complete": true,
+    "manifest_status": "COMPLETED",
+    "receptor_record_verified": true,
+    "record_round_trips": 4,
+    "reference_record_verified": true
+  },
+  "contract": "r7-sf1a-artifact-store-evidence/1.0.0",
+  "evaluator_calls_delta": 0,
+  "failure_accounting": {
+    "completed_candidates": 3,
+    "failed_candidate": "1gpk_182",
+    "failed_candidates": 1,
+    "failure_code": "CANDIDATE_ARTIFACT_PERSISTENCE_FAILED",
+    "failure_recorded_in_ledger": true,
+    "loader_rejection_code": "ARTIFACT_MANIFEST_INCOMPLETE",
+    "manifest_complete": false,
+    "manifest_status": "PARTIAL",
+    "result_artifact_reference_complete": false,
+    "run_status": "PARTIAL"
+  },
+  "manifest_contract": "r7-sf1a-artifact-manifest/1.0.0",
+  "molecule_artifact_contract": "r7-sf1a-molecule-artifact/1.0.0",
+  "real_casf_files_loaded": 0,
+  "status": "PASSED",
+  "store_contract": "r7-sf1a-artifact-store/1.0.0",
+  "synthetic_only": true,
+  "tamper_rejection": {
+    "missing_manifest_code": "ARTIFACT_MANIFEST_MISSING",
+    "tampered_coordinate_code": "ARTIFACT_MANIFEST_INVALID"
+  }
+}

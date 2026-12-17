@@ -1,0 +1,146 @@
+{
+  "casf_tarballs": [
+    "CASF-2016_docking.tar.xz",
+    "CASF-2016_scoring.tar.xz"
+  ],
+  "complex_pdbs": [
+    {
+      "atom_records": 4253,
+      "atoms": 4856,
+      "chains": [
+        "A",
+        "B"
+      ],
+      "elements": {
+        "C": 2783,
+        "N": 723,
+        "O": 1325,
+        "S": 25
+      },
+      "has_hydrogen": false,
+      "has_metals": false,
+      "hetatm_records": 603,
+      "hetatm_resnames": {
+        "HOH": 529,
+        "HUP": 18,
+        "NAG": 56
+      },
+      "pdb": "data/public_benchmarks/pdbbind_casf_pose_affinity/1gpk/1gpk_complex.pdb",
+      "target": "1gpk"
+    },
+    {
+      "atom_records": 1071,
+      "atoms": 1186,
+      "chains": [
+        "A"
+      ],
+      "elements": {
+        "C": 693,
+        "N": 197,
+        "O": 288,
+        "S": 8
+      },
+      "has_hydrogen": false,
+      "has_metals": false,
+      "hetatm_records": 115,
+      "hetatm_resnames": {
+        "HOH": 50,
+        "SO4": 35,
+        "TRS": 8,
+        "XNW": 22
+      },
+      "pdb": "data/public_benchmarks/pdbbind_casf_pose_affinity/2xb8/2xb8_complex.pdb",
+      "target": "2xb8"
+    },
+    {
+      "atom_records": 1707,
+      "atoms": 2018,
+      "chains": [
+        "A"
+      ],
+      "elements": {
+        "C": 1094,
+        "CL": 1,
+        "N": 281,
+        "O": 635,
+        "S": 7
+      },
+      "has_hydrogen": false,
+      "has_metals": false,
+      "hetatm_records": 311,
+      "hetatm_resnames": {
+        "B2T": 16,
+        "HOH": 295
+      },
+      "pdb": "data/public_benchmarks/pdbbind_casf_pose_affinity/3b27/3b27_complex.pdb",
+      "target": "3b27"
+    },
+    {
+      "atom_records": 2187,
+      "atoms": 2277,
+      "chains": [
+        "A"
+      ],
+      "elements": {
+        "C": 1433,
+        "N": 392,
+        "O": 446,
+        "S": 6
+      },
+      "has_hydrogen": false,
+      "has_metals": false,
+      "hetatm_records": 90,
+      "hetatm_resnames": {
+        "0C0": 29,
+        "EDO": 12,
+        "HOH": 49
+      },
+      "pdb": "data/public_benchmarks/pdbbind_casf_pose_affinity/3uo4/3uo4_complex.pdb",
+      "target": "3uo4"
+    },
+    {
+      "atom_records": 4613,
+      "atoms": 4884,
+      "chains": [
+        "A",
+        "B"
+      ],
+      "elements": {
+        "C": 3015,
+        "N": 803,
+        "O": 1032,
+        "P": 4,
+        "S": 30
+      },
+      "has_hydrogen": false,
+      "has_metals": false,
+      "hetatm_records": 271,
+      "hetatm_resnames": {
+        "1J6": 48,
+        "HOH": 159,
+        "PTR": 64
+      },
+      "pdb": "data/public_benchmarks/pdbbind_casf_pose_affinity/4ivc/4ivc_complex.pdb",
+      "target": "4ivc"
+    }
+  ],
+  "contract": "r7-1a3a-static-provenance/1.0.0",
+  "data_5_sdf_entries": 23062,
+  "data_5_sdf_list_entries": 22777,
+  "data_dir": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity",
+  "generator_found_in_repo": false,
+  "note": "data_5_sdf is an upstream CASF-2016 artifact (tar member data_5_sdf/*); this repository consumes it and does not generate it.",
+  "repo_code_references": {
+    "tools/accounting/build_pdbbind_casf_pose_affinity_results.py": "reads data_5_sdf dir as input; no pickle writer",
+    "tools/product/build_public_benchmark_product_preflight.py": "checks extracted dirs exist; no generation",
+    "tools/product/build_refine_tier_public_benchmark_readiness.py": "accepts data_5_sdf/<pose_id>[.sdf|.mol2] as input paths"
+  },
+  "subset_files": 370,
+  "subset_targets": [
+    "1gpk",
+    "2xb8",
+    "3b27",
+    "3uo4",
+    "4ivc"
+  ]
+}

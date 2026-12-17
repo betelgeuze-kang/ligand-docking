@@ -1,0 +1,69 @@
+{
+  "audit_ok": true,
+  "checks": {
+    "approval_request": {
+      "approval_id": "r7-sf1b-1gpk-001",
+      "cumulative_evaluator_calls": 104,
+      "max_reentries": 1,
+      "ok": true,
+      "status": "PENDING_APPROVAL"
+    },
+    "incident_report_present": {
+      "ok": true
+    },
+    "no_sf1b_reentry_executed": {
+      "exists": false,
+      "ok": true
+    },
+    "r7-evidence_independent-review_wave12_FILE-SHA.tsv": {
+      "checked": 13,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf1a-hgeometry-w12_FILE-SHA.tsv": {
+      "checked": 13,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf1b-sf1c-compat-w12_FILE-SHA.tsv": {
+      "checked": 7,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf1b-wave12-approval_FILE-SHA.tsv": {
+      "checked": 5,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf1b-wave12-baseline_FILE-SHA.tsv": {
+      "checked": 22,
+      "failures": 0,
+      "ok": true
+    },
+    "sf1a_manifest_unchanged": {
+      "ok": true,
+      "sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3"
+    },
+    "sf1b_readiness": {
+      "cumulative_evaluator_calls": 104,
+      "ok": true,
+      "ready": true,
+      "status": "READY"
+    },
+    "sf1b_sf1c_compat": {
+      "ok": true,
+      "scorer_calls": 0,
+      "verdict": "BLOCKED"
+    },
+    "union_pytest": {
+      "last_line": "1855 passed, 1 skipped, 2 warnings in 120.75s (0:02:00)",
+      "ok": true
+    },
+    "w11_tuple_restored": {
+      "ok": true,
+      "sha256": "6bbd78ff11bba29b8a50cf15f96f95b8328595c50a3de0c5a981b2fdf8e9caf3"
+    }
+  },
+  "contract": "r7-wave12-integration/1.0.0",
+  "failures": []
+}

@@ -1,0 +1,3225 @@
+{
+  "schema_version": "r7-wave15-agent-a-data-contract/1.0",
+  "generated_by": "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py",
+  "scope": "SF-1B -> SF-1C data contract, Wave 15 Agent A (Data Contract)",
+  "mode": "synthetic contract validation only",
+  "findings": {
+    "wave14_remaining_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "wave14_remaining_count": 10,
+    "wave14_remaining_blocker_count": 9,
+    "wave14_remaining_gap_count": 1,
+    "resolved_in_wave15": [],
+    "remaining_after_wave15": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "resolved_in_wave15_count": 0,
+    "remaining_after_wave15_count": 10,
+    "resolved_count_total_preserved_from_wave14": 5,
+    "total_findings": 15,
+    "wave14_resolved_ids_preserved": [
+      "CONTRACT-CONFLICT-001",
+      "PRODUCT-WORKER-BUG-001",
+      "DOC-CONTRACT-001",
+      "RECEPTOR-DIGEST-001",
+      "CANDIDATE-SCOPE-001"
+    ],
+    "closure_criterion": "A finding is closed only if the current source and stored evidence materialize the real product field/body for that finding and the synthetic validation passes. Synthetic checks alone never close a finding. Source-only implementation remains a blocker/gap."
+  },
+  "classification": {
+    "resolved_in_wave15": [],
+    "remaining": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "remaining_blockers": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001"
+    ],
+    "remaining_gaps": [
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "status_by_finding": {
+      "CTX-SCHEMA-001": {
+        "row_count": 16,
+        "statuses": [
+          "requires caller or scientific authority",
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "PROPOSAL-IDENTITY-001": {
+        "row_count": 15,
+        "statuses": [
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "LIGAND-TOPOLOGY-001": {
+        "row_count": 7,
+        "statuses": [
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "LIGAND-CHARGE-001": {
+        "row_count": 11,
+        "statuses": [
+          "requires caller or scientific authority",
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "LIGAND-REFERENCE-001": {
+        "row_count": 7,
+        "statuses": [
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "CANDIDATE-POSE-001": {
+        "row_count": 14,
+        "statuses": [
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "CANDIDATE-INGESTION-001": {
+        "row_count": 28,
+        "statuses": [
+          "requires caller or scientific authority",
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "SCORER-IDENTITY-001": {
+        "row_count": 16,
+        "statuses": [
+          "requires caller or scientific authority",
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "WORKER-REQUEST-001": {
+        "row_count": 11,
+        "statuses": [
+          "requires caller or scientific authority",
+          "source-implemented but not materialized",
+          "synthetic verified"
+        ],
+        "materialized_row_count": 0
+      },
+      "PRODUCT-INTEGRATION-001": {
+        "row_count": 2,
+        "statuses": [
+          "requires caller or scientific authority",
+          "unresolved"
+        ],
+        "materialized_row_count": 0
+      }
+    },
+    "verification_status_counts": {
+      "synthetic verified": 43,
+      "source-implemented but not materialized": 49,
+      "unresolved": 1,
+      "requires caller or scientific authority": 23
+    },
+    "matrix_row_count": 116,
+    "matrix_consistent": true,
+    "product_value_materialized_rows": 0,
+    "scientifically_validated_rows": 0
+  },
+  "wave14_evidence_integrity": {
+    "directory": "r7-evidence/r7-wave14-agent-a-data-contract",
+    "expected_sha256": {
+      "README.md": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e",
+      "audit-report.json": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d",
+      "FILE-SHA.tsv": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc"
+    },
+    "checks": {
+      "name": "wave14_evidence_immutable",
+      "passed": true,
+      "observed": {
+        "README.md": {
+          "expected": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e",
+          "observed": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e"
+        },
+        "audit-report.json": {
+          "expected": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d",
+          "observed": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d"
+        },
+        "FILE-SHA.tsv": {
+          "expected": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc",
+          "observed": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc"
+        }
+      },
+      "manifest_entries": [
+        "README.md",
+        "audit-report.json"
+      ],
+      "manifest_expected_entries": [
+        "README.md",
+        "audit-report.json"
+      ],
+      "wave14_immutable": true
+    }
+  },
+  "wave14_report_regeneration": {
+    "remaining_gaps_equal": true,
+    "classification_fields_compared": [
+      "severity",
+      "requirement",
+      "status",
+      "resolved"
+    ],
+    "remaining_gap_evidence_drift": [],
+    "classification_summary_equal": true,
+    "changed_source_files_vs_wave14": [
+      {
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+        "wave14_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "current_sha256": "1fdc461372cbbd707082e517c231e8b0866cf714504127a2641634fafabfc34c"
+      },
+      {
+        "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+        "wave14_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+        "current_sha256": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f"
+      }
+    ],
+    "note": "Wave14 report is not byte-reproducible if another lane edits a tracked source; classification fields (severity, requirement, status, resolved) and the classification summary are compared separately and must remain equal. Evidence-text changes that embed a source hash are reported in remaining_gap_evidence_drift and are not classification changes. Current shared-source pins are recorded in this Wave15 report's source_hashes without rewriting the Wave14 evidence."
+  },
+  "stored_evidence_recheck": {
+    "name": "stored_evidence_recheck",
+    "passed": true,
+    "reentry_sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+    "stored_reentry_sha256_from_wave14": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+    "context_contract": "r7-sf1b-prepared-context/1.1.0",
+    "worker_dry_run_keys": [
+      "candidate_ids",
+      "contract",
+      "evaluator_calls",
+      "request_sha256",
+      "scorer_called",
+      "serialized_bytes"
+    ],
+    "worker_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+    "worker_dry_run_evaluator_calls": 0,
+    "worker_dry_run_scorer_called": false,
+    "stored_product_object_presence": {
+      "DockingProposal": false,
+      "ExternalLigandTopology": false,
+      "ExternalPoseInput": false,
+      "ExternalReferenceBinding": false,
+      "ExternalScoringContext": false,
+      "PreparedCandidateScoringInput": false,
+      "PreparedTargetScoringInputs": false,
+      "product_worker_request_body": false
+    },
+    "product_top_level_keys": [],
+    "reviewed_inputs_checked": 12,
+    "reviewed_inputs_mismatches": [],
+    "reviewed_inputs_unchanged": true
+  },
+  "provenance_matrix": [
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "to_dict() adds the product schema_id constant 'betelgeuze.r7_sf_external_scoring_context/1.0.0'; it is not a stored SF1B field and is not part of the dataclass fields.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B contract string presented as the product schema_id"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "contract"
+      ],
+      "stored_sf1b_source_field": "reentry.context.contract = r7-sf1b-prepared-context/1.1.0",
+      "transformation": "Replace with EXTERNAL_SCORING_CONTEXT_CONTRACT 'r7-sf-external-scoring-context/1.0.0'; never equate the two contract strings.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "claiming the stored SF1B context contract is the product contract"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "target_id"
+      ],
+      "stored_sf1b_source_field": "reentry.target_id / context.target_id = 1gpk",
+      "transformation": "Bridge copies target_id from the loaded SF1A run; no new target identity is synthesized.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a target id not present in the loaded SF1A run"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "receptor_system_sha256"
+      ],
+      "stored_sf1b_source_field": "context.receptor_identity_sha256 (SF1A reference); NOT the same-named context.receptor_system_sha256",
+      "transformation": "Recompute canonical_system_sha256 over the all-atom receptor system reconstructed by the SF1B bridge; the product digest scheme is not the stored preparation provenance digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "copying context.receptor_system_sha256 as the product digest",
+        "inventing a receptor system hash without loaded receptor data"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py and betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "receptor_atom_count"
+      ],
+      "stored_sf1b_source_field": "SF1A/SF1B receptor record atom count = 4162",
+      "transformation": "Bridge reads the loaded receptor record atom count.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an atom count not from the loaded receptor system"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "ligand_topology"
+      ],
+      "stored_sf1b_source_field": "absent (SF1B has ligand_system_sha256, not a product topology)",
+      "transformation": "Build ExternalLigandTopology from the common prepared ligand system (elements, bonds, formal charges, canonical system hash).",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "deriving topology bonds/charges from pose coordinates",
+        "using an SF1B binding digest as the topology object"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "ligand_partial_charges_sha256"
+      ],
+      "stored_sf1b_source_field": "absent; SF1A candidate arrays store formal charges only",
+      "transformation": "Run the pinned Gasteiger charge computation in the bridge and hash the resulting partial charges under the product charge digest schema; do not substitute formal charges.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": true,
+      "must_not_invent": [
+        "formal charges as partial charges",
+        "zero/default partial charges",
+        "an unverified charge model"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "charge_model"
+      ],
+      "stored_sf1b_source_field": "absent (stored SF1A charge model is formal-charge/1.0.0)",
+      "transformation": "Bridge records the actual RDKit Gasteiger model string from the pinned runtime; product charge model is not the SF1A formal charge placeholder.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": true,
+      "must_not_invent": [
+        "calling Gasteiger scientifically validated",
+        "using formal-charge/1.0.0 as the product charge model",
+        "inventing a charge model or RDKit version"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; charge evidence marks scientifically_validated=False"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "reference"
+      ],
+      "stored_sf1b_source_field": "absent (SF1B stores reference_identity_sha256/reference_sha256 schemes, not a product ExternalReferenceBinding)",
+      "transformation": "Bridge derives reference ligand/residue digests, mapping and coordinate frame under the documented product reference scheme.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "reusing SF1B reference_identity_sha256 or reference_sha256",
+        "constructing a reference binding without the SF1A reference"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "pocket_definition_sha256"
+      ],
+      "stored_sf1b_source_field": "context.pocket_definition_sha256 / SF1A receptor_reference.json pocket_definition_sha256 = 5c7a5ed3...",
+      "transformation": "Bridge takes the product value from the caller-supplied pocket fingerprint and checks its source artifact digest against the loaded receptor record; the stored digest is not a substitute for the pocket object.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "reconstructing pocket geometry from the stored digest",
+        "inventing a pocket fingerprint without the caller pocket"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py _validate_pocket; no real pocket supplied"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "scorer_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge copies this value from the caller-supplied scorer identity pin/config and verifies the pin against the loaded scorer target; no scorer identity is synthesized.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer id/version/config hash not supplied by the caller",
+        "a scorer identity borrowed from SF1A/SF1B or module names"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py and betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; no real scorer pin"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "scorer_version"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge copies this value from the caller-supplied scorer identity pin/config and verifies the pin against the loaded scorer target; no scorer identity is synthesized.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer id/version/config hash not supplied by the caller",
+        "a scorer identity borrowed from SF1A/SF1B or module names"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py and betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; no real scorer pin"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "scorer_config_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge copies this value from the caller-supplied scorer identity pin/config and verifies the pin against the loaded scorer target; no scorer identity is synthesized.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer id/version/config hash not supplied by the caller",
+        "a scorer identity borrowed from SF1A/SF1B or module names"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py and betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; no real scorer pin"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "problem_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge computes the fingerprint from the authenticated target/problem/search-space factory; the value is part of the product context and is checked by the worker.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a problem/search fingerprint not computed by the authenticated target-context factory"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "search_space_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge computes the fingerprint from the authenticated target/problem/search-space factory; the value is part of the product context and is checked by the worker.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a problem/search fingerprint not computed by the authenticated target-context factory"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CTX-SCHEMA-001"
+      ],
+      "consumer_object": "ExternalScoringContext",
+      "consumer_fields": [
+        "fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent; SF1B artifact_sha256 / bound_set_digest_sha256 / common_target_sha256 are different schemes",
+      "transformation": "Derived canonical hash of the full product context document (schema_id + all product fields).",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "using SF1B artifact_sha256 as context.fingerprint_sha256",
+        "a fingerprint computed over only part of the context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Serialization uses the fixed product topology schema_id.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B binding schema id as the topology schema"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "elements"
+      ],
+      "stored_sf1b_source_field": "SF1A candidate record atom_order / prepared ligand",
+      "transformation": "Bridge uses the common prepared ligand element sequence; it does not infer elements from pose geometry.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "elements guessed or regenerated from a different source",
+        "using partial charges as formal charges"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real topology object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "bonds"
+      ],
+      "stored_sf1b_source_field": "SF1A prepared ligand bonds",
+      "transformation": "Bridge uses the representative ligand bond graph; bonds are not re-derived from coordinates.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "bonds guessed or regenerated from a different source",
+        "using partial charges as formal charges"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real topology object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "formal_charges"
+      ],
+      "stored_sf1b_source_field": "SF1A candidate record formal charges",
+      "transformation": "Bridge cross-checks the formal charge vector against the prepared ligand system; formal charges are not partial charges.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "formal_charges guessed or regenerated from a different source",
+        "using partial charges as formal charges"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real topology object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "system_sha256"
+      ],
+      "stored_sf1b_source_field": "SF1A prepared_ligand / prepared_topology digest provenance",
+      "transformation": "Bridge uses canonical_system_sha256 of the common charged ligand system; this is the system identity the scorer checks, not the SF1B binding digest.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "the SF1B binding topology digest as this product value",
+        "a digest of only the element list"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-TOPOLOGY-001"
+      ],
+      "consumer_object": "ExternalLigandTopology",
+      "consumer_fields": [
+        "structure_sha256"
+      ],
+      "stored_sf1b_source_field": "derived product property",
+      "transformation": "Canonical digest of schema_id + elements + bonds + formal charges (no coordinates/charges beyond formal charges).",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "including coordinates or partial charges in this structure digest"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "charge_model_schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Fixed product charge digest schema_id; not the SF1A formal-charge/1.0.0 scheme.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "using formal-charge/1.0.0 as the product charge digest schema"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "charge_model"
+      ],
+      "stored_sf1b_source_field": "absent (SF1A formal-charge/1.0.0 placeholder)",
+      "transformation": "Actual RDKit Gasteiger model string recorded by the bridge.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": true,
+      "must_not_invent": [
+        "a model string not produced by the pinned runtime"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "rdkit_version"
+      ],
+      "stored_sf1b_source_field": "runtime environment, not stored SF1B",
+      "transformation": "Recorded from the runtime RDKit version used for Gasteiger.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a guessed RDKit version"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "ligand_partial_charges_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Digest of the product Gasteiger partial charges; same value carried in the shared context.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "formal charges presented as partial-charge digest input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "total_charge_e_binary64_hex"
+      ],
+      "stored_sf1b_source_field": "derived from formal charges and partial charges",
+      "transformation": "Sum of the computed partial charges serialized as binary64 hex; net charge is not independently asserted as scientific validation.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a total charge not computed from the actual charge vector"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "atom_count"
+      ],
+      "stored_sf1b_source_field": "SF1A candidate atom count (37 for the stored 1gpk candidates)",
+      "transformation": "Atom count of the common ligand system.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an atom count not matching the prepared ligand system"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "scientifically_validated"
+      ],
+      "stored_sf1b_source_field": "rationale text, not stored SF1B",
+      "transformation": "Product evidence must remain False until a scientific validation actually exists.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": true,
+      "must_not_invent": [
+        "setting scientifically_validated=True without scientific authority"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "claim_safe"
+      ],
+      "stored_sf1b_source_field": "rationale text, not stored SF1B",
+      "transformation": "Product evidence must remain False absent scientific authority.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": true,
+      "must_not_invent": [
+        "setting claim_safe=True without authority"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-CHARGE-001"
+      ],
+      "consumer_object": "ChargeModelEvidence",
+      "consumer_fields": [
+        "scientific_limitation"
+      ],
+      "stored_sf1b_source_field": "rationale text, not stored SF1B",
+      "transformation": "Explicit limitation string carried by the product evidence.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an empty limitation string"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; tests/unit/test_r7_sf1b_sf1c_product_bridge.py"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Fixed product reference schema_id.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference digest scheme names as product schema ids"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "reference_ligand_sha256"
+      ],
+      "stored_sf1b_source_field": "SF1A reference ligand coordinates/mapping (not stored as this digest)",
+      "transformation": "Digest over the product reference schema, target id, ligand key, reference coordinates/mapping/frame and canonical reference system.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference_identity_sha256/reference_sha256 reused here",
+        "a mapping or frame not derived from the SF1A reference"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real reference object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "reference_residue_sha256"
+      ],
+      "stored_sf1b_source_field": "SF1A receptor_reference.json pocket atoms + reference coordinates",
+      "transformation": "Digest over the product residue schema, target id, ligand key, pocket atom indices/atoms, receptor system/coordinates and SF1A pocket definition digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference_identity_sha256/reference_sha256 reused here",
+        "a mapping or frame not derived from the SF1A reference"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real reference object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "mapping_sha256"
+      ],
+      "stored_sf1b_source_field": "SF1A reference_mapping_sha256 = 5ccb0142...",
+      "transformation": "Bridge carries the stored correspondence mapping digest; it does not recompute a per-candidate mapping.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference_identity_sha256/reference_sha256 reused here",
+        "a mapping or frame not derived from the SF1A reference"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real reference object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "coordinate_frame_id"
+      ],
+      "stored_sf1b_source_field": "derived from reference frame payload (not stored)",
+      "transformation": "Product frame schema/id computed from reference coordinates, mapping, frame evidence and freeze digests.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference_identity_sha256/reference_sha256 reused here",
+        "a mapping or frame not derived from the SF1A reference"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real reference object stored"
+    },
+    {
+      "finding_ids": [
+        "LIGAND-REFERENCE-001"
+      ],
+      "consumer_object": "ExternalReferenceBinding",
+      "consumer_fields": [
+        "fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Derived canonical hash of the product reference binding document.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference digest as the product reference fingerprint",
+        "a fingerprint of only the reference ligand digest"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "candidate identity payload uses the fixed product pose-input schema_id.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B candidate/proposal binding schema id"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "candidate_id",
+        "target_id"
+      ],
+      "stored_sf1b_source_field": "reentry candidate ids (1gpk_159, 1gpk_182, 1gpk_194, 1gpk_231) and target_id 1gpk",
+      "transformation": "Bridge copies the SF1A candidate token and uses the shared target id; it does not invent candidate identifiers.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "candidate ids not from the loaded SF1A candidate set"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "source_kind",
+        "source_receipt_sha256"
+      ],
+      "stored_sf1b_source_field": "absent; stored poses are original prepared coordinates",
+      "transformation": "Original poses must use source_kind='ORIGINAL_POSE' and source_receipt_sha256=None; successors require a real search receipt and must not be fabricated.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a search receipt for an original SF1A pose",
+        "SUCCESSOR without a real search receipt"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "coordinates",
+        "elements"
+      ],
+      "stored_sf1b_source_field": "SF1A candidate arrays/prepared ligand coordinates and atom order",
+      "transformation": "Bridge copies the first model coordinates and elements from the common prepared ligand; no coordinates are generated.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "coordinates not from the SF1A prepared ligand",
+        "elements reordered relative to the topology"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real pose object stored"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "topology_sha256",
+        "partial_charges_sha256"
+      ],
+      "stored_sf1b_source_field": "context topology/charge digests",
+      "transformation": "Copies the product topology system digest and product partial charge digest from the shared context.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B binding topology/charge digest copied instead of product digests"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "reference_sha256"
+      ],
+      "stored_sf1b_source_field": "context.reference.fingerprint_sha256 (product reference object)",
+      "transformation": "Copies the product reference fingerprint; the SF1B reference digest is not reused.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference_sha256 copied into the product pose input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real pose object stored"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "context.fingerprint_sha256 (derived)",
+      "transformation": "Copies the shared product context fingerprint.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B artifact_sha256 or bound_set_digest_sha256 as context fingerprint"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "coordinate_frame_id"
+      ],
+      "stored_sf1b_source_field": "context.reference.coordinate_frame_id (product frame)",
+      "transformation": "Copies the product reference coordinate frame id.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a frame id not derived from the SF1A reference frame evidence"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real pose object stored"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "units"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Bridge explicitly passes units='angstrom'; class enforces the unit.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "nanometer/other unit with a silent conversion"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "atom_mapping",
+        "resolved_atom_mapping",
+        "mapping_sha256"
+      ],
+      "stored_sf1b_source_field": "bridge args (not stored); mapping is identity for SF1A prepared order",
+      "transformation": "Bridge explicitly passes the identity mapping tuple(range(atom_count)); resolved_atom_mapping/mapping_sha256 are derived from it.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "using the class's implicit identity default without explicit bridge mapping",
+        "a nontrivial mapping not present in SF1A evidence"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "proposal_index"
+      ],
+      "stored_sf1b_source_field": "bridge enumeration of SF1A candidates",
+      "transformation": "Bridge assigns the enumerate index (0..3) and must not use the class default 0 for every candidate.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "proposal_index=0 for every candidate",
+        "a proposal index not from candidate order"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalPoseInput",
+      "consumer_fields": [
+        "candidate_identity_sha256"
+      ],
+      "stored_sf1b_source_field": "derived product property",
+      "transformation": "Canonical identity over the product pose-input schema and all explicit pose fields; synthetic checks verify index/mapping sensitivity.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "candidate identity equal to the SF1B candidate-proposal-binding digest"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001",
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "candidate_id",
+        "target_id",
+        "source_kind",
+        "source_receipt_sha256",
+        "context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "copied from ExternalPoseInput / shared context",
+      "transformation": "Adapter copies candidate/source/context identity from the product pose input; it does not create a new candidate identity.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a candidate identity from SF1B binding digests"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "proposal"
+      ],
+      "stored_sf1b_source_field": "adapted DockingProposal object (not stored)",
+      "transformation": "Adapter wraps the DockingProposal built from the identity transform; no engine search or refinement is performed.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a DockingProposal that was not produced by the adapter"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001",
+        "CANDIDATE-POSE-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "canonical_coordinates",
+        "atom_mapping",
+        "mapping_sha256"
+      ],
+      "stored_sf1b_source_field": "adapted pose coordinates/mapping",
+      "transformation": "Adapter records canonical coordinates and the explicit identity mapping plus its product digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a mapping or canonical coordinate set not from the pose input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "coordinate_evidence_sha256",
+        "topology_structure_sha256",
+        "reference_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "product context/pose evidence",
+      "transformation": "Adapter receipts bind the coordinate evidence, topology structure digest and reference fingerprint.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "invented evidence digests or a reference fingerprint not from the context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "candidate_identity_sha256"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.candidate_identity_sha256",
+      "transformation": "Adapter copies the pose input candidate identity.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B binding digest as candidate_identity_sha256"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "ExternalProposal",
+      "consumer_fields": [
+        "transform_kind",
+        "contract"
+      ],
+      "stored_sf1b_source_field": "constants",
+      "transformation": "Adapter uses the fixed identity-transform marker and adapter contract.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B contract or a non-identity transform marker"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "schema_id"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Fingerprint payload uses schema_id 'betelgeuze.engine_v2_docking_proposal/2.1.0'.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B candidate-proposal-binding schema id"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "candidate_id"
+      ],
+      "stored_sf1b_source_field": "derived from proposal index/seed/problem/search identities",
+      "transformation": "Engine proposal candidate id is derived by the proposal factory; it is not the SF1B candidate token and must not be equated with it.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "using the SF1B candidate id as the product DockingProposal candidate id"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/proposals.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "coordinates"
+      ],
+      "stored_sf1b_source_field": "canonical pose coordinates through the identity transform",
+      "transformation": "Adapter sets proposal coordinates from the canonical pose; no search/inverse transform is introduced.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "coordinates from a search or a coordinate transform"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "torsion_angles",
+        "rotation",
+        "translation"
+      ],
+      "stored_sf1b_source_field": "identity transform constants (not stored)",
+      "transformation": "Identity transform: zero torsion angles, identity rotation, zero translation.  These are not optimized search degrees of freedom.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a real search pose/rotation/torsion vector for an original external pose"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "proposal_index",
+        "seed"
+      ],
+      "stored_sf1b_source_field": "bridge candidate index and identity seed",
+      "transformation": "Bridge/adaptor assigns candidate enumeration index and a fixed identity seed; these are not optimization results.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a seed/index presented as a real search result",
+        "duplicate proposal index"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Product proposal fingerprint over the schema_id 2.1.0 payload (proposal index, seed, problem/search/coordinate identities, refinement fields and tensor payloads).  It is not the SF1B candidate-proposal-binding digest.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B proposal identity as the product fingerprint",
+        "a fingerprint computed without the full payload"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "shared context product identities",
+      "transformation": "Proposal must carry the exact problem/search fingerprints from the shared product context.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "mismatched problem/search identities between proposal and context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "coordinate_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "derived from the canonical product coordinates",
+      "transformation": "Product coordinate fingerprint over the canonical coordinates.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a coordinate fingerprint from raw SF1A coordinates without canonicalization"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "PROPOSAL-IDENTITY-001"
+      ],
+      "consumer_object": "DockingProposal",
+      "consumer_fields": [
+        "parent_proposal_fingerprint_sha256",
+        "refiner_id",
+        "refiner_version",
+        "refinement_receipt_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Original external pose has no parent proposal or refinement: these fields must remain empty strings.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a parent fingerprint, refiner id/version or refinement receipt for an original pose"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_pose_adapter.py; no real proposal object stored"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "target_id"
+      ],
+      "stored_sf1b_source_field": "context.target_id / loaded SF1A target",
+      "transformation": "Bridge uses the target id from the shared product context.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a target id not matching the context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "context"
+      ],
+      "stored_sf1b_source_field": "bridge-built ExternalScoringContext",
+      "transformation": "Prepared target carries the bridge-built shared context object.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a separately fabricated context or SF1B context object"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "context_build"
+      ],
+      "stored_sf1b_source_field": "TargetContextBuildResult from the product target-context contract",
+      "transformation": "Records context, reused/loader flags and target-input identity; bridge asserts it matches the context.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a build receipt that was not produced for this context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "scorer_pin"
+      ],
+      "stored_sf1b_source_field": "caller-supplied ScorerIdentityPin",
+      "transformation": "Caller must supply the full scorer identity pin; bridge verifies it and never synthesizes one.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer pin from module names, SF1B, or guesses"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "scorer_binding"
+      ],
+      "stored_sf1b_source_field": "CandidateScorerBinding built from context + caller pin/config/receipt",
+      "transformation": "Bridge constructs the candidate binding after verification.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a binding without a verified caller scorer pin/config/backend receipt"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "context_inputs_sha256"
+      ],
+      "stored_sf1b_source_field": "TargetContextInputs.identity_sha256 (derived)",
+      "transformation": "Prepared target records the target-context input identity.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a target input identity not matched to the context build"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedTargetScoringInputs",
+      "consumer_fields": [
+        "contract"
+      ],
+      "stored_sf1b_source_field": "constant",
+      "transformation": "Fixed prepared-target-scoring-inputs contract.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B contract as the prepared-target contract"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "candidate_id"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.candidate_id",
+      "transformation": "Prepared candidate copies the pose candidate id.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a candidate id not matching the pose input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "target_id"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.target_id",
+      "transformation": "Copies the pose target id.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a target id not matching the shared context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "source_kind"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.source_kind",
+      "transformation": "Copies ORIGINAL_POSE for stored original poses.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a successor/source kind not present in the input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "source_receipt_sha256"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.source_receipt_sha256",
+      "transformation": "Preserves the original-pose None policy; successors retain their receipt.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a fabricated search receipt"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "candidate_identity_sha256"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.candidate_identity_sha256",
+      "transformation": "Copies the product pose candidate identity.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B binding digest as candidate identity"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "topology_sha256"
+      ],
+      "stored_sf1b_source_field": "context.ligand_topology.system_sha256",
+      "transformation": "Copies the product topology system digest.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "the SF1B binding topology digest without verification"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "topology_structure_sha256"
+      ],
+      "stored_sf1b_source_field": "context.ligand_topology.structure_sha256",
+      "transformation": "Copies the product topology structure digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a structure digest from pose coordinates"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "partial_charges_sha256"
+      ],
+      "stored_sf1b_source_field": "context.ligand_partial_charges_sha256",
+      "transformation": "Copies the product partial-charge digest.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "formal charges as the product partial-charge digest"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "reference_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "context.reference.fingerprint_sha256",
+      "transformation": "Copies the product reference fingerprint.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B reference digest as the product reference fingerprint"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "coordinate_frame_id"
+      ],
+      "stored_sf1b_source_field": "context.reference.coordinate_frame_id",
+      "transformation": "Copies the product coordinate frame id.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a frame id outside the product reference binding"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "units"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.units",
+      "transformation": "Copies angstrom units; no silent conversion.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a unit conversion not explicitly recorded"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "atom_count"
+      ],
+      "stored_sf1b_source_field": "ExternalPoseInput.atom_count",
+      "transformation": "Atom count of the prepared pose.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an atom count different from the pose/topology"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "atom_mapping"
+      ],
+      "stored_sf1b_source_field": "adapted ExternalProposal.atom_mapping",
+      "transformation": "Adapter's explicit identity mapping is carried through.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an implicit mapping not recorded in the adapter object"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "mapping_sha256"
+      ],
+      "stored_sf1b_source_field": "adapted ExternalProposal.mapping_sha256",
+      "transformation": "Carries the product mapping digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a mapping digest not matching atom_mapping"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "coordinate_evidence_sha256"
+      ],
+      "stored_sf1b_source_field": "adapted ExternalProposal.coordinate_evidence_sha256",
+      "transformation": "Carries the adapter coordinate-evidence digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a coordinate evidence digest not from the adapted pose"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "proposal_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "adapted proposal.fingerprint_sha256",
+      "transformation": "Carries the product DockingProposal fingerprint.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "the SF1B proposal identity as the product fingerprint"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "shared context.fingerprint_sha256",
+      "transformation": "Carries the product context fingerprint.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B artifact/bound-set digest as the product context fingerprint"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "context_inputs_sha256"
+      ],
+      "stored_sf1b_source_field": "PreparedTargetScoringInputs.context_inputs_sha256",
+      "transformation": "Carries the prepared target context-input identity.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a target input identity not matched to the prepared target"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "scorer_binding_sha256"
+      ],
+      "stored_sf1b_source_field": "PreparedTargetScoringInputs.scorer_binding_sha256",
+      "transformation": "Carries the prepared target scorer-binding digest.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer binding digest without a verified caller pin"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "proposal"
+      ],
+      "stored_sf1b_source_field": "adapted ExternalProposal",
+      "transformation": "Carries the product proposal adapter object.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a proposal not derived from this pose input"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "CANDIDATE-INGESTION-001"
+      ],
+      "consumer_object": "PreparedCandidateScoringInput",
+      "consumer_fields": [
+        "contract"
+      ],
+      "stored_sf1b_source_field": "constant",
+      "transformation": "Fixed prepared-candidate-scoring-input contract.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B contract as the prepared-candidate contract"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "scorer_id",
+        "scorer_version"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Caller supplies reviewed scorer tokens; bridge validates them against the context and pin.  No default identity exists.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer token from SF1B, module names, or guesses"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer pin supplied"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "scorer_module",
+        "scorer_qualname",
+        "scorer_source_path"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Caller pin must point at the reviewed ChemistryPoseScorerV1 module/qualname/source file; the bridge does not infer a path.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a scorer source path or qualname not supplied by the caller"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer pin supplied"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "implementation_source_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Caller supplies the exact implementation source digest.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a fabricated or guessed implementation hash"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer pin supplied"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "scorer_config_sha256",
+        "scorer_context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Caller pin binds the scorer config and context fingerprint; bridge verifies consistency with the actual config/context.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a config/context binding not derived from the caller objects"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer pin supplied"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "backend_id",
+        "native_extension",
+        "backend_receipt"
+      ],
+      "stored_sf1b_source_field": "absent",
+      "transformation": "Caller supplies native extension identity and backend receipt bindings; no runtime identity is fabricated.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a native extension build/triple/hash or receipt invented at runtime"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_inputs.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer pin supplied"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "ScorerIdentityPin",
+      "consumer_fields": [
+        "contract"
+      ],
+      "stored_sf1b_source_field": "constant",
+      "transformation": "Fixed scorer identity pin contract.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an SF1B contract as the scorer pin contract"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "Scorer inputs",
+      "consumer_fields": [
+        "scorer_config",
+        "scorer_config.fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "caller-supplied ScorerV1Config",
+      "transformation": "Caller supplies a real scorer config; its fingerprint is used in context, pin and worker request.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a default/synthetic scorer config presented as real"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer inputs"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "Scorer inputs",
+      "consumer_fields": [
+        "backend_options",
+        "backend_options.fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "caller-supplied ScorerBackendOptions",
+      "transformation": "Caller supplies backend options and their fingerprint; options are not silently defaulted for identity purposes.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "backend options not supplied/recorded by the caller"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer inputs"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "Scorer inputs",
+      "consumer_fields": [
+        "backend_receipt",
+        "backend_receipt.receipt_sha256"
+      ],
+      "stored_sf1b_source_field": "caller-supplied ScorerBackendReceipt",
+      "transformation": "Caller supplies the backend receipt; its receipt digest is carried into the binding and worker request.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a backend receipt invented without an actual backend execution"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; no real scorer inputs"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "CandidateScorerBinding",
+      "consumer_fields": [
+        "shared_context_fingerprint_sha256",
+        "scorer_id",
+        "scorer_version",
+        "scorer_config_fingerprint_sha256",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "scorer_context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "context + verified caller pin",
+      "transformation": "create_candidate_scorer_binding copies context identities and the verified scorer pin fields; it does not mint them.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a binding whose context-derived fields differ from the shared context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_scorer_connector.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; synthetic fixture: tests/unit/test_r7_sf1b_sf1c_product_bridge.py; Wave 15 scheme checks in this report; no real product artifact"
+    },
+    {
+      "finding_ids": [
+        "SCORER-IDENTITY-001"
+      ],
+      "consumer_object": "CandidateScorerBinding",
+      "consumer_fields": [
+        "backend_id",
+        "implementation_source_sha256",
+        "backend",
+        "backend_version",
+        "backend_options_fingerprint_sha256",
+        "backend_receipt_sha256"
+      ],
+      "stored_sf1b_source_field": "verified caller pin/config/options/receipt",
+      "transformation": "Binding backend fields come from the verified caller objects; no backend identity is fabricated.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a backend identity or receipt not supplied and verified by the caller"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_scorer_connector.py; no real scorer binding"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "contract"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Product worker request contract r7-sf1-native-scorer-worker-request/1.0.0; stored dry-run contract is r7-sf1b-worker-serialization-dry-run/1.0.0.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "equating the SF1B dry-run contract with the product worker request"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "target_id",
+        "context",
+        "context_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Worker request carries the product target id, full serialized context document and context fingerprint from the bridge.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a context document or fingerprint not matching the bridge context"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "scorer_context_fingerprint_sha256",
+        "authority_input_receipt_sha256",
+        "config_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Caller/authority-supplied identities: scorer pin context, authority input receipt and scorer config fingerprint.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a fabricated authority input receipt",
+        "a scorer context/config fingerprint not from the caller objects"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "proposal_fingerprint_sha256"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Carried from the product adapted DockingProposal fingerprint.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "the SF1B proposal identity as the worker proposal fingerprint"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "backend_receipt_sha256",
+        "scorer_pin",
+        "scorer_config",
+        "scorer_backend",
+        "backend_options",
+        "backend_receipt"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Caller-supplied scorer/backend objects and their digests; the worker request only serializes them.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "scorer/backend payloads not supplied by the caller"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "external_proposal"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Product ExternalProposal adapter document.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a proposal document not produced by the product adapter"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "target.receptor_system",
+        "target.ligand_system"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Product receptor/ligand systems carried in the worker target document; ligand topology/identity is the product one.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "SF1B artifact documents presented as product target systems"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "target.pocket"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Caller-supplied product PocketDefinition document.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "pocket geometry reconstructed from the stored pocket digest only"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "target.receptor_model_index",
+        "target.ligand_model_index"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Model indices selected by the bridge/request (0 for stored prepared poses); they are not score results.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "model indices presented as a search result"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "worker request body",
+      "consumer_fields": [
+        "target.receptor_margin_angstrom"
+      ],
+      "stored_sf1b_source_field": "absent (stored worker_dry_run is only a receipt)",
+      "transformation": "Operational search margin; bridge default 4.0 is passed explicitly in the target document.",
+      "verification_status": "synthetic verified",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "a pocket margin not recorded in the request",
+        "a scientific claim from the margin default"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "source audit betelgeuze_engine_v2/docking/external_real_scorer_worker.py/betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py; stored evidence has no request body"
+    },
+    {
+      "finding_ids": [
+        "WORKER-REQUEST-001"
+      ],
+      "consumer_object": "stored worker_dry_run receipt",
+      "consumer_fields": [
+        "candidate_ids",
+        "contract",
+        "evaluator_calls",
+        "request_sha256",
+        "scorer_called",
+        "serialized_bytes"
+      ],
+      "stored_sf1b_source_field": "r7-evidence/r7-sf1b-1gpk-001/reentry.json worker_dry_run",
+      "transformation": "Receipt proves SF1B serialization dry run only: request hash and byte count, zero evaluator/scorer calls.  It is not a product worker request and contains no request body.",
+      "verification_status": "source-implemented but not materialized",
+      "stored_value_present": true,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "treating request_sha256/serialized_bytes as a product worker request body",
+        "claiming the dry run executed scoring"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "Wave 14 actual_values_comparison.stored_worker_dry_run_vs_product_worker_request"
+    },
+    {
+      "finding_ids": [
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "consumer_object": "ProductBridgeResult",
+      "consumer_fields": [
+        "ExternalScoringContext",
+        "ExternalLigandTopology",
+        "ExternalReferenceBinding",
+        "ExternalPoseInput",
+        "DockingProposal",
+        "ExternalProposal",
+        "PreparedTargetScoringInputs",
+        "PreparedCandidateScoringInput",
+        "worker_request_body"
+      ],
+      "stored_sf1b_source_field": "absent: stored_product_object_presence is false for every object",
+      "transformation": "No real bridge run has been executed and no product object or worker request body is stored in the SF1B evidence.",
+      "verification_status": "unresolved",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "stored product objects",
+        "a real end-to-end integration result",
+        "any claim that the synthetic bridge test materialized real products"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "Wave 14 stored_product_object_presence; Wave 15 recheck of the stored reentry"
+    },
+    {
+      "finding_ids": [
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "consumer_object": "ProductBridgeResult",
+      "consumer_fields": [
+        "real integration run / pinned authority / scorer / pocket"
+      ],
+      "stored_sf1b_source_field": "requires real caller inputs and approval",
+      "transformation": "Real integration requires caller-supplied authority receipt, scorer pin/config/backend receipt, pocket and a real SF1C run; no such run is authorized or performed here.",
+      "verification_status": "requires caller or scientific authority",
+      "stored_value_present": false,
+      "product_value_materialized": false,
+      "scientifically_validated": false,
+      "scientific_authority_required": false,
+      "must_not_invent": [
+        "an invented authority receipt",
+        "an invented scorer pin",
+        "a pocket reconstructed from a digest",
+        "a real scoring result"
+      ],
+      "closure_gate": "real pinned inputs + stored product object; synthetic checks do not close a finding",
+      "evidence": "Wave 14 request package DRAFT_BLOCKED/executable=false; no real run"
+    }
+  ],
+  "provenance_matrix_columns": [
+    "finding_ids",
+    "consumer_object",
+    "consumer_fields",
+    "stored_sf1b_source_field",
+    "transformation",
+    "verification_status",
+    "stored_value_present",
+    "product_value_materialized",
+    "scientifically_validated",
+    "scientific_authority_required",
+    "must_not_invent",
+    "closure_gate",
+    "evidence"
+  ],
+  "synthetic_checks": [
+    {
+      "name": "wave14_evidence_immutable",
+      "passed": true,
+      "observed": {
+        "README.md": {
+          "expected": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e",
+          "observed": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e"
+        },
+        "audit-report.json": {
+          "expected": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d",
+          "observed": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d"
+        },
+        "FILE-SHA.tsv": {
+          "expected": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc",
+          "observed": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc"
+        }
+      },
+      "manifest_entries": [
+        "README.md",
+        "audit-report.json"
+      ],
+      "manifest_expected_entries": [
+        "README.md",
+        "audit-report.json"
+      ],
+      "wave14_immutable": true
+    },
+    {
+      "name": "wave14_classification_no_drift",
+      "passed": true,
+      "changed_remaining_gaps": [],
+      "evidence_drift_not_classification": [],
+      "baseline_summary": {
+        "remaining_blocker_count": 9,
+        "remaining_blocker_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001"
+        ],
+        "remaining_count": 10,
+        "remaining_gap_count": 1,
+        "remaining_gap_ids": [
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "remaining_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001",
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "resolved_blocker_count": 2,
+        "resolved_blocker_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001"
+        ],
+        "resolved_count": 5,
+        "resolved_gap_count": 3,
+        "resolved_gap_ids": [
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "resolved_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001",
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "total_findings": 15
+      },
+      "current_summary": {
+        "total_findings": 15,
+        "resolved_count": 5,
+        "resolved_blocker_count": 2,
+        "resolved_gap_count": 3,
+        "remaining_count": 10,
+        "remaining_blocker_count": 9,
+        "remaining_gap_count": 1,
+        "resolved_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001",
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "resolved_blocker_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001"
+        ],
+        "resolved_gap_ids": [
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "remaining_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001",
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "remaining_blocker_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001"
+        ],
+        "remaining_gap_ids": [
+          "PRODUCT-INTEGRATION-001"
+        ]
+      },
+      "classification_summary_equal": true
+    },
+    {
+      "name": "stored_evidence_recheck",
+      "passed": true,
+      "reentry_sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+      "stored_reentry_sha256_from_wave14": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+      "context_contract": "r7-sf1b-prepared-context/1.1.0",
+      "worker_dry_run_keys": [
+        "candidate_ids",
+        "contract",
+        "evaluator_calls",
+        "request_sha256",
+        "scorer_called",
+        "serialized_bytes"
+      ],
+      "worker_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+      "worker_dry_run_evaluator_calls": 0,
+      "worker_dry_run_scorer_called": false,
+      "stored_product_object_presence": {
+        "DockingProposal": false,
+        "ExternalLigandTopology": false,
+        "ExternalPoseInput": false,
+        "ExternalReferenceBinding": false,
+        "ExternalScoringContext": false,
+        "PreparedCandidateScoringInput": false,
+        "PreparedTargetScoringInputs": false,
+        "product_worker_request_body": false
+      },
+      "product_top_level_keys": [],
+      "reviewed_inputs_checked": 12,
+      "reviewed_inputs_mismatches": [],
+      "reviewed_inputs_unchanged": true
+    },
+    {
+      "name": "context_schema",
+      "passed": true,
+      "product_contract": "r7-sf-external-scoring-context/1.0.0",
+      "stored_sf1b_context_contract": "r7-sf1b-prepared-context/1.1.0",
+      "stored_sf1b_context_keys": [
+        "artifact_sha256",
+        "bound_set_digest_sha256",
+        "candidate_bindings",
+        "common_target_sha256",
+        "contract",
+        "ligand_system_sha256",
+        "pocket_definition_sha256",
+        "receptor_coordinates_sha256",
+        "receptor_identity_sha256",
+        "receptor_system_sha256",
+        "reference_coordinates_sha256",
+        "reference_identity_sha256",
+        "reference_sha256",
+        "target_id"
+      ],
+      "schema_id": "betelgeuze.r7_sf_external_scoring_context/1.0.0",
+      "dataclass_field_count": 14,
+      "to_dict_key_count": 15,
+      "missing_product_context_fields": [
+        "charge_model",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "reference",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256"
+      ],
+      "schema_id_present_only_in_product": true,
+      "extra_non_schema_keys": []
+    },
+    {
+      "name": "charge_digest",
+      "passed": true,
+      "digest_schema_id": "r7-sf1c-partial-charge-digest/1.0.0",
+      "digest": "ce82fd8f06c10c32218bdbbaa0bb9ed2766a81ac5e3a924c73fcd462362cba4f",
+      "expected_digest": "ce82fd8f06c10c32218bdbbaa0bb9ed2766a81ac5e3a924c73fcd462362cba4f",
+      "digest_matches_expected_payload": true,
+      "model_sensitive": true,
+      "scientifically_validated": false,
+      "claim_safe": false,
+      "evidence_to_dict_keys": [
+        "atom_count",
+        "charge_model",
+        "charge_model_schema_id",
+        "claim_safe",
+        "ligand_partial_charges_sha256",
+        "rdkit_version",
+        "scientific_limitation",
+        "scientifically_validated",
+        "total_charge_e_binary64_hex"
+      ]
+    },
+    {
+      "name": "topology_identity",
+      "passed": true,
+      "schema_id": "betelgeuze.r7_sf_external_ligand_topology/1.0.0",
+      "structure_sha256": "6237ba1a2aa0a2f2492a7a1f3f843ce2936c3467c8cfaeaa562cc85696792a41",
+      "expected_structure_sha256": "6237ba1a2aa0a2f2492a7a1f3f843ce2936c3467c8cfaeaa562cc85696792a41",
+      "structure_independent_of_system_digest": true,
+      "structure_sensitive_to_formal_charges": true,
+      "to_dict_keys": [
+        "bonds",
+        "elements",
+        "formal_charges",
+        "schema_id",
+        "system_sha256"
+      ]
+    },
+    {
+      "name": "reference_identity",
+      "passed": true,
+      "schema_id": "betelgeuze.r7_sf_external_reference_binding/1.0.0",
+      "fingerprint_sha256": "851469d7a861f09795f96f35e0df4a39a31c54edeeda0b7c78fea8f11570d6f7",
+      "expected_fingerprint_from_to_dict": "851469d7a861f09795f96f35e0df4a39a31c54edeeda0b7c78fea8f11570d6f7",
+      "to_dict_keys": [
+        "coordinate_frame_id",
+        "mapping_sha256",
+        "reference_ligand_sha256",
+        "reference_residue_sha256",
+        "schema_id"
+      ],
+      "mapping_sensitive": true
+    },
+    {
+      "name": "pose_identity",
+      "passed": true,
+      "candidate_identity_sha256": "ed6ab5e40901a8890067aed35d1465d43f353151c946f88ee63290e6e188d1b4",
+      "mapping_sha256": "0d0180a3a5fe854463399beb5423fc890277fbd05fb35683889ee92aa8bd1df8",
+      "proposal_index_0_identity": "ed6ab5e40901a8890067aed35d1465d43f353151c946f88ee63290e6e188d1b4",
+      "successor_identity": "06a6d662c113a75de05606554577a9b2e68add33601cf735aae2808cfbe38a21",
+      "successor_without_receipt_rejected": true,
+      "original_with_receipt_rejected": true,
+      "class_default_atom_mapping_is_none": true,
+      "class_default_proposal_index": 0
+    },
+    {
+      "name": "proposal_scheme_non_equivalence",
+      "passed": true,
+      "product_proposal_fingerprint": "968f85077f6fd2a876e231bb6c4d0b548619b2d7bcdfd5ae94a3b6d1ee7e329d",
+      "product_proposal_fingerprint_changed_index": "ed8cb2647f2e586cea4fb0acbf741fa1006039228ec25cabe4b556a843842637",
+      "sf1b_candidate_proposal_identity": "13c6cd739f5e82b618c64b90e28844521a1bc5308dcecb771147f97b6ccae141",
+      "product_fingerprint_sensitive_to_index": true,
+      "product_fingerprint_differs_from_sf1b_identity": true,
+      "product_proposal_schema_id": "betelgeuze.engine_v2_docking_proposal/2.1.0",
+      "sf1b_proposal_binding_contract": "r7-sf1b-candidate-proposal-binding/1.0.0"
+    },
+    {
+      "name": "source_contract_constants",
+      "passed": true,
+      "worker_request_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+      "wave14_product_worker_request_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+      "stored_sf1b_context_contract": "r7-sf1b-prepared-context/1.1.0",
+      "sf1b_proposal_binding_contract": "r7-sf1b-candidate-proposal-binding/1.0.0"
+    },
+    {
+      "name": "required_caller_signatures",
+      "passed": true,
+      "build_product_bridge_required": [
+        "authority",
+        "backend_options",
+        "backend_receipt",
+        "loaded",
+        "pocket",
+        "scorer_config",
+        "scorer_pin"
+      ],
+      "receptor_margin_angstrom_default": 4.0,
+      "build_worker_payload_required": [
+        "authority_input_receipt_sha256",
+        "backend_options",
+        "backend_receipt",
+        "context",
+        "external_proposal",
+        "scorer_backend",
+        "scorer_config",
+        "scorer_pin",
+        "target"
+      ],
+      "prepare_target_scoring_inputs_required": [
+        "loader",
+        "registry",
+        "scorer_pin",
+        "target_id"
+      ],
+      "prepare_candidate_scoring_input_required": [
+        "candidate",
+        "prepared_target"
+      ]
+    },
+    {
+      "name": "bridge_explicit_nondefaults",
+      "passed": true,
+      "markers": {
+        "explicit_identity_atom_mapping": true,
+        "explicit_pose_proposal_index": true,
+        "explicit_target_margin": true,
+        "explicit_angle_units": true,
+        "worker_contract_current": true,
+        "stored_dryrun_contract_absent_from_worker": true
+      }
+    },
+    {
+      "name": "key_source_hashes_unchanged",
+      "passed": true,
+      "checked": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+        "betelgeuze_engine_v2/docking/proposals.py",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+        "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md"
+      ],
+      "mismatches": []
+    }
+  ],
+  "synthetic_check_counts": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0
+  },
+  "source_hashes": {
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+    "betelgeuze_engine_v2/docking/external_scoring_context.py": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d",
+    "betelgeuze_engine_v2/docking/external_pose_adapter.py": "e3b3c3e7efa762e1409855da43331996c2edef9a7bcdba330fdec61795cd6379",
+    "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py": "d628a0a9078c9ff29c0f823539765d6abbdb6fa4041fa320f6e26a0e4c77e254",
+    "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+    "betelgeuze_engine_v2/docking/proposals.py": "e868c6e2c3db7affc7e854d441edbc2a31c3a14641078d84dde66d64474ec5c4",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+    "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "tests/unit/test_r7_sf1b_sf1c_product_bridge.py": "c7c6f268a8bf9e49ced56d864860888bb37f14cb4d1cb6ad3608b0ad46188b37",
+    "tools/r7/audit_sf1b_sf1c_data_contract.py": "f05302b83ed537242e84d7c033fe34c72682b1c9de2ea2c4303d2c7bc75facf1",
+    "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py": "8b144dd2dbab2a0d729d753e6f72499ccbed9f63681458ca18a72051f369f2b3",
+    "betelgeuze_engine_v2/docking/external_scorer_connector.py": "18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "1fdc461372cbbd707082e517c231e8b0866cf714504127a2641634fafabfc34c",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f",
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+    "tests/unit/test_r7_wave15_execution_controls.py": "4927759f62407cdfb6fb62fdcc118202f0da7d671aa993ac547a3eda4264ecdd",
+    "tests/unit/test_r7_wave15_independent_qa.py": "9a5faaf54149b717a5852798d82dc0fca0439cd3d6c9a6476430e1dc827e5a55",
+    "tests/unit/test_r7_wave15_data_contract.py": "a2188fbefc45e998dd1280c63d9e95d37ec1d4eb7ec587f85194818d97e11c64"
+  },
+  "residual_risks": [
+    "No real product object (ExternalScoringContext, topology, reference, pose, DockingProposal, ExternalProposal, prepared inputs) or product worker request body is materialized or stored. All 9 remaining blockers and the 1 integration gap are unresolved.",
+    "Real Gasteiger partial charges and the charge model are not materialized or scientifically validated; synthetic digest checks do not establish scientific validation.",
+    "A real scorer pin, native extension identity/backend receipt, scorer config and authority input receipt are not supplied. The bridge requires caller objects and must never synthesize them.",
+    "A real pocket object is not supplied; the stored pocket digest is not pocket geometry and cannot be used as a substitute.",
+    "The product reference binding/coordinate frame and ligand topology are source-implemented only; no real product reference/topology objects are stored.",
+    "The worker request contract was confirmed from current source as r7-sf1-native-scorer-worker-request/1.0.0; the stored SF1B worker_dry_run receipt is not a product request body.",
+    "Wave 14 evidence files are unchanged. Later Wave 15 execution-control edits changed external_real_scorer_entry.py and external_scoring_runner.py; both drifts against Wave 14 remain recorded in wave14_report_regeneration, and the current entry/runner hashes, external_real_scorer_adapter.py and the Wave 15 test files are pinned in source_hashes. The Wave 14 remaining-gap classification and definitions are unchanged.",
+    "Execution-control fixes do not auto-approve SF-1C; SF-1B approval status remains HOLD and scientific limitations remain open.",
+    "Documentation discrepancy reported to MAIN and intentionally left unedited: docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md lines 13 and 67 call the SF1B proposal identity '46-character', while current source candidate_proposal_identities() and stored SF1B identities are 64-hex sha256 strings. The Wave14-pinned document remains at SHA-256 490580b2...; the resolved baseline contract finding DOC-CONTRACT-001 is preserved, and Wave15 records the 46-versus-64 wording mismatch as a residual documentation discrepancy only. Classification is unchanged."
+  ],
+  "no_real_execution_statement": "Wave 15 Agent A performed no real scoring, no SP-1C execution, no docking, no CASF evaluation, no native-extension or molecular computation, no contributor-interface network operation and no worker invocation. No real product bridge object was built. The only checks are synthetic contract/digest transformations and read-only audits of source and stored evidence.",
+  "verification_scope": "Synthetic contract checks verify schema names, field presence, identity/transformation sensitivity and no-silent-default properties. They do not materialize real product objects, do not prove scientific validity and do not approve SF-1C."
+}

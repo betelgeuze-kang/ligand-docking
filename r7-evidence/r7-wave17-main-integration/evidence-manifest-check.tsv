@@ -1,0 +1,9 @@
+check	manifest_or_scope	entries	matched	mismatches	status
+wave17_baseline	r7-evidence/r7-wave17-baseline/FILE-SHA.tsv	495	491	4	EXPECTED_DRIFT_4
+wave17_agent_a	r7-evidence/r7-wave17-agent-a-data-contract/FILE-SHA.tsv	10	10	0	PASS
+wave17_agent_b	r7-evidence/r7-wave17-agent-b-ledger-binding/FILE-SHA.tsv	7	7	0	PASS
+wave17_agent_c	r7-evidence/r7-wave17-agent-c-independent-qa/FILE-SHA.tsv	24	24	0	PASS
+wave17_request_dependencies	r7-evidence/r7-sf1c-wave17-request-dependencies/FILE-SHA.tsv	5	5	0	PASS
+wave14_historical	aggregate	25	25	0	PASS
+wave15_historical	aggregate	35	28	4	HISTORICAL_SOURCE_DRIFT
+wave16_historical	aggregate	29	28	1	HISTORICAL_SOURCE_DRIFT

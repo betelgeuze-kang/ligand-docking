@@ -1,0 +1,127 @@
+{
+  "schema": "r7-sf1c-wave20-runtime-closure-validation-report/1.0.0",
+  "wave": 20,
+  "generated_utc": "2026-12-16T05:20:21+00:00",
+  "generated_by": "Wave 20 Agent B (runtime-closure contract)",
+  "evidence_scope": "SYNTHETIC_TEST_FIXTURE_AND_READ_ONLY_HISTORICAL_VALIDATION",
+  "no_execution_statement": "No scorer, native extension, worker, bridge, CASF, docking, molecular, or evaluator path was executed; evaluator cumulative calls remain 104. The synthetic validation fixture existed only in a temporary directory and was never written to the repository.",
+  "tool": {
+    "path": "tools/r7/sf1c_wave20_runtime_closure_contract.py",
+    "sha256": "e16d1f860aaf37136255dd9022112070d1c9857598e6a50dc93e3ddf88e6c16d",
+    "bytes": 52654
+  },
+  "tests": {
+    "path": "tests/unit/test_r7_wave20_runtime_closure_contract.py",
+    "sha256": "4f9ce53b825a098b065c98e0582146ead6a7ce49cd4b3be7dc49a61c2480a94d",
+    "bytes": 23586,
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave20_runtime_closure_contract.py",
+    "passed": 42,
+    "failed": 0,
+    "skipped": 0,
+    "test_log": "r7-evidence/r7-wave20-agent-b-runtime-closure/test-run.log"
+  },
+  "historical_wave19_readiness": {
+    "path": "r7-evidence/r7-wave19-agent-b-runtime-readiness/runtime-readiness.json",
+    "sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "bytes": 84293,
+    "pinned_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "validation": {
+      "ok": true,
+      "valid": true,
+      "status": "HISTORICAL_RUNTIME_BLOCKED_STATE_PRESERVED",
+      "row_count": 21,
+      "evaluator_cumulative_calls": 104,
+      "counts": {
+        "runtime_verification_counts": {
+          "RUNTIME_REQUIRED": 11,
+          "SYNTHETIC_VERIFIED": 3,
+          "UNVERIFIED": 7
+        },
+        "approval_scope_counts": {
+          "APPROVED_AND_CONSUMED_PREPARATION_ONLY": 1,
+          "EXPLICIT_USER_APPROVAL_CONTEXT_REENTRY_ONLY_CONSUMED": 3,
+          "NONE": 15,
+          "NOT_EVALUATED_NO_SF1C_REQUEST": 1,
+          "SYNTHETIC_SCOPE_ONLY_NO_SF1C_EXECUTION_AUTHORIZATION": 1
+        }
+      },
+      "unconfirmed_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT"
+      ],
+      "blocking_item_ids": [
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "errors": []
+    }
+  },
+  "baseline_manifest": {
+    "path": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "bytes": 60578,
+    "entries": 511,
+    "mismatches": [],
+    "all_match": true
+  },
+  "real_repository_runtime_closure": {
+    "default_verification_path": "r7-evidence/r7-sf1c-wave20-runtime-closure/runtime-verification.json",
+    "default_verification_exists": false,
+    "default_mapping_path": "r7-evidence/r7-sf1c-wave20-runtime-closure/closure-mapping.json",
+    "default_mapping_exists": false,
+    "expected_scope": "REAL_EXTERNAL_EVIDENCE_ONLY",
+    "result": {
+      "met": false,
+      "status": "MISSING_RUNTIME_CLOSURE_EVIDENCE",
+      "hash_verified": false,
+      "semantic_verified": false,
+      "errors": [],
+      "closed_item_ids": [],
+      "unclosed_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ]
+    }
+  },
+  "synthetic_fixture_validation": {
+    "expected_scope": "SYNTHETIC_TEST_FIXTURE",
+    "fixture_location": "temporary directory (tmp_path in tests; deleted after generation)",
+    "result": {
+      "met": true,
+      "status": "RUNTIME_CLOSURE_VERIFIED",
+      "hash_verified": true,
+      "semantic_verified": true,
+      "errors": [],
+      "closed_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "unclosed_item_ids": []
+    }
+  },
+  "known_boundaries": [
+    "No real Wave 20 follow-up runtime verification or closure mapping artifact was created; default real closure remains MISSING_RUNTIME_CLOSURE_EVIDENCE until real approved external evidence exists.",
+    "Wave 19 readiness report is preserved unchanged and pinned; synthetic fixtures do not modify any Wave 14-19 evidence or claim real runtime closure.",
+    "The validator is static contract checking only; MAIN is responsible for supplying expected_binding and expected_scope using approved external evidence, and independent QA remains separate.",
+    "Historical closure is accepted only for the exact 9-item pinned Wave 19 inventory; future nonempty unconfirmed/blocking lists are not required by this follow-up contract."
+  ]
+}

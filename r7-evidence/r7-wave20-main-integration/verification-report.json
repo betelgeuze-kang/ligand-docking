@@ -1,0 +1,209 @@
+{
+  "agents": {
+    "A": {
+      "deferred_evidence_entries_excluded": 2,
+      "deferred_finding_ids": [
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "full_open_evidence_entries": 16,
+      "full_open_findings": 9,
+      "manifest_entries": 7,
+      "manifest_path": "r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv",
+      "manifest_sha256": "e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757",
+      "pre_approval_evidence_entries": 14,
+      "pre_approval_findings": 8,
+      "real_external_evidence_created": false,
+      "synthetic_only": true,
+      "task": "G6 external-evidence schema and finding-specific semantic verification contract",
+      "test": "tests/unit/test_r7_wave20_g6_evidence_contract.py",
+      "test_sha256": "51574aaa3ecb652fde7d3a24a2f7e0cfc2e8c474b64cfb36c5a255d5c91e10b2",
+      "tests_passed": 82,
+      "tool": "tools/r7/sf1c_wave20_g6_evidence_contract.py",
+      "tool_sha256": "654aff32957fe088999f917e7d5fb2dd8476652e3378c2b8ad0ad1df6b06c29c",
+      "validation_report_sha256": "de974b0d7dc43fe61f4c50759602ed1514c888d3e4b15eb88f9d627df0b51a59"
+    },
+    "B": {
+      "historical_blocking_items": 5,
+      "historical_readiness_modified": false,
+      "historical_readiness_rows": 21,
+      "historical_unconfirmed_items": 4,
+      "historical_wave19_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "manifest_entries": 7,
+      "manifest_path": "r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv",
+      "manifest_sha256": "57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635",
+      "real_runtime_closure_exists": false,
+      "synthetic_closure_items_verified": 9,
+      "task": "Runtime readiness follow-up verification and closure mapping contract",
+      "test": "tests/unit/test_r7_wave20_runtime_closure_contract.py",
+      "test_sha256": "4f9ce53b825a098b065c98e0582146ead6a7ce49cd4b3be7dc49a61c2480a94d",
+      "tests_passed": 42,
+      "tool": "tools/r7/sf1c_wave20_runtime_closure_contract.py",
+      "tool_sha256": "e16d1f860aaf37136255dd9022112070d1c9857598e6a50dc93e3ddf88e6c16d",
+      "validation_report_sha256": "8a5588f90de1433efdfb92445e1245b7f3b31701653bd394532312f8b49c5d59"
+    },
+    "C": {
+      "final_manifest_again_checked": true,
+      "final_manifest_checks": {
+        "file": "r7-evidence/r7-wave20-agent-c-independent-qa/final-wave20-manifest-checks.tsv",
+        "file_sha256": "d8781bbe919eac9f02d3ddc914548349661208ede40f00a8842e8242c0f6d8d9",
+        "main_integration_is_c_certified": false,
+        "manifests_certified": 5,
+        "note": "C certified baseline/A/B/lifecycle/C final manifests after MAIN regenerated lifecycle evidence. MAIN integration manifest is informational only and is verified by MAIN manifest/independent reviewer, not C, to avoid recursive provenance.",
+        "observed_main_integration_manifest_sha256_at_153133_kst": "d3218068bac70882eb188e2faa77667108904bb5b9ca175388839ed7e1610198",
+        "rows_certified": 557
+      },
+      "historical_snapshot": {
+        "check_log": "historical-snapshot-check.txt",
+        "directories": 36,
+        "files": 220,
+        "ok": true,
+        "overall_manifest_sha256": "ccd464989eee9b953cc3e336251263488799f4c6e4667a74876ad4d9d539f971",
+        "total_bytes": 5667780,
+        "wave14_18_matches_wave19_snapshot": true,
+        "write_log": "historical-snapshot-write.txt"
+      },
+      "manifest_entries": 23,
+      "manifest_path": "r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv",
+      "manifest_sha256": "a1b0e04cf8612750f2fc39bfda50238d05140e9daaf0235c9dd73fdfa46a7960",
+      "targeted_wave19_wave20_passed": 339,
+      "task": "Independent lifecycle QA, G6 counterexamples and historical evidence integrity",
+      "test": "tests/unit/test_r7_wave20_independent_qa.py",
+      "test_functions": 31,
+      "test_sha256": "9a798f679108cba960ca1ef978f566bc665b6f97e7b9561cf9c509e2d10c01cd",
+      "tests_passed": 145,
+      "validation_report_sha256": "6460467551d73f4c459e8b1e4cd83d7ad3313f7f8980a34af3d656f4941f53f2"
+    }
+  },
+  "baseline": {
+    "entries": 511,
+    "mismatches": 0,
+    "path": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+  },
+  "data_contract": {
+    "closed_findings": 6,
+    "new_wave20_closures": 0,
+    "open_blockers": 8,
+    "open_findings": 9,
+    "open_gaps": 1,
+    "path": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json",
+    "product_or_authority_objects_created": 0,
+    "provenance_rows": 116,
+    "row_status_counts": {
+      "AUTHORITY_REQUIRED": 21,
+      "RUNTIME_REQUIRED": 33,
+      "SCIENTIFIC_REQUIRED": 4,
+      "SOURCE_CONVERTER_VERIFIED": 58
+    },
+    "sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6"
+  },
+  "evidence_checks": {
+    "c_final_certified_rows": 557,
+    "main_evidence_manifest_check_file": "r7-evidence/r7-wave20-main-integration/evidence-manifest-check.tsv",
+    "main_evidence_manifest_check_sha256": "dbc39dd1fe923c45ef6f2be72dc2fe71a9f7e87df622f6fa2b1377f3d2eeda60",
+    "wave20_manifest_mismatches": 0,
+    "wave20_manifest_rows_checked": 557
+  },
+  "execution_performed": {
+    "bridge_runs": 0,
+    "docking_runs": 0,
+    "evaluator_calls": 104,
+    "molecular_calculations": 0,
+    "native_calls": 0,
+    "real_approvals_issued": 0,
+    "real_external_evidence_created": false,
+    "real_scorer_calls": 0,
+    "request_packages_generated_in_repo": 0,
+    "worker_calls": 0
+  },
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "g6_external_evidence": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+    "g6_runtime_closure": "MISSING_RUNTIME_CLOSURE_EVIDENCE",
+    "production": "HOLD",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "request_lifecycle_state": "DRAFT_BLOCKED",
+    "request_package": "NOT_GENERATED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave19": "ACCEPTED_FOR_SYNTHETIC_SCOPE",
+    "wave20_development": "SUBMITTED_FOR_INDEPENDENT_REVIEW"
+  },
+  "generated_at": "2026-12-16T15:33:07+09:00",
+  "historical_evidence": {
+    "historical_evidence_modified": false,
+    "wave14_19_modified": false,
+    "wave14_19_snapshot": {
+      "directories": 36,
+      "files": 220,
+      "ok": true,
+      "overall_manifest_sha256": "ccd464989eee9b953cc3e336251263488799f4c6e4667a74876ad4d9d539f971",
+      "total_bytes": 5667780,
+      "wave14_18_matches_wave19_snapshot": true
+    }
+  },
+  "lifecycle": {
+    "approval_issued": false,
+    "current_state": "DRAFT_BLOCKED",
+    "doc": "docs/r7/R7-SF1C-G6-EVIDENCE-LIFECYCLE-WAVE20.md",
+    "doc_sha256": "3a84f80f55febbf2ce61f13b248eb4ede292aaabed0bf3e0908b4ad949cdf2e2",
+    "evidence_manifest_sha256": "f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb",
+    "execution_authorized": false,
+    "external_evidence_status": "MISSING_REAL_EXTERNAL_EVIDENCE",
+    "g6_met": false,
+    "g6_status": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+    "historical_evidence_isolation_guard": true,
+    "lifecycle_report_sha256": "d60c0ee78714f5cc9eb6d543bc95fa264dcb3f97011ce098f221ac3090c3b98a",
+    "post_execution_deferred": true,
+    "pre_approval_only": true,
+    "request_generator_status": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS",
+    "request_package_exists": false,
+    "runtime_closure_status": "MISSING_RUNTIME_CLOSURE_EVIDENCE",
+    "test": "tests/unit/test_r7_wave20_request_lifecycle.py",
+    "test_sha256": "0097f87730629c66efd933e4cd979ca22d4ad697221c760ecc667682f0e66c7e",
+    "tests_passed": 13,
+    "tool": "tools/r7/sf1c_wave20_request_lifecycle.py",
+    "tool_sha256": "938dea4ba8e866d0dbe2139dbee03fd095a949d8f59add9a75a1598774048d7a",
+    "unmet_generation_conditions": [
+      "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT"
+    ],
+    "wave14_request_stale_non_executable": true,
+    "wave19_review_intake_sha256": "b393b3bd4b285009529d937a76751ff3d77c91fcc2f3b66c4a14d71a837d5cac"
+  },
+  "limitations": [
+    "No real external evidence manifest exists; G6 remains blocked.",
+    "Agent A/B validation is synthetic/static; no real product/authority object, approval run, receipt or closure mapping was created.",
+    "PRODUCT-INTEGRATION-001 is deferred as post-execution evidence; deferral does not close it or authorize execution.",
+    "All 9 open findings remain open; no Wave20 data-contract closure occurred.",
+    "The independent review and user approval gates remain separate from these MAIN tests."
+  ],
+  "schema": "r7-wave20-main-integration-verification/1.0.0",
+  "scope": "STATIC_AND_SYNTHETIC_ONLY",
+  "tests": {
+    "full_r7_union": {
+      "command": "python3 -m pytest -q tests/unit/test_r7*.py tests/integration/test_r7*.py",
+      "duration_seconds": 146.54,
+      "exit_code": 0,
+      "log": "pytest-union.log",
+      "log_sha256": "c70a1df2ca88748dcc06a71f533e7b45f538ab0781ee5b3f1e9406e83980c937",
+      "passed": 2465,
+      "skipped": 1,
+      "warnings": 2
+    },
+    "wave19_wave20_targeted": {
+      "duration_seconds": 9.68,
+      "files": 8,
+      "passed": 339
+    },
+    "wave20_new": {
+      "A": 82,
+      "B": 42,
+      "C": 145,
+      "MAIN": 13,
+      "total": 282
+    }
+  },
+  "wave": 20
+}

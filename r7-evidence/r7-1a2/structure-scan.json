@@ -1,0 +1,6306 @@
+{
+  "files": 370,
+  "reduce2_all": true,
+  "trailing_zero_all": true,
+  "tuple2_at_end_all": true,
+  "last_ops": [
+    "MEMOIZE",
+    "REDUCE",
+    "MEMOIZE",
+    "TUPLE2",
+    "MEMOIZE",
+    "STOP"
+  ],
+  "files_scan": [
+    {
+      "file": "1gpk",
+      "sha256": "48613c7f493e0a8d575d7545009b7fdae577ee568aece4aee9f1a277b111f72d",
+      "bytes": 4937,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_159",
+      "sha256": "4039eeb7e307f57394ba1226428b7acde64701a98b60aee484b44081b1d2d3ad",
+      "bytes": 4539,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_182",
+      "sha256": "c86cda7533a2acd9b489937d6b39bd2c325e067f856ddcb41680b50a5c8ab038",
+      "bytes": 4835,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_194",
+      "sha256": "7a0e9741262a1cdf433ee3567a91be7ec5fa937d2e758d3486d881479bf16e72",
+      "bytes": 4926,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_231",
+      "sha256": "747aa4cafab501e6f4de8d5654a0baec9858478bf78f6653bff7732b326cb2fe",
+      "bytes": 5705,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_239",
+      "sha256": "572871945229e10e7de8bd08b7eae9dc493f5acb585b9a2880bd6c2fe39ce258",
+      "bytes": 4932,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_267",
+      "sha256": "dcacc7d0091f66f3bfe83dbe5d208e83c11804ba8c75a420b6bde9a87e9a19e0",
+      "bytes": 4816,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_280",
+      "sha256": "d682458fd8aa802ffe73e48a4bb5e9b702003e3ea95ec30f159b82ce79d8255c",
+      "bytes": 5275,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_328",
+      "sha256": "071fd12415deb3bff726a5cfb821f8bf4b2aa61fee38ad32ba31008c08fc56b0",
+      "bytes": 5391,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_364",
+      "sha256": "ed44b652a18ab7ff2886808e544732b37f1b4dd441a9daef5b7cd8a1cf9183d4",
+      "bytes": 4835,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_404",
+      "sha256": "db57810a9de7d4ae54cc62db83c6b6ecc5f9f2696f7822cce4f27eeeae57fa2c",
+      "bytes": 4862,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_407",
+      "sha256": "1c3d324d2e3e231789a65c3e19f4c315e41adc2fa8e8879fd178ee81d23c20b2",
+      "bytes": 5391,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_409",
+      "sha256": "1c0624d58e37a9a3dc1242d368872d0dbcb7b96eba4c86bc6f30cf24c77988aa",
+      "bytes": 5322,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_415",
+      "sha256": "10e4934fc17dc5acf05bac6d2fee2a3cb7136202d1c41fe477259cda91b5874b",
+      "bytes": 5488,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_419",
+      "sha256": "42cdf29843e13b9b94961c31bade116a9ccea85ed089cb78c42e7e9cfbda72d3",
+      "bytes": 4873,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_420",
+      "sha256": "7d44934f293a528d2b5d91858ca3dad888d0a066b5a534e6f35c42281ec50358",
+      "bytes": 4815,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_427",
+      "sha256": "f3b065de9a4e68e33728192411e6ec0c0753eb094f99bfc6c2915b4337769537",
+      "bytes": 5280,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_428",
+      "sha256": "00014af632973465a1f2e1cc3e79a16bc3d8e88fcb21ad55749889cf9b3dfd62",
+      "bytes": 5264,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_429",
+      "sha256": "68a3850dbc7e91fea3012035471a77292745129ad2c8ac659580a0a8e0804e3c",
+      "bytes": 5231,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_437",
+      "sha256": "15855ced19f01b8e88e7fb37c59281687be12bac694ec41cdba9f5fe996ee167",
+      "bytes": 5301,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_450",
+      "sha256": "22bbed58690e9698e38d38fc6071af09740fad7cc9cb500e4960c024b707d22c",
+      "bytes": 5182,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_46",
+      "sha256": "a83dc69b01b1d7ced5a215eb085267c1fdcbd2bd1420d905798bae51d4b1fbd2",
+      "bytes": 4835,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_460",
+      "sha256": "5b6c4823ffdef4e2e7724fcb8ab0d03a1b5d57d0c59f00d01af2530562a5f307",
+      "bytes": 5059,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_463",
+      "sha256": "acc063f2f3f00185f0e8486afcabc94638ba43e3633bbd98e8820a1b31e322b2",
+      "bytes": 4884,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_465",
+      "sha256": "cfbf8b9d4adc68436472073489b45e5d2367f430cfc717c7f3221696b7674486",
+      "bytes": 4932,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_473",
+      "sha256": "b9d2daf87ba998cab3278b6ae34060d8390b8d839c678972f9072dd68ba0401f",
+      "bytes": 5007,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_477",
+      "sha256": "76e31d275ec64859f9f2bfd895f52bd7574cc93179e70e06fdccf5b576c595ba",
+      "bytes": 4473,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_494",
+      "sha256": "7caaa6820eb096437bc91a207a59b51f9c1631f3e3c0bec1069b6d1fb8f0e6c9",
+      "bytes": 4379,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_496",
+      "sha256": "e18fecd9473e4857d45f4f510fb3e2b0f4f59fcc4833ddb75cefb3bf23eb833c",
+      "bytes": 5104,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_548",
+      "sha256": "d660d3402e9aa49c9e74bbf9587448a9197fcd2886be8964ae93a9c9a1f98b96",
+      "bytes": 4103,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_560",
+      "sha256": "9fd36e26ff654341427bb9ea4150e8639ac1c4a5c368d5d3cd3e3f89254990d5",
+      "bytes": 4568,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_569",
+      "sha256": "8b5bf8a12b80ffd284682327c3e90803c58e4ad42facbc1b353f3d5450f02cbb",
+      "bytes": 5006,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_571",
+      "sha256": "55f2c9c78ce611f19390c64f3486c0ac81766a30fd7de8393aa0bd72a09f4476",
+      "bytes": 5373,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_577",
+      "sha256": "39a65b3fbfc427a2401332dcdc142406cad6a6b50d04523f5047ce83a2f56493",
+      "bytes": 4206,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_578",
+      "sha256": "a53cb374463faa5283c5d0710e58b7c4f2ff72460c61ea679719e2f93370cb78",
+      "bytes": 4832,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_583",
+      "sha256": "b6810dd8028d450e16a6245e1c015ee567710e09bc4a458eb276cd0b74911abe",
+      "bytes": 5373,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_588",
+      "sha256": "b0849b272f1cc6cc71eedea26e9b35ba48ef346196c3f2e14dd705bd90c8e420",
+      "bytes": 5112,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_590",
+      "sha256": "c29b8a728a3c60236e89f98bb3656816e3461a0a21ea8c018f3889b182501ccf",
+      "bytes": 4481,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_600",
+      "sha256": "1a5e44712bff97fe8aa16c2303a885675d0b43782a3bd4c9f402886a79e08f47",
+      "bytes": 5290,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_609",
+      "sha256": "67c46ebfc37e9782edf998872f2d8d97852e0c5b1baa03cc22a05dff693bf11e",
+      "bytes": 5014,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_612",
+      "sha256": "3e11d7f5bfae0894c837397218faeeae6fbf5a0d195cefa8dbb055b9474c6538",
+      "bytes": 4317,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_625",
+      "sha256": "a317ab9f02265306400eb051fb6e5ef05ab3260409cc14392e96334234f6211e",
+      "bytes": 5216,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_641",
+      "sha256": "7604f968dff1df91a802ed5d883f8aacdf27f445c87e0cc820574fd5bdbfba5c",
+      "bytes": 4695,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_660",
+      "sha256": "21dd277b91f0e4a5a8778e51714de6efe9fcf538db6c10cedaad38adb4695ab1",
+      "bytes": 5166,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_666",
+      "sha256": "60bdc740620cf4102b7afce52d5ae26e2293d2429b47a45bca4d5c22deaf592f",
+      "bytes": 4197,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_668",
+      "sha256": "d4f5b8e0940a734a0e65b1cef485466a85feecf6864de1943787bcb8667ac96d",
+      "bytes": 4640,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_67",
+      "sha256": "bdcd1dc5f2470e97a1486406cdbe69e5b26ffd575b04bec0c602eba31d43f2d7",
+      "bytes": 5065,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_683",
+      "sha256": "867aeecca9e366c946d1f056c923555b803f2f91c344a4546b68a669e0978a66",
+      "bytes": 4299,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_689",
+      "sha256": "1b0c81e9e81592435458000795af14e8c3659b09c71f4f2e55f2f2d98a1de308",
+      "bytes": 4878,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_697",
+      "sha256": "f35e1be030150db244cef8720d49992776975bfd5a52716f5a6cf31117cdb4b9",
+      "bytes": 4431,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_700",
+      "sha256": "ad694b3636f150a690878a350f0e67b9f435248cd2436da855ec6ee3e33d100e",
+      "bytes": 4397,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_735",
+      "sha256": "83b9648d6fae8987a9b747d7ed56c664529eb313f9a9f9e779752419610c10bb",
+      "bytes": 4499,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_764",
+      "sha256": "54e75beadfadc67a4d323af8c3d652f0794db8cf233df187ae5b4171987cd1a3",
+      "bytes": 4062,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_779",
+      "sha256": "0323d00c7efe76046c093031981df7c60ee9d79fb74b84f16b8265a0f5fb7f7c",
+      "bytes": 3688,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_782",
+      "sha256": "7f4ba4b34ac3e7e0d859621ddf2420db26fe79affb5ff22b7992e4c54e9b0e02",
+      "bytes": 5151,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_783",
+      "sha256": "11248eafb8890c6ebd9d1638bd5453eaf400966c549f43701a82844c99c808f9",
+      "bytes": 3828,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_785",
+      "sha256": "7bc109d00058a151ab5114d84738cfe10956db768313474404ce364652c3f87d",
+      "bytes": 5030,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_788",
+      "sha256": "dbc36dde845b62879b72359aad7ac8912431c542b76de220fb0d9c440ed580c5",
+      "bytes": 4821,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_793",
+      "sha256": "c573e5be6f1733454f6edaa0f053f9b9e8efbf47fb9cadbe68f95ec407a1dc9e",
+      "bytes": 4349,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_794",
+      "sha256": "3db49edf9d890b78b0c611ac6587ddbddb5d122cb5f72043af2f2832bd603e42",
+      "bytes": 4062,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_850",
+      "sha256": "c41acaab9e4cc74d93f4f23753ef4dc159f860f756cb94b75f8b9a72d4e6589d",
+      "bytes": 4602,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_874",
+      "sha256": "22ea7643a18481c08fcbd8746830c962d8c95d6184834f73504459f2183a5934",
+      "bytes": 4209,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_95",
+      "sha256": "d992893e430c1aa3dec4b872a686c54f2faec2a2f3682e0b3b16cfc8c10ceadf",
+      "bytes": 5190,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_984",
+      "sha256": "e31f52d2ac2c9e57f1ab98ccdd2ed21104d0a8856190e2ea411583f587ecebec",
+      "bytes": 4895,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_988",
+      "sha256": "ddc3752bdca8605bbc1dac2205127c6a90f198d2b51f6c2d8ab87adccb41c8d1",
+      "bytes": 5146,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "1gpk_ligand",
+      "sha256": "48613c7f493e0a8d575d7545009b7fdae577ee568aece4aee9f1a277b111f72d",
+      "bytes": 4937,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8",
+      "sha256": "b99576b145d41f408cbca2283be42c6ab16234a01d30c18f715fdf6a04ecfe61",
+      "bytes": 5351,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_133",
+      "sha256": "102a27b0d7959274fa7b6b7fcbb025eb45ff1d732571624c31bd4b02e57a86c2",
+      "bytes": 5444,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_268",
+      "sha256": "208160c051d9af2dc51e46d7ef19e97587e47220c0fa3ffdbe2194ffad05ea2d",
+      "bytes": 5678,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_28",
+      "sha256": "256ebad5fb75df97941564cedc27ffe8d2b1ac0dbde5d2bc734981f63f9e8274",
+      "bytes": 5347,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_282",
+      "sha256": "243de92f4d8c463f39e14034711ce496c2681cbbc703b7fd8b7bae7a78ebe0ab",
+      "bytes": 5233,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_285",
+      "sha256": "b77886aac9fd39ca670753235602c3f8b8ec95942508e2fa317195c7e695e959",
+      "bytes": 5233,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_35",
+      "sha256": "292bfd7ba054351addacaea0cb6bf34a01aa519a6e3f13fdc94bdede08694232",
+      "bytes": 5395,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_408",
+      "sha256": "15aa917ee21efe9abfb895fd07540a34f85b98669ac814bbbc9e844af700ca0c",
+      "bytes": 5169,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_423",
+      "sha256": "342f9f2aaccc4b6b0c18c4006753a421519f2942d7970dd151fdd0647d60beb4",
+      "bytes": 5597,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_428",
+      "sha256": "4b62a95fd3e81c6ac934610ced0993ad96b6f36f433366e1a7287ad013b3d83d",
+      "bytes": 5072,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_433",
+      "sha256": "1518a8b5e765e39c09e318f15f3b10c8fb542bce34236d662a7e425c9604be62",
+      "bytes": 5466,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_435",
+      "sha256": "856e07e304a2e307087e52c1a0daf0ed25e9c041082f671cdccf066dae1e7981",
+      "bytes": 5163,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_436",
+      "sha256": "909e31f6a834a663b33cb3702fb9c9b45fbc8b32d5f8b16f6472e8f0f8d51679",
+      "bytes": 5766,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_437",
+      "sha256": "0497cb5f389ed12870fedd5edfd8666cc48fa4fa3bc1e5cbf0872cae9d8fdd9e",
+      "bytes": 4569,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_439",
+      "sha256": "aef9e579b46d5518a5757426612e38a0734a733bd7df4d7480b83a72cb1e030c",
+      "bytes": 5651,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_451",
+      "sha256": "05698e07a38747f166931f65870cd21e404ed2c5ae4aeb414d4b2ed19223aa98",
+      "bytes": 5542,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_452",
+      "sha256": "f46df925c8483385027c996f15f9394c40ee82dec14806330d319231893468d8",
+      "bytes": 5359,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_459",
+      "sha256": "4378457e9fc100d5e414488b49c0bf1b8ac0a96907b0b1faa8f49fc1a1249fcb",
+      "bytes": 4604,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_462",
+      "sha256": "bb2371b6039fbad1ad8a9e0ad19ea9a44eb6f2a052cb77992871f8e9842e8bca",
+      "bytes": 4977,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_464",
+      "sha256": "ac8e73a000dfd25a25afb919c8d2dd1eb1f05a4f5c98b5e28e25c8512dbeb9c7",
+      "bytes": 5648,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_465",
+      "sha256": "b67cc73bc21565d61dce2aeb50b10f28e1fed5fc170ea1b1626dca0376046960",
+      "bytes": 5352,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_473",
+      "sha256": "1f62ecb12b454c241cc900f73a2763b85bc8e30ca5d2c105a7b641c0a86f6000",
+      "bytes": 5446,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_478",
+      "sha256": "540ee120610e1750d12f70175f379aae9a2fcecc1bdc9cfbbe737df9656dd628",
+      "bytes": 5215,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_481",
+      "sha256": "e5d34916e056a63887174046267481cfcb20021ef7441b8f6fac3d59c58bbc1c",
+      "bytes": 5166,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_483",
+      "sha256": "c8569d0704659f8901505eadc64825e45b13cd6ada3b23427ba23f1bd245f7e4",
+      "bytes": 5467,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_484",
+      "sha256": "af9383e0ba3d55c41b96cea7738f19d7af9fe7bf80fe7e4201afaa15b890e016",
+      "bytes": 5632,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_486",
+      "sha256": "3df386cb80091f528debed7e9ca1adc2c2250aa146fa1a81d01841c7f793edec",
+      "bytes": 5649,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_487",
+      "sha256": "7d53317d4098ed2b951e9086ee528c2a5c80cf1ced19e3c4edec3e37b205c605",
+      "bytes": 5694,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_490",
+      "sha256": "b3c567a86483fbbd24286d7623e1088ffcd16b5a2a53ac17525ea5843f90c860",
+      "bytes": 5038,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_523",
+      "sha256": "321c8f4ea19248a755547a6f0f4e12969a55ac69c5ac6f744088e6984a55131f",
+      "bytes": 5136,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_525",
+      "sha256": "5c337045fa7c2eeff92a7498650008dd744f7cfd4bbc8bd56621f75300589cc9",
+      "bytes": 4755,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_537",
+      "sha256": "6a7abdc8ad7b46e2fba6f0061250e8febbeae999a10f33eb96fd90d76d33732e",
+      "bytes": 5450,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_542",
+      "sha256": "0c069c8af0e747274dd400dbf9fdc027ef4e4dc52f3cec5480b4d7d545ff7700",
+      "bytes": 5489,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_546",
+      "sha256": "18fa5e78add370cc4ed5ed051438da42a3769d797c21d6eb530ce5158b02c03e",
+      "bytes": 4966,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_556",
+      "sha256": "f8cb9149309c13ef68d8d5ffee366ee039a6f8a872f1a557af249f9cc17e3394",
+      "bytes": 4806,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_558",
+      "sha256": "157a0eacd7dd283b74bcbf43041a2ffa1cc2c16dd7b348e0b2d346198c55f891",
+      "bytes": 4943,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_560",
+      "sha256": "eafc229d01f09c4928080daf9a740e7cdf3672b8e79e7d0f4340d3b19cf98608",
+      "bytes": 4695,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_568",
+      "sha256": "c9ac3d4a6107262302502bb96450318113d224674cc01bebd702ed54096ecba7",
+      "bytes": 4666,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_572",
+      "sha256": "48b5b45a182b831661a5b1a8069a0a3444b474a33d0bf1c0f224b5638d98721d",
+      "bytes": 4577,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_573",
+      "sha256": "189fc034e9083fee57cd99fb77a4dd04658d68bf2bff02a1c0d23ed055a27696",
+      "bytes": 4257,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_574",
+      "sha256": "b18201ad3a231e75dc47a29f8413b85047a69fe5c3b50d7fabc9a54024f55e82",
+      "bytes": 5049,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_576",
+      "sha256": "ea2aea085cd20e109cfb093b7ec9436f5f1995cd5daefea6ba35452ca1c9db6c",
+      "bytes": 5125,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_585",
+      "sha256": "27c3bd2ce8cac10ddd4322b7ad0e124bb83e8fd67949098aff4bfe623fdf4465",
+      "bytes": 4835,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_587",
+      "sha256": "cbdf34b67e79fb909f7d207793af115982ff3373561a9d324adf9c34aaaf114d",
+      "bytes": 5225,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_590",
+      "sha256": "05b6302b556190553a56268629aaeeeeddd9add3d771b5ab07143ab04ba75de1",
+      "bytes": 4496,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_597",
+      "sha256": "5696d5833b5b961a9794120cf1ca41c39e3425dc1076d7cad6c86f380e037d40",
+      "bytes": 5497,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_616",
+      "sha256": "4e4bf9cf362db6952703f7ba732fcacd43ad0e0ca3147e2080389c9c0f2111de",
+      "bytes": 5070,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_617",
+      "sha256": "4691d832c7d2141d769d84577a0c2390f975eb1cf843fc7991addc341b290b4f",
+      "bytes": 5029,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_620",
+      "sha256": "9626b53bd5085bbb6090f6b748c81842dcc9aca1b98bca86f853b04ef1b1cf7b",
+      "bytes": 4772,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_635",
+      "sha256": "48d02c7f3f0b43f47a79470ef2b504049ae503bf4754853fbd3cf265ea4582ec",
+      "bytes": 5021,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_647",
+      "sha256": "6d33105b2bd6f6ac75974191bcd38b7173b9a86aa6f302b8e1667aa3c39525f9",
+      "bytes": 4629,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_650",
+      "sha256": "af685a82a6ec8fee6f90cd0220f4bac316ba2e01ae2f83821afa83d097a5070b",
+      "bytes": 4709,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_657",
+      "sha256": "5714891a125df1bd7d90e55a4f31339fbc81a88310a8842d006e47c29a171b26",
+      "bytes": 5122,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_673",
+      "sha256": "9e5b201d2c4a03aff3ecfc52dfc84390ca5349bb1ecb8ec08a75fa467db4be57",
+      "bytes": 5526,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_675",
+      "sha256": "4a5ea21aff3fb23373ac66dcae230d1491980d1b6e032d1c1af0b0fa1eb3b796",
+      "bytes": 4714,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_676",
+      "sha256": "6c34dd43daedb676124b9bf154195f1b16b6e75b36b9fa3bc015939eca9b9fc6",
+      "bytes": 5170,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_679",
+      "sha256": "701102972745ca1f74b2d7722f6ab5ce5222f8de0b6bb5c2c8ec34d1e81050ff",
+      "bytes": 4806,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_682",
+      "sha256": "ac386c14cebc0d86fa08d0e7b8640cee0fe89b4586b851f4eb2ebf115614a395",
+      "bytes": 4695,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_684",
+      "sha256": "897068e0dbcf3b8e511f6e149fe8a56804ecca340a4c65afb7ef90c9998732b0",
+      "bytes": 5257,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_691",
+      "sha256": "269550e30ebb0eb8420ee1140e42e42bcc94e9c2dde698bece1fbe87d24e4077",
+      "bytes": 4652,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_695",
+      "sha256": "d60fea81a156c927345447824aaba3eb37666c096debcabcdb1af1e0bded22b4",
+      "bytes": 4995,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_697",
+      "sha256": "f2c19c89c64fade2e2833e704030db3467bd5d9972e41d328ae6aa7b1c09690d",
+      "bytes": 4697,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_735",
+      "sha256": "510c35a890ec29ec98517658bc9ac8ec76817d3ce34062c2f9c3c498c840cebf",
+      "bytes": 5070,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_760",
+      "sha256": "9eb9be57f1f61a9c900a9d1fb579494e811a786115693aefc00c1356f1f4de31",
+      "bytes": 5232,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_761",
+      "sha256": "fab0b3d3092081d212c427a6e7202109c14c1cf13cf1e9d1aa7606d1b917d0c8",
+      "bytes": 4958,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_765",
+      "sha256": "6e0d41c1f3a5644d19893d69773d4018f1d694eb8d30804f18bccc49e99d0da0",
+      "bytes": 4671,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_767",
+      "sha256": "02fce6ed8677561921f792f0337768d002898d329e523a938b7ebbf154a4f736",
+      "bytes": 4649,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_768",
+      "sha256": "6e8df4a2c621bc283e90ff47f418a165cd900647bcd614b7a1f11fc139772b2e",
+      "bytes": 5307,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_775",
+      "sha256": "6d0add3ba5d7635036b4efc6cc17d8b60eaa560375aefedd28e2c68692437f03",
+      "bytes": 4689,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_776",
+      "sha256": "f40863c76b38ad5cbad55b9d68b43491b71f2ef271bd803c86ba4cc82ddc9fed",
+      "bytes": 4494,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "2xb8_ligand",
+      "sha256": "b99576b145d41f408cbca2283be42c6ab16234a01d30c18f715fdf6a04ecfe61",
+      "bytes": 5351,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27",
+      "sha256": "836905289e2579ab3120921a49ab16acd9cc8c4517ba5993eaced5ce5c14fd35",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_106",
+      "sha256": "36258e35466e3421f59ac924a157c5f0a7c07ea8dfafa7d72531309fb60745e4",
+      "bytes": 3172,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_110",
+      "sha256": "c0975e8988196fd92b744d38c46fdbdeece73fa31a2e92e77b0970d2a75748e6",
+      "bytes": 2529,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_119",
+      "sha256": "523cb4be7cfd8d79b8bb4fa098c0fa35f4f131990c5ac28aaf95fc755013d027",
+      "bytes": 2529,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_120",
+      "sha256": "8cec27d481da128ca440bb15f9960dbf857f26d3bfc503cee92df761a6a3218d",
+      "bytes": 2638,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_123",
+      "sha256": "4704c0516f0446a73327e7b8d10eb52d69bc68eed3fb221c0065b97974842573",
+      "bytes": 2529,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_130",
+      "sha256": "5c73286eb4d840561462a479fb4d08a29ce9b9a4b5ad37bc4dcac040dbac023b",
+      "bytes": 3360,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_139",
+      "sha256": "c4ec55cbb3a72ca14c0a5da03722bfa09cc840c3271578b5fae179a73b9d7d91",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_147",
+      "sha256": "0381253e85b9d26360f5fb39826b1caa0c724183f81107f2eed1d640588a3228",
+      "bytes": 3198,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_164",
+      "sha256": "5a7ddf7d6da311993300b346f6616986b0f225f97ba5b536630ca49d41f71d10",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_168",
+      "sha256": "75fa020e4f5968d9eb0a6c951921e806fcf36b8ac24194f5286d2767af52d199",
+      "bytes": 3032,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_178",
+      "sha256": "226157f713ca8914a69808c67cda4c057e260c3080ca871587d5e9a93adcbfc5",
+      "bytes": 3515,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_19",
+      "sha256": "7bb97ee30d961c3970d5aaaeae01165baa239857f224d09d531e3bf1bd024d94",
+      "bytes": 2988,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_199",
+      "sha256": "5f72551eecead3d4532a45e4aad10633bc733d1ce2f619b33c76ef0b7f2254a1",
+      "bytes": 3220,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_264",
+      "sha256": "7b179f9212930b17c2f65d7fac97fee18e48ea27a98b6061bb1d2fbeba040fb7",
+      "bytes": 3308,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_307",
+      "sha256": "c377c79e2929f939faab1a22ab36eedb6abb3df7aff773aaf93196606e641e23",
+      "bytes": 3172,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_311",
+      "sha256": "d2b5fb83017a5212cae6a7b5c9df17165ecef075fefcad4778b9960268100020",
+      "bytes": 2915,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_337",
+      "sha256": "bbd1ed519ec7a362cc8ea38a70a16291b58a2bcfd5576d00060297760643fd48",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_340",
+      "sha256": "eeb45e48108acecaa79e3f95433927eb444f5bf7af546cf3c2c0f6422b2be8e5",
+      "bytes": 3012,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_351",
+      "sha256": "f9b8a0acf345840d0050092ad734d52b18cbd65bba23215ee9b0de9c09b6aab1",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_366",
+      "sha256": "425b3a7294c306cbddb041018c0c67c97b6c2cdd508eeb0b7d3095d92457cf3c",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_414",
+      "sha256": "41804171ea79797c6ed689b655a6dceb319c021a26c2543c0e9494cfa7b45c08",
+      "bytes": 2831,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_417",
+      "sha256": "c0606c84ef5c6de9edf27304cbb587f914d6a4a1e12fcd97ef7525e6d5b6b364",
+      "bytes": 2906,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_419",
+      "sha256": "1769afe6cf5128cc80f472baf5156027cc8f34e931e0cb7a5055220d3380a498",
+      "bytes": 2717,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_423",
+      "sha256": "a8973734f6509dde9339cc1332f5520b387afd67d6c645e13a0bbf1613067080",
+      "bytes": 3016,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_431",
+      "sha256": "3e234d3ca561765560559c94fca2f1ba226a2cf0b2d23b95909fdc938165949b",
+      "bytes": 3562,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_433",
+      "sha256": "32a8d8c0018b507024798821d255cd4e060c0ffe533fc86d41de78ba74b92f73",
+      "bytes": 2756,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_436",
+      "sha256": "74c730dabbd414ef1189830f79680ba4bc2ff5e1aac627bdcddb16f23e8486bb",
+      "bytes": 3148,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_439",
+      "sha256": "78fa0fc04987ffb6873b6ea61e130090ea6d93f14af651a120294d233b55dce1",
+      "bytes": 2715,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_450",
+      "sha256": "9e2bd852312bc8d2d15447be0db955a33b35afcf016f3e575bd5ad7cc737f190",
+      "bytes": 3125,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_457",
+      "sha256": "7d1774baba0d76751daba34324fbeac8bb72ab0bed6ec26f5bf4533c3891aae2",
+      "bytes": 3384,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_458",
+      "sha256": "722b4ab27a94bd8b46561ce0626ec968042ac496f8810407835d13baf58e7c22",
+      "bytes": 3148,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_469",
+      "sha256": "92610b6c76b0e60c2a4125088c9ede6b2cfa0ae45822ee72bc1ff09e7d0d2499",
+      "bytes": 3258,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_474",
+      "sha256": "163bd2a8814a936e1abb6c47875d8eaaab398a1946f1312011647b693a921cc9",
+      "bytes": 3197,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_487",
+      "sha256": "1a9b4efee5de55f7d1a873f8804bbe1bd15d5e9b19a257c6929e3ff623d66439",
+      "bytes": 2922,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_488",
+      "sha256": "da819b9c5ed895a82ca8d97786e69ccc6895d6c96a2c4ed19f1d5b938c7532b9",
+      "bytes": 2850,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_500",
+      "sha256": "71e9729ac9c05846576040c193829224fe617a004802d064b3ed1829fc4e0796",
+      "bytes": 3080,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_505",
+      "sha256": "a86eff0f6556ca572d95420ef6fdb5ddf9e76fa87c5cb2777ec40804a9efd8c9",
+      "bytes": 2852,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_515",
+      "sha256": "8807bdc632d0ea78642fbf099e576749eb67b05c1ab0ea7de892b9137848743d",
+      "bytes": 3220,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_520",
+      "sha256": "4b13c95add4118ef33d72ca435824e82e602f8f577bcc58fd0f02e2852f07192",
+      "bytes": 2712,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_521",
+      "sha256": "c2c8720daf38089bf7cee49e533224cc717009541cf7bb9d469ce91ea61535e3",
+      "bytes": 3332,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_532",
+      "sha256": "12afb69436981987528480a95ce124bee9881f036061d57dd5233372e0053c12",
+      "bytes": 3360,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_537",
+      "sha256": "96c130b77a1f750dce930a27e728f4ce8e6ce7191605f059b7bab9dcc7540d74",
+      "bytes": 3082,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_538",
+      "sha256": "51330736d9b50893cf1b6a11445dd4d4b23fb903511d60b35b99aab37a7f021f",
+      "bytes": 3148,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_540",
+      "sha256": "7499114e23561d4708cc2d009efb4627fb39f97d1558992672615208c7456ae9",
+      "bytes": 3197,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_560",
+      "sha256": "e773df2e632e957cfdc1f872c6750a397f0ea55158dbee880161a7ddde61351a",
+      "bytes": 3197,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_566",
+      "sha256": "4b3cd06c3c98fbf33e74b0ac7b7c3440124dd502bab777aa7d0f1ae1014d0442",
+      "bytes": 2926,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_577",
+      "sha256": "7fa69ac0326770996c82f0db458fefabd592daabc317faefe9a49cae0e22b403",
+      "bytes": 3103,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_581",
+      "sha256": "05741638ade4512efaaffde06606b5d2345ee3393cdd9d3d22e63861b0ff05af",
+      "bytes": 3385,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_587",
+      "sha256": "47ac47577f8b9f7fa216a8f1faa9b014445958b65a34694a9b2151fb37fa115d",
+      "bytes": 2922,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_588",
+      "sha256": "1f4eab1d352830b5cf60340c1dca06eb6b3cdbba9f7ecffe6a7cbaf445572ef9",
+      "bytes": 3195,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_590",
+      "sha256": "af42d04b6aebe0c9909b39e30b07e15cac4d37d04c8feaf84043ddb703cca4d2",
+      "bytes": 3151,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_591",
+      "sha256": "3354220811f6a3491b90797471dc1e29898cbb1cbd0a17d87c208fda7bd2def9",
+      "bytes": 3515,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_601",
+      "sha256": "87684cd511ad56a44eecef575fc0d5ea9d318afedc6f8020c36553ebb8922f84",
+      "bytes": 3331,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_618",
+      "sha256": "46b9285050bdda7580ea249b8d82e0e75143aadfdb88f87cab95dd2d371f272c",
+      "bytes": 2717,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_619",
+      "sha256": "d3f0d7cfa9bda8e1174521465749aef2f364254fde8c5271e109b0bb3695f14d",
+      "bytes": 3262,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_630",
+      "sha256": "e255368c2847c81f75bc5ea6bc7637e837c29529a09602738ef5e88e9e84baf8",
+      "bytes": 3107,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_634",
+      "sha256": "e8df1c7e1ce891ae6f7e3d1bc04d38a423df3a23d6442e131767fb7c12161525",
+      "bytes": 3360,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_647",
+      "sha256": "e52e71ae1500c0bcbea15608a9acc429da99ecc06058261d00d28d0b6d432afd",
+      "bytes": 3007,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_651",
+      "sha256": "39d1d795ec62015cebbe6afa4bfb4140a186e0b6c67e5105fccc967b26bdb8d5",
+      "bytes": 2984,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_658",
+      "sha256": "7982696f5db25e2cdc2b312c1cb50fa5f073642509e6e96f4e46c5816bf19fcc",
+      "bytes": 2802,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_661",
+      "sha256": "dc869b22474608e664b1025ecef4de8cc06116da7dc9c3b505573b165a5da173",
+      "bytes": 3515,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_665",
+      "sha256": "3bea9810d7c31e2cb011ce005ee4c38f03d1deb068712d27bdab7be11a2cdb13",
+      "bytes": 3473,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_690",
+      "sha256": "8d2c33f43ebbb11a0d31d0e6dc1dc87252a7ae2b09185b32415556a15c9fa302",
+      "bytes": 3286,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_692",
+      "sha256": "66e29183c929d732996cd8f57b39ef8a79e4a4b5ba7f9d398245fa3b67d6d7a6",
+      "bytes": 3107,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_697",
+      "sha256": "989fdb013812cf8037454826bef9e6e8d24fe16656ec2e29cb1212459eb33ff9",
+      "bytes": 3148,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_741",
+      "sha256": "4da4161a6edbee670b5116f47376492d17b8c198a136f6cf5b77c688e2463818",
+      "bytes": 2944,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_77",
+      "sha256": "9ce24ebd3711e5886a42bdc0c06b1dd5c23ab101e3182d620effa19fe6cf67cc",
+      "bytes": 3354,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_775",
+      "sha256": "281a3ee0f4be31e06d3c4c941a88aee527bb7869661ba66e76be98452206abca",
+      "bytes": 2442,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_782",
+      "sha256": "523eb1c814c5a138a9ef58bb261b825504e6ab74faf0bf6f1691fb1c33935b5d",
+      "bytes": 2766,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_8",
+      "sha256": "b08b24b8ab822816235f01d3a53c6afdf4e8b6dd2bcc23dae38beea344588910",
+      "bytes": 3189,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_83",
+      "sha256": "4a129f1a445842b05dbaabf31389515a0471ccf1f8788fc9f5aeacac55e50372",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3b27_ligand",
+      "sha256": "836905289e2579ab3120921a49ab16acd9cc8c4517ba5993eaced5ce5c14fd35",
+      "bytes": 3355,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4",
+      "sha256": "d373b5dbcf7a0bd5e894a794b655692aafa40ef7629362348920f7207555fe7b",
+      "bytes": 5108,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_137",
+      "sha256": "f8a77f201ccbdd5801fb18f82ef492f914141d2854d936e7f3143b5fcaf5b107",
+      "bytes": 4529,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_203",
+      "sha256": "3aeeeafd37ab80ac308520b4fa94e65ee4a8cfa4e42f9681f2fe6c56cd5a8d6b",
+      "bytes": 5071,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_239",
+      "sha256": "fbf9cfc85e603069e0a976774624144d4ce990952556039294d51ea9d2aef74a",
+      "bytes": 5432,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_25",
+      "sha256": "bb80b3ed6f7ee8874b9d03880a48f0352d08b65d26b6c61b731d9965db075bf7",
+      "bytes": 4908,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_260",
+      "sha256": "74a151e6f013a8989db77599fec4d0b3737cff1350e58fbb8636260e648f2d75",
+      "bytes": 4751,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_273",
+      "sha256": "d9f72944065ba294cab0a56bb5eb410b6398b20d0d5ff7e99b3db2ab12a53b1f",
+      "bytes": 4919,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_274",
+      "sha256": "8cc49da16643d835a2c219a527e91c47de8edeb96b034105c7faa6c5a7f7bf81",
+      "bytes": 5132,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_282",
+      "sha256": "08e306234dbf82a869ad3e8e761eccc2ab0bd5fe191c061f9ed5b54bb729ab2c",
+      "bytes": 5126,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_289",
+      "sha256": "c0e4373658892967ff2bb2390905bc64fdcd08d716cfe16a4bd2a4cfde5e036b",
+      "bytes": 5017,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_293",
+      "sha256": "1240c9282c3652eef19744b9753595a4ec3d4ed36549ba724d77b6293cba0dc8",
+      "bytes": 5563,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_329",
+      "sha256": "3d8faee01f63fa4418b21086b87a00ce922093a12fbb8a3b82a11697b36fd342",
+      "bytes": 5108,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_33",
+      "sha256": "36d7019e4ca158c277ec28840df8afd532f51d00f21a37bffdf3cec1dfa02d58",
+      "bytes": 5164,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_343",
+      "sha256": "04ad31a9873d1ef74502744c298ce7a4543a9f03c1b1571753ab1eca36c54f50",
+      "bytes": 4937,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_346",
+      "sha256": "d02c24781c17a091202de29dc355ad56890e9e0575bcb232a48afb97c6795a59",
+      "bytes": 4435,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_357",
+      "sha256": "226eb74a32c404a7fd54e4fca6c20007ea4a0f39c6c020329a40479b2da4be22",
+      "bytes": 5073,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_360",
+      "sha256": "375cbf9adc292657fc09c3e0f0807d101f9c99e4e18dc43c24631cb3afc9fc46",
+      "bytes": 5087,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_374",
+      "sha256": "62c6ddf2e17be087164fab168ecbd784601e016ccddf5d95f826ca9699875f41",
+      "bytes": 4919,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_381",
+      "sha256": "48693ed2a9cff5a87b5f9dab30fef47409d84de5cf4ecad3b67cac5e09c255ce",
+      "bytes": 4579,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_383",
+      "sha256": "f7549113e17bb4591dcf0c3318becd12bf0cf8386b92c598bf502520adb55965",
+      "bytes": 5121,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_386",
+      "sha256": "882cfe5be2de8637de84f5bb800e77e2749402f7cfc02f22797b670441e09b4b",
+      "bytes": 4543,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_388",
+      "sha256": "190a80e345d3c0c441dbe2d13c9b2a84883839511b0163eb9a7936f3c3b67c85",
+      "bytes": 4751,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_422",
+      "sha256": "845c69721bfd5e4028f30d07db85ece3b74153bcc42750db486a75be432344d9",
+      "bytes": 4650,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_430",
+      "sha256": "59f2104136d4f67ac75dcbf021419e95359465cb5f4ce5ab43498192181a6ec6",
+      "bytes": 4915,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_435",
+      "sha256": "3e4bdba356e56f6bd7ca6c35a5b4ebfbac8bd49b6fe206b618158e2e8c2f9fd5",
+      "bytes": 4350,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_446",
+      "sha256": "baa5b7647a3595ae7a11f50901f6bf227e659b0e07683b933740aa91773f2154",
+      "bytes": 4748,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_451",
+      "sha256": "f0284b17ba934a3b44834b3ec0da5db061f57959ee186070ca3c5235d34d3c8c",
+      "bytes": 5042,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_453",
+      "sha256": "0f65eb1126ef244b7b2f19c095d1a7cc9a2153b284d293a38aa91871fdf7e43e",
+      "bytes": 4399,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_462",
+      "sha256": "5a56d0cb6bad92866b150ae80121c48c667a5db7aab1feb9b08bf924ffdfdbb3",
+      "bytes": 4828,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_476",
+      "sha256": "e14dbc5d65df36259c113c630ac90ed916906db01941b53366b5deedeb3f02df",
+      "bytes": 4811,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_477",
+      "sha256": "f3b1f8e7f2550cb8a478a70162e1dde5e78fc0ce3064e257399847665d806254",
+      "bytes": 4440,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_485",
+      "sha256": "ffa1bd58440729abe8ef385fe1745742ea88a7385f95ecf234e783f8e993be9b",
+      "bytes": 4874,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_488",
+      "sha256": "9501caf4201a4b0af84f5cd9416a8fe845b86c467aaf03dd93e999e500791af1",
+      "bytes": 4448,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_511",
+      "sha256": "2fa9820b12b7e65f307211163d7ac18eb74557bdbe2a0bb515f5012477c36896",
+      "bytes": 4469,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_517",
+      "sha256": "5627d0629f79de08e581c17528085ebd1a4e4fa7a0eed8322e6a34c97e7ce977",
+      "bytes": 4838,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_518",
+      "sha256": "292d14c9471760d7609db838d63134fb58d55ce766fa47808cb850d3b04c7272",
+      "bytes": 5432,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_521",
+      "sha256": "107bbcd859ef9151ccf9ee4bc19eb065dc2d45cd69b56fec6d3c0e75c250350a",
+      "bytes": 4645,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_531",
+      "sha256": "ca006a8fd3b2f9770a80001ac8b3024f6d70624f44b171969eacdc79b8ac9d39",
+      "bytes": 4946,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_533",
+      "sha256": "ff8b128d421d24b8061714b24cbf45a06a64c91b2fcdb0a3c2a1b7632c827356",
+      "bytes": 4918,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_555",
+      "sha256": "f4f35be9cad13c57ccccf7a45db8cddf08a6ce7317c8a212e176dd2ba178823a",
+      "bytes": 3976,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_562",
+      "sha256": "ed65e95764d5f0b234ca40af883f8d7e01c8c6e185ceda588fdc07f2836c610d",
+      "bytes": 4926,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_565",
+      "sha256": "d5351521d45aeb7c2c0ba1bbe5ea2da04adfd44add861dbc0427c87a76dd005d",
+      "bytes": 4267,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_566",
+      "sha256": "017fb5a4ce83949dd4812bc99d4f164bd6143ebe12a89f5dbb39bcf86510fbae",
+      "bytes": 4373,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_567",
+      "sha256": "0470cf923c580747e4695497e0155dca1c3fe6e578cebedb29455e82d8690ef5",
+      "bytes": 4471,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_568",
+      "sha256": "96c57ab5b3de82269d638ee012bd20f358f8a1b9bcbdea8b353eca70dd9c7db8",
+      "bytes": 4524,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_569",
+      "sha256": "cdf1534512ca25cc2caaaac5cd5f3ae72ce96aef549653e0bad4c8a23094fdc3",
+      "bytes": 5091,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_571",
+      "sha256": "8c51a22827b43ee71f14a630d0bf49e1cbd9e114a98988e7ea4b1ba8b3baf520",
+      "bytes": 4648,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_583",
+      "sha256": "f34ada2e8ee0c9f70bfc8d192714cf49b060ad0fe6a068b17eb7ef24732f9d3a",
+      "bytes": 4540,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_584",
+      "sha256": "892802a6c1603d4477222932444777d5822dd5ede852f9b950115aaafad9c85d",
+      "bytes": 5147,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_59",
+      "sha256": "a9972534f31fce689c27efcca2b517ced10e6ff872b994beb9db0bde368e24c1",
+      "bytes": 4417,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_595",
+      "sha256": "04e634527b48a003623a8a67e75a2505df101c1899dd0c342d1d2a97801ee62b",
+      "bytes": 5189,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_596",
+      "sha256": "3d04ea4807b4465404eeb5948ebb382c61fe1d35868effff5ac7c8835f3ce585",
+      "bytes": 4641,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_605",
+      "sha256": "b21562b2683a4ba86b67c9285cc3302734a7e0c4ccf26a08551c2559b558ed45",
+      "bytes": 5053,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_609",
+      "sha256": "deef8d718bb300ce05a4aabb07596ff228354c28ce130e29b68b7ae8f8b2acba",
+      "bytes": 4657,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_646",
+      "sha256": "550adde9b32978233c16bc0be73e44ec5f851261606aa9ee4df748c3dd3e462b",
+      "bytes": 5200,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_647",
+      "sha256": "9fe93ad0df341c7dc813e0ad0787f7f4b78040a47ddd8f6090a51c0aa27992ee",
+      "bytes": 3965,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_658",
+      "sha256": "0aa7d68318ba1a80a14035da5806e745fd82a3d88b77f561bc2af47e012c1e7a",
+      "bytes": 5125,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_660",
+      "sha256": "5e8a433f501e85970d653812316c7cb8ae03cc69bc325860986bc74a8cd6959d",
+      "bytes": 5233,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_669",
+      "sha256": "fe46d049b6e7ca39e27893fc63043b5676cfc5eba4d816cfc50520122cedde53",
+      "bytes": 4914,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_677",
+      "sha256": "54124e81b86dc0ffdd30112fd56d047f5cb7bf57ccba570d813fe28d74952b41",
+      "bytes": 5012,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_678",
+      "sha256": "4348e289f131fc2d2395cb07e10b073ceb263b235734ab399aeb805a4595d501",
+      "bytes": 4078,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_679",
+      "sha256": "82229a1b498c8fe5b79f1733b721692107c00a241108c7ff0418b35a4c8745df",
+      "bytes": 4667,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_688",
+      "sha256": "9356c1dd9c05ba4d4a8a075e07cc6fc7dc76af6e6a2bd7e6d7b8d3b933d19fb1",
+      "bytes": 4727,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_690",
+      "sha256": "fa7715232dd5289dc2aa7f3c55374300ff3938da6f1b0112b5d7175eb85e90b1",
+      "bytes": 5025,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_691",
+      "sha256": "4ed589c228edc20d537661c5631b9bb6980292c30706df11822ee5477d62977f",
+      "bytes": 4960,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_695",
+      "sha256": "6b2cb01b13f12ec8e137788e5187724c83990e5178d8de0b3d80008fe35487c4",
+      "bytes": 5184,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_696",
+      "sha256": "4e937da248f57f344d006c77fc9e2a4bf35c5a1f1330521a5b939c516ca8cb42",
+      "bytes": 4843,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_698",
+      "sha256": "22a83292abb4ef2e2fc5de2170044abc69aae9c26750c55a8344cb740ea3677b",
+      "bytes": 5163,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_710",
+      "sha256": "5a3700a0291caa4bd4c09e0746f264af4f5f46b7cdfa55475c73ded38dc88eaa",
+      "bytes": 5017,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_737",
+      "sha256": "dea6b4cf83da900d5a643d6b8d97f7cf2c9d6b62018eb3a86596a00396e78804",
+      "bytes": 4551,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_747",
+      "sha256": "4e270507ca1b7de1e962605e4fac59a540df8f4ea725dbfad5aa03c24c540f1f",
+      "bytes": 4549,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_749",
+      "sha256": "094cdf93b2a54610a1ba7cef030a1a4cab83bbecc254465b57290872297cc7b2",
+      "bytes": 4439,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_750",
+      "sha256": "1e9547ddcf90cbb9f813052086d90317edde14ef6f264fbb8034dfcea8e27a87",
+      "bytes": 4811,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_754",
+      "sha256": "5231387a26b574b36e4200c7edb30882750f9cd55d8d91bd6e3195bacfa7cec4",
+      "bytes": 3803,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_8",
+      "sha256": "6fc4c2cb1c8da9ff0879dacde5061c64c39e06e17b5aeaafed4dffb436150297",
+      "bytes": 4454,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_820",
+      "sha256": "752d30bfee305c3d48917480f14e01e50562669d8da561f8aea34a0bfba2ca0c",
+      "bytes": 3950,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_822",
+      "sha256": "0b92bf0045a24f57c4b7162a0b702ee8b07afb56cb2ba4d9134e8ca0598d4f23",
+      "bytes": 3901,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_825",
+      "sha256": "2d9a5d4f87903807bcbec05defba0bf7d710a8340706349e08e601b8d70dd2e4",
+      "bytes": 3870,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_831",
+      "sha256": "dea6b4cf83da900d5a643d6b8d97f7cf2c9d6b62018eb3a86596a00396e78804",
+      "bytes": 4551,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_837",
+      "sha256": "0036c25213b89cef659e6c1ab5cd67027f354d2278d3963a2bc2e4d837907390",
+      "bytes": 3870,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_844",
+      "sha256": "f0ff14623cc1ca7fca71e2c1488c993ee9905269e908829588d31606ff9033a1",
+      "bytes": 3870,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_845",
+      "sha256": "2e1b842327582ffe44f4cb96bd8aab1676234e626c5ad91e60def98f3792c5bd",
+      "bytes": 3522,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_848",
+      "sha256": "faa0f2fa040b563f587c9c49f96095133f1517f51c6b40a0fc4721cae647f0b8",
+      "bytes": 3635,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_89",
+      "sha256": "5c048d735d415e7af32d9865deb613bfc6733af1d3b13723ef3e31e54d87a416",
+      "bytes": 3955,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_942",
+      "sha256": "f84723f64537aa4e5e948aee0ce5a4b0ecf1c9773287577c91d7992fc8712350",
+      "bytes": 4926,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_950",
+      "sha256": "0b92bf0045a24f57c4b7162a0b702ee8b07afb56cb2ba4d9134e8ca0598d4f23",
+      "bytes": 3901,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "3uo4_ligand",
+      "sha256": "d373b5dbcf7a0bd5e894a794b655692aafa40ef7629362348920f7207555fe7b",
+      "bytes": 5108,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc",
+      "sha256": "7d8cbc5bdcb272d1cd82a8f9a6ca40202d2557fb61f0e6317788b19b5bbb1e03",
+      "bytes": 4960,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_20",
+      "sha256": "ee627fd521f908fe79a1e6b8022aad58880ffdfe2ace5096d33e6f4b6b3a05bf",
+      "bytes": 4957,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_232",
+      "sha256": "1980aee5bc7b5873b43631e9198b704be3f9202a64fb8df155f32b805aa5b123",
+      "bytes": 5128,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_32",
+      "sha256": "018300853cac0de37c3bfdb3fe9f258ca43398078c38cdef6d4564a0fa904181",
+      "bytes": 4915,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_33",
+      "sha256": "a4684322d81e460768e1f53c1173051640954e1a2521f91cf78be6f2baaf22ca",
+      "bytes": 4703,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_409",
+      "sha256": "f3c8fbf288601804ed71a293229c506f54167b73282f344dcfed8c55bc7e979b",
+      "bytes": 4537,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_411",
+      "sha256": "00af0b0dd8269fa982b77949a07487bea8860375eec780fb6135c37bc2a5bb68",
+      "bytes": 4446,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_428",
+      "sha256": "c0ce08824b006fe2218045be928e032db765c7df334050c62d1a3d42d7493413",
+      "bytes": 4957,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_442",
+      "sha256": "bd97b61ea6bb30ee1a63898add984b1360a3f6bfede64354facda084f67b4ac0",
+      "bytes": 4971,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_458",
+      "sha256": "93e7503eeb5e5e2c844abd1caab6f28def5093a80714785b62da439aa52e47b4",
+      "bytes": 4957,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_466",
+      "sha256": "5218055ac51be13a64e3a3265319673ec20a75b51394b5b97f14ee00b41ae4b4",
+      "bytes": 4534,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_470",
+      "sha256": "e49ee5782222620894c4a14136de47b176bf2076e737db1882cfde76c915227a",
+      "bytes": 4672,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_472",
+      "sha256": "465b010205d2ae8fb7254211c908d9a8b349c27e71c9e9554806dddae8db26a8",
+      "bytes": 4666,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_476",
+      "sha256": "e2a113d978dac7c301b37392475587a5428e38c11c8b69fc19f95c7321bc3e93",
+      "bytes": 4332,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_478",
+      "sha256": "967b945fa46de529ee84b4b06ef152492c98989778a8c85fe803843add3be728",
+      "bytes": 4650,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_483",
+      "sha256": "fa9d85afe986899660d359ce7e1b2edecb7316edcde9f9e4ba56dd1b4b9624b9",
+      "bytes": 4874,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_489",
+      "sha256": "79d8fd273eded236ee9f2c35da05225a64acc510f4321edbf4bf799717d6b4d8",
+      "bytes": 4592,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_492",
+      "sha256": "b629be42543d7b252d7da9e71bc296a016b1228e417c8e1386411f9f2697d731",
+      "bytes": 4471,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_498",
+      "sha256": "74249748526050bf3d6340568a260dd494f9105af854d190a26f0088ea5a12c9",
+      "bytes": 4931,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_515",
+      "sha256": "41f3e122584a9b75bdd50592890c49b866afffb33e9fcfa8a83f8aaa71f4331a",
+      "bytes": 4712,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_518",
+      "sha256": "9f5cb2b69901004f9f5de0bfc948d7ab59aef479688b1c62c443f65b4efe49e4",
+      "bytes": 4586,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_528",
+      "sha256": "917c30885d395b45dc70cb684a312e715140441d8f735b3021fa319353761223",
+      "bytes": 3828,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_534",
+      "sha256": "18f0a1506357e4831efacbdb958479523d9748babd354fb7d0605cb56fea7668",
+      "bytes": 4561,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_537",
+      "sha256": "d79f830c92519728137b2cd5598aa38e4d43bc0bc483e81c7ec66c9b3e64c525",
+      "bytes": 4609,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_543",
+      "sha256": "9c7d1d95b454b404a9dc5e69556c69cbcd785f12eac36752affac5f26de7462a",
+      "bytes": 4352,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_544",
+      "sha256": "9322f48a1dd493828af4e047e740741a3891d6a418e8a9c911ecb0fbcf56442f",
+      "bytes": 4763,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_545",
+      "sha256": "2284b3e4b7b3ea11eecd2e61c6955ba8d4f1475585182ef9a8ffe56a721d6604",
+      "bytes": 4335,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_552",
+      "sha256": "1f84e80d1f8c213d3efbdf84bf03365dde121507551ec02dd7511ffa39db9c0e",
+      "bytes": 4376,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_553",
+      "sha256": "1394184fc2bb289e3645d79773cf6ea6ce7795a49edea3226b39575c8553ce18",
+      "bytes": 4646,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_554",
+      "sha256": "9a986ea520b3738feb2d354530a9eb557c528bdd53788f3aa98bbbbda1a9d930",
+      "bytes": 4143,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_555",
+      "sha256": "70d86965a96497c407f9446c9ca734568d1850c97f5146d88e4c559a25b4678f",
+      "bytes": 4188,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_560",
+      "sha256": "3c6e4f2acd9606e6f2a729557ee95015c94aa860f5a48a034e8c34e51f4e1bd8",
+      "bytes": 4703,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_561",
+      "sha256": "8dc8baf26cdea44a7cea3860f2c3a1d93c602b238b8f5b6c936baef501c7e038",
+      "bytes": 4570,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_563",
+      "sha256": "8c50058a40db9ef2f5ff476d9499eb843e6adc5d00ed4e2d77a93b3ad55029e3",
+      "bytes": 4484,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_564",
+      "sha256": "f8b54775a4d8634cd1e682ee8b9d4719a6c649a5752ffac4fb7a28ce23a7bef9",
+      "bytes": 4454,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_571",
+      "sha256": "79735ac06baa65fc2d8c15f75ad851c80055ea77f42fb488315b53492d39ab8c",
+      "bytes": 4763,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_575",
+      "sha256": "d8c6b72e4aa45ce253e818ad99c6981551c054062b90be1562b71cca42cc301c",
+      "bytes": 4007,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_581",
+      "sha256": "6ca555c3198f32d692ccb7bec33379ab23c2ad0556359ee09b80e418bff99fef",
+      "bytes": 4559,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_582",
+      "sha256": "b20ae4cb9bea67565ed9ce9d701bf5c5d16dbb72a0d291a82f374c50f592e8d8",
+      "bytes": 3896,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_583",
+      "sha256": "452d75684327ef0d37906a9fe329ad4efd18eeeafb0d13d1514f1b83380ee293",
+      "bytes": 4597,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_584",
+      "sha256": "cdeb66645b43a864f67e45ead5f2dafd0a8ea98f86ad73130fbf46fb2c80a3c8",
+      "bytes": 4498,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_593",
+      "sha256": "4a2b257879ed1461cacbc06ea83919d71319783240031b80ed7e6ac7bd2207fd",
+      "bytes": 4800,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_596",
+      "sha256": "978ea40ba28bec123351decdb90ee2c9c12832789241ea85a71bcf38faba78ce",
+      "bytes": 4217,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_600",
+      "sha256": "ddbe92417fc327d3e5633f7309bbfed1d7df62d2245cecd37922d6d743aed972",
+      "bytes": 4575,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_610",
+      "sha256": "8f41d90a5cabdf57d1c77da927949778d5d8442917df4a2b47d062c99edffef9",
+      "bytes": 4752,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_612",
+      "sha256": "453d61606035ab44ea5fedb746393368f8c08366e5b79ebef256168b667cdb66",
+      "bytes": 4962,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_614",
+      "sha256": "f71c9346f4225720d0ad9673fbf92521046f687f20d6cf2feaf4ffdb0b838b2d",
+      "bytes": 4148,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_64",
+      "sha256": "3b048fe5ab9f7c9f19a5e7d9ff356a298894dd4bb2923ab06fc82b543accd8dd",
+      "bytes": 4352,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_658",
+      "sha256": "01f6877b851bdfab130784c02dc40aac4c0d0eda472f59065c7f0ef3cfbe89f0",
+      "bytes": 4213,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_679",
+      "sha256": "2f6f4a5acbc4407b64c8a9d8a47d0f88d180b80573046c4ad334d2fbe4def768",
+      "bytes": 4478,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_685",
+      "sha256": "9b0db1ea61538393b33dcc224b581a63b3f9d91dce40e619545a011392dd30e0",
+      "bytes": 4478,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_687",
+      "sha256": "df90779bb63f355de6de8aa29b71443a85133b42f9a7531604e6110ea2cd4da3",
+      "bytes": 4100,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_690",
+      "sha256": "751dabd7188352d0622eeaeac8fef5d9d548f70cc0f01c1eabf6bf5771b3ecee",
+      "bytes": 4401,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_695",
+      "sha256": "4fffa0f3118a80c68bb13b2c2006a4fbe46721074b1de4c8b6627f753ccd1b0f",
+      "bytes": 4675,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_699",
+      "sha256": "f1956b1cb6e1c027724106fb339827e3b579e5785ee4e83a96ba036b123d728d",
+      "bytes": 4578,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_700",
+      "sha256": "42aedfc172b6be94ec5187b8f6d1a08f5c0d837873075a40c130e60778082247",
+      "bytes": 4728,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_723",
+      "sha256": "47605a2ee986656b6c47dcbafc4fb6f82f624bfd548e39087d240ebac05046bc",
+      "bytes": 4824,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_740",
+      "sha256": "0322a994bf2bd8b7531308c76a8c2cc959f10d51093b915fcfe3dd89c4adfae5",
+      "bytes": 4957,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_743",
+      "sha256": "69b86c336dd094f96aa5154fd4257199d77d82b3ff5b4829ff2e4f889978591f",
+      "bytes": 4857,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_757",
+      "sha256": "68f86b9c5f33bfbde7033d15fe6d2d8b61338dbfdf0101015af530978a504900",
+      "bytes": 4979,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_758",
+      "sha256": "d41deb28709a380fedb1f84c33d10e1279b6fce9cc6d813b8aae057bb84e505d",
+      "bytes": 4617,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_759",
+      "sha256": "47c37eadd0d2de89068d2833302a69d90bf93f581bf44761ce6b3a3e7f6a6de9",
+      "bytes": 4543,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_760",
+      "sha256": "89cea7dc0f634c506828f917ffa1c3b361d3603232147460ae6883c66307aa9f",
+      "bytes": 4490,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_764",
+      "sha256": "4e31ea880d697cbda639c89533e53f9120b144aea94d6093ecb0964033b8f2b2",
+      "bytes": 4257,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_82",
+      "sha256": "67a80cea614fc0842d8b9e8f1c7e3eba08a12bf1cdaaace7560736fdc6eef9f9",
+      "bytes": 5172,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_831",
+      "sha256": "0a5894fab6f918e7a6908ab973883c171204296c24891b5b2121a64817684496",
+      "bytes": 4617,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_841",
+      "sha256": "9631888eb82f516e27b31ac098895e2ca2acb2997d052a05b4dfa9d384276fa2",
+      "bytes": 4838,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_860",
+      "sha256": "026367194495cc471e577047c5dd8cd5b4ce99129d5161ab577141ca2f475d51",
+      "bytes": 4957,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_862",
+      "sha256": "5e6a31e7b6059c5263472ee43040882fc63d12b5cc73a05e67c758de4c2fd8c8",
+      "bytes": 4838,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_864",
+      "sha256": "87c7fa09d2c864f80b505becd6a8519ee5b60f8191daa7e3b13a01b11662831d",
+      "bytes": 4631,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_944",
+      "sha256": "5ef5c20c4bc0d8c0059ceac02b1c24b68874ed8206f84a8549301cb87482c293",
+      "bytes": 5128,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_961",
+      "sha256": "dd16815cba1babc42c2309288b873e9211aa6a5cadc40b6ebd47bf690b387eb6",
+      "bytes": 5009,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    },
+    {
+      "file": "4ivc_ligand",
+      "sha256": "7d8cbc5bdcb272d1cd82a8f9a6ca40202d2557fb61f0e6317788b19b5bbb1e03",
+      "bytes": 4960,
+      "opcodes": 24,
+      "reduce_count": 2,
+      "tuple2_at_end": true,
+      "trailing_bytes": 0,
+      "last_ops": [
+        "MEMOIZE",
+        "REDUCE",
+        "MEMOIZE",
+        "TUPLE2",
+        "MEMOIZE",
+        "STOP"
+      ]
+    }
+  ]
+}

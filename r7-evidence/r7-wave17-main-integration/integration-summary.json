@@ -1,0 +1,231 @@
+{
+  "schema": "r7-wave17-main-integration/1.0.0",
+  "wave": 17,
+  "status": "READY_FOR_INDEPENDENT_REVIEW",
+  "generated_at_utc": "2026-12-16T01:00:32.491902+00:00",
+  "baseline": {
+    "path": "r7-evidence/r7-wave17-baseline/FILE-SHA.tsv",
+    "entries": 495,
+    "sha256": "2f7dfb6f5c0b56cc036c5cfd2c6d96bb73f82c81c2f5a79950e33900f87f56ad",
+    "matched": 491,
+    "expected_drift": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave15_execution_controls.py"
+    ]
+  },
+  "changed_files": {
+    "modified_baseline_drift": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave15_execution_controls.py"
+    ],
+    "added": [
+      "tests/unit/conftest.py",
+      "tests/unit/test_r7_wave17_data_contract.py",
+      "tests/unit/test_r7_wave17_independent_qa.py",
+      "tests/unit/test_r7_wave17_ledger_binding.py",
+      "tools/r7/audit_sf1b_sf1c_data_contract_wave17.py",
+      "tools/r7/audit_sf1c_wave17_request_dependencies.py",
+      "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE17.md"
+    ],
+    "legacy_wave5_7_tests_restored": true
+  },
+  "tests": {
+    "full_r7": {
+      "command": "python3 -m pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py -q --tb=short",
+      "passed": 2091,
+      "failed": 0,
+      "skipped": 1,
+      "warnings": 2,
+      "seconds": 135.53,
+      "exit_code": 0,
+      "log": "r7-evidence/r7-wave17-main-integration/pytest-full.log",
+      "log_sha256": "69a912ef1c0e0c87a6bcda5c8fa9b68e77041b6c7cf654da7e6d672bd279ed96"
+    },
+    "wave17_targeted": {
+      "agent_c_independent": 21,
+      "agent_b_ledger_binding": 7,
+      "combined_b_c": 28
+    },
+    "data_contract": {
+      "agent_a_wave17": 9,
+      "wave16_frozen": 17,
+      "combined": 26
+    },
+    "agent_c_combined_18_files": 265,
+    "legacy_wave5_7_four_files": 106,
+    "request_dependency_tool_tests": 4
+  },
+  "agents": {
+    "agent_a": {
+      "status": "complete",
+      "manifest_sha256": "287846027e067598cb61b04d82316a548a4581fde0929a8a91ce3ec33b04aa1c",
+      "report_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+      "manifest_check": "10/10",
+      "data_contract": {
+        "blockers_remaining": 8,
+        "gaps_remaining": 1,
+        "findings_total": 15,
+        "matrix_rows": 116,
+        "classification_counts": {
+          "A": 1,
+          "B": 58,
+          "C": 33,
+          "D": 24
+        },
+        "closed_in_wave17": [
+          "LIGAND-REFERENCE-001:source_converter_scope"
+        ],
+        "product_objects_persisted": false,
+        "authority_values_created": false
+      },
+      "tests": {
+        "data_contract": 9,
+        "wave16_data_contract": 17,
+        "combined": 26
+      }
+    },
+    "agent_b": {
+      "status": "complete_with_historical_compatibility_note",
+      "manifest_sha256": "9648ca3b62705ab8388f411ddca573bbbcd73f5195bcff96f324c70660da0d24",
+      "report_sha256": "b0501b14dc90ca6da37a28c59488cd5b8f898fecba2d1725f2d5fedd0463b7f8",
+      "manifest_check": "7/7",
+      "tests": {
+        "wave17_ledger_binding": 7,
+        "historical_with_c_snapshot": 19,
+        "focused_83_historical": 83
+      },
+      "api": {
+        "approval_field": "approval_binding_store_kind",
+        "verify_parameter": "require_production_binding_store_kind",
+        "claim_parameter": "require_production_binding_store",
+        "new_error_codes": [
+          "APPROVAL_BINDING_STORE_KIND_MISMATCH",
+          "APPROVAL_PRODUCTION_BINDING_STORE_REQUIRED"
+        ]
+      },
+      "historical_note": "report retains pre-MAIN integration compatibility observations; MAIN conftest and declared drift close the 4 legacy test files and Wave15 data test; C independently verified 106 repaired legacy tests and 83 targeted tests"
+    },
+    "agent_c": {
+      "status": "complete",
+      "manifest_sha256": "93af55ed074fef4f7c690d077824633faf8dc5b8327e7176844b512eef9775fd",
+      "report_sha256": "64039b493c827c8554c5aa5a0847d76a32c1391fb60934698525e8d50ad72071",
+      "manifest_check": "24/24",
+      "tests": {
+        "independent_qa": 21,
+        "agent_a_plus_wave16": 26,
+        "combined_18_files": 265,
+        "legacy_4_files": 106,
+        "targeted_85": 85
+      },
+      "coverage": {
+        "P0-1": 14,
+        "P0-2": 3,
+        "P0-3": 4
+      },
+      "wave14_evidence_preserved": 25,
+      "wave15_historical_drift_rows": 7,
+      "wave15_historical_drift_unique_files": 4
+    }
+  },
+  "p0": {
+    "P0-1": {
+      "status": "IMPLEMENTED_EVIDENCE_READY_FINAL_REVIEW_PENDING",
+      "production_store_kind_enforced_on_real_mode": true,
+      "synthetic_store_rejected_before_claim": true,
+      "approval_binds_store_kind": true,
+      "independent_qa_tests": 14
+    },
+    "P0-2": {
+      "status": "PASS_RETAINED",
+      "independent_qa_tests": 3
+    },
+    "P0-3": {
+      "status": "PASS_RETAINED",
+      "independent_qa_tests": 4
+    }
+  },
+  "request_dependencies": {
+    "status": "REQUEST_GENERATION_BLOCKED",
+    "report_sha256": "f083cea97aeeafe616bb166e89637c2cefa582e9cb176dc0c8f3dc9285787f13",
+    "manifest_sha256": "c03a868c187b1ed5e7e79e7a5165557c55a98a6d7630cb6794747a642166a9b6",
+    "rows": 16,
+    "edges": 35,
+    "cycles": 0,
+    "classification": {
+      "software_implementation_required": 10,
+      "external_authority_required": 11,
+      "explicit_approval_required": 16,
+      "authorized_materialization_required": 12,
+      "scientific_decision_required": 2
+    },
+    "remaining_blockers": 8,
+    "remaining_gaps": 1,
+    "conditions": {
+      "C1": "PASS",
+      "C2": "PASS",
+      "C3": "EVIDENCE_PRESENT_FINAL_REVIEW_PENDING",
+      "C4": "PASS",
+      "C5": "UNMET",
+      "C6": "UNMET",
+      "C7": "UNMET",
+      "C8": "UNMET_NOT_GENERATED"
+    },
+    "wave14_request": "FROZEN_STALE_NOT_EXECUTABLE",
+    "wave14_manifest_check": "6/6",
+    "new_request_package_created": false
+  },
+  "evidence_integrity": {
+    "wave14": {
+      "matched": 25,
+      "total": 25,
+      "mismatched_files": [],
+      "distinct_mismatch_files": 0
+    },
+    "wave15": {
+      "matched": 28,
+      "total": 35,
+      "mismatched_files": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+        "tests/unit/test_r7_wave15_data_contract.py",
+        "tests/unit/test_r7_wave15_execution_controls.py"
+      ],
+      "distinct_mismatch_files": 4
+    },
+    "wave16": {
+      "matched": 28,
+      "total": 29,
+      "mismatched_files": [
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py"
+      ],
+      "distinct_mismatch_files": 1
+    },
+    "past_evidence_modified_by_main": false
+  },
+  "gates": {
+    "wave17_development_evidence": "READY_FOR_INDEPENDENT_REVIEW",
+    "P0-1": "FINAL_REVIEW_PENDING",
+    "P0-2": "PASS",
+    "P0-3": "PASS",
+    "SF-1C_actual_scoring": "NOT_AUTHORIZED",
+    "SF-1C_new_request": "NOT_GENERATED_BLOCKED",
+    "SF-1B_reentry": "PROHIBITED",
+    "R7-1C": "HOLD",
+    "R8": "HOLD",
+    "Production": "HOLD"
+  },
+  "no_real_execution": true,
+  "evaluator_cumulative": 104,
+  "outputs": [
+    "README.md",
+    "integration-summary.json",
+    "pytest-full.log",
+    "changed-files.tsv",
+    "evidence-manifest-check.tsv",
+    "FILE-SHA.tsv"
+  ]
+}

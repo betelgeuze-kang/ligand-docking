@@ -1,0 +1,6 @@
+# static R7-SF feasibility planning counts (no CASF payloads read)
+1gpk
+2xb8
+3b27
+3uo4
+4ivc

@@ -1,0 +1,536 @@
+{
+  "schema": "r7-sf1c-wave22-main-integration/1.0.0",
+  "generated_at_utc": "2026-12-16T09:16:46+00:00",
+  "wave": 22,
+  "scope": "Wave 22 worker-request stage alignment, Agent A/B cross-stage mapping, independent QA, lifecycle, and R7 union regression; static and synthetic only",
+  "no_real_execution": true,
+  "evaluator_cumulative_calls": 104,
+  "baseline": {
+    "path": "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "bytes": 60578,
+    "entries": 511,
+    "all_match": true,
+    "mismatches": 0,
+    "mismatch_paths": []
+  },
+  "manifests": {
+    "wave22_agent_a": {
+      "path": "r7-evidence/r7-wave22-agent-a-stage-mapping/FILE-SHA.tsv",
+      "sha256": "82accc45e6bdf14917bdd5fb4c08f952b021e72058c91800e16f183e0aadcac8",
+      "bytes": 818,
+      "entries": 6,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave22_agent_b": {
+      "path": "r7-evidence/r7-wave22-agent-b-runtime-stage-correction/FILE-SHA.tsv",
+      "sha256": "e9966faf080c1ec32490cc80b5a118eac4b5386555e94192b7e890847a5f56cc",
+      "bytes": 830,
+      "entries": 6,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave22_agent_c": {
+      "path": "r7-evidence/r7-wave22-agent-c-cross-stage-qa/FILE-SHA.tsv",
+      "sha256": "5cd99751dae1766e50ca57ad78efb135cfeeaccf25f832bc29b4a7ec33e7fdc7",
+      "bytes": 1393,
+      "entries": 10,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave22_lifecycle": {
+      "path": "r7-evidence/r7-sf1c-wave22-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "a58c75c190f7b9e394e95a1782e53115e32001bfae79b8ac4a327f6b3f5d502b",
+      "bytes": 1267,
+      "entries": 9,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave21_main_historical": {
+      "path": "r7-evidence/r7-wave21-main-integration/FILE-SHA.tsv",
+      "sha256": "a5205fc433c0eca5c277bcaa86abe4b5af84b95526c61540b4d0147050f6af66",
+      "bytes": 796,
+      "entries": 6,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave21_lifecycle_historical": {
+      "path": "r7-evidence/r7-sf1c-wave21-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "850866c0c281399ad8566a8d8a8201173715479fe6c7cabe37e11087fe34f05b",
+      "bytes": 1267,
+      "entries": 9,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave21_agent_a_historical": {
+      "path": "r7-evidence/r7-wave21-agent-a-evidence-stages/FILE-SHA.tsv",
+      "sha256": "960a51b88fc0061a60160fb4327630354cb2fa66663087ae47c8374b15e90972",
+      "bytes": 1224,
+      "entries": 9,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave21_agent_b_historical": {
+      "path": "r7-evidence/r7-wave21-agent-b-runtime-stages/FILE-SHA.tsv",
+      "sha256": "87872822549f0990ff7e3215fc294fed75dde4b90cf8b9fb8fbb3c708624e452",
+      "bytes": 933,
+      "entries": 7,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave21_agent_c_historical": {
+      "path": "r7-evidence/r7-wave21-agent-c-approval-dependency-qa/FILE-SHA.tsv",
+      "sha256": "befa23194852bceed5c296cd755fff937cf1d2b43a0690278d8e89c19b5eb25e",
+      "bytes": 2045,
+      "entries": 14,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    },
+    "wave20_main_historical": {
+      "path": "r7-evidence/r7-wave20-main-integration/FILE-SHA.tsv",
+      "sha256": "f06c74dc5ecfea618c1da0bb4fdff70d62ddf17026ae3e7122fc48b90a5f3955",
+      "bytes": 794,
+      "entries": 6,
+      "all_match": true,
+      "mismatches": 0,
+      "mismatch_paths": []
+    }
+  },
+  "source_and_test_pins": {
+    "main_lifecycle_tool": {
+      "path": "tools/r7/sf1c_wave22_request_lifecycle.py",
+      "sha256": "03593a7513d9a49b22efdf9756b560c0d5178bc99edfb17ec461c4852250ea6d",
+      "bytes": 96188
+    },
+    "agent_a_evidence_runtime_mapping_tool": {
+      "path": "tools/r7/sf1c_wave22_evidence_runtime_mapping.py",
+      "sha256": "d57ebba1c11fa1484239129e438d1d89e72adaa05d2b8069e49d0677afbabdea",
+      "bytes": 65794
+    },
+    "agent_b_runtime_stage_tool": {
+      "path": "tools/r7/sf1c_wave22_runtime_stage_contract.py",
+      "sha256": "032935d2c21e2c090ecd084f57243edc399d9f37c0b831a45ca474b7b4484f8f",
+      "bytes": 59687
+    },
+    "wave21_agent_a_evidence_stage_tool": {
+      "path": "tools/r7/sf1c_wave21_evidence_stage_contract.py",
+      "sha256": "92706653c263de7d0a49d2e63e832b2eb54f95298fc39b29855d886f8ff8a499",
+      "bytes": 77380
+    },
+    "main_lifecycle_test": {
+      "path": "tests/unit/test_r7_wave22_request_lifecycle.py",
+      "sha256": "9073f0658f5c21852c591ab7dbde569e1952351ba88f48be8ce48e6e11820ca2",
+      "bytes": 23130
+    },
+    "agent_b_runtime_stage_test": {
+      "path": "tests/unit/test_r7_wave22_runtime_stage_contract.py",
+      "sha256": "064e03173c0404a9cf6f0db63ed4a8939b2e0ae0e0cfa8b092a7809fd3e83abf",
+      "bytes": 38582
+    },
+    "agent_c_cross_stage_qa_test": {
+      "path": "tests/unit/test_r7_wave22_cross_stage_qa.py",
+      "sha256": "0f336c7f9942c72c024772a96d06de5757f53423759f0e7eb78cd8645e4cbf4c",
+      "bytes": 27806
+    },
+    "wave22_documentation": {
+      "path": "docs/r7/R7-SF1C-REQUEST-LIFECYCLE-WAVE22.md",
+      "sha256": "2507ed9ef6d90976509aa4829b9d6e4a1b2f33bf89f2f05732062adfb4cd6bc3",
+      "bytes": 6978
+    }
+  },
+  "historical_evidence_snapshot": {
+    "schema": "r7-wave22-evidence-integrity-snapshot/1.0.0",
+    "path": "r7-evidence/r7-wave22-agent-c-cross-stage-qa/evidence-integrity-snapshot.json",
+    "sha256": "0f05a26eba5915ae0bb8bbcb9be991b24803bd636f58cce78250a8dd75189578",
+    "directories": 49,
+    "files": 321,
+    "total_bytes": 6656077,
+    "overall_manifest_sha256": "56ebff732f9a1dafb5049818b21116ea35781b5d5aa3a1f715d071360d8232f1",
+    "prior_wave21_snapshot_unchanged": true,
+    "wave21_baseline_matches": true,
+    "wave22_baseline_matches": true,
+    "scope_rule": "r7-evidence/* directories whose name contains wave14..wave21 (inclusive), plus r7-wave22-baseline"
+  },
+  "regression": {
+    "command": "python3 -m pytest tests/unit/test_r7*.py tests/integration/test_r7*.py -q --tb=short",
+    "exit_code": 0,
+    "passed": 2617,
+    "skipped": 1,
+    "warnings": 2,
+    "duration_seconds": 151.91,
+    "log_path": "r7-evidence/r7-wave22-main-integration/pytest-union.log",
+    "log_sha256": "090979f9cfc0aa096f21344a17325d20f9f967cf75110c2eed75f4f9c32b72b0",
+    "log_bytes": 4115,
+    "note": "Only tests/unit/test_r7*.py and tests/integration/test_r7*.py were selected."
+  },
+  "targeted_tests": {
+    "agent_a_mapping_checks": 16,
+    "agent_a_mapping_check_count": 16,
+    "agent_b_runtime_stage_contract": 48,
+    "main_request_lifecycle": 11,
+    "agent_c_cross_stage_qa": 11,
+    "combined_wave22_pytest": 70,
+    "wave21_agent_a_evidence_stage_contract_regression": 15,
+    "agent_a_log_path": "r7-evidence/r7-wave22-agent-a-stage-mapping/validation-report.json",
+    "agent_b_log_path": "r7-evidence/r7-wave22-agent-b-runtime-stage-correction/test-run.log",
+    "agent_c_log_path": "r7-evidence/r7-wave22-agent-c-cross-stage-qa/test-run.log",
+    "main_test_command": "python3 -m pytest -q tests/unit/test_r7_wave22_request_lifecycle.py",
+    "agent_a_note": "Agent A uses a standalone 16-check contract validation script (no pytest in its scope).",
+    "note": "Wave22 pytest total (B+MAIN+C)=48+11+11=70; W21 A stage-contract regression included separately (15)."
+  },
+  "stage_contract_summary": {
+    "external_evidence": {
+      "findings_total": 9,
+      "findings_open": 9,
+      "blockers": 8,
+      "gaps": 1,
+      "evidence_records": 16,
+      "pre_approval_findings": 7,
+      "pre_approval_evidence_records": 12,
+      "deferred_findings": [
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "pre_approval_required_phase": "PRE_APPROVAL",
+      "report_schema": "r7-sf1c-wave21-evidence-stage-contract-validation/1.0.0",
+      "stage_counts": {
+        "PRE_APPROVAL": 12,
+        "REQUEST_GENERATION": 1,
+        "POST_REQUEST_APPROVAL": 2,
+        "POST_EXECUTION": 1
+      },
+      "pre_approval_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED",
+        "PROPOSAL-IDENTITY-001::RUNTIME_REQUIRED",
+        "LIGAND-TOPOLOGY-001::RUNTIME_REQUIRED",
+        "LIGAND-CHARGE-001::RUNTIME_REQUIRED",
+        "LIGAND-CHARGE-001::SCIENTIFIC_REQUIRED",
+        "CANDIDATE-POSE-001::RUNTIME_REQUIRED",
+        "CANDIDATE-INGESTION-001::RUNTIME_REQUIRED",
+        "CANDIDATE-INGESTION-001::AUTHORITY_REQUIRED",
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+        "SCORER-IDENTITY-001::AUTHORITY_REQUIRED"
+      ],
+      "deferred_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+        "WORKER-REQUEST-001::AUTHORITY_REQUIRED",
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED"
+      ],
+      "cross_stage_checks_passed": 16,
+      "cross_stage_check_count": 16,
+      "mapping_report_sha256": "319f5642def4996c50224da3422d97fc9ff3ff14592efee743101a3835dd06d1"
+    },
+    "runtime_closure": {
+      "historical_items_preserved": 9,
+      "components_total": 22,
+      "components_pre_approval_required": 12,
+      "components_deferred": 10,
+      "historical_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "report_schema": "r7-sf1c-wave22-runtime-stage-verification/1.0.0",
+      "stage_dependencies": {
+        "REQUEST_GENERATION": [
+          "PRE_APPROVAL"
+        ],
+        "POST_REQUEST_APPROVAL": [
+          "REQUEST_GENERATION"
+        ],
+        "POST_EXECUTION": [
+          "POST_REQUEST_APPROVAL"
+        ],
+        "PRE_APPROVAL": []
+      },
+      "deferred_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "required_pre_approval_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCTION_BINDING_STORE_IDENTITY"
+      ],
+      "worker_request_materialization": {
+        "item_id": "UNCONFIRMED-WORKER",
+        "component_id": "WORKER_REQUEST_MATERIALIZATION",
+        "phase": "REQUEST_GENERATION",
+        "required_for_pre_approval": false,
+        "description": "Worker request body materialization at request generation; the generated request is a request-generation artifact, not an execution authorization.",
+        "rationale": "The worker request body is generated in the request-generation stage after pre-approval; it is not pre-approval evidence and does not authorize worker execution."
+      },
+      "worker_request_scope_pre_approval": {
+        "item_id": "BLOCKER-03",
+        "component_id": "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "phase": "PRE_APPROVAL",
+        "required_for_pre_approval": true,
+        "description": "Worker request schema and input-scope review.",
+        "rationale": "The worker request schema and input scope can be reviewed before request approval without requiring the request body, which is generated later in the request-generation stage."
+      },
+      "worker_runtime_identity_review": {
+        "item_id": "UNCONFIRMED-WORKER",
+        "component_id": "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "phase": "PRE_APPROVAL",
+        "required_for_pre_approval": true,
+        "description": "Worker runtime identity scope review.",
+        "rationale": "Worker runtime identity can be reviewed from authority objects before an execution approval exists."
+      },
+      "real_repository_status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+      "mapping_conflict_count": 0,
+      "direct_stage_conflict_count": 0,
+      "direct_pre_approval_claim_count": 0,
+      "direct_mapping_pair_count": 6,
+      "related_stage_difference_count": 10,
+      "unmatched_component_count": 16,
+      "unmatched_evidence_count": 13,
+      "note": "A mapping is direct only where semantics strictly match; unmatched/related pairs are recorded, not treated as closure or conflict."
+    }
+  },
+  "lifecycle_real_summary": {
+    "current_state": "DRAFT_BLOCKED",
+    "all_generation_conditions_met": false,
+    "unmet_generation_condition_ids": [
+      "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT"
+    ],
+    "g6_met": false,
+    "g6_status": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+    "external_evidence_status": "MISSING_REAL_EXTERNAL_EVIDENCE",
+    "runtime_closure_status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+    "phase_boundaries": {
+      "circular_dependency_introduced": false,
+      "historical_items_preserved": true,
+      "historical_deferred_never_pass": true,
+      "deferred_findings": [
+        {
+          "finding_id": "WORKER-REQUEST-001",
+          "reason": "The worker request body is materialized at request generation after pre-approval; the generated request is not an execution authorization and its approval binding can only exist after an explicit approval.",
+          "stages": [
+            "REQUEST_GENERATION",
+            "POST_REQUEST_APPROVAL"
+          ],
+          "used_as_pre_approval_gate": false
+        },
+        {
+          "finding_id": "PRODUCT-INTEGRATION-001",
+          "reason": "Actual integration-bound run receipts, ProductBridgeResult and child scorer objects can only exist after an explicitly approved execution.",
+          "stages": [
+            "POST_REQUEST_APPROVAL",
+            "POST_EXECUTION"
+          ],
+          "used_as_pre_approval_gate": false
+        }
+      ],
+      "deferred_runtime_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "worker_request_materialization": {
+        "component_id": "WORKER_REQUEST_MATERIALIZATION",
+        "phase": "REQUEST_GENERATION",
+        "required_for_pre_approval": false,
+        "used_as_pre_approval_gate": false
+      },
+      "post_execution_evidence_cannot_satisfy_g6_before_approval": true,
+      "post_request_approval_evidence_cannot_satisfy_g6_before_approval": true,
+      "pre_approval_evidence_consumes_evaluator_budget": false,
+      "pre_approval_evidence_grants_execution_approval": false,
+      "required_external_evidence_count": 12,
+      "required_external_finding_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "required_before_request_generation": []
+    },
+    "request_package": null,
+    "request_generator": {
+      "approval_granting": false,
+      "approval_issued": false,
+      "blocked_by": [
+        "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT",
+        "REQUEST_PARAMETERS_MISSING"
+      ],
+      "emits_status_only": "READY_FOR_APPROVAL",
+      "execution_authorized": false,
+      "implemented": true,
+      "output_dir": "r7-evidence/r7-sf1c-wave22-request",
+      "request_parameters": {
+        "path": "r7-evidence/r7-sf1c-wave22-request-inputs/request-parameters.json",
+        "present": false,
+        "sha256": null,
+        "valid": false
+      },
+      "schema": "r7-sf1c-wave22-execution-request/1.0.0",
+      "status": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS"
+    },
+    "approval_phase": {
+      "approval_issued": false,
+      "conditions": [
+        {
+          "description": "Explicit user SF-1C execution approval must exist and must not be inferred by the generator.",
+          "evaluated": false,
+          "id": "A1_EXPLICIT_USER_APPROVAL_PRESENT",
+          "met": false,
+          "status": "WAITING_FOR_REQUEST_PACKAGE"
+        },
+        {
+          "description": "Approval must bind the exact request-package digest and exact execution command digest.",
+          "evaluated": false,
+          "id": "A2_APPROVAL_BINDS_REQUEST_PACKAGE_DIGEST_AND_COMMAND",
+          "met": false,
+          "status": "WAITING_FOR_REQUEST_PACKAGE"
+        },
+        {
+          "description": "Approval must bind one ledger root and the production approval-binding-store identity.",
+          "evaluated": false,
+          "id": "A3_APPROVAL_BINDS_LEDGER_ROOT_AND_PRODUCTION_STORE_IDENTITY",
+          "met": false,
+          "status": "WAITING_FOR_REQUEST_PACKAGE"
+        },
+        {
+          "description": "Approval must bind evaluator budget and the approved candidate scope (1gpk: 159, 182, 194, 231; max 4 calls).",
+          "evaluated": false,
+          "id": "A4_APPROVAL_BINDS_EVALUATOR_BUDGET_AND_CANDIDATE_SCOPE",
+          "met": false,
+          "status": "WAITING_FOR_REQUEST_PACKAGE"
+        },
+        {
+          "description": "A request may be approved only after static preflight and independent review are recorded as passed.",
+          "evaluated": false,
+          "id": "A5_STATIC_PREFLIGHT_AND_INDEPENDENT_REVIEW_PASSED",
+          "met": false,
+          "status": "WAITING_FOR_REQUEST_PACKAGE"
+        }
+      ],
+      "evaluated": false,
+      "execution_authorized": false,
+      "note": "This static lifecycle tool never evaluates or grants approval. Even a generated READY_FOR_APPROVAL package remains unapproved; execution is separately NOT_AUTHORIZED."
+    },
+    "gates": {
+      "cumulative_evaluator_calls": 104,
+      "execution_controls_final_review": "ACCEPTED_SYNTHETIC_SCOPE_ONLY",
+      "g6_external_evidence": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+      "production": "HOLD",
+      "production_factory_p0": "CLOSED",
+      "r7_1c_docking": "HOLD",
+      "r8_scoring": "HOLD",
+      "runtime_closure": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+      "sf1b_additional_reentry": "PROHIBITED",
+      "sf1c_execution_approval": "NOT_AUTHORIZED",
+      "sf1c_real_scoring": "NOT_AUTHORIZED",
+      "wave20_blocker_01_05_runtime_cycle": "CLOSED",
+      "wave21_final_review": "ACCEPTED_WITH_REQUIRED_CORRECTION",
+      "wave22_request_generation": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS",
+      "wave22_request_lifecycle": "DRAFT_BLOCKED",
+      "wave22_source_synthetic_development": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW",
+      "worker_request_materialization_stage_alignment": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW"
+    }
+  },
+  "worker_request_stage_alignment": {
+    "component": "WORKER_REQUEST_MATERIALIZATION",
+    "agent_a_stage": "REQUEST_GENERATION",
+    "agent_b_stage": "REQUEST_GENERATION",
+    "main_stage": "REQUEST_GENERATION",
+    "required_for_pre_approval": false,
+    "used_as_pre_approval_gate": false,
+    "worker_request_scope_pre_approval": {
+      "item_id": "BLOCKER-03",
+      "component_id": "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "phase": "PRE_APPROVAL",
+      "required_for_pre_approval": true,
+      "description": "Worker request schema and input-scope review.",
+      "rationale": "The worker request schema and input scope can be reviewed before request approval without requiring the request body, which is generated later in the request-generation stage."
+    },
+    "worker_runtime_identity_review": {
+      "item_id": "UNCONFIRMED-WORKER",
+      "component_id": "WORKER_RUNTIME_IDENTITY_REVIEW",
+      "phase": "PRE_APPROVAL",
+      "required_for_pre_approval": true,
+      "description": "Worker runtime identity scope review.",
+      "rationale": "Worker runtime identity can be reviewed from authority objects before an execution approval exists."
+    },
+    "approval_binding_deferred": true,
+    "all_three_contracts_agree": true
+  },
+  "defects_resolved_in_wave22": {
+    "P0_WORKER_REQUEST_STAGE_CONFLICT": {
+      "description": "Wave 21 B required WORKER_REQUEST_MATERIALIZATION at PRE_APPROVAL while A/MAIN assigned worker request body generation to REQUEST_GENERATION.",
+      "fixed_by": "Agent B moved WORKER_REQUEST_MATERIALIZATION to REQUEST_GENERATION with required_for_pre_approval=false and used_as_pre_approval_gate=false; WORKER_REQUEST_SCOPE_PRE_APPROVAL remains PRE_APPROVAL scope review; MAIN and A aligned.",
+      "verification": "Agent A mapping checks 16/16, stage_conflict_count=0; Agent B 48 tests; MAIN 11 tests; Agent C 11 tests; directed A/B/MAIN constants agree.",
+      "regression_tests": [
+        "tests/unit/test_r7_wave22_runtime_stage_contract.py",
+        "tests/unit/test_r7_wave22_request_lifecycle.py",
+        "tests/unit/test_r7_wave22_cross_stage_qa.py"
+      ]
+    }
+  },
+  "wave22_completion_checklist": {
+    "worker_request_generation_stage_matches_agent_a_b_main": true,
+    "historical_9_items_and_22_components_preserved": true,
+    "stage_conflicts_zero": true,
+    "approval_and_execution_not_created_without_explicit_approval": true,
+    "wave14_21_evidence_unchanged": true,
+    "real_external_evidence_missing_keeps_draft_blocked": true,
+    "new_evaluator_calls_zero": true
+  },
+  "gates": {
+    "wave21_final_review": "ACCEPTED_WITH_REQUIRED_CORRECTION",
+    "worker_request_materialization_stage_alignment": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW",
+    "wave22_request_lifecycle": "DRAFT_BLOCKED",
+    "g6_external_evidence": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+    "wave22_source_synthetic_development": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  },
+  "limitations": [
+    "Static/synthetic verification only; no real scorer or molecular execution.",
+    "No real external evidence, real approval, or execution authorization was created.",
+    "HASH_VERIFIED and SEMANTIC_VERIFIED do not establish AUTHORITY_VERIFIED or SCIENTIFICALLY_VALIDATED.",
+    "Agent A mapping intentionally records only strict semantic direct pairs; 13 evidence requirements and 16 runtime components have no direct mapping and are not claimed as closed.",
+    "Real scorer performance, multi-target performance, competitor comparison, and production readiness remain unestablished."
+  ]
+}

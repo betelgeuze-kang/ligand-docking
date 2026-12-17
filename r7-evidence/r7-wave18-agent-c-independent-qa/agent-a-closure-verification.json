@@ -1,0 +1,354 @@
+{
+  "schema": "r7.wave18.agent-c.agent-a-closure-verification/1.0.0",
+  "agent_a_report_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+  "agent_a_manifest_sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+  "workspace_root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "checks": {
+    "agent_a_manifest_all_current": true,
+    "agent_a_manifest_entry_count_10": true,
+    "agent_a_directory_has_no_unlisted_non_manifest_files": true,
+    "wave18_baseline_sha_matches_expected": true,
+    "wave18_baseline_entry_count_503": true,
+    "agent_a_baseline_sha_matches": true,
+    "agent_a_baseline_entry_count_matches": true,
+    "agent_a_baseline_mismatch_paths_match_current": true,
+    "agent_a_baseline_drift_paths_match_current": true,
+    "agent_a_baseline_drift_count_matches_current": true,
+    "agent_a_baseline_no_missing_files": true,
+    "agent_a_source_hashes_match_current": true,
+    "agent_a_finding_status_tsv_matches_report": true,
+    "agent_a_open_finding_ids_match_report": true,
+    "agent_a_remaining_counts_consistent": true,
+    "agent_a_open_has_8_blockers_1_gap": true,
+    "agent_a_primary_class_counts_match_open_findings": true,
+    "agent_a_required_class_counts_match_open_findings": true,
+    "agent_a_ligand_reference_closure_preserved": true,
+    "agent_a_no_new_closures": true,
+    "agent_a_wave17_reference_report_hash_matches_file": true,
+    "agent_a_wave17_finding_status_copied": true,
+    "agent_a_wave17_remaining_counts_preserved": true,
+    "agent_a_wave17_reference_closure_flag": true,
+    "agent_a_matrix_row_count_116": true,
+    "agent_a_matrix_row_indices_unique": true,
+    "agent_a_matrix_class_counts_match_report": true,
+    "agent_a_matrix_no_product_or_scientific_authority": true,
+    "agent_a_matrix_historical_rows_not_repinned": true,
+    "agent_a_matrix_source_converter_verified_count_58": true,
+    "agent_a_request_blockers_16_and_match_report": true,
+    "agent_a_request_blockers_all_unresolved": true,
+    "agent_a_source_converter_facts_match_independent_reconstruction": true,
+    "agent_a_topology_matches_wave17_stored_structure": true,
+    "agent_a_report_self_scan_matches_independent_scan": true,
+    "agent_a_no_product_or_authority_object_shapes": true
+  },
+  "details": {
+    "manifest": {
+      "path": "r7-evidence/r7-wave18-agent-a-data-contract/FILE-SHA.tsv",
+      "sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+      "entry_count": 10,
+      "missing": [],
+      "mismatched": [],
+      "all_current": true,
+      "unlisted_non_manifest_files": []
+    },
+    "baseline": {
+      "sha256": "8cda0e599099ec907c472508cae301c64d71a1cab640b5694776841cd7910600",
+      "entry_count": 503,
+      "missing": [],
+      "mismatched": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+        "tests/unit/test_r7_sf_wave6_provenance.py",
+        "tests/unit/test_r7_wave15_data_contract.py",
+        "tests/unit/test_r7_wave16_independent_qa.py",
+        "tests/unit/test_r7_wave17_independent_qa.py"
+      ]
+    },
+    "source_hashes": {
+      "entries": 18,
+      "bad": [],
+      "missing": []
+    },
+    "classification": {
+      "tsv_rows": 15,
+      "report_findings": 15,
+      "open_ids": [
+        "CANDIDATE-INGESTION-001",
+        "CANDIDATE-POSE-001",
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-TOPOLOGY-001",
+        "PRODUCT-INTEGRATION-001",
+        "PROPOSAL-IDENTITY-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "closed_ids": [
+        "CANDIDATE-SCOPE-001",
+        "CONTRACT-CONFLICT-001",
+        "DOC-CONTRACT-001",
+        "LIGAND-REFERENCE-001",
+        "PRODUCT-WORKER-BUG-001",
+        "RECEPTOR-DIGEST-001"
+      ],
+      "open_count": 9,
+      "closed_count": 6,
+      "primary_class_counts": {
+        "SOURCE_CONVERTER_VERIFIED": 0,
+        "RUNTIME_REQUIRED": 3,
+        "AUTHORITY_REQUIRED": 5,
+        "SCIENTIFIC_REQUIRED": 1
+      },
+      "required_class_counts": {
+        "RUNTIME_REQUIRED": 9,
+        "AUTHORITY_REQUIRED": 5,
+        "SCIENTIFIC_REQUIRED": 2
+      },
+      "tsv_status_label_differences": {
+        "CANDIDATE-SCOPE-001": {
+          "report": "RESOLVED_WAVE14_PRESERVED",
+          "tsv": "RESOLVED_PRIOR_WAVE_PRESERVED"
+        },
+        "CONTRACT-CONFLICT-001": {
+          "report": "RESOLVED_WAVE14_PRESERVED",
+          "tsv": "RESOLVED_PRIOR_WAVE_PRESERVED"
+        },
+        "DOC-CONTRACT-001": {
+          "report": "RESOLVED_WAVE14_PRESERVED",
+          "tsv": "RESOLVED_PRIOR_WAVE_PRESERVED"
+        },
+        "PRODUCT-WORKER-BUG-001": {
+          "report": "RESOLVED_WAVE14_PRESERVED",
+          "tsv": "RESOLVED_PRIOR_WAVE_PRESERVED"
+        },
+        "RECEPTOR-DIGEST-001": {
+          "report": "RESOLVED_WAVE14_PRESERVED",
+          "tsv": "RESOLVED_PRIOR_WAVE_PRESERVED"
+        }
+      }
+    },
+    "wave17_reference": {
+      "report_path": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json",
+      "report_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+      "tool_sha256": "ed4a28d242312db3da61e7b3e11f45ab3a8913cb378b7c43047b3717825181ae",
+      "classification": {
+        "row_class_counts": {
+          "A": 1,
+          "B": 58,
+          "C": 33,
+          "D": 24
+        },
+        "total_rows": 116,
+        "reference_finding_closed_at_source_converter_scope": true,
+        "finding_status": {
+          "CTX-SCHEMA-001": "OPEN",
+          "PROPOSAL-IDENTITY-001": "OPEN",
+          "CONTRACT-CONFLICT-001": "RESOLVED_WAVE14_PRESERVED",
+          "LIGAND-TOPOLOGY-001": "OPEN",
+          "LIGAND-CHARGE-001": "OPEN",
+          "LIGAND-REFERENCE-001": "RESOLVED_IN_WAVE17_SOURCE_CONVERTER_SCOPE",
+          "CANDIDATE-POSE-001": "OPEN",
+          "CANDIDATE-INGESTION-001": "OPEN",
+          "SCORER-IDENTITY-001": "OPEN",
+          "WORKER-REQUEST-001": "OPEN",
+          "PRODUCT-WORKER-BUG-001": "RESOLVED_WAVE14_PRESERVED",
+          "DOC-CONTRACT-001": "RESOLVED_WAVE14_PRESERVED",
+          "RECEPTOR-DIGEST-001": "RESOLVED_WAVE14_PRESERVED",
+          "CANDIDATE-SCOPE-001": "RESOLVED_WAVE14_PRESERVED",
+          "PRODUCT-INTEGRATION-001": "OPEN"
+        },
+        "remaining_before_wave17": {
+          "blockers": 9,
+          "gaps": 1,
+          "total": 10
+        },
+        "remaining_after_wave17": {
+          "blockers": 8,
+          "gaps": 1,
+          "total": 9
+        },
+        "note": "Only LIGAND-REFERENCE-001 closes, at deterministic source-converter scope. SF1C execution approval, pocket/scorer authority and PRODUCT-INTEGRATION-001 remain open."
+      },
+      "finding_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001",
+        "CONTRACT-CONFLICT-001",
+        "PRODUCT-WORKER-BUG-001",
+        "DOC-CONTRACT-001",
+        "RECEPTOR-DIGEST-001",
+        "CANDIDATE-SCOPE-001"
+      ],
+      "reference_finding_closure_preserved": true
+    },
+    "matrix": {
+      "rows": 116,
+      "class_counts": {
+        "SOURCE_CONVERTER_VERIFIED": 58,
+        "RUNTIME_REQUIRED": 33,
+        "SCIENTIFIC_REQUIRED": 4,
+        "AUTHORITY_REQUIRED": 21
+      },
+      "unique_row_indices": 116,
+      "wave17_rows": 116,
+      "re_pinned_rows": [],
+      "product_value_materialized_true": 0,
+      "scientifically_validated_true": 0,
+      "wave18_row_finding_closure_true": 0
+    },
+    "request_blockers": {
+      "tsv_rows": 16,
+      "report_rows": 16,
+      "unresolved": 16,
+      "mismatches": []
+    },
+    "source_converter": {
+      "computed": {
+        "candidate_count": 4,
+        "candidate_ids": [
+          "1gpk_159",
+          "1gpk_182",
+          "1gpk_194",
+          "1gpk_231"
+        ],
+        "candidate_atom_counts": [
+          37,
+          37,
+          37,
+          37
+        ],
+        "candidate_bond_counts": [
+          39,
+          39,
+          39,
+          39
+        ],
+        "formal_charge_models": [
+          "formal-charge/1.0.0"
+        ],
+        "formal_charge_policies": [
+          "r7-sf1a-formal-charge-only/1.0.0"
+        ],
+        "partial_charge_field_names_in_sf1a": [],
+        "source_record_charge_sha256_values": [
+          "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b"
+        ],
+        "topology_structure_checks": [
+          {
+            "candidate_id": "1gpk_159",
+            "atom_count": 37,
+            "bond_count": 39,
+            "structure_sha256": "8e517327731b09e1be18f18bba693c3a283c7c0a71a1f769894fe77720261f3b",
+            "mapping_sha256": "69fbabb9eb6532d7c828b6be8cd4f0040b16c01d3af2de50614a8bd5d19470a6",
+            "coordinate_evidence_sha256": "74cdb671aac3634746afd54e6e62addd26590bba494eb5f75d064f9d67b7ac96"
+          },
+          {
+            "candidate_id": "1gpk_182",
+            "atom_count": 37,
+            "bond_count": 39,
+            "structure_sha256": "8e517327731b09e1be18f18bba693c3a283c7c0a71a1f769894fe77720261f3b",
+            "mapping_sha256": "69fbabb9eb6532d7c828b6be8cd4f0040b16c01d3af2de50614a8bd5d19470a6",
+            "coordinate_evidence_sha256": "84270d961a49e95f65a366b7ce440cc17db1b4f7563a5dfc3e6225238522b4e9"
+          },
+          {
+            "candidate_id": "1gpk_194",
+            "atom_count": 37,
+            "bond_count": 39,
+            "structure_sha256": "8e517327731b09e1be18f18bba693c3a283c7c0a71a1f769894fe77720261f3b",
+            "mapping_sha256": "69fbabb9eb6532d7c828b6be8cd4f0040b16c01d3af2de50614a8bd5d19470a6",
+            "coordinate_evidence_sha256": "1863743af65207c8315a19bce437a2e197c7721d4692993bb8d13f154b4c89de"
+          },
+          {
+            "candidate_id": "1gpk_231",
+            "atom_count": 37,
+            "bond_count": 39,
+            "structure_sha256": "8e517327731b09e1be18f18bba693c3a283c7c0a71a1f769894fe77720261f3b",
+            "mapping_sha256": "69fbabb9eb6532d7c828b6be8cd4f0040b16c01d3af2de50614a8bd5d19470a6",
+            "coordinate_evidence_sha256": "1b2dc0ceeab46d36dae7786ea4393cf6d075dd645a50660cf0df4edf16ce9700"
+          }
+        ],
+        "topology_common_structure_sha256": "8e517327731b09e1be18f18bba693c3a283c7c0a71a1f769894fe77720261f3b",
+        "topology_all_same_structure": true,
+        "receptor_atom_count": 4162,
+        "receptor_bond_count": 4286,
+        "pocket_atom_count": 4162,
+        "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+        "sf1b_context_key_count": 14,
+        "sf1b_context_keys": [
+          "artifact_sha256",
+          "bound_set_digest_sha256",
+          "candidate_bindings",
+          "common_target_sha256",
+          "contract",
+          "ligand_system_sha256",
+          "pocket_definition_sha256",
+          "receptor_coordinates_sha256",
+          "receptor_identity_sha256",
+          "receptor_system_sha256",
+          "reference_coordinates_sha256",
+          "reference_identity_sha256",
+          "reference_sha256",
+          "target_id"
+        ],
+        "sf1b_context_has_product_field_names": [],
+        "sf1b_context_has_scorer_field_names": [],
+        "worker_dry_run_keys": [
+          "candidate_ids",
+          "contract",
+          "evaluator_calls",
+          "request_sha256",
+          "scorer_called",
+          "serialized_bytes"
+        ],
+        "worker_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+        "worker_dry_run_has_request_body": false,
+        "sf1a_result_status": "COMPLETED",
+        "sf1a_result_candidate_count": 4,
+        "sf1a_result_scorer_called": false,
+        "sf1a_result_evaluator_calls": null
+      },
+      "copied_fields_equal": {
+        "candidate_count": true,
+        "candidate_ids": true,
+        "candidate_atom_counts": true,
+        "candidate_bond_counts": true,
+        "formal_charge_models": true,
+        "formal_charge_policies": true,
+        "partial_charge_field_names_in_sf1a": true,
+        "source_record_charge_sha256_values": true,
+        "topology_common_structure_sha256": true,
+        "topology_all_same_structure": true,
+        "receptor_atom_count": true,
+        "receptor_bond_count": true,
+        "pocket_atom_count": true,
+        "pocket_definition_sha256": true,
+        "sf1b_context_key_count": true,
+        "sf1b_context_keys": true,
+        "sf1b_context_has_product_field_names": true,
+        "sf1b_context_has_scorer_field_names": true,
+        "worker_dry_run_keys": true,
+        "worker_dry_run_contract": true,
+        "worker_dry_run_has_request_body": true,
+        "sf1a_result_status": true,
+        "sf1a_result_candidate_count": true,
+        "sf1a_result_scorer_called": true,
+        "sf1a_result_evaluator_calls": true,
+        "topology_structure_checks_recomputed_fields": true
+      },
+      "wave17_stored_structure_matches": true
+    },
+    "scan": {
+      "scanned_json_files": 1,
+      "scanned_nodes": 278,
+      "hits": []
+    },
+    "report_without_self_scan_scanned_nodes": 277
+  },
+  "no_real_execution": true
+}

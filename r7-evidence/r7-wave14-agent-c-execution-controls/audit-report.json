@@ -1,0 +1,942 @@
+{
+  "schema": "r7-wave14-agent-c-execution-controls-audit-v1",
+  "agent": "Wave 14 Agent C - independent QA and execution control",
+  "generated_at_utc": "2026-12-15T15:20:40.900890Z",
+  "workspace": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "scope": "Independent static + synthetic-fixture QA of SF-1C execution controls: approval verification, persistent ledger, failure accounting, call caps, ordering, and request-binding fields.",
+  "fixture_marker": "wave14-agent-c-synthetic-fixture",
+  "safety_declarations": {
+    "native_scorer_or_scoring_invoked": false,
+    "docking_or_casf_loaded": false,
+    "real_execution_or_approval_used": false,
+    "test_fixtures_are_synthetic_and_marked": true,
+    "existing_product_or_evidence_files_modified": false,
+    "evidence_only_new_files": [
+      "tools/r7/audit_wave14_execution_controls.py",
+      "tests/unit/test_r7_sf1c_execution_controls.py",
+      "r7-evidence/r7-wave14-agent-c-execution-controls/README.md",
+      "r7-evidence/r7-wave14-agent-c-execution-controls/audit-report.json",
+      "r7-evidence/r7-wave14-agent-c-execution-controls/FILE-SHA.tsv"
+    ]
+  },
+  "commands_executed": [
+    {
+      "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py -q --tb=line",
+      "cwd": ".",
+      "exit_code": 1,
+      "result": "30 collected, 22 passed, 8 failed, 0 skipped",
+      "note": "The 8 failing tests are intentional DEFECT tests; no test was weakened to pass."
+    },
+    {
+      "command": "python3 tools/r7/audit_wave14_execution_controls.py",
+      "cwd": ".",
+      "exit_code": 0,
+      "result": "wrote audit-report.json and FILE-SHA.tsv"
+    },
+    {
+      "command": "python3 - <<'PY' ... sha256/pin scan (ad hoc, repeated by this audit)",
+      "cwd": ".",
+      "exit_code": 0,
+      "result": "active scorer pin matches=True; malformed evidence occurrences=4"
+    }
+  ],
+  "source_hashes": {
+    "files": {
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+        "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "bytes": 90484
+      },
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py": {
+        "sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+        "bytes": 136689
+      },
+      "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+        "sha256": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+        "bytes": 42329
+      },
+      "betelgeuze_engine_v2/docking/external_scorer_connector.py": {
+        "sha256": "18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+        "bytes": 48081
+      },
+      "betelgeuze_engine_v2/docking/external_scoring_batch.py": {
+        "sha256": "a395e661a342916ec3e64c835c9c1e2731e5e5463ae188eacbc80853da0bbf5e",
+        "bytes": 50693
+      },
+      "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": {
+        "sha256": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+        "bytes": 55250
+      },
+      "betelgeuze_engine_v2/docking/scorer_v1.py": {
+        "sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "bytes": 85662
+      },
+      "tests/unit/test_r7_independent_wave4_approval_bypass.py": {
+        "sha256": "823d59dbeb9b0c8f99aa601b047f69a8060fc38a6b227855f8b3ab12294169af",
+        "bytes": 15776
+      },
+      "tests/unit/test_r7_independent_wave4_ledger.py": {
+        "sha256": "9349080fc2b34896f7e41ddebcf910e9578dc428976614d9460d028d62bb89f1",
+        "bytes": 26007
+      },
+      "tests/unit/test_r7_sf_wave4_ledger.py": {
+        "sha256": "605f829a3a6426960e4c65d7ea80f0fe293c6c77a7a49af1e9a007888ab9b34d",
+        "bytes": 16758
+      },
+      "tests/unit/test_r7_sf_wave5_ledger_f1.py": {
+        "sha256": "a589c7968f8a281615f70e9510e24259726987edcc1932d82b0dd792c765be4a",
+        "bytes": 6534
+      },
+      "tests/unit/r7_sf_wave5_fixtures.py": {
+        "sha256": "fd5c42d693021e27cae74a36c3ee197c220329743944566357335e5f7490d933",
+        "bytes": 8961
+      },
+      "tests/unit/test_r7_sf1c_execution_controls.py": {
+        "sha256": "c8fb3ac6dbe46904155c09d834b1777703c84169ffb468a4b15539e3340c2a2e",
+        "bytes": 37316
+      },
+      "tools/r7/audit_wave14_execution_controls.py": {
+        "sha256": "71a50fd12b07a4af8255894734f532163ac0ebb8d735eb62dfe0ed6c4cac7d77",
+        "bytes": 51113
+      },
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+        "sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+        "bytes": 42328
+      },
+      "r7-evidence/r7-sf1b-wave12-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+        "sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+        "bytes": 42328
+      }
+    },
+    "missing": []
+  },
+  "runtime_identity_pin_audit": {
+    "scorer_source": "betelgeuze_engine_v2/docking/scorer_v1.py",
+    "actual_scorer_v1_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "expected_pin_field": "EXPECTED_SCORER_SOURCE_SHA256",
+    "active_adapter_pin": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "active_adapter_pin_length": 64,
+    "active_adapter_pin_matches_actual": true,
+    "historical_p0": "MAIN reported at 2026-12-15 23:42 that line 91 of the active adapter had a 63-hex pin (missing '8' after '...beb'), which would make production verification fail closed with SCORER_IDENTITY_MISMATCH. MAIN fixed the active source at 2026-12-16 00:06; Agent C independently confirms the active adapter pin is now a 64-hex sha256 equal to scorer_v1.py. Frozen Wave12/Wave13 baseline copies and old NOTES.md files still carry the malformed 63-hex literal; those files were not modified and are listed under malformed_occurrences.",
+    "occurrences": [
+      {
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "line": 91,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "docs/r7/R7-SF-1-NATIVE-WORKER.md",
+        "line": 34,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "docs/r7/R7-SF-1-REAL-SCORER-ADAPTER.md",
+        "line": 37,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf/audit.json",
+        "line": 163,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf-wave4/wave4-verification.json",
+        "line": 22,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf-wave6/NOTES.md",
+        "line": 44,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf-wave7/NOTES.md",
+        "line": 75,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf1b-wave12-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "line": 91,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "line": 91,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave14-request/request-draft.json",
+        "line": 673,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave14-request/request-draft.json",
+        "line": 718,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave14-request/runtime-pins.json",
+        "line": 5,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave14-request/runtime-pins.json",
+        "line": 61,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave14-request/source-pins.json",
+        "line": 155,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "line": 247,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "line": 249,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "line": 327,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "line": 329,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "line": 411,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "tests/unit/test_r7_sf_wave6_adapter.py",
+        "line": 107,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      },
+      {
+        "path": "tools/r7/audit_wave7_input_worker.py",
+        "line": 97,
+        "length": 64,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "matches_actual_sha256": true
+      }
+    ],
+    "malformed_occurrences": [
+      {
+        "path": "r7-evidence/r7-sf-wave6/NOTES.md",
+        "line": 44,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf-wave7/NOTES.md",
+        "line": 75,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf1b-wave12-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "line": 91,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      },
+      {
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "line": 91,
+        "length": 63,
+        "value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+        "matches_actual_sha256": false
+      }
+    ],
+    "active_source_status": "PASS"
+  },
+  "test_run": {
+    "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py -q --tb=line --junitxml <tmp>/junit.xml",
+    "exit_code": 1,
+    "summary": "30 collected, 22 passed, 8 failed, 0 skipped",
+    "total": 30,
+    "passed": 22,
+    "failed": 8,
+    "skipped": 0,
+    "expected_defect_tests": [
+      "test_control1_approval_binds_execution_command",
+      "test_control2_approval_is_bound_to_one_ledger_root",
+      "test_control3_pre_call_failure_publishes_documented_row",
+      "test_control3_cancellation_accounted_as_cancelled",
+      "test_control3_resource_limit_after_success_publishes_partial_evidence",
+      "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+      "test_control5_publish_before_finalize_fails_closed",
+      "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget"
+    ],
+    "expected_failures_observed": [
+      "test_control1_approval_binds_execution_command",
+      "test_control2_approval_is_bound_to_one_ledger_root",
+      "test_control3_pre_call_failure_publishes_documented_row",
+      "test_control3_cancellation_accounted_as_cancelled",
+      "test_control3_resource_limit_after_success_publishes_partial_evidence",
+      "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+      "test_control5_publish_before_finalize_fails_closed",
+      "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget"
+    ],
+    "expected_failures_missing": [],
+    "unexpected_failures": [],
+    "testcases": [
+      {
+        "name": "test_control1_missing_approval_refused_before_scorer_ledger_and_monitor",
+        "base_name": "test_control1_missing_approval_refused_before_scorer_ledger_and_monitor",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_expired_approval_refused_before_scorer",
+        "base_name": "test_control1_expired_approval_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[target-APPROVAL_TARGET_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[context-APPROVAL_CONTEXT_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[scope-APPROVAL_SCOPE_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[max_calls-APPROVAL_MAX_CALLS_INVALID]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[candidate_set-APPROVAL_CANDIDATE_SET_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[selection-SELECTION_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[code-CODE_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[scorer_identity-SCORER_IDENTITY_MISMATCH]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_binding_mismatches_refused_before_scorer[artifact_digest-None]",
+        "base_name": "test_control1_binding_mismatches_refused_before_scorer",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control1_approval_binds_execution_command",
+        "base_name": "test_control1_approval_binds_execution_command",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256'] E Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256']"
+      },
+      {
+        "name": "test_control1_identity_unavailable_is_visible_not_silently_verified",
+        "base_name": "test_control1_identity_unavailable_is_visible_not_silently_verified",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control2_same_root_replay_blocked_after_fresh_ledger_reload",
+        "base_name": "test_control2_same_root_replay_blocked_after_fresh_ledger_reload",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control2_fresh_ledger_instance_sees_exclusive_claim",
+        "base_name": "test_control2_fresh_ledger_instance_sees_exclusive_claim",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control2_approval_is_bound_to_one_ledger_root",
+        "base_name": "test_control2_approval_is_bound_to_one_ledger_root",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d E Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d"
+      },
+      {
+        "name": "test_control3_scorer_failure_accounted_and_same_approval_blocked",
+        "base_name": "test_control3_scorer_failure_accounted_and_same_approval_blocked",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control3_pre_call_factory_failure_consumes_approval",
+        "base_name": "test_control3_pre_call_factory_failure_consumes_approval",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control3_pre_call_failure_publishes_documented_row",
+        "base_name": "test_control3_pre_call_failure_publishes_documented_row",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found E betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found During handling of the above exception, another exception occurred: E Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found"
+      },
+      {
+        "name": "test_control3_cancellation_accounted_as_cancelled",
+        "base_name": "test_control3_cancellation_accounted_as_cancelled",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0 E Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0"
+      },
+      {
+        "name": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+        "base_name": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found E betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found During handling of the above exception, another exception occurred: E Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found"
+      },
+      {
+        "name": "test_control4_four_calls_exact_cap_cannot_be_exceeded",
+        "base_name": "test_control4_four_calls_exact_cap_cannot_be_exceeded",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control4_mock_factory_cannot_mix_with_evaluator_counter",
+        "base_name": "test_control4_mock_factory_cannot_mix_with_evaluator_counter",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+        "base_name": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count E Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count"
+      },
+      {
+        "name": "test_control5_publish_before_finalize_fails_closed",
+        "base_name": "test_control5_publish_before_finalize_fails_closed",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists E Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists"
+      },
+      {
+        "name": "test_control5_corrupt_json_and_lock_paths_fail_closed",
+        "base_name": "test_control5_corrupt_json_and_lock_paths_fail_closed",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control5_finalize_before_reserve_and_publish_immutability",
+        "base_name": "test_control5_finalize_before_reserve_and_publish_immutability",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control6_claim_and_call_records_minimum_identity_fields",
+        "base_name": "test_control6_claim_and_call_records_minimum_identity_fields",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      },
+      {
+        "name": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+        "base_name": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "failed",
+        "failure_excerpt": "Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610 E Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610"
+      },
+      {
+        "name": "test_wave14_runtime_identity_pin_is_full_sha256_and_matches_source",
+        "base_name": "test_wave14_runtime_identity_pin_is_full_sha256_and_matches_source",
+        "classname": "tests.unit.test_r7_sf1c_execution_controls",
+        "outcome": "passed",
+        "failure_excerpt": ""
+      }
+    ],
+    "pytest_output_tail": "...........F...F..FFF..FF...F.                                           [100%]\n=================================== FAILURES ===================================\nE   Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256']\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:300: Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256']\nE   Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:392: Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d\nE   betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found\n\nDuring handling of the above exception, another exception occurred:\nE   Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:529: Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found\nE   Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:565: Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0\nE   betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found\n\nDuring handling of the above exception, another exception occurred:\nE   Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:600: Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found\nE   Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:767: Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count\nE   Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:806: Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists\nE   Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610\n/home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_sf1c_execution_controls.py:975: Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610\n=========================== short test summary info ============================\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control1_approval_binds_execution_command\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control2_approval_is_bound_to_one_ledger_root\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control3_pre_call_failure_publishes_documented_row\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control3_cancellation_accounted_as_cancelled\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control3_resource_limit_after_success_publishes_partial_evidence\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control4_real_call_claim_requires_matching_evaluator_counter_delta\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control5_publish_before_finalize_fails_closed\nFAILED tests/unit/test_r7_sf1c_execution_controls.py::test_control6_claim_binds_sf1c_request_package_and_evaluator_budget\n8 failed, 22 passed in 2.15s"
+  },
+  "controls": [
+    {
+      "id": "C1",
+      "title": "Approval missing/expired/mismatch fails before scorer, ledger and monitor",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control1_missing_approval_refused_before_scorer_ledger_and_monitor": "passed",
+        "test_control1_expired_approval_refused_before_scorer": "passed",
+        "test_control1_binding_mismatches_refused_before_scorer": "passed"
+      },
+      "defect_tests": {
+        "test_control1_approval_binds_execution_command": "failed"
+      },
+      "risk_tests": {
+        "test_control1_identity_unavailable_is_visible_not_silently_verified": "passed"
+      },
+      "verdict_detail": "Missing approval, expiry, target/context/scope/max_calls/candidate-set/selection/code/scorer-identity/digest mismatches all raise before scorer, ledger or monitor (PASS). FAIL: no command/ledger-root binding field exists, so command mismatch cannot be represented or rejected. Risk: identity UNAVAILABLE is visibly recorded as UNAVAILABLE and execution continues (not a silent mismatch)."
+    },
+    {
+      "id": "C2",
+      "title": "Approval single-use/replay prevention is durable across reload and ledger roots",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control2_same_root_replay_blocked_after_fresh_ledger_reload": "passed",
+        "test_control2_fresh_ledger_instance_sees_exclusive_claim": "passed"
+      },
+      "defect_tests": {
+        "test_control2_approval_is_bound_to_one_ledger_root": "failed"
+      },
+      "verdict_detail": "Same-ledger-root replay is blocked after a fresh ledger instance reload, and exclusive claim is atomic (PASS). FAIL: a fresh ledger root accepts the same consumed approval for a complete 4-call second run; approval is not bound to the ledger/execution root."
+    },
+    {
+      "id": "C3",
+      "title": "Failure accounting (failed/prep_failed/cap_not_run/cancelled) and no retry after failure",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control3_scorer_failure_accounted_and_same_approval_blocked": "passed",
+        "test_control3_pre_call_failure_consumes_approval": "missing"
+      },
+      "defect_tests": {
+        "test_control3_pre_call_failure_publishes_documented_row": "failed",
+        "test_control3_cancellation_accounted_as_cancelled": "failed",
+        "test_control3_resource_limit_after_success_publishes_partial_evidence": "failed"
+      },
+      "verdict_detail": "Scorer-stage failure is recorded FAILED/SCORER_RAISED/FAILED_CALL with verified partial rows (attempted=1, not_run=3, budget_consumed=1), approval reuse is APPROVAL_REUSED, and pre-call factory failure consumes approval with FAILED_PRE_CALL (PASS). FAIL: first-candidate pre-call failure publishes no row/result; cancellation is misclassified; post-success resource-limit leaves a SUCCEEDED call and no partial result. prepare_sf1 and cap_not_run were statically inspected but not dynamically covered here; the 4-call SF-1C cap path passes."
+    },
+    {
+      "id": "C4",
+      "title": "Exactly four calls / call cap, evaluator accounting not faked as zero",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control4_four_calls_exact_cap_cannot_be_exceeded": "passed",
+        "test_control4_mock_factory_cannot_mix_with_evaluator_counter": "passed"
+      },
+      "defect_tests": {
+        "test_control4_real_call_claim_requires_matching_evaluator_counter_delta": "failed"
+      },
+      "verdict_detail": "Four calls run in selection order with exact accounting; a fifth reserve and max_calls=5 are rejected (PASS). Plain mock cannot mix with real hooks, and mock accounting reports real_scorer_calls=0 and native before/after=None rather than a fabricated zero (PASS). FAIL: verify_sf1_result_payload accepts real_scorer_calls=4 with zero native counter delta."
+    },
+    {
+      "id": "C5",
+      "title": "claim/reserve/finalize/publish order, corrupt JSON and lock paths fail closed",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control5_corrupt_json_and_lock_paths_fail_closed": "passed",
+        "test_control5_finalize_before_reserve_and_publish_immutability": "passed"
+      },
+      "defect_tests": {
+        "test_control5_publish_before_finalize_fails_closed": "failed"
+      },
+      "verdict_detail": "Corrupt claim/call JSON and unusable lock paths raise FAILED_PERSISTENCE; finalize before reserve raises; result publication is immutable/atomic (PASS). FAIL: publish_result accepts an arbitrary payload while the call is still ATTEMPTED and finalize has not run; ordering is not enforced."
+    },
+    {
+      "id": "C6",
+      "title": "Ledger/approval binding to SF-1C request package and mandatory field list",
+      "status": "FAIL",
+      "passed_tests": {
+        "test_control6_claim_and_call_records_minimum_identity_fields": "passed"
+      },
+      "defect_tests": {
+        "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget": "failed"
+      },
+      "verdict_detail": "Minimum outer fields are present and reloaded: claim has approval_id, approval_digest_sha256, run_id, scope=SF-1, target_id, max_calls=4, consumed_at_utc; call entries have ledger/candidate/proposal/context/backend/status fields (PASS). FAIL: no request_package_sha256, command_sha256, evaluator_calls_before/after in the binding fields, or complete request/scorer/command binding in the claim/ledger."
+    }
+  ],
+  "findings": [
+    {
+      "id": "SF1C-C1-COMMAND-UNBOUND",
+      "control": "C1",
+      "severity": "HIGH",
+      "title": "Execution command / ledger root are not bound by the approval artifact",
+      "reproduction": {
+        "test": "test_control1_approval_binds_execution_command",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control1_approval_binds_execution_command -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256'] E Failed: DEFECT SF1C-C1-COMMAND-UNBOUND: Sf1ExecutionApproval has no command binding field; execution command and ledger root are not part of the approved artifact. approval keys=['approval_digest_sha256', 'code_sha256', 'contract', 'run_approval', 'scorer_identity_sha256', 'selection_candidate_ids', 'selection_sha256']"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:766 (Sf1ExecutionApproval fields)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1583 (verify_execution_approval)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1769 (run_approved_sf1_scoring)"
+      ],
+      "impact": "An approval with a valid artifact digest can be exercised with any invocation command/output path because no command digest or ledger/execution-root identity is covered. This is the root enabler for the cross-ledger replay in C2 and prevents command-mismatch rejection as required by the SF-1C execution-control objective.",
+      "recommendation": "Add a canonical execution-request/command digest and a ledger/execution-root identity to Sf1ExecutionApproval's hashed payload and to verify_execution_approval; reject on mismatch before ledger claim or scorer factory construction.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C2-LEDGER-UNBOUND",
+      "control": "C2",
+      "severity": "HIGH",
+      "title": "One consumed approval replays a complete four-call run under a fresh ledger root",
+      "reproduction": {
+        "test": "test_control2_approval_is_bound_to_one_ledger_root",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control2_approval_is_bound_to_one_ledger_root -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d E Failed: DEFECT SF1C-C2-LEDGER-UNBOUND: one consumed approval ran a second full SF-1C execution under a fresh ledger root; digest=e2d75120c3c427671285b58647320b0d3a4442793f94f9c9bb4012e25481d4ba calls=4 run_id=sf1-run-5bd102529145411d"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1938 (claim against caller-selected ledger_root)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1485 (claim_approval stores claim under ledger root)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:637 (ApprovalConsumption fields)"
+      ],
+      "impact": "Single-use durability only exists inside one ledger root. The same approval_digest re-executes four synthetic calls with a new ledger_root in the same process (and by construction after process restart); if production hooks are provided this becomes duplicate real scorer execution with one approval. The guarantee is APPROVAL_REUSED only when the same ledger root happens to be reused.",
+      "recommendation": "Bind each approval to a fixed ledger/execution identity inside the signed/digested approval payload (or a durable global claim registry that is itself part of the approval contract) and fail closed when the selected ledger root does not match or a claim already exists.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C3-PRECALL-NO-ROW",
+      "control": "C3",
+      "severity": "MEDIUM",
+      "title": "First-candidate pre-call factory refusal consumes approval but publishes no pre-call row/result",
+      "reproduction": {
+        "test": "test_control3_pre_call_failure_publishes_documented_row",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_pre_call_failure_publishes_documented_row -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found E betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found During handling of the above exception, another exception occurred: E Failed: DEFECT SF1C-C3-PRECALL-NO-ROW: factory refusal consumed the approval and reserved a call but published no result or call_attempted=false row (R7-SF-1-CALL-ACCOUNTING section 3); FAILED_PERSISTENCE: published result was not found"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2002 (reserve_call occurs before scorer factory)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2034 (factory failure finalize)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1983 (publish_partial_if_any returns when rows is empty)"
+      ],
+      "impact": "R7-SF-1 call-accounting documents a pre-call refusal row with call_attempted=false. In the SF-1C entry a first-candidate factory refusal (default blocked factory or any exception) finalizes the call FAILED/PRE_CALL and consumes the approval, but rows is empty so publish_partial_if_any does nothing and no result exists. Evidence of the denominator/not-run candidates and the pre-call refusal is lost from the result artifact, although the ledger has one failed call. Scorer-stage failures and later candidates do publish rows (passing tests).",
+      "recommendation": "Append a pre-call failure row (call_attempted=false, stage/call error code, remaining candidates NOT_RUN) and publish a partial result before re-raising on every pre-call failure path, including the first candidate.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C3-CANCEL-MISCLASSIFIED",
+      "control": "C3",
+      "severity": "MEDIUM",
+      "title": "ScoringCallCancelled is recorded as FAILED/SCORER_RAISED, not CANCELLED",
+      "reproduction": {
+        "test": "test_control3_cancellation_accounted_as_cancelled",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_cancellation_accounted_as_cancelled -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0 E Failed: DEFECT SF1C-C3-CANCEL-MISCLASSIFIED: ScoringCallCancelled was recorded as status=FAILED error_code=SCORER_RAISED failure_class=FAILED_CALL; expected CANCELLED/CALL_CANCELLED as in SF-0 run_sf0"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:276 (ScoringCallCancelled)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:3002 (SF-0 explicitly maps cancellation to CANCELLED/CALL_CANCELLED)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2190 (generic Exception handler labels SCORER_RAISED)"
+      ],
+      "impact": "Cancellation is a distinct failure class required for exact failure accounting. SF-1C's generic exception path records status=FAILED, error_code=SCORER_RAISED, failure_class=FAILED_CALL, so cancellation cannot be reconciled with the SF-0 CANCELLED/CALL_CANCELLED path and the published result misstates the cause.",
+      "recommendation": "Special-case ScoringCallCancelled in run_approved_sf1_scoring before the generic handler, finalize the call with status=CANCELLED/failure_class=FAILED_PRE_CALL (or the documented CANCELLED class) and error_code=CALL_CANCELLED, publish rows, and preserve the cancellation type on re-raise.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C3-RESOURCE-NO-RESULT",
+      "control": "C3",
+      "severity": "HIGH",
+      "title": "Post-success resource limit finalizes call SUCCEEDED but publishes no partial result",
+      "reproduction": {
+        "test": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_resource_limit_after_success_publishes_partial_evidence -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found E betelgeuze_engine_v2.docking.external_scoring_runner.ScoringRunnerError: FAILED_PERSISTENCE: published result was not found During handling of the above exception, another exception occurred: E Failed: DEFECT SF1C-C3-RESOURCE-NO-RESULT: resource limit fired after one completed real/budget call was finalized SUCCEEDED, but no partial result was published; FAILED_PERSISTENCE: published result was not found"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2277 (check_resources() after SUCCEEDED finalize and row append)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2261 (row append)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:2284 (publish only after the loop completes)"
+      ],
+      "impact": "When the per-call resource check raises after a successful score, the ledger contains a SUCCEEDED call and the approval is consumed, but no result artifact and no resource-limit failure row are published (the exception carries only an in-memory snapshot/completed_rows). Retry is blocked by APPROVAL_REUSED and an auditor cannot reconstruct the completed calls or why the run stopped. The same path also skips `outstanding_native_counter()`.",
+      "recommendation": "Wrap the loop's post-call resource check in a handler that publishes a partial result containing the SUCCEEDED rows plus explicit resource-limit failure/not-run rows and records the native counter after-state before raising; do not leave a consumed approval with no result.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+      "control": "C4",
+      "severity": "HIGH",
+      "title": "Result verifier accepts real_scorer_calls=4 with zero native-evaluator counter delta",
+      "reproduction": {
+        "test": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control4_real_call_claim_requires_matching_evaluator_counter_delta -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count E Failed: DEFECT SF1C-C4-NATIVE-COUNTER-UNCHECKED: result verifier accepted real_scorer_calls=4 with native_evaluator_calls_before=104 and after=104 (zero evaluator delta); no cross-check binds the evaluator counter to the reported real-call count"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1425 (verify_sf1_result_payload)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1883 (native before counter)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1889 (native after counter)",
+        "betelgeuze_engine_v2/docking/external_real_scorer_entry.py:1335 (call_accounting construction)"
+      ],
+      "impact": "The result verifier checks row/summary/accounting consistency but never binds real_scorer_calls to the measured native_evaluator_calls_before/after values or requires a native delta in production mode. A forged/corrupt result reported 4 real calls while the native evaluator counter delta was 104->104 (zero), and verify_sf1_result_payload accepted it. Thus a result can present real call accounting while evaluator activity is absent or unchanged; the 'zero as not faked' property is not enforced at verification time.",
+      "recommendation": "Cross-check the native evaluator counter delta against real_scorer_calls (and against completed real rows) in verify_sf1_result_payload, require finite non-negative integer counters for production mode, and fail when before is missing, after < before, or delta disagrees with the reported real call count. The only permitted zero-delta case is an explicitly marked test-double/plain-mock result with real_scorer_calls=0.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C5-ORDER-UNCHECKED",
+      "control": "C5",
+      "severity": "HIGH",
+      "title": "Persistent ledger accepts publish before finalize (and does not enforce claim/reserve/finalize/publish order)",
+      "reproduction": {
+        "test": "test_control5_publish_before_finalize_fails_closed",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control5_publish_before_finalize_fails_closed -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists E Failed: DEFECT SF1C-C5-PUBLISH-BEFORE-FINALIZE: persistent ledger accepted publish_result while the reserved call was still ATTEMPTED (finalize_call had not run); no ordering guard exists"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1528 (reserve_call)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1614 (finalize_call)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1673 (publish_result)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1485 (claim_approval)"
+      ],
+      "impact": "The ledger accepts an arbitrary JSON payload via publish_result while the reserved call is still ATTEMPTED and finalize_call has not run (and accepts finalize/reserve after publication according to the direct probes and source). A consumed claim plus a persisted result therefore does not prove the documented state machine: a crashed/incorrect caller can persist a result that is not backed by finalized SUCCEEDED call entries, and no result schema verification is performed inside publish_result. Corrupt JSON and lock errors do fail closed (PASS tests).",
+      "recommendation": "Enforce ledger transition invariants in PersistentScoringCallLedger: claim -> reserve_call (ATTEMPTED) -> finalize_call (SUCCEEDED/FAILED/CANCELLED) -> publish_result only when every reserved call is finalized and counts match; reject reserve/finalize after publish, reject publish with unfinalized calls, and validate the SF-1C payload contract inside publish_result (or require a verified digest from entry).",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-C6-REQUEST-UNBOUND",
+      "control": "C6",
+      "severity": "MEDIUM",
+      "title": "Claim/ledger lacks SF-1C request-package, command, and evaluator-budget binding fields",
+      "reproduction": {
+        "test": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control6_claim_binds_sf1c_request_package_and_evaluator_budget -q --tb=short",
+        "observed": "Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610 E Failed: DEFECT SF1C-C6-REQUEST-UNBOUND: approval/claim/call ledger contain no binding to the SF-1C request package, command, or evaluator budget; missing=['command_sha256', 'evaluator_calls_after', 'evaluator_calls_before', 'request_package_sha256']; run_id=sf1-run-abfd150d7afaa610"
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:637 (ApprovalConsumption: approval_id, approval_digest_sha256, run_id, scope, target_id, max_calls, consumed_at_utc, contract)",
+        "betelgeuze_engine_v2/docking/external_scoring_runner.py:1000-1070 (call entry fields: ledger_id, run_id, approval_id, digest, target_id, candidate/proposal/context/backend, status/sequence)"
+      ],
+      "impact": "The claim stores only the outer approval digest and a handful of fields; call entries store candidate/proposal/context/backend identity but not the request package, command, selection set, full scorer/implementation binding, validity window, or evaluator budget/counter. Audit of the ledger alone cannot prove which SF-1C request/evaluator budget it bound; one must trust the separately retained approval and result artifacts. No native/evaluator before-state is bound to the claim (only the post-run result carries before/after).",
+      "recommendation": "Add the required SF-1C binding fields listed in `required_ledger_bindings` below to the claim and/or call entry, and include a digest of the canonical request package and evaluator budget in the approval's hashed payload.",
+      "test_expected_to_fail": true
+    },
+    {
+      "id": "SF1C-RUNTIME-PIN-FIXED-ACTIVE-STALE-EVIDENCE",
+      "control": "C1",
+      "severity": "MEDIUM",
+      "title": "Runtime scorer identity pin P0 fixed in active source; stale frozen evidence copies remain malformed",
+      "reproduction": {
+        "test": "test_wave14_runtime_identity_pin_is_full_sha256_and_matches_source",
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_wave14_runtime_identity_pin_is_full_sha256_and_matches_source -q --tb=short",
+        "observed": "PASS on the current active source: adapter pin is 64-hex and equals sha256(scorer_v1.py); malformed 63-hex copies remain in Wave12/Wave13 baseline evidence and old NOTES."
+      },
+      "source_anchors": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py:90-91 (EXPECTED_SCORER_SOURCE_SHA256)",
+        "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "r7-evidence/r7-sf1b-wave12-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py"
+      ],
+      "impact": "The earlier active 63-hex pin would have caused production SF-1C verification to fail closed with SCORER_IDENTITY_MISMATCH (not a bypass, but a run blocker). MAIN corrected the active source; stale baseline evidence still contains the malformed pin and could mislead future audits if trusted or silently rewritten. The active verification path and connect audit must continue to expose mismatch visibly rather than silently correcting artifacts.",
+      "recommendation": "Keep the active pin exact (64-hex), add a CI assertion/test against sha256(scorer_v1.py), and document/update stale baseline evidence explicitly rather than mutating frozen Wave12/13 artifacts. Ensure exact pin length/mismatch remains visible in product-connection readiness reports.",
+      "test_expected_to_fail": false
+    }
+  ],
+  "required_ledger_bindings": {
+    "present_in_claim": [
+      "approval_id",
+      "approval_digest_sha256",
+      "run_id",
+      "scope",
+      "target_id",
+      "max_calls",
+      "consumed_at_utc",
+      "contract"
+    ],
+    "present_in_call_entry": [
+      "ledger_id",
+      "run_id",
+      "approval_id",
+      "approval_digest_sha256",
+      "target_id",
+      "candidate_id",
+      "proposal_index",
+      "proposal_fingerprint_sha256",
+      "context_fingerprint_sha256",
+      "backend_id",
+      "status",
+      "state",
+      "error_code",
+      "failure_class",
+      "sequence"
+    ],
+    "missing_now": [
+      "request_package_sha256",
+      "request_schema_version",
+      "execution_command_sha256",
+      "ledger_root_id_or_execution_id",
+      "candidate_set_sha256",
+      "selection_sha256",
+      "selection_candidate_ids",
+      "context_fingerprint_sha256 (at claim level)",
+      "binding_sha256",
+      "scorer_identity_sha256",
+      "implementation_source_sha256",
+      "scorer_config_fingerprint_sha256",
+      "scorer_id/version",
+      "code_sha256",
+      "approval_issued_at_utc",
+      "approval_expires_at_utc",
+      "native_evaluator_calls_before",
+      "native_evaluator_calls_after",
+      "evaluator_budget_or_remaining_calls",
+      "real_scorer_calls / native_delta_consistency",
+      "result_payload_sha256 / execution_seal"
+    ],
+    "required_for_sf1c_request_binding": [
+      {
+        "group": "SF-1C request package",
+        "fields": [
+          "request_schema_version",
+          "request_package_sha256 (canonical request JSON bytes or object hash)",
+          "target_id",
+          "context_fingerprint_sha256",
+          "candidate_set_sha256",
+          "ordered selection_candidate_ids and selection_sha256"
+        ]
+      },
+      {
+        "group": "Approval and invocation",
+        "fields": [
+          "approval_id",
+          "approval_digest_sha256",
+          "run_id",
+          "scope=SF-1",
+          "execution_command_sha256 / canonical invocation digest",
+          "ledger_root_id or execution_id",
+          "issued_at_utc",
+          "expires_at_utc",
+          "max_calls=4 (and no greater than 4)"
+        ]
+      },
+      {
+        "group": "Scorer/implementation identity",
+        "fields": [
+          "scorer_identity_sha256",
+          "scorer_source_sha256 pin (64-hex exact)",
+          "scorer_config_fingerprint_sha256",
+          "implementation_source_sha256",
+          "code_sha256 (entry contract code)",
+          "binding_sha256",
+          "backend_id"
+        ]
+      },
+      {
+        "group": "Evaluator budget and accounting",
+        "fields": [
+          "native_evaluator_calls_before at claim time",
+          "native_evaluator_calls_after at finalization",
+          "expected/remaining evaluator call budget",
+          "real_scorer_calls (completed real calls only)",
+          "native delta consistency rule (production real calls must match delta; zero only marked test-double)"
+        ]
+      },
+      {
+        "group": "Lifecycle integrity",
+        "fields": [
+          "claim sequence_at_utc",
+          "reserve candidate_id/proposal_index/proposal_fingerprint_sha256/sequence",
+          "finalize status/failure_class/error_code/sequence",
+          "publish result_sha256/payload_sha256 binding and immutable digest",
+          "per-claim/ledger exclusive lock identity"
+        ]
+      }
+    ],
+    "conclusion": "The ledger currently binds only the outer approval digest, run/target/scope/max_calls and candidate-call tuple. Before SF-1C approval, bind the canonical SF-1C request package, command, scorer identity/config, and evaluator before/after budget into the hashed approval artifact and claim/ledger fields."
+  },
+  "coverage_statement": {
+    "directly_tested": [
+      "Sf1ExecutionApproval missing/expired and binding mismatches",
+      "Sf1ExecutionApproval command binding gap",
+      "run_approved_sf1_scoring approval claim, same-root reload replay, cross-root replay",
+      "entry scorer failure, pre-call factory failure, cancellation, resource limit",
+      "4-call cap, fifth reserve, max_calls>4 artifact rejection, mock/real hook mixing",
+      "plain mock result accounting and native before/after None",
+      "verify_sf1_result_payload cross-check gap",
+      "PersistentScoringCallLedger claim/reserve/finalize/publish order, corruption and lock paths, immutability",
+      "claim/call-entry/binding field presence and missing request fields",
+      "runtime scorer identity pin length and sha256 match"
+    ],
+    "statically_inspected_not_dynamically_tested": [
+      "ScoringRunApproval/ExternalScoringRunner prepare_sf1 full prep_failed path (requires full batch/context fixtures beyond synthetic request fixture)",
+      "SF-0 run_sf0 cap_not_run path details; SF-1C cap_not_run is constrained by max_calls=4",
+      "external_scorer_connector/external_scoring_batch/external_real_scorer_worker full construction paths"
+    ]
+  },
+  "verdict": {
+    "sf1c_execution_controls_ready_for_approval": false,
+    "controls_pass_count": 0,
+    "controls_fail_count": 6,
+    "defect_findings_requiring_fix": 8,
+    "summary": "No control category is fully PASS. Direct approval checks, same-root durable replay prevention, exact 4-call cap, same-root failure reuse blocking, corruption/lock fail-closed, and active runtime pin all pass, but 8 failing defect tests show approval/command/ledger-root binding, pre-call/cancellation/resource-limit accounting, native counter cross-check, ledger ordering, and request binding gaps that MUST be fixed before SF-1C approval."
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "ambiguous": 73,
+  "budget_seconds": 600.0,
+  "complex_freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+  "complexes": 5,
+  "contract": "r7-1a3b-run/1.0.0",
+  "correspondence_contract": "r7-1a3b-correspondence/1.0.0",
+  "elapsed_seconds": 231.958,
+  "failed": 46,
+  "format_mismatch": 0,
+  "identity": {
+    "inspector_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/betelgeuze_engine_v2/docking/rdkit_object_inspector.py",
+    "inspector_sha256": "33b1a08e0551abd2a7f3c53864782d72df2ce598980165495f6676c9a8bf11a3",
+    "rdkit_init_path": "/home/betelgeuze/.local/lib/python3.10/site-packages/rdkit/__init__.py",
+    "rdkit_init_sha256": "e987eae7024995c10c605b3f101e7e5b49423280578cca2ce703487c4c5bbb82",
+    "rdkit_rdchem_so_path": "/home/betelgeuze/.local/lib/python3.10/site-packages/rdkit/Chem/rdchem.so",
+    "rdkit_rdchem_so_sha256": "9727242a39db4bf5d4b4a89d262e2847a509ba8b091bcd5a25321faaf2828cc1"
+  },
+  "manifest_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+  "not_run": 0,
+  "pass": 251,
+  "run_id": "r7-1a3b-frame-001",
+  "status": "COMPLETED_WITH_FAILURES",
+  "targets": {
+    "1gpk": {
+      "pass": 66
+    },
+    "2xb8": {
+      "failed": 10,
+      "pass": 61
+    },
+    "3b27": {
+      "failed": 2,
+      "pass": 71
+    },
+    "3uo4": {
+      "failed": 34,
+      "pass": 53
+    },
+    "4ivc": {
+      "ambiguous": 73
+    }
+  },
+  "total_rows": 370
+}

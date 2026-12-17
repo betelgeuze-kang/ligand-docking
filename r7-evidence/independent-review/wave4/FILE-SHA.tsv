@@ -1,0 +1,8 @@
+sha256	files
+864a72b9ab18254968b1b34dc0b73ff2203a695cbcd02bdc7bb9ce674dfe74ee	r7-evidence/independent-review/wave4/README.md
+c1555006a9a7795c07a5e8591477b161a893b80cf017220c6c1684594647b615	r7-evidence/independent-review/wave4/audit-actual-rev7.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	r7-evidence/independent-review/wave4/audit-actual-rev7.stderr.log
+aa06c9c5e2dc3a13daf31386c6a5db2467869e0cc114d1dd4ae9d547cbcaee20	r7-evidence/independent-review/wave4/audit-actual-rev7.stdout.log
+ca84cd9f6e3b0cdc4e2bb67f00be58911c268e2ee9a5a169920949cd18445af6	r7-evidence/independent-review/wave4/pytest-independent-wave4.log
+1428b60b9050587c69ea1b75d966a6e5cea619ad9ffee293d44b0e99b361d212	r7-evidence/independent-review/wave4/pytest-wave4-new-tests.log
+82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18	r7-evidence/independent-review/wave4/ruff-wave4.log

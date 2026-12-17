@@ -1,0 +1,59 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 7,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "tools/r7/audit_sf1b_sf1c_compatibility.py",
+          "sha256": "937d2da9b940638c0622221ff581131d3d6f9ea3528cd241b7d3521e9a277a58"
+        },
+        {
+          "line": 3,
+          "path": "tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+          "sha256": "b30784640760db62ecb652c477dd8959cab9938fe8ab9f9e3944d3c663907fc7"
+        },
+        {
+          "line": 4,
+          "path": "docs/r7/R7-SF-1B-SF1C-COMPATIBILITY-REVIEW.md",
+          "sha256": "e60ec5509918613e981c57b78615426303248069486b8c5388099c353e79b3a4"
+        },
+        {
+          "line": 5,
+          "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/audit-report.json",
+          "sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a"
+        },
+        {
+          "line": 6,
+          "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/pytest.log",
+          "sha256": "a7db2c81fcca6438cc798b6a69890c3d0964d86b809bd747ecf31b685007d12f"
+        },
+        {
+          "line": 7,
+          "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/ruff.log",
+          "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+        },
+        {
+          "line": 8,
+          "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/NOTES.md",
+          "sha256": "950d531f44be1c32fc50a08f50fdf891824c19b7374bfcc41018a1f900357d12"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/FILE-SHA.tsv",
+      "rows": 7,
+      "sha256": "8d1a11d15f91a5779e087a76e8013224bb8523df1bc203ddc43a334466088536"
+    },
+    "ok": true,
+    "ok_count": 7,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

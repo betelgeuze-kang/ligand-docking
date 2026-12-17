@@ -1,0 +1,6 @@
+sha256	files
+f52f66cc0d503c355f080d383b4ff94c23ccf31db6451c6152243525aeda0501	betelgeuze_engine_v2/docking/r7_docking_search_stage.py
+920f8425a75b609b6568c1bee1c424b1c15f4090479affc23c228c2dba4dccd1	tests/unit/test_r7_docking_search_stage.py
+29e9eb921060586b60a592dccd2b0a093eb4727d6e4dd913fdc9b1bbcac48a1c	docs/r7/R7-1C-SEARCH-PATH-DESIGN.md
+45dc0fbc4f621dbc1b8bd036dbd56f83b97a50456bbf5b800d19939a5ec34634	r7-evidence/r7-1c/pytest-r7-1c.log
+82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18	r7-evidence/r7-1c/ruff-r7-1c.log

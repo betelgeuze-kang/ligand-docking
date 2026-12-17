@@ -1,0 +1,317 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 44,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {
+        "015cc94607b4a038b07e123f9191d6ae631c9c93254f7b9935554898a95d0929": [
+          "r7-evidence/independent-review/logs/validate-r7-1a3b.log",
+          "r7-evidence/independent-review/validate-r7-1a3b.json"
+        ],
+        "04360eec4d48ced55ca41cb979fa590019f9d269a774671ac3716f3fbd811f5d": [
+          "r7-evidence/independent-review/logs/validate-r7-1a2.log",
+          "r7-evidence/independent-review/validate-r7-1a2.json"
+        ],
+        "04a81fecabb9a756d2008ec3c72f8d0a8f1273b638dd4355125c2dd52a114964": [
+          "r7-evidence/independent-review/logs/reproduce-r7-1b5.log",
+          "r7-evidence/independent-review/reproduce-r7-1b5.json"
+        ],
+        "127e6e4c768ee33e23952a3971aab63d7e5a3fb252acbf15968e1205bb9267c3": [
+          "r7-evidence/independent-review/logs/reproduce-r7-1b.log",
+          "r7-evidence/independent-review/reproduce-r7-1b.json"
+        ],
+        "174f30989c8fcb42c33fcc41f79c0f328fbee625204c7bfc67d90540c3bb648a": [
+          "r7-evidence/independent-review/logs/rows-r7-1b6_verification.rows.log",
+          "r7-evidence/independent-review/rows-r7-1b6_verification.rows.json"
+        ],
+        "2d4165f7c06c1be72e8043e924c3ce33e339888fd57249f3731addfcac5d2c50": [
+          "r7-evidence/independent-review/logs/rows-r7-1b-rev4_eligibility.rows.log",
+          "r7-evidence/independent-review/rows-r7-1b-rev4_eligibility.rows.json"
+        ],
+        "35c27c408539c30cedc57322e678ae09ceeade57fd31a40aedb5a42169f92b2c": [
+          "r7-evidence/independent-review/logs/validate-r7-1b-rev4.log",
+          "r7-evidence/independent-review/validate-r7-1b-rev4.json"
+        ],
+        "56d40420557153aac91308ec5e0379fc6d793a80c0edb245936aab544c8a46ca": [
+          "r7-evidence/independent-review/logs/validate-r7-1b5.log",
+          "r7-evidence/independent-review/validate-r7-1b5.json"
+        ],
+        "5e5f93e6c76b722ad61d706f198a18cf2fdaa543159e23f7b420f0908aa13a01": [
+          "r7-evidence/independent-review/logs/validate-r7-1b-rev3.log",
+          "r7-evidence/independent-review/validate-r7-1b-rev3.json"
+        ],
+        "6918785a96760f03dbdb5033989268ef3ae8784555baf8600d6de5221e921db7": [
+          "r7-evidence/independent-review/logs/reproduce-r7-1b-rev4.log",
+          "r7-evidence/independent-review/reproduce-r7-1b-rev4.json"
+        ],
+        "6f2e41b65814e0fe9275632f59e5c8c5883cbe150e2d307fdda7a63330ecc020": [
+          "r7-evidence/independent-review/logs/reproduce-r7-1b-rev3.log",
+          "r7-evidence/independent-review/reproduce-r7-1b-rev3.json"
+        ],
+        "70a1f4bfcd4ae4040e3adcb0b84e91694e69c0e3613ef5ddb4c094925ab15327": [
+          "r7-evidence/independent-review/logs/validate-r7-1b.log",
+          "r7-evidence/independent-review/validate-r7-1b.json"
+        ],
+        "7dd1f176c152cde5d6e1af106cd5edc1915c928bb1ca55211a6dc9f890dd6f34": [
+          "r7-evidence/independent-review/logs/rows-r7-1b5_eligibility.rows.log",
+          "r7-evidence/independent-review/rows-r7-1b5_eligibility.rows.json"
+        ],
+        "9c2b1156ed92a897ab61c97fc8fe95879fcaaa2298053b843bf11ab217f895fa": [
+          "r7-evidence/independent-review/logs/validate-r7-1b-rev2.log",
+          "r7-evidence/independent-review/validate-r7-1b-rev2.json"
+        ],
+        "abbb2fd2f8848b1af29abf085fb21c54c0fdc90c4f9eb8714bbe7aec96e4f4ab": [
+          "r7-evidence/independent-review/logs/reproduce-r7-1b-rev2.log",
+          "r7-evidence/independent-review/reproduce-r7-1b-rev2.json"
+        ],
+        "c22726f8271fce6e94e38a1d05ed5d8aae44d9a30167e73a4a4a3be1886e307f": [
+          "r7-evidence/independent-review/logs/rows-r7-1b-rev3_eligibility.rows.log",
+          "r7-evidence/independent-review/rows-r7-1b-rev3_eligibility.rows.json"
+        ],
+        "c425377c6c1a966326549fcba8625df4d211dbf674809d30bcaaaeed6107d285": [
+          "r7-evidence/independent-review/logs/rows-r7-1b_eligibility.rows.log",
+          "r7-evidence/independent-review/rows-r7-1b_eligibility.rows.json"
+        ],
+        "ef9397b40812cec743f35acb16223d9c2229d8cad092aae9aec097a5f01ca625": [
+          "r7-evidence/independent-review/logs/validate-r7-1b6.log",
+          "r7-evidence/independent-review/validate-r7-1b6.json"
+        ]
+      },
+      "entries": [
+        {
+          "line": 2,
+          "path": "r7-evidence/independent-review/README.md",
+          "sha256": "fc71fcbab8d7dbfaec05aff4a8c71923012a0ec9852727b6469043318f50f4e9"
+        },
+        {
+          "line": 3,
+          "path": "r7-evidence/independent-review/logs/metrics-synthetic.log",
+          "sha256": "0ed452544c9d3ba9a81de0f7f0e5accadbd872c1a7128dc97e8ee45f75a0086b"
+        },
+        {
+          "line": 4,
+          "path": "r7-evidence/independent-review/logs/reproduce-r7-1b-rev2.log",
+          "sha256": "abbb2fd2f8848b1af29abf085fb21c54c0fdc90c4f9eb8714bbe7aec96e4f4ab"
+        },
+        {
+          "line": 5,
+          "path": "r7-evidence/independent-review/logs/reproduce-r7-1b-rev3.log",
+          "sha256": "6f2e41b65814e0fe9275632f59e5c8c5883cbe150e2d307fdda7a63330ecc020"
+        },
+        {
+          "line": 6,
+          "path": "r7-evidence/independent-review/logs/reproduce-r7-1b-rev4.log",
+          "sha256": "6918785a96760f03dbdb5033989268ef3ae8784555baf8600d6de5221e921db7"
+        },
+        {
+          "line": 7,
+          "path": "r7-evidence/independent-review/logs/reproduce-r7-1b.log",
+          "sha256": "127e6e4c768ee33e23952a3971aab63d7e5a3fb252acbf15968e1205bb9267c3"
+        },
+        {
+          "line": 8,
+          "path": "r7-evidence/independent-review/logs/reproduce-r7-1b5.log",
+          "sha256": "04a81fecabb9a756d2008ec3c72f8d0a8f1273b638dd4355125c2dd52a114964"
+        },
+        {
+          "line": 9,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b-rev2_eligibility.rows.log",
+          "sha256": "7495756d4b77fddbdc5cb4a5ba32def170d11c622011043f234a53d69e38fa62"
+        },
+        {
+          "line": 10,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b-rev3_eligibility.rows.log",
+          "sha256": "c22726f8271fce6e94e38a1d05ed5d8aae44d9a30167e73a4a4a3be1886e307f"
+        },
+        {
+          "line": 11,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b-rev4_eligibility.rows.log",
+          "sha256": "2d4165f7c06c1be72e8043e924c3ce33e339888fd57249f3731addfcac5d2c50"
+        },
+        {
+          "line": 12,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b5_eligibility.rows.log",
+          "sha256": "7dd1f176c152cde5d6e1af106cd5edc1915c928bb1ca55211a6dc9f890dd6f34"
+        },
+        {
+          "line": 13,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b6_verification.rows.log",
+          "sha256": "174f30989c8fcb42c33fcc41f79c0f328fbee625204c7bfc67d90540c3bb648a"
+        },
+        {
+          "line": 14,
+          "path": "r7-evidence/independent-review/logs/rows-r7-1b_eligibility.rows.log",
+          "sha256": "c425377c6c1a966326549fcba8625df4d211dbf674809d30bcaaaeed6107d285"
+        },
+        {
+          "line": 15,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1a2.log",
+          "sha256": "04360eec4d48ced55ca41cb979fa590019f9d269a774671ac3716f3fbd811f5d"
+        },
+        {
+          "line": 16,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1a3b.log",
+          "sha256": "015cc94607b4a038b07e123f9191d6ae631c9c93254f7b9935554898a95d0929"
+        },
+        {
+          "line": 17,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b-rev2.log",
+          "sha256": "9c2b1156ed92a897ab61c97fc8fe95879fcaaa2298053b843bf11ab217f895fa"
+        },
+        {
+          "line": 18,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b-rev3.log",
+          "sha256": "5e5f93e6c76b722ad61d706f198a18cf2fdaa543159e23f7b420f0908aa13a01"
+        },
+        {
+          "line": 19,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b-rev4.log",
+          "sha256": "35c27c408539c30cedc57322e678ae09ceeade57fd31a40aedb5a42169f92b2c"
+        },
+        {
+          "line": 20,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b.log",
+          "sha256": "70a1f4bfcd4ae4040e3adcb0b84e91694e69c0e3613ef5ddb4c094925ab15327"
+        },
+        {
+          "line": 21,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b5.log",
+          "sha256": "56d40420557153aac91308ec5e0379fc6d793a80c0edb245936aab544c8a46ca"
+        },
+        {
+          "line": 22,
+          "path": "r7-evidence/independent-review/logs/validate-r7-1b6.log",
+          "sha256": "ef9397b40812cec743f35acb16223d9c2229d8cad092aae9aec097a5f01ca625"
+        },
+        {
+          "line": 23,
+          "path": "r7-evidence/independent-review/metrics-synthetic.json",
+          "sha256": "39b4b755889a03a638bbd3135e259c8ba6735bd6ae7af56a498106db38114eb2"
+        },
+        {
+          "line": 24,
+          "path": "r7-evidence/independent-review/reproduce-r7-1b-rev2.json",
+          "sha256": "abbb2fd2f8848b1af29abf085fb21c54c0fdc90c4f9eb8714bbe7aec96e4f4ab"
+        },
+        {
+          "line": 25,
+          "path": "r7-evidence/independent-review/reproduce-r7-1b-rev3.json",
+          "sha256": "6f2e41b65814e0fe9275632f59e5c8c5883cbe150e2d307fdda7a63330ecc020"
+        },
+        {
+          "line": 26,
+          "path": "r7-evidence/independent-review/reproduce-r7-1b-rev4.json",
+          "sha256": "6918785a96760f03dbdb5033989268ef3ae8784555baf8600d6de5221e921db7"
+        },
+        {
+          "line": 27,
+          "path": "r7-evidence/independent-review/reproduce-r7-1b.json",
+          "sha256": "127e6e4c768ee33e23952a3971aab63d7e5a3fb252acbf15968e1205bb9267c3"
+        },
+        {
+          "line": 28,
+          "path": "r7-evidence/independent-review/reproduce-r7-1b5.json",
+          "sha256": "04a81fecabb9a756d2008ec3c72f8d0a8f1273b638dd4355125c2dd52a114964"
+        },
+        {
+          "line": 29,
+          "path": "r7-evidence/independent-review/rows-r7-1b-rev3_eligibility.rows.json",
+          "sha256": "c22726f8271fce6e94e38a1d05ed5d8aae44d9a30167e73a4a4a3be1886e307f"
+        },
+        {
+          "line": 30,
+          "path": "r7-evidence/independent-review/rows-r7-1b-rev4_eligibility.rows.json",
+          "sha256": "2d4165f7c06c1be72e8043e924c3ce33e339888fd57249f3731addfcac5d2c50"
+        },
+        {
+          "line": 31,
+          "path": "r7-evidence/independent-review/rows-r7-1b5_eligibility.rows.json",
+          "sha256": "7dd1f176c152cde5d6e1af106cd5edc1915c928bb1ca55211a6dc9f890dd6f34"
+        },
+        {
+          "line": 32,
+          "path": "r7-evidence/independent-review/rows-r7-1b6_verification.rows.json",
+          "sha256": "174f30989c8fcb42c33fcc41f79c0f328fbee625204c7bfc67d90540c3bb648a"
+        },
+        {
+          "line": 33,
+          "path": "r7-evidence/independent-review/rows-r7-1b_eligibility.rows.json",
+          "sha256": "c425377c6c1a966326549fcba8625df4d211dbf674809d30bcaaaeed6107d285"
+        },
+        {
+          "line": 34,
+          "path": "r7-evidence/independent-review/synthetic/declared-targets.txt",
+          "sha256": "4dd00f967f58fbca7429c89dfea99c52b155362822a70ba27d62cb3fda84f6cd"
+        },
+        {
+          "line": 35,
+          "path": "r7-evidence/independent-review/synthetic/denominators.tsv",
+          "sha256": "c3a374434e86f63e808a8a75d70eccf22b452f2335709678af84e31221a6e9c2"
+        },
+        {
+          "line": 36,
+          "path": "r7-evidence/independent-review/synthetic/ranks.tsv",
+          "sha256": "2c4896e3eefef3ed051c93be8fa10835f809798737c1ab967f98c71e50a6af8e"
+        },
+        {
+          "line": 37,
+          "path": "r7-evidence/independent-review/synthetic/successor.tsv",
+          "sha256": "bb3bf54d11e9d0c9cef9927485ce3cf49a095a71c4c1c19c47f19b0a7b04459e"
+        },
+        {
+          "line": 38,
+          "path": "r7-evidence/independent-review/validate-r7-1a2.json",
+          "sha256": "04360eec4d48ced55ca41cb979fa590019f9d269a774671ac3716f3fbd811f5d"
+        },
+        {
+          "line": 39,
+          "path": "r7-evidence/independent-review/validate-r7-1a3b.json",
+          "sha256": "015cc94607b4a038b07e123f9191d6ae631c9c93254f7b9935554898a95d0929"
+        },
+        {
+          "line": 40,
+          "path": "r7-evidence/independent-review/validate-r7-1b-rev2.json",
+          "sha256": "9c2b1156ed92a897ab61c97fc8fe95879fcaaa2298053b843bf11ab217f895fa"
+        },
+        {
+          "line": 41,
+          "path": "r7-evidence/independent-review/validate-r7-1b-rev3.json",
+          "sha256": "5e5f93e6c76b722ad61d706f198a18cf2fdaa543159e23f7b420f0908aa13a01"
+        },
+        {
+          "line": 42,
+          "path": "r7-evidence/independent-review/validate-r7-1b-rev4.json",
+          "sha256": "35c27c408539c30cedc57322e678ae09ceeade57fd31a40aedb5a42169f92b2c"
+        },
+        {
+          "line": 43,
+          "path": "r7-evidence/independent-review/validate-r7-1b.json",
+          "sha256": "70a1f4bfcd4ae4040e3adcb0b84e91694e69c0e3613ef5ddb4c094925ab15327"
+        },
+        {
+          "line": 44,
+          "path": "r7-evidence/independent-review/validate-r7-1b5.json",
+          "sha256": "56d40420557153aac91308ec5e0379fc6d793a80c0edb245936aab544c8a46ca"
+        },
+        {
+          "line": 45,
+          "path": "r7-evidence/independent-review/validate-r7-1b6.json",
+          "sha256": "ef9397b40812cec743f35acb16223d9c2229d8cad092aae9aec097a5f01ca625"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/independent-review/FILE-SHA.tsv",
+      "rows": 44,
+      "sha256": "b00b035c54e289d8711c988e839aab7f9cf58131c95eb1e4ddfe8e86491e989b"
+    },
+    "ok": true,
+    "ok_count": 44,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

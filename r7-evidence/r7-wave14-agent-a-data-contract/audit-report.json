@@ -1,0 +1,1659 @@
+{
+  "actual_values_comparison": {
+    "candidate_checks": {
+      "all_binding_charge_digests_equal": true,
+      "all_binding_topology_digests_equal": true,
+      "all_charge_match_binding": true,
+      "all_proposal_identities_unique": true,
+      "all_proposal_identities_valid_sha256": true,
+      "all_rev7_proposal_sha256_absent": true,
+      "all_topology_match_binding": true,
+      "candidate_count": 4,
+      "candidate_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "proposal_identity_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "proposal_identity_ids_match_bindings": true,
+      "unique_charge_digest_count": 1,
+      "unique_prepared_coordinate_digest_count": 4,
+      "unique_topology_digest_count": 1,
+      "worker_dry_run_candidate_ids_match": true
+    },
+    "candidate_rows": [
+      {
+        "binding_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "binding_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "candidate_array_file": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_159.json",
+        "candidate_array_file_sha256": "357af4ef984e05f7f3f184460397359eca505dee684a9859386267a38f01d86a",
+        "candidate_id": "1gpk_159",
+        "charge_matches_binding": true,
+        "formal_charges_present": true,
+        "partial_charges_present": false,
+        "prepared_charge_model": "formal-charge/1.0.0",
+        "prepared_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "prepared_coordinate_sha256": "fe1b5d1c7ed1f9f88890e7cd92b56ba20e67351fb24201209141291e9cb0f25e",
+        "prepared_ligand_sha256": "797a85f715cb56dbfb9f0406a4f38dfd576a0d69d22568cfa04cf6e7806ec12b",
+        "prepared_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "product_docking_proposal_fingerprint_sha256": null,
+        "rev7_proposal_sha256": null,
+        "sf1b_proposal_identity_sha256": "40b5b86f9cde176b3b1a5e631e85594f2ec5ab1c01dcda9a3abfa3382aafe38e",
+        "sf1b_proposal_identity_valid_sha256": true,
+        "topology_matches_binding": true
+      },
+      {
+        "binding_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "binding_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "candidate_array_file": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_182.json",
+        "candidate_array_file_sha256": "fa0d13134aab64e05bd7c2fd07cc39be1f4f094adaa4c3ceff1e8921572170ad",
+        "candidate_id": "1gpk_182",
+        "charge_matches_binding": true,
+        "formal_charges_present": true,
+        "partial_charges_present": false,
+        "prepared_charge_model": "formal-charge/1.0.0",
+        "prepared_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "prepared_coordinate_sha256": "ba260884ffffb0ff5c3c8307d34d622fb1acf3aacc8620d5458113e515d9d3b6",
+        "prepared_ligand_sha256": "39c4a2ce7389a87f7fbf2378eafe2d2d5e8f6ac9bdaae6f7ce442008fed542c4",
+        "prepared_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "product_docking_proposal_fingerprint_sha256": null,
+        "rev7_proposal_sha256": null,
+        "sf1b_proposal_identity_sha256": "4c037f9abca81ee4c80fefff5f07b94d208a10ad95ef805bbcd37e8aee741740",
+        "sf1b_proposal_identity_valid_sha256": true,
+        "topology_matches_binding": true
+      },
+      {
+        "binding_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "binding_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "candidate_array_file": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_194.json",
+        "candidate_array_file_sha256": "23fa9bb675d8e7315c12bdc295930632a3481a27207cdea73613c4f632687216",
+        "candidate_id": "1gpk_194",
+        "charge_matches_binding": true,
+        "formal_charges_present": true,
+        "partial_charges_present": false,
+        "prepared_charge_model": "formal-charge/1.0.0",
+        "prepared_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "prepared_coordinate_sha256": "9536bc38ea6b5eb351bd1b2d51a1ece5fc0b1e89626a7b0d02b5edd2009d8771",
+        "prepared_ligand_sha256": "c3a7d95bb4be15370569e23fb45dac66e9fc47e38ae55634bdaf79a356789bb6",
+        "prepared_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "product_docking_proposal_fingerprint_sha256": null,
+        "rev7_proposal_sha256": null,
+        "sf1b_proposal_identity_sha256": "11515e9a83b38faa0d816b9ad14776372aa3336ca553ac3c02ea3ce35daab8ea",
+        "sf1b_proposal_identity_valid_sha256": true,
+        "topology_matches_binding": true
+      },
+      {
+        "binding_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "binding_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "candidate_array_file": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_231.json",
+        "candidate_array_file_sha256": "1be9a604bdc9093cdc9a68a9205384206ee22dc5aa5707933f520740de3287d9",
+        "candidate_id": "1gpk_231",
+        "charge_matches_binding": true,
+        "formal_charges_present": true,
+        "partial_charges_present": false,
+        "prepared_charge_model": "formal-charge/1.0.0",
+        "prepared_charge_sha256": "94e818de7cbce339092a02a2bb5c644d9d0dd76571f2e5849138d1c7f5bc3d1b",
+        "prepared_coordinate_sha256": "ae4f4b6c3a3f485d55f67c7285590669885169219416f4a08911161cef646ad3",
+        "prepared_ligand_sha256": "b0b701299b208de02594f777f8de814a927f3f3597c85bb0cc18a1082155e12a",
+        "prepared_topology_sha256": "851b37f3e356812950a7eb9a8923aaa095da669af2fd4482063a752876818931",
+        "product_docking_proposal_fingerprint_sha256": null,
+        "rev7_proposal_sha256": null,
+        "sf1b_proposal_identity_sha256": "c94825738bacde3c082e8571fd4c669da9710da6c98338ddab9dcf8c7ea6f92a",
+        "sf1b_proposal_identity_valid_sha256": true,
+        "topology_matches_binding": true
+      }
+    ],
+    "context_and_proposal": {
+      "context_keys_stored": [
+        "artifact_sha256",
+        "bound_set_digest_sha256",
+        "candidate_bindings",
+        "common_target_sha256",
+        "contract",
+        "ligand_system_sha256",
+        "pocket_definition_sha256",
+        "receptor_coordinates_sha256",
+        "receptor_identity_sha256",
+        "receptor_system_sha256",
+        "reference_coordinates_sha256",
+        "reference_identity_sha256",
+        "reference_sha256",
+        "target_id"
+      ],
+      "context_value_comparisons": {
+        "candidate_bindings": {
+          "product_binding_schema": "ExternalScoringContext stores the target/ligand context; candidate pose/input objects are separate product types",
+          "stored_count": 4
+        },
+        "context_contract": {
+          "equal": false,
+          "product_expected": "r7-sf-external-scoring-context/1.0.0",
+          "stored": "r7-sf1b-prepared-context/1.1.0"
+        }
+      },
+      "contract_differences": {
+        "product_context_contract": "r7-sf-external-scoring-context/1.0.0",
+        "product_worker_request_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+        "stored_context_contract": "r7-sf1b-prepared-context/1.1.0",
+        "stored_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+        "stored_native_worker_request_contract": "r7-sf1b-native-worker-request/1.0.0"
+      },
+      "digest_relationships": [
+        {
+          "product_counterpart": "ExternalScoringContext.fingerprint_sha256",
+          "product_value": null,
+          "reason": "SF1B artifact_sha256 hashes the SF1B artifact object; the product fingerprint hashes ExternalScoringContext.to_dict() with schema_id and product-only fields (ligand_topology, charge_model, reference, scorer pin, problem/search digests). The product value is not stored and must not be relabeled.",
+          "relation": "DIFFERENT_PAYLOAD_SCHEMES_NO_PRODUCT_VALUE",
+          "sf1b_digest": "context.artifact_sha256",
+          "sf1b_payload": "canonical JSON of SF1B artifact object (13 keys; artifact_sha256 itself excluded)",
+          "sf1b_value": "95da1930e0582a175f0ee301ad233d63c76c1e4565d7513254a9cac71e52d3fe"
+        },
+        {
+          "product_counterpart": "ExternalScoringContext.fingerprint_sha256 / TargetContextInputs.identity_sha256",
+          "product_value": null,
+          "reason": "The SF1B bound-set digest authenticates the prepared candidate binding set; neither product digest uses this payload or field set.",
+          "relation": "DIFFERENT_ROLE_AND_PAYLOAD_SCHEMES",
+          "sf1b_digest": "context.bound_set_digest_sha256",
+          "sf1b_payload": "SF1B bound-set digest over authenticated bindings",
+          "sf1b_value": "340d9a9a9bf09fc6b1093fdb121f7faabc192e215589ba88dc45cd7b782ccc79"
+        },
+        {
+          "product_counterpart": "ExternalScoringContext.fingerprint_sha256 / TargetContextInputs.identity_sha256",
+          "product_value": null,
+          "reason": "The SF1B common-target digest is not a product context fingerprint or TargetContextInputs identity; no product value exists in the stored artifacts.",
+          "relation": "DIFFERENT_ROLE_AND_PAYLOAD_SCHEMES",
+          "sf1b_digest": "context.common_target_sha256",
+          "sf1b_payload": "SF1B common-target digest over the SF1B context",
+          "sf1b_value": "475b913f823261010f41357c0290a94003ee8325c3dce7253521123db95d0048"
+        },
+        {
+          "product_counterpart": "ExternalScoringContext.receptor_system_sha256",
+          "product_value": null,
+          "reason": "The stored SF1B field with this name is SF1A preparation provenance; the bridge derives the product receptor system digest canonically from the receptor system object, matching SF1B context.receptor_identity_sha256 instead.",
+          "relation": "SAME_NAME_DIFFERENT_DERIVATION_DO_NOT_COPY",
+          "sf1b_digest": "context.receptor_system_sha256",
+          "sf1b_payload": "SF1B common-target/preparation receptor-system provenance",
+          "sf1b_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+        },
+        {
+          "product_counterpart": "ExternalScoringContext.receptor_system_sha256",
+          "product_value": null,
+          "reason": "SF1B context.receptor_identity_sha256 and the bridge's product receptor_system_sha256 both derive from canonical_system_sha256 of the SF1A receptor system; the bridge source is static evidence for this mapping, while no product object value has been materialized.",
+          "relation": "EQUIVALENT_BY_SHARED_CANONICAL_DERIVATION_NOT_MATERIALIZED",
+          "sf1b_digest": "context.receptor_identity_sha256",
+          "sf1b_payload": "canonical_system_sha256(receptor_system)",
+          "sf1b_value": "bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007"
+        }
+      ],
+      "missing_product_context_fields": [
+        "charge_model",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "reference",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256"
+      ],
+      "missing_product_context_to_dict_keys": [
+        "charge_model",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "reference",
+        "schema_id",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256"
+      ],
+      "product_context_dataclass_fields": [
+        "target_id",
+        "receptor_system_sha256",
+        "receptor_atom_count",
+        "ligand_topology",
+        "ligand_partial_charges_sha256",
+        "charge_model",
+        "reference",
+        "pocket_definition_sha256",
+        "scorer_id",
+        "scorer_version",
+        "scorer_config_sha256",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "contract"
+      ],
+      "product_context_fingerprint_evidence": {
+        "payload_keys": [
+          "schema_id",
+          "target_id",
+          "receptor_system_sha256",
+          "receptor_atom_count",
+          "ligand_topology",
+          "ligand_partial_charges_sha256",
+          "charge_model",
+          "reference",
+          "pocket_definition_sha256",
+          "scorer_id",
+          "scorer_version",
+          "scorer_config_sha256",
+          "problem_fingerprint_sha256",
+          "search_space_fingerprint_sha256",
+          "contract"
+        ],
+        "property": "ExternalScoringContext.fingerprint_sha256",
+        "source": "betelgeuze_engine_v2/docking/external_scoring_context.py",
+        "stored_value": null
+      },
+      "product_context_to_dict_keys": [
+        "schema_id",
+        "target_id",
+        "receptor_system_sha256",
+        "receptor_atom_count",
+        "ligand_topology",
+        "ligand_partial_charges_sha256",
+        "charge_model",
+        "reference",
+        "pocket_definition_sha256",
+        "scorer_id",
+        "scorer_version",
+        "scorer_config_sha256",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "contract"
+      ],
+      "product_proposal_fields_missing_from_stored_reentry": [
+        "coordinate_fingerprint_sha256",
+        "parent_proposal_fingerprint_sha256",
+        "problem_fingerprint_sha256",
+        "proposal_index",
+        "refinement_receipt_sha256",
+        "refiner_id",
+        "refiner_version",
+        "rotation",
+        "schema_id",
+        "search_space_fingerprint_sha256",
+        "seed",
+        "torsion_angles",
+        "translation"
+      ],
+      "product_proposal_fields_present_in_stored_reentry": [],
+      "product_target_context_identity_evidence": {
+        "payload_keys": [
+          "contract",
+          "target_id",
+          "receptor",
+          "ligand_reference",
+          "scorer"
+        ],
+        "property": "TargetContextInputs.identity_sha256",
+        "source": "betelgeuze_engine_v2/docking/external_target_context_contract.py",
+        "stored_value": null
+      },
+      "proposal_identity_comparison": {
+        "directly_equivalent": false,
+        "explanation": "SF1B proposal identities are candidate-proposal-binding digests (contract-specific payload with authenticated_context_sha256, topology/charge digests, prepared_ligand_sha256 and atom counts). DockingProposal fingerprints use a different payload/schema and must be recomputed by the product path; they may be linked only as provenance, never substituted or numerically compared as if the same scheme.",
+        "product_proposal_fingerprint_payload_keys": [
+          "schema_id",
+          "proposal_index",
+          "seed",
+          "problem_fingerprint_sha256",
+          "search_space_fingerprint_sha256",
+          "coordinate_fingerprint_sha256",
+          "parent_proposal_fingerprint_sha256",
+          "refiner_id",
+          "refiner_version",
+          "refinement_receipt_sha256",
+          "torsion_angles",
+          "rotation",
+          "translation"
+        ],
+        "product_proposal_fingerprint_scheme": "DockingProposal",
+        "product_proposal_fingerprints_stored": 0,
+        "product_proposal_schema_id": "betelgeuze.engine_v2_docking_proposal/2.1.0",
+        "sf1b_contract": "r7-sf1b-candidate-proposal-binding/1.0.0",
+        "sf1b_scheme": "r7-sf1b-candidate-proposal-binding/1.0.0",
+        "stored_equals_product_fingerprint": false,
+        "stored_identity_count": 4,
+        "stored_identity_shape": "list of [candidate_id, 64-hex-sha256] pairs"
+      },
+      "recomputability": {
+        "product_context_fingerprint_present": false,
+        "product_target_context_inputs_identity_present": false,
+        "reason": "SF1B artifact payload and proposal-binding payload are not stored; only their digests appear in reentry.json.",
+        "sf1b_artifact_sha256_recomputable_from_stored_artifacts": false,
+        "sf1b_proposal_identity_recomputable_from_stored_artifacts": false
+      },
+      "stored_context_extra_keys_vs_product_dataclass": [
+        "artifact_sha256",
+        "bound_set_digest_sha256",
+        "candidate_bindings",
+        "common_target_sha256",
+        "ligand_system_sha256",
+        "receptor_coordinates_sha256",
+        "receptor_identity_sha256",
+        "reference_coordinates_sha256",
+        "reference_identity_sha256",
+        "reference_sha256"
+      ],
+      "stored_product_object_presence": {
+        "DockingProposal": false,
+        "ExternalLigandTopology": false,
+        "ExternalPoseInput": false,
+        "ExternalReferenceBinding": false,
+        "ExternalScoringContext": false,
+        "PreparedCandidateScoringInput": false,
+        "PreparedTargetScoringInputs": false,
+        "product_worker_request_body": false
+      },
+      "stored_reentry_evaluator_calls": 0,
+      "stored_reentry_file": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+      "stored_reentry_scorer_called": false,
+      "stored_reentry_sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+      "stored_reentry_status": "PREPARED_CONTEXT_ONLY",
+      "stored_reentry_top_level_keys": [
+        "artifact_digests",
+        "context",
+        "contract",
+        "evaluator_calls",
+        "proposal_identities",
+        "scorer_called",
+        "source_manifest_sha256",
+        "status",
+        "target_id",
+        "worker_dry_run"
+      ],
+      "stored_worker_dry_run_vs_product_worker_request": {
+        "explanation": "The SF1B worker_dry_run is a serialization receipt only (candidate IDs plus request hash/size); it is not the product worker request contract and stores no request body.",
+        "missing_product_request_keys_in_stored_receipt": [
+          "authority_input_receipt_sha256",
+          "backend_options",
+          "backend_receipt",
+          "backend_receipt_sha256",
+          "config_fingerprint_sha256",
+          "context",
+          "context_fingerprint_sha256",
+          "external_proposal",
+          "proposal_fingerprint_sha256",
+          "scorer_backend",
+          "scorer_config",
+          "scorer_context_fingerprint_sha256",
+          "scorer_pin",
+          "target",
+          "target_id"
+        ],
+        "product_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+        "product_request_keys": [
+          "contract",
+          "target_id",
+          "context",
+          "context_fingerprint_sha256",
+          "scorer_context_fingerprint_sha256",
+          "authority_input_receipt_sha256",
+          "config_fingerprint_sha256",
+          "proposal_fingerprint_sha256",
+          "backend_receipt_sha256",
+          "scorer_pin",
+          "scorer_config",
+          "scorer_backend",
+          "backend_options",
+          "backend_receipt",
+          "external_proposal",
+          "target"
+        ],
+        "stored_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+        "stored_keys": [
+          "candidate_ids",
+          "contract",
+          "evaluator_calls",
+          "request_sha256",
+          "scorer_called",
+          "serialized_bytes"
+        ],
+        "stored_receipt_is_product_request_body": false
+      }
+    },
+    "evidence_summary": {
+      "artifact_digests_vs_sf1a_reference_comparisons": [
+        {
+          "equal": true,
+          "field": "artifact_digests.receptor_system_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+          "stored_sf1b_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.receptor_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "stored_sf1b_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.reference_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "stored_sf1b_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.reference_mapping_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "stored_sf1b_value": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+        }
+      ],
+      "candidate_count": 4,
+      "context_vs_sf1a_reference_comparisons": [
+        {
+          "equal": true,
+          "field": "receptor_system_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+          "stored_sf1b_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+        },
+        {
+          "equal": true,
+          "field": "receptor_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "stored_sf1b_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6"
+        },
+        {
+          "equal": true,
+          "field": "pocket_definition_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+          "stored_sf1b_value": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+        },
+        {
+          "equal": true,
+          "field": "reference_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "stored_sf1b_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1"
+        }
+      ],
+      "manifest_matches_reentry_source_manifest": true,
+      "reentry_evaluator_calls": 0,
+      "reentry_scorer_called": false,
+      "reentry_status": "PREPARED_CONTEXT_ONLY",
+      "reentry_target_id": "1gpk",
+      "stored_worker_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+    },
+    "sf1a_manifest": {
+      "complete": true,
+      "counts": {
+        "artifact_files": 28,
+        "completed_candidates": 4,
+        "failed_candidates": 0,
+        "not_run_candidates": 0,
+        "required_candidates": 4
+      },
+      "path": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json",
+      "reentry_candidate_ids_match_required": true,
+      "reentry_source_manifest_equals_manifest_file": true,
+      "required_candidate_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+      "status": "COMPLETED"
+    },
+    "sf1a_manifest_and_reentry_identity": {
+      "manifest_file_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+      "match": true,
+      "reentry_source_manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3"
+    },
+    "sf1a_receptor_reference": {
+      "keys": [
+        "candidate_id",
+        "contract",
+        "evidence_sha256",
+        "kind",
+        "pocket_atom_indices",
+        "pocket_definition_sha256",
+        "prepared_coordinate_sha256",
+        "prepared_coordinates",
+        "raw_coordinate_sha256",
+        "raw_coordinates",
+        "receptor_atom_count",
+        "receptor_atom_order",
+        "receptor_system_sha256",
+        "reference_atom_count",
+        "reference_atom_order",
+        "reference_coordinate_sha256",
+        "reference_coordinates",
+        "reference_mapping_sha256"
+      ],
+      "path": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+      "sha256": "d0a91fbfa97e3abd996d4faa19b9ad19bc48cf3ba6e03fce988fc8afe451e6e4",
+      "values": {
+        "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+        "prepared_coordinate_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+        "receptor_atom_count": 4162,
+        "receptor_system_sha256": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+        "reference_atom_count": 18,
+        "reference_coordinate_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+        "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+      }
+    },
+    "stored_context_digest_comparisons": {
+      "artifact_digests_vs_receptor_reference": [
+        {
+          "equal": true,
+          "field": "artifact_digests.receptor_system_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+          "stored_sf1b_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.receptor_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "stored_sf1b_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.reference_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "stored_sf1b_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1"
+        },
+        {
+          "equal": true,
+          "field": "artifact_digests.reference_mapping_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "stored_sf1b_value": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+        }
+      ],
+      "context_vs_receptor_reference": [
+        {
+          "equal": true,
+          "field": "receptor_system_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619",
+          "stored_sf1b_value": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+        },
+        {
+          "equal": true,
+          "field": "receptor_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "stored_sf1b_value": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6"
+        },
+        {
+          "equal": true,
+          "field": "pocket_definition_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+          "stored_sf1b_value": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+        },
+        {
+          "equal": true,
+          "field": "reference_coordinates_sha256",
+          "other_source": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+          "other_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "stored_sf1b_value": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1"
+        }
+      ]
+    }
+  },
+  "audit_contract": "r7-wave14-agent-a-sf1b-sf1c-data-contract-audit/1.0.0",
+  "audit_kind": "sf1b-sf1c-data-contract-audit",
+  "bridge_source_audit": {
+    "amendment_contract": "r7-sf1c-product-bridge-amendment/1.0.0",
+    "amendment_document": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+    "amendment_document_exists": true,
+    "amendment_document_sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "blocker_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "CONTRACT-CONFLICT-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-WORKER-BUG-001"
+    ],
+    "charge_model_schema_id": "r7-sf1c-partial-charge-digest/1.0.0",
+    "contract": "r7-sf1c-product-bridge/1.0.0",
+    "flags": {
+      "builds_product_worker_payload": true,
+      "calls_candidate_proposal_identities": true,
+      "calls_prepare_candidate_scoring_inputs": true,
+      "consumes_loaded_sf1a_run": true,
+      "has_rdkit_import": true,
+      "has_score_pose_call": false,
+      "labels_sf1b_identity_provenance_only": true,
+      "mentions_reentry_literal": false,
+      "reads_stored_reentry": false,
+      "uses_gasteiger": true
+    },
+    "functions": {
+      "_build_ligand_systems": {
+        "args": [
+          "loaded"
+        ],
+        "line": 812,
+        "name": "_build_ligand_systems"
+      },
+      "build_product_bridge": {
+        "args": [
+          "loaded",
+          "authority",
+          "scorer_pin",
+          "scorer_config",
+          "backend_options",
+          "backend_receipt",
+          "pocket",
+          "receptor_margin_angstrom"
+        ],
+        "line": 1481,
+        "name": "build_product_bridge"
+      },
+      "derive_product_reference_binding": {
+        "args": [
+          "loaded"
+        ],
+        "line": 397,
+        "name": "derive_product_reference_binding"
+      }
+    },
+    "gap_ids": [
+      "DOC-CONTRACT-001",
+      "RECEPTOR-DIGEST-001",
+      "CANDIDATE-SCOPE-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "reference_binding_scheme": "r7-sf1c-reference-binding-v1",
+    "scientific_limitation": "Gasteiger partial charges are a fast heuristic, not a validated docking charge model or a scientifically validated parameter set.  The charge model and RDKit version are pinned; results remain claim_safe=false and scientifically_validated=false.",
+    "source": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+    "source_sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5"
+  },
+  "classification_basis": "Resolution is counted only where current source, actual stored documents/data, or a written contract closes the prior finding. Source implementation with only synthetic tests and no real stored product object does not count as resolved for execution.",
+  "classification_summary": {
+    "remaining_blocker_count": 9,
+    "remaining_blocker_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001"
+    ],
+    "remaining_count": 10,
+    "remaining_gap_count": 1,
+    "remaining_gap_ids": [
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "remaining_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "resolved_blocker_count": 2,
+    "resolved_blocker_ids": [
+      "CONTRACT-CONFLICT-001",
+      "PRODUCT-WORKER-BUG-001"
+    ],
+    "resolved_count": 5,
+    "resolved_gap_count": 3,
+    "resolved_gap_ids": [
+      "DOC-CONTRACT-001",
+      "RECEPTOR-DIGEST-001",
+      "CANDIDATE-SCOPE-001"
+    ],
+    "resolved_ids": [
+      "CONTRACT-CONFLICT-001",
+      "PRODUCT-WORKER-BUG-001",
+      "DOC-CONTRACT-001",
+      "RECEPTOR-DIGEST-001",
+      "CANDIDATE-SCOPE-001"
+    ],
+    "total_findings": 15
+  },
+  "conclusions": [
+    "Stored SF1B reentry is PREPARED_CONTEXT_ONLY with scorer_called=False and evaluator_calls=0; it contains 4 candidates and no product context/proposal/pose/prepared-input/worker-request objects.",
+    "Stored SF1B proposal_identities are candidate-proposal-binding digests under r7-sf1b-candidate-proposal-binding/1.0.0, not product DockingProposal.proposal_fingerprint_sha256 values; direct equality or substitution is invalid.",
+    "All stored SF1B context digests must be treated by scheme: artifact_sha256, bound_set_digest_sha256 and common_target_sha256 are distinct from product context fingerprint_sha256 and TargetContextInputs.identity_sha256; no product digest is stored.",
+    "The product bridge consumes loaded SF1A evidence and does not read stored SF1B reentry; it builds product objects in memory. This source path is statically verified, but no real product bridge output exists in the stored evidence.",
+    "Classification from current source/stored documents: 5 resolved, 10 remaining (9 blockers, 1 gap) under the conservative 'materialized execution evidence' criterion."
+  ],
+  "field_mapping": [
+    {
+      "mapping_kind": "DIRECT",
+      "note": "Value '1gpk' equals the SF1B target.",
+      "product_field": "ExternalScoringContext.target_id",
+      "provenance": "SF1B stored",
+      "stored_sf1b_source": "reentry.target_id / context.target_id"
+    },
+    {
+      "mapping_kind": "DERIVED_EQUIVALENT",
+      "note": "Do NOT use the same-named context.receptor_system_sha256; that field is SF1A preparation provenance.",
+      "product_field": "ExternalScoringContext.receptor_system_sha256",
+      "provenance": "bridge canonical_system_sha256(receptor system)",
+      "stored_sf1b_source": "context.receptor_identity_sha256"
+    },
+    {
+      "mapping_kind": "DERIVED_FROM_STORED_SF1A",
+      "note": "Bridge reads the loaded SF1A receptor record.",
+      "product_field": "ExternalScoringContext.receptor_atom_count",
+      "provenance": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+      "stored_sf1b_source": "SF1A receptor/prepared record atom_count"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED",
+      "note": "Stored reentry has only topology digests; no elements, bonds, or formal charges. Product topology must be constructed from the charged all-atom system.",
+      "product_field": "ExternalScoringContext.ligand_topology",
+      "provenance": "bridge _build_ligand_systems",
+      "stored_sf1b_source": "sf1a candidate prepared_record / bridge ExternalLigandTopology"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED_SCIENTIFIC_LIMIT",
+      "note": "No partial charges are stored; Gasteiger is computed by the bridge, with scientifically_validated=false.",
+      "product_field": "ExternalScoringContext.ligand_partial_charges_sha256",
+      "provenance": "bridge _build_ligand_systems",
+      "stored_sf1b_source": "SF1A formal charges only; bridge Gasteiger partial charges"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED",
+      "note": "Product charge model differs from stored formal-charge/1.0.0.",
+      "product_field": "ExternalScoringContext.charge_model",
+      "provenance": "bridge",
+      "stored_sf1b_source": "bridge ChargeModelEvidence"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED",
+      "note": "SF1B reference_* digests do not satisfy ExternalReferenceBinding; bridge uses its own binding scheme.",
+      "product_field": "ExternalScoringContext.reference",
+      "provenance": "bridge",
+      "stored_sf1b_source": "bridge derive_product_reference_binding from SF1A records"
+    },
+    {
+      "mapping_kind": "DIRECT",
+      "note": "Actual stored digest matches SF1A receptor_reference.",
+      "product_field": "ExternalScoringContext.pocket_definition_sha256",
+      "provenance": "SF1B stored; matches receptor_reference",
+      "stored_sf1b_source": "context.pocket_definition_sha256"
+    },
+    {
+      "mapping_kind": "MISSING_CALLER_INPUT",
+      "note": "SF1B reentry has no scorer identity, config, backend, or authority receipt.",
+      "product_field": "ExternalScoringContext.scorer_id/scorer_version/scorer_config_sha256",
+      "provenance": "bridge caller authority / product scorer pin",
+      "stored_sf1b_source": "none stored"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED_PRODUCT_ONLY",
+      "note": "Not stored in SF1B; must not be replaced with SF1B common_target_sha256 or artifact_sha256.",
+      "product_field": "ExternalScoringContext.problem_fingerprint_sha256 / search_space_fingerprint_sha256",
+      "provenance": "product external scoring context",
+      "stored_sf1b_source": "derived by product proposal/context path"
+    },
+    {
+      "mapping_kind": "NOT_EQUIVALENT_SCHEME",
+      "note": "Stored hashes are provenance only; product proposal fingerprints must be recomputed with the product payload.",
+      "product_field": "DockingProposal.proposal_fingerprint_sha256",
+      "provenance": "SF1B candidate-proposal-binding",
+      "stored_sf1b_source": "reentry.proposal_identities per-candidate hashes"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED",
+      "note": "Stored SF1A has prepared coordinates, prepared atom order and formal charges; product pose/proposal objects are not stored.",
+      "product_field": "ExternalPoseInput / ExternalProposal",
+      "provenance": "bridge adapt_external_pose",
+      "stored_sf1b_source": "SF1A prepared coordinates + candidate record"
+    },
+    {
+      "mapping_kind": "MISSING_TRANSFORMED",
+      "note": "No prepared product inputs are stored in SF1B reentry or SF1A.",
+      "product_field": "PreparedCandidateScoringInput / PreparedTargetScoringInputs",
+      "provenance": "bridge",
+      "stored_sf1b_source": "bridge prepare_candidate_scoring_inputs"
+    },
+    {
+      "mapping_kind": "NOT_EQUIVALENT_RECEIPT_ONLY",
+      "note": "Stored worker_dry_run stores request SHA-256 and size only; product worker request has 16 keys and requires scorer pin, config, backend and authority receipts.",
+      "product_field": "native worker request body",
+      "provenance": "SF1B dry-run serialization",
+      "stored_sf1b_source": "reentry.worker_dry_run"
+    }
+  ],
+  "generated_by": "tools/r7/audit_sf1b_sf1c_data_contract.py",
+  "limitations": [
+    "Static/read-only audit only: no scorer, pose, docking, scoring, CASF, preparation, or molecular calculation was run.",
+    "SF1B artifact payload and proposal-binding payload are not stored, so their digests cannot be independently recomputed from stored artifacts.",
+    "Product context fingerprint and TargetContextInputs identity are not materialized; digest comparisons are scheme-level and source-derivation checks, not product-object values.",
+    "Gasteiger partial-charge values are not produced here; the bridge's scientific limitation (scientifically_validated=false) is retained.",
+    "No real SF1C worker/scorer execution or backend compatibility was tested."
+  ],
+  "no_execution_statement": {
+    "casf_reloads": 0,
+    "docking_invocations": 0,
+    "existing_files_modified": 0,
+    "molecular_calculations": 0,
+    "native_scorer_invocations": 0,
+    "scoring_invocations": 0,
+    "sf1a_repreparations": 0,
+    "sf1b_reruns": 0,
+    "source_of_truth": [
+      "betelgeuze_engine_v2/docking/external_scoring_context.py",
+      "betelgeuze_engine_v2/docking/external_pose_adapter.py",
+      "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+      "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+      "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py"
+    ],
+    "statement": "Read-only audit: no native scorer execution, molecular calculation, scoring, docking, CASF reload, SF1A re-preparation, or SF1B additional execution was performed."
+  },
+  "prior_requirement_inventory": {
+    "blocker_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "CONTRACT-CONFLICT-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-WORKER-BUG-001"
+    ],
+    "gap_ids": [
+      "DOC-CONTRACT-001",
+      "RECEPTOR-DIGEST-001",
+      "CANDIDATE-SCOPE-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "source": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+    "total": 15
+  },
+  "product_contract_schema": {
+    "context": {
+      "dataclass_fields": [
+        "target_id",
+        "receptor_system_sha256",
+        "receptor_atom_count",
+        "ligand_topology",
+        "ligand_partial_charges_sha256",
+        "charge_model",
+        "reference",
+        "pocket_definition_sha256",
+        "scorer_id",
+        "scorer_version",
+        "scorer_config_sha256",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "contract"
+      ],
+      "fingerprint_property": "fingerprint_sha256",
+      "has_identity_sha256": false,
+      "reference_schema_id": "betelgeuze.r7_sf_external_reference_binding/1.0.0",
+      "schema_id": "betelgeuze.r7_sf_external_scoring_context/1.0.0",
+      "source": "betelgeuze_engine_v2/docking/external_scoring_context.py",
+      "to_dict_keys": [
+        "schema_id",
+        "target_id",
+        "receptor_system_sha256",
+        "receptor_atom_count",
+        "ligand_topology",
+        "ligand_partial_charges_sha256",
+        "charge_model",
+        "reference",
+        "pocket_definition_sha256",
+        "scorer_id",
+        "scorer_version",
+        "scorer_config_sha256",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "contract"
+      ],
+      "topology_schema_id": "betelgeuze.r7_sf_external_ligand_topology/1.0.0"
+    },
+    "contract_constants": {
+      "context_contract": "r7-sf-external-scoring-context/1.0.0",
+      "target_context_inputs_contract": "r7-sf-external-target-context/1.0.0",
+      "worker_request_contract": "r7-sf1-native-scorer-worker-request/1.0.0"
+    },
+    "dataclass_fields": {
+      "ExternalLigandTopology": [
+        "elements",
+        "bonds",
+        "formal_charges",
+        "system_sha256"
+      ],
+      "ExternalPoseInput": [
+        "candidate_id",
+        "target_id",
+        "source_kind",
+        "coordinates",
+        "elements",
+        "topology_sha256",
+        "partial_charges_sha256",
+        "reference_sha256",
+        "context_fingerprint_sha256",
+        "coordinate_frame_id",
+        "units",
+        "atom_mapping",
+        "source_receipt_sha256",
+        "proposal_index"
+      ],
+      "ExternalProposal": [
+        "candidate_id",
+        "target_id",
+        "source_kind",
+        "context_fingerprint_sha256",
+        "proposal",
+        "canonical_coordinates",
+        "atom_mapping",
+        "mapping_sha256",
+        "coordinate_evidence_sha256",
+        "topology_structure_sha256",
+        "reference_fingerprint_sha256",
+        "source_receipt_sha256",
+        "candidate_identity_sha256",
+        "transform_kind",
+        "contract"
+      ],
+      "ExternalReferenceBinding": [
+        "reference_ligand_sha256",
+        "reference_residue_sha256",
+        "mapping_sha256",
+        "coordinate_frame_id"
+      ],
+      "PreparedCandidateScoringInput": [
+        "candidate_id",
+        "target_id",
+        "source_kind",
+        "source_receipt_sha256",
+        "candidate_identity_sha256",
+        "topology_sha256",
+        "topology_structure_sha256",
+        "partial_charges_sha256",
+        "reference_fingerprint_sha256",
+        "coordinate_frame_id",
+        "units",
+        "atom_count",
+        "atom_mapping",
+        "mapping_sha256",
+        "coordinate_evidence_sha256",
+        "proposal_fingerprint_sha256",
+        "context_fingerprint_sha256",
+        "context_inputs_sha256",
+        "scorer_binding_sha256",
+        "proposal",
+        "contract"
+      ],
+      "PreparedTargetScoringInputs": [
+        "target_id",
+        "context",
+        "context_build",
+        "scorer_pin",
+        "scorer_binding",
+        "context_inputs_sha256",
+        "contract"
+      ]
+    },
+    "proposal_fingerprint": {
+      "function": "proposals._proposal_fingerprint",
+      "payload_keys": [
+        "schema_id",
+        "proposal_index",
+        "seed",
+        "problem_fingerprint_sha256",
+        "search_space_fingerprint_sha256",
+        "coordinate_fingerprint_sha256",
+        "parent_proposal_fingerprint_sha256",
+        "refiner_id",
+        "refiner_version",
+        "refinement_receipt_sha256",
+        "torsion_angles",
+        "rotation",
+        "translation"
+      ],
+      "schema_id": "betelgeuze.engine_v2_docking_proposal/2.1.0",
+      "source": "betelgeuze_engine_v2/docking/proposals.py",
+      "stored_in_sf1b_reentry": false
+    },
+    "reference_binding": {
+      "dataclass_fields": [
+        "reference_ligand_sha256",
+        "reference_residue_sha256",
+        "mapping_sha256",
+        "coordinate_frame_id"
+      ],
+      "source": "betelgeuze_engine_v2/docking/external_scoring_context.py"
+    },
+    "target_context_inputs": {
+      "dataclass_fields": [
+        "target_id",
+        "receptor",
+        "ligand_reference",
+        "scorer",
+        "contract"
+      ],
+      "identity_sha256_line": 310,
+      "identity_sha256_present": true,
+      "source": "betelgeuze_engine_v2/docking/external_target_context_contract.py",
+      "to_dict_keys": [
+        "contract",
+        "target_id",
+        "receptor",
+        "ligand_reference",
+        "scorer"
+      ]
+    },
+    "worker_identity_validation": {
+      "function": {
+        "args": [
+          "ligand",
+          "context"
+        ],
+        "line": 340,
+        "name": "_validate_context_ligand_identity"
+      },
+      "source": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "uses_canonical_system_sha256": true,
+      "uses_context_ligand_system_sha256": false,
+      "uses_context_ligand_topology_system_sha256": true
+    },
+    "worker_request": {
+      "builder": {
+        "args": [
+          "external_proposal",
+          "context",
+          "scorer_pin",
+          "scorer_config",
+          "scorer_backend",
+          "backend_options",
+          "backend_receipt",
+          "target",
+          "authority_input_receipt_sha256"
+        ],
+        "line": 260,
+        "name": "build_worker_payload"
+      },
+      "request_keys": [
+        "contract",
+        "target_id",
+        "context",
+        "context_fingerprint_sha256",
+        "scorer_context_fingerprint_sha256",
+        "authority_input_receipt_sha256",
+        "config_fingerprint_sha256",
+        "proposal_fingerprint_sha256",
+        "backend_receipt_sha256",
+        "scorer_pin",
+        "scorer_config",
+        "scorer_backend",
+        "backend_options",
+        "backend_receipt",
+        "external_proposal",
+        "target"
+      ],
+      "source": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "target_keys": [
+        "receptor_system",
+        "ligand_system",
+        "pocket",
+        "receptor_model_index",
+        "ligand_model_index",
+        "receptor_margin_angstrom"
+      ]
+    }
+  },
+  "remaining_gaps": [
+    {
+      "bridge_mitigation": "bridge constructs product context from loaded SF1A via TargetContextInputs/create target context; tested synthetically.",
+      "evidence": "Stored context keys=['artifact_sha256', 'bound_set_digest_sha256', 'candidate_bindings', 'common_target_sha256', 'contract', 'ligand_system_sha256', 'pocket_definition_sha256', 'receptor_coordinates_sha256', 'receptor_identity_sha256', 'receptor_system_sha256', 'reference_coordinates_sha256', 'reference_identity_sha256', 'reference_sha256', 'target_id']; product dataclass fields are not all present.",
+      "id": "CTX-SCHEMA-001",
+      "requirement": "SF1B context must not be treated as product ExternalScoringContext.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge consumes SF1B identities as provenance-only and recomputes product proposal fingerprints; synthetic test asserts inequality.",
+      "evidence": "Stored proposal identities use SF1B r7-sf1b-candidate-proposal-binding/1.0.0; zero product DockingProposal fingerprint values are stored.",
+      "id": "PROPOSAL-IDENTITY-001",
+      "requirement": "SF1B proposal identities must not be treated as product proposal fingerprints.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "Written amendment plus bridge contract authorize development bridge only; SF1C execution approval is separate.",
+      "evidence": "Amendment document exists=True; amendment contract=r7-sf1c-product-bridge-amendment/1.0.0; execution remains NOT_GRANTED per Wave 13 summary.",
+      "id": "CONTRACT-CONFLICT-001",
+      "requirement": "Development bridge authorization conflict between SF1B and SF1C contracts.",
+      "resolved": true,
+      "severity": "BLOCKER",
+      "status": "RESOLVED_FOR_DEVELOPMENT_BRIDGE_ONLY"
+    },
+    {
+      "bridge_mitigation": "bridge builds ExternalLigandTopology from charged all-atom systems; not persisted in stored artifacts.",
+      "evidence": "No product ligand_topology object (elements/bonds/formal_charges) is present in stored reentry or SF1A.",
+      "id": "LIGAND-TOPOLOGY-001",
+      "requirement": "Product context requires ExternalLigandTopology, not only digests.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge computes RDKit Gasteiger partial charges and exposes ChargeModelEvidence; scientifically_validated=false.",
+      "evidence": "Stored candidates use only formal-charge/1.0.0; candidate_count=4. No partial charges or charge_model are stored.",
+      "id": "LIGAND-CHARGE-001",
+      "requirement": "Product context requires partial_charges_sha256 and charge_model.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge derives product reference binding from loaded SF1A records using its own reference scheme.",
+      "evidence": "SF1B reference_sha256/reference_identity_sha256/...reference_mapping_sha256 are not a product ExternalReferenceBinding object.",
+      "id": "LIGAND-REFERENCE-001",
+      "requirement": "Product context requires ExternalReferenceBinding.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge adapts SF1A candidate arrays into ExternalPoseInput/ExternalProposal; not stored.",
+      "evidence": "SF1A contains prepared coordinates and atom order only; stored SF1B reentry contains no product pose/proposal objects.",
+      "id": "CANDIDATE-POSE-001",
+      "requirement": "No stored product ExternalPoseInput/ExternalProposal objects.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge calls prepare_candidate_scoring_inputs and builds PreparedTargetScoringInputs; not stored.",
+      "evidence": "No prepared product inputs are stored in SF1B reentry or SF1A.",
+      "id": "CANDIDATE-INGESTION-001",
+      "requirement": "No stored PreparedCandidateScoringInput/PreparedTargetScoringInputs.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "bridge wires scorer pin/config/backend/authority as required caller inputs; no stored values exist.",
+      "evidence": "SF1B reentry has no scorer identity/config/backend/authority receipt fields; bridge requires caller authority/scorer pin.",
+      "id": "SCORER-IDENTITY-001",
+      "requirement": "Product context/worker request requires scorer identity, config, backend and authority receipts.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "REMAINING_REQUIRES_CALLER_AUTHORITY"
+    },
+    {
+      "bridge_mitigation": "bridge builds product worker payloads via build_worker_payload per candidate; no real persisted product request exists.",
+      "evidence": "Stored worker_dry_run contract=r7-sf1b-worker-serialization-dry-run/1.0.0; product contract=r7-sf1-native-scorer-worker-request/1.0.0; receipt stores no request body.",
+      "id": "WORKER-REQUEST-001",
+      "requirement": "SF1B worker_dry_run receipt is not a product worker request.",
+      "resolved": false,
+      "severity": "BLOCKER",
+      "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+    },
+    {
+      "bridge_mitigation": "Source fix verified statically in the current product worker; no worker execution performed.",
+      "evidence": "Current external_real_scorer_worker._validate_context_ligand_identity checks context.ligand_topology.system_sha256 and canonical_system_sha256(ligand); Wave 13 summary records 45 worker tests passing.",
+      "id": "PRODUCT-WORKER-BUG-001",
+      "requirement": "Worker must not expect the non-existent SF1B attribute context.ligand_system_sha256.",
+      "resolved": true,
+      "severity": "BLOCKER",
+      "status": "RESOLVED_BY_SOURCE_FIX"
+    },
+    {
+      "bridge_mitigation": "Written amendment document defines development-only bridge scope; execution approval still separate.",
+      "evidence": "Amendment document exists=True; sha256=490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778.",
+      "id": "DOC-CONTRACT-001",
+      "requirement": "No written product bridge/amendment contract.",
+      "resolved": true,
+      "severity": "GAP",
+      "status": "RESOLVED_WRITTEN_CONTRACT_EXISTS"
+    },
+    {
+      "bridge_mitigation": "Map product receptor_system_sha256 from context.receptor_identity_sha256; do not copy the same-named SF1B field. Still requires materialization in a real SF1C run.",
+      "evidence": "Stored SF1B context.receptor_identity_sha256=bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007 is the canonical_system(receptor) digest; product bridge uses the same canonical derivation. The same-named SF1B context.receptor_system_sha256 is SF1A preparation provenance and is not the product value.",
+      "id": "RECEPTOR-DIGEST-001",
+      "requirement": "Clarify product receptor_system_sha256 vs same-named SF1B field.",
+      "resolved": true,
+      "severity": "GAP",
+      "status": "RESOLVED_BY_STORED_MAPPING_AND_SOURCE"
+    },
+    {
+      "bridge_mitigation": "bridge enforces shared ligand topology/partial charges across all candidates; stored data satisfy the common-scope condition.",
+      "evidence": "Stored candidate_count=4; unique topology digests=1; unique charge digests=1; unique prepared coordinate digests=4.",
+      "id": "CANDIDATE-SCOPE-001",
+      "requirement": "Confirm all stored candidates share one ligand topology/charge scope.",
+      "resolved": true,
+      "severity": "GAP",
+      "status": "RESOLVED_BY_STORED_DATA_AND_BRIDGE_CHECK"
+    },
+    {
+      "bridge_mitigation": "Requires authorized SF1C run and preserved product context/proposal/candidate-input/worker-request artifacts.",
+      "evidence": "Wave 13 summary records synthetic bridge tests only, worker_calls=0, scorer_calls=0; no real persisted product objects exist.",
+      "id": "PRODUCT-INTEGRATION-001",
+      "requirement": "Actual product bridge integration on stored SF1B/SF1A output.",
+      "resolved": false,
+      "severity": "GAP",
+      "status": "REMAINING"
+    }
+  ],
+  "resolution_mapping": {
+    "blockers": [
+      {
+        "evidence": "Stored context keys=['artifact_sha256', 'bound_set_digest_sha256', 'candidate_bindings', 'common_target_sha256', 'contract', 'ligand_system_sha256', 'pocket_definition_sha256', 'receptor_coordinates_sha256', 'receptor_identity_sha256', 'receptor_system_sha256', 'reference_coordinates_sha256', 'reference_identity_sha256', 'reference_sha256', 'target_id']; product dataclass fields are not all present.",
+        "id": "CTX-SCHEMA-001",
+        "mechanism": "bridge constructs product context from loaded SF1A via TargetContextInputs/create target context; tested synthetically.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "Stored proposal identities use SF1B r7-sf1b-candidate-proposal-binding/1.0.0; zero product DockingProposal fingerprint values are stored.",
+        "id": "PROPOSAL-IDENTITY-001",
+        "mechanism": "bridge consumes SF1B identities as provenance-only and recomputes product proposal fingerprints; synthetic test asserts inequality.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "Amendment document exists=True; amendment contract=r7-sf1c-product-bridge-amendment/1.0.0; execution remains NOT_GRANTED per Wave 13 summary.",
+        "id": "CONTRACT-CONFLICT-001",
+        "mechanism": "Written amendment plus bridge contract authorize development bridge only; SF1C execution approval is separate.",
+        "resolved": true,
+        "status": "RESOLVED_FOR_DEVELOPMENT_BRIDGE_ONLY"
+      },
+      {
+        "evidence": "No product ligand_topology object (elements/bonds/formal_charges) is present in stored reentry or SF1A.",
+        "id": "LIGAND-TOPOLOGY-001",
+        "mechanism": "bridge builds ExternalLigandTopology from charged all-atom systems; not persisted in stored artifacts.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "Stored candidates use only formal-charge/1.0.0; candidate_count=4. No partial charges or charge_model are stored.",
+        "id": "LIGAND-CHARGE-001",
+        "mechanism": "bridge computes RDKit Gasteiger partial charges and exposes ChargeModelEvidence; scientifically_validated=false.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "SF1B reference_sha256/reference_identity_sha256/...reference_mapping_sha256 are not a product ExternalReferenceBinding object.",
+        "id": "LIGAND-REFERENCE-001",
+        "mechanism": "bridge derives product reference binding from loaded SF1A records using its own reference scheme.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "SF1A contains prepared coordinates and atom order only; stored SF1B reentry contains no product pose/proposal objects.",
+        "id": "CANDIDATE-POSE-001",
+        "mechanism": "bridge adapts SF1A candidate arrays into ExternalPoseInput/ExternalProposal; not stored.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "No prepared product inputs are stored in SF1B reentry or SF1A.",
+        "id": "CANDIDATE-INGESTION-001",
+        "mechanism": "bridge calls prepare_candidate_scoring_inputs and builds PreparedTargetScoringInputs; not stored.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "SF1B reentry has no scorer identity/config/backend/authority receipt fields; bridge requires caller authority/scorer pin.",
+        "id": "SCORER-IDENTITY-001",
+        "mechanism": "bridge wires scorer pin/config/backend/authority as required caller inputs; no stored values exist.",
+        "resolved": false,
+        "status": "REMAINING_REQUIRES_CALLER_AUTHORITY"
+      },
+      {
+        "evidence": "Stored worker_dry_run contract=r7-sf1b-worker-serialization-dry-run/1.0.0; product contract=r7-sf1-native-scorer-worker-request/1.0.0; receipt stores no request body.",
+        "id": "WORKER-REQUEST-001",
+        "mechanism": "bridge builds product worker payloads via build_worker_payload per candidate; no real persisted product request exists.",
+        "resolved": false,
+        "status": "IMPLEMENTED_IN_BRIDGE_SOURCE_NOT_MATERIALIZED"
+      },
+      {
+        "evidence": "Current external_real_scorer_worker._validate_context_ligand_identity checks context.ligand_topology.system_sha256 and canonical_system_sha256(ligand); Wave 13 summary records 45 worker tests passing.",
+        "id": "PRODUCT-WORKER-BUG-001",
+        "mechanism": "Source fix verified statically in the current product worker; no worker execution performed.",
+        "resolved": true,
+        "status": "RESOLVED_BY_SOURCE_FIX"
+      }
+    ],
+    "gaps": [
+      {
+        "evidence": "Amendment document exists=True; sha256=490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778.",
+        "id": "DOC-CONTRACT-001",
+        "mechanism": "Written amendment document defines development-only bridge scope; execution approval still separate.",
+        "resolved": true,
+        "status": "RESOLVED_WRITTEN_CONTRACT_EXISTS"
+      },
+      {
+        "evidence": "Stored SF1B context.receptor_identity_sha256=bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007 is the canonical_system(receptor) digest; product bridge uses the same canonical derivation. The same-named SF1B context.receptor_system_sha256 is SF1A preparation provenance and is not the product value.",
+        "id": "RECEPTOR-DIGEST-001",
+        "mechanism": "Map product receptor_system_sha256 from context.receptor_identity_sha256; do not copy the same-named SF1B field. Still requires materialization in a real SF1C run.",
+        "resolved": true,
+        "status": "RESOLVED_BY_STORED_MAPPING_AND_SOURCE"
+      },
+      {
+        "evidence": "Stored candidate_count=4; unique topology digests=1; unique charge digests=1; unique prepared coordinate digests=4.",
+        "id": "CANDIDATE-SCOPE-001",
+        "mechanism": "bridge enforces shared ligand topology/partial charges across all candidates; stored data satisfy the common-scope condition.",
+        "resolved": true,
+        "status": "RESOLVED_BY_STORED_DATA_AND_BRIDGE_CHECK"
+      },
+      {
+        "evidence": "Wave 13 summary records synthetic bridge tests only, worker_calls=0, scorer_calls=0; no real persisted product objects exist.",
+        "id": "PRODUCT-INTEGRATION-001",
+        "mechanism": "Requires authorized SF1C run and preserved product context/proposal/candidate-input/worker-request artifacts.",
+        "resolved": false,
+        "status": "REMAINING"
+      }
+    ]
+  },
+  "reviewed_inputs_hashes": {
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_159.json": "357af4ef984e05f7f3f184460397359eca505dee684a9859386267a38f01d86a",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_182.json": "fa0d13134aab64e05bd7c2fd07cc39be1f4f094adaa4c3ceff1e8921572170ad",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_194.json": "23fa9bb675d8e7315c12bdc295930632a3481a27207cdea73613c4f632687216",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/1gpk_231.json": "1be9a604bdc9093cdc9a68a9205384206ee22dc5aa5707933f520740de3287d9",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor/record.json": "2795b4f504cf21d5293c34ae61b33b439f6b181c11967da74bba354ec95d890d",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json": "d0a91fbfa97e3abd996d4faa19b9ad19bc48cf3ba6e03fce988fc8afe451e6e4",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/reference/record.json": "9f37fac32df10bd6264bb0c954ba67c095fea31a81cd0b752cbc341cb357fd8c",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json": "fb70da27e23d2fc95aafa4586e5a5d1dc373957725614c39924e5d3d5d01d4c9",
+    "r7-evidence/r7-sf1b-1gpk-001/reentry.json": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+    "r7-evidence/r7-sf1b-sf1c-compat-w12/audit-report.json": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+    "r7-evidence/r7-wave13-main-integration/integration-summary.json": "9e6cf86900545905b52d5fb2e2361637747a5fb889c63382a666bcd339b495fe"
+  },
+  "sf1b_contract_schema": {
+    "artifact_payload_contains_artifact_sha256": false,
+    "artifact_payload_keys": [
+      "contract",
+      "target_id",
+      "receptor_system_id",
+      "receptor_coordinates_sha256",
+      "pocket_definition_sha256",
+      "reference_sha256",
+      "reference_coordinates_sha256",
+      "reference_identity_sha256",
+      "common_target_sha256",
+      "bound_set_digest_sha256",
+      "candidate_bindings",
+      "receptor_identity_sha256",
+      "ligand_system_sha256"
+    ],
+    "authenticated_context_to_dict_keys": [
+      "contract",
+      "target_id",
+      "receptor_system_sha256",
+      "receptor_coordinates_sha256",
+      "pocket_definition_sha256",
+      "reference_sha256",
+      "reference_coordinates_sha256",
+      "reference_identity_sha256",
+      "common_target_sha256",
+      "bound_set_digest_sha256",
+      "candidate_bindings",
+      "receptor_identity_sha256",
+      "ligand_system_sha256",
+      "artifact_sha256"
+    ],
+    "contract_constants": {
+      "dry_run": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+      "native_worker_request": "r7-sf1b-native-worker-request/1.0.0",
+      "prepared_context": "r7-sf1b-prepared-context/1.1.0",
+      "prepared_run_context": "r7-sf1b-prepared-run-context/1.0.0",
+      "proposal_binding": "r7-sf1b-candidate-proposal-binding/1.0.0"
+    },
+    "dry_run_receipt_keys": [
+      "contract",
+      "candidate_ids",
+      "request_sha256",
+      "serialized_bytes",
+      "scorer_called",
+      "evaluator_calls"
+    ],
+    "native_worker_request_keys": [
+      "contract",
+      "target_id",
+      "context",
+      "candidates",
+      "bound_set_digest_sha256",
+      "scorer_called",
+      "evaluator_calls"
+    ],
+    "proposal_binding_payload_keys": [
+      "contract",
+      "candidate_id",
+      "docking_proposal_fingerprint_sha256",
+      "authenticated_context_sha256",
+      "topology_sha256",
+      "charge_sha256",
+      "prepared_ligand_sha256",
+      "atom_count",
+      "heavy_atom_count"
+    ],
+    "source": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py"
+  },
+  "sf1c_request_required_fields": {
+    "candidates": {
+      "per_candidate_identity": {
+        "candidate_id": "exact SF1A/SF1B candidate ID",
+        "product_docking_proposal_fingerprint_sha256": "must be recomputed by product path",
+        "product_external_pose_input": "full object or canonical digest and receipt",
+        "product_prepared_candidate_scoring_input": "full object or canonical digest and receipt",
+        "sf1a_candidate_array_sha256": "hash of stored candidate array JSON",
+        "sf1b_proposal_identity_sha256": "provenance only; not product proposal fingerprint"
+      },
+      "required_candidate_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "required_product_objects": [
+        "ExternalScoringContext",
+        "ExternalLigandTopology",
+        "ExternalReferenceBinding",
+        "ExternalPoseInput",
+        "ExternalProposal / DockingProposal",
+        "PreparedCandidateScoringInput",
+        "PreparedTargetScoringInputs",
+        "native worker request body"
+      ]
+    },
+    "context_and_proposal": {
+      "disallowed_substitutions": [
+        "SF1B artifact_sha256 for product context fingerprint",
+        "SF1B bound_set_digest_sha256 or common_target_sha256 for product identity",
+        "SF1B context.receptor_system_sha256 for product receptor_system_sha256",
+        "SF1B proposal_identities for product DockingProposal fingerprints",
+        "SF1B worker dry-run request_sha256 for product worker request"
+      ],
+      "product_context_contract": "r7-sf-external-scoring-context/1.0.0",
+      "product_context_schema_id": "betelgeuze.r7_sf_external_scoring_context/1.0.0",
+      "product_proposal_schema_id": "betelgeuze.engine_v2_docking_proposal/2.1.0",
+      "required_digests": [
+        "context fingerprint_sha256",
+        "TargetContextInputs identity_sha256 (when bridge registers context)",
+        "per-candidate DockingProposal proposal_fingerprint_sha256",
+        "per-candidate surface/O(3) rotation fingerprint if applicable"
+      ],
+      "stored_sf1b_identity_role": "provenance_only"
+    },
+    "execution_gate": "SF1C real execution requires explicit authorization; this audit remains read-only and must not itself be treated as execution approval.",
+    "forbidden_actions": [
+      "No native scorer execution",
+      "No molecular calculations",
+      "No scoring/grading",
+      "No docking",
+      "No CASF reload",
+      "No SF1A re-preparation",
+      "No SF1B re-run",
+      "No modification of Wave12/Wave13 evidence or existing source",
+      "No substitution of SF1B digests for product contracts",
+      "No execution without explicit SF1C authorization"
+    ],
+    "input_manifest_hashes": {
+      "candidate_array_sha256": {
+        "1gpk_159": "357af4ef984e05f7f3f184460397359eca505dee684a9859386267a38f01d86a",
+        "1gpk_182": "fa0d13134aab64e05bd7c2fd07cc39be1f4f094adaa4c3ceff1e8921572170ad",
+        "1gpk_194": "23fa9bb675d8e7315c12bdc295930632a3481a27207cdea73613c4f632687216",
+        "1gpk_231": "1be9a604bdc9093cdc9a68a9205384206ee22dc5aa5707933f520740de3287d9"
+      },
+      "manifest_matches_reentry_source_manifest": true,
+      "sf1a_artifact_manifest_file_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+      "sf1a_receptor_reference_sha256": "d0a91fbfa97e3abd996d4faa19b9ad19bc48cf3ba6e03fce988fc8afe451e6e4",
+      "sf1a_result_source_sha256": "fb70da27e23d2fc95aafa4586e5a5d1dc373957725614c39924e5d3d5d01d4c9",
+      "sf1b_reentry_file_sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+      "sf1b_reentry_source_manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3"
+    },
+    "preservation_targets": [
+      "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+      "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json",
+      "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json",
+      "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor_reference.json",
+      "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/candidate_arrays/",
+      "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "r7-evidence/r7-wave14-agent-a-data-contract/audit-report.json",
+      "r7-evidence/r7-wave14-agent-a-data-contract/FILE-SHA.tsv"
+    ],
+    "request_document": "SF-1C real execution request required fields (no contract ID asserted by this audit)",
+    "source_and_runtime_pins": {
+      "amendment_contract": "r7-sf1c-product-bridge-amendment/1.0.0",
+      "amendment_document": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "amendment_document_sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+      "bridge_contract": "r7-sf1c-product-bridge/1.0.0",
+      "bridge_source_sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+      "charge_model_schema_id": "r7-sf1c-partial-charge-digest/1.0.0",
+      "reference_binding_scheme": "r7-sf1c-reference-binding-v1",
+      "runtime_environment": "record Python/OS/package versions, RDKit version for Gasteiger, thread/CPU pins, and worker backend provenance",
+      "scientific_limitation": "Gasteiger partial charges are a fast heuristic, not a validated docking charge model or a scientifically validated parameter set.  The charge model and RDKit version are pinned; results remain claim_safe=false and scientifically_validated=false.",
+      "source_files_hashes_required_from_report": "record every product/SF1B/SF1A source hash at run time"
+    }
+  },
+  "source_files_hashes": {
+    "betelgeuze_engine_v2/docking/external_pose_adapter.py": "e3b3c3e7efa762e1409855da43331996c2edef9a7bcdba330fdec61795cd6379",
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+    "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py": "d628a0a9078c9ff29c0f823539765d6abbdb6fa4041fa320f6e26a0e4c77e254",
+    "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+    "betelgeuze_engine_v2/docking/external_scoring_context.py": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+    "betelgeuze_engine_v2/docking/external_target_context_contract.py": "70bef361f2700d1a41b99df6528bdddcb8d2ba9ab08007970159f500df25f1a3",
+    "betelgeuze_engine_v2/docking/proposals.py": "e868c6e2c3db7affc7e854d441edbc2a31c3a14641078d84dde66d64474ec5c4",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+    "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "r7-evidence/r7-sf1b-sf1c-compat-w12/audit-report.json": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+    "r7-evidence/r7-wave13-main-integration/integration-summary.json": "9e6cf86900545905b52d5fb2e2361637747a5fb889c63382a666bcd339b495fe",
+    "tests/unit/test_r7_sf1b_sf1c_product_bridge.py": "c7c6f268a8bf9e49ced56d864860888bb37f14cb4d1cb6ad3608b0ad46188b37",
+    "tools/r7/run_sf1b_prepared_reentry.py": "5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f"
+  },
+  "wave13_summary_review": {
+    "baseline_sha": {
+      "baseline_file_manifest_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+      "baseline_json_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d"
+    },
+    "execution_approval": "NOT_GRANTED",
+    "gates": {
+      "cumulative_evaluator_calls": 104,
+      "h_geometry_amendment": "ACCEPTED",
+      "production": "HOLD",
+      "r7_1c_actual_docking": "HOLD",
+      "sf1b_actual_reentry": "HOLD",
+      "sf1b_approval_package": "CORRECTION_COMPLETE/PENDING_APPROVAL",
+      "sf1c_actual_scoring": "NOT_AUTHORIZED",
+      "wave11_evidence_recovery": "ACCEPTED_WITH_CAVEAT",
+      "wave12_development": "ACCEPTED_WITH_CORRECTIONS",
+      "wave13_integration": "COMPLETED"
+    },
+    "independent_qa": {
+      "added": 49,
+      "baseline_files": 24,
+      "blockers": 0,
+      "changed": 5,
+      "deleted": 0,
+      "evidence_manifests": {
+        "approval_files": "6/6",
+        "baseline_files": "25/25",
+        "worker_fix_files": "3/3"
+      },
+      "qa_notes_sha256": "4ac3c1b993cde2de04cc2189491edf016700c6d712351246f579f8a1577230a7",
+      "qa_report_sha256": "c25d28a415d3b65fa67918a4dd89ffb88f00256e061837c51a6513f774eecc89",
+      "targeted_tests_passed": 113,
+      "unchanged": 19,
+      "unexpected_changed_or_added": 0,
+      "verdict": "PASS",
+      "w12_compat_report_sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+      "warnings": 0,
+      "write_guard": "allows identical bytes; refuses overwrite with different bytes (OVERWRITE_DIFFERENT_BYTES)"
+    },
+    "limitations": [
+      "SF-1B actual reentry remains HOLD; package is corrected but not approved.",
+      "SF-1C actual scoring remains NOT_AUTHORIZED; bridge is synthetic-only.",
+      "R7-1C actual docking and production remain HOLD.",
+      "No molecular input loading, native scorer execution, docking, minimization, worker, or evaluator execution performed in Wave 13.",
+      "Existing SF-1A artifacts were not re-executed or re-pinned; bridge E2E creates a separate synthetic SF-1A run with synthetic RDKit molecules only."
+    ],
+    "path": "r7-evidence/r7-wave13-main-integration/integration-summary.json",
+    "product_worker_bug_001": {
+      "fix": "context.ligand_topology.system_sha256 compared in _validate_context_ligand_identity",
+      "status": "RESOLVED",
+      "tests_passed": 45,
+      "worker_source_sha256": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779"
+    },
+    "schema": "r7-wave13-main-integration-summary/1.0.0",
+    "sf1b_approval_package": "CORRECTION_COMPLETE/PENDING_APPROVAL",
+    "sf1c_bridge": {
+      "blocker_evidence_ids": 11,
+      "contract": "r7-sf1c-product-bridge/1.0.0",
+      "execution_authorized_by_bridge": false,
+      "gap_evidence_ids": 4,
+      "internal_ligand_charge_validation": "NOT_AVAILABLE",
+      "module": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "module_sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+      "partial_charge_model": "Gasteiger (RDKit), scientifically_validated=false",
+      "scorer_calls": 0,
+      "synthetic_tests_passed": 3,
+      "worker_calls": 0
+    },
+    "sha256": "9e6cf86900545905b52d5fb2e2361637747a5fb889c63382a666bcd339b495fe",
+    "status": "COMPLETED",
+    "wave": 13
+  },
+  "workspace_root": "."
+}

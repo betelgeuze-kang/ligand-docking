@@ -1,0 +1,13 @@
+{
+  "checked": 4,
+  "contract": "r7-main-sf1b-context-w8/1.0.0",
+  "cumulative_nativescorerv1_calls": 104,
+  "evaluator_calls_added": 0,
+  "manifest": "FILE-SHA.tsv",
+  "pytest": {
+    "command": "python3 -m pytest tests/unit/test_r7_sf1b_prepared_context.py -q",
+    "result": "10 passed in 2.06s"
+  },
+  "ruff": "All checks passed!",
+  "status": "PASS"
+}

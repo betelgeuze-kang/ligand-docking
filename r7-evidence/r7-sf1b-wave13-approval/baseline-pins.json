@@ -1,0 +1,15 @@
+{
+  "baseline_file_manifest": {
+    "bytes": 3984,
+    "path": "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+    "sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3"
+  },
+  "baseline_json": {
+    "bytes": 4310,
+    "path": "r7-evidence/r7-sf1b-wave13-baseline/baseline.json",
+    "sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d"
+  },
+  "baseline_source_file_count": 24,
+  "contract": "r7-sf1b-wave13-baseline-pins/1.0.0",
+  "note": "The two hashes cover different artifacts and must never be reported under the ambiguous old name baseline_manifest_sha256."
+}

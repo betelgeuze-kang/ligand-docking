@@ -1,0 +1,10 @@
+SF-1A independent artifact audit: FAIL
+run_dir: /home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run
+manifest_complete=True artifact_files_verified=28/28 evaluator_before=104 evaluator_after=104 sf1b=0 sf1c=0
+failures (4):
+  - HYDROGEN_GEOMETRY_EVIDENCE_MISSING: 1gpk_159: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress
+  - HYDROGEN_GEOMETRY_EVIDENCE_MISSING: 1gpk_182: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress
+  - HYDROGEN_GEOMETRY_EVIDENCE_MISSING: 1gpk_194: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress
+  - HYDROGEN_GEOMETRY_EVIDENCE_MISSING: 1gpk_231: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress
+warnings (1):
+  - SF1BC_NO_EXPLICIT_COUNTERS: no explicit sf1b_called/sf1c_called fields found; reliance on scorer_called=false and unchanged evaluator counters

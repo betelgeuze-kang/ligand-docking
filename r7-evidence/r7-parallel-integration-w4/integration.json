@@ -1,0 +1,172 @@
+{
+ "agents": {
+  "agent_a": {
+   "ambiguous": 73,
+   "control_tests_passed": 100,
+   "derive_selection_rules": {
+    "denominator_ok": true,
+    "exit": 0,
+    "primary": 135,
+    "runner_record_ok": true
+   },
+   "elapsed_seconds": 62.708,
+   "failed": 70,
+   "manifest": "20/20 PASS",
+   "pass": 227,
+   "rows": 370,
+   "run_exit": 2,
+   "run_id": "r7-1a3b-rev7-001",
+   "run_status": "COMPLETED_WITH_FAILURES",
+   "scope": "REV7 actual 370-row execution and population confirmation",
+   "status": "delivered"
+  },
+  "agent_b": {
+   "manifest": "5/5 PASS",
+   "open_issue": "F1: claims path as regular file is reported as APPROVAL_REUSED instead of FAILED_PERSISTENCE",
+   "r7_sf_total_passed": 156,
+   "real_scorer_calls": 0,
+   "scope": "B-1 persistent ledger, B-2 real scorer input path, B-3 SF-1 request",
+   "status": "delivered",
+   "wave4_tests_passed": 24
+  },
+  "agent_c": {
+   "actual_audit": {
+    "audit_ok": true,
+    "checks": 14,
+    "findings": 0
+   },
+   "independent_total_passed": 539,
+   "manifest": "7/7 PASS",
+   "scope": "independent QA wave4 + actual REV7 result audit",
+   "status": "delivered",
+   "wave4_tests_passed": 87
+  },
+  "main": {
+   "scope": "population decision, SF-1 preregistration and selection record, archive policy, integration",
+   "status": "delivered"
+  }
+ },
+ "approved_scope": [
+  "R7-1B REV7 actual 370-row coordinate correspondence run (1 run)",
+  "persistent scoring ledger implementation",
+  "real-scorer input preparation path (synthetic/mock/dry-run only)",
+  "independent QA and actual-result audit from stored results only",
+  "MAIN population decision, SF-1 preregistration, integration verification",
+  "SF-1 execution request preparation (HOLD)"
+ ],
+ "contract": "r7-wave4-integration/1.0.0",
+ "date": "2026-12-15",
+ "evaluator_cumulative": 104,
+ "independent_audit": {
+  "audit_ok": true,
+  "checks": 14,
+  "findings": 0,
+  "json_sha256_prefix": "9a8429a8",
+  "note": "stored results only; no CASF reload by Agent C or MAIN",
+  "rows_sha256_prefix": "0a8d7bc2"
+ },
+ "integration_checks": {
+  "evidence_policy": "audit_ok true after reclassifying r7-sf-wave3 and r7-parallel-integration-w3 to HISTORICAL_SOURCE_DRIFT and registering Wave 4 bundles as CURRENT_VERIFIED",
+  "historical": {
+   "r7-parallel-integration-w3": "HISTORICAL_SOURCE_DRIFT (Wave 4 edits)",
+   "r7-sf-wave3": "HISTORICAL_SOURCE_DRIFT (Wave 4 edits)"
+  },
+  "lint": "All checks passed on Wave 4 files",
+  "manifests": {
+   "independent-review/wave4": "7/7 PASS",
+   "r7-1a3b-rev7": "20/20 PASS",
+   "r7-sf-1-selection": "4/4 PASS",
+   "r7-sf-wave4": "5/5 PASS"
+  },
+  "selection_tests": {
+   "passed": 7
+  },
+  "union_tests": {
+   "command": "pytest -q tests/unit/test_r7_*.py tests/integration/test_r7_*.py tests/unit/test_engine_v2_r7_*.py",
+   "failed": 0,
+   "passed": 1005,
+   "seconds": 26.97
+  }
+ },
+ "next_approvals": [
+  "SF-1 real scoring 4 calls (1gpk, 4 preregistered candidates)",
+  "REV8 selection contract correction decision (re-execution separately approved)",
+  "R7-1C search path start; R8 after R7 multi-target verdict",
+  "production activation and commit/merge/push remain HOLD"
+ ],
+ "not_approved": [
+  "NativeScorerV1 real calls",
+  "additional molecular preparation",
+  "minimization",
+  "docking",
+  "R8 model change",
+  "production activation",
+  "commit/merge/push"
+ ],
+ "open_issues": [
+  "Agent B F1 (low, fail-closed): claims path being a regular file raises APPROVAL_REUSED instead of FAILED_PERSISTENCE; no scorer call or approval consumption; recorded in independent test test_r7_independent_wave4_ledger.py:282",
+  "Real scoring entry point and ScoringRunApproval artifact issuance intentionally not implemented yet",
+  "Native extension build receipt/config fingerprint must be supplied in the approval package",
+  "scorer_v1 module transitively imported by package __init__ (import only; no instantiation/call)",
+  "visited/exhaustive contract semantics note for REV8"
+ ],
+ "real_execution": {
+  "approved_request_sha256_prefix": "eb790140d39df5fc",
+  "contract_note": "visited column counts valid graph-automorphism views while total counts permutation candidates; exhaustive=true on 370/370; visited==total 139/370 causing 28 UNIQUENESS_UNVERIFIED rows; PRIMARY 135 all have visited==total. No post-hoc rule change; REV8 candidate only.",
+  "derive_selection_rules": {
+   "denominator_ok": true,
+   "exit": 0,
+   "mismatch": false,
+   "runner_record_ok": true
+  },
+  "eligibility_total": {
+   "COPY_EQUIVALENCE_UNVERIFIED": 71,
+   "EXCLUDED_REFERENCE_ALIAS": 10,
+   "PRIMARY": 135,
+   "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+   "UNIQUENESS_UNVERIFIED": 28
+  },
+  "expected_failure_causes": {
+   "2xb8": "pocket PARTIAL_SUBSET failed 70 rows; pocket-parity known reference fraction 0.8681; remaining 48 sensitivity + 21 unverified; only PASS 2xb8_776 has mapping gap 0.166352 (sensitivity)",
+   "4ivc": "copy equivalence unverified (71 numbered rows, all AMBIGUOUS; no automatic selection)"
+  },
+  "legacy_audit_generated": true,
+  "preflight": {
+   "exit": 0,
+   "status": "PREFLIGHT_OK"
+  },
+  "primary_by_target": {
+   "1gpk": 64,
+   "2xb8": 0,
+   "3b27": 71,
+   "3uo4": 0,
+   "4ivc": 0
+  },
+  "primary_total": 135,
+  "run": {
+   "elapsed_seconds": 62.708,
+   "exit": 2,
+   "status": "COMPLETED_WITH_FAILURES"
+  },
+  "run_id": "r7-1a3b-rev7-001"
+ },
+ "sf1_preregistration": {
+  "calls_executed": 0,
+  "candidate_ids": [
+   "1gpk_159",
+   "1gpk_182",
+   "1gpk_194",
+   "1gpk_231"
+  ],
+  "candidate_set_sha256": "948fd8fbeceb568c57accd4842939cfe101ac01dd159d3be4823c2bc1339c489",
+  "max_calls": 4,
+  "physical_budget": "wall-clock 300 s total (60 s/call), resident memory 4 GiB",
+  "population_sha256": "21cde3350d29b6dff4b69cf6a27a2b45fb7fd6560d0d0242dda7e1b5947e9a18",
+  "rule_id": "r7-sf1-preregistered-primary-candidate-id-v1",
+  "selected_target": "1gpk",
+  "selection_contract": "r7-sf1-selection/1.0.0",
+  "selection_record": "r7-evidence/r7-sf-1-selection/selection.json",
+  "selection_record_sha256": "5b282ffcd1163cdfd0c93076b8ba1b6b13374f3ab3a1415fecfa99bf3553d996",
+  "status": "PENDING_APPROVAL / HOLD"
+ }
+}

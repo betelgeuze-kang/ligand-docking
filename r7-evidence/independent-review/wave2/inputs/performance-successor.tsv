@@ -1,0 +1,12 @@
+target	candidate_id	rank	proposal_index
+T1	c1	1	0
+T1	c2	1	1
+T1	c3	2	0
+T2	d1	2	0
+T2	d2	1	1
+T3	e1	1	0
+T3	e2	2	1
+T3	e3	3	2
+T3	e4	4	3
+T4	f1	2	
+T4	f2	1	

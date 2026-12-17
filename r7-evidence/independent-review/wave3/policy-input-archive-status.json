@@ -1,0 +1,56 @@
+{
+  "policy": "past-evidence-not-re-pinned",
+  "updated": "2026-12-15 wave3 independent review input",
+  "bundles": {
+    "r7-evidence/r7-1a2": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1a3b": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev2": {
+      "status": "HISTORICAL_SOURCE_DRIFT",
+      "note": "eligibility row schema predates correspondence_status"
+    },
+    "r7-evidence/r7-1b-rev3": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b-rev4": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b5": {
+      "status": "HISTORICAL_SOURCE_DRIFT"
+    },
+    "r7-evidence/r7-1b6": {
+      "status": "CURRENT_VERIFIED_PRE_WAVE2",
+      "note": "Wave 1 evidence; kept immutable in Wave 2"
+    },
+    "r7-evidence/r7-1b7": {
+      "status": "HISTORICAL_SOURCE_DRIFT",
+      "note": "Wave 2 bundle; source changed by Wave 3"
+    },
+    "r7-evidence/r7-sf-wave2": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave2": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-parallel-integration-w2": {
+      "status": "HISTORICAL_SOURCE_DRIFT",
+      "note": "Wave 2 integration bundle; source changed by Wave 3"
+    },
+    "r7-evidence/r7-1b7-exec": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/r7-sf-wave3": {
+      "status": "CURRENT_VERIFIED"
+    },
+    "r7-evidence/independent-review/wave3": {
+      "status": "CURRENT_VERIFIED"
+    }
+  },
+  "additional": "HISTORICAL_REPRODUCTION_UNVERIFIED applies where the exact source snapshot of a past run is not recoverable; stored audit outputs record MISMATCH rather than silent acceptance."
+}

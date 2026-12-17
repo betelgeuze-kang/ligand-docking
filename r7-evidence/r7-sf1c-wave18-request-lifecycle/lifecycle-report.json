@@ -1,0 +1,284 @@
+{
+  "schema": "r7-sf1c-request-lifecycle/1.0.0",
+  "generated_by": "tools/r7/sf1c_request_lifecycle.py",
+  "mode": "read-only static lifecycle contract; no molecular execution",
+  "no_execution_statement": "No scorer, worker, native engine, CASF evaluation, docking, or molecular computation was invoked. No new SF-1C request package was created and no Wave 14/15/16/17 evidence was modified.",
+  "inputs": {
+    "wave17_dependency_report": {
+      "path": "r7-evidence/r7-sf1c-wave17-request-dependencies/dependency-report.json",
+      "sha256": "f083cea97aeeafe616bb166e89637c2cefa582e9cb176dc0c8f3dc9285787f13",
+      "schema": "r7-sf1c-wave17-request-dependency-audit/1.0.0"
+    },
+    "data_contract_bridge": {
+      "remaining_blocker_count": 8,
+      "remaining_gap_count": 1,
+      "remaining_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001"
+      ]
+    }
+  },
+  "lifecycle": {
+    "states": [
+      "DRAFT_BLOCKED",
+      "READY_FOR_APPROVAL",
+      "APPROVED",
+      "CONSUMED",
+      "COMPLETED",
+      "REVIEW_REQUIRED"
+    ],
+    "current_state": "DRAFT_BLOCKED",
+    "request_package_created": false,
+    "execution_authorized": false,
+    "approval_issued": false,
+    "transitions": [
+      {
+        "from": "DRAFT_BLOCKED",
+        "to": "READY_FOR_APPROVAL",
+        "required_evidence": [
+          "generation_conditions_met",
+          "request_package_created"
+        ],
+        "note": "Requires the generation prerequisites and an actual request package. Static preflight and independent review are approval-phase conditions (A5), evaluated before APPROVED; it must not require user execution approval."
+      },
+      {
+        "from": "READY_FOR_APPROVAL",
+        "to": "APPROVED",
+        "required_evidence": [
+          "explicit_user_approval_present",
+          "approval_binds_request_package_digest",
+          "approval_binds_command",
+          "approval_binds_ledger_root",
+          "approval_binds_production_store_identity",
+          "approval_binds_evaluator_budget",
+          "static_preflight_passed",
+          "independent_review_passed"
+        ],
+        "note": "Only an explicit user approval bound to the request, command, ledger root, production store identity, and budget can enter this state."
+      },
+      {
+        "from": "APPROVED",
+        "to": "CONSUMED",
+        "required_evidence": [
+          "single_use_claim_issued"
+        ],
+        "note": "A single-use claim consumes the approval exactly once; no later transition may return to APPROVED."
+      },
+      {
+        "from": "CONSUMED",
+        "to": "COMPLETED",
+        "required_evidence": [
+          "scorer_result_verified",
+          "result_digest_preserved"
+        ],
+        "note": "A verified result with preserved digest may complete the run."
+      },
+      {
+        "from": "CONSUMED",
+        "to": "REVIEW_REQUIRED",
+        "required_evidence": [
+          "review_evidence_preserved"
+        ],
+        "note": "Verification failure or counter uncertainty preserves separate review evidence instead of publishing a normal result."
+      }
+    ],
+    "single_use": {
+      "approved_transitions_to": [
+        "CONSUMED"
+      ],
+      "consumed_once": true,
+      "terminal_states": [
+        "COMPLETED",
+        "REVIEW_REQUIRED"
+      ]
+    }
+  },
+  "circularity_fix": {
+    "problem": "Wave 17 required C7 (explicit SF-1C execution approval) before C8 allowed generation of the new request that the user is supposed to review before approving.",
+    "removed_generation_condition_ids": [
+      "C7_EXPLICIT_SF1C_EXECUTION_APPROVAL_PRESENT",
+      "C8_NEW_REQUEST_GENERATOR_BINDS_LIVE_CONTRACTS_AND_PINS"
+    ],
+    "reclassified_conditions": {
+      "C7_EXPLICIT_SF1C_EXECUTION_APPROVAL_PRESENT": "A1_EXPLICIT_USER_APPROVAL_PRESENT: now an approval-phase condition, evaluated only after a request exists and has passed review.",
+      "C8_NEW_REQUEST_GENERATOR_BINDS_LIVE_CONTRACTS_AND_PINS": "Generation outcome property: a generated request must bind live contract IDs and pins and enter READY_FOR_APPROVAL; it is not a precondition that must hold before generating the request."
+    },
+    "execution_approval_required_to_generate": false,
+    "execution_approval_required_to_approve": true,
+    "generation_before_user_approval_allowed": true,
+    "ordering": [
+      "software contract and required input/runtime evidence",
+      "generate new versioned request package",
+      "static preflight and independent review",
+      "explicit user approval",
+      "single-use execution authorization",
+      "execution"
+    ]
+  },
+  "generator_design": {
+    "contract": "r7-sf1c-new-request-generator-contract/1.0.0",
+    "implemented": false,
+    "implementation_status": "DESIGN_ONLY_UNTIL_GENERATION_CONDITIONS_MET",
+    "output_status": "READY_FOR_APPROVAL",
+    "cannot_output_statuses": [
+      "APPROVED",
+      "CONSUMED",
+      "COMPLETED",
+      "REVIEW_REQUIRED"
+    ],
+    "required_inputs": [
+      "live contract IDs imported from their single source of truth",
+      "current source-file pins for the request execution closure",
+      "reviewed runtime, scorer, pocket, selection and SF-1A/SF-1B artifact pins",
+      "planned execution command, ledger root, production binding-store identity and evaluator budget",
+      "request-package digest computed before approval"
+    ],
+    "must_bind": [
+      "request_package_sha256",
+      "command_sha256",
+      "ledger_root_sha256",
+      "approval_binding_store_sha256",
+      "production store kind",
+      "evaluator budget and candidate scope"
+    ],
+    "forbidden_behaviors": [
+      "issuing APPROVED status or an approval token",
+      "executing a scorer, worker, native engine, CASF loader or docking run",
+      "overwriting or rebinding the frozen Wave 14 request package",
+      "inventing authority values or treating synthetic values as real observations",
+      "requiring explicit user execution approval before writing READY_FOR_APPROVAL"
+    ],
+    "preconditions": [
+      "all generation conditions are met",
+      "Wave 14 request remains byte-for-byte frozen",
+      "source/runtime/artifact pins are live and verified"
+    ],
+    "review_flow": [
+      "generate versioned request package with status READY_FOR_APPROVAL",
+      "run static preflight and independent review",
+      "obtain explicit user execution approval",
+      "issue single-use execution authorization",
+      "execute and transition APPROVED -> CONSUMED -> COMPLETED or REVIEW_REQUIRED"
+    ]
+  },
+  "generation": {
+    "ready_to_generate": false,
+    "request_package_created": false,
+    "generation_requires_user_execution_approval": false,
+    "conditions": [
+      {
+        "id": "G1_FROZEN_WAVE14_REQUEST_PRESERVED",
+        "source_condition_id": "C1_FROZEN_WAVE14_REQUEST_PRESERVED",
+        "met": true,
+        "status": "PASS",
+        "description": "Wave14 request package must remain byte-for-byte frozen and manifest-intact.",
+        "evidence": "r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv; 6/6 entries verified"
+      },
+      {
+        "id": "G2_FROZEN_WAVE14_REQUEST_STALE_NOT_EXECUTABLE",
+        "source_condition_id": "C2_FROZEN_WAVE14_REQUEST_MARKED_STALE_NOT_EXECUTABLE",
+        "met": true,
+        "status": "PASS",
+        "description": "Frozen Wave14 request must remain marked stale, non-executable and unauthorized.",
+        "evidence": "r7-evidence/r7-sf1c-wave16-request-revalidation/revalidation-report.json"
+      },
+      {
+        "id": "G3_EXECUTION_CONTROL_CONTRACT_FINALIZED",
+        "source_condition_id": "C3_WAVE17_PRODUCTION_STORE_KIND_CORRECTION_FINALIZED",
+        "met": false,
+        "status": "EVIDENCE_PRESENT_FINAL_REVIEW_PENDING",
+        "description": "Wave17 P0 must enforce production store kind for real execution and pass independent final review.",
+        "evidence": "r7-evidence/r7-wave17-agent-b-ledger-binding/verification-report.json"
+      },
+      {
+        "id": "G4_DATA_CONTRACT_CLASSIFICATION_COMPLETE",
+        "source_condition_id": "C4_DATA_CONTRACT_CLASSIFICATION_COMPLETE",
+        "met": true,
+        "status": "PASS",
+        "description": "All 15 findings, 116 matrix rows and 16 request rows must be classified with remaining blockers named.",
+        "evidence": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json"
+      },
+      {
+        "id": "G5_SOFTWARE_IMPLEMENTABLE_DATA_BLOCKERS_CLOSED",
+        "source_condition_id": "C5_ALL_SOFTWARE_IMPLEMENTABLE_BLOCKERS_CLOSED",
+        "met": false,
+        "status": "UNMET",
+        "description": "Every row requiring software conversion/materialization support must have closure evidence, not just a synthetic test.",
+        "evidence": "CANDIDATE-INGESTION-001,CANDIDATE-POSE-001,CTX-SCHEMA-001,LIGAND-CHARGE-001,LIGAND-TOPOLOGY-001,PROPOSAL-IDENTITY-001,SCORER-IDENTITY-001,WORKER-REQUEST-001"
+      },
+      {
+        "id": "G6_REQUIRED_AUTHORITY_AND_RUNTIME_INPUTS_PRESENT",
+        "source_condition_id": "C6_EXTERNAL_AUTHORITY_ARTIFACTS_PRESENT",
+        "met": false,
+        "status": "UNMET",
+        "description": "Approved runtime/scorer/pocket/authority artifacts must exist; fabricated or synthetic authority is not acceptable.",
+        "evidence": "authority_scan.no_product_objects_stored=True; no_authority_objects_stored=True"
+      }
+    ],
+    "unmet_condition_ids": [
+      "G3_EXECUTION_CONTROL_CONTRACT_FINALIZED",
+      "G5_SOFTWARE_IMPLEMENTABLE_DATA_BLOCKERS_CLOSED",
+      "G6_REQUIRED_AUTHORITY_AND_RUNTIME_INPUTS_PRESENT"
+    ],
+    "next_action": "Close the remaining generation conditions and implement a versioned generator that emits READY_FOR_APPROVAL; do not create or execute a new request while DRAFT_BLOCKED."
+  },
+  "approval": {
+    "evaluated": false,
+    "conditions": [
+      {
+        "id": "A1_EXPLICIT_USER_APPROVAL_PRESENT",
+        "description": "Explicit user SF-1C execution approval must exist and must not be inferred by the generator.",
+        "met": false,
+        "status": "NOT_EVALUATED_NO_REQUEST",
+        "evidence": "no new request package exists; approval phase has not started"
+      },
+      {
+        "id": "A2_APPROVAL_BINDS_REQUEST_PACKAGE_DIGEST_AND_COMMAND",
+        "description": "Approval must bind the exact request-package digest and exact execution command digest.",
+        "met": false,
+        "status": "NOT_EVALUATED_NO_REQUEST",
+        "evidence": "no new request package exists; approval phase has not started"
+      },
+      {
+        "id": "A3_APPROVAL_BINDS_LEDGER_ROOT_AND_PRODUCTION_STORE_IDENTITY",
+        "description": "Approval must bind one ledger root and the production approval-binding-store identity.",
+        "met": false,
+        "status": "NOT_EVALUATED_NO_REQUEST",
+        "evidence": "no new request package exists; approval phase has not started"
+      },
+      {
+        "id": "A4_APPROVAL_BINDS_EVALUATOR_BUDGET_AND_CANDIDATE_SCOPE",
+        "description": "Approval must bind evaluator budget and the approved candidate scope (1gpk: 159, 182, 194, 231; max 4 calls).",
+        "met": false,
+        "status": "NOT_EVALUATED_NO_REQUEST",
+        "evidence": "no new request package exists; approval phase has not started"
+      },
+      {
+        "id": "A5_STATIC_PREFLIGHT_AND_INDEPENDENT_REVIEW_PASSED",
+        "description": "A request may be approved only after static preflight and independent review are recorded as passed.",
+        "met": false,
+        "status": "NOT_EVALUATED_NO_REQUEST",
+        "evidence": "no new request package exists; approval phase has not started"
+      }
+    ],
+    "approval_required_before_generation": false,
+    "approval_required_before_execution": true
+  },
+  "gates": {
+    "wave18_request_lifecycle_design": "IN_PROGRESS",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  }
+}

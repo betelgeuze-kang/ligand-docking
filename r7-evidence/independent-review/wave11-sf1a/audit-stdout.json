@@ -1,0 +1,143 @@
+{
+  "audit_contract": "r7-wave11-independent-sf1a-audit/1.0.0",
+  "exit_code": 3,
+  "failures": [
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_159: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_182: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_194: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_231: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress"
+    }
+  ],
+  "run_dir": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+  "status": "FAIL",
+  "summary": {
+    "approval_sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0",
+    "artifact_files_listed": 28,
+    "artifact_files_verified": 28,
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "candidates": {
+      "1gpk_159": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 39,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.020027772214057826,
+          "minimum_hydrogen_contact_angstrom": 1.5977323659958005,
+          "violation_count": 0
+        }
+      },
+      "1gpk_182": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 39,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.020032806311461426,
+          "minimum_hydrogen_contact_angstrom": 1.681905898170652,
+          "violation_count": 0
+        }
+      },
+      "1gpk_194": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 39,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.02002795371150201,
+          "minimum_hydrogen_contact_angstrom": 1.5643107898745652,
+          "violation_count": 0
+        }
+      },
+      "1gpk_231": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 39,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.020055926290823756,
+          "minimum_hydrogen_contact_angstrom": 1.6819946300097377,
+          "violation_count": 0
+        }
+      }
+    },
+    "claim_sha256": "cfb900175d6275c3c292992569313799c2dc1272ae2c93607c8ebe1058179faa",
+    "evaluator_calls_after": 104,
+    "evaluator_calls_before": 104,
+    "explicit_sf1bc_fields": 0,
+    "failure_ledger_digest": "bdfdf95afa681b21a2ad54cf9f841d8a9b1adabe7c8d15a1c64aa0da6890b656",
+    "h_geometry": {
+      "1gpk_159": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.020027772214057826,
+        "minimum_hydrogen_contact_angstrom": 1.5977323659958005,
+        "violation_count": 0
+      },
+      "1gpk_182": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.020032806311461426,
+        "minimum_hydrogen_contact_angstrom": 1.681905898170652,
+        "violation_count": 0
+      },
+      "1gpk_194": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.02002795371150201,
+        "minimum_hydrogen_contact_angstrom": 1.5643107898745652,
+        "violation_count": 0
+      },
+      "1gpk_231": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.020055926290823756,
+        "minimum_hydrogen_contact_angstrom": 1.6819946300097377,
+        "violation_count": 0
+      }
+    },
+    "manifest_complete": true,
+    "receptor": {
+      "atom_count": 4162,
+      "bond_count": 4286,
+      "pocket_atom_count": 4162,
+      "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+      "receptor_system_sha256": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+    },
+    "reference": {
+      "atom_count": 18,
+      "bond_count": 0,
+      "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+    },
+    "scorer_called": false,
+    "sf1b_called": 0,
+    "sf1c_called": 0
+  },
+  "tool": "tools/r7/audit_sf1a_run_artifacts.py",
+  "warnings": [
+    {
+      "code": "SF1BC_NO_EXPLICIT_COUNTERS",
+      "message": "no explicit sf1b_called/sf1c_called fields found; reliance on scorer_called=false and unchanged evaluator counters"
+    }
+  ]
+}

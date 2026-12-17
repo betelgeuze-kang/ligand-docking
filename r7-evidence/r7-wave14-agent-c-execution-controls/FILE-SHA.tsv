@@ -1,0 +1,5 @@
+sha256	path
+71a50fd12b07a4af8255894734f532163ac0ebb8d735eb62dfe0ed6c4cac7d77	tools/r7/audit_wave14_execution_controls.py
+c8fb3ac6dbe46904155c09d834b1777703c84169ffb468a4b15539e3340c2a2e	tests/unit/test_r7_sf1c_execution_controls.py
+0d6799fd976146c36091a05717d51f1ae145cd7a77f236d9c7b71ed4a4561858	r7-evidence/r7-wave14-agent-c-execution-controls/README.md
+b903074f47710d7b069de44b8836ad3bc83b54e1d2ae520a571cca95f13af3e4	r7-evidence/r7-wave14-agent-c-execution-controls/audit-report.json

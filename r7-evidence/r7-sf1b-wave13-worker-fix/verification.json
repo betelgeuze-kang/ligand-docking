@@ -1,0 +1,51 @@
+{
+  "contract": "r7-sf1b-worker-fix-verification/1.0.0",
+  "wave": 13,
+  "bug_id": "PRODUCT-WORKER-BUG-001",
+  "status": "FIXED",
+  "owner": "MAIN",
+  "source": {
+    "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+    "sha256": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+    "helper": "_validate_context_ligand_identity",
+    "helper_line": 340,
+    "comparison_line": 350,
+    "call_site_line": 1321,
+    "old_behavior": "read context.ligand_system_sha256, which ExternalScoringContext does not define",
+    "new_behavior": "compare canonical_system_sha256(ligand) with context.ligand_topology.system_sha256 and fail with WORKER_CONTEXT_MISMATCH",
+    "authority_check_preserved": "external_real_scorer_worker.py:678 compares the reconstructed ligand with authority.ligand_system_sha256"
+  },
+  "regression_test": {
+    "path": "tests/unit/test_r7_independent_wave7_worker.py",
+    "sha256": "f016d1fa582bcb00e0b082f76aa0dbc78c9a6b62d4c128e8a0ecfba35854e080",
+    "test": "test_ligand_context_identity_uses_product_topology_digest",
+    "line": 789,
+    "asserts": [
+      "matching context.ligand_topology.system_sha256 is accepted",
+      "a differing digest raises NativeScorerWorkerError with code WORKER_CONTEXT_MISMATCH",
+      "a decoy ligand_system_sha256 attribute is not read"
+    ]
+  },
+  "commands": [
+    {
+      "command": "python3 -m pytest tests/unit/test_r7_independent_wave7_worker.py -q",
+      "result": "45 passed",
+      "log": "r7-evidence/r7-sf1b-wave13-worker-fix/pytest.log"
+    }
+  ],
+  "tests": {
+    "passed": 45,
+    "failed": 0
+  },
+  "scorer_calls": 0,
+  "native_scorer_calls": 0,
+  "worker_invocations": 0,
+  "evaluator_calls_delta": 0,
+  "cumulative_evaluator_calls": 104,
+  "limitations": "Static and unit verification only. The worker was not executed and no scorer was called; SF-1B reentry and SF-1C scoring remain unauthorized.",
+  "evidence": [
+    "r7-evidence/r7-sf1b-wave13-worker-fix/verification.json",
+    "r7-evidence/r7-sf1b-wave13-worker-fix/pytest.log",
+    "r7-evidence/r7-sf1b-wave13-worker-fix/NOTES.md"
+  ]
+}

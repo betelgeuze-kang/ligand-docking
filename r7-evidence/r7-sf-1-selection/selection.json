@@ -1,0 +1,839 @@
+{
+ "candidate_ids": [
+  "1gpk_159",
+  "1gpk_182",
+  "1gpk_194",
+  "1gpk_231"
+ ],
+ "candidate_set_contract": "r7-sf1-candidate-set/1.0.0",
+ "candidate_set_sha256": "948fd8fbeceb568c57accd4842939cfe101ac01dd159d3be4823c2bc1339c489",
+ "contract": "r7-sf1-selection/1.0.0",
+ "eligible_rows": [
+  {
+   "candidate_id": "1gpk_159",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_182",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_194",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_231",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_239",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_267",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_280",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_328",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_364",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_404",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_407",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_409",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_415",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_419",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_420",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_427",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_428",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_429",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_437",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_450",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_46",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_460",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_463",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_465",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_473",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_477",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_494",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_496",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_548",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_560",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_569",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_571",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_577",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_578",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_583",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_588",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_590",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_600",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_609",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_612",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_625",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_641",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_660",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_666",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_668",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_67",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_683",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_689",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_697",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_700",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_735",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_764",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_779",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_782",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_783",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_785",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_788",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_793",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_794",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_850",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_874",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_95",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_984",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "1gpk_988",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "1gpk"
+  },
+  {
+   "candidate_id": "3b27_106",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_110",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_119",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_120",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_123",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_130",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_139",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_147",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_164",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_168",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_178",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_19",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_199",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_264",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_307",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_311",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_337",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_340",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_351",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_366",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_414",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_417",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_419",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_423",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_431",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_433",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_436",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_439",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_450",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_457",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_458",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_469",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_474",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_487",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_488",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_500",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_505",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_515",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_520",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_521",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_532",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_537",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_538",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_540",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_560",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_566",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_577",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_581",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_587",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_588",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_590",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_591",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_601",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_618",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_619",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_630",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_634",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_647",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_651",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_658",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_661",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_665",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_690",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_692",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_697",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_741",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_77",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_775",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_782",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_8",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  },
+  {
+   "candidate_id": "3b27_83",
+   "eligibility": "PRIMARY",
+   "role": "numbered_candidate",
+   "target_id": "3b27"
+  }
+ ],
+ "eligible_targets": [
+  "1gpk",
+  "3b27"
+ ],
+ "field_map": {
+  "candidate_id": "file",
+  "role": "role",
+  "target_id": "target"
+ },
+ "population": {
+  "path": "r7-evidence/r7-1a3b-rev7/selection/eligibility.rows.tsv",
+  "sha256": "21cde3350d29b6dff4b69cf6a27a2b45fb7fd6560d0d0242dda7e1b5947e9a18"
+ },
+ "rule_id": "r7-sf1-preregistered-primary-candidate-id-v1",
+ "selected_target": "1gpk",
+ "selection_sha256": "cc8ccbd44f54cbd53fd0d700b8383e10123978b61909bc74e6360863f7d870fd"
+}

@@ -1,0 +1,3 @@
+name	tool	difference_count	unexpected_difference_count	semantic_result_equal_excluding_sha256_fields	metrics_equal
+wave15_data_contract_audit	tools/r7/audit_sf1b_sf1c_data_contract_wave15.py	6	0	True	True
+wave15_request_revalidation	tools/r7/revalidate_sf1c_wave14_request.py	6	0	True	True

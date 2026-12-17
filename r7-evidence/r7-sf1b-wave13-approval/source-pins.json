@@ -1,0 +1,81 @@
+{
+  "baseline_file_manifest_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+  "baseline_json_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d",
+  "baseline_pins_file": "baseline-pins.json",
+  "baseline_snapshot_note": "Baseline snapshot r7-evidence/r7-sf1b-wave13-baseline was taken before Wave 13 edits; it preserves the Wave 12 return state without modifying Wave 12 evidence.",
+  "contract": "r7-sf1b-wave13-approval-source-pins/1.0.0",
+  "execution_source_mode": "pins refer to the current Wave 13 worktree; baseline columns exist for diff/audit only",
+  "sources": {
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": {
+      "baseline_sha256": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3",
+      "changed_since_baseline": false,
+      "current_sha256": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": {
+      "baseline_sha256": "0ac26f7eaa0626819382da78a2c06169c865c683ed08e8ecb6c7d19cbfd10187",
+      "changed_since_baseline": false,
+      "current_sha256": "0ac26f7eaa0626819382da78a2c06169c865c683ed08e8ecb6c7d19cbfd10187"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py": {
+      "baseline_sha256": "ce208960fe582d4ddd9bbb471013aabaeae08812673ea8cb9c6903d9c27b8f7e",
+      "changed_since_baseline": false,
+      "current_sha256": "ce208960fe582d4ddd9bbb471013aabaeae08812673ea8cb9c6903d9c27b8f7e"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py": {
+      "baseline_sha256": "f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1",
+      "changed_since_baseline": false,
+      "current_sha256": "f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py": {
+      "baseline_sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67",
+      "changed_since_baseline": false,
+      "current_sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py": {
+      "baseline_sha256": null,
+      "changed_since_baseline": true,
+      "current_sha256": "cf0b486bd6d24b63297c4902fef4ace6dd306462d4d9b86540a35c5260ea731e"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": {
+      "baseline_sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+      "changed_since_baseline": false,
+      "current_sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": {
+      "baseline_sha256": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+      "changed_since_baseline": false,
+      "current_sha256": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8"
+    },
+    "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md": {
+      "baseline_sha256": "20fda745eda3515c23ed904531e25890e180a79321d635ea9b72f06a9f905e47",
+      "changed_since_baseline": false,
+      "current_sha256": "20fda745eda3515c23ed904531e25890e180a79321d635ea9b72f06a9f905e47"
+    },
+    "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md": {
+      "baseline_sha256": "f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55",
+      "changed_since_baseline": false,
+      "current_sha256": "f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55"
+    },
+    "tools/r7/check_sf1b_readiness.py": {
+      "baseline_sha256": "cef39d3b2a4ff358f3d362c8fb74dc0b404a7c5eaafac8c46d04708eaf2caac9",
+      "changed_since_baseline": true,
+      "current_sha256": "0c031af4af98d48428c55c594bf8dc89e2dadaf148fdb1387896cfd7d9d05d33"
+    },
+    "tools/r7/run_sf1b_prepared_reentry.py": {
+      "baseline_sha256": "448c4f420ac8135aed07e77fd29de970f6ca296f48f9d8b66e911bdc9736eef4",
+      "changed_since_baseline": true,
+      "current_sha256": "5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f"
+    }
+  },
+  "verification_tools": {
+    "tests/unit/test_r7_wave13_approval_correction.py": {
+      "current_sha256": "61687357ef90ada1733b52f2a8b2a0cbb61f5838c04a87ffcd2e195b3130423e"
+    },
+    "tools/r7/build_sf1b_wave13_package.py": {
+      "current_sha256": "7e14454dfa0da2a5d91126665aedf40286525bd6d45b842d5e745aed98dbe2e7"
+    },
+    "tools/r7/verify_sf1b_approval_contracts.py": {
+      "current_sha256": "d667eb92729432ed8e22799568dbe81603be28c8a4657d0507cccd109cbfc701"
+    }
+  }
+}

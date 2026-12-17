@@ -1,0 +1,26 @@
+{
+  "circular_dependency_introduced": false,
+  "execution_authorization": "SEPARATE_EXPLICIT_USER_APPROVAL_REQUIRED",
+  "post_execution_deferred_evidence": [
+    {
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "reason": "These artifacts can only exist after an explicitly approved execution; requiring them before request generation would recreate a circular approval dependency.",
+      "required_after_execution": [
+        "actual integration-bound run receipts",
+        "ProductBridgeResult produced in an authorized run",
+        "persisted child scorer/worker objects"
+      ],
+      "used_as_pre_approval_gate": false
+    }
+  ],
+  "post_execution_evidence_cannot_satisfy_g6_before_approval": true,
+  "pre_approval_evidence_consumes_evaluator_budget": false,
+  "pre_approval_evidence_grants_execution_approval": false,
+  "pre_approval_evidence_required_for_g6": [
+    "required_evidence_present",
+    "required_evidence_semantically_valid",
+    "exact_approval_scope_match",
+    "historical_runtime_inventory_closed"
+  ],
+  "schema": "r7-sf1c-wave20-phase-boundaries/1.0.0"
+}

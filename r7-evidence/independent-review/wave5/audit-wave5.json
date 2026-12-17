@@ -1,0 +1,69 @@
+{
+  "tool": "tools/r7/audit_wave5_scoring_readiness.py",
+  "schema_version": "betelgeuze.r7_wave5_scoring_readiness_audit/1.0.0",
+  "generated_at": "2026-12-15T01:38:49.225008+00:00",
+  "entry_path": "/home/betelgeuze/분자동역학/.worktrees/r6/betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+  "entry_present": true,
+  "entry_sha256": "fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9",
+  "verdict": "PASS",
+  "exit_code": 0,
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0,
+    "not_yet_present": 0
+  },
+  "failed_checks": [],
+  "checks": [
+    {
+      "id": "entry_module_present",
+      "status": "PASS",
+      "detail": "entry module found: /home/betelgeuze/분자동역학/.worktrees/r6/betelgeuze_engine_v2/docking/external_real_scorer_entry.py"
+    },
+    {
+      "id": "entry_module_parses",
+      "status": "PASS",
+      "detail": "parsed 1580 lines, sha256 fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9"
+    },
+    {
+      "id": "approval_binding_fields_present",
+      "status": "PASS",
+      "detail": "fields=approval_digest_sha256,code_sha256,contract,run_approval,scorer_identity_sha256,selection_candidate_ids,selection_sha256; __post_init__ digest check=True"
+    },
+    {
+      "id": "call_cap_at_most_four",
+      "status": "PASS",
+      "detail": "SF1_MAX_CALLS=4; enforced in verify_execution_approval=True"
+    },
+    {
+      "id": "resource_limits_declared",
+      "status": "PASS",
+      "detail": "wall=300.0s rss=4294967296B snapshot_fields=['rss_bytes', 'wall_seconds'] monitor_methods=['snapshot', 'start', 'stop']"
+    },
+    {
+      "id": "fail_closed_default",
+      "status": "PASS",
+      "detail": "default_factory_blocks=True run_falls_back_to_default=True scorer_factory_default_none=True"
+    },
+    {
+      "id": "no_eager_native_import",
+      "status": "PASS",
+      "detail": "module_level_native_import=False; native references confined to _default_scorer_factory=True (lines=[1344])"
+    },
+    {
+      "id": "no_approval_bypass",
+      "status": "PASS",
+      "detail": "public_scoring_entries=['run_approved_sf1_scoring']; verify_line=1377 factory_line=1389 ledger_line=1430; binding_tokens=True"
+    },
+    {
+      "id": "result_digest_verification_present",
+      "status": "PASS",
+      "detail": "verify_sf1_result_payload=True; result_fields=['approval', 'approval_digest_sha256', 'candidate_set_sha256', 'code_sha256', 'context_fingerprint_sha256', 'contract', 'contract_hash', 'real_scorer_calls', 'resource', 'result_sha256', 'rows', 'run_id', 'scorer_identity_sha256', 'scorer_identity_status', 'selection_sha256', 'summary', 'target_id']; summary real_scorer_called gate=True"
+    },
+    {
+      "id": "scored_row_schema_present",
+      "status": "PASS",
+      "detail": "fields=['call_attempted', 'call_ledger_id', 'call_sequence', 'candidate_id', 'context_fingerprint_sha256', 'contract', 'coordinate_evidence_sha256', 'error_code', 'error_message', 'proposal_fingerprint_sha256', 'proposal_index', 'real_scorer_called', 'row_status', 'score', 'score_binary64_hex', 'score_status', 'source_kind', 'source_receipt_sha256']; __post_init__ schema checks=True"
+    }
+  ]
+}

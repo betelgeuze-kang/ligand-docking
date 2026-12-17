@@ -1,0 +1,57 @@
+{
+  "budget_seconds": 600.0,
+  "completed": 370,
+  "elapsed_seconds": 58.742,
+  "failed": 0,
+  "format_mismatch": 0,
+  "identity": {
+    "inspector_sha256": "33b1a08e0551abd2a7f3c53864782d72df2ce598980165495f6676c9a8bf11a3",
+    "manifest_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+    "python": "3.10.12",
+    "python_executable": "/usr/bin/python3",
+    "rdkit_init_sha256": "e987eae7024995c10c605b3f101e7e5b49423280578cca2ce703487c4c5bbb82",
+    "rdkit_rdchem_so_sha256": "9727242a39db4bf5d4b4a89d262e2847a509ba8b091bcd5a25321faaf2828cc1"
+  },
+  "not_run": 0,
+  "run_id": "r7-1a2-compat-001",
+  "started": 370,
+  "status": "COMPLETED",
+  "targets": {
+    "1gpk": {
+      "completed": 66,
+      "failed": 0,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "started": 66
+    },
+    "2xb8": {
+      "completed": 71,
+      "failed": 0,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "started": 71
+    },
+    "3b27": {
+      "completed": 73,
+      "failed": 0,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "started": 73
+    },
+    "3uo4": {
+      "completed": 87,
+      "failed": 0,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "started": 87
+    },
+    "4ivc": {
+      "completed": 73,
+      "failed": 0,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "started": 73
+    }
+  },
+  "total_rows": 370
+}

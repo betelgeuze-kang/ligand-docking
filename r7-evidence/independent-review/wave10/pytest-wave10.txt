@@ -1,0 +1,14 @@
+$ python3 -m pytest -q tests/unit/test_r7_independent_wave10_identity.py tests/unit/test_r7_independent_wave10_cli_e2e.py
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+tests/unit/test_r7_independent_wave10_identity.py::test_same_atom_count_ligand_replacement_is_rejected
+  /home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_independent_wave10_identity.py:356: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.clone().detach() or sourceTensor.clone().detach().requires_grad_(True), rather than torch.tensor(sourceTensor).
+    moved = torch.tensor(system.coordinates, dtype=torch.float64)
+
+tests/unit/test_r7_independent_wave10_identity.py::test_same_atom_count_ligand_replacement_is_rejected
+  /home/betelgeuze/분자동역학/.worktrees/r6/tests/unit/test_r7_independent_wave10_identity.py:388: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.clone().detach() or sourceTensor.clone().detach().requires_grad_(True), rather than torch.tensor(sourceTensor).
+    coordinates = torch.tensor(system.coordinates, dtype=torch.float64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 2 warnings in 27.68s
+pytest_exit=0

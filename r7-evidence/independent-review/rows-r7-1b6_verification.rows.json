@@ -1,0 +1,40 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-rows-audit/1.2.0",
+  "files": {
+    "r7-evidence/r7-1b6/verification.rows.tsv": {
+      "audit_ok": true,
+      "diagnostics": {
+        "by_contract": {
+          "r7-1b6-correspondence/1.0.0": 1
+        },
+        "by_role": {
+          "numbered_candidate": 1
+        },
+        "by_status": {
+          "PASS": 1
+        },
+        "duplicate_file_rows": 0,
+        "exhaustive_count_mismatches": 0,
+        "exhaustive_views_below_total": 0,
+        "mapping_sha_groups": {},
+        "pass_without_shared_frame": 0,
+        "pass_without_strict_exhaustive": 0,
+        "rows": 1,
+        "target_count": 1,
+        "targets": [
+          "synthetic"
+        ]
+      },
+      "input": {
+        "kind": "runner",
+        "path": "r7-evidence/r7-1b6/verification.rows.tsv",
+        "rows": 1,
+        "sha256": "3ed394e881de967951541d91207d47f48effa4e339d2d78f99c45531e878059d"
+      },
+      "violations": []
+    }
+  },
+  "violation_count": 0,
+  "violations": []
+}

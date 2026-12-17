@@ -1,0 +1,79 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 11,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+          "sha256": "a64a9f38fca9bc0a2f9d2ff2b2c2035f1662d7208aca65952849b9ce61cd1ce1"
+        },
+        {
+          "line": 3,
+          "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+          "sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340"
+        },
+        {
+          "line": 4,
+          "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+          "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03"
+        },
+        {
+          "line": 5,
+          "path": "tests/unit/test_r7_sf_wave7_worker.py",
+          "sha256": "88eb86a5ddc667c2df0ce2a6624f9ad118a88093a76fd928c40e572ea0eec4aa"
+        },
+        {
+          "line": 6,
+          "path": "docs/r7/R7-SF-1-NATIVE-WORKER.md",
+          "sha256": "7d8c73798b66487f5eb2880cda86b228d132ebea13dc0995fef4b0c0ab73ae34"
+        },
+        {
+          "line": 7,
+          "path": "docs/r7/R7-SF-1-REAL-SCORER-ADAPTER.md",
+          "sha256": "86224a7315afda8d188f19069b66ead0a3832b3deec9ae57aafd0b264ee6e53a"
+        },
+        {
+          "line": 8,
+          "path": "docs/r7/R7-SF-1-CALL-ACCOUNTING.md",
+          "sha256": "25b294ccf4909eddf2ff66008e78d39bf7cf9b4d16f128021786fb1027175367"
+        },
+        {
+          "line": 9,
+          "path": "docs/r7/R7-SF-1-EXECUTION-ENTRY.md",
+          "sha256": "9d0cb75fe0bedf22ee5b9aec2a53046901b87227e0fab447cb0ef3171c883e12"
+        },
+        {
+          "line": 10,
+          "path": "r7-evidence/r7-sf-wave7/NOTES.md",
+          "sha256": "68dc3bd8ff47f8d3a615ff87a3720528e989719a492bb50ba5ac58a86734fc64"
+        },
+        {
+          "line": 11,
+          "path": "r7-evidence/r7-sf-wave7/pytest.log",
+          "sha256": "0088254cde1b65c83ad411c0723bea682f9a84b30cdf894699a77d93860925da"
+        },
+        {
+          "line": 12,
+          "path": "r7-evidence/r7-sf-wave7/ruff.log",
+          "sha256": "899bc5c7239532cf07b859fabc97fc8b02315afe15fa3b60ff87003761797a29"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/r7-sf-wave7/FILE-SHA.tsv",
+      "rows": 11,
+      "sha256": "e0a1bd2e754d5e89e900b5483b4c39edf43fb62000874c8dadb9a468434bbef6"
+    },
+    "ok": true,
+    "ok_count": 11,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

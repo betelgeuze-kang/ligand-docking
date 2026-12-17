@@ -1,0 +1,46 @@
+{
+  "audit_failures": [],
+  "audit_returncode": 0,
+  "audit_status": "PASS",
+  "audit_warnings": [],
+  "completed_count": 4,
+  "failed_count": 0,
+  "hydrogen_geometry_status": {
+    "accepted": true,
+    "candidate_count": 4,
+    "candidates": [
+      {
+        "accepted": true,
+        "candidate_id": "1gpk_159",
+        "status": "PASS",
+        "violation_count": 0
+      },
+      {
+        "accepted": true,
+        "candidate_id": "1gpk_182",
+        "status": "PASS",
+        "violation_count": 0
+      },
+      {
+        "accepted": true,
+        "candidate_id": "1gpk_194",
+        "status": "PASS",
+        "violation_count": 0
+      },
+      {
+        "accepted": true,
+        "candidate_id": "1gpk_231",
+        "status": "PASS",
+        "violation_count": 0
+      }
+    ],
+    "contract": "hydrogen-geometry/1.0.0",
+    "reported_candidate_count": 4,
+    "status": "PASS",
+    "violation_count": 0
+  },
+  "native_scorer_calls": 0,
+  "run_status": "COMPLETED",
+  "sf1b_calls": 0,
+  "sf1c_calls": 0
+}

@@ -1,0 +1,210 @@
+{
+  "check_count": 18,
+  "checks": {
+    "atom_order_permutation_changes_digests": {
+      "original_identity_sha256": "b4556e3068bee89f3737d6def32f4a07923c4d955f6d0880d4f5491180bb4e39",
+      "original_topology_sha256": "6442a747b6675b47859e0c01a084139dfc251a94bd78517c8ffaa832ea0c8a2b",
+      "permuted_identity_sha256": "7bfc3df88460a87dedf124ac4181f182b3c2e5da4dd2de60879f140d75bd2d2e",
+      "permuted_topology_sha256": "2c53e3f2b7b98465f5659bb12d1d279adb4b970a08e34d06de98a19726d2a09b",
+      "status": "PASS"
+    },
+    "bond_order_tamper_rejected": {
+      "error_code": "ARTIFACT_DIGEST_MISMATCH",
+      "message": "topology digest mismatch (atom order or topology changed)",
+      "status": "PASS"
+    },
+    "coordinate_one_bit_tamper_rejected": {
+      "error_code": "ARTIFACT_DIGEST_MISMATCH",
+      "message": "coordinate digest mismatch",
+      "status": "PASS"
+    },
+    "formal_charge_tamper_rejected": {
+      "error_code": "ARTIFACT_DIGEST_MISMATCH",
+      "message": "formal charge digest mismatch",
+      "status": "PASS"
+    },
+    "h_parent_change_rejected": {
+      "error_code": "ARTIFACT_H_PARENT_INVALID",
+      "message": "hydrogen 18 bond graph does not match its parent 0",
+      "status": "PASS"
+    },
+    "ligand_composition": {
+      "counts": {
+        "atoms": 37,
+        "bonds": 38,
+        "elements": {
+          "C": 15,
+          "H": 19,
+          "N": 2,
+          "O": 1
+        },
+        "explicit_hydrogens": 19,
+        "heavy_atoms": 18
+      },
+      "status": "PASS"
+    },
+    "ligand_coordinates_float64_c_order_bitwise": {
+      "byte_identical": true,
+      "c_contiguous": true,
+      "dtype": "float64",
+      "shape": [
+        37,
+        3
+      ],
+      "status": "PASS"
+    },
+    "ligand_mapping_and_digest_formulas": {
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "digests": {
+        "charge_sha256": "37aabc20be98eafeb91102f2e21eaf0d1a65a418fb96126f23b6da9c4989c07a",
+        "coordinates_sha256": "986a9d53743f815358b70bd03748e6ff3bf17f4a97764bac8ad8bfbaa0e915a7",
+        "identity_sha256": "b4556e3068bee89f3737d6def32f4a07923c4d955f6d0880d4f5491180bb4e39",
+        "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+        "topology_sha256": "6442a747b6675b47859e0c01a084139dfc251a94bd78517c8ffaa832ea0c8a2b"
+      },
+      "file_sha256": {
+        "coordinates.npy": "e37578aa1a9424c7375acd2a247851b14b2c9710318737087d32245578f1e54e",
+        "record.json": "444f024c45f944b5db86f6507ea6accc59735fbfd6f176b00b19d56e7f6ef8dc",
+        "topology.json": "6442a747b6675b47859e0c01a084139dfc251a94bd78517c8ffaa832ea0c8a2b"
+      },
+      "status": "PASS"
+    },
+    "ligand_roundtrip_atom_bond_h_parent_and_coordinates": {
+      "bitwise_coordinates": true,
+      "h_parent_count": 19,
+      "h_parent_map_preserved": true,
+      "mapping_equal": true,
+      "status": "PASS"
+    },
+    "ligand_verify_expected_digests": {
+      "status": "PASS"
+    },
+    "missing_record_file_rejected": {
+      "error_code": "ARTIFACT_FILE_MISSING",
+      "message": "missing artifact file record.json",
+      "status": "PASS"
+    },
+    "nonfinite_coordinate_rejected": {
+      "error_code": "ARTIFACT_NONFINITE_COORDINATE",
+      "message": "coordinates contain a non-finite value",
+      "status": "PASS"
+    },
+    "receptor_multi_residue_chain_identity": {
+      "counts": {
+        "atoms": 27,
+        "bonds": 26,
+        "explicit_hydrogens": 13,
+        "heavy_atoms": 14
+      },
+      "residue_identity_sha256": "683e3b3024409716f188b517e4986c41ef7a3ada4b521660fe9c7cd375468507",
+      "residues": [
+        {
+          "chain_id": "A",
+          "insertion_code": " ",
+          "residue_name": "GLY",
+          "residue_number": 1
+        },
+        {
+          "chain_id": "A",
+          "insertion_code": " ",
+          "residue_name": "ALA",
+          "residue_number": 2
+        },
+        {
+          "chain_id": "B",
+          "insertion_code": "A",
+          "residue_name": "GLY",
+          "residue_number": 3
+        }
+      ],
+      "status": "PASS"
+    },
+    "receptor_pre_write_digest_matches_written_artifact": {
+      "digests": {
+        "charge_sha256": "e98b96283a31a86c172ee70b595b3576100c0eef8d93662a9655cb193f2c27ce",
+        "coordinates_sha256": "42dfdc89ba3f076957a676cb20005a43c921915a83ce835531e302c44e56392e",
+        "identity_sha256": "3c9fed8ddc390ddd28426ce994508e1314be46a20557f15cbb0be51267428e0f",
+        "residue_identity_sha256": "683e3b3024409716f188b517e4986c41ef7a3ada4b521660fe9c7cd375468507",
+        "topology_sha256": "452c2b2e2e49c0d57aa5c6b2c9f7897231eaa0f8707081d5aa74e0a7563907c2"
+      },
+      "status": "PASS"
+    },
+    "receptor_roundtrip_residue_identity_and_coordinates": {
+      "atom_count": 27,
+      "bitwise_coordinates": true,
+      "mapping_equal": true,
+      "residue_identity_preserved": true,
+      "status": "PASS"
+    },
+    "wrong_contract_rejected": {
+      "error_code": "ARTIFACT_CONTRACT_MISMATCH",
+      "message": "record contract is 'r7-sf1a-molecule-artifact/0.0.0'",
+      "status": "PASS"
+    },
+    "wrong_coordinate_dtype_rejected": {
+      "error_code": "ARTIFACT_COORDINATES_INVALID",
+      "message": "coordinates dtype is float32, expected float64",
+      "status": "PASS"
+    },
+    "wrong_id_rejected": {
+      "error_code": "ARTIFACT_ID_MISMATCH",
+      "message": "record id is 'synthetic-1gpk-candidate', expected 'other-candidate'",
+      "status": "PASS"
+    }
+  },
+  "inputs": {
+    "candidate_id": "synthetic-1gpk-candidate",
+    "ligand_smiles": "[n+]1(CC(=O)N(C)CCC)cccc2ccccc12",
+    "product_module_sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67",
+    "rdkit_ligand_seed": 20241207,
+    "rdkit_receptor_seed": 42,
+    "receptor_sequence": "GAG",
+    "target_id": "1gpk",
+    "test_module_sha256": "fbe065df3986fe47c32bdd0c8b3e1f9fd3c662cdefe57bac18e15956ff33cfda"
+  },
+  "ligand": {
+    "atom_count": 37,
+    "bond_count": 38,
+    "charge_sha256": "37aabc20be98eafeb91102f2e21eaf0d1a65a418fb96126f23b6da9c4989c07a",
+    "contract": "r7-sf1a-molecule-artifact/1.0.0",
+    "coordinates_sha256": "986a9d53743f815358b70bd03748e6ff3bf17f4a97764bac8ad8bfbaa0e915a7",
+    "explicit_hydrogen_count": 19,
+    "file_sha256": {
+      "coordinates.npy": "e37578aa1a9424c7375acd2a247851b14b2c9710318737087d32245578f1e54e",
+      "record.json": "444f024c45f944b5db86f6507ea6accc59735fbfd6f176b00b19d56e7f6ef8dc",
+      "topology.json": "6442a747b6675b47859e0c01a084139dfc251a94bd78517c8ffaa832ea0c8a2b"
+    },
+    "heavy_atom_count": 18,
+    "identity_sha256": "b4556e3068bee89f3737d6def32f4a07923c4d955f6d0880d4f5491180bb4e39",
+    "residue_identity_sha256": "0eb817d38365594bf71621dd6b1b2114e01780cfec90b7ac913b3b28fc1e4e0f",
+    "topology_sha256": "6442a747b6675b47859e0c01a084139dfc251a94bd78517c8ffaa832ea0c8a2b"
+  },
+  "module_contract": "r7-sf1a-molecule-artifact/1.0.0",
+  "receptor": {
+    "atom_count": 27,
+    "bond_count": 26,
+    "charge_sha256": "e98b96283a31a86c172ee70b595b3576100c0eef8d93662a9655cb193f2c27ce",
+    "contract": "r7-sf1a-molecule-artifact/1.0.0",
+    "coordinates_sha256": "42dfdc89ba3f076957a676cb20005a43c921915a83ce835531e302c44e56392e",
+    "explicit_hydrogen_count": 13,
+    "file_sha256": {
+      "coordinates.npy": "eb8199a6bf0e24604eca92595fb7a1b67878e8dbf57645e515373d43d0aa5a5f",
+      "record.json": "0ae55f370c34466aa22b0f78d09b73c01663d65c5816d542212f2b6ba327925d",
+      "topology.json": "452c2b2e2e49c0d57aa5c6b2c9f7897231eaa0f8707081d5aa74e0a7563907c2"
+    },
+    "heavy_atom_count": 14,
+    "identity_sha256": "3c9fed8ddc390ddd28426ce994508e1314be46a20557f15cbb0be51267428e0f",
+    "residue_identity_sha256": "683e3b3024409716f188b517e4986c41ef7a3ada4b521660fe9c7cd375468507",
+    "topology_sha256": "452c2b2e2e49c0d57aa5c6b2c9f7897231eaa0f8707081d5aa74e0a7563907c2"
+  },
+  "scope": {
+    "docking_or_minimization_calls": 0,
+    "evaluator_calls": 0,
+    "native_scorer_calls": 0,
+    "production_activation": false,
+    "real_casf_molecular_files_opened": false,
+    "synthetic_only": true
+  },
+  "status": "PASS",
+  "verification_contract": "r7-sf1a-molecule-serialization-w10-verification/1.0.0"
+}

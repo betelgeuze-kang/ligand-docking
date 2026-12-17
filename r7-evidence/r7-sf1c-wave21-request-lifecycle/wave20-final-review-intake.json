@@ -1,0 +1,53 @@
+{
+  "approval_phase_started": false,
+  "cumulative_evaluator_calls": 104,
+  "evidence_scope": "SYNTHETIC_SOFTWARE_SCOPE_ONLY",
+  "execution_authorized": false,
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "external_evidence_semantic_validation": "ACCEPTED_FOR_SYNTHETIC_SCOPE",
+    "g1_to_g5": "ACCEPTED",
+    "g6": "BLOCKED",
+    "historical_runtime_separation": "ACCEPTED",
+    "product_integration_post_execution_separation": "CLOSED_DESIGN_SCOPE",
+    "production": "HOLD",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "runtime_approval_cycle": "CORRECTION_REQUIRED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave20_integrated_development": "ACCEPTED_WITH_REQUIRED_CORRECTION"
+  },
+  "historical_evidence_policy": "READ_ONLY_NO_REPIN",
+  "required_wave21_corrections": [
+    "runtime_stage_approval_cycle_removal",
+    "preapproval_evidence_stage_classification",
+    "preapproval_evidence_acquisition_request_draft",
+    "validity_authority_verification_boundary"
+  ],
+  "review_id": "WAVE20_FINAL_INDEPENDENT_REVIEW",
+  "schema": "r7-sf1c-wave21-wave20-review-intake/1.0.0",
+  "source_note": "User Wave 20 independent review, 2026-12-16: ACCEPTED_WITH_REQUIRED_CORRECTION. P0 runtime closure approval-cycle correction; P1 validity vs issuer-authority boundary; read-only review, no tests rerun, no file changes, no molecular/scoring execution.",
+  "supporting_evidence": [
+    {
+      "path": "r7-evidence/r7-sf1c-wave20-request-lifecycle/lifecycle-report.json",
+      "sha256": "d60c0ee78714f5cc9eb6d543bc95fa264dcb3f97011ce098f221ac3090c3b98a"
+    },
+    {
+      "path": "r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb"
+    },
+    {
+      "path": "r7-evidence/r7-wave20-main-integration/verification-report.json",
+      "sha256": "7a752e6f314d4bf231d0ef5de27ad6613bc1c98c740fedad2aa455dd14194b58"
+    },
+    {
+      "path": "r7-evidence/r7-wave20-main-integration/FILE-SHA.tsv",
+      "sha256": "f06c74dc5ecfea618c1da0bb4fdff70d62ddf17026ae3e7122fc48b90a5f3955"
+    }
+  ],
+  "verdict": "ACCEPTED_WITH_REQUIRED_CORRECTION",
+  "wave20_integrated_development": {
+    "status": "ACCEPTED_WITH_REQUIRED_CORRECTION"
+  }
+}

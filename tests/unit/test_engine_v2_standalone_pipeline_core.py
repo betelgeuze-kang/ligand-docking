@@ -756,3 +756,205 @@ def test_pipeline_cannot_be_used_as_production_authority() -> None:
             synthetic_only_acknowledgment="",
             fixture_admission=admission,
         )
+
+
+def test_post_search_binds_the_real_production_receipt() -> None:
+    """The opt-in post-search boundary must accept the real 64-hex receipt format."""
+
+    from betelgeuze_engine_v2.docking.joint_hydrogen_post_search import (
+        JointHydrogenPostSearchRequest,
+        apply_joint_hydrogen_post_search,
+    )
+    from betelgeuze_engine_v2.docking.search_coordinate_evidence import (
+        SearchCoordinateBindingError,
+        SearchCoordinateEvidenceV1,
+        verify_search_coordinates,
+    )
+
+    result = DockingPipeline().run(_request())
+    assert len(result.receipt_sha256) == 64
+    assert all(character in "0123456789abcdef" for character in result.receipt_sha256)
+
+    evidence = next(
+        candidate
+        for candidate in result.candidates
+        if candidate.status == "success"
+        and candidate.refinement_receipt is not None
+        and "post_coordinates_sha256" in candidate.refinement_receipt
+    )
+    disabled = JointHydrogenPostSearchRequest(
+        search_result=result,
+        candidates=(),
+        ligand_atomic_numbers=(6, 7, 1, 8, 1),
+        ligand_bonds=(),
+        receptor_coordinates=None,
+        receptor_atomic_numbers=(8, 7, 1, 6, 1),
+        receptor_contact_atom_indices=(),
+        receptor_bonds=(),
+    )
+    assert apply_joint_hydrogen_post_search(disabled) is None
+
+    # Coordinates that this sealed run demonstrably did not refine cannot be bound to
+    # the production receipt, even though the receipt itself is the accepted format.
+    fabricated = SearchCoordinateEvidenceV1(
+        result_receipt_sha256=result.receipt_sha256,
+        candidate_id=evidence.candidate_id,
+        proposal_index=evidence.proposal_index,
+        search_row_sha256=evidence.search_row_sha256,
+        source_proposal_fingerprint_sha256=(
+            evidence.source_proposal_fingerprint_sha256
+        ),
+        result_proposal_fingerprint_sha256=(
+            evidence.result_proposal_fingerprint_sha256
+        ),
+        coordinates=torch.zeros((5, 3), dtype=torch.float64),
+        score=float.fromhex(evidence.score_binary64_hex),
+    )
+    with pytest.raises(SearchCoordinateBindingError, match="coordinates"):
+        verify_search_coordinates(result, (fabricated,))
+
+
+def test_post_search_binds_real_refined_coordinates(monkeypatch) -> None:
+    """A real run's preserved post-refinement coordinates produce real successors."""
+
+    from betelgeuze_engine_v2.docking.joint_hydrogen_post_search import (
+        JointHydrogenPostSearchRequest,
+        apply_joint_hydrogen_post_search,
+    )
+    from betelgeuze_engine_v2.docking.pipeline_joint_hydrogen import (
+        JointHydrogenAdapterConfig,
+        PocketHydrogenSelectionSettings,
+    )
+    from betelgeuze_engine_v2.docking.search_coordinate_evidence import (
+        SearchCoordinateBindingError,
+        SearchCoordinateEvidenceV1,
+        SearchCoordinateUnavailable,
+        verify_search_coordinates,
+    )
+    from betelgeuze_engine_v2.molecular.models import atomic_number_for_element
+    from types import SimpleNamespace
+
+    refined_coordinates: dict[str, object] = {}
+    original_refiner = pipeline_module.InteractionAwareTorsionContactEnsembleRefinerV7
+
+    class Recorder(original_refiner):  # type: ignore[misc, valid-type]
+        def refine(self, proposal, *, max_steps):
+            refined = super().refine(proposal, max_steps=max_steps)
+            refined_coordinates[proposal.fingerprint_sha256] = (
+                refined.coordinates.detach().clone()
+            )
+            return refined
+
+    monkeypatch.setattr(
+        pipeline_module,
+        "InteractionAwareTorsionContactEnsembleRefinerV7",
+        Recorder,
+    )
+    result = DockingPipeline().run(_request())
+    request = result.request
+
+    def numbers(system) -> tuple[int, ...]:
+        return tuple(atomic_number_for_element(atom.element) for atom in system.atoms)
+
+    def bonds(system):
+        return tuple(
+            sorted(
+                (min(bond.atom_i, bond.atom_j), max(bond.atom_i, bond.atom_j))
+                for bond in system.bonds
+            )
+        )
+
+    receptor_numbers = numbers(request.receptor_system)
+    receptor_tensor = request.receptor_system.coordinates[0].to(torch.float64)
+    hydrogen_indices = tuple(
+        index for index, number in enumerate(receptor_numbers) if number == 1
+    )
+    carriers = tuple(
+        SearchCoordinateEvidenceV1(
+            result_receipt_sha256=result.receipt_sha256,
+            candidate_id=candidate.candidate_id,
+            proposal_index=candidate.proposal_index,
+            search_row_sha256=candidate.search_row_sha256,
+            source_proposal_fingerprint_sha256=(
+                candidate.source_proposal_fingerprint_sha256
+            ),
+            result_proposal_fingerprint_sha256=(
+                candidate.result_proposal_fingerprint_sha256
+            ),
+            coordinates=refined_coordinates[
+                candidate.refinement_receipt["source_proposal_sha256"]
+            ],
+            score=float.fromhex(candidate.score_binary64_hex),
+        )
+        for candidate in result.candidates
+        if candidate.status == "success" and candidate.refinement_receipt is not None
+    )
+    assert carriers, "the real run must expose successful refined candidates"
+
+    def payload(**overrides):
+        values = dict(
+            search_result=result,
+            candidates=carriers,
+            ligand_atomic_numbers=numbers(request.ligand_system),
+            ligand_bonds=bonds(request.ligand_system),
+            receptor_coordinates=receptor_tensor,
+            receptor_atomic_numbers=receptor_numbers,
+            receptor_contact_atom_indices=tuple(
+                index for index, number in enumerate(receptor_numbers) if number != 1
+            ),
+            receptor_bonds=bonds(request.receptor_system),
+            config=JointHydrogenAdapterConfig(
+                policy="joint_hydrogen",
+                selection=PocketHydrogenSelectionSettings(
+                    mode="explicit_context_indices",
+                    explicit_context_indices=hydrogen_indices[:1],
+                ),
+            ),
+        )
+        values.update(overrides)
+        return JointHydrogenPostSearchRequest(**values)
+
+    # The real coordinates pass the real evidence binding.
+    verified = verify_search_coordinates(result, carriers)
+    assert verified[0].result_receipt_sha256 == "sha256:" + result.receipt_sha256
+
+    outcome = apply_joint_hydrogen_post_search(payload())
+    assert outcome is not None
+    assert outcome.successors, "verified real coordinates must produce successors"
+
+    # A receptor that the sealed run did not prepare is refused.
+    with pytest.raises(SearchCoordinateBindingError, match="receptor"):
+        apply_joint_hydrogen_post_search(
+            payload(receptor_coordinates=receptor_tensor + torch.tensor([0.01, 0.0, 0.0]))
+        )
+
+    # A same-sized ligand topology that the sealed run did not prepare is refused.
+    tampered_bonds = (
+        ((0, 1),) if bonds(request.ligand_system) != ((0, 1),) else ((0, 2),)
+    )
+    with pytest.raises(SearchCoordinateBindingError, match="ligand bonds"):
+        apply_joint_hydrogen_post_search(payload(ligand_bonds=tampered_bonds))
+
+    with pytest.raises(SearchCoordinateBindingError, match="receptor bonds"):
+        apply_joint_hydrogen_post_search(
+            payload(receptor_bonds=tuple(bonds(request.receptor_system))[1:])
+        )
+
+    tampered_numbers = list(numbers(request.ligand_system))
+    tampered_numbers[-1] = 1 if tampered_numbers[-1] != 1 else 6
+    with pytest.raises(SearchCoordinateBindingError, match="ligand topology"):
+        apply_joint_hydrogen_post_search(
+            payload(ligand_atomic_numbers=tuple(tampered_numbers))
+        )
+
+    # Production entry point refuses a stand-in object with the right attributes.
+    with pytest.raises(SearchCoordinateUnavailable, match="actual sealed DockingPipelineResultV1"):
+        apply_joint_hydrogen_post_search(
+            payload(
+                search_result=SimpleNamespace(
+                    receipt_sha256=result.receipt_sha256,
+                    candidates=result.candidates,
+                    request=request,
+                )
+            )
+        )

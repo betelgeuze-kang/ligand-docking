@@ -1,0 +1,53 @@
+{
+  "schema": "r7.wave18.agent-c.reference-binding-independent-check/1.0.0",
+  "agent_a_report_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+  "agent_a_manifest_sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+  "wave17_report_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+  "stored_checks": {
+    "reference_coordinate_digest_matches_stored": true,
+    "receptor_reference_coordinate_matches": true,
+    "mapping_sha256_matches_stored": true,
+    "reference_atom_count_matches": true,
+    "ligand_key": "HUP:A:1540 ",
+    "coordinate_frame": "CARTESIAN_FROZEN_COMPLEX"
+  },
+  "computed": {
+    "reference_system_sha256": "f8d3a13601d56687f54950e598e8dcb09434629309ada4dd363e336e36648cb5",
+    "receptor_system_sha256": "bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007",
+    "reference_coordinate_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+    "reference_frame_id": "r7-sf1c-frame-v1-74ea9e778b518b9c7c1782544c9802ad",
+    "pocket_atom_count": 4162,
+    "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+  },
+  "reference_ligand_sha256": "7711b1fcbdbfda6016ac5f831cdece0a65b727a1b5faf78b785c724bb72f50f6",
+  "reference_residue_sha256": "fcf8bf4225edae80e6520c12353c8c8504bf00d4597ff509f880d9d5e463fddc",
+  "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+  "coordinate_frame_id": "r7-sf1c-frame-v1-74ea9e778b518b9c7c1782544c9802ad",
+  "fingerprint_sha256": "cde546025e1b2c745963265f0d0a5a96e40011d09e7032d803db56112ac11e9f",
+  "report_checks": {
+    "computed_facts_equal_agent_a_wave18_copy": true,
+    "computed_facts_equal_wave17_frozen_facts": true,
+    "fingerprint_matches_agent_a_wave18_copy": true,
+    "fingerprint_matches_wave17_frozen_value": true,
+    "agent_a_wave18_copied_facts_equal_wave17_frozen_facts": true,
+    "agent_a_wave18_fingerprint_equals_wave17_frozen_value": true,
+    "receptor_matches_sf1b_identity": true,
+    "agent_a_wave18_validation_reference_system_matches_computed": true,
+    "agent_a_wave18_validation_receptor_system_matches_computed": true,
+    "agent_a_wave18_validation_reference_coordinate_matches_computed": true,
+    "agent_a_wave18_pocket_count_matches_computed": true,
+    "agent_a_wave18_pocket_definition_matches_computed": true,
+    "agent_a_wave18_reference_closure_preserved": true,
+    "reference_independent_of_agent_a_tool": true
+  },
+  "expected_facts": {
+    "reference_system_sha256": "f8d3a13601d56687f54950e598e8dcb09434629309ada4dd363e336e36648cb5",
+    "receptor_system_sha256": "bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007",
+    "reference_coordinate_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+    "reference_frame_id": "r7-sf1c-frame-v1-74ea9e778b518b9c7c1782544c9802ad",
+    "pocket_atom_count": 4162,
+    "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+  },
+  "expected_fingerprint": "cde546025e1b2c745963265f0d0a5a96e40011d09e7032d803db56112ac11e9f",
+  "no_rdkit_or_molecular_execution": true
+}

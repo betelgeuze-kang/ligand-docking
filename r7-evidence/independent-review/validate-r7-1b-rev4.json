@@ -1,0 +1,234 @@
+{
+  "audit_ok": false,
+  "contract": "r7-independent-evidence/1.1.0",
+  "manifest": {
+    "checked": 27,
+    "failures": [
+      {
+        "actual_sha256": "3a0ac2f889440ef81186bd8aecead800e0911d4ba2d63dc41be1d2efd1e3024f",
+        "expected_sha256": "fbd65f092025b50668ffd4cb1693afe7b7b455c572e969b9682f00784ec4e873",
+        "line": 3,
+        "message": "sha256 mismatch",
+        "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "657902821b7aba20d594ab12475a8e35a08b90b539338c2aa6bec835b029a963",
+        "expected_sha256": "e351adc4c42ab6953098facfa8c6047fc4bf61f4a4695af1fb36ba616f0d0df7",
+        "line": 4,
+        "message": "sha256 mismatch",
+        "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "5ac9b470f49dc86be0c051b19b0e0a7943bf57314a91ba7e3b760a16eb28bada",
+        "expected_sha256": "40bab9a69e1f2886f5707b0c37ed2c8142e9628685a505439d3979f31341eb74",
+        "line": 7,
+        "message": "sha256 mismatch",
+        "path": "docs/r7/R7-SF-SCORING-FEASIBILITY.md",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "893d2c1754ccd8f5613bb26c68d278f592f1c39d186376e1e152946659975180",
+        "expected_sha256": "9c53dfc1c151eb54c6de62f12fc681eeb2e50ee559d694ca74a58a56b1fab95f",
+        "line": 15,
+        "message": "sha256 mismatch",
+        "path": "r7-evidence/r7-sf/audit.json",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "4d8cc2c8c86240d5adc402b3df888c4020c11df89977f56e42381be3937cb9ce",
+        "expected_sha256": "5b09b13c53dac1b1314dc58f9e50e20f806d39c0af87be1636e253df641bcc0f",
+        "line": 20,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "06307c19b7313555a5a9319fce34254e2dd61cddfde09757bf197a52058a84a2",
+        "expected_sha256": "82f2387d3abd0f73990ffe0ca4aecdafdb8517e2647ef83fb65de7fea96b0966",
+        "line": 21,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1b4_runner_contract.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "6c841d110ad4497fc58af419671012b40eb7409ff5fa9355010b164ae53a5868",
+        "expected_sha256": "2b1f1cd4908731ae69c0d28678c15650cd6b74c64b5f80449c3fa2f8bc0b8adf",
+        "line": 22,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1b_selection_rules.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "08d0a6ab44b50bd9b80929d58da808ffc4a30992a0e24bcfe89277755c29a11d",
+        "expected_sha256": "4cfddd8c46500b78afeddaa4c851462425cd16cfb04a66d9cee93a77e586796a",
+        "line": 26,
+        "message": "sha256 mismatch",
+        "path": "tools/r7/run_coordinate_correspondence.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "4278681eb968f1d2801e62320837afec851b67c8e35983a3163360f9637a08ee",
+        "expected_sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475",
+        "line": 27,
+        "message": "sha256 mismatch",
+        "path": "tools/r7/summarize_coordinate_correspondence.py",
+        "status": "HASH_MISMATCH"
+      }
+    ],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "betelgeuze_engine_v2/docking/ligand_reference_connectivity.py",
+          "sha256": "bcd26c1c346ea921a8d9c30ceb3353d8f8d271f618ffe2fc6a39727d32c13a05"
+        },
+        {
+          "line": 3,
+          "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+          "sha256": "fbd65f092025b50668ffd4cb1693afe7b7b455c572e969b9682f00784ec4e873"
+        },
+        {
+          "line": 4,
+          "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+          "sha256": "e351adc4c42ab6953098facfa8c6047fc4bf61f4a4695af1fb36ba616f0d0df7"
+        },
+        {
+          "line": 5,
+          "path": "docs/r7/R7-1B-REV3-CONTRACT.md",
+          "sha256": "e4d23fa076295c382eb62a653bf757fa771e41713f2a8088212d7fd467cd7c0b"
+        },
+        {
+          "line": 6,
+          "path": "docs/r7/R7-1B-REV4-CONTRACT.md",
+          "sha256": "4b07ea6a38f5bee91bb862ae394ebba81eccaee264f17522bdb7995773e73434"
+        },
+        {
+          "line": 7,
+          "path": "docs/r7/R7-SF-SCORING-FEASIBILITY.md",
+          "sha256": "40bab9a69e1f2886f5707b0c37ed2c8142e9628685a505439d3979f31341eb74"
+        },
+        {
+          "line": 8,
+          "path": "r7-evidence/r7-1b-rev4/eligibility.rows.tsv",
+          "sha256": "0fe15ee53e5ab376e2cfd39a5a126fad41e13e07986cd98f8bd43691f1c4d030"
+        },
+        {
+          "line": 9,
+          "path": "r7-evidence/r7-1b-rev4/legacy-audit.json",
+          "sha256": "87fd1ae717d8bd9d2d4516e9cf73b0eb0b5e73f1aa68d7290bf585c96be7c27f"
+        },
+        {
+          "line": 10,
+          "path": "r7-evidence/r7-1b-rev4/summary.json",
+          "sha256": "1a3e94d75593ea199fe314cbe1536c5ba9ae20df12626e92568dd68a7d4ad7e9"
+        },
+        {
+          "line": 11,
+          "path": "r7-evidence/r7-1b-rev4/summary.md",
+          "sha256": "abf53867b44833d926d8511ab5e0262fc82dd5e01efa9498d95582a77ee96549"
+        },
+        {
+          "line": 12,
+          "path": "r7-evidence/r7-1b-rev4/tests.log",
+          "sha256": "c19e7043289854cc512e7882bbefa5c794e4dfacfff52f5f77f739227bf127f9"
+        },
+        {
+          "line": 13,
+          "path": "r7-evidence/r7-1b-rev4/verification.json",
+          "sha256": "05d05cf8b0e5866edca120ffa11ec482e1b6879a85bf161c83ad8a49be3de334"
+        },
+        {
+          "line": 14,
+          "path": "r7-evidence/r7-1b-rev4/verification.md",
+          "sha256": "02035a4b98ac82fd02931b86d7b73846a902a7a364c3746fe0040472ba3a3804"
+        },
+        {
+          "line": 15,
+          "path": "r7-evidence/r7-sf/audit.json",
+          "sha256": "9c53dfc1c151eb54c6de62f12fc681eeb2e50ee559d694ca74a58a56b1fab95f"
+        },
+        {
+          "line": 16,
+          "path": "tests/unit/test_r7_1a3a_metadata_audit.py",
+          "sha256": "676a57d21aa4855f3ee6292588d304320896bf5b2084aa7d4457ef569d4b3e28"
+        },
+        {
+          "line": 17,
+          "path": "tests/unit/test_r7_1a3b_correspondence.py",
+          "sha256": "809d87c4a3cc8e8d807706193e20cc10b6c1fabf5d9a75fb5f86f1831daa4a2f"
+        },
+        {
+          "line": 18,
+          "path": "tests/unit/test_r7_1a3b_summary.py",
+          "sha256": "fe5b13da7a55fdfb9db84f118ea64369de29f23d9d6c7863f70144cb191ca7f4"
+        },
+        {
+          "line": 19,
+          "path": "tests/unit/test_r7_1b2_correspondence_metrics.py",
+          "sha256": "3ed15d608c8cd89cd42ea4f9e524e1922caa70b78ab72aea30125a578383b6d6"
+        },
+        {
+          "line": 20,
+          "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+          "sha256": "5b09b13c53dac1b1314dc58f9e50e20f806d39c0af87be1636e253df641bcc0f"
+        },
+        {
+          "line": 21,
+          "path": "tests/unit/test_r7_1b4_runner_contract.py",
+          "sha256": "82f2387d3abd0f73990ffe0ca4aecdafdb8517e2647ef83fb65de7fea96b0966"
+        },
+        {
+          "line": 22,
+          "path": "tests/unit/test_r7_1b_selection_rules.py",
+          "sha256": "2b1f1cd4908731ae69c0d28678c15650cd6b74c64b5f80449c3fa2f8bc0b8adf"
+        },
+        {
+          "line": 23,
+          "path": "tools/r7/audit_scoring_feasibility.py",
+          "sha256": "2f76199704ee4a4c40471130474ec5e68d9e8cc3e5cc1a52ec64e4bf5c9bc2b8"
+        },
+        {
+          "line": 24,
+          "path": "tools/r7/coordinate_inspector.py",
+          "sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+        },
+        {
+          "line": 25,
+          "path": "tools/r7/derive_selection_rules.py",
+          "sha256": "a53f1284792d96d26c08a8aede9348d0178e9c169b972c75a69fdc6defbceb41"
+        },
+        {
+          "line": 26,
+          "path": "tools/r7/run_coordinate_correspondence.py",
+          "sha256": "4cfddd8c46500b78afeddaa4c851462425cd16cfb04a66d9cee93a77e586796a"
+        },
+        {
+          "line": 27,
+          "path": "tools/r7/summarize_coordinate_correspondence.py",
+          "sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475"
+        },
+        {
+          "line": 28,
+          "path": "tools/r7/verify_rev4_contract.py",
+          "sha256": "1b38dfad4595a732576cbfaf330f72f213fa87550f45fdad0e39ceff0f1094c8"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/r7-1b-rev4/FILE-SHA.tsv",
+      "rows": 27,
+      "sha256": "62b1674c1b37e428b18a92141100c55dfd8f3301d2c19a2d02a80df669e2de1c"
+    },
+    "ok": false,
+    "ok_count": 18,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "FAIL",
+    "status_counts": {
+      "HASH_MISMATCH": 9
+    }
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

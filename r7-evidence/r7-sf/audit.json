@@ -1,0 +1,190 @@
+{
+  "checks": {
+    "authority_builder": {
+      "matches": [
+        {
+          "line": 1460,
+          "text": "def build_authenticated_known_pocket_docking_problem("
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/authority.py"
+    },
+    "authority_receptor_subset": {
+      "matches": [
+        {
+          "line": 1533,
+          "text": "receptor_atom_indices=receptor_indices,"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/authority.py"
+    },
+    "batch_bound": {
+      "matches": [
+        {
+          "line": 74,
+          "text": "MAX_SCORER_V1_BATCH_SIZE = 64"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/scorer_v1.py"
+    },
+    "benchmark_ranked_successful": {
+      "matches": [
+        {
+          "line": 4244,
+          "text": "def score_ranked_candidates("
+        }
+      ],
+      "source": "betelgeuze_engine_v2/benchmark/public_redocking_benchmark.py"
+    },
+    "candidate_error_code": {
+      "matches": [
+        {
+          "line": 1356,
+          "text": "error_code: str"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/pipeline.py"
+    },
+    "candidate_score_field": {
+      "matches": [
+        {
+          "line": 1351,
+          "text": "score_binary64_hex: str | None"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/pipeline.py"
+    },
+    "candidate_status_vocabulary": {
+      "matches": [
+        {
+          "line": 1375,
+          "text": "if type(self.status) is not str or self.status not in {\"success\", \"failure\"}:"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/pipeline.py"
+    },
+    "proposal_coordinate_fingerprint": {
+      "matches": [
+        {
+          "line": 73,
+          "text": "coordinate_fingerprint_sha256: str,"
+        },
+        {
+          "line": 285,
+          "text": "coordinate_fingerprint_sha256: str"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/proposals.py"
+    },
+    "proposal_dataclass": {
+      "matches": [
+        {
+          "line": 274,
+          "text": "class DockingProposal:"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/proposals.py"
+    },
+    "receptor_bond_bound": {
+      "matches": [
+        {
+          "line": 71,
+          "text": "MAX_SCORER_V1_RECEPTOR_BONDS_SCANNED = 1_000_000"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/scorer_v1.py"
+    },
+    "scorer_constructor": {
+      "matches": [
+        {
+          "line": 931,
+          "text": "def __init__("
+        },
+        {
+          "line": 934,
+          "text": "receptor_system: AllAtomSystem,"
+        },
+        {
+          "line": 1997,
+          "text": "receptor_system: AllAtomSystem,"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/scorer_v1.py"
+    },
+    "scorer_score_proposal_api": {
+      "matches": [
+        {
+          "line": 1690,
+          "text": "def score(self, proposal: DockingProposal) -> float:"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/scorer_v1.py"
+    },
+    "scorer_system_identity_check": {
+      "matches": [
+        {
+          "line": 960,
+          "text": "raise ScorerV1Error(\"scorer v1 systems are cross-wired\")"
+        }
+      ],
+      "source": "betelgeuze_engine_v2/docking/scorer_v1.py"
+    }
+  },
+  "contract": "r7-sf-audit/1.1.0",
+  "duplicates": {
+    "byte_identical_groups": 7,
+    "evidence": "r7-evidence/r7-sf/duplicate-groups.json",
+    "note": "mapping-digest duplicates and coordinate duplicates are separate metrics; earlier 32-group claim withdrawn"
+  },
+  "files": {
+    "authority": {
+      "lines": 1609,
+      "path": "betelgeuze_engine_v2/docking/authority.py",
+      "sha256": "cb9587eb30f9aa9e479f6462f200e1312c5578cdde2a5478b6137760b97f7e5d"
+    },
+    "benchmark": {
+      "lines": 6097,
+      "path": "betelgeuze_engine_v2/benchmark/public_redocking_benchmark.py",
+      "sha256": "bd48b33974290de0f563a97f55fbc1e250ca516f0a76dc8d31631ef00d84446e"
+    },
+    "pipeline": {
+      "lines": 2977,
+      "path": "betelgeuze_engine_v2/docking/pipeline.py",
+      "sha256": "e6ea694e849c4a33fb849eb02e6e742c10b43b9ae687decf77845e1fa3c688ee"
+    },
+    "proposals": {
+      "lines": 659,
+      "path": "betelgeuze_engine_v2/docking/proposals.py",
+      "sha256": "e868c6e2c3db7affc7e854d441edbc2a31c3a14641078d84dde66d64474ec5c4"
+    },
+    "scorer": {
+      "lines": 2110,
+      "path": "betelgeuze_engine_v2/docking/scorer_v1.py",
+      "sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81"
+    }
+  },
+  "present": {
+    "authority_builder": true,
+    "authority_receptor_subset": true,
+    "batch_bound": true,
+    "benchmark_ranked_successful": true,
+    "candidate_error_code": true,
+    "candidate_score_field": true,
+    "candidate_status_vocabulary": true,
+    "proposal_coordinate_fingerprint": true,
+    "proposal_dataclass": true,
+    "receptor_bond_bound": true,
+    "scorer_constructor": true,
+    "scorer_score_proposal_api": true,
+    "scorer_system_identity_check": true
+  },
+  "primary_principle": "same target PRIMARY comparison uses one common receptor, pocket, reference, charge and scorer context",
+  "verdicts": {
+    "q1": "API_SUPPORTED / EXTERNAL_PATH_NOT_VERIFIED (scorer_v1.py:1301 validates proposal shape, torsion arrays, problem/search-space fingerprints; converter unverified)",
+    "q2": "PARTIAL",
+    "q3": "SUPPORTED_STATIC",
+    "q4": "MISSING",
+    "q5": "PARTIAL",
+    "q6": "PARTIAL"
+  }
+}

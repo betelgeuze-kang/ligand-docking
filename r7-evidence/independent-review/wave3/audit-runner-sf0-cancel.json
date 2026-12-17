@@ -1,0 +1,41 @@
+{
+  "attempted_rows": 4,
+  "audit_ok": true,
+  "contract": "r7-independent-wave3-runner/1.0.0",
+  "derived_summary": {
+    "call_attempted": 4,
+    "cap_not_run": 0,
+    "duplicate": 0,
+    "failed": 1,
+    "not_run": 0,
+    "not_scored": 0,
+    "pass": 3,
+    "planned": 0,
+    "prep_failed": 0,
+    "real_scorer_called": 0,
+    "requested": 4,
+    "score_failed": 1,
+    "scored": 3
+  },
+  "ledger_entry_count": 4,
+  "planned_request_count": 0,
+  "report_contract": "r7-sf-external-scoring-run-report/1.0.0",
+  "row_count": 4,
+  "scope": "SF-0",
+  "score_status_counts": {
+    "SCORED": 3,
+    "SCORE_FAILED": 1
+  },
+  "source": "r7-evidence/independent-review/wave3/inputs/runner-sf0-cancel.json",
+  "source_sha256": "cbdc48cfd756cd1f8ad86682bcfe9197c3fc95a3b28773f66e41a1825476c1e8",
+  "stage_counts": {
+    "SCORE": 4
+  },
+  "status": "PASS",
+  "status_counts": {
+    "FAILED": 1,
+    "PASS": 3
+  },
+  "violation_count": 0,
+  "violations": []
+}

@@ -1,0 +1,8 @@
+sha256	bytes	path
+f7d272febdd0610e8ce8c3e6d921632a51e67ae55b7b1ee048fc9468af0814d8	7160	r7-evidence/r7-wave21-agent-b-runtime-stages/README.md
+e0f281ecb54365d4637af648f8070c7621ac34407edf7d05096b3f2aebb8513b	1235	r7-evidence/r7-wave21-agent-b-runtime-stages/no-execution-statement.md
+39dad26ceb604d8b825335a96d35c75e3bcfed95f88331b7bd84a146db6ccd9d	13879	r7-evidence/r7-wave21-agent-b-runtime-stages/runtime-stage-contract.md
+61e166c184d63de651f5aa07302222df6c5956e5b04208ac7647f0d42bf2a82c	277	r7-evidence/r7-wave21-agent-b-runtime-stages/test-run.log
+aa0767bb2d6b0dd4d94710ede28c3a27849e3052a4f59f4d06279cbb6e492c9e	21429	r7-evidence/r7-wave21-agent-b-runtime-stages/validation-report.json
+0c90166d95b290e2b62aa1bd20564e827b74d3d14f963025fb3391ac1b7e7da4	37295	tests/unit/test_r7_wave21_runtime_stage_contract.py
+654c234a3da1c474a12e86bb0f7f0e2d98b1569e553039627f2e2a6711eb1822	59156	tools/r7/sf1c_wave21_runtime_stage_contract.py

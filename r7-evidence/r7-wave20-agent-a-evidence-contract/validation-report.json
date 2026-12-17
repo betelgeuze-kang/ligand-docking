@@ -1,0 +1,130 @@
+{
+  "contract": {
+    "contract_version": "1.0.0",
+    "evidence_classes": [
+      "RUNTIME_REQUIRED",
+      "AUTHORITY_REQUIRED",
+      "SCIENTIFIC_REQUIRED"
+    ],
+    "manifest_schema": "r7-sf1c-wave20-external-evidence/1.0.0",
+    "real_evidence_scope": "REAL_EXTERNAL_EVIDENCE_ONLY",
+    "record_contract": "r7-sf1c-wave20-external-evidence-verification/1.0.0",
+    "record_schema": "r7-sf1c-wave20-external-evidence-record/1.0.0",
+    "required_phase": "PRE_APPROVAL",
+    "synthetic_evidence_scope": "SYNTHETIC_TEST_FIXTURE"
+  },
+  "evidence_scope": "SYNTHETIC_TEST_FIXTURE",
+  "execution_approval": {
+    "granted": false,
+    "note": "Pre-approval evidence verification neither requires scoring results nor grants SF1C execution approval.",
+    "requires_separate_authorization": true
+  },
+  "external_evidence_state": {
+    "missing_check": {
+      "errors": [],
+      "evidence_scope": null,
+      "hash_verified": false,
+      "met": false,
+      "missing_finding_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "missing_item_count": 9,
+      "semantic_verified": false,
+      "sha256": null,
+      "status": "MISSING_REAL_EXTERNAL_EVIDENCE"
+    },
+    "real_manifest_exists": false,
+    "real_manifest_path": "r7-evidence/r7-sf1c-wave20-external-evidence/manifest.json"
+  },
+  "frozen_inputs": {
+    "wave18_report": {
+      "path": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json",
+      "sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6"
+    },
+    "wave19_closure_criteria": {
+      "path": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json",
+      "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db"
+    },
+    "wave20_baseline": {
+      "entry_count": 511,
+      "expected_entry_count": 511,
+      "expected_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "matches_expected": true,
+      "path": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+      "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+    }
+  },
+  "generated_by": "tools/r7/sf1c_wave20_g6_evidence_contract.py",
+  "no_execution": {
+    "cumulative_evaluator_calls_reported_by_wave19": 104,
+    "docking_or_molecular_execution": false,
+    "evaluator_calls_this_wave": 0,
+    "native_execution": false,
+    "note": "Synthetic contract fixture only; no product/authority object was materialized or executed.",
+    "scorer_execution": false,
+    "worker_execution": false
+  },
+  "pre_post_approval_separation": {
+    "deferred_evidence_entry_count_excluded": 2,
+    "deferred_finding_ids": [
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "deferred_fixture_scope": "SYNTHETIC_TEST_FIXTURE",
+    "deferred_items": [
+      {
+        "basis_present": true,
+        "finding_id": "PRODUCT-INTEGRATION-001",
+        "kind": "GAP",
+        "primary_class": "AUTHORITY_REQUIRED",
+        "reason_present": true,
+        "required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ]
+      }
+    ],
+    "error_count": 0,
+    "evidence_entry_count": 14,
+    "full_open_fixture_evidence_entry_count": 16,
+    "met": true,
+    "missing_item_count": 0,
+    "note": "PRODUCT-INTEGRATION-001 is deferred from PRE_APPROVAL G6 evidence because its closure criteria require an authorized execution run and ProductBridgeResult; deferral is neither a finding closure nor an execution/approval grant. The full nine-finding synthetic fixture has 16 required evidence entries; the deferred eight-finding fixture has 14 (PRODUCT-INTEGRATION-001 contributes its RUNTIME_REQUIRED and AUTHORITY_REQUIRED entries).",
+    "required_finding_count": 8,
+    "required_finding_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001"
+    ],
+    "status": "EXTERNAL_EVIDENCE_VALID"
+  },
+  "purpose": "Synthetic-only validation of the G6 external-evidence verifier; no real external evidence exists.",
+  "schema": "r7-sf1c-wave20-g6-evidence-contract-validation/1.0.0",
+  "schema_version": "1.0.0",
+  "synthetic_fixture_validation": {
+    "error_count": 0,
+    "evidence_entry_count": 16,
+    "evidence_scope": "SYNTHETIC_TEST_FIXTURE",
+    "fixture_persisted_in_repository": false,
+    "fixture_scope": "SYNTHETIC_TEST_FIXTURE",
+    "generated_manifest_sha256": "b83ac24fe605df3890b26620fb985f340edd56d5c5e872a39e8966147d8568aa",
+    "hash_verified": true,
+    "item_count": 9,
+    "met": true,
+    "missing_item_count": 0,
+    "semantic_verified": true,
+    "status": "EXTERNAL_EVIDENCE_VALID"
+  }
+}

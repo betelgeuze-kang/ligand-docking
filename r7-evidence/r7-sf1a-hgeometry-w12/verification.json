@@ -1,0 +1,155 @@
+{
+  "backward_compatibility": {
+    "evidence": "wave11-compat.json",
+    "wave11_run_loadable": {
+      "all_old_ligands_verify": true,
+      "candidate_count": 4,
+      "ligand_count": 4,
+      "loaded_complete": true,
+      "manifest_complete": true,
+      "manifest_valid": true,
+      "old_ligand_records_have_hydrogen_geometry": false,
+      "status": "COMPLETED"
+    }
+  },
+  "caveats": [
+    "All new tests and the synthetic audit run use synthetic molecules and source paths only.",
+    "No real CASF payload was loaded and no NativeScorerV1 call was made.",
+    "Wave 11 run artifacts and Wave 11 evidence/docs were not modified.",
+    "tools/r7/audit_sf1a_run_artifacts.py and r7_sf1b_* files were not edited.",
+    "No minimization, docking, commit, merge, or push was performed."
+  ],
+  "changed_product_files": [
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py",
+    "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py"
+  ],
+  "contracts": {
+    "hydrogen_geometry": "hydrogen-geometry/1.0.0",
+    "prepared_ligand_record_unchanged": "r7-sf1a-input-preparation/2.0.0",
+    "runner_unchanged": "r7-sf1a-preparation-runner/1.0.0"
+  },
+  "docs_addendum": "docs/r7/R7-SF-1A-HGEOMETRY-PERSISTENCE-W12.md",
+  "new_tests": [
+    "tests/unit/test_r7_sf1a_hgeometry_w12.py"
+  ],
+  "persisted_fields": {
+    "candidate_execution_record": [
+      "hydrogen_geometry"
+    ],
+    "preparation_error": [
+      "hydrogen_geometry"
+    ],
+    "preparation_run_result": [
+      "hydrogen_geometry",
+      "hydrogen_geometry_status",
+      "sf1b_called",
+      "sf1c_called",
+      "sf1b_calls",
+      "sf1c_calls",
+      "native_scorer_calls"
+    ],
+    "prepared_ligand_record": [
+      "hydrogen_geometry"
+    ],
+    "progress_json": [
+      "hydrogen_geometry",
+      "hydrogen_geometry_status",
+      "sf1b_called",
+      "sf1c_called",
+      "sf1b_calls",
+      "sf1c_calls",
+      "native_scorer_calls"
+    ]
+  },
+  "ruff": {
+    "check": "PASS (All checks passed!)",
+    "format_check": "PASS (5 files already formatted)",
+    "log": "ruff.log"
+  },
+  "scope": "synthetic-only Wave 12 H-geometry evidence persistence and SF-1B/SF-1C counters",
+  "status": "PASS",
+  "synthetic_audit": {
+    "all_candidates_h_geometry_violation_count": 0,
+    "artifact_files_listed": 28,
+    "artifact_files_verified": 28,
+    "audit_contract": "r7-wave11-independent-sf1a-audit/1.0.0",
+    "evaluator_calls_after": 104,
+    "evaluator_calls_before": 104,
+    "exit_code": 0,
+    "explicit_sf1bc_fields": 4,
+    "failures": [],
+    "manifest_complete": true,
+    "report": "synthetic-audit.json",
+    "run_summary": {
+      "audit_failures": [],
+      "audit_returncode": 0,
+      "audit_status": "PASS",
+      "audit_warnings": [],
+      "completed_count": 4,
+      "failed_count": 0,
+      "hydrogen_geometry_status": {
+        "accepted": true,
+        "candidate_count": 4,
+        "candidates": [
+          {
+            "accepted": true,
+            "candidate_id": "1gpk_159",
+            "status": "PASS",
+            "violation_count": 0
+          },
+          {
+            "accepted": true,
+            "candidate_id": "1gpk_182",
+            "status": "PASS",
+            "violation_count": 0
+          },
+          {
+            "accepted": true,
+            "candidate_id": "1gpk_194",
+            "status": "PASS",
+            "violation_count": 0
+          },
+          {
+            "accepted": true,
+            "candidate_id": "1gpk_231",
+            "status": "PASS",
+            "violation_count": 0
+          }
+        ],
+        "contract": "hydrogen-geometry/1.0.0",
+        "reported_candidate_count": 4,
+        "status": "PASS",
+        "violation_count": 0
+      },
+      "native_scorer_calls": 0,
+      "run_status": "COMPLETED",
+      "sf1b_calls": 0,
+      "sf1c_calls": 0
+    },
+    "scorer_called": false,
+    "sf1b_called": 0,
+    "sf1c_called": 0,
+    "status": "PASS",
+    "tool": "tools/r7/audit_sf1a_run_artifacts.py (read-only, unmodified)",
+    "warnings": []
+  },
+  "tests": {
+    "cli_e2e_suite": {
+      "command_log": "pytest.log",
+      "failed": 0,
+      "passed": 25
+    },
+    "new_hgeometry_w12": {
+      "failed": 0,
+      "passed": 4
+    },
+    "targeted_sf1a_suite": {
+      "command_log": "pytest.log",
+      "failed": 0,
+      "passed": 104
+    }
+  },
+  "verification_contract": "r7-sf1a-hgeometry-w12-verification/1.0.0"
+}

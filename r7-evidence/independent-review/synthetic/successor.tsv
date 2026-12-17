@@ -1,0 +1,7 @@
+target	candidate_id	rank
+1abc	c2	1
+1abc	c1	2
+1abc	c3	3
+2def	c1	1
+2def	c2	2
+3ghi	c1	1

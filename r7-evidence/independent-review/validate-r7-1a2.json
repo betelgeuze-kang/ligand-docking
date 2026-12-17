@@ -1,0 +1,543 @@
+{
+  "audit_ok": false,
+  "contract": "r7-independent-evidence/1.1.0",
+  "manifest": {
+    "checked": 82,
+    "failures": [
+      {
+        "actual_sha256": "9e704a00516442e84b78bee32f35b5b65a3235143e85b0bde0ac3506dcd70da2",
+        "expected_sha256": "93ddf6ab3ac25c624274c5f02e1f2399b049ace50f47baf872a23edb5b0fcfe6",
+        "line": 14,
+        "message": "sha256 mismatch",
+        "path": "betelgeuze_engine_v2/docking/ligand_residue_correspondence.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "d527f41a0f4519de16e301a7dc8142e30482a8d58ac22071c43193ddbd98589a",
+        "expected_sha256": "5249ee7f5540cc954e88bbb03542d1ff4c1652f7599c859fcf6c717d83c9fe4e",
+        "line": 54,
+        "message": "sha256 mismatch",
+        "path": "r7-evidence/r7-1a3b/tests.log",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "809d87c4a3cc8e8d807706193e20cc10b6c1fabf5d9a75fb5f86f1831daa4a2f",
+        "expected_sha256": "11bb059fd262c53c98fce7c00577e47460ec48c9f62eb39966d8f07d25976c61",
+        "line": 78,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1a3b_correspondence.py",
+        "status": "HASH_MISMATCH"
+      }
+    ],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "betelgeuze_engine_v2/docking/__init__.py",
+          "sha256": "7f592fd5e933b73d044c225d04025b0cff52e5abb36e32672feaa2e52fcc6ac9",
+          "size_bytes": 31473
+        },
+        {
+          "line": 3,
+          "path": "betelgeuze_engine_v2/docking/conformers.py",
+          "sha256": "77f740c2641e81ff65bd6eec29d7ce0f375935bff98dd3f8b14b8fa05f442fdb",
+          "size_bytes": 116169
+        },
+        {
+          "line": 4,
+          "path": "betelgeuze_engine_v2/docking/coordinate_digest.py",
+          "sha256": "09c8f84312ccb6104c059e72a999ff3ad1c77a9d61e1c1f194f00b6e1eff4543",
+          "size_bytes": 5839
+        },
+        {
+          "line": 5,
+          "path": "betelgeuze_engine_v2/docking/external_candidate_contract.py",
+          "sha256": "f62c4560a842762bf81eb69039c47bad779487a79ce18ccadb971cbce11655ad",
+          "size_bytes": 7867
+        },
+        {
+          "line": 6,
+          "path": "betelgeuze_engine_v2/docking/frozen_input_verifier.py",
+          "sha256": "36111f0eafe70e2986f830d22c71e030fbdb28f2b83ef0b9cbf07a7ecd4b7688",
+          "size_bytes": 6991
+        },
+        {
+          "line": 7,
+          "path": "betelgeuze_engine_v2/docking/hydrogen_geometry.py",
+          "sha256": "c8a021da1dc915f56f15cc92dd1238ba2b4de159e9d20f6bbeccd08cc854025a",
+          "size_bytes": 21819
+        },
+        {
+          "line": 8,
+          "path": "betelgeuze_engine_v2/docking/isolated_pickle_loader.py",
+          "sha256": "94d7832a1f41a47e27fa85b6fecefd8d562f04745faf611dbfc7a97d28ece600",
+          "size_bytes": 16641
+        },
+        {
+          "line": 9,
+          "path": "betelgeuze_engine_v2/docking/joint_hydrogen_cli.py",
+          "sha256": "d491e0e5c4e3b649c0b64948e58e1d040035d9f1ac390f06cea918310e9a1b86",
+          "size_bytes": 13749
+        },
+        {
+          "line": 10,
+          "path": "betelgeuze_engine_v2/docking/joint_hydrogen_post_search.py",
+          "sha256": "4f62b2f65df43eaf5c63730e8aca76ac80a79a4765da392d16f0a7a90111a97b",
+          "size_bytes": 8435
+        },
+        {
+          "line": 11,
+          "path": "betelgeuze_engine_v2/docking/joint_hydrogen_refined_search.py",
+          "sha256": "c7cf1cc6afdc5b50c57da6915e54f530e1ac38df75b1f2880e34a8f11510a694",
+          "size_bytes": 11998
+        },
+        {
+          "line": 12,
+          "path": "betelgeuze_engine_v2/docking/joint_hydrogen_relaxation.py",
+          "sha256": "575e59a0dccdb8b6063bd2154c7ec299459f4517583d6829834b06d755bba70d",
+          "size_bytes": 51741
+        },
+        {
+          "line": 13,
+          "path": "betelgeuze_engine_v2/docking/joint_relaxation_stage.py",
+          "sha256": "5bfd7a93d0564c18f5af821e128076b4c8a812f737e4edd6f633ba1dec655eab",
+          "size_bytes": 13487
+        },
+        {
+          "line": 14,
+          "path": "betelgeuze_engine_v2/docking/ligand_residue_correspondence.py",
+          "sha256": "93ddf6ab3ac25c624274c5f02e1f2399b049ace50f47baf872a23edb5b0fcfe6",
+          "size_bytes": 7291
+        },
+        {
+          "line": 15,
+          "path": "betelgeuze_engine_v2/docking/loader_identity.py",
+          "sha256": "c3dd5127e0f0ec6ac97b14402d54ad103d879e701b2a6bd7b85fc801cc494aa8",
+          "size_bytes": 4075
+        },
+        {
+          "line": 16,
+          "path": "betelgeuze_engine_v2/docking/pipeline.py",
+          "sha256": "e6ea694e849c4a33fb849eb02e6e742c10b43b9ae687decf77845e1fa3c688ee",
+          "size_bytes": 121313
+        },
+        {
+          "line": 17,
+          "path": "betelgeuze_engine_v2/docking/pipeline_joint_hydrogen.py",
+          "sha256": "2694a2e113befb8461a70b7f9cae009126cb8476c06942bd08c74801a965ec6e",
+          "size_bytes": 56976
+        },
+        {
+          "line": 18,
+          "path": "betelgeuze_engine_v2/docking/polar_hydrogen_model.py",
+          "sha256": "e5178c1ccb1aa8587ee055df63fb04e76249ab5b859eb21bd6c9f2d62cff9f79",
+          "size_bytes": 18134
+        },
+        {
+          "line": 19,
+          "path": "betelgeuze_engine_v2/docking/pose_metrics.py",
+          "sha256": "e3eb60ff33aa26fa061edb6597a1eb90fe8a5e7062179d7d3443d755ff4b509d",
+          "size_bytes": 17548
+        },
+        {
+          "line": 20,
+          "path": "betelgeuze_engine_v2/docking/rdkit_object_inspector.py",
+          "sha256": "33b1a08e0551abd2a7f3c53864782d72df2ce598980165495f6676c9a8bf11a3",
+          "size_bytes": 3482
+        },
+        {
+          "line": 21,
+          "path": "betelgeuze_engine_v2/docking/refinement_coordinate_carrier.py",
+          "sha256": "615607e41afb84af408b9ed1fbc7b4e290038a8d7fdb36e17f00ee1a5a721fd2",
+          "size_bytes": 8721
+        },
+        {
+          "line": 22,
+          "path": "betelgeuze_engine_v2/docking/scoring_diagnostics.py",
+          "sha256": "d0cc71b224fb023857b67d78ccb5a38bc5f9d2d4062b691cdf8d5ab0054ce113",
+          "size_bytes": 19171
+        },
+        {
+          "line": 23,
+          "path": "betelgeuze_engine_v2/docking/search_coordinate_evidence.py",
+          "sha256": "1a8a28bce8c26c03c9e38a52b62a6cd3ed59cc6029019d47833a65de2327b219",
+          "size_bytes": 17235
+        },
+        {
+          "line": 24,
+          "path": "r6-evidence/r6-7/R6-7-REPORT.md",
+          "sha256": "0d3c9fec7466dd39ec6f6678253643912b48654440f5060177763f5e9e9c639b",
+          "size_bytes": 5249
+        },
+        {
+          "line": 25,
+          "path": "r6-evidence/r6-7/regression.carrier.log",
+          "sha256": "7895eac30604a754b0ab10caf7d2a03f37a20546e137cd28e16813d4d471cd2a",
+          "size_bytes": 100
+        },
+        {
+          "line": 26,
+          "path": "r6-evidence/r6-7/regression.log",
+          "sha256": "2dbc7df9965a22c0cc5699700d8d2f1a1a0a780fe9966bdc5f78d3a8561587af",
+          "size_bytes": 261
+        },
+        {
+          "line": 27,
+          "path": "r6-evidence/r6-7/regression.r6-7-final.log",
+          "sha256": "30e5d151b909f8592d03d04d50ee4a92a1f3b4cd33146395d6c644581597d34b",
+          "size_bytes": 261
+        },
+        {
+          "line": 28,
+          "path": "r6-evidence/r6-7/regression.r7-0-rev2.log",
+          "sha256": "4da7954bced5abec83b81365886515c3d907d05d95313e72e9416622fc984d09",
+          "size_bytes": 341
+        },
+        {
+          "line": 29,
+          "path": "r6-evidence/r6-7/regression.r7-1a.log",
+          "sha256": "692f3f0d83071572054925045bcdd42665feb9c5836366e1bf5e1a676967f2b6",
+          "size_bytes": 181
+        },
+        {
+          "line": 30,
+          "path": "r6-evidence/r6-7/regression.r7-1a2-prep.log",
+          "sha256": "82ab1ab91b338eccc3679c33405fe0c45e78ab5dc83d9f25d97b95c400210a4e",
+          "size_bytes": 101
+        },
+        {
+          "line": 31,
+          "path": "r6-evidence/r6-7/union-files.txt",
+          "sha256": "80c9c4b0423fee6749fb7b6c2ab14dca55d87f05419615c2a8451e437735f18a",
+          "size_bytes": 1169
+        },
+        {
+          "line": 32,
+          "path": "r6-evidence/r6-roadmap-status.md",
+          "sha256": "327888b92c805e29783ddce10c51acd078622ad1af9a2f1afc9380181a956a27",
+          "size_bytes": 3094
+        },
+        {
+          "line": 33,
+          "path": "r7-evidence/r7-1a/report.json",
+          "sha256": "87910202351ddba2b263e8ab846e25925121ef5c9630bf50d609cd36339b797e",
+          "size_bytes": 1264
+        },
+        {
+          "line": 34,
+          "path": "r7-evidence/r7-1a/rows.tsv",
+          "sha256": "284aedfacd178a1c88917ae74d3e5ba1ea6c54b2c70fc0c580911ad193f49f67",
+          "size_bytes": 6285
+        },
+        {
+          "line": 35,
+          "path": "r7-evidence/r7-1a/run.log",
+          "sha256": "3b3ef4e6f298fe19e682e7d563c558354bf9abc672a6be58bdfd97187fb44ae3",
+          "size_bytes": 156
+        },
+        {
+          "line": 36,
+          "path": "r7-evidence/r7-1a2/harness-tests.log",
+          "sha256": "4cf8d4694114a1c420c9a18caaa8eff60489bd30e9f2cadf13cd0881d8dcbde0",
+          "size_bytes": 99
+        },
+        {
+          "line": 37,
+          "path": "r7-evidence/r7-1a2/loader-tests.log",
+          "sha256": "8c9927d9827ca836383fdf25d2414af8c66a56069bdf0cfdc916e9cec789a76b",
+          "size_bytes": 99
+        },
+        {
+          "line": 38,
+          "path": "r7-evidence/r7-1a2/run/compatibility-summary.json",
+          "sha256": "1e03c3f05f615df882564a1a0c09696e80dd3d3bb97a5e66c0f23a943561f815",
+          "size_bytes": 1539
+        },
+        {
+          "line": 39,
+          "path": "r7-evidence/r7-1a2/run/run-r7-1a2-compat-001.claim",
+          "sha256": "0148e62e4f98f3c86aacf6719c6a3b3fb117684a2ee3859fe30d69e0cffd12de",
+          "size_bytes": 75
+        },
+        {
+          "line": 40,
+          "path": "r7-evidence/r7-1a2/run/run-r7-1a2-compat-001.json",
+          "sha256": "89c81392debf431e49a568d560a9b4005015d4e6f42d8949ef9c067f5977442e",
+          "size_bytes": 1369
+        },
+        {
+          "line": 41,
+          "path": "r7-evidence/r7-1a2/run/run-r7-1a2-compat-001.rows.tsv",
+          "sha256": "27d66888337431c7f9be63f9fc3c901b346554603310d910dc256ed0f317e914",
+          "size_bytes": 747394
+        },
+        {
+          "line": 42,
+          "path": "r7-evidence/r7-1a2/runtime-audit.json",
+          "sha256": "6e625085eaf9595cf4d6879d30b950d28a2336ba3d90c52866751a4382986ec4",
+          "size_bytes": 962
+        },
+        {
+          "line": 43,
+          "path": "r7-evidence/r7-1a2/static-global-scan.json",
+          "sha256": "a479b3e57b822815e88c2426e44013464b5832c5bde74e1c74d255924f8cab1b",
+          "size_bytes": 61
+        },
+        {
+          "line": 44,
+          "path": "r7-evidence/r7-1a2/static-module-scan.json",
+          "sha256": "726073b491ae589bc25cc7fea3a4cf931ac05ff5fbcc791e003ad2efc1fc7faa",
+          "size_bytes": 52
+        },
+        {
+          "line": 45,
+          "path": "r7-evidence/r7-1a2/structure-scan.json",
+          "sha256": "3f94fc7af3dcf6a21ce5d294f97c07e298030eeb56e062c61959c6b7d15540b1",
+          "size_bytes": 141541
+        },
+        {
+          "line": 46,
+          "path": "r7-evidence/r7-1a2/union-r6-r7.log",
+          "sha256": "5285d0b87bbbc320c178f7843f0d1f1c8b80b863044b2b9976a3bf614e32ec16",
+          "size_bytes": 501
+        },
+        {
+          "line": 47,
+          "path": "r7-evidence/r7-1a2/unrelated-preexisting-failure.log",
+          "sha256": "9eff3513247cd6e0abce8f7e6503765db714a717a3c1485c808f9c46ab4186b5",
+          "size_bytes": 3070
+        },
+        {
+          "line": 48,
+          "path": "r7-evidence/r7-1a3a/role-audit-rows.json",
+          "sha256": "36e69c45f58499895e36b0269c1f983341603599e88fe47c1878a48433b81865",
+          "size_bytes": 285596
+        },
+        {
+          "line": 49,
+          "path": "r7-evidence/r7-1a3a/role-audit-summary.json",
+          "sha256": "e7c2455861ea113e3ee2f91d46e2cc68dfa7deca4ddb0e3b72498299071bcf8f",
+          "size_bytes": 7875
+        },
+        {
+          "line": 50,
+          "path": "r7-evidence/r7-1a3a/static-provenance.json",
+          "sha256": "0d32d49e397f21b4b2fbc23ccca1bc0e22e493f5fa1c2315d2559d6a20fbc208",
+          "size_bytes": 3524
+        },
+        {
+          "line": 51,
+          "path": "r7-evidence/r7-1a3a/tests.log",
+          "sha256": "a6b0d4b7ed938a17b21dde774ee7292aafa88d782fc2c82c9818025bf4a1e2e6",
+          "size_bytes": 18
+        },
+        {
+          "line": 52,
+          "path": "r7-evidence/r7-1a3b/complex-freeze.json",
+          "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+          "size_bytes": 5741
+        },
+        {
+          "line": 53,
+          "path": "r7-evidence/r7-1a3b/ligand-correspondence-static.json",
+          "sha256": "3c12f55e75cc071405488aee7fb176075f1ec0f013cfc44e09a0f92be6c5d73f",
+          "size_bytes": 1415
+        },
+        {
+          "line": 54,
+          "path": "r7-evidence/r7-1a3b/tests.log",
+          "sha256": "5249ee7f5540cc954e88bbb03542d1ff4c1652f7599c859fcf6c717d83c9fe4e",
+          "size_bytes": 18
+        },
+        {
+          "line": 55,
+          "path": "tests/unit/test_docking_pose_metrics.py",
+          "sha256": "7ff2997f3f8a96936ca535e773e19d7a0bf32320cfb14ad4e553fd902df2a237",
+          "size_bytes": 9390
+        },
+        {
+          "line": 56,
+          "path": "tests/unit/test_engine_v2_conformer_policy_contract.py",
+          "sha256": "c11002c471205725ed6e1c687b4f9f977df47747fc4e5e153df12b0735861323",
+          "size_bytes": 3286
+        },
+        {
+          "line": 57,
+          "path": "tests/unit/test_engine_v2_hydrogen_geometry.py",
+          "sha256": "d22371871797c72f914cadacbe9923e007692b26dd5abc071d7979fea18ae232",
+          "size_bytes": 13925
+        },
+        {
+          "line": 58,
+          "path": "tests/unit/test_engine_v2_joint_hydrogen_refined_search.py",
+          "sha256": "bf0227c22d6886847f528a832d73b823d3d7f019f60e7c6d0a1162d5b8061215",
+          "size_bytes": 6247
+        },
+        {
+          "line": 59,
+          "path": "tests/unit/test_engine_v2_joint_hydrogen_relaxation.py",
+          "sha256": "7967cd2933cec98dd4904405cdb5944ebdf21520ba038de13e548842eff5270c",
+          "size_bytes": 14505
+        },
+        {
+          "line": 60,
+          "path": "tests/unit/test_engine_v2_joint_relaxation_stage.py",
+          "sha256": "fedc4a81a69b3ded4865dc8792c3ecc7c7ad7173ecf95fd40de93b9bca6fe222",
+          "size_bytes": 4347
+        },
+        {
+          "line": 61,
+          "path": "tests/unit/test_engine_v2_polar_hydrogen_model.py",
+          "sha256": "3811eafa09b90de38a665ec542b5f2a42200b13f50911c9630b60112372fdbbd",
+          "size_bytes": 6615
+        },
+        {
+          "line": 62,
+          "path": "tests/unit/test_engine_v2_r6_4_pipeline_adapter.py",
+          "sha256": "0a57555922a84acec54689bb87fce959988f54541db282ea0f9cb1b6f576dd41",
+          "size_bytes": 14970
+        },
+        {
+          "line": 63,
+          "path": "tests/unit/test_engine_v2_r6_4_rev2.py",
+          "sha256": "e0dbb6dad05180cfd1d1e295e47a0e7d1e2224f685b4a3f8408e28d95df4e4fd",
+          "size_bytes": 12461
+        },
+        {
+          "line": 64,
+          "path": "tests/unit/test_engine_v2_r6_5_cli.py",
+          "sha256": "b0e834287aefff1f9f0e7fd6f74316d7a539cad84736ab3eb762682976c1ab7f",
+          "size_bytes": 4515
+        },
+        {
+          "line": 65,
+          "path": "tests/unit/test_engine_v2_r6_6_cross_path.py",
+          "sha256": "dd7ec1c50ff33d4297dc5cf5b92171784185fa4319ffc8f9db4992994d1add13",
+          "size_bytes": 9149
+        },
+        {
+          "line": 66,
+          "path": "tests/unit/test_engine_v2_r6_6_rev2.py",
+          "sha256": "2fe14b538ba0a34953180964c29ad7fcb4efa718994220d898ea1fc7b11a4378",
+          "size_bytes": 8491
+        },
+        {
+          "line": 67,
+          "path": "tests/unit/test_engine_v2_r6_6_revision.py",
+          "sha256": "3d33be418963dfa7a78e7d84dacc396175799c2916ae34552fee3bb3375aa498",
+          "size_bytes": 9354
+        },
+        {
+          "line": 68,
+          "path": "tests/unit/test_engine_v2_r6_7_coordinate_carrier.py",
+          "sha256": "9625ccc4e66c18ad12ddfdf3d14bcdf5c10558d0240dada6002259102235d553",
+          "size_bytes": 7389
+        },
+        {
+          "line": 69,
+          "path": "tests/unit/test_engine_v2_r7_compatibility_batch.py",
+          "sha256": "5dc8d9ebec100076288a5e83d13b0b7daf3ec3b81776937671b4d25d529903b9",
+          "size_bytes": 12294
+        },
+        {
+          "line": 70,
+          "path": "tests/unit/test_engine_v2_r7_external_candidate_contract.py",
+          "sha256": "24374015d0b7c6bdff0007d4362029e09dce03582550ee178741b6815ae16d47",
+          "size_bytes": 5368
+        },
+        {
+          "line": 71,
+          "path": "tests/unit/test_engine_v2_r7_frozen_input_verifier.py",
+          "sha256": "5a5d27f6f94f263609bfeb7a176aafeca742245220fed87d6b8cc0d15f3b753c",
+          "size_bytes": 2646
+        },
+        {
+          "line": 72,
+          "path": "tests/unit/test_engine_v2_r7_isolated_pickle_loader.py",
+          "sha256": "8078a99dbc375d29b4d014093c86a12067a1e0236f76dc7415d303f228165045",
+          "size_bytes": 11024
+        },
+        {
+          "line": 73,
+          "path": "tests/unit/test_engine_v2_rev2_joint_pocket_hydrogens.py",
+          "sha256": "a1627d76f795f1404b934448d3b3afaf4122f7593f5ea80baaf2910509fc2212",
+          "size_bytes": 9597
+        },
+        {
+          "line": 74,
+          "path": "tests/unit/test_engine_v2_rev3_contrast_contracts.py",
+          "sha256": "f0d4e7420748efa68f26eea19efe4bc4ddffb024eb858285763a20910baee18a",
+          "size_bytes": 8351
+        },
+        {
+          "line": 75,
+          "path": "tests/unit/test_engine_v2_scoring_diagnostics.py",
+          "sha256": "cddbc6167461c11d59770ac08ee2feb81bc8b0a24955dbb0dc4ac00418ac954c",
+          "size_bytes": 7754
+        },
+        {
+          "line": 76,
+          "path": "tests/unit/test_engine_v2_standalone_pipeline_core.py",
+          "sha256": "529b8620bedec7f9a75cd1b5648b1423c350c79d093db26ce0458750d7533c4d",
+          "size_bytes": 37806
+        },
+        {
+          "line": 77,
+          "path": "tests/unit/test_r7_1a3a_metadata_audit.py",
+          "sha256": "676a57d21aa4855f3ee6292588d304320896bf5b2084aa7d4457ef569d4b3e28",
+          "size_bytes": 4343
+        },
+        {
+          "line": 78,
+          "path": "tests/unit/test_r7_1a3b_correspondence.py",
+          "sha256": "11bb059fd262c53c98fce7c00577e47460ec48c9f62eb39966d8f07d25976c61",
+          "size_bytes": 3690
+        },
+        {
+          "line": 79,
+          "path": "tools/r7/audit_frozen_metadata.py",
+          "sha256": "52946aa03df6c87ac5508a16510588d3481c55fba3a1ca4ba956de6bd6c82164",
+          "size_bytes": 7190
+        },
+        {
+          "line": 80,
+          "path": "tools/r7/audit_loader_runtime.py",
+          "sha256": "0468f4f35d9c2f08fdb8c4fe7db4f6f4472c66de673fe20d2cb2be2be608a59d",
+          "size_bytes": 2781
+        },
+        {
+          "line": 81,
+          "path": "tools/r7/run_compatibility_batch.py",
+          "sha256": "efad70bbd1ab7495d1badb8dac850027e8480bbc99d2560bf3c1cb60d60b09e5",
+          "size_bytes": 18094
+        },
+        {
+          "line": 82,
+          "path": "tools/r7/scan_pickle_structure.py",
+          "sha256": "d39e800daf6d352d4a70d973a7bb874de1cfbdeffc5aca8de4c70f92c81a5405",
+          "size_bytes": 1741
+        },
+        {
+          "line": 83,
+          "path": "tools/r7/verify_frozen_inputs.py",
+          "sha256": "b87f8196203bfbdd53ac16e468bed1c1c5f3786ad5ad13a9348d2c260d481402",
+          "size_bytes": 1858
+        }
+      ],
+      "header": "# path\tsha256\tbytes",
+      "path": "r7-evidence/r7-1a2/FILE-SHA.tsv",
+      "rows": 82,
+      "sha256": "c41eb63b6d0b1eba0ac55fac7d55dbfb65634b2009dedbc0fc08c84d7f1cce7c"
+    },
+    "ok": false,
+    "ok_count": 79,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "FAIL",
+    "status_counts": {
+      "HASH_MISMATCH": 3
+    }
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

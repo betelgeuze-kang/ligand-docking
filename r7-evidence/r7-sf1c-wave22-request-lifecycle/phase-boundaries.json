@@ -1,0 +1,77 @@
+{
+  "circular_dependency_introduced": false,
+  "deferred_findings": [
+    {
+      "finding_id": "WORKER-REQUEST-001",
+      "reason": "The worker request body is materialized at request generation after pre-approval; the generated request is not an execution authorization and its approval binding can only exist after an explicit approval.",
+      "stages": [
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL"
+      ],
+      "used_as_pre_approval_gate": false
+    },
+    {
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "reason": "Actual integration-bound run receipts, ProductBridgeResult and child scorer objects can only exist after an explicitly approved execution.",
+      "stages": [
+        "POST_REQUEST_APPROVAL",
+        "POST_EXECUTION"
+      ],
+      "used_as_pre_approval_gate": false
+    }
+  ],
+  "deferred_runtime_component_ids": [
+    "RUNTIME_SESSION_RECEIPT",
+    "SCORER_EXECUTION_RECEIPT",
+    "WORKER_REQUEST_MATERIALIZATION",
+    "WORKER_EXECUTION_RECEIPT",
+    "PRODUCT_CONTEXT_OUTPUTS",
+    "REQUEST_GENERATION",
+    "POST_REQUEST_APPROVAL",
+    "REAL_RUNTIME_SESSION_BINDING",
+    "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+    "APPROVAL_STORE_BINDING"
+  ],
+  "execution_authorization": "SEPARATE_EXPLICIT_USER_APPROVAL_REQUIRED",
+  "historical_deferred_never_pass": true,
+  "historical_items_preserved": true,
+  "historical_readiness_mutated": false,
+  "historical_runtime_item_ids": [
+    "UNCONFIRMED-RUNTIME-IDENTITY",
+    "UNCONFIRMED-SCORER-IDENTITY",
+    "UNCONFIRMED-WORKER",
+    "UNCONFIRMED-PRODUCT-CONTEXT",
+    "BLOCKER-01",
+    "BLOCKER-02",
+    "BLOCKER-03",
+    "BLOCKER-04",
+    "BLOCKER-05"
+  ],
+  "post_execution_evidence_cannot_satisfy_g6_before_approval": true,
+  "post_request_approval_evidence_cannot_satisfy_g6_before_approval": true,
+  "pre_approval_evidence_consumes_evaluator_budget": false,
+  "pre_approval_evidence_grants_execution_approval": false,
+  "pre_approval_evidence_required_for_g6": [
+    "external_evidence: 7 findings / 12 evidence records, all PRE_APPROVAL",
+    "runtime_closure: 12 PRE_APPROVAL components across all 9 preserved historical items",
+    "all 9 historical readiness items preserved; no historical PASS/CLOSED claim"
+  ],
+  "required_before_request_generation": [],
+  "required_external_evidence_count": 12,
+  "required_external_finding_ids": [
+    "CTX-SCHEMA-001",
+    "PROPOSAL-IDENTITY-001",
+    "LIGAND-TOPOLOGY-001",
+    "LIGAND-CHARGE-001",
+    "CANDIDATE-POSE-001",
+    "CANDIDATE-INGESTION-001",
+    "SCORER-IDENTITY-001"
+  ],
+  "schema": "r7-sf1c-wave22-phase-boundaries/1.0.0",
+  "worker_request_materialization": {
+    "component_id": "WORKER_REQUEST_MATERIALIZATION",
+    "phase": "REQUEST_GENERATION",
+    "required_for_pre_approval": false,
+    "used_as_pre_approval_gate": false
+  }
+}

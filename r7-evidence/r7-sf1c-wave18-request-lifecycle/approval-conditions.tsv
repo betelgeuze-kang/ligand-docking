@@ -1,0 +1,6 @@
+id	met	status	description	evidence
+A1_EXPLICIT_USER_APPROVAL_PRESENT	False	NOT_EVALUATED_NO_REQUEST	Explicit user SF-1C execution approval must exist and must not be inferred by the generator.	no new request package exists; approval phase has not started
+A2_APPROVAL_BINDS_REQUEST_PACKAGE_DIGEST_AND_COMMAND	False	NOT_EVALUATED_NO_REQUEST	Approval must bind the exact request-package digest and exact execution command digest.	no new request package exists; approval phase has not started
+A3_APPROVAL_BINDS_LEDGER_ROOT_AND_PRODUCTION_STORE_IDENTITY	False	NOT_EVALUATED_NO_REQUEST	Approval must bind one ledger root and the production approval-binding-store identity.	no new request package exists; approval phase has not started
+A4_APPROVAL_BINDS_EVALUATOR_BUDGET_AND_CANDIDATE_SCOPE	False	NOT_EVALUATED_NO_REQUEST	Approval must bind evaluator budget and the approved candidate scope (1gpk: 159, 182, 194, 231; max 4 calls).	no new request package exists; approval phase has not started
+A5_STATIC_PREFLIGHT_AND_INDEPENDENT_REVIEW_PASSED	False	NOT_EVALUATED_NO_REQUEST	A request may be approved only after static preflight and independent review are recorded as passed.	no new request package exists; approval phase has not started

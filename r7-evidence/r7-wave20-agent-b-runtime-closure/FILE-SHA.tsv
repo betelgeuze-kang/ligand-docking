@@ -1,0 +1,8 @@
+sha256	bytes	path
+e4fab8ec646c0532b439d2324635e3f95b8b92a3770db7282e2d4f5e8801a43f	4612	r7-evidence/r7-wave20-agent-b-runtime-closure/README.md
+a8ec0c68acbab3034657cdb3712a1c5b016532112caca7bc930c3618f82aa13b	1153	r7-evidence/r7-wave20-agent-b-runtime-closure/no-execution-statement.md
+1863156a417ead2d40b465d37f8a68e3ac21f702a1df114b1a77866acb64559c	11256	r7-evidence/r7-wave20-agent-b-runtime-closure/runtime-closure-contract.md
+faaef12abc46124d43fe20e0836b843906dc107564748327cbde8a70643e1fc5	281	r7-evidence/r7-wave20-agent-b-runtime-closure/test-run.log
+8a5588f90de1433efdfb92445e1245b7f3b31701653bd394532312f8b49c5d59	5065	r7-evidence/r7-wave20-agent-b-runtime-closure/validation-report.json
+4f9ce53b825a098b065c98e0582146ead6a7ce49cd4b3be7dc49a61c2480a94d	23586	tests/unit/test_r7_wave20_runtime_closure_contract.py
+e16d1f860aaf37136255dd9022112070d1c9857598e6a50dc93e3ddf88e6c16d	52654	tools/r7/sf1c_wave20_runtime_closure_contract.py

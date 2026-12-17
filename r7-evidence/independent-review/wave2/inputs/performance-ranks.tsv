@@ -1,0 +1,12 @@
+target	candidate_id	rank	proposal_index	native_rmsd	status
+T1	c1	1	2	0.40	SCORED
+T1	c2	1	1	1.20	SCORED
+T1	c3	2	0	1.50	SCORED
+T2	d1	1	0	2.50	SCORED
+T2	d2	2	1	3.00	SCORED
+T3	e1	1	0	2.50	SCORED
+T3	e2	2	1	1.90	SCORED
+T3	e3	3	2	2.10	SCORED
+T3	e4	4	3	2.30	SCORED
+T4	f1	1		2.20	SCORED
+T4	f2	1		0.80	SCORED

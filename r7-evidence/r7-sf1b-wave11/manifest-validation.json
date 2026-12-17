@@ -1,0 +1,64 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 8,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+          "sha256": "20fda745eda3515c23ed904531e25890e180a79321d635ea9b72f06a9f905e47"
+        },
+        {
+          "line": 3,
+          "path": "tools/r7/check_sf1b_readiness.py",
+          "sha256": "cef39d3b2a4ff358f3d362c8fb74dc0b404a7c5eaafac8c46d04708eaf2caac9"
+        },
+        {
+          "line": 4,
+          "path": "tests/unit/test_r7_sf1b_wave11_readiness.py",
+          "sha256": "2bef778edf019e7a0f1fac059a2023017e92645b2145bd21a59e18e01b7b6d1b"
+        },
+        {
+          "line": 5,
+          "path": "r7-evidence/r7-sf1b-wave11/readiness.json",
+          "sha256": "1071f684cbfc5a47c9208e57262866136bac2dabfb9c89fa50c8919a09d856b5"
+        },
+        {
+          "line": 6,
+          "path": "r7-evidence/r7-sf1b-wave11/tests.log",
+          "sha256": "7ad6c9705ba61d48c2241f05f482b38cc6c9bb6401dfd54f53f7f513bb8d8ef4"
+        },
+        {
+          "line": 7,
+          "path": "r7-evidence/r7-sf1b-wave11/ruff.log",
+          "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+        },
+        {
+          "line": 8,
+          "path": "r7-evidence/r7-sf1b-wave11/NOTES.md",
+          "sha256": "8c9ec810bb59a28f8067c776bd30326e00d9152fcb817a6d7b2310c8e4b6897f"
+        },
+        {
+          "line": 9,
+          "path": "r7-evidence/r7-sf1b-wave11/verification.json",
+          "sha256": "4bdd25ae0ea504bff6db18a8606fcd4bd87f5eac79fda0a6359203249f0dc497"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/r7-sf1b-wave11/FILE-SHA.tsv",
+      "rows": 8,
+      "sha256": "636abcb75d956aa4fe405391a5e68e92ea65a6a831caea5e4bb94b5ec5878e5f"
+    },
+    "ok": true,
+    "ok_count": 8,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

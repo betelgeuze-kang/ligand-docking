@@ -1,0 +1,1919 @@
+{
+  "contract_version": "1.0.0",
+  "counts": {
+    "component_total": 22,
+    "components_by_phase": {
+      "POST_EXECUTION": 6,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 2
+    },
+    "direct_mapped_component_count": 6,
+    "direct_mapped_evidence_count": 3,
+    "direct_mapping_pair_count": 6,
+    "direct_pre_approval_claim_count": 0,
+    "direct_stage_conflict_count": 0,
+    "evidence_by_stage": {
+      "POST_EXECUTION": 1,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 1
+    },
+    "evidence_total": 16,
+    "findings_total": 9,
+    "mapping_conflict_count": 0,
+    "pre_approval_component_count": 12,
+    "pre_approval_evidence_count": 12,
+    "related_mapping_pair_count": 30,
+    "related_stage_difference_count": 10,
+    "unmatched_component_count": 16,
+    "unmatched_evidence_count": 13
+  },
+  "direct_mapping_pairs": [
+    {
+      "component_id": "WORKER_REQUEST_MATERIALIZATION",
+      "component_phase": "REQUEST_GENERATION",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "REQUEST_GENERATION",
+      "rationale": "Same product worker-request body materialization. B generates the worker request at REQUEST_GENERATION with required_for_pre_approval=false, matching A's stage. It is not pre-approval evidence and does not authorize execution.",
+      "relation_type": "same_worker_request_body_materialization",
+      "stage_conflict": false,
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+      "component_phase": "POST_EXECUTION",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "B stores SF-1C product context outputs after authorized execution; A's Product integration evidence explicitly requires the authorized ProductBridgeResult and its required child on-product artifacts, including context. This is a post-execution child, not an upstream pre-request context input.",
+      "relation_type": "post_execution_child_artifact",
+      "stage_conflict": false,
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "component_phase": "POST_EXECUTION",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "B's materialization result is a post-execution child of the stored product context output required by A's Product integration runtime evidence after authorized execution.",
+      "relation_type": "post_execution_child_artifact",
+      "stage_conflict": false,
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "A requires authentic execution results and per-call receipts only if the approved integration scope permits scorer execution. B's scorer execution receipt is that post-execution artifact. No execution or receipt is claimed in Wave 22.",
+      "relation_type": "conditional_post_execution_child_artifact",
+      "stage_conflict": false,
+      "stage_match": true
+    },
+    {
+      "component_id": "WORKER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "A requires worker execution results/receipts only if the approved scope permits worker execution. B's worker execution receipt is that post-execution artifact. No worker execution is claimed.",
+      "relation_type": "conditional_post_execution_child_artifact",
+      "stage_conflict": false,
+      "stage_match": true
+    },
+    {
+      "component_id": "POST_REQUEST_APPROVAL",
+      "component_phase": "POST_REQUEST_APPROVAL",
+      "component_required_for_pre_approval": false,
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_pre_approval_g6_required": false,
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "A's explicit SF1C product-integration/execution authorization is the approval role represented by B's POST_REQUEST_APPROVAL component. B covers the SF1C execution-approval portion only; integration-specific scope and inputs remain A-only. This component is deferred (not required for pre-approval G6) and is never a pre-approval PASS.",
+      "relation_type": "same_execution_approval_role",
+      "stage_conflict": false,
+      "stage_match": true
+    }
+  ],
+  "evidence_requirements": [
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CTX-SCHEMA-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct runtime component: B has no component for the persisted pre-request upstream ExternalScoringContext input artifact. B pre-approval components are reviews/scopes, while PRODUCT_CONTEXT_OUTPUTS and PRODUCT_CONTEXT_MATERIALIZATION_RESULT are post-execution pipeline outputs; equating the upstream input with those outputs would create a stage conflict.",
+      "related_component_ids": [
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "RUNTIME_SESSION_RECEIPT"
+      ],
+      "related_relations": [
+        {
+          "component_id": "RUNTIME_IDENTITY_PIN_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same runtime-identity subject; B is a pre-approval review, not the persisted upstream product context artifact.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "RUNTIME_IDENTITY_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same runtime-identity subject; B is a pre-approval identity review, not the persisted upstream product context artifact.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCT_CONTEXT_INPUTS_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same context-input subject; B is an authority review/scope, not the runtime-persisted upstream context.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Different pipeline role: B is a post-execution product context output; A requires the pre-request upstream context input.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Different pipeline role: B is a post-execution materialization result; A requires the pre-request upstream context input.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "RUNTIME_SESSION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Receipt subject overlap only: B is a post-execution session receipt; A requires pre-request persisted context and associated product receipts.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "SF1B access/provenance and the Wave14 development-bridge amendment do not authorize product ExternalScoringContext creation or use.",
+          "A partial in-memory source-core check (Wave18) does not substitute for persisted product fields or authority/scorer/scientific acceptance."
+        ],
+        "closure_criteria": [
+          "A real authorization record exists and explicitly covers this context build/use scope; it is neither a Wave14-18 synthetic/static artifact nor an unrecorded verbal/stale approval.",
+          "Persisted ExternalScoringContext (and any required TargetContextInputs) exists with real pinned-input values, complete contract fields, valid schema/contract, and no placeholder or SF1B provenance-key substitution; every Wave18-unresolved field is populated or explicitly covered by the recorded approval.",
+          "Scorer fields trace to authentic scorer identity/config/backend receipts accepted by the authority; charge-model and pocket fields trace to the recorded scientific decision and supplied inputs.",
+          "All cross-field hashes/fingerprints recompute from the persisted inputs and pass independent audit; run/authority receipts reference this exact artifact and scope.",
+          "Only a later wave may change the finding status, after an independent audit records the closure evidence and row-level revalidation."
+        ],
+        "finding_id": "CTX-SCHEMA-001",
+        "remaining_gap": "Wave18 verified 7 source-converter rows; 5 runtime, 3 authority, and 1 scientific rows remain unresolved; full product context, TargetContextInputs, authentic scorer/pocket/charge decisions, and authorized bridge run receipts remain absent (9 unresolved fields across rows 6,7,8,11-16).",
+        "required_approval_scope": [
+          "SF1C product-context creation and storage authorization for the exact in-scope dataset/operations; scoring/worker execution is not implied by context approval.",
+          "Acceptance of caller-supplied scorer identity/config/backend evidence for this context and acceptance of the documented scientific charge-model/pocket decision.",
+          "Authorized execution of the bridge materialization step on pinned inputs; production HOLD or a separate execution grant must be explicitly addressed if real product execution is desired."
+        ],
+        "required_evidence": [
+          "An explicit authority record authorizing the SF1C product-context build and use for the named scope, pinned inputs, approved components, and permitted operations, with issuer/authority basis, validity, and limitations recorded.",
+          "A persisted product ExternalScoringContext artifact containing all required contract fields (including the Wave18-unresolved fields) and any required TargetContextInputs, materialized by the authorized bridge from pinned SF1A/SF1B inputs or approved caller/scientific values; no placeholder, TBD, synthetic, or SF1B provenance-key substitution.",
+          "Authentic caller/scorer identity and acceptance evidence for the exact context: scorer identity pin, scorer version, scorer-config digest, backend/native receipt where required, and ProductBridgeAuthority/caller acceptance of the exact pin and scope.",
+          "A documented scientific decision accepting the charge model and pocket-suitability basis claimed by the context (with method/version, limitations, and acceptable claim), plus traceability of pocket/charge fields to that decision.",
+          "Persisted run and authority receipts tying the context to the approval, input hashes, component versions, and execution scope, together with an independent audit that schema, required fields, and cross-field hashes/fingerprints recompute and match the pinned inputs."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CTX-SCHEMA-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "AUTHORITY_REQUIRED",
+      "evidence_id": "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CTX-SCHEMA-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: B's PRODUCT_BRIDGE_AUTHORITY_REVIEW, PRODUCT_CONTEXT_INPUTS_REVIEW, and PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL are pre-approval review/scope artifacts, not the explicit product-context authority record and acceptance evidence required here.",
+      "related_component_ids": [
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same authority subject; B is a review artifact, not the explicit product-context authority record and acceptance evidence.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCT_CONTEXT_INPUTS_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same context-input scope subject; B is a review, not the explicit authority record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same authority subject; B is a pre-approval review/scope, not the explicit authority record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "POCKET_AUTHORITY_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same authority-review area; B reviews pocket authority, not the full product-context authority record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "SF1B access/provenance and the Wave14 development-bridge amendment do not authorize product ExternalScoringContext creation or use.",
+          "A partial in-memory source-core check (Wave18) does not substitute for persisted product fields or authority/scorer/scientific acceptance."
+        ],
+        "closure_criteria": [
+          "A real authorization record exists and explicitly covers this context build/use scope; it is neither a Wave14-18 synthetic/static artifact nor an unrecorded verbal/stale approval.",
+          "Persisted ExternalScoringContext (and any required TargetContextInputs) exists with real pinned-input values, complete contract fields, valid schema/contract, and no placeholder or SF1B provenance-key substitution; every Wave18-unresolved field is populated or explicitly covered by the recorded approval.",
+          "Scorer fields trace to authentic scorer identity/config/backend receipts accepted by the authority; charge-model and pocket fields trace to the recorded scientific decision and supplied inputs.",
+          "All cross-field hashes/fingerprints recompute from the persisted inputs and pass independent audit; run/authority receipts reference this exact artifact and scope.",
+          "Only a later wave may change the finding status, after an independent audit records the closure evidence and row-level revalidation."
+        ],
+        "finding_id": "CTX-SCHEMA-001",
+        "remaining_gap": "Wave18 verified 7 source-converter rows; 5 runtime, 3 authority, and 1 scientific rows remain unresolved; full product context, TargetContextInputs, authentic scorer/pocket/charge decisions, and authorized bridge run receipts remain absent (9 unresolved fields across rows 6,7,8,11-16).",
+        "required_approval_scope": [
+          "SF1C product-context creation and storage authorization for the exact in-scope dataset/operations; scoring/worker execution is not implied by context approval.",
+          "Acceptance of caller-supplied scorer identity/config/backend evidence for this context and acceptance of the documented scientific charge-model/pocket decision.",
+          "Authorized execution of the bridge materialization step on pinned inputs; production HOLD or a separate execution grant must be explicitly addressed if real product execution is desired."
+        ],
+        "required_evidence": [
+          "An explicit authority record authorizing the SF1C product-context build and use for the named scope, pinned inputs, approved components, and permitted operations, with issuer/authority basis, validity, and limitations recorded.",
+          "A persisted product ExternalScoringContext artifact containing all required contract fields (including the Wave18-unresolved fields) and any required TargetContextInputs, materialized by the authorized bridge from pinned SF1A/SF1B inputs or approved caller/scientific values; no placeholder, TBD, synthetic, or SF1B provenance-key substitution.",
+          "Authentic caller/scorer identity and acceptance evidence for the exact context: scorer identity pin, scorer version, scorer-config digest, backend/native receipt where required, and ProductBridgeAuthority/caller acceptance of the exact pin and scope.",
+          "A documented scientific decision accepting the charge model and pocket-suitability basis claimed by the context (with method/version, limitations, and acceptable claim), plus traceability of pocket/charge fields to that decision.",
+          "Persisted run and authority receipts tying the context to the approval, input hashes, component versions, and execution scope, together with an independent audit that schema, required fields, and cross-field hashes/fingerprints recompute and match the pinned inputs."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CTX-SCHEMA-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "SCIENTIFIC_REQUIRED",
+      "evidence_id": "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CTX-SCHEMA-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: POCKET_AUTHORITY_REVIEW is a pre-approval pocket-authority review, not a documented scientific charge-model/pocket-suitability decision.",
+      "related_component_ids": [
+        "POCKET_AUTHORITY_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "POCKET_AUTHORITY_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Pocket authority is within the scientific decision area, but B is a pre-approval review, not a documented charge-model/pocket-suitability scientific decision.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "SF1B access/provenance and the Wave14 development-bridge amendment do not authorize product ExternalScoringContext creation or use.",
+          "A partial in-memory source-core check (Wave18) does not substitute for persisted product fields or authority/scorer/scientific acceptance."
+        ],
+        "closure_criteria": [
+          "A real authorization record exists and explicitly covers this context build/use scope; it is neither a Wave14-18 synthetic/static artifact nor an unrecorded verbal/stale approval.",
+          "Persisted ExternalScoringContext (and any required TargetContextInputs) exists with real pinned-input values, complete contract fields, valid schema/contract, and no placeholder or SF1B provenance-key substitution; every Wave18-unresolved field is populated or explicitly covered by the recorded approval.",
+          "Scorer fields trace to authentic scorer identity/config/backend receipts accepted by the authority; charge-model and pocket fields trace to the recorded scientific decision and supplied inputs.",
+          "All cross-field hashes/fingerprints recompute from the persisted inputs and pass independent audit; run/authority receipts reference this exact artifact and scope.",
+          "Only a later wave may change the finding status, after an independent audit records the closure evidence and row-level revalidation."
+        ],
+        "finding_id": "CTX-SCHEMA-001",
+        "remaining_gap": "Wave18 verified 7 source-converter rows; 5 runtime, 3 authority, and 1 scientific rows remain unresolved; full product context, TargetContextInputs, authentic scorer/pocket/charge decisions, and authorized bridge run receipts remain absent (9 unresolved fields across rows 6,7,8,11-16).",
+        "required_approval_scope": [
+          "SF1C product-context creation and storage authorization for the exact in-scope dataset/operations; scoring/worker execution is not implied by context approval.",
+          "Acceptance of caller-supplied scorer identity/config/backend evidence for this context and acceptance of the documented scientific charge-model/pocket decision.",
+          "Authorized execution of the bridge materialization step on pinned inputs; production HOLD or a separate execution grant must be explicitly addressed if real product execution is desired."
+        ],
+        "required_evidence": [
+          "An explicit authority record authorizing the SF1C product-context build and use for the named scope, pinned inputs, approved components, and permitted operations, with issuer/authority basis, validity, and limitations recorded.",
+          "A persisted product ExternalScoringContext artifact containing all required contract fields (including the Wave18-unresolved fields) and any required TargetContextInputs, materialized by the authorized bridge from pinned SF1A/SF1B inputs or approved caller/scientific values; no placeholder, TBD, synthetic, or SF1B provenance-key substitution.",
+          "Authentic caller/scorer identity and acceptance evidence for the exact context: scorer identity pin, scorer version, scorer-config digest, backend/native receipt where required, and ProductBridgeAuthority/caller acceptance of the exact pin and scope.",
+          "A documented scientific decision accepting the charge model and pocket-suitability basis claimed by the context (with method/version, limitations, and acceptable claim), plus traceability of pocket/charge fields to that decision.",
+          "Persisted run and authority receipts tying the context to the approval, input hashes, component versions, and execution scope, together with an independent audit that schema, required fields, and cross-field hashes/fingerprints recompute and match the pinned inputs."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CTX-SCHEMA-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "PROPOSAL-IDENTITY-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "PROPOSAL-IDENTITY-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents persisted product DockingProposal/ExternalProposal objects or their identity/provenance.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "A synthetic SF1B-versus-product inequality test verifies only source behavior in memory; it does not authorize or produce persisted product proposals.",
+          "Stored SF1B proposal identities and provenance hashes are inputs for comparison, not product proposal authority."
+        ],
+        "closure_criteria": [
+          "Upstream context/charge/scorer dependencies have the required real evidence and their recorded scope covers these proposals.",
+          "For every candidate in the approved scope, persisted DockingProposal and ExternalProposal objects exist with all contract fields, product schema/contract markers, and every Wave18-unresolved field populated from real inputs.",
+          "Problem/search/context/comparison fingerprints, candidate identity, source receipt, mapping/coordinate/topology/reference fields recompute from the persisted objects and pinned inputs; they are demonstrably not copies of SF1B proposal identities.",
+          "Candidate coverage is complete for the pinned set or an authorized subset is explicitly recorded; an independent audit validates schema and numeric/hash consistency.",
+          "No scoring/worker execution is claimed or implied unless separately authorized; closure is recorded only in a later wave."
+        ],
+        "finding_id": "PROPOSAL-IDENTITY-001",
+        "remaining_gap": "Only adapter/identity surface is verified in memory; product proposal fingerprints, context/identity links, and persisted product proposal objects remain absent, with unresolved upstream context/charge/scorer dependencies (6 unresolved rows, 11 fields).",
+        "required_approval_scope": [
+          "Authorized execution of the SF1C proposal-generation bridge step on the pinned candidate arrays, with explicit approved candidate scope/coverage.",
+          "Acceptance of the upstream context, scorer, and any charge-model/scientific decisions on which proposal identity/fingerprints depend.",
+          "Product proposal storage/use approval for the declared scope; invocation of a scorer or worker is not implied."
+        ],
+        "required_evidence": [
+          "Authorization and run receipts for an authorized SF1C bridge step that derives product proposals/fingerprints for the scoped candidates from pinned SF1A arrays under an approved complete context.",
+          "Persisted product DockingProposal/ExternalProposal objects for every candidate in the approved scope, containing real product identities, problem/search/context/comparison fingerprints, candidate-identity/context digests, source kind/receipt, mapping/coordinate/topology/reference evidence, and product schema/contract identifiers; not SF1B identities copied into product fields.",
+          "Completed upstream evidence for the context, topology/charge (where required), and scorer dependencies needed to compute proposal fingerprints and candidate identities, including the required authority/scientific decisions.",
+          "A derivation audit over the pinned candidate set (4 candidates in Wave18 input) showing the product fingerprints were computed from persisted canonical inputs and comparing in inequality/coverage terms against SF1B proposal identities; no real scoring call is required.",
+          "Persisted authorization/run receipts and independent audit of schema, candidate coverage, fingerprint recomputation, and non-copying from SF1B."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#PROPOSAL-IDENTITY-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "LIGAND-TOPOLOGY-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "LIGAND-TOPOLOGY-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents the authorized topology construction or its charged topology artifact; product context outputs are not ligand topology.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Wave18 pure-structure reconstruction verified topology body hashes without RDKit and cannot produce the charged system or its system_sha256.",
+          "The shared bridge code's Gasteiger call is source-only behavior, not a scientific validation or authorization to persist charged topology objects."
+        ],
+        "closure_criteria": [
+          "Every candidate in the approved scope has a persisted product ExternalLigandTopology with all required schema fields and the charged-system-linked system_sha256; the previously unresolved topology/charge fields are populated from real data.",
+          "The charge model/version actually used for the system is recorded and traceable to the required scientific/authority decision; no invented or unapproved method is substituted.",
+          "Structure and system hashes recompute from the actual charged all-atom systems and match the persisted product objects; common-scope and candidate coverage checks pass.",
+          "Independent audit verifies schema, actual values, and linkage to the pinned inputs; no scientific-validation flag is elevated beyond the documented decision.",
+          "Closure is recorded only in a later wave after the actual runtime/authority evidence exists."
+        ],
+        "finding_id": "LIGAND-TOPOLOGY-001",
+        "remaining_gap": "Wave18 verified 4/4 topology bodies/structure hashes (pinned topology-system hash equals chosen structure system_sha256) but not the charged system_sha256 or product context ligand_topology; the charged all-atom system requires an authorized charge computation using the accepted model, which remains unresolved (2 unresolved rows, 2 fields).",
+        "required_approval_scope": [
+          "Authorized execution of the charged ligand-system/topology construction step for the approved pinned inputs and candidate scope.",
+          "Recorded scientific/authority acceptance of the charge model/method used to produce system_sha256; no broader validity claim is implied by topology creation.",
+          "Product topology storage/use approval for the declared scope; scoring is not implied."
+        ],
+        "required_evidence": [
+          "Authorization and run receipts for constructing charged ligand systems and product ExternalLigandTopology objects for the approved candidate set from pinned SF1A ligand sources.",
+          "Persisted product ExternalLigandTopology objects for each scoped candidate with actual elements, bonds, formal charges, schema/contract, structure hash, and system_sha256 computed from the actually charged all-atom system; no uncharged-system hash or placeholder.",
+          "Runtime charge-model evidence that fixes the actual charge method and toolkit/version used for the charged system and links to the recorded scientific/authority decision for charge-model acceptance; topology closure itself must not claim scientific validity.",
+          "Pinned-input/topology derivation and common-scope verification across candidates, reports of actual atom/bond/formal-charge counts or digests, and required product context/target linkage with authentic run receipts.",
+          "Independent audit recomputing structure/system hashes from the actual charged systems and verifying schema, candidate coverage, and scope."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#LIGAND-TOPOLOGY-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "LIGAND-CHARGE-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "LIGAND-CHARGE-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents authorized runtime partial-charge construction or the persisted charge artifact.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Bridge source defaults (Gasteiger parameters) and synthetic RDKit smoke tests are not a scientific validation decision.",
+          "Formal-charge-only SF1A candidates and placeholder charge fields cannot satisfy the product partial-charge requirement."
+        ],
+        "closure_criteria": [
+          "A real scientific decision exists for the charge method/version and product claim, stating accepted scope and limitations; the finding cannot close on runtime evidence alone if this is missing.",
+          "Actual partial charges and charge-model evidence exist for all scoped ligands, with the recorded method/version/settings matching the scientific decision and no synthetic/fixture values.",
+          "Partial-charge digests, atom coverage, charge_model/version fields, and scientifically_validated/claim_safe flags are stored honestly and recompute from the persisted records.",
+          "The evidence is traceable to pinned SF1A inputs and authorization/run receipts; an independent audit confirms consistency and that limitations are recorded.",
+          "If the decision denies or restricts validation, the finding remains open or may close only for the explicitly validated claim scope; no blanket validation is inferred."
+        ],
+        "finding_id": "LIGAND-CHARGE-001",
+        "remaining_gap": "Only formal-charge SF1A evidence and non-claim constants are verified; no partial charges, actual charge model/version, RDKit runtime evidence, scientific validation/acceptance decision, or scientifically_validated/claim_safe record exists (8 unresolved rows, 8 fields).",
+        "required_approval_scope": [
+          "A scientific validation/acceptance decision scope naming the charge method, version, ligand class/set, and acceptable claim; absence of validation cannot be waived by runtime authorization alone.",
+          "Authorized runtime execution of partial-charge computation for the approved pinned ligands and scope, with storage/use approval for the resulting charge evidence.",
+          "If the product claim requires it, acceptance of those values by the product authority; scoring execution is not part of this scope."
+        ],
+        "required_evidence": [
+          "A documented, attributable scientific validation/acceptance decision for the charge method/version and the intended product use, recording accepted claims, limitations, status flags (scientifically_validated/claim_safe), date, and scope; without such a decision the charge fields cannot be scientifically closed.",
+          "Authorized runtime computation and storage of actual partial charges for every scoped pinned SF1A ligand using the approved method/method version and actual toolkit/toolkit version/settings.",
+          "Persisted ChargeModelEvidence and partial-charge digests/records, together with the context's ligand_partial_charges_sha256 and charge_model values; actual values, not invented, fixture-derived, or inferred defaults.",
+          "Traceability from the stored charge evidence to pinned ligand records and the scientific decision, with run/authority receipts and any required Pocket/Bridge authority acceptance.",
+          "Independent numerical/contract audit confirming method consistency, digest recomputation, atom/charge coverage, and honest representation of validation flags (including limitations)."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#LIGAND-CHARGE-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "SCIENTIFIC_REQUIRED",
+      "evidence_id": "LIGAND-CHARGE-001::SCIENTIFIC_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "LIGAND-CHARGE-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 scientific decision component addresses the charge model or its documented acceptance; pocket-authority review is also not a charge-model decision.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Bridge source defaults (Gasteiger parameters) and synthetic RDKit smoke tests are not a scientific validation decision.",
+          "Formal-charge-only SF1A candidates and placeholder charge fields cannot satisfy the product partial-charge requirement."
+        ],
+        "closure_criteria": [
+          "A real scientific decision exists for the charge method/version and product claim, stating accepted scope and limitations; the finding cannot close on runtime evidence alone if this is missing.",
+          "Actual partial charges and charge-model evidence exist for all scoped ligands, with the recorded method/version/settings matching the scientific decision and no synthetic/fixture values.",
+          "Partial-charge digests, atom coverage, charge_model/version fields, and scientifically_validated/claim_safe flags are stored honestly and recompute from the persisted records.",
+          "The evidence is traceable to pinned SF1A inputs and authorization/run receipts; an independent audit confirms consistency and that limitations are recorded.",
+          "If the decision denies or restricts validation, the finding remains open or may close only for the explicitly validated claim scope; no blanket validation is inferred."
+        ],
+        "finding_id": "LIGAND-CHARGE-001",
+        "remaining_gap": "Only formal-charge SF1A evidence and non-claim constants are verified; no partial charges, actual charge model/version, RDKit runtime evidence, scientific validation/acceptance decision, or scientifically_validated/claim_safe record exists (8 unresolved rows, 8 fields).",
+        "required_approval_scope": [
+          "A scientific validation/acceptance decision scope naming the charge method, version, ligand class/set, and acceptable claim; absence of validation cannot be waived by runtime authorization alone.",
+          "Authorized runtime execution of partial-charge computation for the approved pinned ligands and scope, with storage/use approval for the resulting charge evidence.",
+          "If the product claim requires it, acceptance of those values by the product authority; scoring execution is not part of this scope."
+        ],
+        "required_evidence": [
+          "A documented, attributable scientific validation/acceptance decision for the charge method/version and the intended product use, recording accepted claims, limitations, status flags (scientifically_validated/claim_safe), date, and scope; without such a decision the charge fields cannot be scientifically closed.",
+          "Authorized runtime computation and storage of actual partial charges for every scoped pinned SF1A ligand using the approved method/method version and actual toolkit/toolkit version/settings.",
+          "Persisted ChargeModelEvidence and partial-charge digests/records, together with the context's ligand_partial_charges_sha256 and charge_model values; actual values, not invented, fixture-derived, or inferred defaults.",
+          "Traceability from the stored charge evidence to pinned ligand records and the scientific decision, with run/authority receipts and any required Pocket/Bridge authority acceptance.",
+          "Independent numerical/contract audit confirming method consistency, digest recomputation, atom/charge coverage, and honest representation of validation flags (including limitations)."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#LIGAND-CHARGE-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "CANDIDATE-POSE-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CANDIDATE-POSE-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents the authorized pose/proposal bridge step or a persisted product pose/proposal object.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Wave18 source adapter tests verify only mapping/identity surface in memory; they do not authorize or produce persisted product pose/proposal objects.",
+          "Stored SF1A coordinates and candidate arrays are pinned inputs, not product pose objects or execution approval."
+        ],
+        "closure_criteria": [
+          "Upstream context (including its scorer identity binding), topology, and charge dependency evidence is present and covers all scoped candidates.",
+          "Persisted ExternalPoseInput/ExternalProposal objects exist for every scoped candidate with complete required fields and all Wave18-unresolved fields populated from real values.",
+          "Candidate identity/context/partial-charge/topology/reference/mapping hashes recompute from the persisted upstream objects and pinned SF1A coordinates; mapping and atom coverage are verified.",
+          "Candidate coverage is complete for the pinned set or an authorized subset is explicitly recorded; independent audit validates schema and linkage.",
+          "No synthetic, placeholder, or source-only candidate record is accepted as a product pose object; closure status changes only in a later wave."
+        ],
+        "finding_id": "CANDIDATE-POSE-001",
+        "remaining_gap": "Wave18 verifies coordinate/source-kind/mapping/structure surface fields only; product context/identity/partial-charge/topology links and persisted pose/proposal objects are absent, with unresolved upstream context/topology/charge dependencies (4 unresolved rows, 9 fields).",
+        "required_approval_scope": [
+          "Authorized execution of the candidate pose-input/proposal-generation bridge step for the approved candidate scope and pinned arrays.",
+          "Acceptance of the upstream context/charge/topology decisions on which pose identity and fingerprints depend, including the context's scorer identity binding.",
+          "Product pose/proposal storage/use approval; scoring or docking execution is not implied."
+        ],
+        "required_evidence": [
+          "Authorization and run receipts for the authorized SF1C bridge step that creates product candidate pose/proposal objects from pinned SF1A coordinates for the approved candidate scope.",
+          "Completed upstream product context, topology/charge, and related authority evidence sufficient to resolve candidate identity, context/pose fingerprint, partial-charge, topology, and reference links.",
+          "Persisted ExternalPoseInput and ExternalProposal objects for every scoped candidate, including real candidate identity, target/scorer/context/topology/charge/reference fields and every Wave18-unresolved field; no placeholder or dry-run substitution.",
+          "Derivation evidence that coordinates, atom order/mapping, source kind/receipt, and frame/reference associations match the pinned SF1A arrays and that identity/context/topology/charge hashes recompute from persisted upstream objects.",
+          "Candidate-coverage record for the pinned set (4 in Wave18 input) or an explicitly authorized subset, plus independent audit of schema, mapping, hashes, and object completeness."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CANDIDATE-POSE-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "CANDIDATE-INGESTION-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CANDIDATE-INGESTION-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents the authorized ingestion of prepared in-scope inputs or the persisted prepared-input artifact.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Wave18 identity/source computations and bridge source readiness are not authority approval for prepared scoring-input creation.",
+          "A prepared input is not a license to invoke the scorer; scoring execution is separately gated."
+        ],
+        "closure_criteria": [
+          "The product authority approval and authentic scorer binding exist and explicitly cover the prepared-input scope; synthetic or unrecorded approval is insufficient.",
+          "All upstream context/pose/charge/scorer dependencies have the required evidence and scope.",
+          "Prepared candidate and target scoring-input objects exist for every scoped candidate with complete contract fields, including every Wave18-unresolved field populated from real persisted upstream objects.",
+          "Context-input, candidate identity, topology/charge, proposal, scorer, and source fingerprints/hashes recompute; candidate coverage and scorer authenticity are verified.",
+          "Independent audit confirms no real scoring/worker call is required or claimed for closure; any such call needs separate authorization and evidence."
+        ],
+        "finding_id": "CANDIDATE-INGESTION-001",
+        "remaining_gap": "Prepared candidate/target inputs and required authority/scorer bindings are absent; upstream context/pose/scorer dependencies remain open (13 unresolved rows, 13 fields).",
+        "required_approval_scope": [
+          "Product-authority approval for creation/storage of prepared candidate and target scoring inputs for the declared SF1C scope.",
+          "Acceptance and binding of the exact authentic scorer identity/config/backend evidence for these inputs.",
+          "Authorized runtime execution of the preparation bridge step; scorer/worker invocation and real scoring require separate authorization and are not implied."
+        ],
+        "required_evidence": [
+          "An explicit product-authority approval naming the SF1C prepared candidate/target scoring-input creation and storage scope, with issuer/authority basis, accepted components, validity, and permitted operations.",
+          "Authentic scorer identity/configuration/backend evidence and the authority/caller acceptance that binds the exact scorer to the prepared scoring inputs and target.",
+          "Completed upstream product context, pose/proposal, topology/charge, and scorer prerequisites (context/pose/scorer findings) persisted by an authorized run.",
+          "Persisted PreparedCandidateScoringInput and PreparedTargetScoringInputs objects for every scoped candidate (4 in Wave18 input), including real context/context-input links, candidate identity, fingerprints, partial-charge/topology fields, proposal links, scorer binding, and source receipts; no test/dry-run placeholders.",
+          "Run/authority receipts and independent audit verifying schema, candidate coverage, authentic scorer binding, recomputable hashes, and that no scoring result is claimed unless separately authorized."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CANDIDATE-INGESTION-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "AUTHORITY_REQUIRED",
+      "evidence_id": "CANDIDATE-INGESTION-001::AUTHORITY_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "CANDIDATE-INGESTION-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no Wave 22 runtime component represents product-authority approval for prepared-input ingestion or the exact ingestion scope.",
+      "related_component_ids": [],
+      "related_relations": [],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Wave18 identity/source computations and bridge source readiness are not authority approval for prepared scoring-input creation.",
+          "A prepared input is not a license to invoke the scorer; scoring execution is separately gated."
+        ],
+        "closure_criteria": [
+          "The product authority approval and authentic scorer binding exist and explicitly cover the prepared-input scope; synthetic or unrecorded approval is insufficient.",
+          "All upstream context/pose/charge/scorer dependencies have the required evidence and scope.",
+          "Prepared candidate and target scoring-input objects exist for every scoped candidate with complete contract fields, including every Wave18-unresolved field populated from real persisted upstream objects.",
+          "Context-input, candidate identity, topology/charge, proposal, scorer, and source fingerprints/hashes recompute; candidate coverage and scorer authenticity are verified.",
+          "Independent audit confirms no real scoring/worker call is required or claimed for closure; any such call needs separate authorization and evidence."
+        ],
+        "finding_id": "CANDIDATE-INGESTION-001",
+        "remaining_gap": "Prepared candidate/target inputs and required authority/scorer bindings are absent; upstream context/pose/scorer dependencies remain open (13 unresolved rows, 13 fields).",
+        "required_approval_scope": [
+          "Product-authority approval for creation/storage of prepared candidate and target scoring inputs for the declared SF1C scope.",
+          "Acceptance and binding of the exact authentic scorer identity/config/backend evidence for these inputs.",
+          "Authorized runtime execution of the preparation bridge step; scorer/worker invocation and real scoring require separate authorization and are not implied."
+        ],
+        "required_evidence": [
+          "An explicit product-authority approval naming the SF1C prepared candidate/target scoring-input creation and storage scope, with issuer/authority basis, accepted components, validity, and permitted operations.",
+          "Authentic scorer identity/configuration/backend evidence and the authority/caller acceptance that binds the exact scorer to the prepared scoring inputs and target.",
+          "Completed upstream product context, pose/proposal, topology/charge, and scorer prerequisites (context/pose/scorer findings) persisted by an authorized run.",
+          "Persisted PreparedCandidateScoringInput and PreparedTargetScoringInputs objects for every scoped candidate (4 in Wave18 input), including real context/context-input links, candidate identity, fingerprints, partial-charge/topology fields, proposal links, scorer binding, and source receipts; no test/dry-run placeholders.",
+          "Run/authority receipts and independent audit verifying schema, candidate coverage, authentic scorer binding, recomputable hashes, and that no scoring result is claimed unless separately authorized."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#CANDIDATE-INGESTION-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "SCORER-IDENTITY-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: B scorer components are pre-approval reviews of caller-supplied identity/config/context/backend data, not the authentic issuer-issued identity/backend/native evidence required here. The execution receipt is post-execution, not identity evidence.",
+      "related_component_ids": [
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "SCORER_EXECUTION_RECEIPT",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer identity/config/context subject; B is a pre-approval review of caller-supplied data, not authentic issuer/backend/native evidence.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_BACKEND_RECEIPT_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer backend-receipt subject; B reviews an input, not the authentic issuer-issued evidence.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer config/backend subject; B is a pre-approval risk review, not authentic evidence.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_EXECUTION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Execution-receipt overlap only; B is a post-execution receipt, not the pre-request authentic scorer identity/backend evidence.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Scorer identity approval is not execution permission; separate execution authorization remains required.",
+          "Source constants, local fixtures, or invented pin values cannot substitute for an authentic issuer receipt and accepted birth evidence."
+        ],
+        "closure_criteria": [
+          "Authentic scorer identity/config/backend/native evidence exists from the accountable issuer and is verifiable against the actual scorer source/config/version.",
+          "Product authority/caller acceptance binds the exact identity, scope, and validity; every one of the unresolved identity fields is populated or explicitly derived from authentic evidence.",
+          "Consistent identity fields and hashes across persisted product context/inputs/worker/authority artifacts recompute without contradiction or placeholder values.",
+          "Independent audit verifies provenance, digest recomputation, and the absence of fixture/stub substitution; execution is neither required nor implied for identity closure.",
+          "If authentic evidence cannot be obtained or the issuer declines validation, the finding remains open."
+        ],
+        "finding_id": "SCORER-IDENTITY-001",
+        "remaining_gap": "No scorer identity pin, config digest, backend/native receipt, or ProductBridgeAuthority acceptance exists; the repo/source only contains contract strings, and fixture/test values are not authentic evidence (15 unresolved rows, 35 fields).",
+        "required_approval_scope": [
+          "Scorer owner/identity issuer authorization to issue the authentic scorer identity/backend/native evidence for this exact scorer and version.",
+          "Product authority/caller acceptance that binds the exact scorer pin and declared scope for the intended product use.",
+          "Authorized storage/linkage of the identity evidence; real scoring/execution is separately authorized and not implied."
+        ],
+        "required_evidence": [
+          "Authentic scorer identity evidence issued by the authorized scorer owner/identity issuer for the exact product scorer: ScorerIdentityPin with real scorer id/version/module/qualname, implementation source path/digest, scorer-config digest, scorer-context fingerprint, backend id/version/options fingerprint, backend receipt, contract, and native extension pin/receipt where required.",
+          "A ProductBridgeAuthority/caller acceptance record binding that exact scorer pin, config, backend, and scope to the intended product use, with issuer, authority basis, validity, and accepted scope.",
+          "Authentic backend and native-extension receipts and a proven verification chain linking the identity fields to the actual loaded implementation/config/version; no fixture, stub, or guessed replacement.",
+          "Persisted linkage of the accepted scorer identity to the relevant product context/prepared-input/worker artifacts produced by the authorized runtime, with run and authority receipts.",
+          "Independent audit verifying pin authenticity, source/config digest recomputation, consistency across artifacts, and that no execution/scoring permission is inferred from identity alone."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#SCORER-IDENTITY-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": false,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "AUTHORITY_REQUIRED",
+      "evidence_id": "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "SCORER-IDENTITY-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "PRE_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": true,
+      "pre_approval_g6_status": "REQUIRED_PRE_APPROVAL_G6",
+      "rationale": "No direct component: B scorer review components are not ProductBridgeAuthority/caller acceptance of the exact scorer identity; no acceptance-record component exists.",
+      "related_component_ids": [
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer identity/authority subject; B is a pre-approval review, not ProductBridgeAuthority/caller acceptance of the exact scorer identity.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_BACKEND_RECEIPT_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer backend subject; B is a review, not the authority acceptance record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same scorer config/backend subject; B is a pre-approval review, not the authority acceptance record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "Scorer identity approval is not execution permission; separate execution authorization remains required.",
+          "Source constants, local fixtures, or invented pin values cannot substitute for an authentic issuer receipt and accepted birth evidence."
+        ],
+        "closure_criteria": [
+          "Authentic scorer identity/config/backend/native evidence exists from the accountable issuer and is verifiable against the actual scorer source/config/version.",
+          "Product authority/caller acceptance binds the exact identity, scope, and validity; every one of the unresolved identity fields is populated or explicitly derived from authentic evidence.",
+          "Consistent identity fields and hashes across persisted product context/inputs/worker/authority artifacts recompute without contradiction or placeholder values.",
+          "Independent audit verifies provenance, digest recomputation, and the absence of fixture/stub substitution; execution is neither required nor implied for identity closure.",
+          "If authentic evidence cannot be obtained or the issuer declines validation, the finding remains open."
+        ],
+        "finding_id": "SCORER-IDENTITY-001",
+        "remaining_gap": "No scorer identity pin, config digest, backend/native receipt, or ProductBridgeAuthority acceptance exists; the repo/source only contains contract strings, and fixture/test values are not authentic evidence (15 unresolved rows, 35 fields).",
+        "required_approval_scope": [
+          "Scorer owner/identity issuer authorization to issue the authentic scorer identity/backend/native evidence for this exact scorer and version.",
+          "Product authority/caller acceptance that binds the exact scorer pin and declared scope for the intended product use.",
+          "Authorized storage/linkage of the identity evidence; real scoring/execution is separately authorized and not implied."
+        ],
+        "required_evidence": [
+          "Authentic scorer identity evidence issued by the authorized scorer owner/identity issuer for the exact product scorer: ScorerIdentityPin with real scorer id/version/module/qualname, implementation source path/digest, scorer-config digest, scorer-context fingerprint, backend id/version/options fingerprint, backend receipt, contract, and native extension pin/receipt where required.",
+          "A ProductBridgeAuthority/caller acceptance record binding that exact scorer pin, config, backend, and scope to the intended product use, with issuer, authority basis, validity, and accepted scope.",
+          "Authentic backend and native-extension receipts and a proven verification chain linking the identity fields to the actual loaded implementation/config/version; no fixture, stub, or guessed replacement.",
+          "Persisted linkage of the accepted scorer identity to the relevant product context/prepared-input/worker artifacts produced by the authorized runtime, with run and authority receipts.",
+          "Independent audit verifying pin authenticity, source/config digest recomputation, consistency across artifacts, and that no execution/scoring permission is inferred from identity alone."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#SCORER-IDENTITY-001",
+      "stage": "PRE_APPROVAL",
+      "stage_rationale": "PRE_APPROVAL: The cited Wave 19 required_approval_scope entries authorize product-context/use, scorer identity or scientific acceptance, preparation, storage or bridge materialization for a declared scope; none is the SF1C request approval.  The closure criteria therefore do not make issuance of the request approval a prerequisite for this evidence.  This classification remains a requirement-stage statement only: the evidence is absent and the finding stays OPEN."
+    },
+    {
+      "deferred_for_pre_approval_g6": true,
+      "direct_component_ids": [
+        "WORKER_REQUEST_MATERIALIZATION"
+      ],
+      "direct_relations": [
+        {
+          "component_id": "WORKER_REQUEST_MATERIALIZATION",
+          "component_phase": "REQUEST_GENERATION",
+          "evidence_stage": "REQUEST_GENERATION",
+          "relation_type": "same_worker_request_body_materialization",
+          "stage_match": true
+        }
+      ],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "WORKER-REQUEST-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "POST_REQUEST_APPROVAL",
+      "mapping_status": "direct_match",
+      "pre_approval_g6_required": false,
+      "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+      "rationale": "Direct match: WORKER_REQUEST_MATERIALIZATION is the product worker-request body generated at REQUEST_GENERATION and is non-pre-approval (required_for_pre_approval=false). WORKER_REQUEST_SCOPE_PRE_APPROVAL is only a PRE_APPROVAL schema/input-scope review, not the body.",
+      "related_component_ids": [
+        "REQUEST_GENERATION",
+        "WORKER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "WORKER_RUNTIME_IDENTITY_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "WORKER_RUNTIME_IDENTITY_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Same worker runtime subject; B reviews identity/scope pre-approval, not the worker-request body materialized at request generation.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Lead-specified adjacent contract: B reviews schema/input scope pre-approval, but the full request body is generated later; not direct.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "REQUEST_GENERATION",
+          "component_phase": "REQUEST_GENERATION",
+          "rationale": "Same SF1C request-generation lifecycle area, but B's generic request package is not the product worker-request body; not direct.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "WORKER_EXECUTION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Execution-receipt overlap only; B is a post-execution receipt, not the worker-request body.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "The SF1B worker_dry_run receipt (workflow r7-sf1b-worker-serialization-dry-run/1.0.0, evaluator_calls=0) is not a product worker request or execution approval.",
+          "The source-defined native worker request contract alone does not authorize constructing, storing, or sending a product request."
+        ],
+        "closure_criteria": [
+          "A real approval covers worker-request construction/storage for the declared scope; a stored dry-run receipt or schema-only fixture is insufficient.",
+          "All upstream context, proposal, and scorer dependencies are resolved with real evidence and scope.",
+          "A complete persisted worker-request body exists with all contract fields and every Wave18-unresolved field populated from real upstream/authority objects; its body hash and cross-field digests recompute.",
+          "Request fields, scorer binding, and defaults/parameters are traceable to the approval and persisted upstream objects; independent audit verifies contract and consistency.",
+          "The closure record explicitly resolves whether any worker/scorer invocation is authorized; no execution is claimed without separate receipts, and status changes only in a later wave."
+        ],
+        "finding_id": "WORKER-REQUEST-001",
+        "remaining_gap": "Only a stored SF1B dry-run receipt is present (no request body; message/request hashes are not product request objects); authentic upstream context/proposal/scorer evidence and an authority-approved product request are absent (8 unresolved rows, 23 fields).",
+        "required_approval_scope": [
+          "Authority approval for creating/storing the product worker-request body and using the referenced scorer/authority parameters for the declared scope.",
+          "Acceptance of upstream context/proposal/scorer/scientific decisions needed by the request body.",
+          "Authorized bridge/worker-request materialization; invocation of the worker or scorer requires a separate explicit execution approval and is not implied."
+        ],
+        "required_evidence": [
+          "An explicit authority approval for constructing/storing a product worker-request body under the native-scorer worker-request contract for the declared scope, naming issuer, permitted operations, and whether any invocation is separately authorized.",
+          "A persisted complete product worker-request body materialized from real upstream objects under contract r7-sf1-native-scorer-worker-request/1.0.0: approved context, external proposal, scorer pin/config/backend/receipt, target receptors/ligands/pockets/systems, authority input receipt, model indices/margin, and all required contract fields/digests.",
+          "Completed upstream product context, proposal, scorer, and any charge/scientific prerequisites needed to populate the request; no SF1B dry-run receipt or schema-only substitute.",
+          "Persisted run/authority receipts and an independent audit verifying contract/schema, canonical request body hash, every field's provenance, default/parameter consistency, and that request construction does not imply scorer/worker execution.",
+          "If native-worker or scorer execution occurs under a separate approval, separate execution authorization and receipts are required; otherwise the closure record must explicitly state no execution was performed or claimed."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#WORKER-REQUEST-001",
+      "stage": "REQUEST_GENERATION",
+      "stage_rationale": "REQUEST_GENERATION: Wave 19 required_evidence[1] defines the persisted complete product worker-request body materialized from real upstream objects under contract r7-sf1-native-scorer-worker-request/1.0.0.  The worker-request body is the request-generation artifact; it cannot be obtained before the request is generated.  This stage does not authorize worker/scorer invocation and does not close WORKER-REQUEST-001."
+    },
+    {
+      "deferred_for_pre_approval_g6": true,
+      "direct_component_ids": [],
+      "direct_relations": [],
+      "evidence_class": "AUTHORITY_REQUIRED",
+      "evidence_id": "WORKER-REQUEST-001::AUTHORITY_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "WORKER-REQUEST-001",
+      "finding_kind": "BLOCKER",
+      "finding_stage": "POST_REQUEST_APPROVAL",
+      "mapping_status": "no_direct_component",
+      "pre_approval_g6_required": false,
+      "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+      "rationale": "No direct component: no B component represents authority approval for constructing/storing the product worker-request body. POST_REQUEST_APPROVAL is the separate SF1C execution approval for an existing request; it is related only, deferred, and never a pre-approval PASS.",
+      "related_component_ids": [
+        "APPROVAL_STORE_BINDING",
+        "POST_REQUEST_APPROVAL"
+      ],
+      "related_relations": [
+        {
+          "component_id": "POST_REQUEST_APPROVAL",
+          "component_phase": "POST_REQUEST_APPROVAL",
+          "rationale": "Same post-request approval stage, but B's SF1C execution approval is not authority to construct/store the worker-request body; not direct and never pre-approval PASS.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "APPROVAL_STORE_BINDING",
+          "component_phase": "POST_REQUEST_APPROVAL",
+          "rationale": "Same post-request approval-binding area; B binds approval storage, not authority for worker-request-body construction.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "The SF1B worker_dry_run receipt (workflow r7-sf1b-worker-serialization-dry-run/1.0.0, evaluator_calls=0) is not a product worker request or execution approval.",
+          "The source-defined native worker request contract alone does not authorize constructing, storing, or sending a product request."
+        ],
+        "closure_criteria": [
+          "A real approval covers worker-request construction/storage for the declared scope; a stored dry-run receipt or schema-only fixture is insufficient.",
+          "All upstream context, proposal, and scorer dependencies are resolved with real evidence and scope.",
+          "A complete persisted worker-request body exists with all contract fields and every Wave18-unresolved field populated from real upstream/authority objects; its body hash and cross-field digests recompute.",
+          "Request fields, scorer binding, and defaults/parameters are traceable to the approval and persisted upstream objects; independent audit verifies contract and consistency.",
+          "The closure record explicitly resolves whether any worker/scorer invocation is authorized; no execution is claimed without separate receipts, and status changes only in a later wave."
+        ],
+        "finding_id": "WORKER-REQUEST-001",
+        "remaining_gap": "Only a stored SF1B dry-run receipt is present (no request body; message/request hashes are not product request objects); authentic upstream context/proposal/scorer evidence and an authority-approved product request are absent (8 unresolved rows, 23 fields).",
+        "required_approval_scope": [
+          "Authority approval for creating/storing the product worker-request body and using the referenced scorer/authority parameters for the declared scope.",
+          "Acceptance of upstream context/proposal/scorer/scientific decisions needed by the request body.",
+          "Authorized bridge/worker-request materialization; invocation of the worker or scorer requires a separate explicit execution approval and is not implied."
+        ],
+        "required_evidence": [
+          "An explicit authority approval for constructing/storing a product worker-request body under the native-scorer worker-request contract for the declared scope, naming issuer, permitted operations, and whether any invocation is separately authorized.",
+          "A persisted complete product worker-request body materialized from real upstream objects under contract r7-sf1-native-scorer-worker-request/1.0.0: approved context, external proposal, scorer pin/config/backend/receipt, target receptors/ligands/pockets/systems, authority input receipt, model indices/margin, and all required contract fields/digests.",
+          "Completed upstream product context, proposal, scorer, and any charge/scientific prerequisites needed to populate the request; no SF1B dry-run receipt or schema-only substitute.",
+          "Persisted run/authority receipts and an independent audit verifying contract/schema, canonical request body hash, every field's provenance, default/parameter consistency, and that request construction does not imply scorer/worker execution.",
+          "If native-worker or scorer execution occurs under a separate approval, separate execution authorization and receipts are required; otherwise the closure record must explicitly state no execution was performed or claimed."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#WORKER-REQUEST-001",
+      "stage": "POST_REQUEST_APPROVAL",
+      "stage_rationale": "POST_REQUEST_APPROVAL: Wave 19 required_evidence[0] and required_approval_scope[0] require explicit authority approval for constructing/storing the product worker-request body.  Treating that approval as pre-approval evidence would require the request-generation approval before it exists (circular dependency).  It is separated here, not closed, and not treated as PASS."
+    },
+    {
+      "deferred_for_pre_approval_g6": true,
+      "direct_component_ids": [
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_EXECUTION_RECEIPT"
+      ],
+      "direct_relations": [
+        {
+          "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+          "component_phase": "POST_EXECUTION",
+          "evidence_stage": "POST_EXECUTION",
+          "relation_type": "post_execution_child_artifact",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+          "component_phase": "POST_EXECUTION",
+          "evidence_stage": "POST_EXECUTION",
+          "relation_type": "post_execution_child_artifact",
+          "stage_match": true
+        },
+        {
+          "component_id": "SCORER_EXECUTION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "evidence_stage": "POST_EXECUTION",
+          "relation_type": "conditional_post_execution_child_artifact",
+          "stage_match": true
+        },
+        {
+          "component_id": "WORKER_EXECUTION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "evidence_stage": "POST_EXECUTION",
+          "relation_type": "conditional_post_execution_child_artifact",
+          "stage_match": true
+        }
+      ],
+      "evidence_class": "RUNTIME_REQUIRED",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "finding_kind": "GAP",
+      "finding_stage": "POST_EXECUTION",
+      "mapping_status": "direct_match",
+      "pre_approval_g6_required": false,
+      "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+      "rationale": "Direct child/conditional child components: PRODUCT_CONTEXT_OUTPUTS and PRODUCT_CONTEXT_MATERIALIZATION_RESULT are post-execution child artifacts; SCORER_EXECUTION_RECEIPT and WORKER_EXECUTION_RECEIPT are conditional post-execution children only if the authorized integration scope permits execution. These are partial child matches; the broad Product integration requirement remains open.",
+      "related_component_ids": [
+        "REAL_RUNTIME_SESSION_BINDING",
+        "RUNTIME_SESSION_RECEIPT"
+      ],
+      "related_relations": [
+        {
+          "component_id": "RUNTIME_SESSION_RECEIPT",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Post-execution receipt overlap only; B's session receipt is not by itself the ProductBridgeResult or required child artifacts.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "REAL_RUNTIME_SESSION_BINDING",
+          "component_phase": "POST_EXECUTION",
+          "rationale": "Post-execution runtime-binding overlap only; not a ProductBridgeResult or required child artifact.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "The Wave14 execution request is stale and NOT_AUTHORIZED; the historical gate snapshot records production=HOLD, sf1c_real_scoring=NOT_AUTHORIZED, sf1c_execution_authorized=false, explicit_user_approval=null, cumulative_evaluator_calls=104, and cannot substitute for current authorization.",
+          "Wave14 development-bridge amendment and Wave15-18 synthetic/static work do not authorize a real SF1C integration run, production-hold exception, scorer execution, or any product integration object.",
+          "No execution is performed in Wave19; all evidence here is static closure criteria only."
+        ],
+        "closure_criteria": [
+          "A real, specific authority authorization exists for the SF1C integration/execution scope (including required hold exception and permitted operations/limits); a stale Wave14 draft or prior synthetic approval is not sufficient.",
+          "An authorized run has actually executed within the approved scope and produced authentic run/execution receipts with counters consistent with the recorded evaluator budget and production gates.",
+          "All required product objects exist and are complete for the approved scope, all upstream dependencies are closed with real evidence, and no placeholder/dry-run/synthetic object is substituted.",
+          "Cross-object hashes/fingerprints, execution results (if permitted), and authorization linkage recompute and pass independent QA; any allowed partial-scope limitation is recorded without claiming other scope.",
+          "The gap status may change only in a later wave after the independent audit accepts the actual integration evidence; if full integration is not authorized, the full gap remains open or an explicitly scoped partial status is recorded."
+        ],
+        "finding_id": "PRODUCT-INTEGRATION-001",
+        "remaining_gap": "No authorized SF1C integration run, ProductBridgeResult, persisted child product objects, or authorization/execution receipts exist; this is a GAP and all upstream findings plus rows 115-116 remain open (2 unresolved rows, 10 fields; dependencies: CTX, PROPOSAL, INGESTION, SCORER, WORKER).",
+        "required_approval_scope": [
+          "Explicit SF1C product integration/execution authorization for the exact scope, inputs, components, allowed operations, and limitations, including any explicit production-HOLD exception required for the scope.",
+          "Acceptance of all required upstream scorer/scientific/charge/pocket decisions and authentic authority/scorer receipts.",
+          "If real worker/scorer calls are permitted: separate execution approval and evaluator budget are required; otherwise only the explicitly approved partial scope may proceed, and scoring must not occur."
+        ],
+        "required_evidence": [
+          "An explicit, recorded SF1C product-integration and execution authorization from the accountable authority covering exact inputs, components/versions, allowed operations (including whether worker/scorer invocation is permitted), limitations, validity, and production-hold handling; no prior synthetic/static report or Agent A draft suffices.",
+          "An authentic run receipt/ledger for the authorized integration showing run identity, approval reference, scope, input/component hashes, runtime environment identity, timestamps, exit/status, call counters, and evaluator usage reconciled with the cumulative baseline.",
+          "Persisted ProductBridgeResult and every required child product artifact (context, topology, reference, pose/proposals, prepared inputs, worker request, scorer/authority/pocket receipts) with actual values, complete contract fields, and recomputable cross-object hashes; no placeholders or dry-run substitution.",
+          "If the approved scope includes worker/scorer execution, authentic execution results and per-call receipts within the approved budget; if not, an explicit record of the approved partial scope and permitted evidence without any claim of full integration closure beyond that scope.",
+          "Independent QA/audit verifying authorization scope, execution authenticity, completeness and consistency of all product objects, counter/ledger integrity, and objective closure readiness."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#PRODUCT-INTEGRATION-001",
+      "stage": "POST_EXECUTION",
+      "stage_rationale": "POST_EXECUTION: Wave 19 required_evidence[1]-[2] require an authorized-integration run receipt/ledger and a persisted ProductBridgeResult with required child artifacts.  Those artifacts can exist only after an authorized execution; this gap remains open."
+    },
+    {
+      "deferred_for_pre_approval_g6": true,
+      "direct_component_ids": [
+        "POST_REQUEST_APPROVAL"
+      ],
+      "direct_relations": [
+        {
+          "component_id": "POST_REQUEST_APPROVAL",
+          "component_phase": "POST_REQUEST_APPROVAL",
+          "evidence_stage": "POST_REQUEST_APPROVAL",
+          "relation_type": "same_execution_approval_role",
+          "stage_match": true
+        }
+      ],
+      "evidence_class": "AUTHORITY_REQUIRED",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "finding_closure_status": "OPEN",
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "finding_kind": "GAP",
+      "finding_stage": "POST_EXECUTION",
+      "mapping_status": "direct_match",
+      "pre_approval_g6_required": false,
+      "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+      "rationale": "Direct approval-role match: POST_REQUEST_APPROVAL is the SF1C execution approval for an existing request and matches the execution-approval portion of this requirement at POST_REQUEST_APPROVAL. Integration-specific scope and inputs remain A-only; the component is deferred, not a pre-approval PASS.",
+      "related_component_ids": [
+        "APPROVAL_STORE_BINDING",
+        "PRODUCTION_BINDING_STORE_IDENTITY",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW"
+      ],
+      "related_relations": [
+        {
+          "component_id": "APPROVAL_STORE_BINDING",
+          "component_phase": "POST_REQUEST_APPROVAL",
+          "rationale": "Same post-request approval-store area; B binds store state, not the product-integration/execution authorization record.",
+          "relation_status": "related_non_direct",
+          "stage_match": true
+        },
+        {
+          "component_id": "PRODUCTION_BINDING_STORE_IDENTITY",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Pre-approval production binding-store identity review; not the post-request product-integration authorization.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Authority-review overlap; B reviews bridge authority pre-approval, not the explicit product-integration/execution authorization.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        },
+        {
+          "component_id": "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+          "component_phase": "PRE_APPROVAL",
+          "rationale": "Authority pre-approval review overlap; not the explicit post-request integration/execution authorization.",
+          "relation_status": "related_non_direct",
+          "stage_match": false
+        }
+      ],
+      "reported_as_closed": false,
+      "reported_as_pass": false,
+      "source_citations": {
+        "approval_boundaries": [
+          "The Wave14 execution request is stale and NOT_AUTHORIZED; the historical gate snapshot records production=HOLD, sf1c_real_scoring=NOT_AUTHORIZED, sf1c_execution_authorized=false, explicit_user_approval=null, cumulative_evaluator_calls=104, and cannot substitute for current authorization.",
+          "Wave14 development-bridge amendment and Wave15-18 synthetic/static work do not authorize a real SF1C integration run, production-hold exception, scorer execution, or any product integration object.",
+          "No execution is performed in Wave19; all evidence here is static closure criteria only."
+        ],
+        "closure_criteria": [
+          "A real, specific authority authorization exists for the SF1C integration/execution scope (including required hold exception and permitted operations/limits); a stale Wave14 draft or prior synthetic approval is not sufficient.",
+          "An authorized run has actually executed within the approved scope and produced authentic run/execution receipts with counters consistent with the recorded evaluator budget and production gates.",
+          "All required product objects exist and are complete for the approved scope, all upstream dependencies are closed with real evidence, and no placeholder/dry-run/synthetic object is substituted.",
+          "Cross-object hashes/fingerprints, execution results (if permitted), and authorization linkage recompute and pass independent QA; any allowed partial-scope limitation is recorded without claiming other scope.",
+          "The gap status may change only in a later wave after the independent audit accepts the actual integration evidence; if full integration is not authorized, the full gap remains open or an explicitly scoped partial status is recorded."
+        ],
+        "finding_id": "PRODUCT-INTEGRATION-001",
+        "remaining_gap": "No authorized SF1C integration run, ProductBridgeResult, persisted child product objects, or authorization/execution receipts exist; this is a GAP and all upstream findings plus rows 115-116 remain open (2 unresolved rows, 10 fields; dependencies: CTX, PROPOSAL, INGESTION, SCORER, WORKER).",
+        "required_approval_scope": [
+          "Explicit SF1C product integration/execution authorization for the exact scope, inputs, components, allowed operations, and limitations, including any explicit production-HOLD exception required for the scope.",
+          "Acceptance of all required upstream scorer/scientific/charge/pocket decisions and authentic authority/scorer receipts.",
+          "If real worker/scorer calls are permitted: separate execution approval and evaluator budget are required; otherwise only the explicitly approved partial scope may proceed, and scoring must not occur."
+        ],
+        "required_evidence": [
+          "An explicit, recorded SF1C product-integration and execution authorization from the accountable authority covering exact inputs, components/versions, allowed operations (including whether worker/scorer invocation is permitted), limitations, validity, and production-hold handling; no prior synthetic/static report or Agent A draft suffices.",
+          "An authentic run receipt/ledger for the authorized integration showing run identity, approval reference, scope, input/component hashes, runtime environment identity, timestamps, exit/status, call counters, and evaluator usage reconciled with the cumulative baseline.",
+          "Persisted ProductBridgeResult and every required child product artifact (context, topology, reference, pose/proposals, prepared inputs, worker request, scorer/authority/pocket receipts) with actual values, complete contract fields, and recomputable cross-object hashes; no placeholders or dry-run substitution.",
+          "If the approved scope includes worker/scorer execution, authentic execution results and per-call receipts within the approved budget; if not, an explicit record of the approved partial scope and permitted evidence without any claim of full integration closure beyond that scope.",
+          "Independent QA/audit verifying authorization scope, execution authenticity, completeness and consistency of all product objects, counter/ledger integrity, and objective closure readiness."
+        ],
+        "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "source": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json"
+      },
+      "source_reference": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json#PRODUCT-INTEGRATION-001",
+      "stage": "POST_REQUEST_APPROVAL",
+      "stage_rationale": "POST_REQUEST_APPROVAL: Wave 19 required_evidence[0] and required_approval_scope[0] require explicit, recorded SF1C product-integration and execution authorization.  That authorization is itself a request-approval artifact and cannot be a prerequisite for its own pre-approval approval; the gap remains open."
+    }
+  ],
+  "generated_at_utc": "2026-12-16T09:00:46Z",
+  "related_mapping_pairs": [
+    {
+      "component_id": "RUNTIME_IDENTITY_PIN_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same runtime-identity subject; B is a pre-approval review, not the persisted upstream product context artifact.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "RUNTIME_IDENTITY_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same runtime-identity subject; B is a pre-approval identity review, not the persisted upstream product context artifact.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same context-input subject; B is an authority review/scope, not the runtime-persisted upstream context.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Different pipeline role: B is a post-execution product context output; A requires the pre-request upstream context input.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Different pipeline role: B is a post-execution materialization result; A requires the pre-request upstream context input.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "RUNTIME_SESSION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Receipt subject overlap only: B is a post-execution session receipt; A requires pre-request persisted context and associated product receipts.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same authority subject; B is a review artifact, not the explicit product-context authority record and acceptance evidence.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same context-input scope subject; B is a review, not the explicit authority record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same authority subject; B is a pre-approval review/scope, not the explicit authority record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "POCKET_AUTHORITY_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same authority-review area; B reviews pocket authority, not the full product-context authority record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "POCKET_AUTHORITY_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Pocket authority is within the scientific decision area, but B is a pre-approval review, not a documented charge-model/pocket-suitability scientific decision.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer identity/config/context subject; B is a pre-approval review of caller-supplied data, not authentic issuer/backend/native evidence.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_BACKEND_RECEIPT_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer backend-receipt subject; B reviews an input, not the authentic issuer-issued evidence.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer config/backend subject; B is a pre-approval risk review, not authentic evidence.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Execution-receipt overlap only; B is a post-execution receipt, not the pre-request authentic scorer identity/backend evidence.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer identity/authority subject; B is a pre-approval review, not ProductBridgeAuthority/caller acceptance of the exact scorer identity.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_BACKEND_RECEIPT_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer backend subject; B is a review, not the authority acceptance record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "PRE_APPROVAL",
+      "rationale": "Same scorer config/backend subject; B is a pre-approval review, not the authority acceptance record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "WORKER_RUNTIME_IDENTITY_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_stage": "REQUEST_GENERATION",
+      "rationale": "Same worker runtime subject; B reviews identity/scope pre-approval, not the worker-request body materialized at request generation.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_stage": "REQUEST_GENERATION",
+      "rationale": "Lead-specified adjacent contract: B reviews schema/input scope pre-approval, but the full request body is generated later; not direct.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "REQUEST_GENERATION",
+      "component_phase": "REQUEST_GENERATION",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_stage": "REQUEST_GENERATION",
+      "rationale": "Same SF1C request-generation lifecycle area, but B's generic request package is not the product worker-request body; not direct.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "WORKER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_stage": "REQUEST_GENERATION",
+      "rationale": "Execution-receipt overlap only; B is a post-execution receipt, not the worker-request body.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "POST_REQUEST_APPROVAL",
+      "component_phase": "POST_REQUEST_APPROVAL",
+      "evidence_id": "WORKER-REQUEST-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Same post-request approval stage, but B's SF1C execution approval is not authority to construct/store the worker-request body; not direct and never pre-approval PASS.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "APPROVAL_STORE_BINDING",
+      "component_phase": "POST_REQUEST_APPROVAL",
+      "evidence_id": "WORKER-REQUEST-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Same post-request approval-binding area; B binds approval storage, not authority for worker-request-body construction.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "RUNTIME_SESSION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "Post-execution receipt overlap only; B's session receipt is not by itself the ProductBridgeResult or required child artifacts.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "REAL_RUNTIME_SESSION_BINDING",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "rationale": "Post-execution runtime-binding overlap only; not a ProductBridgeResult or required child artifact.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "APPROVAL_STORE_BINDING",
+      "component_phase": "POST_REQUEST_APPROVAL",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Same post-request approval-store area; B binds store state, not the product-integration/execution authorization record.",
+      "relation_status": "related_non_direct",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCTION_BINDING_STORE_IDENTITY",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Pre-approval production binding-store identity review; not the post-request product-integration authorization.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Authority-review overlap; B reviews bridge authority pre-approval, not the explicit product-integration/execution authorization.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "component_phase": "PRE_APPROVAL",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "rationale": "Authority pre-approval review overlap; not the explicit post-request integration/execution authorization.",
+      "relation_status": "related_non_direct",
+      "stage_match": false
+    }
+  ],
+  "runtime_components": [
+    {
+      "component_id": "RUNTIME_IDENTITY_PIN_REVIEW",
+      "deferred": false,
+      "description": "Reviewed real runtime identity pin prepared before request approval.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-RUNTIME-IDENTITY",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval runtime-identity pin review; not the persisted upstream context artifact (related only). Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/RUNTIME_IDENTITY_PIN_REVIEW",
+      "stage_rationale": "Authority review of the observed runtime identity can be prepared before an SF-1C request or execution approval exists."
+    },
+    {
+      "component_id": "RUNTIME_SESSION_RECEIPT",
+      "deferred": true,
+      "description": "Real-session receipt from an authorized runtime execution.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-RUNTIME-IDENTITY",
+      "mapping_status": "no_direct_component",
+      "phase": "POST_EXECUTION",
+      "rationale": "No direct evidence requirement. Post-execution real-session receipt; not an upstream pre-request context artifact (related only). Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED, PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/RUNTIME_SESSION_RECEIPT",
+      "stage_rationale": "Pre-approval-impossible: a real-session receipt requires an approved execution, so it is deferred and is never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "deferred": false,
+      "description": "Caller-supplied scorer identity pin, config, and context fingerprint review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-SCORER-IDENTITY",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval review of caller-supplied scorer identity/config/context; not authentic issuer evidence or authority acceptance (related only). Related non-direct evidence: SCORER-IDENTITY-001::RUNTIME_REQUIRED, SCORER-IDENTITY-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "stage_rationale": "These authority-supplied identity objects can be reviewed before an SF-1C execution approval exists."
+    },
+    {
+      "component_id": "SCORER_BACKEND_RECEIPT_REVIEW",
+      "deferred": false,
+      "description": "Scorer backend receipt binding review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-SCORER-IDENTITY",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval review of a scorer backend receipt; not the authentic backend/native evidence required by A (related only). Related non-direct evidence: SCORER-IDENTITY-001::RUNTIME_REQUIRED, SCORER-IDENTITY-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/SCORER_BACKEND_RECEIPT_REVIEW",
+      "stage_rationale": "The backend receipt binding can be reviewed as pre-approval scope evidence without running the scorer."
+    },
+    {
+      "component_id": "SCORER_EXECUTION_RECEIPT",
+      "deferred": true,
+      "description": "Scorer execution receipt produced by an authorized real scorer run.",
+      "direct_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "item_id": "UNCONFIRMED-SCORER-IDENTITY",
+      "mapping_status": "direct_match",
+      "phase": "POST_EXECUTION",
+      "rationale": "Directly mapped: PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED (conditional_post_execution_child_artifact). Conditional post-execution scorer receipt; direct child only to Product integration runtime evidence; related to scorer identity evidence but not an identity substitute. Related non-direct evidence: SCORER-IDENTITY-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/SCORER_EXECUTION_RECEIPT",
+      "stage_rationale": "Pre-approval-impossible: an actual scorer receipt requires approved execution, so it is deferred and is never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "WORKER_REQUEST_MATERIALIZATION",
+      "deferred": true,
+      "description": "Worker request body materialization at request generation; the generated request is a request-generation artifact, not an execution authorization.",
+      "direct_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED"
+      ],
+      "item_id": "UNCONFIRMED-WORKER",
+      "mapping_status": "direct_match",
+      "phase": "REQUEST_GENERATION",
+      "rationale": "Directly mapped: WORKER-REQUEST-001::RUNTIME_REQUIRED (same_worker_request_body_materialization). REQUEST_GENERATION worker-request body materialization with required_for_pre_approval=false; direct to WORKER-REQUEST-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/WORKER_REQUEST_MATERIALIZATION",
+      "stage_rationale": "The worker request body is generated in the request-generation stage after pre-approval; it is not pre-approval evidence and does not authorize worker execution."
+    },
+    {
+      "component_id": "WORKER_RUNTIME_IDENTITY_REVIEW",
+      "deferred": false,
+      "description": "Worker runtime identity scope review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-WORKER",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval worker runtime identity/scope review; not the worker-request body generated at REQUEST_GENERATION (related only). Related non-direct evidence: WORKER-REQUEST-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/WORKER_RUNTIME_IDENTITY_REVIEW",
+      "stage_rationale": "Worker runtime identity can be reviewed from authority objects before an execution approval exists."
+    },
+    {
+      "component_id": "WORKER_EXECUTION_RECEIPT",
+      "deferred": true,
+      "description": "Worker execution receipt from an authorized real worker run.",
+      "direct_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "item_id": "UNCONFIRMED-WORKER",
+      "mapping_status": "direct_match",
+      "phase": "POST_EXECUTION",
+      "rationale": "Directly mapped: PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED (conditional_post_execution_child_artifact). Conditional post-execution worker receipt; direct child only to Product integration runtime evidence; related to worker-request evidence but not a request-body substitute. Related non-direct evidence: WORKER-REQUEST-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/WORKER_EXECUTION_RECEIPT",
+      "stage_rationale": "Pre-approval-impossible: a real worker receipt requires approved execution, so it is deferred and is never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "POCKET_AUTHORITY_REVIEW",
+      "deferred": false,
+      "description": "Caller-approved pocket authority review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-PRODUCT-CONTEXT",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval pocket-authority review; not a documented scientific charge/pocket decision (related only). Related non-direct evidence: CTX-SCHEMA-001::AUTHORITY_REQUIRED, CTX-SCHEMA-001::SCIENTIFIC_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/POCKET_AUTHORITY_REVIEW",
+      "stage_rationale": "A caller-approved pocket authority can be reviewed before request approval without materializing an SF-1C product context."
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "deferred": false,
+      "description": "Product bridge authority review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-PRODUCT-CONTEXT",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval bridge-authority review; not the explicit product-context/product-integration authority record (related only). Related non-direct evidence: CTX-SCHEMA-001::AUTHORITY_REQUIRED, PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "stage_rationale": "Product bridge authority is an authority input and can be reviewed pre-approval; the bridge itself is not executed here."
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "deferred": false,
+      "description": "Product context input authority review.",
+      "direct_evidence_ids": [],
+      "item_id": "UNCONFIRMED-PRODUCT-CONTEXT",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval review of product-context inputs/scope; not the runtime-persisted upstream context or an authority record (related only). Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED, CTX-SCHEMA-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "stage_rationale": "Caller authority inputs can be reviewed before approval; product context outputs are not pre-approval evidence."
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+      "deferred": true,
+      "description": "Stored SF-1C product context outputs from an authorized materialization run.",
+      "direct_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "item_id": "UNCONFIRMED-PRODUCT-CONTEXT",
+      "mapping_status": "direct_match",
+      "phase": "POST_EXECUTION",
+      "rationale": "Directly mapped: PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED (post_execution_child_artifact). Post-execution child artifact of authorized ProductBridgeResult; direct only to Product integration runtime evidence, not to the upstream CTX context requirement. Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCT_CONTEXT_OUTPUTS",
+      "stage_rationale": "Pre-approval-impossible: product context outputs require an authorized SF-1C product materialization run, so they are deferred and never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "REQUEST_GENERATION",
+      "deferred": true,
+      "description": "SF-1C request generation (absence of the request package).",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-01",
+      "mapping_status": "no_direct_component",
+      "phase": "REQUEST_GENERATION",
+      "rationale": "No direct evidence requirement. Generic SF1C request-package generation; a different artifact from the product worker-request body, which maps to WORKER_REQUEST_MATERIALIZATION (related only). Related non-direct evidence: WORKER-REQUEST-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/REQUEST_GENERATION",
+      "stage_rationale": "Deferred because a request cannot be generated until the pre-approval G6 evaluation succeeds; it must not be a G6 precondition."
+    },
+    {
+      "component_id": "POST_REQUEST_APPROVAL",
+      "deferred": true,
+      "description": "SF-1C execution approval (absence of an approval for an existing request).",
+      "direct_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED"
+      ],
+      "item_id": "BLOCKER-01",
+      "mapping_status": "direct_match",
+      "phase": "POST_REQUEST_APPROVAL",
+      "rationale": "Directly mapped: PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED (same_execution_approval_role). POST_REQUEST_APPROVAL SF1C execution approval for an existing request; direct only to the Product integration authority requirement. It is not authority to construct/store the worker request body and is not a pre-approval PASS. Related non-direct evidence: WORKER-REQUEST-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "WORKER-REQUEST-001::AUTHORITY_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/POST_REQUEST_APPROVAL",
+      "stage_rationale": "Deferred because an SF-1C execution approval can exist only after request generation; requiring it before approval is circular."
+    },
+    {
+      "component_id": "RUNTIME_IDENTITY_PRE_APPROVAL",
+      "deferred": false,
+      "description": "Approved runtime identity scope review before request approval.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-02",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval runtime identity review/scope; not the persisted upstream product-context artifact (related only). Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/RUNTIME_IDENTITY_PRE_APPROVAL",
+      "stage_rationale": "Runtime identity and file-binding scope can be reviewed as pre-approval evidence; a real execution session receipt is separately deferred."
+    },
+    {
+      "component_id": "REAL_RUNTIME_SESSION_BINDING",
+      "deferred": true,
+      "description": "Real runtime file-session binding receipt from an authorized execution.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-02",
+      "mapping_status": "no_direct_component",
+      "phase": "POST_EXECUTION",
+      "rationale": "No direct evidence requirement. Post-execution real-runtime session binding; not a ProductBridgeResult or required child artifact (related only). Related non-direct evidence: PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/REAL_RUNTIME_SESSION_BINDING",
+      "stage_rationale": "Pre-approval-impossible: the real file-session binding can only be observed in an authorized execution session, so it is deferred and never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "deferred": false,
+      "description": "Scorer/config/backend authority scope review.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-03",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval scorer config/backend risk review; not authentic issuer evidence or authority acceptance (related only). Related non-direct evidence: SCORER-IDENTITY-001::RUNTIME_REQUIRED, SCORER-IDENTITY-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "stage_rationale": "The scorer/config/backend authority scope can be reviewed before request approval without executing the scorer."
+    },
+    {
+      "component_id": "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "deferred": false,
+      "description": "Worker request schema and input-scope review.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-03",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. PRE_APPROVAL schema/input-scope review only: its description and rationale explicitly say no request body is generated or required at this stage. It is not direct to WORKER-REQUEST-001's request-body requirement; this boundary keeps request-body generation out of pre-approval. Related non-direct evidence: WORKER-REQUEST-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "WORKER-REQUEST-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "stage_rationale": "The worker request schema and input scope can be reviewed before request approval without requiring the request body, which is generated later in the request-generation stage."
+    },
+    {
+      "component_id": "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "deferred": false,
+      "description": "Product bridge authority scope review.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-04",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval bridge-authority review/scope; not an explicit authority record (related only). Related non-direct evidence: CTX-SCHEMA-001::AUTHORITY_REQUIRED, PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "stage_rationale": "Product bridge authority can be reviewed as a pre-approval authority scope; product context materialization is a separate deferred result."
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "deferred": true,
+      "description": "Product context materialization result from an authorized execution.",
+      "direct_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED"
+      ],
+      "item_id": "BLOCKER-04",
+      "mapping_status": "direct_match",
+      "phase": "POST_EXECUTION",
+      "rationale": "Directly mapped: PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED (post_execution_child_artifact). Post-execution child materialization result; direct only to Product integration runtime evidence. Related non-direct evidence: CTX-SCHEMA-001::RUNTIME_REQUIRED.",
+      "related_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "stage_rationale": "Pre-approval-impossible: product context materialization requires an authorized SF-1C run, so it is deferred and never marked PASS as pre-approval evidence."
+    },
+    {
+      "component_id": "PRODUCTION_BINDING_STORE_IDENTITY",
+      "deferred": false,
+      "description": "Production binding-store identity scope review before request approval.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-05",
+      "mapping_status": "no_direct_component",
+      "phase": "PRE_APPROVAL",
+      "rationale": "No direct evidence requirement. Pre-approval production binding-store identity review; not the post-request product-integration authorization (related only). Related non-direct evidence: PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED"
+      ],
+      "required_for_pre_approval": true,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/PRODUCTION_BINDING_STORE_IDENTITY",
+      "stage_rationale": "The production runtime binding-store identity can be reviewed pre-approval; binding it to an SF-1C approval cannot happen until that approval exists."
+    },
+    {
+      "component_id": "APPROVAL_STORE_BINDING",
+      "deferred": true,
+      "description": "SF-1C approval-to-binding-store binding recorded against an existing approval.",
+      "direct_evidence_ids": [],
+      "item_id": "BLOCKER-05",
+      "mapping_status": "no_direct_component",
+      "phase": "POST_REQUEST_APPROVAL",
+      "rationale": "No direct evidence requirement. Post-request approval-store binding; not an authority record for worker-request construction or product integration (related only). Related non-direct evidence: WORKER-REQUEST-001::AUTHORITY_REQUIRED, PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED.",
+      "related_evidence_ids": [
+        "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+        "WORKER-REQUEST-001::AUTHORITY_REQUIRED"
+      ],
+      "required_for_pre_approval": false,
+      "source_reference": "tools/r7/sf1c_wave22_runtime_stage_contract.py#STAGE_COMPONENT_SPECS/APPROVAL_STORE_BINDING",
+      "stage_rationale": "Deferred because approval-store binding requires an SF-1C approval that can exist only after request generation; requiring it pre-approval is circular."
+    }
+  ],
+  "schema": "r7-sf1c-wave22-evidence-runtime-mapping/1.0.0",
+  "scope": {
+    "a_report": "r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json",
+    "a_source": "tools/r7/sf1c_wave21_evidence_stage_contract.py",
+    "b_source": "tools/r7/sf1c_wave22_runtime_stage_contract.py",
+    "closure_criteria": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json",
+    "contract_only": true,
+    "direct_match_definition": "Same evidence object/role or an explicitly required child/conditional child, with equal lifecycle stage. Subject-matter overlap, review/scope artifacts, and different pipeline roles are recorded only as related_non_direct or no_direct_component.",
+    "no_execution": true
+  },
+  "special_checks": {
+    "all_direct_pairs_non_pre_approval": true,
+    "post_request_approval_direct_only_product_authority": true,
+    "post_request_approval_is_b_deferred_component": true,
+    "post_request_approval_not_pre_approval": true,
+    "product_context_outputs_post_execution_only": true,
+    "worker_authority_no_direct_component": true,
+    "worker_materialization_not_direct_to_worker_authority": true,
+    "worker_runtime_materialization_direct_request_generation": true,
+    "worker_scope_pre_approval_schema_scope_review_only": true
+  },
+  "stage_counts": {
+    "components": {
+      "POST_EXECUTION": 6,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 2
+    },
+    "evidence": {
+      "POST_EXECUTION": 1,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 1
+    }
+  }
+}

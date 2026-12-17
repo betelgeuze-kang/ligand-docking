@@ -1,0 +1,882 @@
+{
+  "ast_cases": [
+    {
+      "case": "enumeration-counters-declares-six-fields-and-enforces-invariants",
+      "description": "EnumerationCounters stores the six REV8 fields and its __post_init__ raises the typed CounterInvariantError at least six times (one per enforced invariant branch)",
+      "expected": "six fields and >= 6 typed raises",
+      "observed": {
+        "counter_invariant_raises": 9,
+        "fields": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count",
+          "exhaustive"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "evaluate-counts-visits-before-graph-gate-and-rmsd-only-after",
+      "description": "evaluate_correspondence increments visited before the graph gate, derives graph_rejected_count = visited - graph_valid_count, passes len(samples) as rmsd_evaluated_count and copies the validated counters",
+      "expected": "visited += 1 < graph gate < graph_valid_count < graph_rejected_count",
+      "observed": {
+        "graph_gate_index": 3470,
+        "graph_valid_index": 3923,
+        "rejected_index": 3958,
+        "visit_increment_index": 3442
+      },
+      "passed": true
+    },
+    {
+      "case": "summarize-samples-separates-counters-and-derives-exhaustive-from-visits",
+      "description": "summarize_samples takes graph_valid_count/graph_rejected_count/rmsd_evaluated_count as explicit keywords, validates one EnumerationCounters unit and derives exhaustive only from visited == total",
+      "expected": "five explicit keyword-only counters and one validated counter unit",
+      "observed": {
+        "keyword_only": [
+          "visited",
+          "total",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count",
+          "gap_angstrom"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "correspondence-result-keeps-legacy-column-meaning-and-adds-counters",
+      "description": "row_status keeps visited = graph_valid_count and total = enumeration_total (REV7 meaning) and adds the validated counter fields; candidates_examined returns graph_valid_count",
+      "expected": "legacy meaning preserved, counters added",
+      "observed": {
+        "counter_fields": "self.counters.row_fields()",
+        "legacy_columns": "visited/total"
+      },
+      "passed": true
+    },
+    {
+      "case": "selection-rules-consume-from-row-counters-fail-closed",
+      "description": "r7_selection_rules decides UNIQUE_MAPPING completeness from the EnumerationCounters parsed from the row and maps a typed counter violation to UNIQUENESS_UNVERIFIED with the invalid-evidence flag",
+      "expected": "counters parsed and validated in the UNIQUE_MAPPING branch",
+      "observed": {
+        "parses_from_row": true,
+        "reads_enumeration_total": true,
+        "reads_enumeration_visited": true
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-emits-new-columns-and-reads-legacy-headers",
+      "description": "runner.ROW_COLUMNS is (*_ROW_COLUMNS_REV7, *COUNTER_COLUMNS), load_rows_tsv accepts the legacy 35-column header, and the run record payload names the counter contract",
+      "expected": "40-column writer with legacy-header reader",
+      "observed": {
+        "counter_contract_in_payload": true,
+        "legacy_header_accepted": true,
+        "row_columns_starred": true
+      },
+      "passed": true
+    }
+  ],
+  "cases": [
+    {
+      "case": "counter-contract-shared-by-contract-and-runner",
+      "description": "the REV8 counter contract id and the five counter columns are shared between r7_correspondence_contract and the runner",
+      "expected": "r7-1b8-enumeration-counters/1.0.0 and the five columns",
+      "observed": {
+        "contract_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ],
+        "contract_counter_contract": "r7-1b8-enumeration-counters/1.0.0",
+        "runner_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ],
+        "runner_counter_contract": "r7-1b8-enumeration-counters/1.0.0"
+      },
+      "passed": true
+    },
+    {
+      "case": "decision-and-run-contract-ids-unchanged",
+      "description": "the payload change is recorded in a separate counter contract id; the correspondence, selection-rules and run contract ids stay at REV7",
+      "expected": {
+        "correspondence": "r7-1b7-correspondence/1.0.0",
+        "run": "r7-1b7-run/3.1.0",
+        "selection": "r7-1b7-selection-rules/1.0.0"
+      },
+      "observed": {
+        "correspondence": "r7-1b7-correspondence/1.0.0",
+        "counter": "r7-1b8-enumeration-counters/1.0.0",
+        "run": "r7-1b7-run/3.1.0",
+        "selection": "r7-1b7-selection-rules/1.0.0"
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-aliases-are-explicit-properties",
+      "description": "CounterInvariantError is a ValueError subclass and candidates_examined/candidates_total are documented properties aliasing graph_valid_count/enumeration_total (never stored fields)",
+      "expected": "typed error and two alias properties",
+      "observed": {
+        "alias_properties": [
+          "candidates_examined",
+          "candidates_total"
+        ],
+        "error_is_value_error": true
+      },
+      "passed": true
+    },
+    {
+      "case": "enumeration-counters-declares-six-fields-and-enforces-invariants",
+      "description": "EnumerationCounters stores the six REV8 fields and its __post_init__ raises the typed CounterInvariantError at least six times (one per enforced invariant branch)",
+      "expected": "six fields and >= 6 typed raises",
+      "observed": {
+        "counter_invariant_raises": 9,
+        "fields": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count",
+          "exhaustive"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "evaluate-counts-visits-before-graph-gate-and-rmsd-only-after",
+      "description": "evaluate_correspondence increments visited before the graph gate, derives graph_rejected_count = visited - graph_valid_count, passes len(samples) as rmsd_evaluated_count and copies the validated counters",
+      "expected": "visited += 1 < graph gate < graph_valid_count < graph_rejected_count",
+      "observed": {
+        "graph_gate_index": 3470,
+        "graph_valid_index": 3923,
+        "rejected_index": 3958,
+        "visit_increment_index": 3442
+      },
+      "passed": true
+    },
+    {
+      "case": "summarize-samples-separates-counters-and-derives-exhaustive-from-visits",
+      "description": "summarize_samples takes graph_valid_count/graph_rejected_count/rmsd_evaluated_count as explicit keywords, validates one EnumerationCounters unit and derives exhaustive only from visited == total",
+      "expected": "five explicit keyword-only counters and one validated counter unit",
+      "observed": {
+        "keyword_only": [
+          "visited",
+          "total",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count",
+          "gap_angstrom"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "correspondence-result-keeps-legacy-column-meaning-and-adds-counters",
+      "description": "row_status keeps visited = graph_valid_count and total = enumeration_total (REV7 meaning) and adds the validated counter fields; candidates_examined returns graph_valid_count",
+      "expected": "legacy meaning preserved, counters added",
+      "observed": {
+        "counter_fields": "self.counters.row_fields()",
+        "legacy_columns": "visited/total"
+      },
+      "passed": true
+    },
+    {
+      "case": "selection-rules-consume-from-row-counters-fail-closed",
+      "description": "r7_selection_rules decides UNIQUE_MAPPING completeness from the EnumerationCounters parsed from the row and maps a typed counter violation to UNIQUENESS_UNVERIFIED with the invalid-evidence flag",
+      "expected": "counters parsed and validated in the UNIQUE_MAPPING branch",
+      "observed": {
+        "parses_from_row": true,
+        "reads_enumeration_total": true,
+        "reads_enumeration_visited": true
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-emits-new-columns-and-reads-legacy-headers",
+      "description": "runner.ROW_COLUMNS is (*_ROW_COLUMNS_REV7, *COUNTER_COLUMNS), load_rows_tsv accepts the legacy 35-column header, and the run record payload names the counter contract",
+      "expected": "40-column writer with legacy-header reader",
+      "observed": {
+        "counter_contract_in_payload": true,
+        "legacy_header_accepted": true,
+        "row_columns_starred": true
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-pattern-4-of-8",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 4,
+          "status": "UNIQUE_MAPPING",
+          "valid": 4,
+          "visited": 8
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-pattern-8-of-32",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 24,
+          "status": "UNIQUE_MAPPING",
+          "valid": 8,
+          "visited": 32
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-pattern-2-of-4",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 2,
+          "status": "UNIQUE_MAPPING",
+          "valid": 2,
+          "visited": 4
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-visited-sum-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "enumeration_visited (8) != graph_valid_count (4) + graph_rejected_count (3)"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-visited-above-total-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "visited exceeds total candidate assignments: visited=9 total=8"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-exhaustive-disagrees-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "exhaustive (False) disagrees with visited (8) / total (8)"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-rmsd-above-graph-valid-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "rmsd_evaluated_count (3) exceeds graph_valid_count (2)"
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-ring-enumeration-accounting",
+      "description": "a six-carbon ring (one WL class) enumerates 6! = 720 assignments, of which 12 preserve the graph (708 rejected) and 12 aligned RMSDs are evaluated; the legacy aliases report the graph-valid count",
+      "expected": {
+        "enumeration_total": 720,
+        "enumeration_visited": 720,
+        "graph_rejected_count": 708,
+        "graph_valid_count": 12,
+        "rmsd_evaluated_count": 12
+      },
+      "observed": {
+        "candidates_examined": 12,
+        "candidates_total": 720,
+        "enumeration_total": 720,
+        "enumeration_visited": 720,
+        "exhaustive": true,
+        "graph_rejected_count": 708,
+        "graph_valid_count": 12,
+        "rmsd_evaluated_count": 12
+      },
+      "passed": true
+    },
+    {
+      "case": "pytest-log-records-synthetic-tests-without-failures",
+      "description": "pytest-rev8.log exists, records passing synthetic REV8 tests and no failures or errors (the synthetic run is deferred to the log)",
+      "expected": {
+        "errors": 0,
+        "failed": 0,
+        "passed": "> 0"
+      },
+      "observed": {
+        "errors": 0,
+        "failed": 0,
+        "log": "r7-evidence/r7-1b8/pytest-rev8.log",
+        "passed": 252,
+        "skipped": 0,
+        "status": "OK"
+      },
+      "passed": true
+    },
+    {
+      "case": "ruff-log-clean",
+      "description": "ruff-rev8.log records a clean ruff check of the changed Python files",
+      "expected": {
+        "status": "CLEAN"
+      },
+      "observed": {
+        "log": "r7-evidence/r7-1b8/ruff-rev8.log",
+        "status": "CLEAN",
+        "summary_line": "All checks passed!"
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-readonly-columns",
+      "description": "stored REV7 rows keep the 35-column schema (no REV8 counters)",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-readonly-rows",
+      "description": "stored REV7 rows: 370 rows, 231 visited<total with exhaustive=true, 28 numbered UNIQUENESS_UNVERIFIED",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-readonly-2xb8",
+      "description": "stored 2xb8 FAILED decomposition 47+21+2 = 70",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "manifest-pass",
+      "description": "FILE-SHA.tsv validates with the independent validate_r7_evidence verifier (every listed file re-hashed)",
+      "expected": {
+        "status": "PASS"
+      },
+      "observed": {
+        "checked": 12,
+        "failures": [],
+        "status": "PASS"
+      },
+      "passed": true
+    }
+  ],
+  "contracts": {
+    "correspondence": "r7-1b7-correspondence/1.0.0",
+    "correspondence_counters": "r7-1b8-enumeration-counters/1.0.0",
+    "run": "r7-1b7-run/3.1.0",
+    "selection": "r7-1b7-selection-rules/1.0.0",
+    "verification": "r7-1b8-verification/1.0.0"
+  },
+  "import_cases": [
+    {
+      "case": "counter-contract-shared-by-contract-and-runner",
+      "description": "the REV8 counter contract id and the five counter columns are shared between r7_correspondence_contract and the runner",
+      "expected": "r7-1b8-enumeration-counters/1.0.0 and the five columns",
+      "observed": {
+        "contract_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ],
+        "contract_counter_contract": "r7-1b8-enumeration-counters/1.0.0",
+        "runner_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ],
+        "runner_counter_contract": "r7-1b8-enumeration-counters/1.0.0"
+      },
+      "passed": true
+    },
+    {
+      "case": "decision-and-run-contract-ids-unchanged",
+      "description": "the payload change is recorded in a separate counter contract id; the correspondence, selection-rules and run contract ids stay at REV7",
+      "expected": {
+        "correspondence": "r7-1b7-correspondence/1.0.0",
+        "run": "r7-1b7-run/3.1.0",
+        "selection": "r7-1b7-selection-rules/1.0.0"
+      },
+      "observed": {
+        "correspondence": "r7-1b7-correspondence/1.0.0",
+        "counter": "r7-1b8-enumeration-counters/1.0.0",
+        "run": "r7-1b7-run/3.1.0",
+        "selection": "r7-1b7-selection-rules/1.0.0"
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-aliases-are-explicit-properties",
+      "description": "CounterInvariantError is a ValueError subclass and candidates_examined/candidates_total are documented properties aliasing graph_valid_count/enumeration_total (never stored fields)",
+      "expected": "typed error and two alias properties",
+      "observed": {
+        "alias_properties": [
+          "candidates_examined",
+          "candidates_total"
+        ],
+        "error_is_value_error": true
+      },
+      "passed": true
+    }
+  ],
+  "inputs": {
+    "casf_pickles_loaded": 0,
+    "files_hashed": [
+      "r7-evidence/r7-1b8/FILE-SHA.tsv"
+    ],
+    "molecule_deserialization": false,
+    "scoring_calls": 0,
+    "synthetic_fixtures_only": true
+  },
+  "legacy_cases": [
+    {
+      "case": "legacy-readonly-columns",
+      "description": "stored REV7 rows keep the 35-column schema (no REV8 counters)",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-readonly-rows",
+      "description": "stored REV7 rows: 370 rows, 231 visited<total with exhaustive=true, 28 numbered UNIQUENESS_UNVERIFIED",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "legacy-readonly-2xb8",
+      "description": "stored 2xb8 FAILED decomposition 47+21+2 = 70",
+      "expected": {
+        "all_checks_true": true
+      },
+      "observed": {
+        "checks": {
+          "exhaustive_true_inconsistent_231": true,
+          "failed_2xb8_47_21_2": true,
+          "legacy_35_columns": true,
+          "numbered_unverified_28": true,
+          "rows_370": true,
+          "visited_lt_total_231": true
+        },
+        "missing_counter_columns": [
+          "enumeration_total",
+          "enumeration_visited",
+          "graph_valid_count",
+          "graph_rejected_count",
+          "rmsd_evaluated_count"
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "legacy_rows": {
+    "checks": {
+      "exhaustive_true_inconsistent_231": true,
+      "failed_2xb8_47_21_2": true,
+      "legacy_35_columns": true,
+      "numbered_unverified_28": true,
+      "rows_370": true,
+      "visited_lt_total_231": true
+    },
+    "columns": 35,
+    "eligibility_by_target": {
+      "1gpk": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "PRIMARY": 64
+      },
+      "2xb8": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+        "UNIQUENESS_UNVERIFIED": 21
+      },
+      "3b27": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "PRIMARY": 71
+      },
+      "3uo4": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+        "UNIQUENESS_UNVERIFIED": 7
+      },
+      "4ivc": {
+        "COPY_EQUIVALENCE_UNVERIFIED": 71,
+        "EXCLUDED_REFERENCE_ALIAS": 2
+      }
+    },
+    "exhaustive_true_rows": 370,
+    "exhaustive_true_with_visited_lt_total": 231,
+    "expected_legacy_columns_present": true,
+    "failed_2xb8_breakdown": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "FAILED_2xb8_total": 70,
+      "PASS_numbered": 1,
+      "SENSITIVITY_MAPPING_AMBIGUOUS_numbered": 47,
+      "UNIQUENESS_UNVERIFIED_numbered": 21
+    },
+    "legacy_columns_only": true,
+    "limitation": "REV7 rows carry no REV8 counter columns; the REV8 invariants are verified on synthetic fixtures only and apply to new runs",
+    "missing_counter_columns": [
+      "enumeration_total",
+      "enumeration_visited",
+      "graph_valid_count",
+      "graph_rejected_count",
+      "rmsd_evaluated_count"
+    ],
+    "numbered_uniqueness_unverified": 28,
+    "numbered_uniqueness_unverified_by_target": {
+      "2xb8": 21,
+      "3uo4": 7
+    },
+    "path": "r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.rows.tsv",
+    "present_rev8_counter_columns": [],
+    "row_field_mapping": {
+      "legacy_exhaustive_means": "enumeration_visited == enumeration_total",
+      "legacy_total_means": "enumeration_total",
+      "legacy_visited_means": "graph_valid_count",
+      "note": "enumeration_visited and graph_rejected_count cannot be reconstructed from the stored columns; a row without counter columns is treated as legacy by the rules and is not promotable",
+      "unrecoverable_from_legacy_rows": [
+        "enumeration_visited",
+        "graph_rejected_count",
+        "rmsd_evaluated_count"
+      ]
+    },
+    "rows": 370,
+    "status": "READ_ONLY_OK",
+    "visited_lt_total_rows": 231
+  },
+  "log_cases": [
+    {
+      "case": "pytest-log-records-synthetic-tests-without-failures",
+      "description": "pytest-rev8.log exists, records passing synthetic REV8 tests and no failures or errors (the synthetic run is deferred to the log)",
+      "expected": {
+        "errors": 0,
+        "failed": 0,
+        "passed": "> 0"
+      },
+      "observed": {
+        "errors": 0,
+        "failed": 0,
+        "log": "r7-evidence/r7-1b8/pytest-rev8.log",
+        "passed": 252,
+        "skipped": 0,
+        "status": "OK"
+      },
+      "passed": true
+    },
+    {
+      "case": "ruff-log-clean",
+      "description": "ruff-rev8.log records a clean ruff check of the changed Python files",
+      "expected": {
+        "status": "CLEAN"
+      },
+      "observed": {
+        "log": "r7-evidence/r7-1b8/ruff-rev8.log",
+        "status": "CLEAN",
+        "summary_line": "All checks passed!"
+      },
+      "passed": true
+    }
+  ],
+  "manifest": {
+    "checked": 12,
+    "failures": [],
+    "note": "FILE-SHA.tsv lists the changed source files, tests, docs, logs and this verification tool; verification.json (the generated summary) is excluded from its own manifest to avoid a self-referential hash cycle.",
+    "ok_count": 12,
+    "path": "r7-evidence/r7-1b8/FILE-SHA.tsv",
+    "status": "PASS"
+  },
+  "manifest_cases": [
+    {
+      "case": "manifest-pass",
+      "description": "FILE-SHA.tsv validates with the independent validate_r7_evidence verifier (every listed file re-hashed)",
+      "expected": {
+        "status": "PASS"
+      },
+      "observed": {
+        "checked": 12,
+        "failures": [],
+        "status": "PASS"
+      },
+      "passed": true
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "passed": 23,
+    "total": 23
+  },
+  "synthetic_cases": [
+    {
+      "case": "synthetic-pattern-4-of-8",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 4,
+          "status": "UNIQUE_MAPPING",
+          "valid": 4,
+          "visited": 8
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-pattern-8-of-32",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 24,
+          "status": "UNIQUE_MAPPING",
+          "valid": 8,
+          "visited": 32
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-pattern-2-of-4",
+      "description": "complete enumeration (visited == total, valid + rejected == visited) is exhaustive and unique; the truncated reading (visited == graph_valid) is unverified",
+      "expected": {
+        "complete_exhaustive": true,
+        "truncated_exhaustive": false
+      },
+      "observed": {
+        "complete": {
+          "exhaustive": true,
+          "rejected": 2,
+          "status": "UNIQUE_MAPPING",
+          "valid": 2,
+          "visited": 4
+        },
+        "truncated": {
+          "exhaustive": false,
+          "status": "UNIQUENESS_UNVERIFIED"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-visited-sum-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "enumeration_visited (8) != graph_valid_count (4) + graph_rejected_count (3)"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-visited-above-total-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "visited exceeds total candidate assignments: visited=9 total=8"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-exhaustive-disagrees-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "exhaustive (False) disagrees with visited (8) / total (8)"
+      },
+      "passed": true
+    },
+    {
+      "case": "invariant-rmsd-above-graph-valid-raises",
+      "description": "an inconsistent counter set is rejected by the typed CounterInvariantError instead of being silently computed",
+      "expected": "CounterInvariantError",
+      "observed": {
+        "raised": "rmsd_evaluated_count (3) exceeds graph_valid_count (2)"
+      },
+      "passed": true
+    },
+    {
+      "case": "synthetic-ring-enumeration-accounting",
+      "description": "a six-carbon ring (one WL class) enumerates 6! = 720 assignments, of which 12 preserve the graph (708 rejected) and 12 aligned RMSDs are evaluated; the legacy aliases report the graph-valid count",
+      "expected": {
+        "enumeration_total": 720,
+        "enumeration_visited": 720,
+        "graph_rejected_count": 708,
+        "graph_valid_count": 12,
+        "rmsd_evaluated_count": 12
+      },
+      "observed": {
+        "candidates_examined": 12,
+        "candidates_total": 720,
+        "enumeration_total": 720,
+        "enumeration_visited": 720,
+        "exhaustive": true,
+        "graph_rejected_count": 708,
+        "graph_valid_count": 12,
+        "rmsd_evaluated_count": 12
+      },
+      "passed": true
+    }
+  ],
+  "test_counts": {
+    "pytest": {
+      "errors": 0,
+      "failed": 0,
+      "log": "r7-evidence/r7-1b8/pytest-rev8.log",
+      "passed": 252,
+      "skipped": 0
+    },
+    "ruff": {
+      "log": "r7-evidence/r7-1b8/ruff-rev8.log",
+      "status": "CLEAN",
+      "summary_line": "All checks passed!"
+    }
+  },
+  "verdict": "VERIFIED",
+  "verification_contract": "r7-1b8-verification/1.0.0"
+}

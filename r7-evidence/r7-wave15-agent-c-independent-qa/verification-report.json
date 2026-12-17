@@ -1,0 +1,254 @@
+{
+  "schema": "r7-wave15-agent-c-independent-qa-verification-report-v1",
+  "agent": "Wave 15 Agent C — sf1c-controls-qa (independent QA)",
+  "generated_at_utc": "2026-12-15T16:57:30Z",
+  "workspace": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "git_head": "b1ed53c56fc07d6239695eb5b3e4c942a3f07d07",
+  "status": "complete",
+  "overall_verdict": "PASS (independent execution controls; shared data-contract suite was changing concurrently)",
+  "native_execution_performed": false,
+  "existing_files_modified_by_agent_c": false,
+  "scope": "Independent Wave 15 QA of SF-1C execution controls using synthetic test fixtures and pure JSON/ledger tests only. No real scorer, native extension, scoring, docking, CASF data, or molecular computation was executed. Agent C did not edit product source, existing tests, fixtures, or Wave 14 evidence.",
+  "control_verdicts": [
+    {
+      "control": "C1",
+      "requirement": "Approval binds the execution command; tampered approval/command is rejected before side effects.",
+      "status": "PASS",
+      "tests": [
+        "test_c1_approval_binds_command_and_rejects_tampered_command_before_side_effects",
+        "test_c1_execution_command_mismatch_rejected_before_side_effects"
+      ],
+      "passed": 2
+    },
+    {
+      "control": "C2",
+      "requirement": "One approval with one ledger root succeeds once; fresh ledger instance, process restart, and a different ledger root reject before factory/scorer with no second execution.",
+      "status": "PASS",
+      "tests": [
+        "test_c2_same_root_succeeds_once_and_fresh_ledger_instance_is_reused",
+        "test_c2_process_restart_reuses_durable_ledger_and_never_calls_factory",
+        "test_c2_different_ledger_root_rejected_before_factory_scorer_monitor"
+      ],
+      "passed": 3
+    },
+    {
+      "control": "C3",
+      "requirement": "Pre-call failure publishes the documented call_attempted=false row; cancellation records CANCELLED/CALL_CANCELLED; resource limit after success publishes partial evidence.",
+      "status": "PASS",
+      "tests": [
+        "test_c3_factory_failure_publishes_documented_call_attempted_false_row",
+        "test_c3_third_call_cancellation_records_cancelled_and_partial_result",
+        "test_c3_resource_limit_after_one_success_publishes_partial_result"
+      ],
+      "passed": 3
+    },
+    {
+      "control": "C4",
+      "requirement": "Exactly four calls are allowed; verify_sf1_result_payload rejects real-call claims whose native evaluator counter delta does not match real_scorer_calls (zero delta rejected, matching delta accepted).",
+      "status": "PASS",
+      "tests": [
+        "test_c4_real_calls_with_zero_native_counter_delta_are_rejected",
+        "test_c4_real_calls_with_matching_native_counter_delta_are_accepted"
+      ],
+      "passed": 2
+    },
+    {
+      "control": "C5",
+      "requirement": "Claim/reserve/finalize/publish ordering and corrupt JSON/unusable lock fail closed.",
+      "status": "PASS",
+      "tests": [
+        "test_c5_publish_before_finalize_is_rejected",
+        "test_c5_finalize_before_reserve_is_rejected",
+        "test_c5_corrupt_json_and_unusable_lock_fail_closed"
+      ],
+      "passed": 3
+    },
+    {
+      "control": "C6",
+      "requirement": "Claim/call/approval bind request package, command, and evaluator before/after modes; mock mode never fabricates evaluator counts.",
+      "status": "PASS",
+      "tests": [
+        "test_c6_claim_call_and_approval_bind_request_command_and_evaluator_modes"
+      ],
+      "passed": 1
+    },
+    {
+      "control": "C7",
+      "requirement": "Real execution refuses UNAVAILABLE, UNKNOWN, and MISMATCH runtime identity before side effects; mock mode keeps UNAVAILABLE visible.",
+      "status": "PASS",
+      "tests": [
+        "test_c7_real_mode_refuses_unavailable_identity_before_side_effects",
+        "test_c7_real_mode_refuses_unknown_identity_before_side_effects",
+        "test_c7_real_mode_refuses_mismatched_identity_before_side_effects",
+        "test_c7_mock_mode_keeps_unavailable_identity_visible"
+      ],
+      "passed": 4
+    },
+    {
+      "control": "CONCURRENCY",
+      "requirement": "Concurrent runner objects and independent ledger objects on the same root allow exactly one winner and preserve all evidence rows.",
+      "status": "PASS",
+      "tests": [
+        "test_concurrency_two_runner_objects_same_root_only_one_wins",
+        "test_concurrency_two_runner_objects_different_roots_only_one_wins",
+        "test_concurrency_two_independent_ledgers_claim_same_root_only_once"
+      ],
+      "passed": 3
+    }
+  ],
+  "test_summary": {
+    "independent_control_tests": {
+      "collected": 21,
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "result": "PASS",
+      "timestamp_kst": "2026-12-16T01:55+09:00",
+      "runner_sha256": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0"
+    },
+    "wave15_execution_control_tests": {
+      "passed": 9,
+      "failed": 0,
+      "result": "PASS",
+      "timestamp_kst": "2026-12-16T01:55+09:00"
+    },
+    "wave14_execution_control_tests": {
+      "passed": 30,
+      "failed": 0,
+      "result": "PASS",
+      "timestamp_kst": "2026-12-16T01:55+09:00"
+    },
+    "wave15_data_contract_tests": {
+      "result": "NOT_STABLE_DURING_CONCURRENT_UPDATE",
+      "observed_passed": "12-13",
+      "observed_failed": "1-2",
+      "failed_assertions_observed": [
+        "test_committed_report_binds_current_shared_source_and_test_pins: committed report source_hashes != regenerated report source_hashes",
+        "test_declared_amendment_correction_is_pinned_without_classification_drift: declared_changed [] != [docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md]"
+      ],
+      "reason": "Agent A/MAIN were actively regenerating Wave 15 data-contract tool/report/docs/test between 01:55 and 01:57 KST. Pin-mismatch assertions failed transiently while hashes changed between consecutive runs. This suite is outside Agent C independent tests and is not evidence of an execution-control failure.",
+      "timestamp_kst": "2026-12-16T01:55-01:57+09:00"
+    },
+    "nine_file_execution_control_regression": {
+      "passed": 134,
+      "failed": 0,
+      "result": "PASS",
+      "timestamp_kst": "2026-12-16T01:55+09:00"
+    },
+    "legacy_wave4_6_7_execution_control_regression": {
+      "passed": 165,
+      "failed": 0,
+      "result": "PASS",
+      "timestamp_kst": "2026-12-16T01:55+09:00"
+    },
+    "note": "Agent C independent tests and execution-control regression suites were rerun at 01:55 KST against current runner SHA 49f48bfe... and passed (21/21, 9/9, 30/30, 134/134, 165/165). The shared Wave 15 data-contract suite was concurrently updated by another agent and produced transient pin-mismatch failures; see concurrent_update_observation. Counts are per invocation and test files overlap across suites. Original A-F run at 01:48 KST used the earlier runner SHA de41ad78...; test-run.log records both snapshots."
+  },
+  "counterexamples": [],
+  "remaining_execution_control_defects": [],
+  "resolved_wave14_defects": [
+    {
+      "id": "SF1C-C1-COMMAND-UNBOUND",
+      "test": "test_control1_approval_binds_execution_command",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C2-LEDGER-UNBOUND",
+      "test": "test_control2_approval_is_bound_to_one_ledger_root",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C3-PRECALL-NO-ROW",
+      "test": "test_control3_pre_call_failure_publishes_documented_row",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C3-CANCEL-MISCLASSIFIED",
+      "test": "test_control3_cancellation_accounted_as_cancelled",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C3-RESOURCE-NO-RESULT",
+      "test": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+      "test": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C5-ORDER-UNCHECKED",
+      "test": "test_control5_publish_before_finalize_fails_closed",
+      "status": "RESOLVED_PASS"
+    },
+    {
+      "id": "SF1C-C6-REQUEST-UNBOUND",
+      "test": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+      "status": "RESOLVED_PASS"
+    }
+  ],
+  "reproducibility_observation": {
+    "test": "tests/unit/test_r7_sf1b_sf1c_data_contract.py::test_committed_report_is_reproducible",
+    "line_at_failure": 225,
+    "repro": "python3 -m pytest -q tests/unit/test_r7_sf1b_sf1c_data_contract.py::test_committed_report_is_reproducible --tb=short",
+    "initial_result": "1 failed in 1.74s (earlier nine-file run: 133 passed, 1 failed)",
+    "cause": "The shared test compared a freshly built report against the immutable Wave 14 audit report. After the declared Wave 15 source changes, the current entry.py hash was dfa866... while the frozen Wave 14 report held a804ed...",
+    "reported_to_lead": true,
+    "resolution": "MAIN updated only the shared test to allow exactly the two declared Wave 15 source changes and compare the remainder; final nine-file run passed 134/134. Wave 14 evidence was not modified.",
+    "status": "RESOLVED_PASS"
+  },
+  "runtime_identity_pin": {
+    "active_modes_and_sources_use_correct_64_char_sha256": true,
+    "active_expected_scorer_source_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "actual_scorer_v1_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "active_pin_matches_actual": true,
+    "historical_malformed_63_char_value": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abebadcdb82d35f61799bd81",
+    "malformed_occurrences": [
+      "r7-evidence/r7-sf-wave6/NOTES.md",
+      "r7-evidence/r7-sf-wave7/NOTES.md",
+      "r7-evidence/r7-sf1b-wave12-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "r7-evidence/r7-wave14-agent-c-execution-controls/audit-report.json",
+      "tools/r7/__pycache__/audit_wave7_input_worker.cpython-310.pyc"
+    ],
+    "note": "The Wave 14 P0 observation was verified and is fixed in active source; no active product/tool/test source uses the 63-char value. Remaining occurrences are frozen historical evidence (including the Wave 14 QA report that documents the defect) and one stale .pyc cache. Wave 15 data-contract evidence records both the old and new hashes rather than silently rewriting history."
+  },
+  "wave14_evidence_immutability": {
+    "entries_checked": 25,
+    "missing": 0,
+    "mismatches": 0,
+    "result": "PASS",
+    "checked_at": "2026-12-16T01:48:26+09:00",
+    "manifest_hashes": {
+      "r7-evidence/r7-wave14-agent-a-data-contract/FILE-SHA.tsv": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc",
+      "r7-evidence/r7-wave14-agent-b-product-connection/FILE-SHA.tsv": "0650073d83343d8914847859a3896f8f101d994014f80f2c8cc5f78c95d78b11",
+      "r7-evidence/r7-wave14-agent-c-controls/FILE-SHA.tsv": "e28713474b8e0166e51d52fd9817e5238215c29c37666f36e9f32f434d87a731",
+      "r7-evidence/r7-wave14-agent-c-execution-controls/FILE-SHA.tsv": "7c610e1b2f366780933c5b7d19173711866c605a894bec09e7149022ba68b431",
+      "r7-evidence/r7-wave14-main-integration/FILE-SHA.tsv": "d54ac9358ef5b22d783f3c038a3cdda999f34d9674de4de57ceff29228cc8a2f",
+      "r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv": "1fa27311ac16c4e68dba5579cb0e3b5473cdeca7d686a3383e81ad54abc5f682"
+    }
+  },
+  "hashes": {
+    "tests/unit/test_r7_wave15_independent_qa.py": "9a5faaf54149b717a5852798d82dc0fca0439cd3d6c9a6476430e1dc827e5a55",
+    "tests/unit/test_r7_wave15_execution_controls.py": "a48070ec0e29a6325b65fff9f0184cff0c702f5303afb61d94015b1f377165cd",
+    "tests/unit/test_r7_sf1c_execution_controls.py": "c8fb3ac6dbe46904155c09d834b1777703c84169ffb468a4b15539e3340c2a2e",
+    "tools/r7/audit_wave14_execution_controls.py": "71a50fd12b07a4af8255894734f532163ac0ebb8d735eb62dfe0ed6c4cac7d77",
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+    "betelgeuze_engine_v2/docking/scorer_v1.py": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "dfa8661956ddde6b59a278e484216f6cdbbfe744fc3d54946efe0f5f1000ad3a",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0"
+  },
+  "evidence_manifest": "r7-evidence/r7-wave15-agent-c-independent-qa/FILE-SHA.tsv",
+  "concurrent_update_observation": {
+    "window_kst": "2026-12-16T01:52:05-01:57:00+09:00",
+    "summary": "During Agent C final evidence writing, external_scoring_runner.py was updated at 01:52:05 KST to SHA 49f48bfe..., and Agent A Wave 15 data-contract files (audit tool, audit report, data-contract test, bridge-amendment doc) were repeatedly modified. Agent C did not edit any of those shared files.",
+    "sources_and_hashes_observed": {
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0 (stable after 01:52:05)",
+      "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py": "changed repeatedly during window; final observed c099eefa5b3bb30e824d8551e9f67d26162bbc5da1a5870bff1a19176242d115",
+      "r7-evidence/r7-wave15-agent-a-data-contract/audit-report.json": "changed repeatedly during window; final observed 0d4a89d9218dcca8318e27aba509fae30bbf0314a63f0b68d520b263657d4f57",
+      "tests/unit/test_r7_wave15_data_contract.py": "changed repeatedly during window; final observed 98fbd578b39a82424c738d2c894eaaa5abefe90fdd91dbfb0baf6f81f07df87d",
+      "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": "changed during window; final observed 490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778"
+    },
+    "verdict": "Transient pin-mismatch failures were observed only in the shared Wave 15 data-contract suite while its files were being rewritten. Agent C independent execution-control suite remained 21/21 PASS on current sources."
+  }
+}

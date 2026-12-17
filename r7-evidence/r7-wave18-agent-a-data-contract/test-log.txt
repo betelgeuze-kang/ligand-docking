@@ -1,0 +1,42 @@
+Wave18 Agent A data-contract test log
+Date: 2026-12-16 (Asia/Seoul)
+Scope: read-only source-converter audit; no real scorer, evaluator, worker, native extension, CASF, docking, RDKit or molecular computation.
+
+$ python3 tools/r7/audit_sf1b_sf1c_data_contract_wave18.py --write-evidence
+{
+  "ok": true,
+  "row_count": 116,
+  "row_status_counts": {
+    "SOURCE_CONVERTER_VERIFIED": 58,
+    "RUNTIME_REQUIRED": 33,
+    "AUTHORITY_REQUIRED": 21,
+    "SCIENTIFIC_REQUIRED": 4
+  },
+  "primary_class_counts": {
+    "SOURCE_CONVERTER_VERIFIED": 0,
+    "RUNTIME_REQUIRED": 3,
+    "AUTHORITY_REQUIRED": 5,
+    "SCIENTIFIC_REQUIRED": 1
+  },
+  "remaining_after_wave18": {
+    "blockers": 8,
+    "gaps": 1,
+    "total": 9
+  },
+  "report_self_scan": {
+    "scanned_nodes": 277,
+    "product_authority_object_hits": [],
+    "no_full_product_or_authority_object_shape": true
+  }
+}
+
+$ python3 -m pytest -q tests/unit/test_r7_wave18_data_contract.py
+.........                                                                [100%]
+9 passed in 0.57s
+
+$ python3 -m pytest -q tests/unit/test_r7_wave18_data_contract.py tests/unit/test_r7_wave15_data_contract.py tests/unit/test_r7_wave16_data_contract.py tests/unit/test_r7_wave17_data_contract.py tests/unit/test_r7_wave15_independent_qa.py tests/unit/test_r7_wave16_independent_qa.py
+........................................................................ [ 82%]
+...............                                                          [100%]
+87 passed in 6.48s
+
+No real execution was performed. All checks are read-only or synthetic.

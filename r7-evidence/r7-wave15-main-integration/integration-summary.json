@@ -1,0 +1,356 @@
+{
+  "schema": "r7-wave15-main-integration-summary-v1",
+  "wave": "Wave 15",
+  "generated_at_utc": "2026-12-15T17:09:45+00:00",
+  "workspace": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "status": "WAVE15_SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+  "gates": {
+    "wave15_source_and_synthetic_checks": "PASS",
+    "sf1c_execution_controls": "SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+    "sf1c_execution_request": "WAVE14_DRAFT_STALE_REVALIDATED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "r7_1c_actual_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  },
+  "authorization": {
+    "sf1c_execution_authorized": false,
+    "sf1c_attempts": 0,
+    "evaluator_calls_this_wave": 0,
+    "native_scoring_performed": false,
+    "docking_performed": false,
+    "casf_load_performed": false
+  },
+  "agents": {
+    "A_data_contract": {
+      "name": "sf1c-data-audit",
+      "status": "COMPLETED",
+      "report": {
+        "path": "r7-evidence/r7-wave15-agent-a-data-contract/audit-report.json",
+        "sha256": "7bc10a9132ef492da83a1adc9d61b77879e8ccfebcc6cd1a90dfa3eafa140423",
+        "bytes": 147559
+      },
+      "readme": {
+        "path": "r7-evidence/r7-wave15-agent-a-data-contract/README.md",
+        "sha256": "efba4054f0a650fb165091ea7a5f2c981bccc333482e0a2875465171ddabd5d7",
+        "bytes": 5992
+      },
+      "matrix": {
+        "path": "r7-evidence/r7-wave15-agent-a-data-contract/provenance-matrix.tsv",
+        "sha256": "b2c9feb8a3672f714a290cf670a94785d01543ce9a93e7b1dd412717bbba91bf",
+        "bytes": 66178
+      },
+      "doc": {
+        "path": "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE15.md",
+        "sha256": "2f2103631df024214abdbed11aae3ce971a4d52459759207ed4e667010a74a12",
+        "bytes": 14059
+      },
+      "tool": {
+        "path": "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py",
+        "sha256": "8b144dd2dbab2a0d729d753e6f72499ccbed9f63681458ca18a72051f369f2b3",
+        "bytes": 102278
+      },
+      "test": {
+        "path": "tests/unit/test_r7_wave15_data_contract.py",
+        "sha256": "dc3102a7fed4311fd5c0cc24688547c60914e706213744480d8de56f8d0a57de",
+        "bytes": 13492
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave15-agent-a-data-contract/FILE-SHA.tsv",
+        "sha256": "3803d2a286016b47403ee07d34f0a1d7a2cbd8d2db34a2ba8efb1e7d305f1698",
+        "bytes": 704
+      },
+      "matrix_rows": 116,
+      "synthetic_checks": "13/13",
+      "findings_total": 15,
+      "preserved_resolved": 5,
+      "remaining": 10,
+      "remaining_blockers": 9,
+      "remaining_gaps": 1,
+      "remaining_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "resolved_in_wave15": 0,
+      "product_value_materialized_rows": 0,
+      "scientifically_validated_rows": 0,
+      "focused_regression": "28 passed (data contract + Wave15 data contract + product bridge)"
+    },
+    "B_execution_control": {
+      "name": "agent-b-execution-control",
+      "status": "COMPLETED_AND_POST_HANDOFF_FINALIZED",
+      "readme": {
+        "path": "r7-evidence/r7-wave15-agent-b-execution-control/README.md",
+        "sha256": "4d1b20ef50986751ea6b48c5831e0b5fe2d40dddab7f4736cb449671c408c300",
+        "bytes": 7985
+      },
+      "patch_summary": {
+        "path": "r7-evidence/r7-wave15-agent-b-execution-control/patch-summary.md",
+        "sha256": "650948cf6e386ef2bc36fb155828cad08d93abdfd07c924d8756905323a8ca29",
+        "bytes": 5978
+      },
+      "test": {
+        "path": "tests/unit/test_r7_wave15_execution_controls.py",
+        "sha256": "a48070ec0e29a6325b65fff9f0184cff0c702f5303afb61d94015b1f377165cd",
+        "bytes": 7850
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave15-agent-b-execution-control/FILE-SHA.tsv",
+        "sha256": "f97c15dc0798b4a2750fe67daf83237c5989a6684a760ad2d9bee71a7896c86b",
+        "bytes": 884
+      },
+      "p0_7_tests": 9,
+      "c1_c2_c6": "synthetic verified",
+      "note": "Agent B's historical pytest logs are preserved; MAIN later hardened C2 registry across unrelated ledger parents and fixed C3/C5."
+    },
+    "C_independent_qa": {
+      "name": "sf1c-controls-qa",
+      "status": "COMPLETED",
+      "report": {
+        "path": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "sha256": "86ab1a7b2390c7c00e3818fbc2ca411d11e3c2cddaf2e68534b5b8a10c77d020",
+        "bytes": 14248
+      },
+      "readme": {
+        "path": "r7-evidence/r7-wave15-agent-c-independent-qa/README.md",
+        "sha256": "62b094f1a90a98232bc604826294875ba39476698ddb4c1fc81cc7ada1317fcb",
+        "bytes": 8474
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave15-agent-c-independent-qa/FILE-SHA.tsv",
+        "sha256": "9d5078e0e1370ac9488d9870206baf10888e97d37fc49d9930b14194e848cd30",
+        "bytes": 1849
+      },
+      "independent_tests": 21,
+      "independent_result": "PASS",
+      "wave14_controls": "30/30 PASS",
+      "wave15_controls": "9/9 PASS",
+      "resolved_defects": [
+        "SF1C-C1-COMMAND-UNBOUND",
+        "SF1C-C2-LEDGER-UNBOUND",
+        "SF1C-C3-PRECALL-NO-ROW",
+        "SF1C-C3-CANCEL-MISCLASSIFIED",
+        "SF1C-C3-RESOURCE-NO-RESULT",
+        "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+        "SF1C-C5-ORDER-UNCHECKED",
+        "SF1C-C6-REQUEST-UNBOUND"
+      ],
+      "remaining_control_defects": []
+    },
+    "MAIN": {
+      "c3_accounting": "pre-call failure row/publish, cancellation CANCELLED row, resource-limit partial publish",
+      "c4_counter": "native evaluator before/after delta must equal real_scorer_calls",
+      "c5_publish_guard": "publish_result rejected before all reserved calls finalize",
+      "c6_and_p0_7": "integrated with Agent B contract; P0-7 mode-before-verification gate retained",
+      "request_revalidation": {
+        "path": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json",
+        "sha256": "329958497ddb86f75e52f8c7e11c7b69f50fe5a98b38a75b9030b68649b605d5",
+        "bytes": 11339
+      },
+      "cross_parent_binding": "Agent C same-parent counterexample extended to unrelated ledger parents; global durable binding registry",
+      "test": {
+        "path": "tests/unit/test_r7_wave15_main_integration.py",
+        "sha256": "6f1f69e65c6dd7c17ef62029ebc332f66e229fea2d86f47c41684464172edb78",
+        "bytes": 1752
+      },
+      "revalidation_test": {
+        "path": "tests/unit/test_r7_wave15_request_revalidation.py",
+        "sha256": "7ee08d7f80ddce37c42fd09293dd36075608791d454016994c18df37f8f1574c",
+        "bytes": 2292
+      },
+      "revalidation_tool": {
+        "path": "tools/r7/revalidate_sf1c_wave14_request.py",
+        "sha256": "48e4c6052dcd95945e7491a8fa0717952a2977e5326b7f0460c1742572d5fb79",
+        "bytes": 14860
+      }
+    }
+  },
+  "control_revalidation": {
+    "resolved_wave14_defects": [
+      {
+        "evidence_test": "test_control1_approval_binds_execution_command",
+        "id": "SF1C-C1-COMMAND-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control2_approval_is_bound_to_one_ledger_root",
+        "id": "SF1C-C2-LEDGER-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control3_pre_call_failure_publishes_documented_row",
+        "id": "SF1C-C3-PRECALL-NO-ROW",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      },
+      {
+        "evidence_test": "test_control3_cancellation_accounted_as_cancelled",
+        "id": "SF1C-C3-CANCEL-MISCLASSIFIED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      },
+      {
+        "evidence_test": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+        "id": "SF1C-C3-RESOURCE-NO-RESULT",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+        "id": "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control5_publish_before_finalize_fails_closed",
+        "id": "SF1C-C5-ORDER-UNCHECKED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+        "id": "SF1C-C6-REQUEST-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      }
+    ],
+    "new_controls": [
+      "P0-7 runtime-identity policy: real mode permits VERIFIED only; MISMATCH/UNAVAILABLE/UNKNOWN refuse before side effects; synthetic mode UNAVAILABLE remains visible"
+    ],
+    "remaining_request_rows": 16,
+    "remaining_data_contract_blockers": 9,
+    "remaining_data_contract_gaps": 1,
+    "remaining_other_request_blockers": 6,
+    "note": "The 16 remaining request rows consist of 9 data-contract blockers, 1 integration gap, and 6 other top-level blockers (request/approval/runtime/pocket/product integration)."
+  },
+  "request_package": {
+    "wave14_package": {
+      "path": "r7-evidence/r7-sf1c-wave14-request/request-draft.json",
+      "sha256": "c2abe5e0f6a3bbe0447b84d79f07e0fc8241e2a21c60244cd0a368ab40b87dbc",
+      "bytes": 48132
+    },
+    "wave14_status": "DRAFT_BLOCKED_FROZEN_STALE",
+    "revalidation_status": "WAVE14_REQUEST_STALE_REVALIDATED",
+    "revalidation_executable": false,
+    "revalidation_ready_for_approval": false,
+    "source_pin_drift": [
+      {
+        "approved_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "current_sha256": "dfa8661956ddde6b59a278e484216f6cdbbfe744fc3d54946efe0f5f1000ad3a",
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py"
+      },
+      {
+        "approved_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+        "current_sha256": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0",
+        "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py"
+      }
+    ],
+    "verification_tool_drift": [
+      {
+        "approved_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "current_sha256": "dfa8661956ddde6b59a278e484216f6cdbbfe744fc3d54946efe0f5f1000ad3a",
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py"
+      }
+    ],
+    "frozen_manifest": 6,
+    "required_new_request": true
+  },
+  "wave14_evidence_integrity": {
+    "status": "PASS",
+    "manifest_entries_checked": 25,
+    "mismatches": 0,
+    "check_file": {
+      "path": "r7-evidence/r7-wave15-main-integration/wave14-evidence-check.tsv",
+      "sha256": "5c741530af6e73b89a737ee1f4941b20f0c5890a6c521c7acc0273142c63abed",
+      "bytes": 371
+    },
+    "request_package_file_manifest": "6/6"
+  },
+  "regression": {
+    "command": "python3 -m pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py -q",
+    "summary": "2006 passed, 1 skipped, 2 warnings in 131.39s (0:02:11)",
+    "passed": 2006,
+    "failed": 0,
+    "skipped": 1,
+    "warnings": 2,
+    "log": {
+      "path": "r7-evidence/r7-wave15-main-integration/pytest-full.log",
+      "sha256": "2c36f510b1674c9130359f135a5232dc9d5a36ca382eb2fa7e171a3c3094e6dd",
+      "bytes": 3395
+    },
+    "targeted_control_set": "63 passed (Wave14 controls 30, Wave15 controls 9, independent QA 21, MAIN integration 1, request revalidation 2)",
+    "wave14_defect_tests": "all 8 pass without assertion weakening; source hash c8fb3ac6... unchanged",
+    "changed_files": {
+      "path": "r7-evidence/r7-wave15-main-integration/changed-files.tsv",
+      "sha256": "89a4e75c357f69a4abb6860bd9de8e28cdc59817086a7815e63a00b0df035919",
+      "bytes": 2099
+    }
+  },
+  "source_snapshot": {
+    "entry": {
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "sha256": "dfa8661956ddde6b59a278e484216f6cdbbfe744fc3d54946efe0f5f1000ad3a",
+      "bytes": 116255
+    },
+    "runner": {
+      "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "sha256": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0",
+      "bytes": 155962
+    },
+    "adapter": {
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "sha256": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+      "bytes": 42329
+    },
+    "bridge": {
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+      "bytes": 80473
+    },
+    "amendment": {
+      "path": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+      "bytes": 8749
+    },
+    "baseline_manifest": {
+      "path": "r7-evidence/r7-wave15-baseline/FILE-SHA.tsv",
+      "sha256": "15b42100d4ffb6da13118749989d38131e664bd9512c6f094ec00e0334ffb599",
+      "bytes": 54384
+    }
+  },
+  "limitations": [
+    "No native scorer, worker, docking, CASF load, or evaluator call was performed in Wave15.",
+    "All eight execution-control defects and P0-7 are synthetic-verified only; final review is still required.",
+    "Sixteen request rows remain, including 9 data-contract blockers and 1 integration gap; no product value was materialized and no scientific validation was performed.",
+    "The frozen Wave14 request package is stale against current source and must not be executed; no new approval request was created in Wave15.",
+    "Documentation discrepancy in the Wave14-pinned amendment doc (46-character vs 64-hex proposal identity) is reported but left unedited to preserve the Audit A pin.",
+    "Wave14 evidence is unchanged; SF-1C real scoring, R7-1C docking, R8 scoring changes, and Production remain HOLD/NOT_AUTHORIZED."
+  ],
+  "next_actions": [
+    "Independent final review of Wave15 source, synthetic tests, and evidence manifests.",
+    "Resolve the remaining data-contract blockers and integration gap (9 + 1) without inventing product values.",
+    "Provide approved product PocketDefinition, real runtime identity, scorer identity/config/backend receipt, and product bridge materialization before any new request.",
+    "Build a new SF-1C request only after the remaining blockers close; keep Wave14 request frozen and non-executable.",
+    "Keep SF-1B additional reentry forbidden and SF-1C real scoring NOT_AUTHORIZED."
+  ]
+}

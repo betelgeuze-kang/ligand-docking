@@ -1,0 +1,31 @@
+{
+  "extra_paths": [
+    "/home/betelgeuze/.local/lib/python3.10/site-packages"
+  ],
+  "generated_utc": "2026-12-14T08:54:00.662441+00:00",
+  "kernel_isolation": {
+    "note": "mount/network namespaces require a supervisor; loader guards are in-process policy",
+    "unshare_binary": "/usr/bin/unshare"
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "isolated_flags_used_by_loader": "-I -s",
+    "version": "3.10.12"
+  },
+  "rdkit_import": {
+    "isolated_with_explicit_path": {
+      "flags": "-I -s",
+      "library_sha256": "e987eae7024995c10c605b3f101e7e5b49423280578cca2ce703487c4c5bbb82",
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "2022.09.5\n/home/betelgeuze/.local/lib/python3.10/site-packages/rdkit/__init__.py",
+      "version": "2022.09.5"
+    },
+    "isolated_without_path": {
+      "flags": "-I -s",
+      "returncode": 1,
+      "stderr": "ModuleNotFoundError: No module named 'rdkit'",
+      "stdout": ""
+    }
+  }
+}

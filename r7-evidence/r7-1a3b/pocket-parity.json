@@ -1,0 +1,137 @@
+{
+  "all_same": true,
+  "contract": "r7-1a3b-pocket-parity/1.0.0",
+  "files": [
+    {
+      "file": "1gpk",
+      "recheck": {
+        "atoms": "18",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "HUP:A:1540 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "run": {
+        "atoms": "18",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "HUP:A:1540 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "same": true
+    },
+    {
+      "file": "3uo4",
+      "recheck": {
+        "atoms": "29",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "0C0:A:1 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "run": {
+        "atoms": "29",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "0C0:A:1 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "same": true
+    },
+    {
+      "file": "2xb8",
+      "recheck": {
+        "atoms": "22",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "XNW:A:1144 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "0.8681",
+        "pocket_status": "PARTIAL_SUBSET",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "run": {
+        "atoms": "22",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "XNW:A:1144 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "0.8681",
+        "pocket_status": "PARTIAL_SUBSET",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "same": true
+    },
+    {
+      "file": "3b27",
+      "recheck": {
+        "atoms": "16",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "B2T:A:1 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "run": {
+        "atoms": "16",
+        "frame_rmsd": "0.0000",
+        "frame_status": "FRAME_CONSISTENT",
+        "ligand_key": "B2T:A:1 ",
+        "ligand_status": "MATCHED_UNIQUE",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "PASS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "same": true
+    },
+    {
+      "file": "4ivc",
+      "recheck": {
+        "atoms": "24",
+        "frame_rmsd": "0.0000",
+        "frame_status": "AMBIGUOUS",
+        "ligand_key": "",
+        "ligand_status": "AMBIGUOUS",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "AMBIGUOUS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "run": {
+        "atoms": "24",
+        "frame_rmsd": "0.0000",
+        "frame_status": "AMBIGUOUS",
+        "ligand_key": "",
+        "ligand_status": "AMBIGUOUS",
+        "pocket_fraction": "1.0000",
+        "pocket_status": "SUBSET_VERIFIED",
+        "status": "AMBIGUOUS",
+        "unit_status": "PLAUSIBLE_ANGSTROM"
+      },
+      "same": true
+    }
+  ],
+  "note": "pocket_overlap vectorised after the run; semantics identical"
+}

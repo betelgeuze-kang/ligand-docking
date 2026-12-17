@@ -1,0 +1,105 @@
+{
+  "schema": "r7-wave13-main-integration-summary/1.0.0",
+  "wave": 13,
+  "status": "COMPLETED",
+  "execution_approval": "NOT_GRANTED",
+  "sf1b_approval_package": "CORRECTION_COMPLETE/PENDING_APPROVAL",
+  "gates": {
+    "wave12_development": "ACCEPTED_WITH_CORRECTIONS",
+    "wave11_evidence_recovery": "ACCEPTED_WITH_CAVEAT",
+    "h_geometry_amendment": "ACCEPTED",
+    "wave13_integration": "COMPLETED",
+    "sf1b_approval_package": "CORRECTION_COMPLETE/PENDING_APPROVAL",
+    "sf1b_actual_reentry": "HOLD",
+    "sf1c_actual_scoring": "NOT_AUTHORIZED",
+    "r7_1c_actual_docking": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  },
+  "wave13_contract_corrections": {
+    "context_conversion": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+    "proposal_binding": "r7-sf1b-candidate-proposal-binding/1.0.0",
+    "worker_serialization_dry_run": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+    "single_source": "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+    "labels_3way_matched": 6,
+    "tamper_cases_rejected": [
+      "context_conversion",
+      "proposal_binding",
+      "worker_serialization_dry_run",
+      "sf1b_context",
+      "prepared_run_context",
+      "reentry_cli"
+    ],
+    "original_mismatch_ids_rejected": 3
+  },
+  "baseline_sha": {
+    "baseline_json_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d",
+    "baseline_file_manifest_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3"
+  },
+  "product_worker_bug_001": {
+    "status": "RESOLVED",
+    "fix": "context.ligand_topology.system_sha256 compared in _validate_context_ligand_identity",
+    "worker_source_sha256": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+    "tests_passed": 45
+  },
+  "sf1c_bridge": {
+    "contract": "r7-sf1c-product-bridge/1.0.0",
+    "module": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+    "module_sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+    "blocker_evidence_ids": 11,
+    "gap_evidence_ids": 4,
+    "synthetic_tests_passed": 3,
+    "worker_calls": 0,
+    "scorer_calls": 0,
+    "execution_authorized_by_bridge": false,
+    "internal_ligand_charge_validation": "NOT_AVAILABLE",
+    "partial_charge_model": "Gasteiger (RDKit), scientifically_validated=false"
+  },
+  "independent_qa": {
+    "verdict": "PASS",
+    "blockers": 0,
+    "warnings": 0,
+    "targeted_tests_passed": 113,
+    "baseline_files": 24,
+    "unchanged": 19,
+    "changed": 5,
+    "added": 49,
+    "deleted": 0,
+    "unexpected_changed_or_added": 0,
+    "evidence_manifests": {
+      "approval_files": "6/6",
+      "baseline_files": "25/25",
+      "worker_fix_files": "3/3"
+    },
+    "w12_compat_report_sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+    "qa_report_sha256": "c25d28a415d3b65fa67918a4dd89ffb88f00256e061837c51a6513f774eecc89",
+    "qa_notes_sha256": "4ac3c1b993cde2de04cc2189491edf016700c6d712351246f579f8a1577230a7",
+    "write_guard": "allows identical bytes; refuses overwrite with different bytes (OVERWRITE_DIFFERENT_BYTES)"
+  },
+  "regression": {
+    "command": "python3 -m pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py -q",
+    "result": "1907 passed, 1 skipped, 2 warnings",
+    "duration_seconds": 129.87,
+    "log": "r7-evidence/r7-wave13-main-integration/pytest-union.log",
+    "log_sha256": "811d0eab7ea71606af526abb1497ec4386346e2b9533cddcc7ec1847bd9536ab"
+  },
+  "artifacts": {
+    "approval_package": "r7-evidence/r7-sf1b-wave13-approval",
+    "baseline": "r7-evidence/r7-sf1b-wave13-baseline",
+    "worker_fix": "r7-evidence/r7-sf1b-wave13-worker-fix",
+    "independent_qa": "r7-evidence/r7-wave13-independent-qa",
+    "main_integration": "r7-evidence/r7-wave13-main-integration"
+  },
+  "limitations": [
+    "SF-1B actual reentry remains HOLD; package is corrected but not approved.",
+    "SF-1C actual scoring remains NOT_AUTHORIZED; bridge is synthetic-only.",
+    "R7-1C actual docking and production remain HOLD.",
+    "No molecular input loading, native scorer execution, docking, minimization, worker, or evaluator execution performed in Wave 13.",
+    "Existing SF-1A artifacts were not re-executed or re-pinned; bridge E2E creates a separate synthetic SF-1A run with synthetic RDKit molecules only."
+  ],
+  "next_actions": [
+    "User review of corrected SF-1B package and explicit separate approval for SF-1B reentry.",
+    "Separate SF-1C execution approval after scientific charge model and scorer identity decisions.",
+    "Keep SF-1B and SF-1C execution approvals separate."
+  ]
+}

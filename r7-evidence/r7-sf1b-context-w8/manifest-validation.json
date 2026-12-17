@@ -1,0 +1,44 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 4,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+          "sha256": "b655e3f75472c587e82cea57a1e68f9063fe1cbf0c4d5cee6392e15ac704e724"
+        },
+        {
+          "line": 3,
+          "path": "tests/unit/test_r7_sf1b_prepared_context.py",
+          "sha256": "478079a0845360e0e34d7c879b87e7fbef3e3ae40f59e94df09cecbcdac7c338"
+        },
+        {
+          "line": 4,
+          "path": "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+          "sha256": "ff4cd54050016bb76b5ae8e42cac266149f707cdf0c6ade9c2d26fabd9c0340a"
+        },
+        {
+          "line": 5,
+          "path": "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+          "sha256": "7e00ae9b7f3154119e2612d768e363844661335f801d7fb2e6aa23a881e6ee2a"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/r7-sf1b-context-w8/FILE-SHA.tsv",
+      "rows": 4,
+      "sha256": "2561a8f9235109db40b94e537eec6428d31ab1cc87f0b910da9071a736b138f9"
+    },
+    "ok": true,
+    "ok_count": 4,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

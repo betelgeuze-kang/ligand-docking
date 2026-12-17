@@ -158,13 +158,13 @@ def canonical_system_sha256(system: AllAtomSystem) -> str:
 
 
 def canonical_system_document(system: AllAtomSystem) -> dict[str, Any]:
-    """Return a self-verifying canonical JSON document for one molecular system."""
+    """Return a self-verifying strict-JSON document for one molecular system."""
 
     payload = canonical_system_payload(system)
     return {
         "schema_id": CANONICAL_SYSTEM_JSON_SCHEMA_ID,
         "system_sha256": sha256_canonical(payload),
-        "system": payload,
+        "system": canonical_json_value(payload),
     }
 
 

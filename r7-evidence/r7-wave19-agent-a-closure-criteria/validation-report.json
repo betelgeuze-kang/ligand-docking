@@ -1,0 +1,295 @@
+{
+  "schema": "r7-wave19-sf1c-closure-criteria-validation/1.0.0",
+  "evidence_scope": "STATIC_ANALYSIS_ONLY",
+  "no_execution_statement": "Wave19 Agent A performed no real scorer, native, CASF, docking, RDKit, molecular, or evaluator execution; the cumulative evaluator call count remains 104. This validation reads static JSON/TSV files only and makes no authority or runtime claim.",
+  "passed": true,
+  "check_count": 39,
+  "failed_check_count": 0,
+  "checks": [
+    {
+      "name": "schema",
+      "passed": true,
+      "detail": "r7-wave19-sf1c-closure-criteria/1.0.0"
+    },
+    {
+      "name": "evidence_scope",
+      "passed": true,
+      "detail": "STATIC_ANALYSIS_ONLY"
+    },
+    {
+      "name": "no_execution_statement",
+      "passed": true,
+      "detail": "must state no real execution and cumulative evaluator 104"
+    },
+    {
+      "name": "items_is_list",
+      "passed": true,
+      "detail": "list"
+    },
+    {
+      "name": "item_count",
+      "passed": true,
+      "detail": "field=9 actual=9"
+    },
+    {
+      "name": "blocker_count",
+      "passed": true,
+      "detail": "field=8 actual=8"
+    },
+    {
+      "name": "gap_count",
+      "passed": true,
+      "detail": "field=1 actual=1"
+    },
+    {
+      "name": "all_items_open",
+      "passed": true,
+      "detail": "field=True"
+    },
+    {
+      "name": "finding_ids_match_wave18_report",
+      "passed": true,
+      "detail": "items=['CTX-SCHEMA-001', 'PROPOSAL-IDENTITY-001', 'LIGAND-TOPOLOGY-001', 'LIGAND-CHARGE-001', 'CANDIDATE-POSE-001', 'CANDIDATE-INGESTION-001', 'SCORER-IDENTITY-001', 'WORKER-REQUEST-001', 'PRODUCT-INTEGRATION-001'] expected=['CTX-SCHEMA-001', 'PROPOSAL-IDENTITY-001', 'LIGAND-TOPOLOGY-001', 'LIGAND-CHARGE-001', 'CANDIDATE-POSE-001', 'CANDIDATE-INGESTION-001', 'SCORER-IDENTITY-001', 'WORKER-REQUEST-001', 'PRODUCT-INTEGRATION-001']"
+    },
+    {
+      "name": "finding_ids_match_wave18_tsv_open_rows",
+      "passed": true,
+      "detail": "tsv_open=['CTX-SCHEMA-001', 'PROPOSAL-IDENTITY-001', 'LIGAND-TOPOLOGY-001', 'LIGAND-CHARGE-001', 'CANDIDATE-POSE-001', 'CANDIDATE-INGESTION-001', 'SCORER-IDENTITY-001', 'WORKER-REQUEST-001', 'PRODUCT-INTEGRATION-001']"
+    },
+    {
+      "name": "no_duplicate_item_ids",
+      "passed": true,
+      "detail": "['CTX-SCHEMA-001', 'PROPOSAL-IDENTITY-001', 'LIGAND-TOPOLOGY-001', 'LIGAND-CHARGE-001', 'CANDIDATE-POSE-001', 'CANDIDATE-INGESTION-001', 'SCORER-IDENTITY-001', 'WORKER-REQUEST-001', 'PRODUCT-INTEGRATION-001']"
+    },
+    {
+      "name": "role_glossary_roles",
+      "passed": true,
+      "detail": "['authority_approver', 'contract_auditor', 'runtime_evidence_producer', 'scientific_validator', 'scorer_identity_issuer']"
+    },
+    {
+      "name": "role_glossary_role_level_only",
+      "passed": true,
+      "detail": "roles must be role-level and unnamed"
+    },
+    {
+      "name": "items_interface_and_wave18_state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no_wave19_closures",
+      "passed": true,
+      "detail": "bad=[]"
+    },
+    {
+      "name": "summary_consistency",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "primary_class_counts_match",
+      "passed": true,
+      "detail": "{'AUTHORITY_REQUIRED': 5, 'RUNTIME_REQUIRED': 3, 'SCIENTIFIC_REQUIRED': 1} vs {'AUTHORITY_REQUIRED': 5, 'RUNTIME_REQUIRED': 3, 'SCIENTIFIC_REQUIRED': 1}"
+    },
+    {
+      "name": "required_class_counts_match",
+      "passed": true,
+      "detail": "{'RUNTIME_REQUIRED': 9, 'AUTHORITY_REQUIRED': 5, 'SCIENTIFIC_REQUIRED': 2} vs {'RUNTIME_REQUIRED': 9, 'AUTHORITY_REQUIRED': 5, 'SCIENTIFIC_REQUIRED': 2}"
+    },
+    {
+      "name": "classes_are_allowed",
+      "passed": true,
+      "detail": "class enum"
+    },
+    {
+      "name": "approval_boundary_policy",
+      "passed": true,
+      "detail": "non-empty policy list"
+    },
+    {
+      "name": "tsv_mirrors_json",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "wave18_reference_paths_and_hashes",
+      "passed": true,
+      "detail": "fields=16 mismatches=[]"
+    },
+    {
+      "name": "historical_gate_snapshot_matches_sources",
+      "passed": true,
+      "detail": "selected fields match frozen Wave15 sources"
+    },
+    {
+      "name": "frozen_wave14_manifest_unchanged",
+      "passed": true,
+      "detail": "r7-evidence/r7-wave14-agent-a-data-contract/FILE-SHA.tsv recorded=8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc actual=8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc"
+    },
+    {
+      "name": "frozen_wave14_evidence_files_unchanged",
+      "passed": true,
+      "detail": "checked=2 mismatches=0"
+    },
+    {
+      "name": "frozen_wave15_manifest_unchanged",
+      "passed": true,
+      "detail": "r7-evidence/r7-wave15-agent-a-data-contract/FILE-SHA.tsv recorded=3803d2a286016b47403ee07d34f0a1d7a2cbd8d2db34a2ba8efb1e7d305f1698 actual=3803d2a286016b47403ee07d34f0a1d7a2cbd8d2db34a2ba8efb1e7d305f1698"
+    },
+    {
+      "name": "frozen_wave15_evidence_files_unchanged",
+      "passed": true,
+      "detail": "checked=3 mismatches=0"
+    },
+    {
+      "name": "frozen_wave16_manifest_unchanged",
+      "passed": true,
+      "detail": "r7-evidence/r7-wave16-agent-a-data-contract/FILE-SHA.tsv recorded=9246a153c1b353a7682f3e1253561664a3fd5d4014c0b1a950c11e317be4877c actual=9246a153c1b353a7682f3e1253561664a3fd5d4014c0b1a950c11e317be4877c"
+    },
+    {
+      "name": "frozen_wave16_evidence_files_unchanged",
+      "passed": true,
+      "detail": "checked=8 mismatches=0"
+    },
+    {
+      "name": "frozen_wave17_manifest_unchanged",
+      "passed": true,
+      "detail": "r7-evidence/r7-wave17-agent-a-data-contract/FILE-SHA.tsv recorded=287846027e067598cb61b04d82316a548a4581fde0929a8a91ce3ec33b04aa1c actual=287846027e067598cb61b04d82316a548a4581fde0929a8a91ce3ec33b04aa1c"
+    },
+    {
+      "name": "frozen_wave17_evidence_files_unchanged",
+      "passed": true,
+      "detail": "checked=7 mismatches=0"
+    },
+    {
+      "name": "frozen_wave18_manifest_unchanged",
+      "passed": true,
+      "detail": "manifest_sha=703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608"
+    },
+    {
+      "name": "frozen_wave18_all_entries_unchanged",
+      "passed": true,
+      "detail": "checked=10 mismatches=0"
+    },
+    {
+      "name": "wave19_baseline_sha_matches",
+      "passed": true,
+      "detail": "recorded=14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd actual=14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+    },
+    {
+      "name": "wave19_baseline_nonempty",
+      "passed": true,
+      "detail": "entries=511"
+    },
+    {
+      "name": "wave18_source_in_baseline:tools/r7/audit_sf1b_sf1c_data_contract_wave18.py",
+      "passed": true,
+      "detail": "baseline=a1a922c6f47f48669272d2be70dd1eaae793874c3ff87e345c12b4507a3167e6 actual=a1a922c6f47f48669272d2be70dd1eaae793874c3ff87e345c12b4507a3167e6"
+    },
+    {
+      "name": "wave18_source_in_baseline:tests/unit/test_r7_wave18_data_contract.py",
+      "passed": true,
+      "detail": "baseline=5fa6aaf60dc1c3c9dc4154cf1f271a5d05be3e88c0b8fa1ec0b91208fe1e9d9f actual=5fa6aaf60dc1c3c9dc4154cf1f271a5d05be3e88c0b8fa1ec0b91208fe1e9d9f"
+    },
+    {
+      "name": "wave18_source_in_baseline:docs/r7/R7-SF1C-DATA-CONTRACT-WAVE18.md",
+      "passed": true,
+      "detail": "baseline=95384d3c2e5d4d18196e51e9c85534090e7b22d416a71770a3b562cd29b359ee actual=95384d3c2e5d4d18196e51e9c85534090e7b22d416a71770a3b562cd29b359ee"
+    },
+    {
+      "name": "wave18_source_hashes_match_wave19_baseline",
+      "passed": true,
+      "detail": "checked=3 mismatched=[]"
+    }
+  ],
+  "errors": [],
+  "counts": {
+    "items": 9,
+    "blockers": 8,
+    "gaps": 1,
+    "open": 9,
+    "primary_classes": {
+      "AUTHORITY_REQUIRED": 5,
+      "RUNTIME_REQUIRED": 3,
+      "SCIENTIFIC_REQUIRED": 1
+    },
+    "required_classes": {
+      "RUNTIME_REQUIRED": 9,
+      "AUTHORITY_REQUIRED": 5,
+      "SCIENTIFIC_REQUIRED": 2
+    },
+    "resolved_preserved": 6,
+    "wave18_provenance_rows": 116
+  },
+  "files": {
+    "wave18_reference_mismatches": [],
+    "historical_snapshot_errors": [],
+    "frozen_evidence": {
+      "wave14": {
+        "manifest": "r7-evidence/r7-wave14-agent-a-data-contract/FILE-SHA.tsv",
+        "manifest_sha256": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc",
+        "evidence_entry_count": 2,
+        "evidence_mismatches": [],
+        "non_evidence_entries_skipped": []
+      },
+      "wave15": {
+        "manifest": "r7-evidence/r7-wave15-agent-a-data-contract/FILE-SHA.tsv",
+        "manifest_sha256": "3803d2a286016b47403ee07d34f0a1d7a2cbd8d2db34a2ba8efb1e7d305f1698",
+        "evidence_entry_count": 3,
+        "evidence_mismatches": [],
+        "non_evidence_entries_skipped": [
+          "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE15.md",
+          "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py",
+          "tests/unit/test_r7_wave15_data_contract.py"
+        ]
+      },
+      "wave16": {
+        "manifest": "r7-evidence/r7-wave16-agent-a-data-contract/FILE-SHA.tsv",
+        "manifest_sha256": "9246a153c1b353a7682f3e1253561664a3fd5d4014c0b1a950c11e317be4877c",
+        "evidence_entry_count": 8,
+        "evidence_mismatches": [],
+        "non_evidence_entries_skipped": [
+          "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE16.md",
+          "tools/r7/audit_sf1b_sf1c_data_contract_wave16.py",
+          "tests/unit/test_r7_wave16_data_contract.py"
+        ]
+      },
+      "wave17": {
+        "manifest": "r7-evidence/r7-wave17-agent-a-data-contract/FILE-SHA.tsv",
+        "manifest_sha256": "287846027e067598cb61b04d82316a548a4581fde0929a8a91ce3ec33b04aa1c",
+        "evidence_entry_count": 7,
+        "evidence_mismatches": [],
+        "non_evidence_entries_skipped": [
+          "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE17.md",
+          "tools/r7/audit_sf1b_sf1c_data_contract_wave17.py",
+          "tests/unit/test_r7_wave17_data_contract.py"
+        ]
+      },
+      "wave18": {
+        "manifest": "r7-evidence/r7-wave18-agent-a-data-contract/FILE-SHA.tsv",
+        "entry_count": 10,
+        "mismatches": []
+      }
+    },
+    "wave19_baseline": {
+      "manifest": "r7-evidence/r7-wave19-baseline/FILE-SHA.tsv",
+      "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "entry_count": 511,
+      "selected_wave18_source_entries_verified": 3
+    }
+  },
+  "criteria_references": {
+    "wave18_report_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+    "wave18_tsv_sha256": "a6fba76d266c98a2ec657f0b24a51a497ead5ce5b15a9f05a9d091edea4303a3",
+    "wave18_manifest_sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+    "wave19_baseline_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+  },
+  "criteria_json": {
+    "path": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json",
+    "sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db"
+  },
+  "criteria_tsv": {
+    "path": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.tsv",
+    "sha256": "8c4ab1e0e74ef537a0d16a6f161bed7676b88bc1fe06cc137ef9ad474d56a2f0"
+  }
+}

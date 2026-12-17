@@ -1,0 +1,79 @@
+{
+  "schema": "r7-wave17-agent-b-verification-report/1.0.0",
+  "wave": "r7-wave17",
+  "agent": "wave16-ledger-binding",
+  "status": "complete_with_documented_compatibility_failures",
+  "created_utc": "2026-12-16T00:09:24Z",
+  "scope": "production approval binding-store kind enforcement; synthetic rejection before claim; ledger_root/store identity metadata regression coverage; runtime identity contract consistency",
+  "baseline": {
+    "path": "r7-evidence/r7-wave17-baseline/FILE-SHA.tsv",
+    "sha256": "2f7dfb6f5c0b56cc036c5cfd2c6d96bb73f82c81c2f5a79950e33900f87f56ad",
+    "matches_current": true
+  },
+  "changed_files": {
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": {
+      "sha256_before": "3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5",
+      "sha256_after": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f"
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "sha256_before": "55bb11cd94bc6104592882aab9671c712dc31b00bdc4f448d1aac3d159d821d1",
+      "sha256_after": "1fdc461372cbbd707082e517c231e8b0866cf714504127a2641634fafabfc34c"
+    },
+    "tests/unit/test_r7_wave17_ledger_binding.py": {
+      "sha256_before": null,
+      "sha256_after": "4c7cbdd097b45a2388db323082977c2cf9fb76f2daa657337d3a315d59895c53"
+    }
+  },
+  "api_contract": {
+    "approval_field": "approval_binding_store_kind: str | None",
+    "record_and_claim_fields": "approval_binding_store_kind: str | None",
+    "entry_verify_parameter": "require_production_binding_store_kind: bool | None = None",
+    "claim_parameter": "require_production_binding_store: bool = False",
+    "new_error_codes": [
+      "APPROVAL_BINDING_STORE_KIND_MISMATCH",
+      "APPROVAL_PRODUCTION_BINDING_STORE_REQUIRED"
+    ],
+    "retained_wave16_codes": [
+      "APPROVAL_BINDING_STORE_MISSING",
+      "APPROVAL_BINDING_STORE_MISMATCH",
+      "APPROVAL_LEDGER_ROOT_REQUIRED",
+      "APPROVAL_LEDGER_MISMATCH",
+      "APPROVAL_REUSED"
+    ]
+  },
+  "tests": {
+    "targeted": {
+      "command": "python3 -m pytest -q tests/unit/test_r7_wave17_independent_qa.py tests/unit/test_r7_wave17_ledger_binding.py tests/unit/test_r7_wave15_execution_controls.py tests/unit/test_r7_wave15_independent_qa.py tests/unit/test_r7_wave16_independent_qa.py tests/unit/test_r7_wave16_ledger_binding.py",
+      "exit_code": 0,
+      "result": "83 passed in 6.02s",
+      "wave17_ledger_binding_tests": "7 passed",
+      "wave17_independent_qa_tests": "19 passed"
+    },
+    "compatibility_and_legacy": {
+      "command": "python3 -m pytest -q tests/unit/test_r7_sf_wave5_entry.py tests/unit/test_r7_independent_wave6_contract.py tests/unit/test_r7_independent_wave6_integration.py tests/unit/test_r7_sf_wave7_worker.py tests/unit/test_r7_wave15_data_contract.py",
+      "exit_code": 1,
+      "result": "40 failed, 81 passed in 5.37s",
+      "expected_strict_policy_failures": {
+        "count": 39,
+        "reason": "default scorer_factory=None (production boundary) with synthetic tmp_path ledger is rejected with APPROVAL_PRODUCTION_BINDING_STORE_REQUIRED before old gate assertions",
+        "by_file": {
+          "tests/unit/test_r7_sf_wave5_entry.py": 1,
+          "tests/unit/test_r7_independent_wave6_contract.py": 4,
+          "tests/unit/test_r7_independent_wave6_integration.py": 10,
+          "tests/unit/test_r7_sf_wave7_worker.py": 24
+        }
+      },
+      "data_contract_pin_failure": {
+        "count": 1,
+        "node": "tests/unit/test_r7_wave15_data_contract.py::test_committed_report_binds_current_shared_source_and_test_pins",
+        "reason": "Wave 16 declared source hashes pin the pre-Wave-17 entry/runner; MAIN/Agent A must add Wave 17 declared drift or update the committed Wave 17 report pins"
+      }
+    }
+  },
+  "remaining_risks": [
+    "39 pre-Wave-17 real-path tests still use the default production boundary with a synthetic temporary ledger and require MAIN test setup updates.",
+    "Wave 15 data-contract committed source pins require a Wave 17 declared-drift/report update by MAIN/Agent A.",
+    "No migration of old binding records or store metadata was added; legacy records without store kind fail closed in strict production use."
+  ],
+  "no_real_execution": true
+}

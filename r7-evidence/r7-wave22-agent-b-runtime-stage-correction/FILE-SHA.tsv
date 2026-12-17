@@ -1,0 +1,7 @@
+sha256	bytes	path
+6cedc77386023a17aa2498727b0039f2375245a6af464442a4e61920bee9c77b	4906	r7-evidence/r7-wave22-agent-b-runtime-stage-correction/README.md
+31d5fb5280add928f886402be83eef658fc5c6ba4ad8c6787ba774b8122cac34	956	r7-evidence/r7-wave22-agent-b-runtime-stage-correction/no-execution-statement.md
+c907fa6edfb5e0f1ad9d395fe3a4ecd6db1572e101cf575074de5e7191dfebe1	288	r7-evidence/r7-wave22-agent-b-runtime-stage-correction/test-run.log
+ad26ab74cfb89ebfacabe2903b0e5bf7ca39883ac71f6bf3758391345bc750aa	22794	r7-evidence/r7-wave22-agent-b-runtime-stage-correction/validation-report.json
+064e03173c0404a9cf6f0db63ed4a8939b2e0ae0e0cfa8b092a7809fd3e83abf	38582	tests/unit/test_r7_wave22_runtime_stage_contract.py
+032935d2c21e2c090ecd084f57243edc399d9f37c0b831a45ca474b7b4484f8f	59687	tools/r7/sf1c_wave22_runtime_stage_contract.py

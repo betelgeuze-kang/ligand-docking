@@ -1,0 +1,420 @@
+{
+  "schema": "r7-wave14-agent-b-product-connection-verification/1.0.0",
+  "wave": "14",
+  "agent": "B",
+  "generated_at_utc": "2026-12-15T14:50:22.627773+00:00",
+  "scope": "Synthetic and mock/test-double verification of SF-1B -> SF-1C product scorer connection; no real native scorer, real molecule scoring, docking, CASF reload, SF-1A re-preparation, or SF-1B execution.",
+  "no_native_call_statement": "No native extension was imported or loaded, no worker or scorer was invoked, and no real molecule was scored. The bridge was built with a synthetic SF-1A fixture and a synthetic scorer pin; worker/scorer call forbidders were installed in the unit test, and the runner/test-double integration used MockExternalScorer and the approved test-double seam.",
+  "verdict": {
+    "product_bridge_structure": "PASS",
+    "mock_integration": "PASS",
+    "worker_payload_serialization": "PASS",
+    "runtime_readiness_for_real_sf1c": "BLOCKED_MISSING_RUNTIME_IDENTITY_AND_AUTHORITY",
+    "contract_compatibility": "COMPATIBLE_AT_SYNTHETIC_BOUNDARY_WITH_RUNTIME_GAPS",
+    "real_native_execution": "NOT_PERFORMED"
+  },
+  "prior_defect_resolution": {
+    "id": "GAP-WORKER-REQUEST-NOT-STRICT-JSON",
+    "prior_severity": "high",
+    "prior_verdict": "worker_payload_serialization=FAIL",
+    "prior_observation": "build_worker_payload previously embedded live torch.Tensor coordinate arrays, so json.dumps, worker._canonical_json, and worker._reconstruct_systems failed before any scorer call.",
+    "current_status": "RESOLVED",
+    "resolution": "MAIN changed canonical_system_document() in betelgeuze_engine_v2/molecular/serialization.py:160-168 to return canonical_json_value(payload). The current bridge payload is strict JSON and worker._reconstruct_systems succeeds; verified by this report and test_bridge_request_is_strict_json_and_worker_reconstruction_succeeds.",
+    "verified_current_state": {
+      "strict_json_serializable": true,
+      "worker_canonical_json_ok": true,
+      "worker_reconstruct_systems_ok": true
+    }
+  },
+  "contract_compatibility_matrix": [
+    {
+      "area": "SF1C product context",
+      "contract": "r7-sf-external-scoring-context/1.0.0",
+      "status": "PASS",
+      "detail": "15 context keys; product ExternalScoringContext"
+    },
+    {
+      "area": "proposal / pose / worker request cardinality",
+      "contract": "4 DockingProposal + 4 ExternalPoseInput + 4 worker payloads",
+      "status": "PASS",
+      "detail": "proposals=4, pose_inputs=4, requests=4"
+    },
+    {
+      "area": "pure worker preflight",
+      "contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+      "status": "PASS",
+      "detail": "all four preflight_worker_request results are valid with no worker/scorer call"
+    },
+    {
+      "area": "no worker/scorer invocation",
+      "contract": "bridge returns data objects only",
+      "status": "PASS",
+      "detail": "worker_calls=0, scorer_calls=0, worker_invoked=False, scorer_called=False"
+    },
+    {
+      "area": "worker strict JSON serialization",
+      "contract": "worker requires strict JSON request",
+      "status": "PASS",
+      "detail": "strict JSON serializable; worker._canonical_json ok; worker._reconstruct_systems ok; coordinates are canonical $tensor documents (prior high-severity defect resolved by MAIN)"
+    },
+    {
+      "area": "mock/test-double end-to-end integration",
+      "contract": "ExternalScoringRunner SF-0 mock + build_test_double_scorer_factory seam",
+      "status": "PASS",
+      "detail": "6 passed, 0 failed; the full run_approved_sf1_scoring path was not exercised because the shared synthetic fixture duplicates one pose and SF-1 entry requires distinct coordinate evidence for its four candidates"
+    },
+    {
+      "area": "authority / pocket / scorer mismatch fail-closed",
+      "contract": "ProductBridgeError with stable error codes",
+      "status": "PASS",
+      "detail": "covered by new unit test mismatch cases"
+    },
+    {
+      "area": "real runtime identity pin",
+      "contract": "NativeScorerV1 ScorerIdentityPin + build metadata",
+      "status": "BLOCKED",
+      "detail": "MissingRuntimeIdentity for backend_version/rustc_version/target_triple/build_flags"
+    },
+    {
+      "area": "static source/Cargo/native pins",
+      "contract": "adapter EXPECTED_*_SHA256 constants against files",
+      "status": "PASS",
+      "detail": "all match"
+    },
+    {
+      "area": "stored SF-1B reentry as bridge input",
+      "contract": "LoadedSF1ARun + caller authority/scorer/pocket",
+      "status": "NOT_COMPATIBLE",
+      "detail": "bridge.build_product_bridge requires a LoadedSF1ARun (SF-1A loaded run) plus caller-supplied ProductBridgeAuthority, ScorerIdentityPin, ScorerV1Config, ScorerBackendOptions, ScorerBackendReceipt and an approved PocketDefinition. The SF-1B reentry JSON is an evidence artifact, not a LoadedSF1ARun, and contains none of those objects."
+    }
+  ],
+  "mock_test_results": {
+    "command": "/usr/bin/python3 -m pytest tests/unit/test_r7_sf1b_sf1c_product_connection.py -q -p no:cacheprovider",
+    "cwd": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "exit_code": 0,
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "output_tail": "......                                                                   [100%]\n6 passed in 3.50s"
+  },
+  "synthetic_bridge_checks": {
+    "structure": {
+      "context_is_product_class": "ExternalScoringContext",
+      "context_contract": "r7-sf-external-scoring-context/1.0.0",
+      "context_key_count": 15,
+      "context_keys": [
+        "charge_model",
+        "contract",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "pocket_definition_sha256",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "receptor_system_sha256",
+        "reference",
+        "schema_id",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256",
+        "target_id"
+      ],
+      "proposal_count": 4,
+      "pose_input_count": 4,
+      "worker_request_count": 4,
+      "worker_request_keys": [
+        "authority_input_receipt_sha256",
+        "backend_options",
+        "backend_receipt",
+        "backend_receipt_sha256",
+        "config_fingerprint_sha256",
+        "context",
+        "context_fingerprint_sha256",
+        "contract",
+        "external_proposal",
+        "proposal_fingerprint_sha256",
+        "scorer_backend",
+        "scorer_config",
+        "scorer_context_fingerprint_sha256",
+        "scorer_pin",
+        "target",
+        "target_id"
+      ],
+      "prepared_candidate_count": 4,
+      "worker_calls": 0,
+      "scorer_calls": 0,
+      "worker_invoked": false,
+      "scorer_called": false,
+      "blocker_id_count": 11,
+      "blocker_ids": [
+        "CANDIDATE-INGESTION-001",
+        "CANDIDATE-POSE-001",
+        "CONTRACT-CONFLICT-001",
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "LIGAND-TOPOLOGY-001",
+        "PRODUCT-WORKER-BUG-001",
+        "PROPOSAL-IDENTITY-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "blocker_evidence_complete": true,
+      "gap_ids_present": [
+        "CANDIDATE-SCOPE-001",
+        "DOC-CONTRACT-001",
+        "PRODUCT-INTEGRATION-001",
+        "RECEPTOR-DIGEST-001"
+      ]
+    },
+    "preflight_results": [
+      {
+        "status": "valid",
+        "worker_invoked": false,
+        "scorer_called": false,
+        "context_round_trip": true
+      },
+      {
+        "status": "valid",
+        "worker_invoked": false,
+        "scorer_called": false,
+        "context_round_trip": true
+      },
+      {
+        "status": "valid",
+        "worker_invoked": false,
+        "scorer_called": false,
+        "context_round_trip": true
+      },
+      {
+        "status": "valid",
+        "worker_invoked": false,
+        "scorer_called": false,
+        "context_round_trip": true
+      }
+    ],
+    "serialization": {
+      "strict_json_serializable": true,
+      "strict_json_error": null,
+      "ligand_coordinate_container": "dict",
+      "receptor_coordinate_container": "dict",
+      "is_live_torch_tensor": false,
+      "ligand_coordinate_is_canonical_tensor_document": true,
+      "receptor_coordinate_is_canonical_tensor_document": true,
+      "worker_canonical_json_ok": true,
+      "worker_canonical_json_error": null,
+      "worker_reconstruct_systems_ok": true,
+      "worker_reconstruct_systems_error": null
+    },
+    "injected_worker_calls": 0,
+    "injected_scorer_calls": 0,
+    "note": "Synthetic fixture only; no worker, native extension, or real scorer was invoked."
+  },
+  "runtime_pin_audit": {
+    "status": "INCOMPLETE",
+    "runtime_identity": "MissingRuntimeIdentity",
+    "missing_runtime_identity": {
+      "status": "MissingRuntimeIdentity",
+      "required_fields": [
+        "backend_version",
+        "rustc_version",
+        "target_triple",
+        "build_flags"
+      ],
+      "evidence": "No real NativeScorerV1/ScorerIdentityPin build metadata artifact was found in r7-evidence or docs. The only observed pin metadata values are synthetic (backend_version='0.0.0-synthetic', rustc_version='rustc synthetic', target_triple='x86_64-unknown-linux-gnu', build_flags=('profile=synthetic',)).",
+      "synthetic_metadata_source": "r7-evidence/r7-sf-wave4/verify_wave4.py"
+    },
+    "static_files": {
+      "native_extension": {
+        "path": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+        "present": true,
+        "expected_sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+        "expected_length": 64,
+        "actual_sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+        "matches": true
+      },
+      "cargo_lock": {
+        "path": "rust_engine_v2/Cargo.lock",
+        "present": true,
+        "expected_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+        "expected_length": 64,
+        "actual_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+        "matches": true
+      },
+      "scorer_source": {
+        "path": "betelgeuze_engine_v2/docking/scorer_v1.py",
+        "present": true,
+        "expected_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "expected_length": 64,
+        "actual_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "actual_length": 64,
+        "matches": true,
+        "note": ""
+      }
+    },
+    "pin_correction_note": "During Wave 14 verification MAIN corrected the adapter/resource EXPECTED_SCORER_SOURCE_SHA256 from 63 to 64 hex characters and synced docs/audit tooling. This audit reads the current worktree; Agent B did not modify any existing file.",
+    "test_identity_pin_note": "The unit test uses a synthetic NativeExtensionIdentityPin and ScorerIdentityPin built from temporary stub files. Those pins are test identities only, are not derived from the real native binary, and must not be used for real SF-1C execution.",
+    "adapter_expected_pin_lengths": {
+      "EXPECTED_NATIVE_EXTENSION_SHA256": 64,
+      "EXPECTED_CARGO_LOCK_SHA256": 64,
+      "EXPECTED_SCORER_SOURCE_SHA256": 64
+    },
+    "adapter_defect": ""
+  },
+  "stored_sf1b_reentry_boundary": {
+    "stored_sf1b_reentry": {
+      "path": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+      "exists": true,
+      "contract": "r7-sf1b-reentry/1.0.0",
+      "status": "PREPARED_CONTEXT_ONLY",
+      "target_id": "1gpk",
+      "scorer_called": false,
+      "evaluator_calls": 0,
+      "context_contract": "r7-sf1b-prepared-context/1.1.0",
+      "candidate_binding_count": 4,
+      "is_loaded_sf1a_run": false,
+      "direct_bridge_input_accepted": false,
+      "reason": "bridge.build_product_bridge requires a LoadedSF1ARun (SF-1A loaded run) plus caller-supplied ProductBridgeAuthority, ScorerIdentityPin, ScorerV1Config, ScorerBackendOptions, ScorerBackendReceipt and an approved PocketDefinition. The SF-1B reentry JSON is an evidence artifact, not a LoadedSF1ARun, and contains none of those objects.",
+      "required_caller_inputs": [
+        "LoadedSF1ARun from SF-1A",
+        "ProductBridgeAuthority (SF-1A approval id + approval sha + claim receipt sha)",
+        "ScorerIdentityPin (real runtime/source/Cargo pin)",
+        "ScorerV1Config + fingerprint",
+        "ScorerBackendOptions + backend receipt",
+        "approved PocketDefinition in the derived coordinate frame"
+      ]
+    },
+    "sf1a_source_pin_candidates": {
+      "approval_id": "r7-sf1a-1gpk-001",
+      "approval_path": "r7-evidence/r7-sf1a-1gpk-001/approval.json",
+      "approval_sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0",
+      "claim_path": "r7-evidence/r7-sf1a-1gpk-001/claim.json",
+      "claim_sha256": "0e8c43a6b8cf7ff78836974ba6edc5e4209a93973d7d3aed2c94197ff68b3b78",
+      "claim_receipt_sha256": "cfb900175d6275c3c292992569313799c2dc1272ae2c93607c8ebe1058179faa",
+      "manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3"
+    }
+  },
+  "required_runtime_pins_and_approvals": [
+    {
+      "id": "PIN-RUNTIME-IDENTITY",
+      "status": "MissingRuntimeIdentity",
+      "required": "Reviewed NativeScorerV1 runtime identity pin including backend_version, rustc_version, target_triple, build_flags",
+      "present": false,
+      "consumed_by": "NativeExtensionIdentityPin / ScorerIdentityPin",
+      "blocking": true
+    },
+    {
+      "id": "PIN-NATIVE-EXTENSION",
+      "status": "PRESENT_MATCH",
+      "required": "Native extension SHA-256 equals adapter expected pin",
+      "present": true,
+      "actual_sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+      "blocking": false
+    },
+    {
+      "id": "PIN-CARGO-LOCK",
+      "status": "PRESENT_MATCH",
+      "required": "Cargo.lock SHA-256 equals adapter expected pin",
+      "present": true,
+      "actual_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+      "blocking": false
+    },
+    {
+      "id": "PIN-SCORER-SOURCE",
+      "status": "PRESENT_MATCH",
+      "required": "scorer_v1.py SHA-256 equals adapter expected pin (64-hex)",
+      "present": true,
+      "expected_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+      "expected_length": 64,
+      "actual_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+      "blocking": false
+    },
+    {
+      "id": "PIN-SCORER-IDENTITY-ARTIFACT",
+      "status": "NOT_FOUND",
+      "required": "Reviewed ScorerIdentityPin artifact plus matching ScorerV1Config, ScorerBackendOptions, ScorerBackendReceipt for SF-1C",
+      "present": false,
+      "evidence": "Only synthetic unit-test pins exist; no real SF-1C scorer pin artifact was found in r7-evidence.",
+      "blocking": true
+    },
+    {
+      "id": "AUTH-SF1A-SOURCE",
+      "status": "EVIDENCE_PRESENT",
+      "required": "SF-1A approval and claim receipt as accepted ProductBridgeAuthority source",
+      "present": true,
+      "approval_id": "r7-sf1a-1gpk-001",
+      "blocking": false
+    },
+    {
+      "id": "AUTH-POCKET",
+      "status": "NOT_FOUND",
+      "required": "Caller-supplied approved PocketDefinition with KNOWN_POCKET scope, derived coordinate_frame_id, and matching receptor pocket artifact digest",
+      "present": false,
+      "blocking": true
+    },
+    {
+      "id": "AUTH-SF1C-EXECUTION",
+      "status": "NOT_AUTHORIZED",
+      "required": "Separate SF-1C ScoringRunApproval (scope SF-1, max_calls=4, target/candidate/context/binding hashes) plus Sf1ExecutionApproval (selection sha, 4 distinct candidates, code sha, scorer identity sha)",
+      "present": false,
+      "evidence": "r7-sf1b-wave13-approval/approval-request.json is PENDING_APPROVAL for SF-1B reentry only and says SF-1C remains NOT_AUTHORIZED.",
+      "blocking": true
+    },
+    {
+      "id": "AUTH-SF1C-REQUEST",
+      "status": "NOT_FOUND",
+      "required": "Sf1ScoringRequest prepared from the loaded SF-1A target and four candidates with a stable selection artifact",
+      "present": false,
+      "blocking": true
+    },
+    {
+      "id": "AUTH-PRODUCT-INTEGRATION",
+      "status": "GAP_PRODUCT-INTEGRATION-001",
+      "required": "Reviewed product integration/rollout authorization and scientific validation for the connected scorer",
+      "present": false,
+      "blocking": true
+    }
+  ],
+  "gaps": [
+    {
+      "id": "GAP-MISSING-RUNTIME-IDENTITY",
+      "severity": "high",
+      "detail": "No real NativeScorerV1/ScorerIdentityPin build metadata artifact was found in r7-evidence or docs. The only observed pin metadata values are synthetic (backend_version='0.0.0-synthetic', rustc_version='rustc synthetic', target_triple='x86_64-unknown-linux-gnu', build_flags=('profile=synthetic',)).",
+      "evidence": "no r7-evidence/docs real build metadata; wave4 values are synthetic",
+      "report_only": true
+    },
+    {
+      "id": "GAP-POCKET-AUTHORITY",
+      "severity": "medium",
+      "detail": "No standalone caller-approved PocketDefinition artifact was found in the stored SF-1A evidence; the bridge requires one.",
+      "evidence": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json",
+      "report_only": true
+    },
+    {
+      "id": "GAP-SF1B-REENTRY-NOT-DIRECT",
+      "severity": "medium",
+      "detail": "SF-1B reentry.json cannot be passed directly to the bridge; it is provenance evidence only and does not satisfy the loaded-run or authority contracts.",
+      "evidence": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+      "report_only": true
+    }
+  ],
+  "source_hashes": {
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+    "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py": "d628a0a9078c9ff29c0f823539765d6abbdb6fa4041fa320f6e26a0e4c77e254",
+    "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+    "betelgeuze_engine_v2/docking/external_scorer_connector.py": "18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+    "betelgeuze_engine_v2/docking/external_scoring_batch.py": "a395e661a342916ec3e64c835c9c1e2731e5e5463ae188eacbc80853da0bbf5e",
+    "betelgeuze_engine_v2/docking/external_scoring_context.py": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d",
+    "betelgeuze_engine_v2/docking/scorer_v1.py": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "betelgeuze_engine_v2/molecular/serialization.py": "394387ae79d5b4ae551f821faf39bcbecc655b8e664a49d0a9a28190a9dbc97e",
+    "docs/r7/R7-SF-1-REAL-SCORER-ADAPTER.md": "0ba307be57de1e5e48f2284e7b16ff663ad598a75fff88dda89e14ddd821129b",
+    "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "tools/r7/audit_wave7_input_worker.py": "8999c549dc4a4e84edd60c3817a5c98e595f659da4b6d6a5f44e56e49486bba6",
+    "tests/unit/test_r7_sf_wave6_adapter.py": "8f80820c821659e7c46c58fd5765648e496ffd947d41c3d2e085079e0bbb2533",
+    "tools/r7/verify_sf1c_product_connection.py": "6b2f87dae1139811be070904b81021d41434c5fc747c0693cf69715c70d2400c",
+    "tests/unit/test_r7_sf1b_sf1c_product_connection.py": "67729654bd1cafbcc73560d3df3bfad3a8283e83d724abd17f3966b3a254f059"
+  }
+}

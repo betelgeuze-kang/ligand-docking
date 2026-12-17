@@ -1,0 +1,1009 @@
+{
+  "aligned_conformer_rmsd_angstrom": {
+    "by_target": {
+      "1gpk": {
+        "count": 66,
+        "max": 0.202105,
+        "mean": 0.03982,
+        "median": 0.006623,
+        "min": 0.0,
+        "p05": 0.00044,
+        "p25": 0.006513,
+        "p75": 0.006682,
+        "p95": 0.185594
+      },
+      "2xb8": {
+        "count": 71,
+        "max": 2.218794,
+        "mean": 0.948572,
+        "median": 0.692521,
+        "min": 0.0,
+        "p05": 0.282796,
+        "p25": 0.555281,
+        "p75": 1.472117,
+        "p95": 1.84417
+      },
+      "3b27": {
+        "count": 73,
+        "max": 1.929359,
+        "mean": 1.070954,
+        "median": 1.230312,
+        "min": 0.0,
+        "p05": 0.081802,
+        "p25": 0.264536,
+        "p75": 1.769698,
+        "p95": 1.895353
+      },
+      "3uo4": {
+        "count": 87,
+        "max": 3.348038,
+        "mean": 1.871452,
+        "median": 2.284298,
+        "min": 0.0,
+        "p05": 0.320454,
+        "p25": 0.728384,
+        "p75": 2.864688,
+        "p95": 3.228916
+      },
+      "4ivc": {
+        "count": 73,
+        "max": 1.382443,
+        "mean": 0.835651,
+        "median": 0.883532,
+        "min": 0.0,
+        "p05": 0.10772,
+        "p25": 0.731199,
+        "p75": 1.010429,
+        "p95": 1.210137
+      }
+    },
+    "distribution": {
+      "count": 370,
+      "max": 3.348038,
+      "mean": 1.005339,
+      "median": 0.794434,
+      "min": 0.0,
+      "p05": 0.000488,
+      "p25": 0.244856,
+      "p75": 1.479671,
+      "p95": 2.943126
+    },
+    "empty_rows": 0,
+    "equals_best_column_all_rows": true,
+    "histogram": {
+      ">=10": 0,
+      "[0,0.01)": 61,
+      "[0.01,0.1)": 6,
+      "[0.1,0.5)": 48,
+      "[0.5,1)": 111,
+      "[1,2)": 93,
+      "[2,3)": 34,
+      "[3,5)": 17,
+      "[5,10)": 0
+    },
+    "populated_rows": 370,
+    "primary_distribution": {
+      "count": 135,
+      "max": 1.929359,
+      "mean": 0.598576,
+      "median": 0.182445,
+      "min": 0.000431,
+      "p05": 0.000483,
+      "p25": 0.006634,
+      "p75": 1.275974,
+      "p95": 1.807533
+    }
+  },
+  "all_approval_bindings_match": true,
+  "approval": "APPROVED_FOR_R7_1A3B_REV7_EXECUTION_01",
+  "approval_bindings": {
+    "betelgeuze_engine_v2/docking/r7_correspondence_contract.py": {
+      "actual_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+      "expected_prefix": "a0d220546108de0e",
+      "match": true
+    },
+    "betelgeuze_engine_v2/docking/r7_selection_rules.py": {
+      "actual_sha256": "ef2a48f3cd3163243a0df874ad762f9f146d512a2417efc2fffa33ea08b4e4fb",
+      "expected_prefix": "ef2a48f3cd316324",
+      "match": true
+    },
+    "docs/r7/R7-0-INPUT-MANIFEST-FROZEN.tsv": {
+      "actual_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "expected_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "match": true
+    },
+    "docs/r7/R7-1A3B-REV7-EXECUTION-REQUEST.md": {
+      "actual_sha256": "eb790140d39df5fce0caeb319e1d87dceca01b4b527ae50032052560121bd2ad",
+      "expected_prefix": "eb790140d39df5fc",
+      "match": true
+    },
+    "r7-evidence/r7-1a3b/complex-freeze.json": {
+      "actual_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+      "expected_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+      "match": true
+    },
+    "r7-evidence/r7-1b7-exec/FILE-SHA.tsv": {
+      "actual_sha256": "f7c0ccc6b49d2c98cdcc1e3bba998a027309ebd608b2198fc2b190e85a4c29cd",
+      "expected_prefix": "f7c0ccc6b49d2c98",
+      "match": true
+    },
+    "tools/r7/derive_selection_rules.py": {
+      "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+      "expected_prefix": "24d0564f9c3b73cc",
+      "match": true
+    },
+    "tools/r7/run_coordinate_correspondence.py": {
+      "actual_sha256": "55484341b634704b42ddd535dea558af8e7a041dab5e332060d953fc8e35b852",
+      "expected_prefix": "55484341b634704b",
+      "match": true
+    }
+  },
+  "approval_sha_table": [
+    {
+      "actual_sha256": "eb790140d39df5fce0caeb319e1d87dceca01b4b527ae50032052560121bd2ad",
+      "expected_prefix": "eb790140d39df5fc",
+      "match": true,
+      "path": "docs/r7/R7-1A3B-REV7-EXECUTION-REQUEST.md"
+    },
+    {
+      "actual_sha256": "55484341b634704b42ddd535dea558af8e7a041dab5e332060d953fc8e35b852",
+      "expected_prefix": "55484341b634704b",
+      "match": true,
+      "path": "tools/r7/run_coordinate_correspondence.py"
+    },
+    {
+      "actual_sha256": "24d0564f9c3b73cccf7972124ccf85693ec62ad4ef3bf5be67cb3351a0c1cb8b",
+      "expected_prefix": "24d0564f9c3b73cc",
+      "match": true,
+      "path": "tools/r7/derive_selection_rules.py"
+    },
+    {
+      "actual_sha256": "a0d220546108de0e2f3836e45c7c793d2fdb7927de649b4fa0a8e441b71b69dc",
+      "expected_prefix": "a0d220546108de0e",
+      "match": true,
+      "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py"
+    },
+    {
+      "actual_sha256": "ef2a48f3cd3163243a0df874ad762f9f146d512a2417efc2fffa33ea08b4e4fb",
+      "expected_prefix": "ef2a48f3cd316324",
+      "match": true,
+      "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py"
+    },
+    {
+      "actual_sha256": "f7c0ccc6b49d2c98cdcc1e3bba998a027309ebd608b2198fc2b190e85a4c29cd",
+      "expected_prefix": "f7c0ccc6b49d2c98",
+      "match": true,
+      "path": "r7-evidence/r7-1b7-exec/FILE-SHA.tsv"
+    },
+    {
+      "actual_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "expected_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "match": true,
+      "path": "docs/r7/R7-0-INPUT-MANIFEST-FROZEN.tsv"
+    },
+    {
+      "actual_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+      "expected_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+      "match": true,
+      "path": "r7-evidence/r7-1a3b/complex-freeze.json"
+    }
+  ],
+  "approved_parameters": {
+    "backfill": 0,
+    "budget_seconds": 900.0,
+    "deserialization_max_per_file": 1,
+    "frozen_input_files": 370,
+    "numbered_candidates": 360,
+    "per_file_seconds": 30,
+    "retry": 0,
+    "runs_executed": 1,
+    "targets": [
+      "1gpk",
+      "2xb8",
+      "3b27",
+      "3uo4",
+      "4ivc"
+    ]
+  },
+  "contract": "r7-1a3b-rev7-result-stats/1.0.0",
+  "copy_equivalence_4ivc": {
+    "alias_eligibility": {
+      "EXCLUDED_REFERENCE_ALIAS": 2
+    },
+    "alias_rows": 2,
+    "all_71_numbered_copy_equivalence_unverified": true,
+    "copy_status": {
+      "AMBIGUOUS": 73
+    },
+    "ligand_key_nonempty": 0,
+    "ligand_status": {
+      "AMBIGUOUS": 73
+    },
+    "numbered_eligibility": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71
+    },
+    "numbered_rows": 71,
+    "primary": 0,
+    "rows": 73,
+    "rows_retained": 73,
+    "selection_copy_equivalence_unverified": 71,
+    "status": {
+      "AMBIGUOUS": 73
+    }
+  },
+  "derivation": {
+    "accounted_rows": 370,
+    "approved_pins_applied": true,
+    "approved_pins_source": "APPROVED_FRAME_PINS",
+    "denominator_ok": true,
+    "exit_code": 0,
+    "legacy_audit_written": true,
+    "legacy_diagnostic": 0,
+    "mode": "real",
+    "note": "derive_selection_rules.py --mode real wrote legacy-audit.json in addition to summary.json/summary.md/eligibility.rows.tsv; execution-request post-run check 9 expected no legacy-audit.json. Exit 0 and denominator/runner checks passed.",
+    "primary": 135,
+    "runner_record_ok": true,
+    "runner_record_status": "COMPLETED_WITH_FAILURES",
+    "runner_record_total_rows": 370,
+    "selection_files": [
+      "eligibility.rows.tsv",
+      "legacy-audit.json",
+      "summary.json",
+      "summary.md"
+    ],
+    "status": "OK",
+    "total_rows": 370,
+    "unaccounted_rows": 0,
+    "unexpected_eligibilities": []
+  },
+  "docking_rmsd_to_reference_angstrom": {
+    "by_target": {
+      "1gpk": {
+        "count": 66,
+        "max": 10.395039,
+        "mean": 3.878321,
+        "median": 4.107326,
+        "min": 0.0,
+        "p05": 0.383614,
+        "p25": 1.657718,
+        "p75": 5.357741,
+        "p95": 7.24392
+      },
+      "2xb8": {
+        "count": 71,
+        "max": 7.989186,
+        "mean": 3.933948,
+        "median": 3.671515,
+        "min": 0.0,
+        "p05": 0.470734,
+        "p25": 1.5286,
+        "p75": 6.667882,
+        "p95": 7.635808
+      },
+      "3b27": {
+        "count": 73,
+        "max": 7.570467,
+        "mean": 3.809307,
+        "median": 3.706943,
+        "min": 0.0,
+        "p05": 0.424635,
+        "p25": 1.956475,
+        "p75": 5.978158,
+        "p95": 7.046802
+      },
+      "3uo4": {
+        "count": 87,
+        "max": 10.019923,
+        "mean": 5.103087,
+        "median": 5.221598,
+        "min": 0.0,
+        "p05": 0.524027,
+        "p25": 2.554585,
+        "p75": 8.070824,
+        "p95": 9.11985
+      },
+      "4ivc": {
+        "count": 73,
+        "max": 53.926032,
+        "mean": 34.129655,
+        "median": 50.766722,
+        "min": 0.0,
+        "p05": 0.422501,
+        "p25": 4.759499,
+        "p75": 52.814103,
+        "p95": 53.479057
+      }
+    },
+    "distribution": {
+      "count": 370,
+      "max": 53.926032,
+      "mean": 10.131871,
+      "median": 4.686794,
+      "min": 0.0,
+      "p05": 0.437902,
+      "p25": 2.091083,
+      "p75": 7.207647,
+      "p95": 52.810684
+    },
+    "empty_rows": 0,
+    "histogram": {
+      ">=10": 50,
+      "[0,0.01)": 10,
+      "[0.01,0.1)": 0,
+      "[0.1,0.5)": 13,
+      "[0.5,1)": 32,
+      "[1,2)": 32,
+      "[2,3)": 26,
+      "[3,5)": 87,
+      "[5,10)": 120
+    },
+    "populated_rows": 370,
+    "primary_distribution": {
+      "count": 135,
+      "max": 10.395039,
+      "mean": 3.955915,
+      "median": 4.019724,
+      "min": 0.244457,
+      "p05": 0.592073,
+      "p25": 2.013444,
+      "p75": 5.535937,
+      "p95": 7.116679
+    }
+  },
+  "eligibility_counts_rows": {
+    "COPY_EQUIVALENCE_UNVERIFIED": 71,
+    "EXCLUDED_REFERENCE_ALIAS": 10,
+    "PRIMARY": 135,
+    "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+    "UNIQUENESS_UNVERIFIED": 28
+  },
+  "eligibility_counts_selection": {
+    "COPY_EQUIVALENCE_UNVERIFIED": 71,
+    "EXCLUDED_REFERENCE_ALIAS": 10,
+    "PRIMARY": 135,
+    "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+    "UNIQUENESS_UNVERIFIED": 28
+  },
+  "execution": {
+    "ambiguous": 73,
+    "budget_seconds": 900.0,
+    "claim_file": "r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.claim",
+    "elapsed_seconds": 62.708,
+    "exit_code": 2,
+    "failed": 70,
+    "format_mismatch": 0,
+    "not_run": 0,
+    "pass": 227,
+    "status": "COMPLETED_WITH_FAILURES",
+    "stdout": {
+      "ambiguous": 73,
+      "elapsed_seconds": 62.708,
+      "failed": 70,
+      "format_mismatch": 0,
+      "not_run": 0,
+      "pass": 227,
+      "run_id": "r7-1a3b-rev7-001",
+      "status": "COMPLETED_WITH_FAILURES",
+      "total_rows": 370
+    },
+    "total_rows": 370,
+    "wall_seconds": 64.43
+  },
+  "exhaustive_completion": {
+    "exhaustive_false_rows": 0,
+    "exhaustive_true_rate": 1.0,
+    "exhaustive_true_rows": 370,
+    "note": "All 370 rows record exhaustive=true (no enumeration-budget truncation). However, the recorded visited is the count of connectivity-preserving valid mappings while total is the permutation-assignment total (2xb8 4/8, 3uo4 8/32, 4ivc 2/4), so only 139/370 rows (all 1gpk and 3b27 rows, 135 numbered + 4 alias) have visited==total. The selection contract rejects visited!=total unique claims as UNIQUENESS_UNVERIFIED (28 numbered rows).",
+    "visited_equals_total_rate": 0.375676,
+    "visited_equals_total_rows": 139,
+    "visited_total_by_target": {
+      "1gpk": {
+        "1/1": 66
+      },
+      "2xb8": {
+        "4/8": 71
+      },
+      "3b27": {
+        "1/1": 73
+      },
+      "3uo4": {
+        "8/32": 87
+      },
+      "4ivc": {
+        "2/4": 73
+      }
+    },
+    "visited_total_counts": {
+      "1/1": 139,
+      "2/4": 73,
+      "4/8": 71,
+      "8/32": 87
+    }
+  },
+  "frame_offset_angstrom": {
+    "diagnostic_flag_rows": 249,
+    "distribution": {
+      "count": 370,
+      "max": 53.926032,
+      "mean": 10.131871,
+      "median": 4.686794,
+      "min": 0.0,
+      "p05": 0.437902,
+      "p25": 2.091083,
+      "p75": 7.207647,
+      "p95": 52.810684
+    },
+    "eq_0_0_rows": 10,
+    "gt_1_0_rows": 315,
+    "note": "Frame offset is diagnostic only and never excludes a row; 4ivc/alias rows return before flag computation.",
+    "populated_rows": 370,
+    "source": "selection eligibility frame_offset_angstrom = row docking_rmsd_to_reference"
+  },
+  "graph_scope": {
+    "ELEMENT_CONNECTIVITY_PRESERVING": 370
+  },
+  "legacy_audit": {
+    "4ivc_alias_exact_zero": 0,
+    "4ivc_alias_rows": 2,
+    "4ivc_numbered_exact_zero": 0,
+    "4ivc_numbered_frame_rmsd_max": null,
+    "4ivc_numbered_frame_rmsd_min": null,
+    "4ivc_numbered_rows": 71,
+    "alias_exact_zero": 0,
+    "alias_rows": 10,
+    "contract": "r7-1b3-legacy-audit/1.0.0",
+    "known_duplicate_pair_in_legacy_primary": [
+      "3uo4_822",
+      "3uo4_950"
+    ],
+    "legacy_primary_duplicate_rows": 2,
+    "legacy_primary_partial_subset": 0,
+    "legacy_primary_rows": 221,
+    "legacy_primary_subset_verified": 221,
+    "legacy_primary_unique_mapping_sha": 219,
+    "source_rows_sha256": "0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a"
+  },
+  "mapping_gap_angstrom": {
+    "by_eligibility": {
+      "COPY_EQUIVALENCE_UNVERIFIED": {
+        "count": 71,
+        "max": 0.996174,
+        "mean": 0.480623,
+        "median": 0.440718,
+        "min": 0.264898,
+        "p05": 0.316808,
+        "p25": 0.398066,
+        "p75": 0.519519,
+        "p95": 0.784282
+      },
+      "EXCLUDED_REFERENCE_ALIAS": {
+        "count": 6,
+        "max": 1.040816,
+        "mean": 0.764368,
+        "median": 0.678163,
+        "min": 0.574126,
+        "p05": 0.574126,
+        "p25": 0.600135,
+        "p75": 0.950153,
+        "p95": 1.040816
+      },
+      "PRIMARY": null,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": {
+        "count": 126,
+        "max": 0.244733,
+        "mean": 0.088317,
+        "median": 0.060471,
+        "min": 0.000134,
+        "p05": 0.004455,
+        "p25": 0.026995,
+        "p75": 0.1435,
+        "p95": 0.226949
+      },
+      "UNIQUENESS_UNVERIFIED": {
+        "count": 28,
+        "max": 0.601623,
+        "mean": 0.330226,
+        "median": 0.302497,
+        "min": 0.258081,
+        "p05": 0.26066,
+        "p25": 0.281147,
+        "p75": 0.340455,
+        "p95": 0.471294
+      }
+    },
+    "by_target": {
+      "1gpk": null,
+      "2xb8": {
+        "count": 71,
+        "max": 0.678163,
+        "mean": 0.197709,
+        "median": 0.176771,
+        "min": 0.007464,
+        "p05": 0.046213,
+        "p25": 0.080919,
+        "p75": 0.276723,
+        "p95": 0.451298
+      },
+      "3b27": null,
+      "3uo4": {
+        "count": 87,
+        "max": 0.574126,
+        "mean": 0.101626,
+        "median": 0.043558,
+        "min": 0.000134,
+        "p05": 0.002447,
+        "p25": 0.020213,
+        "p75": 0.161938,
+        "p95": 0.298707
+      },
+      "4ivc": {
+        "count": 73,
+        "max": 1.040816,
+        "mean": 0.495971,
+        "median": 0.455278,
+        "min": 0.264898,
+        "p05": 0.316989,
+        "p25": 0.403155,
+        "p75": 0.522238,
+        "p95": 0.937633
+      }
+    },
+    "distribution": {
+      "count": 231,
+      "max": 1.040816,
+      "mean": 0.255778,
+      "median": 0.215455,
+      "min": 0.000134,
+      "p05": 0.01111,
+      "p25": 0.056866,
+      "p75": 0.416287,
+      "p95": 0.606551
+    },
+    "empty_rows": 139,
+    "ge_0_25": 105,
+    "histogram": {
+      ">=1.00": 2,
+      "[0,0.05)": 53,
+      "[0.05,0.10)": 28,
+      "[0.10,0.25)": 45,
+      "[0.25,0.50)": 74,
+      "[0.50,1.00)": 29
+    },
+    "lt_0_25": 126,
+    "populated_rows": 231
+  },
+  "per_target": [
+    {
+      "ambiguous_status": 0,
+      "columns": 35,
+      "copy_equivalence_unverified": 0,
+      "excluded_reference_alias": 2,
+      "failed_status": 0,
+      "numbered_rows": 64,
+      "original_numbered_candidates": 64,
+      "pass_status": 66,
+      "primary": 64,
+      "rows": 66,
+      "sensitivity_element_only": 0,
+      "sensitivity_mapping_ambiguous": 0,
+      "target": "1gpk",
+      "unique_bytes_numbered_candidates": 64,
+      "uniqueness_unverified": 0,
+      "unverified": 0
+    },
+    {
+      "ambiguous_status": 0,
+      "columns": 35,
+      "copy_equivalence_unverified": 0,
+      "excluded_reference_alias": 2,
+      "failed_status": 70,
+      "numbered_rows": 69,
+      "original_numbered_candidates": 69,
+      "pass_status": 1,
+      "primary": 0,
+      "rows": 71,
+      "sensitivity_element_only": 0,
+      "sensitivity_mapping_ambiguous": 48,
+      "target": "2xb8",
+      "unique_bytes_numbered_candidates": 69,
+      "uniqueness_unverified": 21,
+      "unverified": 21
+    },
+    {
+      "ambiguous_status": 0,
+      "columns": 35,
+      "copy_equivalence_unverified": 0,
+      "excluded_reference_alias": 2,
+      "failed_status": 0,
+      "numbered_rows": 71,
+      "original_numbered_candidates": 71,
+      "pass_status": 73,
+      "primary": 71,
+      "rows": 73,
+      "sensitivity_element_only": 0,
+      "sensitivity_mapping_ambiguous": 0,
+      "target": "3b27",
+      "unique_bytes_numbered_candidates": 71,
+      "uniqueness_unverified": 0,
+      "unverified": 0
+    },
+    {
+      "ambiguous_status": 0,
+      "columns": 35,
+      "copy_equivalence_unverified": 0,
+      "excluded_reference_alias": 2,
+      "failed_status": 0,
+      "numbered_rows": 85,
+      "original_numbered_candidates": 85,
+      "pass_status": 87,
+      "primary": 0,
+      "rows": 87,
+      "sensitivity_element_only": 0,
+      "sensitivity_mapping_ambiguous": 78,
+      "target": "3uo4",
+      "unique_bytes_numbered_candidates": 83,
+      "uniqueness_unverified": 7,
+      "unverified": 7
+    },
+    {
+      "ambiguous_status": 73,
+      "columns": 35,
+      "copy_equivalence_unverified": 71,
+      "excluded_reference_alias": 2,
+      "failed_status": 0,
+      "numbered_rows": 71,
+      "original_numbered_candidates": 71,
+      "pass_status": 0,
+      "primary": 0,
+      "rows": 73,
+      "sensitivity_element_only": 0,
+      "sensitivity_mapping_ambiguous": 0,
+      "target": "4ivc",
+      "unique_bytes_numbered_candidates": 71,
+      "uniqueness_unverified": 0,
+      "unverified": 71
+    }
+  ],
+  "per_target_totals": {
+    "ambiguous_status": 73,
+    "copy_equivalence_unverified": 71,
+    "excluded_reference_alias": 10,
+    "failed_status": 70,
+    "numbered_rows": 360,
+    "original_numbered_candidates": 360,
+    "pass_status": 227,
+    "primary": 135,
+    "rows": 370,
+    "sensitivity_element_only": 0,
+    "sensitivity_mapping_ambiguous": 126,
+    "unique_bytes_numbered_candidates": 358,
+    "uniqueness_unverified": 28,
+    "unverified": 99
+  },
+  "pocket_subset_verification": {
+    "alias_rows": 10,
+    "alias_subset_verified": 8,
+    "by_target": {
+      "1gpk": {
+        "SUBSET_VERIFIED": 66
+      },
+      "2xb8": {
+        "PARTIAL_SUBSET": 70,
+        "SUBSET_VERIFIED": 1
+      },
+      "3b27": {
+        "SUBSET_VERIFIED": 73
+      },
+      "3uo4": {
+        "SUBSET_VERIFIED": 87
+      },
+      "4ivc": {
+        "SUBSET_VERIFIED": 73
+      }
+    },
+    "numbered_rows": 360,
+    "numbered_subset_verified": 292,
+    "numbered_verification_rate": 0.811111,
+    "partial_subset": 70,
+    "partial_subset_fraction_max": 0.9535,
+    "partial_subset_fraction_min": 0.7467,
+    "subset_verified": 300,
+    "total_rows": 370,
+    "verification_rate": 0.810811
+  },
+  "preflight": {
+    "approved_freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+    "approved_targets": [
+      "1gpk",
+      "2xb8",
+      "3b27",
+      "3uo4",
+      "4ivc"
+    ],
+    "complex_freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+    "complexes": 5,
+    "contracts": {
+      "complex_freeze": "r7-1a3b-correspondence/1.0.0",
+      "correspondence": "r7-1b7-correspondence/1.0.0",
+      "frame_evidence": "r7-1b6-frame-evidence/1.0.0",
+      "run": "r7-1b7-run/3.1.0",
+      "selection": "r7-1b7-selection-rules/1.0.0"
+    },
+    "exit_code": 0,
+    "status": "PREFLIGHT_OK",
+    "wall_seconds": 1.76
+  },
+  "row_counts": {
+    "by_target_rows": {
+      "1gpk": 66,
+      "2xb8": 71,
+      "3b27": 73,
+      "3uo4": 87,
+      "4ivc": 73
+    },
+    "column_names": [
+      "target",
+      "file",
+      "role",
+      "status",
+      "detail",
+      "ligand_status",
+      "ligand_key",
+      "metric_contract",
+      "aligned_conformer_rmsd",
+      "docking_rmsd_to_reference",
+      "reference_frame_status",
+      "frame_source",
+      "frame_evidence_contract",
+      "frame_evidence_kind",
+      "frame_coordinate_frame",
+      "frame_complex_sha256",
+      "frame_freeze_sha256",
+      "frame_fixture_id",
+      "frame_evidence_sha256",
+      "best",
+      "second",
+      "gap",
+      "visited",
+      "total",
+      "exhaustive",
+      "candidates",
+      "pocket_status",
+      "pocket_fraction",
+      "unit_status",
+      "mapping_sha256",
+      "atoms",
+      "correspondence_status",
+      "graph_scope",
+      "copy_status",
+      "eligibility"
+    ],
+    "columns": 35,
+    "ligand_alias_rows": 10,
+    "numbered_candidates": 360,
+    "physical_lines": 371,
+    "role_status_counts": {
+      "ligand_alias|AMBIGUOUS": 2,
+      "ligand_alias|FAILED": 2,
+      "ligand_alias|PASS": 6,
+      "numbered_candidate|AMBIGUOUS": 71,
+      "numbered_candidate|FAILED": 68,
+      "numbered_candidate|PASS": 221
+    },
+    "status_counts": {
+      "AMBIGUOUS": 73,
+      "FAILED": 70,
+      "PASS": 227
+    },
+    "total_rows": 370
+  },
+  "run_id": "r7-1a3b-rev7-001",
+  "selection_by_target": {
+    "1gpk": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "PRIMARY": 64
+    },
+    "2xb8": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+      "UNIQUENESS_UNVERIFIED": 21
+    },
+    "3b27": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "PRIMARY": 71
+    },
+    "3uo4": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+      "UNIQUENESS_UNVERIFIED": 7
+    },
+    "4ivc": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 2
+    }
+  },
+  "selection_flags": {
+    "FRAME_OFFSET_DIAGNOSTIC": 249,
+    "MARGINAL_MAPPING_GAP": 126,
+    "UNIQUENESS_EVIDENCE_INVALID": 28
+  },
+  "selection_summary": {
+    "approved_pins": {
+      "applied": true,
+      "sha256": null,
+      "source": "APPROVED_FRAME_PINS"
+    },
+    "by_target": {
+      "1gpk": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "PRIMARY": 64
+      },
+      "2xb8": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+        "UNIQUENESS_UNVERIFIED": 21
+      },
+      "3b27": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "PRIMARY": 71
+      },
+      "3uo4": {
+        "EXCLUDED_REFERENCE_ALIAS": 2,
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+        "UNIQUENESS_UNVERIFIED": 7
+      },
+      "4ivc": {
+        "COPY_EQUIVALENCE_UNVERIFIED": 71,
+        "EXCLUDED_REFERENCE_ALIAS": 2
+      }
+    },
+    "contract": "r7-1b7-selection-rules/1.0.0",
+    "copy_equivalence_unverified": 71,
+    "correspondence_contract": "r7-1b7-correspondence/1.0.0",
+    "denominator": {
+      "accounted_rows": 370,
+      "negative_counts": [],
+      "ok": true,
+      "total_rows": 370,
+      "unaccounted_rows": 0,
+      "unexpected_eligibilities": []
+    },
+    "eligibility_counts": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 10,
+      "PRIMARY": 135,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+      "UNIQUENESS_UNVERIFIED": 28
+    },
+    "eligible_population_contract": "r7-1b7-correspondence/1.0.0",
+    "exclusions": {
+      "EXCLUDED_REFERENCE_ALIAS": 10
+    },
+    "flags": {
+      "FRAME_OFFSET_DIAGNOSTIC": 249,
+      "MARGINAL_MAPPING_GAP": 126,
+      "UNIQUENESS_EVIDENCE_INVALID": 28
+    },
+    "frame_evidence_contract": "r7-1b6-frame-evidence/1.0.0",
+    "legacy_diagnostic": 0,
+    "mode": "real",
+    "primary": 135,
+    "runner_record": {
+      "contract": "r7-1b7-run/3.1.0",
+      "ok": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.json",
+      "provided": true,
+      "sha256": "9a8429a84916ca5de6dc762441881ed956e0047377fcca6bf290f86f5a8c2c19",
+      "status": "COMPLETED_WITH_FAILURES",
+      "total_rows": 370
+    },
+    "sensitivity_element_only": 0,
+    "sensitivity_mapping_ambiguous": 126,
+    "source": {
+      "rows": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.rows.tsv",
+      "rows_count": 370,
+      "rows_sha256": "0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a"
+    },
+    "total_rows": 370,
+    "uniqueness_unverified": 28
+  },
+  "targets_original_unique": [
+    {
+      "original": 64,
+      "target": "1gpk",
+      "unique_bytes": 64
+    },
+    {
+      "original": 69,
+      "target": "2xb8",
+      "unique_bytes": 69
+    },
+    {
+      "original": 71,
+      "target": "3b27",
+      "unique_bytes": 71
+    },
+    {
+      "original": 85,
+      "target": "3uo4",
+      "unique_bytes": 83
+    },
+    {
+      "original": 71,
+      "target": "4ivc",
+      "unique_bytes": 71
+    }
+  ],
+  "verification_checklist": {
+    "4ivc_71_numbered_copy_equivalence_unverified": true,
+    "4ivc_no_copy_selected": true,
+    "4ivc_no_primary": true,
+    "all_rows_frame_complex_sha_match_target_pin": true,
+    "all_rows_frame_freeze_sha_match": true,
+    "all_rows_reference_frame_status_shared": true,
+    "columns_35": true,
+    "denominator_accounted_370": true,
+    "denominator_ok_selection": true,
+    "eligibility_denominator_sum_370": true,
+    "metric_contract_all_rows": true,
+    "no_format_mismatch": true,
+    "no_legacy_diagnostic_rows": true,
+    "no_legacy_diagnostic_selection": true,
+    "no_not_run": true,
+    "primary_count": 135,
+    "primary_with_all_pins": 135,
+    "primary_without_all_pins": [],
+    "pytest_targeted_exit_code": 0,
+    "retry_or_backfill": 0,
+    "rows_370": true,
+    "rows_physical_lines_371": true,
+    "run_count_exactly_one_claim": true,
+    "selection_matches_rows_all_370": true,
+    "unaccounted_rows_0": true,
+    "unexpected_eligibilities_empty": true
+  },
+  "zero_primary_targets": [
+    {
+      "cause": "48 numbered candidates SENSITIVITY_MAPPING_AMBIGUOUS (non-unique atom mapping; gap < 0.25 A), 21 numbered candidates UNIQUENESS_UNVERIFIED (unique claim rejected because visited != total); additionally 68 numbered candidates FAILED on pocket PARTIAL_SUBSET (70 of 71 rows failed; only 2xb8_776 PASS but still SENSITIVITY_MAPPING_AMBIGUOUS)",
+      "eligibility": {
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+        "UNIQUENESS_UNVERIFIED": 21
+      },
+      "numbered": 69,
+      "primary": 0,
+      "rows": 71,
+      "status": {
+        "FAILED": 70,
+        "PASS": 1
+      },
+      "target": "2xb8"
+    },
+    {
+      "cause": "78 numbered candidates SENSITIVITY_MAPPING_AMBIGUOUS (non-unique atom mapping; gap < 0.25 A), 7 numbered candidates UNIQUENESS_UNVERIFIED (unique claim rejected because visited != total); all 87 rows PASS status and pocket SUBSET_VERIFIED",
+      "eligibility": {
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+        "UNIQUENESS_UNVERIFIED": 7
+      },
+      "numbered": 85,
+      "primary": 0,
+      "rows": 87,
+      "status": {
+        "PASS": 87
+      },
+      "target": "3uo4"
+    },
+    {
+      "cause": "all 71 numbered rows COPY_EQUIVALENCE_UNVERIFIED because the ligand has multiple matching residue copies (ligand_status/copy_status AMBIGUOUS); no copy is selected from coordinates; 2 alias rows EXCLUDED_REFERENCE_ALIAS; no row promoted",
+      "eligibility": {
+        "COPY_EQUIVALENCE_UNVERIFIED": 71
+      },
+      "numbered": 71,
+      "primary": 0,
+      "rows": 73,
+      "status": {
+        "AMBIGUOUS": 73
+      },
+      "target": "4ivc"
+    }
+  ]
+}

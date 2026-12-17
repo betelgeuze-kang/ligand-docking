@@ -1,0 +1,1090 @@
+{
+  "schema": "r7-wave19-sf1c-closure-criteria/1.0.0",
+  "schema_version": "1.0.0",
+  "generated_by": "Wave19 Agent A (data contract)",
+  "mode": "READ_ONLY_STATIC_CLOSURE_CRITERIA",
+  "evidence_scope": "STATIC_ANALYSIS_ONLY",
+  "purpose": "Fix dependency, required evidence, responsible roles (role-level only), objective closure criteria, and remaining gaps for the 9 open SF1C data-contract findings (8 blockers + 1 gap) without closing, inventing values, or executing real scorers/native/molecular computation.",
+  "task_reference": "Wave19 data-contract closure criteria; starting point Wave18 accepted-for-synthetic-scope report and 116-row provenance matrix",
+  "no_execution_statement": "Wave19 Agent A performed no real scorer, native, CASF, docking, RDKit, molecular, or evaluator execution; the cumulative evaluator call count remains 104. This evidence contains static closure criteria only, no runtime observation and no authority grant.",
+  "item_count": 9,
+  "blocker_count": 8,
+  "gap_count": 1,
+  "all_items_open": true,
+  "items": [
+    {
+      "finding_id": "CTX-SCHEMA-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "AUTHORITY_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "AUTHORITY_REQUIRED",
+        "SCIENTIFIC_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "An explicit authority record authorizing the SF1C product-context build and use for the named scope, pinned inputs, approved components, and permitted operations, with issuer/authority basis, validity, and limitations recorded.",
+        "A persisted product ExternalScoringContext artifact containing all required contract fields (including the Wave18-unresolved fields) and any required TargetContextInputs, materialized by the authorized bridge from pinned SF1A/SF1B inputs or approved caller/scientific values; no placeholder, TBD, synthetic, or SF1B provenance-key substitution.",
+        "Authentic caller/scorer identity and acceptance evidence for the exact context: scorer identity pin, scorer version, scorer-config digest, backend/native receipt where required, and ProductBridgeAuthority/caller acceptance of the exact pin and scope.",
+        "A documented scientific decision accepting the charge model and pocket-suitability basis claimed by the context (with method/version, limitations, and acceptable claim), plus traceability of pocket/charge fields to that decision.",
+        "Persisted run and authority receipts tying the context to the approval, input hashes, component versions, and execution scope, together with an independent audit that schema, required fields, and cross-field hashes/fingerprints recompute and match the pinned inputs."
+      ],
+      "required_approval_scope": [
+        "SF1C product-context creation and storage authorization for the exact in-scope dataset/operations; scoring/worker execution is not implied by context approval.",
+        "Acceptance of caller-supplied scorer identity/config/backend evidence for this context and acceptance of the documented scientific charge-model/pocket decision.",
+        "Authorized execution of the bridge materialization step on pinned inputs; production HOLD or a separate execution grant must be explicitly addressed if real product execution is desired."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scorer_identity_issuer",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Grants the recorded SF1C product-context build/use authorization and accepts the exact scope.",
+        "scorer_identity_issuer": "Issues/attests the authentic scorer identity pin, config digest, backend, and native receipt for the scorer bound to this context.",
+        "scientific_validator": "Issues the documented scientific decision for the charge model and pocket-use basis claimed by the context.",
+        "runtime_evidence_producer": "Under authorization, materializes and persists the product context/inputs from pinned data and produces authentic run receipts.",
+        "contract_auditor": "Independently verifies authorization scope, product schema/fields, recomputed hashes/fingerprints, and evidence completion."
+      },
+      "closure_criteria": [
+        "A real authorization record exists and explicitly covers this context build/use scope; it is neither a Wave14-18 synthetic/static artifact nor an unrecorded verbal/stale approval.",
+        "Persisted ExternalScoringContext (and any required TargetContextInputs) exists with real pinned-input values, complete contract fields, valid schema/contract, and no placeholder or SF1B provenance-key substitution; every Wave18-unresolved field is populated or explicitly covered by the recorded approval.",
+        "Scorer fields trace to authentic scorer identity/config/backend receipts accepted by the authority; charge-model and pocket fields trace to the recorded scientific decision and supplied inputs.",
+        "All cross-field hashes/fingerprints recompute from the persisted inputs and pass independent audit; run/authority receipts reference this exact artifact and scope.",
+        "Only a later wave may change the finding status, after an independent audit records the closure evidence and row-level revalidation."
+      ],
+      "approval_boundaries": [
+        "SF1B access/provenance and the Wave14 development-bridge amendment do not authorize product ExternalScoringContext creation or use.",
+        "A partial in-memory source-core check (Wave18) does not substitute for persisted product fields or authority/scorer/scientific acceptance."
+      ],
+      "remaining_gap": "Wave18 verified 7 source-converter rows; 5 runtime, 3 authority, and 1 scientific rows remain unresolved; full product context, TargetContextInputs, authentic scorer/pocket/charge decisions, and authorized bridge run receipts remain absent (9 unresolved fields across rows 6,7,8,11-16).",
+      "next_step": "Obtain the authority approval and authentic scorer/scientific inputs; perform the authorized bridge materialization on pinned inputs; persist context/TargetContextInputs and receipts; then commission independent audit and a later status-review wave.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED",
+          "SCIENTIFIC_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 7,
+          "RUNTIME_REQUIRED": 5,
+          "AUTHORITY_REQUIRED": 3,
+          "SCIENTIFIC_REQUIRED": 1
+        },
+        "wave18_source_converted_field_names": [
+          "ExternalScoringContext.contract",
+          "ExternalScoringContext.pocket_definition_sha256",
+          "ExternalScoringContext.receptor_atom_count",
+          "ExternalScoringContext.receptor_system_sha256",
+          "ExternalScoringContext.reference",
+          "ExternalScoringContext.schema_id",
+          "ExternalScoringContext.target_id"
+        ],
+        "wave18_unresolved_row_indices": [
+          6,
+          7,
+          8,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "wave18_unresolved_field_count": 9,
+        "wave18_dependency_findings": [
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001"
+        ],
+        "wave18_closure_scope": "Partial only: context core (target id, receptor canonical hash, receptor atom count, common topology structure hash, reference fingerprint, pocket definition hash) is verified in memory.  The full 16-field product ExternalScoringContext is not materialized.",
+        "wave18_closure_gate": "An authorized SF1C bridge run must materialize and store the complete product ExternalScoringContext (and TargetContextInputs) for pinned SF1A/SF1B inputs with caller-supplied scorer authority. Synthetic bridge tests alone do not close this blocker.",
+        "wave18_classification_rationale": "The context core is source-convertible, but the remaining fields include caller-supplied scorer identity/config and pocket/charge-model acceptance. Rows 11-13 are authority gates, row 8 is a scientific gate, and rows 6/7/14-16 require runtime materialization.  The first blocking gate is caller authority.",
+        "wave18_status_tsv_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "PROPOSAL-IDENTITY-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "RUNTIME_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "Authorization and run receipts for an authorized SF1C bridge step that derives product proposals/fingerprints for the scoped candidates from pinned SF1A arrays under an approved complete context.",
+        "Persisted product DockingProposal/ExternalProposal objects for every candidate in the approved scope, containing real product identities, problem/search/context/comparison fingerprints, candidate-identity/context digests, source kind/receipt, mapping/coordinate/topology/reference evidence, and product schema/contract identifiers; not SF1B identities copied into product fields.",
+        "Completed upstream evidence for the context, topology/charge (where required), and scorer dependencies needed to compute proposal fingerprints and candidate identities, including the required authority/scientific decisions.",
+        "A derivation audit over the pinned candidate set (4 candidates in Wave18 input) showing the product fingerprints were computed from persisted canonical inputs and comparing in inequality/coverage terms against SF1B proposal identities; no real scoring call is required.",
+        "Persisted authorization/run receipts and independent audit of schema, candidate coverage, fingerprint recomputation, and non-copying from SF1B."
+      ],
+      "required_approval_scope": [
+        "Authorized execution of the SF1C proposal-generation bridge step on the pinned candidate arrays, with explicit approved candidate scope/coverage.",
+        "Acceptance of the upstream context, scorer, and any charge-model/scientific decisions on which proposal identity/fingerprints depend.",
+        "Product proposal storage/use approval for the declared scope; invocation of a scorer or worker is not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scientific_validator",
+        "scorer_identity_issuer",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Authorizes proposal generation/storage scope and accepts upstream context/scorer/charge decisions through the appropriate scope.",
+        "scientific_validator": "Provides/confirms any scientific decision required by proposal dependencies (not inferred from source code).",
+        "scorer_identity_issuer": "Supplies authentic scorer identity/configuration/backend evidence bound into proposal dependencies.",
+        "runtime_evidence_producer": "Runs the authorized derivation on pinned inputs and persists the proposal/identity objects and receipts.",
+        "contract_auditor": "Verifies candidate coverage, product objects, fingerprint recomputation, and non-copying from SF1B."
+      },
+      "closure_criteria": [
+        "Upstream context/charge/scorer dependencies have the required real evidence and their recorded scope covers these proposals.",
+        "For every candidate in the approved scope, persisted DockingProposal and ExternalProposal objects exist with all contract fields, product schema/contract markers, and every Wave18-unresolved field populated from real inputs.",
+        "Problem/search/context/comparison fingerprints, candidate identity, source receipt, mapping/coordinate/topology/reference fields recompute from the persisted objects and pinned inputs; they are demonstrably not copies of SF1B proposal identities.",
+        "Candidate coverage is complete for the pinned set or an authorized subset is explicitly recorded; an independent audit validates schema and numeric/hash consistency.",
+        "No scoring/worker execution is claimed or implied unless separately authorized; closure is recorded only in a later wave."
+      ],
+      "approval_boundaries": [
+        "A synthetic SF1B-versus-product inequality test verifies only source behavior in memory; it does not authorize or produce persisted product proposals.",
+        "Stored SF1B proposal identities and provenance hashes are inputs for comparison, not product proposal authority."
+      ],
+      "remaining_gap": "Only adapter/identity surface is verified in memory; product proposal fingerprints, context/identity links, and persisted product proposal objects remain absent, with unresolved upstream context/charge/scorer dependencies (6 unresolved rows, 11 fields).",
+      "next_step": "Complete upstream context/scorer/charge evidence, obtain status change approval for proposal scope, execute the authorized bridge derivation, persist proposals and comparison evidence, then audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "RUNTIME_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 9,
+          "RUNTIME_REQUIRED": 6,
+          "AUTHORITY_REQUIRED": 0,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "DockingProposal.coordinate_fingerprint_sha256",
+          "DockingProposal.coordinates",
+          "DockingProposal.parent_proposal_fingerprint_sha256",
+          "DockingProposal.proposal_index",
+          "DockingProposal.refinement_receipt_sha256",
+          "DockingProposal.refiner_id",
+          "DockingProposal.refiner_version",
+          "DockingProposal.rotation",
+          "DockingProposal.schema_id",
+          "DockingProposal.seed",
+          "DockingProposal.torsion_angles",
+          "DockingProposal.translation",
+          "ExternalProposal.atom_mapping",
+          "ExternalProposal.canonical_coordinates",
+          "ExternalProposal.contract",
+          "ExternalProposal.coordinate_evidence_sha256",
+          "ExternalProposal.mapping_sha256",
+          "ExternalProposal.reference_fingerprint_sha256",
+          "ExternalProposal.topology_structure_sha256",
+          "ExternalProposal.transform_kind"
+        ],
+        "wave18_unresolved_row_indices": [
+          50,
+          51,
+          54,
+          57,
+          61,
+          62
+        ],
+        "wave18_unresolved_field_count": 11,
+        "wave18_dependency_findings": [
+          "CTX-SCHEMA-001",
+          "LIGAND-CHARGE-001",
+          "SCORER-IDENTITY-001"
+        ],
+        "wave18_closure_scope": "Partial only: proposal surface (canonical coordinate identity, mapping, coordinate evidence list, topology structure, reference fingerprint, transform/adapter constants) is verified.  No product DockingProposal/ExternalProposal identity is materialized.",
+        "wave18_closure_gate": "Store product proposals/fingerprints derived from pinned SF1A candidates with the authorized bridge run, and demonstrate identity inequality against SF1B identities. Synthetic-only inequality does not close.",
+        "wave18_classification_rationale": "All source-side proposal surfaces (coordinates, mapping, topology structure, reference and transform constants) are verified.  The remaining problem/search/context fingerprints and product proposal objects require the complete authorized product context and the authorized bridge run; no caller value is itself a product proposal.",
+        "wave18_status_tsv_primary_class": "RUNTIME_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "LIGAND-TOPOLOGY-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "RUNTIME_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "Authorization and run receipts for constructing charged ligand systems and product ExternalLigandTopology objects for the approved candidate set from pinned SF1A ligand sources.",
+        "Persisted product ExternalLigandTopology objects for each scoped candidate with actual elements, bonds, formal charges, schema/contract, structure hash, and system_sha256 computed from the actually charged all-atom system; no uncharged-system hash or placeholder.",
+        "Runtime charge-model evidence that fixes the actual charge method and toolkit/version used for the charged system and links to the recorded scientific/authority decision for charge-model acceptance; topology closure itself must not claim scientific validity.",
+        "Pinned-input/topology derivation and common-scope verification across candidates, reports of actual atom/bond/formal-charge counts or digests, and required product context/target linkage with authentic run receipts.",
+        "Independent audit recomputing structure/system hashes from the actual charged systems and verifying schema, candidate coverage, and scope."
+      ],
+      "required_approval_scope": [
+        "Authorized execution of the charged ligand-system/topology construction step for the approved pinned inputs and candidate scope.",
+        "Recorded scientific/authority acceptance of the charge model/method used to produce system_sha256; no broader validity claim is implied by topology creation.",
+        "Product topology storage/use approval for the declared scope; scoring is not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Authorizes charged-topology product construction and records acceptance of the applicable charge-model scope.",
+        "scientific_validator": "Issues the scientific decision constraining the valid charge model/method and acceptable claim.",
+        "runtime_evidence_producer": "Performs the authorized charged-system construction and persists topology objects and receipts.",
+        "contract_auditor": "Recomputes hashes from actual charged systems and verifies schema, coverage, and charge-decision traceability."
+      },
+      "closure_criteria": [
+        "Every candidate in the approved scope has a persisted product ExternalLigandTopology with all required schema fields and the charged-system-linked system_sha256; the previously unresolved topology/charge fields are populated from real data.",
+        "The charge model/version actually used for the system is recorded and traceable to the required scientific/authority decision; no invented or unapproved method is substituted.",
+        "Structure and system hashes recompute from the actual charged all-atom systems and match the persisted product objects; common-scope and candidate coverage checks pass.",
+        "Independent audit verifies schema, actual values, and linkage to the pinned inputs; no scientific-validation flag is elevated beyond the documented decision.",
+        "Closure is recorded only in a later wave after the actual runtime/authority evidence exists."
+      ],
+      "approval_boundaries": [
+        "Wave18 pure-structure reconstruction verified topology body hashes without RDKit and cannot produce the charged system or its system_sha256.",
+        "The shared bridge code's Gasteiger call is source-only behavior, not a scientific validation or authorization to persist charged topology objects."
+      ],
+      "remaining_gap": "Wave18 verified 4/4 topology bodies/structure hashes (pinned topology-system hash equals chosen structure system_sha256) but not the charged system_sha256 or product context ligand_topology; the charged all-atom system requires an authorized charge computation using the accepted model, which remains unresolved (2 unresolved rows, 2 fields).",
+      "next_step": "Finalize the accepted charge model/scientific decision (shared with LIGAND-CHARGE-001), obtain authorization, run the authorized charged-system construction, persist topology objects/system hashes and receipts, then audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "RUNTIME_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 5,
+          "RUNTIME_REQUIRED": 2,
+          "AUTHORITY_REQUIRED": 0,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "ExternalLigandTopology.bonds",
+          "ExternalLigandTopology.elements",
+          "ExternalLigandTopology.formal_charges",
+          "ExternalLigandTopology.schema_id",
+          "ExternalLigandTopology.structure_sha256"
+        ],
+        "wave18_unresolved_row_indices": [
+          6,
+          21
+        ],
+        "wave18_unresolved_field_count": 2,
+        "wave18_dependency_findings": [
+          "LIGAND-CHARGE-001"
+        ],
+        "wave18_closure_scope": "Partial only: 4/4 topology bodies and structure hashes are verified; system_sha256 is not computed.  No charged system hash or partial charge value is created.",
+        "wave18_closure_gate": "Materialize and store the product ExternalLigandTopology object from a pinned SF1A load under the authorized SF1C run; verify shared topology scope. Source implementation alone does not close.",
+        "wave18_classification_rationale": "The topology body and structure hash are source-converter verified for all four candidates.  The charged system hash still requires runtime Gasteiger partial charges (and the still-open scientific charge-model gate of LIGAND-CHARGE-001).",
+        "wave18_status_tsv_primary_class": "RUNTIME_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "LIGAND-CHARGE-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "SCIENTIFIC_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "SCIENTIFIC_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "A documented, attributable scientific validation/acceptance decision for the charge method/version and the intended product use, recording accepted claims, limitations, status flags (scientifically_validated/claim_safe), date, and scope; without such a decision the charge fields cannot be scientifically closed.",
+        "Authorized runtime computation and storage of actual partial charges for every scoped pinned SF1A ligand using the approved method/method version and actual toolkit/toolkit version/settings.",
+        "Persisted ChargeModelEvidence and partial-charge digests/records, together with the context's ligand_partial_charges_sha256 and charge_model values; actual values, not invented, fixture-derived, or inferred defaults.",
+        "Traceability from the stored charge evidence to pinned ligand records and the scientific decision, with run/authority receipts and any required Pocket/Bridge authority acceptance.",
+        "Independent numerical/contract audit confirming method consistency, digest recomputation, atom/charge coverage, and honest representation of validation flags (including limitations)."
+      ],
+      "required_approval_scope": [
+        "A scientific validation/acceptance decision scope naming the charge method, version, ligand class/set, and acceptable claim; absence of validation cannot be waived by runtime authorization alone.",
+        "Authorized runtime execution of partial-charge computation for the approved pinned ligands and scope, with storage/use approval for the resulting charge evidence.",
+        "If the product claim requires it, acceptance of those values by the product authority; scoring execution is not part of this scope."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Authorizes execution/storage scope and records product acceptance where required.",
+        "scientific_validator": "Issues the documented scientific validation/acceptance decision and limitations for the charge method/version.",
+        "runtime_evidence_producer": "Computes and persists actual partial charges and charge evidence under authorization.",
+        "contract_auditor": "Verifies numerical/contract consistency, method traceability, and honest validation flags."
+      },
+      "closure_criteria": [
+        "A real scientific decision exists for the charge method/version and product claim, stating accepted scope and limitations; the finding cannot close on runtime evidence alone if this is missing.",
+        "Actual partial charges and charge-model evidence exist for all scoped ligands, with the recorded method/version/settings matching the scientific decision and no synthetic/fixture values.",
+        "Partial-charge digests, atom coverage, charge_model/version fields, and scientifically_validated/claim_safe flags are stored honestly and recompute from the persisted records.",
+        "The evidence is traceable to pinned SF1A inputs and authorization/run receipts; an independent audit confirms consistency and that limitations are recorded.",
+        "If the decision denies or restricts validation, the finding remains open or may close only for the explicitly validated claim scope; no blanket validation is inferred."
+      ],
+      "approval_boundaries": [
+        "Bridge source defaults (Gasteiger parameters) and synthetic RDKit smoke tests are not a scientific validation decision.",
+        "Formal-charge-only SF1A candidates and placeholder charge fields cannot satisfy the product partial-charge requirement."
+      ],
+      "remaining_gap": "Only formal-charge SF1A evidence and non-claim constants are verified; no partial charges, actual charge model/version, RDKit runtime evidence, scientific validation/acceptance decision, or scientifically_validated/claim_safe record exists (8 unresolved rows, 8 fields).",
+      "next_step": "Obtain a qualified scientific decision on charge model/version and acceptable claim; if authorized, perform the approved charge computation on pinned ligands, persist ChargeModelEvidence and digests, then independently audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "SCIENTIFIC_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "SCIENTIFIC_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 3,
+          "RUNTIME_REQUIRED": 4,
+          "AUTHORITY_REQUIRED": 0,
+          "SCIENTIFIC_REQUIRED": 4
+        },
+        "wave18_source_converted_field_names": [
+          "ChargeModelEvidence.atom_count",
+          "ChargeModelEvidence.charge_model_schema_id",
+          "ChargeModelEvidence.scientific_limitation"
+        ],
+        "wave18_unresolved_row_indices": [
+          7,
+          8,
+          24,
+          25,
+          26,
+          27,
+          29,
+          30
+        ],
+        "wave18_unresolved_field_count": 8,
+        "wave18_dependency_findings": [],
+        "wave18_closure_scope": "Partial only: formal-charge source data and non-claim constants are verified.  No partial charges, RDKit version, charge model or scientific-validation assertion is created.",
+        "wave18_closure_gate": "A real authorized run must store the RDKit/Gasteiger evidence and product partial-charge digest with caller/scorer acceptance of the charge model. Wave 16 must not invent values or claim scientific authority; synthetic Gasteiger checks do not close.",
+        "wave18_classification_rationale": "SF1A stores only formal-charge/1.0.0.  The product bridge's Gasteiger charge model and partial charges are computed values with scientifically_validated=false/claim_safe=false; no stored RDKit version or partial-charge evidence exists.  Caller/scorer acceptance of a charge model is a scientific decision, not a source conversion.",
+        "wave18_status_tsv_primary_class": "SCIENTIFIC_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "CANDIDATE-POSE-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "RUNTIME_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "Authorization and run receipts for the authorized SF1C bridge step that creates product candidate pose/proposal objects from pinned SF1A coordinates for the approved candidate scope.",
+        "Completed upstream product context, topology/charge, and related authority evidence sufficient to resolve candidate identity, context/pose fingerprint, partial-charge, topology, and reference links.",
+        "Persisted ExternalPoseInput and ExternalProposal objects for every scoped candidate, including real candidate identity, target/scorer/context/topology/charge/reference fields and every Wave18-unresolved field; no placeholder or dry-run substitution.",
+        "Derivation evidence that coordinates, atom order/mapping, source kind/receipt, and frame/reference associations match the pinned SF1A arrays and that identity/context/topology/charge hashes recompute from persisted upstream objects.",
+        "Candidate-coverage record for the pinned set (4 in Wave18 input) or an explicitly authorized subset, plus independent audit of schema, mapping, hashes, and object completeness."
+      ],
+      "required_approval_scope": [
+        "Authorized execution of the candidate pose-input/proposal-generation bridge step for the approved candidate scope and pinned arrays.",
+        "Acceptance of the upstream context/charge/topology decisions on which pose identity and fingerprints depend, including the context's scorer identity binding.",
+        "Product pose/proposal storage/use approval; scoring or docking execution is not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scientific_validator",
+        "scorer_identity_issuer",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Authorizes pose/proposal generation and storage scope and accepts applicable upstream decisions.",
+        "scientific_validator": "Provides the scientific decision underlying charge-related pose dependencies where required.",
+        "scorer_identity_issuer": "Provides authentic scorer identity/config evidence bound into pose/context identity dependencies.",
+        "runtime_evidence_producer": "Executes the authorized bridge conversion on pinned coordinates and persists pose/proposal objects and receipts.",
+        "contract_auditor": "Verifies object completeness, mapping, candidate coverage, and recomputed identity/hashes."
+      },
+      "closure_criteria": [
+        "Upstream context (including its scorer identity binding), topology, and charge dependency evidence is present and covers all scoped candidates.",
+        "Persisted ExternalPoseInput/ExternalProposal objects exist for every scoped candidate with complete required fields and all Wave18-unresolved fields populated from real values.",
+        "Candidate identity/context/partial-charge/topology/reference/mapping hashes recompute from the persisted upstream objects and pinned SF1A coordinates; mapping and atom coverage are verified.",
+        "Candidate coverage is complete for the pinned set or an authorized subset is explicitly recorded; independent audit validates schema and linkage.",
+        "No synthetic, placeholder, or source-only candidate record is accepted as a product pose object; closure status changes only in a later wave."
+      ],
+      "approval_boundaries": [
+        "Wave18 source adapter tests verify only mapping/identity surface in memory; they do not authorize or produce persisted product pose/proposal objects.",
+        "Stored SF1A coordinates and candidate arrays are pinned inputs, not product pose objects or execution approval."
+      ],
+      "remaining_gap": "Wave18 verifies coordinate/source-kind/mapping/structure surface fields only; product context/identity/partial-charge/topology links and persisted pose/proposal objects are absent, with unresolved upstream context/topology/charge dependencies (4 unresolved rows, 9 fields).",
+      "next_step": "Complete upstream context/topology/charge evidence and their dependency gates, authorize the pose bridge step, materialize and persist pose/proposal objects from pinned arrays, then audit coverage and hashes.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "RUNTIME_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 10,
+          "RUNTIME_REQUIRED": 4,
+          "AUTHORITY_REQUIRED": 0,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "ExternalPoseInput.atom_mapping",
+          "ExternalPoseInput.candidate_id",
+          "ExternalPoseInput.coordinate_frame_id",
+          "ExternalPoseInput.coordinates",
+          "ExternalPoseInput.elements",
+          "ExternalPoseInput.mapping_sha256",
+          "ExternalPoseInput.proposal_index",
+          "ExternalPoseInput.reference_sha256",
+          "ExternalPoseInput.resolved_atom_mapping",
+          "ExternalPoseInput.schema_id",
+          "ExternalPoseInput.source_kind",
+          "ExternalPoseInput.source_receipt_sha256",
+          "ExternalPoseInput.target_id",
+          "ExternalPoseInput.units",
+          "ExternalProposal.atom_mapping",
+          "ExternalProposal.canonical_coordinates",
+          "ExternalProposal.mapping_sha256"
+        ],
+        "wave18_unresolved_row_indices": [
+          42,
+          44,
+          49,
+          50
+        ],
+        "wave18_unresolved_field_count": 9,
+        "wave18_dependency_findings": [
+          "CTX-SCHEMA-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001"
+        ],
+        "wave18_closure_scope": "Partial only: coordinates, elements, atom mapping, reference, frame, units and source kind are verified.  Charged topology/partial-charge digests, context fingerprint and candidate identity remain unbuilt.",
+        "wave18_closure_gate": "Run the authorized bridge over the pinned SF1A candidates and store the product ExternalPoseInput/ExternalProposal objects or their complete product identity records. Synthetic adapter tests do not close.",
+        "wave18_classification_rationale": "The source-convertible pose surface is verified (coordinates/elements, mapping, reference, frame, units, receipt and proposal index).  The remaining topology/charge-dependent digests, context fingerprint and candidate identity require runtime materialization from a complete authorized context.",
+        "wave18_status_tsv_primary_class": "RUNTIME_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "CANDIDATE-INGESTION-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "AUTHORITY_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "AUTHORITY_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "An explicit product-authority approval naming the SF1C prepared candidate/target scoring-input creation and storage scope, with issuer/authority basis, accepted components, validity, and permitted operations.",
+        "Authentic scorer identity/configuration/backend evidence and the authority/caller acceptance that binds the exact scorer to the prepared scoring inputs and target.",
+        "Completed upstream product context, pose/proposal, topology/charge, and scorer prerequisites (context/pose/scorer findings) persisted by an authorized run.",
+        "Persisted PreparedCandidateScoringInput and PreparedTargetScoringInputs objects for every scoped candidate (4 in Wave18 input), including real context/context-input links, candidate identity, fingerprints, partial-charge/topology fields, proposal links, scorer binding, and source receipts; no test/dry-run placeholders.",
+        "Run/authority receipts and independent audit verifying schema, candidate coverage, authentic scorer binding, recomputable hashes, and that no scoring result is claimed unless separately authorized."
+      ],
+      "required_approval_scope": [
+        "Product-authority approval for creation/storage of prepared candidate and target scoring inputs for the declared SF1C scope.",
+        "Acceptance and binding of the exact authentic scorer identity/config/backend evidence for these inputs.",
+        "Authorized runtime execution of the preparation bridge step; scorer/worker invocation and real scoring require separate authorization and are not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scorer_identity_issuer",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Grants the prepared-input creation/storage approval and accepts the exact scope.",
+        "scorer_identity_issuer": "Issues authentic scorer identity/config/backend evidence for the binding used by the inputs.",
+        "scientific_validator": "Provides scientific decisions for charge/context fields required by the inputs.",
+        "runtime_evidence_producer": "Builds and persists prepared inputs under authorization and records run receipts.",
+        "contract_auditor": "Verifies upstream completeness, schema, authentic scorer binding, coverage, and recomputed hashes."
+      },
+      "closure_criteria": [
+        "The product authority approval and authentic scorer binding exist and explicitly cover the prepared-input scope; synthetic or unrecorded approval is insufficient.",
+        "All upstream context/pose/charge/scorer dependencies have the required evidence and scope.",
+        "Prepared candidate and target scoring-input objects exist for every scoped candidate with complete contract fields, including every Wave18-unresolved field populated from real persisted upstream objects.",
+        "Context-input, candidate identity, topology/charge, proposal, scorer, and source fingerprints/hashes recompute; candidate coverage and scorer authenticity are verified.",
+        "Independent audit confirms no real scoring/worker call is required or claimed for closure; any such call needs separate authorization and evidence."
+      ],
+      "approval_boundaries": [
+        "Wave18 identity/source computations and bridge source readiness are not authority approval for prepared scoring-input creation.",
+        "A prepared input is not a license to invoke the scorer; scoring execution is separately gated."
+      ],
+      "remaining_gap": "Prepared candidate/target inputs and required authority/scorer bindings are absent; upstream context/pose/scorer dependencies remain open (13 unresolved rows, 13 fields).",
+      "next_step": "Secure product authority and authentic scorer acceptance, complete upstream context/pose/scorer evidence, run the authorized preparation bridge, persist candidate/target inputs, then audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 15,
+          "RUNTIME_REQUIRED": 10,
+          "AUTHORITY_REQUIRED": 3,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "PreparedCandidateScoringInput.atom_count",
+          "PreparedCandidateScoringInput.atom_mapping",
+          "PreparedCandidateScoringInput.candidate_id",
+          "PreparedCandidateScoringInput.contract",
+          "PreparedCandidateScoringInput.coordinate_evidence_sha256",
+          "PreparedCandidateScoringInput.coordinate_frame_id",
+          "PreparedCandidateScoringInput.mapping_sha256",
+          "PreparedCandidateScoringInput.reference_fingerprint_sha256",
+          "PreparedCandidateScoringInput.source_kind",
+          "PreparedCandidateScoringInput.source_receipt_sha256",
+          "PreparedCandidateScoringInput.target_id",
+          "PreparedCandidateScoringInput.topology_structure_sha256",
+          "PreparedCandidateScoringInput.units",
+          "PreparedTargetScoringInputs.contract",
+          "PreparedTargetScoringInputs.target_id"
+        ],
+        "wave18_unresolved_row_indices": [
+          66,
+          67,
+          68,
+          69,
+          70,
+          76,
+          77,
+          79,
+          87,
+          88,
+          89,
+          90,
+          91
+        ],
+        "wave18_unresolved_field_count": 13,
+        "wave18_dependency_findings": [
+          "CTX-SCHEMA-001",
+          "SCORER-IDENTITY-001",
+          "CANDIDATE-POSE-001"
+        ],
+        "wave18_closure_scope": "Partial only: target/source surface fields are verified.  Prepared target/candidate inputs and scorer bindings are not materialized.",
+        "wave18_closure_gate": "Materialize and persist the prepared product inputs for all four pinned candidates from an authorized SF1C run with caller scorer authority. Synthetic construction tests do not close.",
+        "wave18_classification_rationale": "Target/source fields are source-convertible, but the remaining scorer pin/binding and prepared-input context/scorer fingerprints require caller scorer authority plus an authorized runtime build.",
+        "wave18_status_tsv_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "SCORER-IDENTITY-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "AUTHORITY_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "AUTHORITY_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "Authentic scorer identity evidence issued by the authorized scorer owner/identity issuer for the exact product scorer: ScorerIdentityPin with real scorer id/version/module/qualname, implementation source path/digest, scorer-config digest, scorer-context fingerprint, backend id/version/options fingerprint, backend receipt, contract, and native extension pin/receipt where required.",
+        "A ProductBridgeAuthority/caller acceptance record binding that exact scorer pin, config, backend, and scope to the intended product use, with issuer, authority basis, validity, and accepted scope.",
+        "Authentic backend and native-extension receipts and a proven verification chain linking the identity fields to the actual loaded implementation/config/version; no fixture, stub, or guessed replacement.",
+        "Persisted linkage of the accepted scorer identity to the relevant product context/prepared-input/worker artifacts produced by the authorized runtime, with run and authority receipts.",
+        "Independent audit verifying pin authenticity, source/config digest recomputation, consistency across artifacts, and that no execution/scoring permission is inferred from identity alone."
+      ],
+      "required_approval_scope": [
+        "Scorer owner/identity issuer authorization to issue the authentic scorer identity/backend/native evidence for this exact scorer and version.",
+        "Product authority/caller acceptance that binds the exact scorer pin and declared scope for the intended product use.",
+        "Authorized storage/linkage of the identity evidence; real scoring/execution is separately authorized and not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scorer_identity_issuer",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Records acceptance of the exact scorer identity/scope for product use and oversees the authority basis.",
+        "scorer_identity_issuer": "Issues authentic scorer pin/config/backend/native receipts and supports verification against actual implementation/config.",
+        "runtime_evidence_producer": "Persists the accepted identity evidence and links it to product artifacts under authorized storage scope.",
+        "contract_auditor": "Verifies authenticity, provenance, digest consistency, and scope binding across artifacts."
+      },
+      "closure_criteria": [
+        "Authentic scorer identity/config/backend/native evidence exists from the accountable issuer and is verifiable against the actual scorer source/config/version.",
+        "Product authority/caller acceptance binds the exact identity, scope, and validity; every one of the unresolved identity fields is populated or explicitly derived from authentic evidence.",
+        "Consistent identity fields and hashes across persisted product context/inputs/worker/authority artifacts recompute without contradiction or placeholder values.",
+        "Independent audit verifies provenance, digest recomputation, and the absence of fixture/stub substitution; execution is neither required nor implied for identity closure.",
+        "If authentic evidence cannot be obtained or the issuer declines validation, the finding remains open."
+      ],
+      "approval_boundaries": [
+        "Scorer identity approval is not execution permission; separate execution authorization remains required.",
+        "Source constants, local fixtures, or invented pin values cannot substitute for an authentic issuer receipt and accepted birth evidence."
+      ],
+      "remaining_gap": "No scorer identity pin, config digest, backend/native receipt, or ProductBridgeAuthority acceptance exists; the repo/source only contains contract strings, and fixture/test values are not authentic evidence (15 unresolved rows, 35 fields).",
+      "next_step": "Request the authentic scorer identity/backend/native receipts from the scorer owner/identity issuer and the acceptance record from the product authority; verify against actual implementation/config, persist the binding, then audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 1,
+          "RUNTIME_REQUIRED": 1,
+          "AUTHORITY_REQUIRED": 14,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "ScorerIdentityPin.contract"
+        ],
+        "wave18_unresolved_row_indices": [
+          11,
+          12,
+          13,
+          68,
+          69,
+          93,
+          94,
+          95,
+          96,
+          97,
+          99,
+          100,
+          101,
+          102,
+          103
+        ],
+        "wave18_unresolved_field_count": 35,
+        "wave18_dependency_findings": [],
+        "wave18_closure_scope": "Partial only: the scorer-identity contract string is retained.  No identity pin, config, backend or authority value is materialized.",
+        "wave18_closure_gate": "Obtain and store real caller/scorer authority documents with the scorer identity pin, native extension pin, backend receipt binding, config, and product authority, then run the authorized bridge. Wave 16 must not fabricate them; synthetic pins do not close.",
+        "wave18_classification_rationale": "Only the contract string is source-convertible.  No scorer identity pin, config, backend receipt, native pin or product authority artifact exists; these are caller/authored inputs and must not be fabricated.",
+        "wave18_status_tsv_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "WORKER-REQUEST-001",
+      "kind": "BLOCKER",
+      "status": "OPEN",
+      "primary_class": "AUTHORITY_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "AUTHORITY_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "An explicit authority approval for constructing/storing a product worker-request body under the native-scorer worker-request contract for the declared scope, naming issuer, permitted operations, and whether any invocation is separately authorized.",
+        "A persisted complete product worker-request body materialized from real upstream objects under contract r7-sf1-native-scorer-worker-request/1.0.0: approved context, external proposal, scorer pin/config/backend/receipt, target receptors/ligands/pockets/systems, authority input receipt, model indices/margin, and all required contract fields/digests.",
+        "Completed upstream product context, proposal, scorer, and any charge/scientific prerequisites needed to populate the request; no SF1B dry-run receipt or schema-only substitute.",
+        "Persisted run/authority receipts and an independent audit verifying contract/schema, canonical request body hash, every field's provenance, default/parameter consistency, and that request construction does not imply scorer/worker execution.",
+        "If native-worker or scorer execution occurs under a separate approval, separate execution authorization and receipts are required; otherwise the closure record must explicitly state no execution was performed or claimed."
+      ],
+      "required_approval_scope": [
+        "Authority approval for creating/storing the product worker-request body and using the referenced scorer/authority parameters for the declared scope.",
+        "Acceptance of upstream context/proposal/scorer/scientific decisions needed by the request body.",
+        "Authorized bridge/worker-request materialization; invocation of the worker or scorer requires a separate explicit execution approval and is not implied."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scorer_identity_issuer",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Approves construction/storage scope and the permitted operations; decides whether execution is separately authorized.",
+        "scorer_identity_issuer": "Provides authentic scorer identity/config/backend evidence referenced by the request.",
+        "scientific_validator": "Provides any scientific decisions required for request fields.",
+        "runtime_evidence_producer": "Materializes and persists the complete request body under authorization with run receipts.",
+        "contract_auditor": "Verifies contract schema, provenance of all fields, body hash, consistency, and the absence of unapproved execution."
+      },
+      "closure_criteria": [
+        "A real approval covers worker-request construction/storage for the declared scope; a stored dry-run receipt or schema-only fixture is insufficient.",
+        "All upstream context, proposal, and scorer dependencies are resolved with real evidence and scope.",
+        "A complete persisted worker-request body exists with all contract fields and every Wave18-unresolved field populated from real upstream/authority objects; its body hash and cross-field digests recompute.",
+        "Request fields, scorer binding, and defaults/parameters are traceable to the approval and persisted upstream objects; independent audit verifies contract and consistency.",
+        "The closure record explicitly resolves whether any worker/scorer invocation is authorized; no execution is claimed without separate receipts, and status changes only in a later wave."
+      ],
+      "approval_boundaries": [
+        "The SF1B worker_dry_run receipt (workflow r7-sf1b-worker-serialization-dry-run/1.0.0, evaluator_calls=0) is not a product worker request or execution approval.",
+        "The source-defined native worker request contract alone does not authorize constructing, storing, or sending a product request."
+      ],
+      "remaining_gap": "Only a stored SF1B dry-run receipt is present (no request body; message/request hashes are not product request objects); authentic upstream context/proposal/scorer evidence and an authority-approved product request are absent (8 unresolved rows, 23 fields).",
+      "next_step": "Obtain authority approval and upstream real product/scorer evidence, materialize and persist the complete request body with receipts, distinguish any separately authorized execution, then audit.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 3,
+          "RUNTIME_REQUIRED": 4,
+          "AUTHORITY_REQUIRED": 4,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [
+          "worker request body.contract",
+          "worker request body.target.ligand_model_index",
+          "worker request body.target.receptor_margin_angstrom",
+          "worker request body.target.receptor_model_index"
+        ],
+        "wave18_unresolved_row_indices": [
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          114
+        ],
+        "wave18_unresolved_field_count": 23,
+        "wave18_dependency_findings": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "SCORER-IDENTITY-001"
+        ],
+        "wave18_closure_scope": "Partial only: contract and default model indices/margin are verified.  No product worker request body is materialized.",
+        "wave18_closure_gate": "Produce and store the complete product worker request body under caller authority (without invoking a real scorer unless separately authorized) for the pinned candidates. A dry-run receipt or synthetic payload does not close.",
+        "wave18_classification_rationale": "Only the contract and default model/margin fields are available.  The product request body needs complete context, external proposals, scorer pin/config/backend/receipt and target systems; authority is the first gate and an authorized runtime build is also required.",
+        "wave18_status_tsv_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_status_tsv_severity": "BLOCKER"
+      }
+    },
+    {
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "kind": "GAP",
+      "status": "OPEN",
+      "primary_class": "AUTHORITY_REQUIRED",
+      "required_classes": [
+        "RUNTIME_REQUIRED",
+        "AUTHORITY_REQUIRED"
+      ],
+      "software_converter_closable": false,
+      "can_close_without_external_evidence": false,
+      "can_close_synthetic_only": false,
+      "required_evidence": [
+        "An explicit, recorded SF1C product-integration and execution authorization from the accountable authority covering exact inputs, components/versions, allowed operations (including whether worker/scorer invocation is permitted), limitations, validity, and production-hold handling; no prior synthetic/static report or Agent A draft suffices.",
+        "An authentic run receipt/ledger for the authorized integration showing run identity, approval reference, scope, input/component hashes, runtime environment identity, timestamps, exit/status, call counters, and evaluator usage reconciled with the cumulative baseline.",
+        "Persisted ProductBridgeResult and every required child product artifact (context, topology, reference, pose/proposals, prepared inputs, worker request, scorer/authority/pocket receipts) with actual values, complete contract fields, and recomputable cross-object hashes; no placeholders or dry-run substitution.",
+        "If the approved scope includes worker/scorer execution, authentic execution results and per-call receipts within the approved budget; if not, an explicit record of the approved partial scope and permitted evidence without any claim of full integration closure beyond that scope.",
+        "Independent QA/audit verifying authorization scope, execution authenticity, completeness and consistency of all product objects, counter/ledger integrity, and objective closure readiness."
+      ],
+      "required_approval_scope": [
+        "Explicit SF1C product integration/execution authorization for the exact scope, inputs, components, allowed operations, and limitations, including any explicit production-HOLD exception required for the scope.",
+        "Acceptance of all required upstream scorer/scientific/charge/pocket decisions and authentic authority/scorer receipts.",
+        "If real worker/scorer calls are permitted: separate execution approval and evaluator budget are required; otherwise only the explicitly approved partial scope may proceed, and scoring must not occur."
+      ],
+      "validation_owner_roles": [
+        "authority_approver",
+        "scorer_identity_issuer",
+        "scientific_validator",
+        "runtime_evidence_producer",
+        "contract_auditor"
+      ],
+      "responsibilities": {
+        "authority_approver": "Issues the explicit SF1C integration/execution authorization and holds production/invocation accountability.",
+        "scorer_identity_issuer": "Supplies authentic scorer identity/backend/native receipts required by the integrated run.",
+        "scientific_validator": "Supplies and bounds the scientific decisions used by integrated artifacts.",
+        "runtime_evidence_producer": "Executes the authorized integration exactly in scope, persists all product artifacts and run receipts, and reports any deviation.",
+        "contract_auditor": "Performs independent QA of scope, authenticity, execution evidence, product completeness/consistency, and closure criteria."
+      },
+      "closure_criteria": [
+        "A real, specific authority authorization exists for the SF1C integration/execution scope (including required hold exception and permitted operations/limits); a stale Wave14 draft or prior synthetic approval is not sufficient.",
+        "An authorized run has actually executed within the approved scope and produced authentic run/execution receipts with counters consistent with the recorded evaluator budget and production gates.",
+        "All required product objects exist and are complete for the approved scope, all upstream dependencies are closed with real evidence, and no placeholder/dry-run/synthetic object is substituted.",
+        "Cross-object hashes/fingerprints, execution results (if permitted), and authorization linkage recompute and pass independent QA; any allowed partial-scope limitation is recorded without claiming other scope.",
+        "The gap status may change only in a later wave after the independent audit accepts the actual integration evidence; if full integration is not authorized, the full gap remains open or an explicitly scoped partial status is recorded."
+      ],
+      "approval_boundaries": [
+        "The Wave14 execution request is stale and NOT_AUTHORIZED; the historical gate snapshot records production=HOLD, sf1c_real_scoring=NOT_AUTHORIZED, sf1c_execution_authorized=false, explicit_user_approval=null, cumulative_evaluator_calls=104, and cannot substitute for current authorization.",
+        "Wave14 development-bridge amendment and Wave15-18 synthetic/static work do not authorize a real SF1C integration run, production-hold exception, scorer execution, or any product integration object.",
+        "No execution is performed in Wave19; all evidence here is static closure criteria only."
+      ],
+      "remaining_gap": "No authorized SF1C integration run, ProductBridgeResult, persisted child product objects, or authorization/execution receipts exist; this is a GAP and all upstream findings plus rows 115-116 remain open (2 unresolved rows, 10 fields; dependencies: CTX, PROPOSAL, INGESTION, SCORER, WORKER).",
+      "next_step": "Obtain explicit SF1C product integration/execution authorization with exact scope and hold treatment; complete all upstream product/authority/science dependencies; execute only the approved scope with authentic receipts; persist artifacts; commission independent QA and a later status-review wave.",
+      "synthetic_or_static_insufficient": true,
+      "wave18_state": {
+        "source": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json + finding-status.tsv",
+        "wave18_status": "OPEN_RECLASSIFIED_NO_CLOSURE",
+        "wave18_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "wave18_closed": false,
+        "wave18_source_converter_closable": false,
+        "wave18_row_status_counts": {
+          "SOURCE_CONVERTER_VERIFIED": 0,
+          "RUNTIME_REQUIRED": 0,
+          "AUTHORITY_REQUIRED": 2,
+          "SCIENTIFIC_REQUIRED": 0
+        },
+        "wave18_source_converted_field_names": [],
+        "wave18_unresolved_row_indices": [
+          115,
+          116
+        ],
+        "wave18_unresolved_field_count": 10,
+        "wave18_dependency_findings": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001"
+        ],
+        "wave18_closure_scope": "None: no authorized SF1C run, ProductBridgeResult, prepared inputs, worker requests or execution/authority receipts exist in this wave.",
+        "wave18_closure_gate": "Explicit authorized SF1C execution (SF1C approval/request separate from the development bridge; production HOLD and sf1c_real_scoring NOT_AUTHORIZED in Wave15 revalidation) must run and persist the product outputs. Wave16 cannot close this gap and runs no computation.",
+        "wave18_classification_rationale": "The gap is the actual authorized SF1C bridge integration run and preserved product outputs.  SF1C approval/authority is not granted and no authorized run has persisted ProductBridgeResult or worker rows; no source-only conversion can close this gap.",
+        "wave18_status_tsv_primary_class": "AUTHORITY_REQUIRED",
+        "wave18_status_tsv_severity": "GAP"
+      }
+    }
+  ],
+  "classification_summary": {
+    "open_finding_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "open_count": 9,
+    "open_blocker_count": 8,
+    "open_gap_count": 1,
+    "primary_class_counts": {
+      "AUTHORITY_REQUIRED": 5,
+      "RUNTIME_REQUIRED": 3,
+      "SCIENTIFIC_REQUIRED": 1
+    },
+    "required_class_counts": {
+      "RUNTIME_REQUIRED": 9,
+      "AUTHORITY_REQUIRED": 5,
+      "SCIENTIFIC_REQUIRED": 2
+    },
+    "wave18_row_status_counts": {
+      "SOURCE_CONVERTER_VERIFIED": 58,
+      "RUNTIME_REQUIRED": 33,
+      "AUTHORITY_REQUIRED": 21,
+      "SCIENTIFIC_REQUIRED": 4
+    },
+    "wave18_total_provenance_rows": 116,
+    "closed_or_reclassified_in_wave19": [],
+    "software_converter_closable_open_ids": [],
+    "can_close_without_external_evidence_ids": [],
+    "can_close_synthetic_only_ids": [],
+    "finding_status": {
+      "CTX-SCHEMA-001": "OPEN",
+      "PROPOSAL-IDENTITY-001": "OPEN",
+      "LIGAND-TOPOLOGY-001": "OPEN",
+      "LIGAND-CHARGE-001": "OPEN",
+      "CANDIDATE-POSE-001": "OPEN",
+      "CANDIDATE-INGESTION-001": "OPEN",
+      "SCORER-IDENTITY-001": "OPEN",
+      "WORKER-REQUEST-001": "OPEN",
+      "PRODUCT-INTEGRATION-001": "OPEN"
+    },
+    "resolved_findings_preserved_count": 6,
+    "resolved_findings_preserved": [
+      {
+        "finding_id": "LIGAND-REFERENCE-001",
+        "severity": "BLOCKER",
+        "wave18_status": "RESOLVED_WAVE17_SOURCE_CONVERTER_PRESERVED"
+      },
+      {
+        "finding_id": "CONTRACT-CONFLICT-001",
+        "severity": "BLOCKER",
+        "wave18_status": "RESOLVED_PRIOR_WAVE_PRESERVED"
+      },
+      {
+        "finding_id": "PRODUCT-WORKER-BUG-001",
+        "severity": "BLOCKER",
+        "wave18_status": "RESOLVED_PRIOR_WAVE_PRESERVED"
+      },
+      {
+        "finding_id": "DOC-CONTRACT-001",
+        "severity": "GAP",
+        "wave18_status": "RESOLVED_PRIOR_WAVE_PRESERVED"
+      },
+      {
+        "finding_id": "RECEPTOR-DIGEST-001",
+        "severity": "GAP",
+        "wave18_status": "RESOLVED_PRIOR_WAVE_PRESERVED"
+      },
+      {
+        "finding_id": "CANDIDATE-SCOPE-001",
+        "severity": "GAP",
+        "wave18_status": "RESOLVED_PRIOR_WAVE_PRESERVED"
+      }
+    ]
+  },
+  "wave18_reference": {
+    "report_path": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json",
+    "report_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+    "finding_status_tsv_path": "r7-evidence/r7-wave18-agent-a-data-contract/finding-status.tsv",
+    "finding_status_tsv_sha256": "a6fba76d266c98a2ec657f0b24a51a497ead5ce5b15a9f05a9d091edea4303a3",
+    "evidence_manifest_path": "r7-evidence/r7-wave18-agent-a-data-contract/FILE-SHA.tsv",
+    "evidence_manifest_sha256": "703b7a036d6caf7c83bfe3f39b0bcb0e6e8c0ef021a563bf9ac68b97c2405608",
+    "wave18_tool_path": "tools/r7/audit_sf1b_sf1c_data_contract_wave18.py",
+    "wave18_tool_sha256": "a1a922c6f47f48669272d2be70dd1eaae793874c3ff87e345c12b4507a3167e6",
+    "wave18_test_path": "tests/unit/test_r7_wave18_data_contract.py",
+    "wave18_test_sha256": "5fa6aaf60dc1c3c9dc4154cf1f271a5d05be3e88c0b8fa1ec0b91208fe1e9d9f",
+    "wave18_doc_path": "docs/r7/R7-SF1C-DATA-CONTRACT-WAVE18.md",
+    "wave18_doc_sha256": "95384d3c2e5d4d18196e51e9c85534090e7b22d416a71770a3b562cd29b359ee",
+    "wave18_no_execution_statement_path": "r7-evidence/r7-wave18-agent-a-data-contract/no-execution-statement.md",
+    "wave18_no_execution_statement_sha256": "c590cabe5598fad5872591b824394d48b068aff9b9564152d83cb8a108672648",
+    "wave19_baseline_manifest_path": "r7-evidence/r7-wave19-baseline/FILE-SHA.tsv",
+    "wave19_baseline_manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "frozen_evidence_policy": "Wave14-Wave18 evidence and shared sources are read-only inputs; no existing artifact is edited by Wave19 Agent A."
+  },
+  "historical_gate_snapshot": {
+    "statement": "Historical gate snapshot only. It is cited to prevent confusion with authorization; it is not evidence that no future authorization can be granted and it is not itself an approval for any operation.",
+    "wave15_revalidation_report": {
+      "path": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json",
+      "sha256": "329958497ddb86f75e52f8c7e11c7b69f50fe5a98b38a75b9030b68649b605d5",
+      "authorization": {
+        "explicit_user_approval": null,
+        "granted": false
+      },
+      "executable": false,
+      "gates": {
+        "cumulative_evaluator_calls": 104,
+        "production": "HOLD",
+        "sf1c_execution_controls": "SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+        "sf1c_execution_request": "WAVE14_DRAFT_STALE_REVALIDATED",
+        "sf1c_real_scoring": "NOT_AUTHORIZED"
+      }
+    },
+    "wave15_main_integration_summary": {
+      "path": "r7-evidence/r7-wave15-main-integration/integration-summary.json",
+      "sha256": "c7941b1944898ce527d9bce49dc3d9dbdfb832ff45749f2ca3f5eb6d6ee7b861",
+      "authorization": {
+        "sf1c_execution_authorized": false,
+        "sf1c_attempts": 0,
+        "evaluator_calls_this_wave": 0,
+        "native_scoring_performed": false,
+        "docking_performed": false,
+        "casf_load_performed": false
+      },
+      "gates": {
+        "cumulative_evaluator_calls": 104,
+        "production": "HOLD",
+        "sf1c_execution_controls": "SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+        "sf1c_execution_request": "WAVE14_DRAFT_STALE_REVALIDATED",
+        "sf1c_real_scoring": "NOT_AUTHORIZED"
+      }
+    }
+  },
+  "role_glossary": {
+    "authority_approver": {
+      "role": "Accountable authority that grants or denies the specific SF1C product scope and operation authorization, or accepts the applicable authority scope, and records the decision in an authorization artifact.",
+      "identity_policy": "Role-level only. No person, office, committee, or organization is named, assumed, or implied by this Wave19 evidence; the actual issuer identity, authority basis, date, validity, and scope must be recorded in the future authorization artifact."
+    },
+    "runtime_evidence_producer": {
+      "role": "Authorized runtime operator that performs the approved operation on pinned inputs and persists authentic run, object, and receipt evidence under the approved scope.",
+      "identity_policy": "Role-level only; actual operator identity and authorization reference must be recorded in the future run receipt."
+    },
+    "scientific_validator": {
+      "role": "Qualified scientific validator that issues a documented decision on the charge model, validation status, limitations, and acceptable product claim for the intended use.",
+      "identity_policy": "Role-level only; actual validator identity, qualification, decision date, method/version basis, and validity scope must be recorded in the future scientific decision artifact."
+    },
+    "scorer_identity_issuer": {
+      "role": "Owner or custodian of the scorer implementation/configuration authorized to issue authentic scorer identity, configuration digest, backend, and native extension receipts for the exact scorer.",
+      "identity_policy": "Role-level only; actual issuer identity and provenance chain must be recorded in authentic scorer identity artifacts; this role does not by itself grant execution permission."
+    },
+    "contract_auditor": {
+      "role": "Independent auditor that verifies schema validity, authenticity/provenance references, cross-field hashes/fingerprints, scope boundaries, and objective closure criteria before any later status change.",
+      "identity_policy": "Role-level only; actual auditor identity and independence basis must be recorded in the future audit artifact."
+    }
+  },
+  "approval_boundary_policy": [
+    "The Wave14 development-bridge amendment and the development-bridge-only contract are not SF1C product execution or product-object authorization.",
+    "Wave15-Wave18 synthetic/static reports, source-converter tests, fixtures, and Agent A/B/C narrative conclusions are not real product objects, authentic authority, or scientific validation.",
+    "Stored SF1A/SF1B provenance records, target-context inputs, worker dry-run receipts, and local schema-only checks are inputs or non-authority evidence and do not close any item by themselves.",
+    "No value may be inferred from source defaults, placeholder strings, fixture constants, file paths, or an unsigned report; unresolved scientific/runtime/authority fields must stay unresolved until actual evidence exists.",
+    "No real SF1C product object, scorer identity, runtime receipt, pocket geometry, charge model validation, or authority value is created or persisted by Wave19 Agent A.",
+    "Any authority approval must be recorded with issuer/scope/validity in a real authorization artifact; no person or body is assumed, and no approval is inferred from silence, prior drafts, or Agent A criteria."
+  ],
+  "summary": {
+    "total_open_items": 9,
+    "blockers": 8,
+    "gaps": 1,
+    "statuses": {
+      "CTX-SCHEMA-001": "OPEN",
+      "PROPOSAL-IDENTITY-001": "OPEN",
+      "LIGAND-TOPOLOGY-001": "OPEN",
+      "LIGAND-CHARGE-001": "OPEN",
+      "CANDIDATE-POSE-001": "OPEN",
+      "CANDIDATE-INGESTION-001": "OPEN",
+      "SCORER-IDENTITY-001": "OPEN",
+      "WORKER-REQUEST-001": "OPEN",
+      "PRODUCT-INTEGRATION-001": "OPEN"
+    },
+    "no_items_closed_or_reclassified": true,
+    "no_execution": true,
+    "evidence_is_static_criteria_only": true,
+    "all_items_require_future_real_evidence_before_closure": true
+  }
+}

@@ -1,0 +1,6 @@
+sha256	path
+3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5	betelgeuze_engine_v2/docking/external_scoring_runner.py
+d8ddae500417c8192075bb79b3644182f861513b1f1a90da19a995540ddd984f	tests/unit/test_r7_wave16_ledger_binding.py
+39a18bfed4c91fcd90a78ca8fc11b802e7d0efa383e41edeb3df73fb09ac84f0	r7-evidence/r7-wave16-agent-b-ledger-binding/README.md
+5c11a6e8f8aaaa9e960e46fdff1757398fa96b6a15325d3a52959995152203a5	r7-evidence/r7-wave16-agent-b-ledger-binding/NO-EXECUTION.md
+66c92094f85f0cc884b8ea6942a76512611c5fffb1216ee0e688e26b72c47fe9	r7-evidence/r7-wave16-agent-b-ledger-binding/test-run.log

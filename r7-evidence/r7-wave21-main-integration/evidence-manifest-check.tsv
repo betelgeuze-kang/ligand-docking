@@ -1,0 +1,7 @@
+scope	manifest_path	manifest_sha256	entries	all_match	mismatches	note
+wave21_baseline	r7-evidence/r7-wave21-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	511	true	0	511 rows rehashed against current tree
+wave21_agent_a	r7-evidence/r7-wave21-agent-a-evidence-stages/FILE-SHA.tsv	960a51b88fc0061a60160fb4327630354cb2fa66663087ae47c8374b15e90972	9	true	0	Wave21 external evidence stage contract evidence (9 entries)
+wave21_agent_b	r7-evidence/r7-wave21-agent-b-runtime-stages/FILE-SHA.tsv	87872822549f0990ff7e3215fc294fed75dde4b90cf8b9fb8fbb3c708624e452	7	true	0	Wave21 runtime stage contract evidence (7 entries)
+wave21_agent_c	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/FILE-SHA.tsv	befa23194852bceed5c296cd755fff937cf1d2b43a0690278d8e89c19b5eb25e	14	true	0	Wave21 independent QA evidence (14 entries; 10 tests)
+wave21_lifecycle	r7-evidence/r7-sf1c-wave21-request-lifecycle/FILE-SHA.tsv	850866c0c281399ad8566a8d8a8201173715479fe6c7cabe37e11087fe34f05b	9	true	0	Wave21 MAIN lifecycle evidence (9 entries)
+wave20_main_historical	r7-evidence/r7-wave20-main-integration/FILE-SHA.tsv	f06c74dc5ecfea618c1da0bb4fdff70d62ddf17026ae3e7122fc48b90a5f3955	6	true	0	Wave20 historical integration manifest (6 entries; read-only)

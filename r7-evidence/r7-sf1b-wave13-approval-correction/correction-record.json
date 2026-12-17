@@ -1,0 +1,59 @@
+{
+  "schema": "r7-sf1b-approval-correction-record/1.0.0",
+  "correction_id": "P1-1",
+  "approval_id": "r7-sf1b-1gpk-001",
+  "approval_request_sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67",
+  "frozen_request_preserved": true,
+  "modifies_frozen_request": false,
+  "finding": "The frozen approval-request.json retains the historical blocking_note phrase about SF-1B to SF-1C compatibility still being blocked by 11 blockers.",
+  "legacy_blocking_note": "SF-1B to SF-1C compatibility is still blocked (11 blockers). This approval, if granted, covers SF-1B reentry only and is not an SF-1C scoring approval. SF-1B execution remains HOLD and SF-1C execution remains NOT_AUTHORIZED until separately approved.",
+  "status_matrix": {
+    "legacy_11_blocker_response_implementation": "IMPLEMENTED",
+    "synthetic_bridge_verification": "PASS",
+    "real_sf1b_artifact_compatibility": "NOT_VERIFIED",
+    "real_native_scoring": "NOT_AUTHORIZED"
+  },
+  "is_execution_blocker": false,
+  "scope_effect": "This correction record does not modify the frozen approval request and does not expand the SF-1B standalone execution scope.",
+  "related_gate_status": {
+    "sf1b_approval_package": "READY_FOR_EXPLICIT_APPROVAL",
+    "sf1b_actual_reentry": "HOLD_PENDING_EXPLICIT_APPROVAL",
+    "sf1c_actual_scoring": "NOT_AUTHORIZED",
+    "cumulative_evaluator_calls": 104
+  },
+  "preflight_observations": {
+    "observed_at": "2026-12-15T22:50:07+09:00",
+    "approval_status": "PENDING_APPROVAL",
+    "input_run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+    "input_run_dir_exists": true,
+    "output_path": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+    "output_path_exists": false,
+    "source_pins_matched": 12,
+    "source_pins_total": 12,
+    "actual_sf1b_reentry_performed": false
+  },
+  "evidence_refs": {
+    "bridge_module": {
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5"
+    },
+    "bridge_tests": {
+      "path": "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "c7c6f268a8bf9e49ced56d864860888bb37f14cb4d1cb6ad3608b0ad46188b37"
+    },
+    "independent_qa": {
+      "path": "r7-evidence/r7-wave13-independent-qa/qa-report.json",
+      "sha256": "c25d28a415d3b65fa67918a4dd89ffb88f00256e061837c51a6513f774eecc89"
+    },
+    "wave13_integration_report": {
+      "path": "r7-evidence/r7-wave13-main-integration/README.md",
+      "sha256": "99b679b16c4a7a12aaab27a958f3caea21353a04f230cf84c45fc01e1a177c72"
+    },
+    "frozen_approval_request": {
+      "path": "r7-evidence/r7-sf1b-wave13-approval/approval-request.json",
+      "sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67"
+    }
+  },
+  "generated_by": "MAIN",
+  "generated_at": "2026-12-15T22:50:07+09:00"
+}

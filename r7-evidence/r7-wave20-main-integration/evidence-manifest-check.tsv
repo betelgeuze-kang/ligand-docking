@@ -1,0 +1,6 @@
+manifest	sha256	entries	mismatches	all_match	path
+r7-evidence/r7-wave20-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	511	0	true	r7-evidence/r7-wave20-baseline/FILE-SHA.tsv
+r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv	e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757	7	0	true	r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv
+r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv	57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635	7	0	true	r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv
+r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv	a1b0e04cf8612750f2fc39bfda50238d05140e9daaf0235c9dd73fdfa46a7960	23	0	true	r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv
+r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv	f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb	9	0	true	r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv

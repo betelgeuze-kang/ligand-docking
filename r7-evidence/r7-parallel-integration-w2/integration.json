@@ -1,0 +1,79 @@
+{
+  "agents": {
+    "agent_a": {
+      "scope": "R7-1B REV7",
+      "status": "delivered",
+      "tests": {
+        "test_r7_1b7_contract": 69,
+        "verify_rev7": "52/52 VERIFIED"
+      }
+    },
+    "agent_b": {
+      "dry_run": {
+        "call_attempted": 0,
+        "failed": 1,
+        "guard": "REAL_SCORER_CALL_BLOCKED",
+        "planned": 2,
+        "real_scorer_called": 0,
+        "requested": 3
+      },
+      "scope": "R7-SF scorer interface (call blocked, dry-run)",
+      "status": "delivered",
+      "tests": {
+        "all_r7_sf": 109,
+        "wave2": 30
+      }
+    },
+    "agent_c": {
+      "scope": "independent QA + metrics",
+      "status": "delivered",
+      "tests": {
+        "independent": 404
+      }
+    },
+    "main": {
+      "status": "integrated"
+    }
+  },
+  "contract": "r7-wave2-integration/1.0.0",
+  "evaluator_cumulative": 104,
+  "evidence": {
+    "independent-review/wave1": "44/44 PASS",
+    "independent-review/wave2": "24/24 PASS",
+    "r7-1b5": "HISTORICAL_SOURCE_DRIFT",
+    "r7-1b6": "HISTORICAL_SOURCE_DRIFT",
+    "r7-1b7": "16/16 PASS",
+    "r7-sf-wave2": "4/4 PASS"
+  },
+  "findings": [
+    {
+      "desc": "r7-sf-wave2 FILE-SHA.tsv missing; created by Agent B, 4/4 PASS",
+      "id": "F-W2-1",
+      "severity": "Medium",
+      "status": "closed"
+    },
+    {
+      "desc": "historical bundles r7-1b5/r7-1b6 have hash drift; policy keeps immutable",
+      "id": "F-W2-2",
+      "severity": "Low",
+      "status": "expected-drift"
+    }
+  ],
+  "hold": [
+    "real CASF deserialization",
+    "NativeScorerV1/ChemistryPoseScorerV1 calls",
+    "minimization",
+    "docking",
+    "R7-1C execution",
+    "R8 implementation",
+    "production activation",
+    "commit/merge/push"
+  ],
+  "integration_tests": {
+    "integration": 7,
+    "log": "r7-evidence/r7-parallel-integration-w2/tests.log",
+    "union": 724,
+    "unit": 717
+  },
+  "wave": 2
+}

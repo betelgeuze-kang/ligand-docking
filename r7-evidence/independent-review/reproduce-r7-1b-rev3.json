@@ -1,0 +1,213 @@
+{
+  "audit_ok": false,
+  "contract": "r7-independent-evidence/1.1.0",
+  "manifest": {
+    "checked": 15,
+    "failures": [
+      {
+        "actual_sha256": "3a0ac2f889440ef81186bd8aecead800e0911d4ba2d63dc41be1d2efd1e3024f",
+        "expected_sha256": "383414d270a515f270b6188218c5970232fb8666dca2e2125d38588b33a2db4f",
+        "line": 2,
+        "message": "sha256 mismatch",
+        "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "657902821b7aba20d594ab12475a8e35a08b90b539338c2aa6bec835b029a963",
+        "expected_sha256": "3e5292e58686277b27a8fe76ad82641f45bd5228a0ca709205709eac25ea0d5e",
+        "line": 3,
+        "message": "sha256 mismatch",
+        "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "4d8cc2c8c86240d5adc402b3df888c4020c11df89977f56e42381be3937cb9ce",
+        "expected_sha256": "488fe4dfaa31966e6f3159e888fc1136e4a114d1767012a0b70b217d2f2d7755",
+        "line": 6,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "6c841d110ad4497fc58af419671012b40eb7409ff5fa9355010b164ae53a5868",
+        "expected_sha256": "861cd605cd6c97faf4ff46de7afeafaae1bf9f7068f2c16715e876f57634c0c1",
+        "line": 7,
+        "message": "sha256 mismatch",
+        "path": "tests/unit/test_r7_1b_selection_rules.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "e4d23fa076295c382eb62a653bf757fa771e41713f2a8088212d7fd467cd7c0b",
+        "expected_sha256": "28e5f9665deccf3b031c5f5f7c8d562a32972314083cf45519c69ed1122a449b",
+        "line": 8,
+        "message": "sha256 mismatch",
+        "path": "docs/r7/R7-1B-REV3-CONTRACT.md",
+        "status": "HASH_MISMATCH"
+      }
+    ],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "betelgeuze_engine_v2/docking/r7_correspondence_contract.py",
+          "sha256": "383414d270a515f270b6188218c5970232fb8666dca2e2125d38588b33a2db4f",
+          "size_bytes": 12932
+        },
+        {
+          "line": 3,
+          "path": "betelgeuze_engine_v2/docking/r7_selection_rules.py",
+          "sha256": "3e5292e58686277b27a8fe76ad82641f45bd5228a0ca709205709eac25ea0d5e",
+          "size_bytes": 13065
+        },
+        {
+          "line": 4,
+          "path": "tools/r7/derive_selection_rules.py",
+          "sha256": "a53f1284792d96d26c08a8aede9348d0178e9c169b972c75a69fdc6defbceb41",
+          "size_bytes": 4182
+        },
+        {
+          "line": 5,
+          "path": "tools/r7/verify_rev3_contract.py",
+          "sha256": "9c6b1082453f1011bb88212f06e74b1d4c770e8a64a43d8d6f16c3b2194306cb",
+          "size_bytes": 5211
+        },
+        {
+          "line": 6,
+          "path": "tests/unit/test_r7_1b3_correspondence_contract.py",
+          "sha256": "488fe4dfaa31966e6f3159e888fc1136e4a114d1767012a0b70b217d2f2d7755",
+          "size_bytes": 9013
+        },
+        {
+          "line": 7,
+          "path": "tests/unit/test_r7_1b_selection_rules.py",
+          "sha256": "861cd605cd6c97faf4ff46de7afeafaae1bf9f7068f2c16715e876f57634c0c1",
+          "size_bytes": 5988
+        },
+        {
+          "line": 8,
+          "path": "docs/r7/R7-1B-REV3-CONTRACT.md",
+          "sha256": "28e5f9665deccf3b031c5f5f7c8d562a32972314083cf45519c69ed1122a449b",
+          "size_bytes": 6147
+        },
+        {
+          "line": 9,
+          "path": "docs/r7/R7-1B-REV2-CONTRACT.md",
+          "sha256": "14ca81cd9e21f510603f5a524bcd1a4193575b66d1c796c3e5fb24b0d4fd1010",
+          "size_bytes": 5438
+        },
+        {
+          "line": 10,
+          "path": "r7-evidence/r7-1b-rev3/verification.json",
+          "sha256": "dde21e9fc8f014011c29331b7693e16b6077033d0ce0f2cab50c65d0312cd5ff",
+          "size_bytes": 2446
+        },
+        {
+          "line": 11,
+          "path": "r7-evidence/r7-1b-rev3/verification.md",
+          "sha256": "4fce576f987898e287566213eed9a2f08c812bb5cfce7f9970387a8c0e7f30a2",
+          "size_bytes": 913
+        },
+        {
+          "line": 12,
+          "path": "r7-evidence/r7-1b-rev3/eligibility.rows.tsv",
+          "sha256": "0fe15ee53e5ab376e2cfd39a5a126fad41e13e07986cd98f8bd43691f1c4d030",
+          "size_bytes": 73962
+        },
+        {
+          "line": 13,
+          "path": "r7-evidence/r7-1b-rev3/summary.json",
+          "sha256": "593072a3ad6122e0c8c8d7b8e475d3b3ab464f485c7e1d79084acff40111cc07",
+          "size_bytes": 1083
+        },
+        {
+          "line": 14,
+          "path": "r7-evidence/r7-1b-rev3/summary.md",
+          "sha256": "abfd4a6686e1510e3af2acabb8e0589a8b5c704606c42a83c94e18d76427f07e",
+          "size_bytes": 1136
+        },
+        {
+          "line": 15,
+          "path": "r7-evidence/r7-1b-rev3/legacy-audit.json",
+          "sha256": "87fd1ae717d8bd9d2d4516e9cf73b0eb0b5e73f1aa68d7290bf585c96be7c27f",
+          "size_bytes": 658
+        },
+        {
+          "line": 16,
+          "path": "r7-evidence/r7-1b-rev3/tests.log",
+          "sha256": "91838841a8d3bf7fa6d92d5dcce90cc7be9d0eb3b85e45463079c094cec1521d",
+          "size_bytes": 99
+        }
+      ],
+      "header": "# path\tsha256\tbytes",
+      "path": "r7-evidence/r7-1b-rev3/FILE-SHA.tsv",
+      "rows": 15,
+      "sha256": "89b983a28ca5a3b5a298aac049ca9f159f04175ee80378ca9b147c625e1f265e"
+    },
+    "ok": false,
+    "ok_count": 10,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "FAIL",
+    "status_counts": {
+      "HASH_MISMATCH": 5
+    }
+  },
+  "reproduction": [
+    {
+      "checks": {
+        "eligibility_rows": {
+          "artifact": "eligibility.rows.tsv",
+          "mismatch_count": 0,
+          "mismatches": [],
+          "rows": 370,
+          "status": "MATCH"
+        },
+        "summary": {
+          "artifact": "summary.json",
+          "legacy_audit": {
+            "mismatch_count": 0,
+            "mismatches": [],
+            "status": "MATCH"
+          },
+          "mismatch_count": 4,
+          "mismatches": [
+            {
+              "field": "contract",
+              "recomputed": "r7-1b6-selection-rules/1.0.0",
+              "stored": "r7-1b3-selection-rules/1.2.0"
+            },
+            {
+              "field": "correspondence_contract",
+              "recomputed": "r7-1b6-correspondence/1.0.0",
+              "stored": "r7-1b3-correspondence/1.0.0"
+            },
+            {
+              "field": "frame_evidence_contract",
+              "recomputed": "r7-1b6-frame-evidence/1.0.0",
+              "stored": "<absent>"
+            },
+            {
+              "field": "sensitivity_element_only",
+              "recomputed": 0,
+              "stored": "<absent>"
+            }
+          ],
+          "rows_count": 370,
+          "rows_sha256": "b977018eb78bf0cb3e954e122b07acd028f380c72406120c6be41d5a071510d5",
+          "source_count_matches": true,
+          "source_rows": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1a3b/run/run-r7-1a3b-frame-001.rows.tsv",
+          "source_sha_matches": true,
+          "status": "MISMATCH",
+          "summary_path": "r7-evidence/r7-1b-rev3/summary.json"
+        }
+      },
+      "errored_checks": [],
+      "evidence_dir": "r7-evidence/r7-1b-rev3",
+      "mismatched_checks": [
+        "summary"
+      ],
+      "status": "MISMATCH"
+    }
+  ],
+  "reproduction_ok": false
+}

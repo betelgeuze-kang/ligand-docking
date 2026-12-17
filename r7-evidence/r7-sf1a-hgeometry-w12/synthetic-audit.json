@@ -1,0 +1,121 @@
+{
+  "audit_contract": "r7-wave11-independent-sf1a-audit/1.0.0",
+  "exit_code": 0,
+  "failures": [],
+  "run_dir": "/tmp/r7-w12-audit-inputs-vt1bq0f3/run",
+  "status": "PASS",
+  "summary": {
+    "approval_sha256": "1707f870a978809cef6597da72a25f43a3e8bb3a29b7da24e1e2943629434dab",
+    "artifact_files_listed": 28,
+    "artifact_files_verified": 28,
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "candidates": {
+      "1gpk_159": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 38,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+          "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+          "violation_count": 0
+        }
+      },
+      "1gpk_182": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 38,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+          "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+          "violation_count": 0
+        }
+      },
+      "1gpk_194": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 38,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+          "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+          "violation_count": 0
+        }
+      },
+      "1gpk_231": {
+        "artifact_loaded": true,
+        "atom_count": 37,
+        "bond_count": 38,
+        "h_geometry": {
+          "heavy_atom_count": 18,
+          "hydrogen_count": 19,
+          "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+          "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+          "violation_count": 0
+        }
+      }
+    },
+    "claim_sha256": "1e12bdebef7b815e375490525d594204df2f370ad7c60916a14c395ce5a2752d",
+    "evaluator_calls_after": 104,
+    "evaluator_calls_before": 104,
+    "explicit_sf1bc_fields": 4,
+    "failure_ledger_digest": "a4561f363be7485ec44a36483c3dde5a8fa0d78be250f35d3709a2cbccba348c",
+    "h_geometry": {
+      "1gpk_159": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+        "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+        "violation_count": 0
+      },
+      "1gpk_182": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+        "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+        "violation_count": 0
+      },
+      "1gpk_194": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+        "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+        "violation_count": 0
+      },
+      "1gpk_231": {
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "maximum_bond_length_deviation_angstrom": 0.006628737054825695,
+        "minimum_hydrogen_contact_angstrom": 1.758625641781081,
+        "violation_count": 0
+      }
+    },
+    "manifest_complete": true,
+    "receptor": {
+      "atom_count": 9,
+      "bond_count": 8,
+      "pocket_atom_count": 2,
+      "pocket_definition_sha256": "9bf7288ae0ae4e009404902ac9faae4331eb72fbbd69a6fc7256e291d27cf4c0",
+      "receptor_system_sha256": "78ced4d6723a945e85df89f2ca0bf102950ea538ec9c01fa7ecb7299021ad013"
+    },
+    "reference": {
+      "atom_count": 18,
+      "bond_count": 0,
+      "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+    },
+    "scorer_called": false,
+    "sf1b_called": 0,
+    "sf1c_called": 0
+  },
+  "tool": "tools/r7/audit_sf1a_run_artifacts.py",
+  "warnings": []
+}

@@ -1,0 +1,87 @@
+{
+  "adapter_runtime_limits": {
+    "max_address_space_bytes": 4294967296,
+    "max_call_wall_seconds": 60.0,
+    "parent_peak_rss_limit_bytes": 4294967296
+  },
+  "approval_boundary": {
+    "actual_docking": "HOLD",
+    "actual_sf1c_scoring": "NOT_AUTHORIZED",
+    "production": "HOLD",
+    "static_correction_synthetic_mock_dry_run_docs": "allowed_under_current_hold"
+  },
+  "budget_document": {
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "max_scorer_calls": 4,
+    "scope": "적격 표적 1개, 후보 4개",
+    "stage": "SF-1",
+    "status": "DRAFT_NOT_AUTHORIZED",
+    "target_id": "1gpk"
+  },
+  "budget_document_limits": {
+    "executor_timeout_seconds": 900,
+    "timeout_stop_code": "timeout_900s"
+  },
+  "contract": "r7-sf1c-wave14-budget-and-stop-conditions/1.0.0",
+  "entry_runtime_limits": {
+    "max_call_wall_seconds": 60.0,
+    "max_calls": 4,
+    "max_wall_seconds": 300.0
+  },
+  "evaluator_accounting": {
+    "allowed_for_this_draft": 0,
+    "cumulative_after_if_approved_and_completed": 108,
+    "cumulative_before": 104,
+    "max_backfills": 0,
+    "max_retries": 0,
+    "planned_if_explicitly_approved": 4
+  },
+  "notes": [
+    "The execution-entry wall limit is 300 s; the budget document's executor timeout stop code is timeout_900s (900 s). Both are bound here without changing either source.",
+    "No retry/backfill is permitted for the SF-1 4-call diagnostic."
+  ],
+  "source_document": {
+    "bytes": 2823,
+    "path": "docs/r7/R7-ACTUAL-EXECUTION-BUDGET-AND-STOP-CONDITIONS.md",
+    "sha256": "c2f6fe852b78e508110569617b8c560db71f46828d77bbcf9749b9e6a753c30f"
+  },
+  "stop_conditions": [
+    {
+      "code": "hash_or_contract_mismatch",
+      "condition": "입력/행/계약/동결 SHA 불일치 1건"
+    },
+    {
+      "code": "denominator_mismatch",
+      "condition": "평가 분모 등식 불일치"
+    },
+    {
+      "code": "approval_scope_exceeded",
+      "condition": "승인 artifact 범위(표적/후보 수/호출 수) 초과"
+    },
+    {
+      "code": "unexpected_scorer_call",
+      "condition": "승인되지 않은 scorer 호출 시도"
+    },
+    {
+      "code": "timeout_900s",
+      "condition": "실행기 제한 900초 초과"
+    },
+    {
+      "code": "single_use_ledger_violation",
+      "condition": "동일 승인 토큰 재사용"
+    },
+    {
+      "code": "eligible_zero_or_negative",
+      "condition": "적격 후보 0/음수 — 결과로 기록, 우회 금지"
+    },
+    {
+      "code": "record_save_failure",
+      "condition": "결과 저장 실패 (부분 결과도 보존)"
+    }
+  ]
+}

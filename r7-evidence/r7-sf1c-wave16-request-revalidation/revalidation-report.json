@@ -1,0 +1,256 @@
+{
+  "authorization": {
+    "explicit_user_approval": null,
+    "granted": false
+  },
+  "executable": false,
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "production": "HOLD",
+    "sf1c_execution_controls": "SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+    "sf1c_execution_request": "WAVE14_DRAFT_STALE_REVALIDATED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED"
+  },
+  "generated_by": "tools/r7/revalidate_sf1c_wave14_request.py",
+  "mode": "read-only static revalidation; no molecular execution",
+  "next_action": "Do not execute the frozen Wave 14 request. Build a new SF-1C request only after the remaining data-contract blockers and real product bindings are resolved and separately approved.",
+  "no_execution_statement": "No scorer, worker, native engine, CASF evaluation, docking, or molecular computation was invoked. No Wave 14 evidence was written.",
+  "ready_for_approval": false,
+  "remaining": {
+    "data_contract_preserved_resolved_count": 5,
+    "data_contract_remaining_blockers": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001"
+    ],
+    "data_contract_remaining_gaps": [
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "data_contract_remaining_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "data_contract_total_findings": 15,
+    "remaining_gap_rows_in_request": [
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "request_blocker_ids": [
+      "PIN-RUNTIME-IDENTITY",
+      "PIN-SCORER-IDENTITY",
+      "POCKET-AUTHORITY-001",
+      "SF1C-REQUEST-001",
+      "SF1C-APPROVAL-001",
+      "PRODUCT-INTEGRATION-001",
+      "RUNTIME-METADATA-REVIEW",
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001"
+    ],
+    "request_blocker_rows": 16,
+    "scientifically_validated_rows": 0,
+    "synthetic_only_rows_materialized": 0
+  },
+  "schema": "r7-sf1c-wave15-request-revalidation/1.0.0",
+  "source_snapshot": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": "55bb11cd94bc6104592882aab9671c712dc31b00bdc4f448d1aac3d159d821d1",
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": "3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5",
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+    "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778"
+  },
+  "status": "WAVE14_REQUEST_STALE_REVALIDATED",
+  "wave14_request_package": {
+    "declared_executable": false,
+    "declared_ready_for_approval": false,
+    "declared_status": "DRAFT_BLOCKED",
+    "file_manifest_entries": 6,
+    "file_manifest_errors": [],
+    "file_manifest_matches": 6,
+    "path": "r7-evidence/r7-sf1c-wave14-request",
+    "request_draft_sha256": "c2abe5e0f6a3bbe0447b84d79f07e0fc8241e2a21c60244cd0a368ab40b87dbc",
+    "source_pin_count": 29,
+    "source_pin_mismatches": [
+      {
+        "approved_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "current_sha256": "55bb11cd94bc6104592882aab9671c712dc31b00bdc4f448d1aac3d159d821d1",
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py"
+      },
+      {
+        "approved_sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+        "current_sha256": "3ae917e8fc42f72c5c4643c328fa2c7b322bb1260a5d5efe57be02b6a6632ee5",
+        "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py"
+      }
+    ],
+    "status": "FROZEN_WAVE14_EVIDENCE_UNCHANGED",
+    "verification_tool_mismatches": [
+      {
+        "approved_sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+        "current_sha256": "55bb11cd94bc6104592882aab9671c712dc31b00bdc4f448d1aac3d159d821d1",
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py"
+      }
+    ],
+    "verifier_expected_exit": 1,
+    "verifier_failure_reason": "current worktree source hashes differ from the frozen Wave 14 pins; the frozen package must not be executed"
+  },
+  "wave15_control_revalidation": {
+    "all_eight_resolved": true,
+    "expected_resolved_defect_ids": [
+      "SF1C-C1-COMMAND-UNBOUND",
+      "SF1C-C2-LEDGER-UNBOUND",
+      "SF1C-C3-CANCEL-MISCLASSIFIED",
+      "SF1C-C3-PRECALL-NO-ROW",
+      "SF1C-C3-RESOURCE-NO-RESULT",
+      "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+      "SF1C-C5-ORDER-UNCHECKED",
+      "SF1C-C6-REQUEST-UNBOUND"
+    ],
+    "independent_qa_report": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+    "independent_qa_status": "complete",
+    "independent_qa_test_summary": {
+      "independent_control_tests": {
+        "collected": 21,
+        "failed": 0,
+        "passed": 21,
+        "result": "PASS",
+        "runner_sha256": "49f48bfea6ef176a868290aa546a0820fba9d7b20f36d5f21aabadc5016517a0",
+        "skipped": 0,
+        "timestamp_kst": "2026-12-16T01:55+09:00"
+      },
+      "legacy_wave4_6_7_execution_control_regression": {
+        "failed": 0,
+        "passed": 165,
+        "result": "PASS",
+        "timestamp_kst": "2026-12-16T01:55+09:00"
+      },
+      "nine_file_execution_control_regression": {
+        "failed": 0,
+        "passed": 134,
+        "result": "PASS",
+        "timestamp_kst": "2026-12-16T01:55+09:00"
+      },
+      "note": "Agent C independent tests and execution-control regression suites were rerun at 01:55 KST against current runner SHA 49f48bfe... and passed (21/21, 9/9, 30/30, 134/134, 165/165). The shared Wave 15 data-contract suite was concurrently updated by another agent and produced transient pin-mismatch failures; see concurrent_update_observation. Counts are per invocation and test files overlap across suites. Original A-F run at 01:48 KST used the earlier runner SHA de41ad78...; test-run.log records both snapshots.",
+      "wave14_execution_control_tests": {
+        "failed": 0,
+        "passed": 30,
+        "result": "PASS",
+        "timestamp_kst": "2026-12-16T01:55+09:00"
+      },
+      "wave15_data_contract_tests": {
+        "failed_assertions_observed": [
+          "test_committed_report_binds_current_shared_source_and_test_pins: committed report source_hashes != regenerated report source_hashes",
+          "test_declared_amendment_correction_is_pinned_without_classification_drift: declared_changed [] != [docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md]"
+        ],
+        "observed_failed": "1-2",
+        "observed_passed": "12-13",
+        "reason": "Agent A/MAIN were actively regenerating Wave 15 data-contract tool/report/docs/test between 01:55 and 01:57 KST. Pin-mismatch assertions failed transiently while hashes changed between consecutive runs. This suite is outside Agent C independent tests and is not evidence of an execution-control failure.",
+        "result": "NOT_STABLE_DURING_CONCURRENT_UPDATE",
+        "timestamp_kst": "2026-12-16T01:55-01:57+09:00"
+      },
+      "wave15_execution_control_tests": {
+        "failed": 0,
+        "passed": 9,
+        "result": "PASS",
+        "timestamp_kst": "2026-12-16T01:55+09:00"
+      }
+    },
+    "main_integration_test": {
+      "purpose": "same approval across unrelated ledger parents rejected",
+      "test_file": "tests/unit/test_r7_wave15_main_integration.py",
+      "test_file_sha256": "6f1f69e65c6dd7c17ef62029ebc332f66e229fea2d86f47c41684464172edb78"
+    },
+    "p0_7_runtime_identity_policy": {
+      "reference": "r7-evidence/r7-wave15-agent-b-execution-control/README.md",
+      "status": "FIXED_SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW",
+      "test_file": "tests/unit/test_r7_wave15_execution_controls.py",
+      "test_file_sha256": "179a5c2c6fe46b8498861e356c50bfd87ed766b29300ff0ea9667df813928cfd"
+    },
+    "resolved_defect_ids": [
+      "SF1C-C1-COMMAND-UNBOUND",
+      "SF1C-C2-LEDGER-UNBOUND",
+      "SF1C-C3-CANCEL-MISCLASSIFIED",
+      "SF1C-C3-PRECALL-NO-ROW",
+      "SF1C-C3-RESOURCE-NO-RESULT",
+      "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+      "SF1C-C5-ORDER-UNCHECKED",
+      "SF1C-C6-REQUEST-UNBOUND"
+    ],
+    "resolved_defects": [
+      {
+        "evidence_test": "test_control1_approval_binds_execution_command",
+        "id": "SF1C-C1-COMMAND-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control2_approval_is_bound_to_one_ledger_root",
+        "id": "SF1C-C2-LEDGER-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control3_pre_call_failure_publishes_documented_row",
+        "id": "SF1C-C3-PRECALL-NO-ROW",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      },
+      {
+        "evidence_test": "test_control3_cancellation_accounted_as_cancelled",
+        "id": "SF1C-C3-CANCEL-MISCLASSIFIED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      },
+      {
+        "evidence_test": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+        "id": "SF1C-C3-RESOURCE-NO-RESULT",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+        "id": "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control5_publish_before_finalize_fails_closed",
+        "id": "SF1C-C5-ORDER-UNCHECKED",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "HIGH"
+      },
+      {
+        "evidence_test": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+        "id": "SF1C-C6-REQUEST-UNBOUND",
+        "status": "RESOLVED_PASS",
+        "verified_by": "r7-evidence/r7-wave15-agent-c-independent-qa/verification-report.json",
+        "wave14_request_severity": "MEDIUM"
+      }
+    ]
+  }
+}

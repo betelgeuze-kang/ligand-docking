@@ -1,0 +1,64 @@
+{
+  "cli_source_sha256": "e61fd24fc3ffd7c93c00cca0d903baa7ca0e468d51797b181adb64be5b54e5fe",
+  "cli_source_sha256_path": "tools/r7/run_sf1a_preparation.py",
+  "complete": true,
+  "contract": "r7-sf1a-approval-pins/1.0.0",
+  "frozen_candidate_filenames": {
+    "1gpk_159": {
+      "candidate_id": "1gpk_159",
+      "filename": "1gpk_159"
+    },
+    "1gpk_182": {
+      "candidate_id": "1gpk_182",
+      "filename": "1gpk_182"
+    },
+    "1gpk_194": {
+      "candidate_id": "1gpk_194",
+      "filename": "1gpk_194"
+    },
+    "1gpk_231": {
+      "candidate_id": "1gpk_231",
+      "filename": "1gpk_231"
+    }
+  },
+  "input_files_sha256_tsv_sha256": "eb018dfabc12c7b52e4a5453fd8e6f93553cfff70bd6d61b9904fba8546694b6",
+  "input_files_sha256_tsv_sha256_path": "docs/r7/R7-0-INPUT-FILES.sha256.tsv",
+  "input_manifest_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+  "input_manifest_sha256_path": "docs/r7/R7-0-INPUT-MANIFEST-FROZEN.tsv",
+  "isolated_loader_source_sha256": "675177d6b2a440444417071954f0e7724a9910d8985be8a292943f4bc3fc4aa3",
+  "isolated_loader_source_sha256_path": "betelgeuze_engine_v2/docking/isolated_pickle_loader.py",
+  "loader_identity_source_sha256": "d7514e151f2b31a2df6e3acd1d2f32dbdad0611332d72fe5f904985842b8c4ee",
+  "loader_identity_source_sha256_path": "betelgeuze_engine_v2/docking/loader_identity.py",
+  "loader_source_sha256": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+  "loader_source_sha256_path": "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+  "missing_files": [],
+  "policy_document_sha256": "c631a03cdc46f6f419f3e62ee8194a7eda3140fd25426d7451af74f1b0212119",
+  "policy_document_sha256_path": "docs/r7/R7-SF-1A-RECEPTOR-PREPARATION-POLICY.md",
+  "preparation_contract_sha256": "f4f751058354007d14d0788ecc9a5eb426db9ce4ca96de88dca1e3a7439e4979",
+  "preparation_contract_sha256_path": "docs/r7/R7-1GPK-PREPARATION-CONTRACT.md",
+  "preparation_source_sha256": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+  "preparation_source_sha256_path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+  "preparation_worker_source_sha256": "be64140025d7965d78b76796aca59b65f16a7f1a58c78225622599cd21aa3d55",
+  "preparation_worker_source_sha256_path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py",
+  "provider_source_sha256": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+  "provider_source_sha256_path": "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+  "reference_identity": {
+    "frame_complex_sha256": "e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08",
+    "frame_freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+    "reference_coordinates_sha256": "TBD_DEFERRED_TO_PREPARATION",
+    "reference_mapping_artifact_sha256": "e7fc564e2c992bc46e85ea154863d0e7ce2d98fbd6c3e0df8610a14a46da4d9e",
+    "rev7_reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645"
+  },
+  "reference_mapping_artifact_builder_sha256": "b80bc4a4006df3b498e012bd895abfa9078746bff0cd98a45686fcbf6f3c68f7",
+  "reference_mapping_artifact_builder_sha256_path": "tools/r7/build_sf1a_reference_mapping_artifact.py",
+  "reference_mapping_artifact_file": "r7-evidence/r7-1gpk-loader-w9/sf1a-reference-mapping-artifact.json",
+  "reference_mapping_artifact_file_sha256": "e7fc564e2c992bc46e85ea154863d0e7ce2d98fbd6c3e0df8610a14a46da4d9e",
+  "reference_mapping_artifact_sha256_matches_pin": true,
+  "request_document_sha256": "d9c72bdf6f4b16e66dfc7726fa6cbf5a911beccf3f3664f128281f92a00c6933",
+  "request_document_sha256_path": "docs/r7/R7-SF-1A-INPUT-PREPARATION-REQUEST.md",
+  "runner_source_sha256": "a81e4c7dfa4b79fb4052b4d45b6d1c3d3c6f6d3ff6560648b31ae15d42f96df8",
+  "runner_source_sha256_path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+  "status": "PENDING_APPROVAL / HOLD",
+  "supervisor_source_sha256": "238ade7433cd5a8322d3791fbbfbc9354b2f4fbcd017533b92e79fd53dddb894",
+  "supervisor_source_sha256_path": "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py"
+}

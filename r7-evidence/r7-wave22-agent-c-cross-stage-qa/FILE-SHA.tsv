@@ -1,0 +1,11 @@
+sha256	bytes	path
+80e8c774431555bc8b651338583755848cc68f0b7fa4dd08cb36871be3be68ea	12323	r7-evidence/r7-wave22-agent-c-cross-stage-qa/README.md
+0f05a26eba5915ae0bb8bbcb9be991b24803bd636f58cce78250a8dd75189578	81397	r7-evidence/r7-wave22-agent-c-cross-stage-qa/evidence-integrity-snapshot.json
+3815f1469d41270750aa39dfec483c13d28780f6931e2c514a616f8ef0be958e	2147	r7-evidence/r7-wave22-agent-c-cross-stage-qa/no-execution-statement.md
+9cdfa6aada037ad64e051c57e44babcc038062e4a3080ca081dbac101524ebbf	1182	r7-evidence/r7-wave22-agent-c-cross-stage-qa/phase1-check.txt
+c149538937f80ec60d297fa83e40d6975c97a9549a869eb618f89b403f3451f1	2273	r7-evidence/r7-wave22-agent-c-cross-stage-qa/phase2-check.txt
+4bc1d7d284325e5d82470c82286b8ace93051903c005adecaa1150ad3c19eef9	10228	r7-evidence/r7-wave22-agent-c-cross-stage-qa/phase2-validation-report.json
+884decb5832cfae494d5900de8a619b04201417805608e6d62d5a495aeeb9a9f	1328	r7-evidence/r7-wave22-agent-c-cross-stage-qa/snapshot-check.txt
+18407ebf9aa2928a26f62f225ccc9f9f7a32b2a61efa2aa6a21d49cdd92676ca	20105	r7-evidence/r7-wave22-agent-c-cross-stage-qa/snapshot_wave14_21_evidence.py
+eaa6025c498b1d83dd575cc16a126f99f704623328903f30a276020e03d40142	657	r7-evidence/r7-wave22-agent-c-cross-stage-qa/test-run.log
+668570a10f8dc4ecfbc5384917eebe16c19934e9de796f4332918eb8e7025bfd	1593	r7-evidence/r7-wave22-agent-c-cross-stage-qa/wave21-manifest-check.tsv

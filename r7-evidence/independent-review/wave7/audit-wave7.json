@@ -1,0 +1,228 @@
+{
+  "checks": [
+    {
+      "detail": "all Wave-7 product files present",
+      "id": "FILES-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "PREPARATION_CONTRACT: observed='r7-sf1a-input-preparation/2.0.0' expected='r7-sf1a-input-preparation/2.0.0'; RUNNER_CONTRACT: observed='r7-sf1a-preparation-runner/1.0.0' expected='r7-sf1a-preparation-runner/1.0.0'; SF1A_APPROVAL_CONTRACT: observed='r7-sf1a-execution-approval/1.0.0' expected='r7-sf1a-execution-approval/1.0.0'; RUNNER_SCORER_STATUS: observed='BLOCKED' expected='BLOCKED'",
+      "id": "INPUT-CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "preserve='r7-sf1a-preserve-explicit-h/1.0.0' rebuild='r7-sf1a-rebuild-h-from-heavy/1.0.0' default='r7-sf1a-preserve-explicit-h/1.0.0' policies=('r7-sf1a-preserve-explicit-h/1.0.0', 'r7-sf1a-rebuild-h-from-heavy/1.0.0')",
+      "id": "INPUT-POLICY",
+      "ok": true
+    },
+    {
+      "detail": "observed=(37, 19, 18, (('C', 15), ('H', 19), ('N', 2), ('O', 1)), 1) expected=(37, 19, 18, (('C', 15), ('H', 19), ('N', 2), ('O', 1)), 1)",
+      "id": "INPUT-ATOM-COUNTS",
+      "ok": true
+    },
+    {
+      "detail": "REV7_ROWS_SHA256: observed='0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a' expected='0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a'",
+      "id": "INPUT-REV7-ROWS-SHA",
+      "ok": true
+    },
+    {
+      "detail": "FROZEN_CASF_FILE_SHA256: observed={'1gpk_ligand': '48613c7f493e0a8d575d7545009b7fdae577ee568aece4aee9f1a277b111f72d', '1gpk_159': '4039eeb7e307f57394ba1226428b7acde64701a98b60aee484b44081b1d2d3ad', '1gpk_182': 'c86cda7533a2acd9b489937d6b39bd2c325e067f856ddcb41680b50a5c8ab038', '1gpk_194': '7a0e9741262a1cdf433ee3567a91be7ec5fa937d2e758d3486d881479bf16e72', '1gpk_231': '747aa4cafab501e6f4de8d5654a0baec9858478bf78f6653bff7732b326cb2fe'} expected={'1gpk_ligand': '48613c7f493e0a8d575d7545009b7fdae577ee568aece4aee9f1a277b111f72d', '1gpk_159': '4039eeb7e307f57394ba1226428b7acde64701a98b60aee484b44081b1d2d3ad', '1gpk_182': 'c86cda7533a2acd9b489937d6b39bd2c325e067f856ddcb41680b50a5c8ab038', '1gpk_194': '7a0e9741262a1cdf433ee3567a91be7ec5fa937d2e758d3486d881479bf16e72', '1gpk_231': '747aa4cafab501e6f4de8d5654a0baec9858478bf78f6653bff7732b326cb2fe'}; reference_sha_ok=True",
+      "id": "INPUT-CASF-ANCHORS",
+      "ok": true
+    },
+    {
+      "detail": "APPROVED_REV7_MAPPING_SHAS: observed={'1gpk_159': '2f009ea8af34219c9432a2ee965617600e84b811f276c7b6b1ff93d2570dd0b4', '1gpk_182': '82edaf39883b51890b53bbd56277a23d1dc50b5b8309e72130ce2663bde0424f', '1gpk_194': '3163bc79687c292fbe78c81b216a458c9b220fe51b77131d827f6ba8c72a4967', '1gpk_231': 'e626e7a6dd364b67f36471b072cf16600658fd3f074e2f1d86a275bf4edb402e'} expected={'1gpk_159': '2f009ea8af34219c9432a2ee965617600e84b811f276c7b6b1ff93d2570dd0b4', '1gpk_182': '82edaf39883b51890b53bbd56277a23d1dc50b5b8309e72130ce2663bde0424f', '1gpk_194': '3163bc79687c292fbe78c81b216a458c9b220fe51b77131d827f6ba8c72a4967', '1gpk_231': 'e626e7a6dd364b67f36471b072cf16600658fd3f074e2f1d86a275bf4edb402e'}",
+      "id": "INPUT-MAPPING-ANCHORS",
+      "ok": true
+    },
+    {
+      "detail": "candidates=('1gpk_159', '1gpk_182', '1gpk_194', '1gpk_231') runner_evaluator=104 prep_evaluator=104 request='PENDING_APPROVAL' execution='HOLD'",
+      "id": "INPUT-CANDIDATE-SET",
+      "ok": true
+    },
+    {
+      "detail": "frame_complex='e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08' frame_freeze='a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30' reference_mapping='5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645'",
+      "id": "INPUT-FRAME-ANCHORS",
+      "ok": true
+    },
+    {
+      "detail": "record_field_default_none=True bind_override_default_none=True explicit_override_api=True",
+      "id": "INPUT-PROPOSAL-OPTIONAL",
+      "ok": true
+    },
+    {
+      "detail": "unexpected_assignments=[] runner_string_backfill=False binding_requires_proposal=False runner_constant=None",
+      "id": "INPUT-NO-PROPOSAL-BACKFILL",
+      "ok": true
+    },
+    {
+      "detail": "blocker=True forbidden_imports=[] forbidden_calls=[] forbidden_names=[]",
+      "id": "INPUT-SCORER-BLOCKED",
+      "ok": true
+    },
+    {
+      "detail": "blocked loader and frozen-complex provider classes present",
+      "id": "INPUT-CASF-LOADER-BLOCKED",
+      "ok": true
+    },
+    {
+      "detail": "tuple_fields=('candidate_id', 'file_sha256', 'ligand_molecule', 'pocket_molecule')",
+      "id": "INPUT-TUPLE-ROLES",
+      "ok": true
+    },
+    {
+      "detail": "O_CREAT|O_EXCL exclusive marker, 0o600 mode, no unlink in claim path",
+      "id": "INPUT-SINGLE-USE-CLAIM",
+      "ok": true
+    },
+    {
+      "detail": "preflight_lines=(1108,) claim_lines=(1119,)",
+      "id": "INPUT-PREFLIGHT-BEFORE-CLAIM",
+      "ok": true
+    },
+    {
+      "detail": "failure ledger counts and COMPLETED/PARTIAL/FAILED statuses present",
+      "id": "INPUT-FAILURE-ACCOUNTING",
+      "ok": true
+    },
+    {
+      "detail": "approval hash bindings and mismatch codes present in verify_frozen_bindings",
+      "id": "INPUT-APPROVAL-BINDINGS",
+      "ok": true
+    },
+    {
+      "detail": "module='betelgeuze_engine_v2.docking.external_real_scorer_worker' attr='score_pose' request='r7-sf1-native-scorer-worker-request/1.0.0' response='r7-sf1-native-scorer-worker-response/1.0.0'",
+      "id": "WORKER-CONTRACTS",
+      "ok": true
+    },
+    {
+      "detail": "top_level_imports='__future__ hashlib importlib json math collections.abc typing' forbidden_top=[] forbidden_any=['torch']",
+      "id": "WORKER-TOP-LEVEL-IMPORTS",
+      "ok": true
+    },
+    {
+      "detail": "approved connector import, reviewed file checks, score_terms call, no environment-controlled module selection",
+      "id": "WORKER-APPROVED-PATH",
+      "ok": true
+    },
+    {
+      "detail": "worker_fragments=('mock', 'fake', 'synthetic', 'stub', 'dummy') allowlist_check=True fragment_gate=True",
+      "id": "WORKER-FORBIDDEN-NAMES",
+      "ok": true
+    },
+    {
+      "detail": "pins_ok=True verify_native_identity_ok=True",
+      "id": "ADAPTER-PINS",
+      "ok": true
+    },
+    {
+      "detail": "worker response contract, digest, receipt and fingerprint validation present",
+      "id": "ADAPTER-RESPONSE-VALIDATION",
+      "ok": true
+    },
+    {
+      "detail": "backend receipt projection validation present",
+      "id": "ADAPTER-RECEIPT-PROJECTION",
+      "ok": true
+    },
+    {
+      "detail": "address_space_bytes=4294967296 rss_alias=4294967296",
+      "id": "ADAPTER-SUPERVISOR-CALL",
+      "ok": true
+    },
+    {
+      "detail": "production factory calls _validate_session; real scorer_kind and approved worker seam required",
+      "id": "ADAPTER-SESSION-REJECTS-MOCK",
+      "ok": true
+    },
+    {
+      "detail": "production ScoreResult contract, terms binding, and result payload verification present",
+      "id": "ENTRY-POST-RESULT-VALIDATION",
+      "ok": true
+    },
+    {
+      "detail": "entry must not call the 4 GiB RLIMIT_AS cap a resident/RSS budget; observed entry wording is reported separately as a product finding",
+      "id": "ENTRY-RLIMIT-AS-TERMINOLOGY",
+      "ok": true
+    },
+    {
+      "detail": "supervisor='r7-wave6-scorer-resource-supervisor/1.0.0' accounting='r7-wave7-rlimit-as-accounting/1.0.0'",
+      "id": "SUPERVISOR-CONTRACTS",
+      "ok": true
+    },
+    {
+      "detail": "result_fields=('contract', 'status', 'started', 'wall_seconds', 'wall_limit_seconds', 'memory_bytes', 'worker_module', 'worker_attr', 'worker_pid', 'exit_code', 'signal', 'signal_name', 'payload', 'error', 'error_type', 'stderr_excerpt', 'request_sha256', 'limits_enforced', 'effective_memory_limit_bytes', 'killed', 'attempts', 'retry_allowed', 'address_space_limit_bytes', 'effective_address_space_limit_bytes', 'memory_limit_kind', 'peak_rss_bytes', 'accounting_contract') serialization_ok=True",
+      "id": "SUPERVISOR-FIELDS",
+      "ok": true
+    },
+    {
+      "detail": "setrlimit_pos=41012 import_pos=41548",
+      "id": "SUPERVISOR-RLIMIT-AS-SEMANTICS",
+      "ok": true
+    },
+    {
+      "detail": "legacy memory_bytes keyword retained; address_space_limit_bytes added",
+      "id": "SUPERVISOR-BACKCOMPAT-KWARG",
+      "ok": true
+    },
+    {
+      "detail": "supervisor status vocabulary present (timeout/memory_exceeded/crashed/protocol_error/limits_unavailable/ok)",
+      "id": "SUPERVISOR-LIMIT-VOCAB",
+      "ok": true
+    },
+    {
+      "detail": "all five independent Wave-7 test files present",
+      "id": "QA-TESTS-PRESENT",
+      "ok": true
+    }
+  ],
+  "contract": "r7-wave7-input-worker-readiness-audit/1.0.0",
+  "evaluator": {
+    "calls_allowed": 0,
+    "calls_this_contract": 0,
+    "global_calls_at_authoring": 104
+  },
+  "exit_code": 0,
+  "failed_checks": [],
+  "files": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+      "bytes": 42328,
+      "sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340"
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "bytes": 90484,
+      "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03"
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": {
+      "bytes": 54728,
+      "sha256": "a64a9f38fca9bc0a2f9d2ff2b2c2035f1662d7208aca65952849b9ce61cd1ce1"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": {
+      "bytes": 128618,
+      "sha256": "1f8c4e28300f461e96f0d6395b2ffcd35af2a361aa8f59653c8d8c0e9f1cf2be"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": {
+      "bytes": 63409,
+      "sha256": "eb805dc3734b775317b2cf5ce3d3468a0655e4de34c1ab7f75d5cedcd801c2b6"
+    },
+    "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py": {
+      "bytes": 45341,
+      "sha256": "6405dd4c41bbf225fb4a3cab0e2347e0ffe69633154466db7484124a8cb90234"
+    }
+  },
+  "generated_at_utc": "2026-12-15T04:56:06+00:00",
+  "limitations": [
+    "Static source/AST audit only: no product module is imported, no CASF input is loaded, no worker process is spawned, and no scorer is called.",
+    "Behavioral guarantees (process limits, timeouts, memory classification, single-use claim races) are exercised by the independent pytest suite; this report records their presence statically.",
+    "The cumulative evaluator call count stays at 104; this audit makes no evaluator call and allows none.",
+    "Child-process loaded native extension identity cannot be proven from static text alone; the adapter pins and worker response checks are reported as reviewed source facts."
+  ],
+  "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "scope": "static-readiness-audit",
+  "summary": {
+    "failed": 0,
+    "passed": 35,
+    "total": 35
+  },
+  "verdict": "PASS"
+}

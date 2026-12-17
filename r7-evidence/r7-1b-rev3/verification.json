@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "atoms": 16,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "carboxylate_16_sym",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "primary": false,
+      "status": "AMBIGUOUS_MAPPING"
+    },
+    {
+      "atoms": 16,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "carboxylate_16_asym",
+      "eligibility": "PRIMARY",
+      "exhaustive": true,
+      "gap_angstrom": 0.71284,
+      "primary": true,
+      "status": "UNIQUE_MAPPING"
+    },
+    {
+      "atoms": 29,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "carboxylate_29_sym",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "primary": false,
+      "status": "AMBIGUOUS_MAPPING"
+    },
+    {
+      "atoms": 29,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "carboxylate_29_asym",
+      "eligibility": "PRIMARY",
+      "exhaustive": true,
+      "gap_angstrom": 0.534383,
+      "primary": true,
+      "status": "UNIQUE_MAPPING"
+    },
+    {
+      "atoms": 18,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "chain_18",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "primary": false,
+      "status": "AMBIGUOUS_MAPPING"
+    },
+    {
+      "atoms": 24,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 2,
+      "case": "chain_24",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "primary": false,
+      "status": "AMBIGUOUS_MAPPING"
+    },
+    {
+      "atoms": 18,
+      "best_aligned_rmsd": 0.0,
+      "candidates_examined": 1,
+      "case": "chain_18_budget_1",
+      "eligibility": "UNIQUENESS_UNVERIFIED",
+      "exhaustive": false,
+      "gap_angstrom": null,
+      "primary": false,
+      "status": "UNIQUENESS_UNVERIFIED"
+    },
+    {
+      "atoms": 24,
+      "best_aligned_rmsd": null,
+      "candidates_examined": 0,
+      "case": "composition_mismatch_24",
+      "eligibility": "EXCLUDED_INVALID_MAPPING",
+      "exhaustive": false,
+      "gap_angstrom": null,
+      "primary": false,
+      "status": "INVALID_MAPPING"
+    }
+  ],
+  "contract": "r7-1b3-correspondence/1.0.0",
+  "rules_contract": "r7-1b3-selection-rules/1.2.0"
+}

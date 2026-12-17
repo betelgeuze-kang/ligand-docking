@@ -1,0 +1,10 @@
+sha256	bytes	path
+983555689341480fa5d51b234efd080323e669a65ed9267651890f94763553f3	661	r7-evidence/r7-sf1c-wave22-request-lifecycle/README.md
+462e43e4bd0d10e0266891f36f141cb051131d1864d0c02e94f5292a48b60a02	977	r7-evidence/r7-sf1c-wave22-request-lifecycle/approval-conditions.tsv
+2bbe00d9500c47f245fb1a2375add1855888f08af5496cd26e61b4ed3b91b501	16202	r7-evidence/r7-sf1c-wave22-request-lifecycle/external-dependencies.tsv
+0b9380128d9147f885445e26c71481d7f3d054f40f35343c6e198b9e298f84b9	17270	r7-evidence/r7-sf1c-wave22-request-lifecycle/g6-validation-status.json
+8bd79d4fc7370ad7b10b305d734b0bb2ae06da64a1fbfb0d3d4304163ebd7130	2286	r7-evidence/r7-sf1c-wave22-request-lifecycle/generation-conditions.tsv
+1ae72fe465bc6495bf677867f4b9f8af50bc580703004b033d22ae5a571b1455	59070	r7-evidence/r7-sf1c-wave22-request-lifecycle/lifecycle-report.json
+0349cecf92ee016f2617295a76fdeac2520fde6d76844934aba208a39b81a70b	379	r7-evidence/r7-sf1c-wave22-request-lifecycle/no-execution-statement.md
+527d80e75d97791d1ac8b661b53ad86a6556d743afdfc6c6ac601f9a0c9f7527	2800	r7-evidence/r7-sf1c-wave22-request-lifecycle/phase-boundaries.json
+84f815ce91e91455f0186425d22f366538c66785829817d17a2fd8e22b81aae4	2196	r7-evidence/r7-sf1c-wave22-request-lifecycle/wave21-final-review-intake.json

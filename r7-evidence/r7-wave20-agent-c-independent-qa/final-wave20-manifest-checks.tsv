@@ -1,0 +1,6 @@
+manifest_path	manifest_sha256	format	row_count	matched	mismatched	status	note
+r7-evidence/r7-wave20-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	root-sha-bytes-path	511	true	0	OK	
+r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv	e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757	root-sha-bytes-path	7	true	0	OK	
+r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv	57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635	root-sha-bytes-path	7	true	0	OK	
+r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv	f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb	root-sha-bytes-path	9	true	0	OK	
+r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv	SELF_NOT_EMBEDDED	root-sha-bytes-path	23	true	0	OK	self-referential: hash not embedded; final hash reported externally; verified read-only after final regeneration

@@ -1,0 +1,96 @@
+{
+  "schema": "r7-wave18-agent-b-verification-report/1.0.0",
+  "wave": "r7-wave18",
+  "agent": "wave16-ledger-binding",
+  "status": "complete_with_documented_compatibility_failures",
+  "created_utc": "2026-12-16T01:49:11Z",
+  "scope": "remove the scorer_factory is None production-binding exception; enforce production binding-store kind for default and injected production-seam factories; separate production seams from explicit synthetic test-double harnesses; reject before claim/ledger/factory side effects; add no-call tests and evidence",
+  "baseline": {
+    "path": "r7-evidence/r7-wave18-baseline/FILE-SHA.tsv",
+    "sha256": "8cda0e599099ec907c472508cae301c64d71a1cab640b5694776841cd7910600",
+    "matches_current": true
+  },
+  "changed_files": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "sha256_before": "1fdc461372cbbd707082e517c231e8b0866cf714504127a2641634fafabfc34c",
+      "sha256_after": "85eca59c04c7b130c2dd4d925d572f8c7fedb455df86067734be863d7ec34e9d"
+    },
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": {
+      "sha256_before": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f",
+      "sha256_after": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f",
+      "changed": false
+    },
+    "tests/unit/test_r7_wave18_ledger_binding.py": {
+      "sha256_before": null,
+      "sha256_after": "bfa4501126b9f9d85cce21caf8a03ab7bd5f8dd20bb7239e20337df242c416b7"
+    }
+  },
+  "runtime_contract": {
+    "mode_classification": {
+      "production_mode": "scorer_factory is None or is_production_factory",
+      "strict_production_binding": "production_mode",
+      "test_double_mode": "is_test_double_prefix and not is_production_factory",
+      "real_entry_mode": "production_mode or test_double_mode",
+      "conflicting_production_and_test_double_markers": "Sf1ContextError code MOCK_REAL_MIXING before side effects"
+    },
+    "production_seam_rejection": {
+      "applies_to": [
+        "default scorer_factory=None",
+        "injected scorer_factory with is_production_seam=True"
+      ],
+      "synthetic_store_code": "APPROVAL_PRODUCTION_BINDING_STORE_REQUIRED",
+      "rejection_order": "approval verification before monitor, counter, factory, claim, or ledger write; direct claim before claim write"
+    },
+    "explicit_synthetic_harness": {
+      "markers": [
+        "is_test_double_seam",
+        "is_test_double_factory"
+      ],
+      "production_marker_required": false,
+      "synthetic_store_allowed": true,
+      "counter_mode_when_observed": "TEST_DOUBLE_COUNTER_OBSERVED",
+      "real_scorer_calls_must_be_zero": true
+    },
+    "production_counter_mode_unchanged": "REAL_NATIVE_COUNTER",
+    "new_runner_api_added": false
+  },
+  "tests": {
+    "targeted_wave18": {
+      "command": "python3 -m pytest -q tests/unit/test_r7_wave18_independent_qa.py tests/unit/test_r7_wave18_request_lifecycle.py tests/unit/test_r7_wave18_ledger_binding.py",
+      "exit_code": 0,
+      "result": "26 passed in 2.19s",
+      "wave18_ledger_binding_tests": "8 passed",
+      "wave18_independent_qa_tests": "11 passed",
+      "wave18_request_lifecycle_tests": "7 passed"
+    },
+    "seam_and_product_connection": {
+      "command": "python3 -m pytest -q tests/unit/test_r7_independent_wave6_integration.py tests/unit/test_r7_independent_wave6_adapter.py tests/unit/test_r7_sf_wave6_adapter.py tests/unit/test_r7_sf_wave7_worker.py tests/unit/test_r7_sf1b_sf1c_product_connection.py tests/unit/test_r7_independent_wave6_contract.py",
+      "exit_code": 0,
+      "result": "127 passed in 6.58s"
+    },
+    "combined_wave15_to_wave18": {
+      "command": "python3 -m pytest -q --tb=line tests/unit/test_r7_wave15_independent_qa.py tests/unit/test_r7_wave15_execution_controls.py tests/unit/test_r7_wave16_independent_qa.py tests/unit/test_r7_wave16_ledger_binding.py tests/unit/test_r7_wave17_independent_qa.py tests/unit/test_r7_wave17_ledger_binding.py tests/unit/test_r7_wave18_independent_qa.py tests/unit/test_r7_wave18_request_lifecycle.py tests/unit/test_r7_wave18_ledger_binding.py",
+      "exit_code": 1,
+      "result": "12 failed, 99 passed in 6.42s",
+      "expected_policy_failures": {
+        "count": 12,
+        "reason": "existing Wave 16/17 tests inject _ProductionHarness or is_production_seam factories with synthetic temporary ledgers and relied on the removed scorer_factory is None exception; they now fail closed with APPROVAL_PRODUCTION_BINDING_STORE_REQUIRED or downstream assertions because the run is refused before old expectations",
+        "by_file": {
+          "tests/unit/test_r7_wave16_independent_qa.py": 5,
+          "tests/unit/test_r7_wave17_independent_qa.py": 7
+        }
+      }
+    }
+  },
+  "existing_suite_impact": {
+    "modified_existing_tests": false,
+    "failures_are_intentional_policy_consequences": true,
+    "main_action_required": "Migrate Wave 16/17 production-marked test harnesses to production-classified ledgers (or explicit test-double fixtures where intended); do not relax the production seam policy."
+  },
+  "remaining_risks": [
+    "Existing Wave 16/17 tests still use production-marked synthetic harnesses and require MAIN fixture migration.",
+    "Explicit test-double counter observations are equals-unchecked only in TEST_DOUBLE_COUNTER_OBSERVED mode; production mode retains strict native-counter delta validation.",
+    "external_real_scorer_adapter.py was not edited per Wave 18 ownership; its production and test-double base factories were already marker-disjoint and the entry enforces marker exclusivity."
+  ],
+  "no_real_execution": true
+}

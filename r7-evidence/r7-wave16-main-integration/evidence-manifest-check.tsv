@@ -1,0 +1,5 @@
+component	manifest_path	entries	verified	manifest_sha256
+Agent A data contract	r7-evidence/r7-wave16-agent-a-data-contract/FILE-SHA.tsv	11	PASS	9246a153c1b353a7682f3e1253561664a3fd5d4014c0b1a950c11e317be4877c
+Agent B ledger binding	r7-evidence/r7-wave16-agent-b-ledger-binding/FILE-SHA.tsv	5	PASS	1c19154448018db35b6510889fb9fa0b2558a4930c26107411727aa95b4a7adf
+Agent C independent QA	r7-evidence/r7-wave16-agent-c-independent-qa/FILE-SHA.tsv	6	PASS	81b91604f9d2d7f91c08b60270fe9f04180b4f706584afb0c4b18496f10ff1de
+Wave14 request revalidation	r7-evidence/r7-sf1c-wave16-request-revalidation/FILE-SHA.tsv	2	PASS	9d202f84844d902a2b1462f15a3ccce88c3ad201cc1fcb8d8056e9245bbd449c

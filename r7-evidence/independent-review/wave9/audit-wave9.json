@@ -1,0 +1,136 @@
+{
+  "checks": [
+    {
+      "detail": "missing=[]",
+      "id": "W9-FILES-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "filenames={'1gpk_159': '1gpk_159', '1gpk_182': '1gpk_182', '1gpk_194': '1gpk_194', '1gpk_231': '1gpk_231'}",
+      "id": "W9-FROZEN-FILENAMES-EXTENSIONLESS",
+      "ok": true
+    },
+    {
+      "detail": "rev7=5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645 artifact=e7fc564e2c992bc46e85ea154863d0e7ce2d98fbd6c3e0df8610a14a46da4d9e",
+      "id": "W9-DUAL-IDENTITY-CONSTANTS",
+      "ok": true
+    },
+    {
+      "detail": "approval has both identity fields and rejects equality",
+      "id": "W9-APPROVAL-DUAL-IDENTITY-FIELDS",
+      "ok": true
+    },
+    {
+      "detail": "provider rejects reusing REV7 digest as artifact SHA",
+      "id": "W9-PROVIDER-REJECTS-IDENTITY-REUSE",
+      "ok": true
+    },
+    {
+      "detail": "verify_position=366 read_position=1569",
+      "id": "W9-LOADER-ISOLATION-BEFORE-READ",
+      "ok": true
+    },
+    {
+      "detail": "CLI uses supervising parent; parent kills process group",
+      "id": "W9-CLI-SUPERVISED-EXECUTION",
+      "ok": true
+    },
+    {
+      "detail": "flags=['--approval', '--approval-sha256', '--candidate-input-dir', '--claim-path', '--complex-pdb', '--frame-freeze', '--json', '--output-dir', '--reference-mapping', '--synthetic-qa', '--wall-seconds']",
+      "id": "W9-CLI-WALL-FLAGS",
+      "ok": true
+    },
+    {
+      "detail": "supervisor records timeout, attempts and no retry",
+      "id": "W9-SUPERVISOR-TIMEOUT-NO-RETRY",
+      "ok": true
+    },
+    {
+      "detail": "4 GiB RLIMIT_AS with pre-load failure refusal",
+      "id": "W9-RLIMIT-AS-4GIB",
+      "ok": true
+    },
+    {
+      "detail": "CLI maps limit-application failure to the limits-unavailable exit",
+      "id": "W9-CLI-RLIMIT-FAILURE-EXIT-8",
+      "ok": true
+    },
+    {
+      "detail": "delay hook requires synthetic_qa and validates finite non-negative",
+      "id": "W9-SYNTHETIC-DELAY-SCOPED",
+      "ok": true
+    },
+    {
+      "detail": "no SF-1B/SF-1C/scorer/minimization identifiers in product AST",
+      "id": "W9-NO-SCORER-IDENTIFIERS-IN-PRODUCT",
+      "ok": true
+    },
+    {
+      "detail": "evaluator calls 104/0/0 unchanged",
+      "id": "W9-EVALUATOR-BUDGET-104-ZERO",
+      "ok": true
+    },
+    {
+      "detail": "rows={'COPY_EQUIVALENCE_UNVERIFIED': 71, 'EXCLUDED_REFERENCE_ALIAS': 10, 'PRIMARY': 135, 'SENSITIVITY_MAPPING_AMBIGUOUS': 126, 'UNIQUENESS_UNVERIFIED': 28} selection={'COPY_EQUIVALENCE_UNVERIFIED': 71, 'EXCLUDED_REFERENCE_ALIAS': 10, 'PRIMARY': 135, 'SENSITIVITY_MAPPING_AMBIGUOUS': 126, 'UNIQUENESS_UNVERIFIED': 28}",
+      "id": "W9-FAILURE-DENOMINATORS-UNCHANGED",
+      "ok": true
+    },
+    {
+      "detail": "single-use claim and non-empty output-dir refusal are static and tested",
+      "id": "W9-CLAIM-REUSE-AND-OVERWRITE-REFUSAL",
+      "ok": true
+    },
+    {
+      "detail": "terms=[]",
+      "id": "W9-QA-TESTS-COVER-COUNTEREXAMPLES",
+      "ok": true
+    },
+    {
+      "detail": "QA tests use tmp_path/synthetic fixtures only",
+      "id": "W9-QA-NO-REAL-CASF-OR-SCORER-CALL",
+      "ok": true
+    },
+    {
+      "detail": "runtime spy records imports/calls and tests assert zero calls",
+      "id": "W9-QA-SPY-NO-SCORER-IMPORTS",
+      "ok": true
+    }
+  ],
+  "contract": "r7-wave9-independent-audit/1.0.0",
+  "evaluator_calls_this_audit": 0,
+  "evaluator_global_calls": 104,
+  "files": {
+    "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+    "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": "9a7c4507ff58d992b7e7f1a5d6de192153e6f6bcf473858e784e450bf2f19918",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": "a81e4c7dfa4b79fb4052b4d45b6d1c3d3c6f6d3ff6560648b31ae15d42f96df8",
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py": "be64140025d7965d78b76796aca59b65f16a7f1a58c78225622599cd21aa3d55",
+    "betelgeuze_engine_v2/docking/scorer_resource_supervisor.py": "238ade7433cd5a8322d3791fbbfbc9354b2f4fbcd017533b92e79fd53dddb894",
+    "docs/r7/R7-1GPK-CASF-LOADER-AND-PROVIDER.md": "3dd24c0b2c9f89f92547edf03b75b74ea141a07c2ecd7efffb2e3f0df23f840f",
+    "docs/r7/R7-INDEPENDENT-QA-WAVE9.md": "3850055cbdbc1449cf8dba1d0e98db48843277d81212468040ec8e96def45dc3",
+    "docs/r7/R7-SF-1A-PREPARATION-RUNNER.md": "090c7f12f1da0d8ad7ca98f89f8977fc1ca820296b3b39ea8428b3efbec48c4d",
+    "tests/unit/test_r7_independent_wave8_sf1a_cli.py": "d495fa31f600e4a3bc377b14ef59264d4f080a74d2f08fe899c3fe61c0e239d1",
+    "tests/unit/test_r7_independent_wave9_cli_e2e.py": "dcc28d924133ae6d50989cb15772ab58f9920eaa7cbef408232b856c661a2385",
+    "tests/unit/test_r7_independent_wave9_fixtures.py": "c915c53c046db11aebce4549282026d4d1c0ccc92d131e240e6d85f2872ba392",
+    "tests/unit/test_r7_independent_wave9_loader.py": "45eb6184f3752c481f149c2532a31151c5361a48a8d4b13b2d82013a95dad03c",
+    "tests/unit/test_r7_independent_wave9_mapping.py": "59b3ea6446c66dfae982f924e4856cc9504bd3b0d54aba483901385e7ad6f466",
+    "tests/unit/test_r7_independent_wave9_nonqa_boundaries.py": "1dc5ea43f506b5e9c2dfde6fb1a1e67cf89e7ac515b2d1436268e1952cb4b853",
+    "tests/unit/test_r7_independent_wave9_preservation.py": "6d1e6248664d15b142ce88e4a234a3dc8d2b5eddd5eeb2d65c38d7fa47c7156b",
+    "tools/r7/run_sf1a_preparation.py": "e61fd24fc3ffd7c93c00cca0d903baa7ca0e468d51797b181adb64be5b54e5fe"
+  },
+  "generated_at": "2026-12-15T07:43:00.318356+00:00",
+  "limitations": [
+    "Static source/AST audit only; product modules are never imported.",
+    "Behavioral evidence is in the independent Wave-9 pytest logs and Wave-8 regression log; this audit records static contract presence.",
+    "No real CASF data was opened; all fixtures are synthetic.",
+    "The cumulative evaluator count stays 104; this audit makes no call."
+  ],
+  "root": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6",
+  "scope": "static-contract-audit",
+  "summary": {
+    "failed_checks": [],
+    "passed": 19,
+    "total": 19,
+    "verdict": "PASS"
+  }
+}

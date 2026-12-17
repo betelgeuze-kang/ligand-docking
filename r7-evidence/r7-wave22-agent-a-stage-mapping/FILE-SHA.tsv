@@ -1,0 +1,7 @@
+sha256	bytes	path
+607a30de84ca7c257f388297a7595808f2d571b50b46e7f44a201b408584e1c0	7988	r7-evidence/r7-wave22-agent-a-stage-mapping/README.md
+36b40e6405cee143e5112f5c7354b229854c201fb11f7a70b2b4742a1d9051b7	2812	r7-evidence/r7-wave22-agent-a-stage-mapping/mapping-run.log
+e93a85ad181e5cc1031ec75b68972c6d817122818b438609fa7ea5abcd8598b0	1478	r7-evidence/r7-wave22-agent-a-stage-mapping/no-execution-statement.md
+f7df3ece47f7f9e43c3e9882a8b6625bb94a73550141db72f4f27fd550b0d35b	141055	r7-evidence/r7-wave22-agent-a-stage-mapping/stage-mapping.json
+ddbc4bebf51fbfa6a6ce3e8841452544741d5c5f1b1f6c481d2f34a876c45e98	21420	r7-evidence/r7-wave22-agent-a-stage-mapping/stage-mapping.tsv
+319f5642def4996c50224da3422d97fc9ff3ff14592efee743101a3835dd06d1	18048	r7-evidence/r7-wave22-agent-a-stage-mapping/validation-report.json

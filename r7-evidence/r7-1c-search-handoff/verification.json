@@ -1,0 +1,13 @@
+{
+  "checked": 12,
+  "contract": "r7-main-wave7/1.0.0",
+  "cumulative_nativescorerv1_calls": 104,
+  "evaluator_calls_added": 0,
+  "manifest": "FILE-SHA.tsv",
+  "pytest": {
+    "command": "python3 -m pytest tests/unit/test_r7_docking_search_connection.py tests/unit/test_r7_search_scoring_handoff.py tests/unit/test_r7_docking_search_stage.py -q",
+    "result": "47 passed in 2.08s"
+  },
+  "ruff": "All checks passed!",
+  "status": "PASS"
+}

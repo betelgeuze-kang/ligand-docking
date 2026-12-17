@@ -31,6 +31,10 @@ from betelgeuze_engine_v2.molecular import (
     canonical_topology_sha256,
     require_valid_all_atom_system,
 )
+from betelgeuze_engine_v2.docking.hydrogen_geometry import (
+    H_GEOMETRY_CONTRACT,
+    validate_hydrogen_geometry,
+)
 
 
 CONFORMER_ENSEMBLE_SCHEMA_ID = "betelgeuze.engine_v2_prepared_conformer_ensemble/1.0.0"
@@ -211,6 +215,10 @@ class ConformerPreparationConfig:
     max_optimization_iterations: int = 500
     energy_window_kcal_mol: float = 20.0
     diversity_rmsd_angstrom: float = 0.5
+    #: ``"legacy"`` keeps the pre-R6 candidate selection, receipt payload, error text
+    #: and energy count semantics byte for byte.  ``"reject_invalid"`` opts a research
+    #: run into dropping conformers whose hydrogen geometry is chemically impossible.
+    hydrogen_geometry_policy: str = "legacy"
 
     def __post_init__(self) -> None:
         for name, minimum, maximum in (
@@ -238,6 +246,11 @@ class ConformerPreparationConfig:
                     f"{name} must be finite in [{minimum},{maximum}]"
                 )
             object.__setattr__(self, name, value)
+        if self.hydrogen_geometry_policy not in ("legacy", "reject_invalid"):
+            raise ConformerPreparationError(
+                "hydrogen_geometry_policy must be 'legacy' or 'reject_invalid', "
+                f"got {self.hydrogen_geometry_policy!r}"
+            )
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -2243,6 +2256,32 @@ def _system_from_rdkit(
     )
 
 
+def _hydrogen_geometry_receipt_fields(
+    policy: str,
+    rows: list[dict[str, object]],
+    rejected: list[int],
+) -> dict[str, object]:
+    """Receipt fields for the opt-in hydrogen-geometry gate.
+
+    A legacy preparation must not gain a single receipt key: readers digest the whole
+    payload, so an extra default field would change every stored ensemble digest.  Only
+    a ``reject_invalid`` run states the policy it applied and what the gate measured.
+    """
+
+    if policy != "reject_invalid":
+        return {}
+    return {
+        "hydrogen_geometry_contract": H_GEOMETRY_CONTRACT,
+        "hydrogen_geometry_policy": (
+            "reject_conformers_with_chemically_impossible_hydrogen_geometry"
+        ),
+        "hydrogen_geometry_evaluated_count": len(rows),
+        "hydrogen_geometry_rejected_count": len(rejected),
+        "hydrogen_geometry_rejected_source_indices": list(rejected),
+        "hydrogen_geometry_rows": rows,
+    }
+
+
 def prepare_deterministic_conformer_ensemble(
     smiles: str,
     *,
@@ -2379,15 +2418,32 @@ def prepare_deterministic_conformer_ensemble(
         raise ConformerPreparationError("energy rows do not cover embedded conformers")
     optimization_rows = []
     candidate_rows = []
+    hydrogen_geometry_rows: list[dict[str, object]] = []
+    hydrogen_geometry_rejected: list[int] = []
+    energy_admitted_count = 0
     for source_id, result in zip(embedded_ids, optimized):
         status, energy = int(result[0]), float(result[1])
         optimization_rows.append((source_id, status, energy))
         if status not in {0, 1} or not math.isfinite(energy):
             continue
+        energy_admitted_count += 1
+        if settings.hydrogen_geometry_policy == "reject_invalid":
+            geometry = validate_hydrogen_geometry(molecule, conformer_id=source_id)
+            hydrogen_geometry_rows.append(
+                {"source_conformer_index": source_id, **geometry.to_dict()}
+            )
+            if not geometry.accepted:
+                hydrogen_geometry_rejected.append(source_id)
+                continue
         candidate_rows.append(
             (source_id, status, energy, _coordinates(molecule, source_id))
         )
     if not candidate_rows:
+        if settings.hydrogen_geometry_policy == "reject_invalid":
+            raise ConformerPreparationError(
+                "all conformer energy evaluations failed or produced chemically "
+                "impossible hydrogen geometry"
+            )
         raise ConformerPreparationError("all conformer energy evaluations failed")
     candidate_rows.sort(key=lambda row: (row[2], row[0]))
     minimum_energy = candidate_rows[0][2]
@@ -2480,7 +2536,12 @@ def prepare_deterministic_conformer_ensemble(
         "config": config_projection,
         "requested_candidate_count": settings.candidate_count,
         "embedded_candidate_count": len(embedded_ids),
-        "energy_evaluated_count": len(candidate_rows),
+        "energy_evaluated_count": energy_admitted_count,
+        **_hydrogen_geometry_receipt_fields(
+            settings.hydrogen_geometry_policy,
+            hydrogen_geometry_rows,
+            hydrogen_geometry_rejected,
+        ),
         "energy_window_survivor_count": len(energy_filtered),
         "selected_conformer_count": len(records),
         "selected_conformer_ids": conformer_ids,
@@ -2593,15 +2654,32 @@ def prepare_source_bound_conformer_ensemble(
         raise ConformerPreparationError("energy rows do not cover embedded conformers")
     optimization_rows = []
     candidate_rows = []
+    hydrogen_geometry_rows: list[dict[str, object]] = []
+    hydrogen_geometry_rejected: list[int] = []
+    energy_admitted_count = 0
     for source_id, result in zip(embedded_ids, optimized):
         status, energy = int(result[0]), float(result[1])
         optimization_rows.append((source_id, status, energy))
         if status not in {0, 1} or not math.isfinite(energy):
             continue
+        energy_admitted_count += 1
+        if settings.hydrogen_geometry_policy == "reject_invalid":
+            geometry = validate_hydrogen_geometry(molecule, conformer_id=source_id)
+            hydrogen_geometry_rows.append(
+                {"source_conformer_index": source_id, **geometry.to_dict()}
+            )
+            if not geometry.accepted:
+                hydrogen_geometry_rejected.append(source_id)
+                continue
         candidate_rows.append(
             (source_id, status, energy, _coordinates(molecule, source_id))
         )
     if not candidate_rows:
+        if settings.hydrogen_geometry_policy == "reject_invalid":
+            raise ConformerPreparationError(
+                "all conformer energy evaluations failed or produced chemically "
+                "impossible hydrogen geometry"
+            )
         raise ConformerPreparationError("all conformer energy evaluations failed")
     candidate_rows.sort(key=lambda row: (row[2], row[0]))
     minimum_energy = candidate_rows[0][2]
@@ -2793,7 +2871,12 @@ def prepare_source_bound_conformer_ensemble(
         "generated_conformer_stereo_verifications": (
             generated_conformer_stereo_verifications
         ),
-        "energy_evaluated_count": len(candidate_rows),
+        "energy_evaluated_count": energy_admitted_count,
+        **_hydrogen_geometry_receipt_fields(
+            settings.hydrogen_geometry_policy,
+            hydrogen_geometry_rows,
+            hydrogen_geometry_rejected,
+        ),
         "energy_window_survivor_count": len(energy_filtered),
         "source_pose_diversity_survivor_count": (source_pose_diversity_survivor_count),
         "selected_conformer_count": len(records),

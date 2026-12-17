@@ -1,0 +1,232 @@
+{
+  "binding": {
+    "backend": "python_reference",
+    "backend_id": "mock-backend-r7",
+    "backend_options_fingerprint_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "backend_receipt_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "backend_version": "1.0.0",
+    "contract": "r7-sf-external-scorer-connector/1.0.0",
+    "implementation_source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "problem_fingerprint_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "scorer_config_fingerprint_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "scorer_context_fingerprint_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "scorer_id": "betelgeuze.engine_v2_chemistry_pose_scorer",
+    "scorer_version": "1.0.0",
+    "search_space_fingerprint_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "shared_context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54"
+  },
+  "call_guard": {
+    "call_attempted": false,
+    "call_plan_sha256": "90006f31a3004b203d525ec35a63a4ae373016623f45e48867047ccdc0956e2a",
+    "code": "REAL_SCORER_CALL_BLOCKED",
+    "message": "blocked: real scorer call not approved (call plan 90006f31a3004b203d525ec35a63a4ae373016623f45e48867047ccdc0956e2a)",
+    "raised": true,
+    "real_scorer_called": false
+  },
+  "call_plan": {
+    "authorization_status": "NOT_APPROVED",
+    "call_attempted": false,
+    "call_plan_sha256": "90006f31a3004b203d525ec35a63a4ae373016623f45e48867047ccdc0956e2a",
+    "real_scorer_call_approved": false,
+    "real_scorer_called": false
+  },
+  "context": {
+    "contract": "r7-sf-external-scoring-context/1.0.0",
+    "fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+    "target_id": "1abc"
+  },
+  "contracts": {
+    "connector": "r7-sf-external-scorer-connector/1.0.0",
+    "dry_run": "r7-sf-external-scorer-dry-run/1.0.0",
+    "ingestion": "r7-sf-external-candidate-ingestion/1.0.0",
+    "interface_facts": "r7-sf-chemistry-pose-scorer-v1-interface-facts/1.0.0"
+  },
+  "cost_model_id": "r7-sf-external-score-cost/1.0.0",
+  "denominator": {
+    "call_attempted": 0,
+    "failed": 1,
+    "planned": 2,
+    "real_scorer_called": 0,
+    "requested": 3
+  },
+  "dry_run": {
+    "authorization_status": "NOT_APPROVED",
+    "binding": {
+      "backend": "python_reference",
+      "backend_id": "mock-backend-r7",
+      "backend_options_fingerprint_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "backend_receipt_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "backend_version": "1.0.0",
+      "contract": "r7-sf-external-scorer-connector/1.0.0",
+      "implementation_source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "problem_fingerprint_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scorer_config_fingerprint_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "scorer_context_fingerprint_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "scorer_id": "betelgeuze.engine_v2_chemistry_pose_scorer",
+      "scorer_version": "1.0.0",
+      "search_space_fingerprint_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "shared_context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54"
+    },
+    "blocked_reason": "blocked: real scorer call not approved",
+    "call_attempted_count": 0,
+    "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+    "contract": "r7-sf-external-scorer-dry-run/1.0.0",
+    "cost_estimate": {
+      "coordinate_values_per_candidate": 18,
+      "coordinate_values_total": 54,
+      "eligible_score_call_count": 3,
+      "ligand_atom_count": 6,
+      "ligand_bond_count": 5,
+      "ligand_pair_count": 10,
+      "model_id": "r7-sf-external-score-cost/1.0.0",
+      "per_candidate_units": 35,
+      "proposed_cost_units": 205,
+      "requested_candidate_count": 3,
+      "target_context_units": 100,
+      "timing_claim": false
+    },
+    "real_scorer_call_approved": false,
+    "real_scorer_call_count": 0,
+    "result_sha256": "adc51e387f4d500f2d92ee16bda862246a84c8bfe85e6ecee0dddcb1787bd6fc",
+    "rows": [
+      {
+        "backend_id": "mock-backend-r7",
+        "call_attempted": false,
+        "call_plan_sha256": "90006f31a3004b203d525ec35a63a4ae373016623f45e48867047ccdc0956e2a",
+        "candidate_id": "original-1",
+        "candidate_identity_sha256": "d2d8e51fd07c95e05409cf179ad50531c7a7c4ac71d253b8dd66475ca3a464c3",
+        "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+        "coordinate_evidence_sha256": "cbf1c9822cc119efcb960b589c46d9243b3745005469433c6794635479405fa7",
+        "error_code": null,
+        "error_message": null,
+        "proposal_fingerprint_sha256": "452f95371e1455b5f9ea49e636ab9d570e34a16f65e9c30b30ba4e10c499b93a",
+        "proposal_index": 0,
+        "real_scorer_called": false,
+        "row_status": "PLANNED",
+        "scorer_config_fingerprint_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "source_kind": "ORIGINAL_POSE",
+        "source_receipt_sha256": null
+      },
+      {
+        "backend_id": "mock-backend-r7",
+        "call_attempted": false,
+        "call_plan_sha256": "a17561b54f627decef7bb3361547bd1435dda9bce9fac2dc2c6a49830aef3492",
+        "candidate_id": "successor-1",
+        "candidate_identity_sha256": "5d81adfb117a0760a37ad96bdcd06137d8d426d77b76082106dd07e2069da32a",
+        "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+        "coordinate_evidence_sha256": "cbf1c9822cc119efcb960b589c46d9243b3745005469433c6794635479405fa7",
+        "error_code": null,
+        "error_message": null,
+        "proposal_fingerprint_sha256": "ebb319de738164b4378a1d0cc5b6d50d410b07b50d1cb8c9f4679e894c2e82c0",
+        "proposal_index": 1,
+        "real_scorer_called": false,
+        "row_status": "PLANNED",
+        "scorer_config_fingerprint_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "source_kind": "SUCCESSOR",
+        "source_receipt_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      {
+        "backend_id": "mock-backend-r7",
+        "call_attempted": false,
+        "call_plan_sha256": null,
+        "candidate_id": "broken-1",
+        "candidate_identity_sha256": "9faafc1dbf72f1298f520d0f66988148d3d19d0ad04d523845f7ed0f0bb4c62b",
+        "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+        "coordinate_evidence_sha256": null,
+        "error_code": "INVALID_CANDIDATE",
+        "error_message": "bond length is inconsistent with the declared ligand topology",
+        "proposal_fingerprint_sha256": null,
+        "proposal_index": 2,
+        "real_scorer_called": false,
+        "row_status": "FAILED",
+        "scorer_config_fingerprint_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "source_kind": "ORIGINAL_POSE",
+        "source_receipt_sha256": null
+      }
+    ],
+    "summary": {
+      "call_attempted": 0,
+      "failed": 1,
+      "planned": 2,
+      "real_scorer_called": 0,
+      "requested": 3
+    },
+    "target_id": "1abc"
+  },
+  "dry_run_result_sha256": "adc51e387f4d500f2d92ee16bda862246a84c8bfe85e6ecee0dddcb1787bd6fc",
+  "failed_rows": [
+    {
+      "candidate_id": "broken-1",
+      "error_code": "INVALID_CANDIDATE",
+      "error_message": "bond length is inconsistent with the declared ligand topology",
+      "row_status": "FAILED"
+    }
+  ],
+  "ingestion": [
+    {
+      "candidate_id": "original-1",
+      "candidate_identity_sha256": "d2d8e51fd07c95e05409cf179ad50531c7a7c4ac71d253b8dd66475ca3a464c3",
+      "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+      "role": "original",
+      "source_kind": "ORIGINAL_POSE",
+      "source_receipt_sha256": null,
+      "source_sha256": "9999999999999999999999999999999999999999999999999999999999999999"
+    },
+    {
+      "candidate_id": "successor-1",
+      "candidate_identity_sha256": "5d81adfb117a0760a37ad96bdcd06137d8d426d77b76082106dd07e2069da32a",
+      "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+      "role": "successor",
+      "source_kind": "SUCCESSOR",
+      "source_receipt_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "source_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+    },
+    {
+      "candidate_id": "broken-1",
+      "candidate_identity_sha256": "9faafc1dbf72f1298f520d0f66988148d3d19d0ad04d523845f7ed0f0bb4c62b",
+      "context_fingerprint_sha256": "c217b89a495169f41c1ac7dba4a7ab5cc36156a30d2c1cf5477f152a81c7ad54",
+      "role": "broken",
+      "source_kind": "ORIGINAL_POSE",
+      "source_receipt_sha256": null,
+      "source_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  ],
+  "interface_facts": {
+    "contract": "r7-sf-chemistry-pose-scorer-v1-interface-facts/1.0.0",
+    "has_assert_bound_state": true,
+    "has_assert_proposal_identity": true,
+    "module": "betelgeuze_engine_v2.docking.scorer_v1",
+    "qualname": "ChemistryPoseScorerV1",
+    "score_accepts_context": false,
+    "score_parameters": [
+      "self",
+      "proposal"
+    ],
+    "scorer_id": "betelgeuze.engine_v2_chemistry_pose_scorer",
+    "scorer_version": "1.0.0",
+    "validated_for_docking_ranking": false
+  },
+  "not_verified": [
+    "real scorer physics and score comparability",
+    "real AuthenticatedDockingProblem / validity context / all-atom systems",
+    "real decoder or CASF input loading",
+    "production activation"
+  ],
+  "purpose": "synthetic dry-run and interface verification; no scoring approval",
+  "safety": {
+    "casf_file_opened": false,
+    "mock_scorer_invoked": false,
+    "real_receptor_or_ligand_system_loaded": false,
+    "real_scorer_invoked": false,
+    "real_scorer_module_imported_for_interface_introspection_only": true
+  },
+  "schema": "r7-sf-wave2-dry-run-verification/1.0.0",
+  "source_sha256": {
+    "betelgeuze_engine_v2/docking/external_candidate_ingestion.py": "45b339831d376eb58b2a0b90765a8bf103162f7a4f79bcac717f119333e09fea",
+    "betelgeuze_engine_v2/docking/external_pose_adapter.py": "e3b3c3e7efa762e1409855da43331996c2edef9a7bcdba330fdec61795cd6379",
+    "betelgeuze_engine_v2/docking/external_scorer_connector.py": "808f1c72631fca6ebbda56df0fd01ef5160bc6b4162653f35dbc003e6047c622",
+    "betelgeuze_engine_v2/docking/external_scoring_batch.py": "a395e661a342916ec3e64c835c9c1e2731e5e5463ae188eacbc80853da0bbf5e",
+    "betelgeuze_engine_v2/docking/external_scoring_context.py": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d",
+    "betelgeuze_engine_v2/docking/successor_score_record.py": "8339c859f3e360ec9303c9cc207f40fa62779638e1504c228ede6512dd4de101"
+  }
+}

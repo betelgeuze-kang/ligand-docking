@@ -1,0 +1,522 @@
+{
+  "all_checks_passed": true,
+  "artifact_schema_convention": {
+    "file_sha_header": "sha256\\tbytes\\tpath",
+    "file_sha_self_excluded": true,
+    "path_scope": "repository-relative"
+  },
+  "baseline": {
+    "all_verified": true,
+    "entry_count": 511,
+    "expected_entry_count": 511,
+    "expected_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "header": "sha256\tbytes\tpath",
+    "header_ok": true,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "observed_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "path": "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv",
+    "sha256_matches": true,
+    "verified_entries": 511
+  },
+  "check_count": 16,
+  "checks": [
+    {
+      "detail": {
+        "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json": true,
+        "r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json": true,
+        "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv": true,
+        "tools/r7/sf1c_wave21_evidence_stage_contract.py": true,
+        "tools/r7/sf1c_wave22_runtime_stage_contract.py": true
+      },
+      "name": "source_hashes_match_pinned",
+      "passed": true
+    },
+    {
+      "detail": {
+        "entry_count": 511,
+        "mismatch_count": 0,
+        "mismatches": [],
+        "observed_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "verified_entries": 511
+      },
+      "name": "wave22_baseline_511_unchanged",
+      "passed": true
+    },
+    {
+      "detail": {
+        "all_findings_open": true,
+        "deferred_finding_ids": [
+          "WORKER-REQUEST-001",
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "evidence_count": 16,
+        "finding_count": 9,
+        "no_pass_or_closed_claims": true,
+        "pre_approval_evidence_ids": 12,
+        "pre_approval_finding_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001"
+        ]
+      },
+      "name": "a_contract_counts_and_open_status",
+      "passed": true
+    },
+    {
+      "detail": {
+        "components": 22,
+        "contract_version": "1.0.0",
+        "deferred": 10,
+        "evaluator_cumulative_calls": 104,
+        "historical_baseline_entries": 511,
+        "historical_items": 9,
+        "required_pre_approval": 12
+      },
+      "name": "b_contract_counts_and_historical_preserved",
+      "passed": true
+    },
+    {
+      "detail": {
+        "evidence_rows": 16,
+        "source_evidence": 16,
+        "unique_ids": 16
+      },
+      "name": "evidence_requirements_covered_once",
+      "passed": true
+    },
+    {
+      "detail": {
+        "component_rows": 22,
+        "source_components": 22,
+        "unique_ids": 22
+      },
+      "name": "runtime_components_covered_once",
+      "passed": true
+    },
+    {
+      "detail": {
+        "duplicate_direct_pairs": 0,
+        "duplicate_related_pairs": 0,
+        "overlap_direct_related": 0
+      },
+      "name": "mapping_references_valid",
+      "passed": true
+    },
+    {
+      "detail": {
+        "direct_mapping_pair_count": 6,
+        "direct_stage_conflict_count": 0
+      },
+      "name": "direct_pairs_stage_match",
+      "passed": true
+    },
+    {
+      "detail": {
+        "expected": {
+          "component_total": 22,
+          "direct_mapped_component_count": 6,
+          "direct_mapped_evidence_count": 3,
+          "direct_mapping_pair_count": 6,
+          "direct_pre_approval_claim_count": 0,
+          "direct_stage_conflict_count": 0,
+          "evidence_total": 16,
+          "mapping_conflict_count": 0,
+          "pre_approval_component_count": 12,
+          "pre_approval_evidence_count": 12,
+          "related_mapping_pair_count": 30,
+          "related_stage_difference_count": 10,
+          "unmatched_component_count": 16,
+          "unmatched_evidence_count": 13
+        },
+        "observed": {
+          "component_total": 22,
+          "direct_mapped_component_count": 6,
+          "direct_mapped_evidence_count": 3,
+          "direct_mapping_pair_count": 6,
+          "direct_pre_approval_claim_count": 0,
+          "direct_stage_conflict_count": 0,
+          "evidence_total": 16,
+          "mapping_conflict_count": 0,
+          "pre_approval_component_count": 12,
+          "pre_approval_evidence_count": 12,
+          "related_mapping_pair_count": 30,
+          "related_stage_difference_count": 10,
+          "unmatched_component_count": 16,
+          "unmatched_evidence_count": 13
+        }
+      },
+      "name": "mapping_counts_match_expected",
+      "passed": true
+    },
+    {
+      "detail": {
+        "expected": {
+          "components": {
+            "POST_EXECUTION": 6,
+            "POST_REQUEST_APPROVAL": 2,
+            "PRE_APPROVAL": 12,
+            "REQUEST_GENERATION": 2
+          },
+          "evidence": {
+            "POST_EXECUTION": 1,
+            "POST_REQUEST_APPROVAL": 2,
+            "PRE_APPROVAL": 12,
+            "REQUEST_GENERATION": 1
+          }
+        },
+        "observed": {
+          "components": {
+            "POST_EXECUTION": 6,
+            "POST_REQUEST_APPROVAL": 2,
+            "PRE_APPROVAL": 12,
+            "REQUEST_GENERATION": 2
+          },
+          "evidence": {
+            "POST_EXECUTION": 1,
+            "POST_REQUEST_APPROVAL": 2,
+            "PRE_APPROVAL": 12,
+            "REQUEST_GENERATION": 1
+          }
+        }
+      },
+      "name": "stage_counts_match_expected",
+      "passed": true
+    },
+    {
+      "detail": {
+        "all_direct_pairs_non_pre_approval": true,
+        "post_request_approval_direct_only_product_authority": true,
+        "post_request_approval_is_b_deferred_component": true,
+        "post_request_approval_not_pre_approval": true,
+        "product_context_outputs_post_execution_only": true,
+        "worker_authority_no_direct_component": true,
+        "worker_materialization_not_direct_to_worker_authority": true,
+        "worker_runtime_materialization_direct_request_generation": true,
+        "worker_scope_pre_approval_schema_scope_review_only": true
+      },
+      "name": "worker_special_contract",
+      "passed": true
+    },
+    {
+      "detail": {
+        "post_request_approval_deferred": true,
+        "post_request_approval_phase": "POST_REQUEST_APPROVAL",
+        "post_request_approval_required_for_pre_approval": false
+      },
+      "name": "post_request_approval_not_pre_approval",
+      "passed": true
+    },
+    {
+      "detail": {
+        "direct_pre_approval_claim_count": 0
+      },
+      "name": "direct_pre_approval_claim_count_zero",
+      "passed": true
+    },
+    {
+      "detail": {
+        "dirs_must_remain_absent_for_this_contract_only_task": [
+          "r7-evidence/r7-sf1c-wave21-external-evidence",
+          "r7-evidence/r7-sf1c-wave22-runtime-stages"
+        ],
+        "wave21_real_evidence_dir_present": false,
+        "wave22_real_runtime_evidence_dir_present": false
+      },
+      "name": "no_default_real_evidence_dirs",
+      "passed": true
+    },
+    {
+      "detail": {
+        "all_evidence_reported_not_pass_or_closed": true,
+        "all_findings_open": true,
+        "gap_finding": "PRODUCT-INTEGRATION-001",
+        "gap_remains_open": true
+      },
+      "name": "no_closure_or_pass_claims",
+      "passed": true
+    },
+    {
+      "detail": {
+        "direct_conflict_count": 0,
+        "related_mapping_pair_count": 30,
+        "related_stage_difference_count": 10
+      },
+      "name": "related_observations_documented",
+      "passed": true
+    }
+  ],
+  "contract_version": "1.0.0",
+  "counts": {
+    "component_total": 22,
+    "components_by_phase": {
+      "POST_EXECUTION": 6,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 2
+    },
+    "direct_mapped_component_count": 6,
+    "direct_mapped_evidence_count": 3,
+    "direct_mapping_pair_count": 6,
+    "direct_pre_approval_claim_count": 0,
+    "direct_stage_conflict_count": 0,
+    "evidence_by_stage": {
+      "POST_EXECUTION": 1,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 1
+    },
+    "evidence_total": 16,
+    "findings_total": 9,
+    "mapping_conflict_count": 0,
+    "pre_approval_component_count": 12,
+    "pre_approval_evidence_count": 12,
+    "related_mapping_pair_count": 30,
+    "related_stage_difference_count": 10,
+    "unmatched_component_count": 16,
+    "unmatched_evidence_count": 13
+  },
+  "direct_mapping_summary": [
+    {
+      "component_id": "WORKER_REQUEST_MATERIALIZATION",
+      "component_phase": "REQUEST_GENERATION",
+      "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+      "evidence_stage": "REQUEST_GENERATION",
+      "relation_type": "same_worker_request_body_materialization",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_OUTPUTS",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "relation_type": "post_execution_child_artifact",
+      "stage_match": true
+    },
+    {
+      "component_id": "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "relation_type": "post_execution_child_artifact",
+      "stage_match": true
+    },
+    {
+      "component_id": "SCORER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "relation_type": "conditional_post_execution_child_artifact",
+      "stage_match": true
+    },
+    {
+      "component_id": "WORKER_EXECUTION_RECEIPT",
+      "component_phase": "POST_EXECUTION",
+      "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+      "evidence_stage": "POST_EXECUTION",
+      "relation_type": "conditional_post_execution_child_artifact",
+      "stage_match": true
+    },
+    {
+      "component_id": "POST_REQUEST_APPROVAL",
+      "component_phase": "POST_REQUEST_APPROVAL",
+      "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+      "evidence_stage": "POST_REQUEST_APPROVAL",
+      "relation_type": "same_execution_approval_role",
+      "stage_match": true
+    }
+  ],
+  "direct_pre_approval_claim_count": 0,
+  "failed_check_names": [],
+  "generated_at_utc": "2026-12-16T09:00:46Z",
+  "mapping_conflict_count": 0,
+  "mapping_generated_at_utc": "2026-12-16T09:00:46Z",
+  "mapping_schema": "r7-sf1c-wave22-evidence-runtime-mapping/1.0.0",
+  "passed_check_count": 16,
+  "related_stage_difference_count": 10,
+  "schema": "r7-sf1c-wave22-evidence-runtime-mapping-validation/1.0.0",
+  "scope": {
+    "a_report": "r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json",
+    "a_source": "tools/r7/sf1c_wave21_evidence_stage_contract.py",
+    "b_source": "tools/r7/sf1c_wave22_runtime_stage_contract.py",
+    "closure_criteria": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json",
+    "contract_only": true,
+    "historical_evaluator_cumulative_calls": 104,
+    "no_execution": true,
+    "production_state": "HOLD; all 8 blockers + 1 gap remain open"
+  },
+  "source_inputs": {
+    "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json": {
+      "bytes": 75666,
+      "matches_pinned": true,
+      "observed_sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+      "path": "r7-evidence/r7-wave19-agent-a-closure-criteria/closure-criteria.json",
+      "pinned_sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db"
+    },
+    "r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json": {
+      "bytes": 65046,
+      "matches_pinned": true,
+      "observed_sha256": "67a16ae5f59809c37de0850ed507e3fb11ccad7bd9ddc802f08f2e23c793c397",
+      "path": "r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json",
+      "pinned_sha256": "67a16ae5f59809c37de0850ed507e3fb11ccad7bd9ddc802f08f2e23c793c397"
+    },
+    "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv": {
+      "bytes": 60578,
+      "matches_pinned": true,
+      "observed_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "path": "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv",
+      "pinned_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+    },
+    "tools/r7/sf1c_wave21_evidence_stage_contract.py": {
+      "bytes": 77380,
+      "matches_pinned": true,
+      "observed_sha256": "92706653c263de7d0a49d2e63e832b2eb54f95298fc39b29855d886f8ff8a499",
+      "path": "tools/r7/sf1c_wave21_evidence_stage_contract.py",
+      "pinned_sha256": "92706653c263de7d0a49d2e63e832b2eb54f95298fc39b29855d886f8ff8a499"
+    },
+    "tools/r7/sf1c_wave22_runtime_stage_contract.py": {
+      "bytes": 59687,
+      "matches_pinned": true,
+      "observed_sha256": "032935d2c21e2c090ecd084f57243edc399d9f37c0b831a45ca474b7b4484f8f",
+      "path": "tools/r7/sf1c_wave22_runtime_stage_contract.py",
+      "pinned_sha256": "032935d2c21e2c090ecd084f57243edc399d9f37c0b831a45ca474b7b4484f8f"
+    },
+    "wave21_evidence_stage_contract_constants": {
+      "contract_version": "1.0.0",
+      "deferred_finding_ids": [
+        "WORKER-REQUEST-001",
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "pre_approval_evidence_ids": [
+        "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+        "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+        "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED",
+        "PROPOSAL-IDENTITY-001::RUNTIME_REQUIRED",
+        "LIGAND-TOPOLOGY-001::RUNTIME_REQUIRED",
+        "LIGAND-CHARGE-001::RUNTIME_REQUIRED",
+        "LIGAND-CHARGE-001::SCIENTIFIC_REQUIRED",
+        "CANDIDATE-POSE-001::RUNTIME_REQUIRED",
+        "CANDIDATE-INGESTION-001::RUNTIME_REQUIRED",
+        "CANDIDATE-INGESTION-001::AUTHORITY_REQUIRED",
+        "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+        "SCORER-IDENTITY-001::AUTHORITY_REQUIRED"
+      ],
+      "pre_approval_finding_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "schema": "r7-sf1c-wave21-evidence-stage-contract/1.0.0"
+    },
+    "wave22_runtime_stage_contract_constants": {
+      "component_count": 22,
+      "contract_version": "1.0.0",
+      "deferred_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "evaluator_cumulative_calls": 104,
+      "historical_baseline_entries": 511,
+      "historical_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "required_pre_approval_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCTION_BINDING_STORE_IDENTITY"
+      ]
+    }
+  },
+  "special_checks": {
+    "all_direct_pairs_non_pre_approval": true,
+    "post_request_approval_direct_only_product_authority": true,
+    "post_request_approval_is_b_deferred_component": true,
+    "post_request_approval_not_pre_approval": true,
+    "product_context_outputs_post_execution_only": true,
+    "worker_authority_no_direct_component": true,
+    "worker_materialization_not_direct_to_worker_authority": true,
+    "worker_runtime_materialization_direct_request_generation": true,
+    "worker_scope_pre_approval_schema_scope_review_only": true
+  },
+  "stage_conflict_count": 0,
+  "stage_counts": {
+    "components": {
+      "POST_EXECUTION": 6,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 2
+    },
+    "evidence": {
+      "POST_EXECUTION": 1,
+      "POST_REQUEST_APPROVAL": 2,
+      "PRE_APPROVAL": 12,
+      "REQUEST_GENERATION": 1
+    }
+  },
+  "unmatched_component_ids": [
+    "APPROVAL_STORE_BINDING",
+    "POCKET_AUTHORITY_REVIEW",
+    "PRODUCTION_BINDING_STORE_IDENTITY",
+    "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+    "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+    "PRODUCT_CONTEXT_INPUTS_REVIEW",
+    "REAL_RUNTIME_SESSION_BINDING",
+    "REQUEST_GENERATION",
+    "RUNTIME_IDENTITY_PIN_REVIEW",
+    "RUNTIME_IDENTITY_PRE_APPROVAL",
+    "RUNTIME_SESSION_RECEIPT",
+    "SCORER_BACKEND_RECEIPT_REVIEW",
+    "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+    "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+    "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+    "WORKER_RUNTIME_IDENTITY_REVIEW"
+  ],
+  "unmatched_evidence_ids": [
+    "CANDIDATE-INGESTION-001::AUTHORITY_REQUIRED",
+    "CANDIDATE-INGESTION-001::RUNTIME_REQUIRED",
+    "CANDIDATE-POSE-001::RUNTIME_REQUIRED",
+    "CTX-SCHEMA-001::AUTHORITY_REQUIRED",
+    "CTX-SCHEMA-001::RUNTIME_REQUIRED",
+    "CTX-SCHEMA-001::SCIENTIFIC_REQUIRED",
+    "LIGAND-CHARGE-001::RUNTIME_REQUIRED",
+    "LIGAND-CHARGE-001::SCIENTIFIC_REQUIRED",
+    "LIGAND-TOPOLOGY-001::RUNTIME_REQUIRED",
+    "PROPOSAL-IDENTITY-001::RUNTIME_REQUIRED",
+    "SCORER-IDENTITY-001::AUTHORITY_REQUIRED",
+    "SCORER-IDENTITY-001::RUNTIME_REQUIRED",
+    "WORKER-REQUEST-001::AUTHORITY_REQUIRED"
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "approval_dependency_assessment": {
+    "execution_authorized": false,
+    "g6_requires_execution_result": false,
+    "post_execution_evidence": "actual integration-bound run receipts and scoring outputs, deferred until after explicit approval and execution",
+    "pre_approval_evidence": "request-generation evidence and authority/scientific approvals that do not require this scoring run",
+    "separate_execution_approval_required": true,
+    "user_review_scope": "Wave 20 final review: remove the remaining runtime approval cycle while preserving historical items; pre-approval evidence must not require an SF-1C request or execution approval; deferred stages stay preserved."
+  },
+  "approval_issued": false,
+  "execution_authorized": false,
+  "external_evidence_manifest": {
+    "deferred_finding_ids": [
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "deferred_items": [
+      {
+        "basis": [
+          "A real approval covers worker-request construction/storage for the declared scope; a stored dry-run receipt or schema-only fixture is insufficient.",
+          "All upstream context, proposal, and scorer dependencies are resolved with real evidence and scope.",
+          "A complete persisted worker-request body exists with all contract fields and every Wave18-unresolved field populated from real upstream/authority objects; its body hash and cross-field digests recompute.",
+          "Request fields, scorer binding, and defaults/parameters are traceable to the approval and persisted upstream objects; independent audit verifies contract and consistency.",
+          "The closure record explicitly resolves whether any worker/scorer invocation is authorized; no execution is claimed without separate receipts, and status changes only in a later wave."
+        ],
+        "deferred_for_pre_approval_g6": true,
+        "finding_id": "WORKER-REQUEST-001",
+        "kind": "BLOCKER",
+        "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+        "primary_class": "AUTHORITY_REQUIRED",
+        "reason": "Only a stored SF1B dry-run receipt is present (no request body; message/request hashes are not product request objects); authentic upstream context/proposal/scorer evidence and an authority-approved product request are absent (8 unresolved rows, 23 fields).",
+        "reported_as_closed": false,
+        "reported_as_pass": false,
+        "required_approval_scope": [
+          "Authority approval for creating/storing the product worker-request body and using the referenced scorer/authority parameters for the declared scope.",
+          "Acceptance of upstream context/proposal/scorer/scientific decisions needed by the request body.",
+          "Authorized bridge/worker-request materialization; invocation of the worker or scorer requires a separate explicit execution approval and is not implied."
+        ],
+        "required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "stage_evidence": [
+          {
+            "deferred_for_pre_approval_g6": true,
+            "evidence_class": "RUNTIME_REQUIRED",
+            "evidence_id": "WORKER-REQUEST-001::RUNTIME_REQUIRED",
+            "pre_approval_g6_required": false,
+            "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+            "reported_as_closed": false,
+            "reported_as_pass": false,
+            "stage": "REQUEST_GENERATION"
+          },
+          {
+            "deferred_for_pre_approval_g6": true,
+            "evidence_class": "AUTHORITY_REQUIRED",
+            "evidence_id": "WORKER-REQUEST-001::AUTHORITY_REQUIRED",
+            "pre_approval_g6_required": false,
+            "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+            "reported_as_closed": false,
+            "reported_as_pass": false,
+            "stage": "POST_REQUEST_APPROVAL"
+          }
+        ]
+      },
+      {
+        "basis": [
+          "A real, specific authority authorization exists for the SF1C integration/execution scope (including required hold exception and permitted operations/limits); a stale Wave14 draft or prior synthetic approval is not sufficient.",
+          "An authorized run has actually executed within the approved scope and produced authentic run/execution receipts with counters consistent with the recorded evaluator budget and production gates.",
+          "All required product objects exist and are complete for the approved scope, all upstream dependencies are closed with real evidence, and no placeholder/dry-run/synthetic object is substituted.",
+          "Cross-object hashes/fingerprints, execution results (if permitted), and authorization linkage recompute and pass independent QA; any allowed partial-scope limitation is recorded without claiming other scope.",
+          "The gap status may change only in a later wave after the independent audit accepts the actual integration evidence; if full integration is not authorized, the full gap remains open or an explicitly scoped partial status is recorded."
+        ],
+        "deferred_for_pre_approval_g6": true,
+        "finding_id": "PRODUCT-INTEGRATION-001",
+        "kind": "GAP",
+        "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+        "primary_class": "AUTHORITY_REQUIRED",
+        "reason": "No authorized SF1C integration run, ProductBridgeResult, persisted child product objects, or authorization/execution receipts exist; this is a GAP and all upstream findings plus rows 115-116 remain open (2 unresolved rows, 10 fields; dependencies: CTX, PROPOSAL, INGESTION, SCORER, WORKER).",
+        "reported_as_closed": false,
+        "reported_as_pass": false,
+        "required_approval_scope": [
+          "Explicit SF1C product integration/execution authorization for the exact scope, inputs, components, allowed operations, and limitations, including any explicit production-HOLD exception required for the scope.",
+          "Acceptance of all required upstream scorer/scientific/charge/pocket decisions and authentic authority/scorer receipts.",
+          "If real worker/scorer calls are permitted: separate execution approval and evaluator budget are required; otherwise only the explicitly approved partial scope may proceed, and scoring must not occur."
+        ],
+        "required_classes": [
+          "RUNTIME_REQUIRED",
+          "AUTHORITY_REQUIRED"
+        ],
+        "stage_evidence": [
+          {
+            "deferred_for_pre_approval_g6": true,
+            "evidence_class": "RUNTIME_REQUIRED",
+            "evidence_id": "PRODUCT-INTEGRATION-001::RUNTIME_REQUIRED",
+            "pre_approval_g6_required": false,
+            "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+            "reported_as_closed": false,
+            "reported_as_pass": false,
+            "stage": "POST_EXECUTION"
+          },
+          {
+            "deferred_for_pre_approval_g6": true,
+            "evidence_class": "AUTHORITY_REQUIRED",
+            "evidence_id": "PRODUCT-INTEGRATION-001::AUTHORITY_REQUIRED",
+            "pre_approval_g6_required": false,
+            "pre_approval_g6_status": "NOT_ELIGIBLE_FOR_PRE_APPROVAL_G6",
+            "reported_as_closed": false,
+            "reported_as_pass": false,
+            "stage": "POST_REQUEST_APPROVAL"
+          }
+        ]
+      }
+    ],
+    "error_count": 0,
+    "errors": [],
+    "evidence_scope": null,
+    "met": false,
+    "missing_item_count": 7,
+    "path": "r7-evidence/r7-sf1c-wave21-external-evidence/manifest.json",
+    "present": false,
+    "required_finding_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001"
+    ],
+    "semantic_validation_required": true,
+    "sha256": null,
+    "status": "MISSING_REAL_EXTERNAL_EVIDENCE"
+  },
+  "g6_validation": {
+    "expected_binding": {
+      "candidate_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "input_identity": {
+        "wave14_manifest_sha256": "1fa27311ac16c4e68dba5579cb0e3b5473cdeca7d686a3383e81ad54abc5f682",
+        "wave14_request_draft_sha256": "c2abe5e0f6a3bbe0447b84d79f07e0fc8241e2a21c60244cd0a368ab40b87dbc",
+        "wave16_revalidation_sha256": "f18e1fdab6263f3775faf7264e3822b0436fb889ba1931f19320b88746aa1f0f",
+        "wave18_data_contract_sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6",
+        "wave19_closure_criteria_sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+        "wave19_runtime_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4"
+      },
+      "target_id": "1gpk"
+    },
+    "external_evidence_status": "MISSING_REAL_EXTERNAL_EVIDENCE",
+    "historical_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "met": false,
+    "phase_boundaries": {
+      "circular_dependency_introduced": false,
+      "deferred_findings": [
+        {
+          "finding_id": "WORKER-REQUEST-001",
+          "reason": "The worker request body is generated with the request package; its authority binding can only exist after an explicit approval.",
+          "stages": [
+            "REQUEST_GENERATION",
+            "POST_REQUEST_APPROVAL"
+          ],
+          "used_as_pre_approval_gate": false
+        },
+        {
+          "finding_id": "PRODUCT-INTEGRATION-001",
+          "reason": "Actual integration-bound run receipts, ProductBridgeResult and child scorer objects can only exist after an explicitly approved execution.",
+          "stages": [
+            "POST_REQUEST_APPROVAL",
+            "POST_EXECUTION"
+          ],
+          "used_as_pre_approval_gate": false
+        }
+      ],
+      "deferred_runtime_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "execution_authorization": "SEPARATE_EXPLICIT_USER_APPROVAL_REQUIRED",
+      "historical_deferred_never_pass": true,
+      "historical_items_preserved": true,
+      "historical_readiness_mutated": false,
+      "historical_runtime_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "post_execution_evidence_cannot_satisfy_g6_before_approval": true,
+      "post_request_approval_evidence_cannot_satisfy_g6_before_approval": true,
+      "pre_approval_evidence_consumes_evaluator_budget": false,
+      "pre_approval_evidence_grants_execution_approval": false,
+      "pre_approval_evidence_required_for_g6": [
+        "external_evidence: 7 findings / 12 evidence records, all PRE_APPROVAL",
+        "runtime_closure: 13 PRE_APPROVAL components across 9 historical items",
+        "all 9 historical readiness items preserved; no historical PASS/CLOSED claim"
+      ],
+      "required_before_request_generation": [],
+      "required_external_evidence_count": 12,
+      "required_external_finding_ids": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001"
+      ],
+      "schema": "r7-sf1c-wave21-phase-boundaries/1.0.0"
+    },
+    "phase_boundary_checks": [
+      {
+        "detail": "G6 validation inspects static request-generation evidence only; it never grants approval or authorizes execution.",
+        "id": "PB1_PRE_APPROVAL_EVIDENCE_DOES_NOT_GRANT_EXECUTION_APPROVAL",
+        "ok": true
+      },
+      {
+        "detail": "PRODUCT-INTEGRATION-001 run receipts, persisted BridgeResult objects and the runtime POST_EXECUTION components are deferred until after explicit approval and execution; WORKER-REQUEST-001 is deferred to request generation and post-request approval.",
+        "id": "PB2_POST_EXECUTION_EVIDENCE_DEFERRED",
+        "ok": true
+      },
+      {
+        "detail": "Pre-approval G6 requires only external evidence for 7 findings (12 evidence records) and 13 runtime PRE_APPROVAL components across the 9 preserved historical items; no SF-1C request or execution approval is required.",
+        "id": "PB3_REQUIRED_INPUTS_OBTAINABLE_BEFORE_APPROVAL",
+        "ok": true
+      },
+      {
+        "detail": "The external-evidence stage contract requires PRE_APPROVAL for the 7 pre-approval findings, rejects deferred WORKER-REQUEST-001 and PRODUCT-INTEGRATION-001 records in the pre-approval manifest, and the runtime stage contract rejects PASS/CLOSED claims for deferred components; observed phase-boundary errors: 0",
+        "id": "PB4_POST_APPROVAL_EVIDENCE_REJECTED_FOR_PRE_APPROVAL_G6",
+        "observed_post_execution_errors": [],
+        "ok": true
+      }
+    ],
+    "post_execution_evidence_deferred": true,
+    "pre_approval_only": true,
+    "runtime_closure_status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+    "runtime_expected_scope": "REAL_EXTERNAL_EVIDENCE_ONLY",
+    "sha_match_is_not_semantic_validity": true,
+    "status": "BLOCKED_EXTERNAL_EVIDENCE_NOT_VALID",
+    "synthetic_vs_real_or_origin_checked": true
+  },
+  "runtime_closure_evidence": {
+    "deferred_component_count": 9,
+    "deferred_component_statuses": {
+      "APPROVAL_STORE_BINDING": "DEFERRED_TO_APPROVAL",
+      "POST_REQUEST_APPROVAL": "DEFERRED_TO_APPROVAL",
+      "PRODUCT_CONTEXT_MATERIALIZATION_RESULT": "DEFERRED_TO_POST_EXECUTION",
+      "PRODUCT_CONTEXT_OUTPUTS": "DEFERRED_TO_POST_EXECUTION",
+      "REAL_RUNTIME_SESSION_BINDING": "DEFERRED_TO_POST_EXECUTION",
+      "REQUEST_GENERATION": "DEFERRED_TO_REQUEST_GENERATION",
+      "RUNTIME_SESSION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+      "SCORER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+      "WORKER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION"
+    },
+    "error_count": 0,
+    "errors": [],
+    "execution_approval_required_for_pre_approval": false,
+    "failed_required_pre_approval_component_ids": [
+      "RUNTIME_IDENTITY_PIN_REVIEW",
+      "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "SCORER_BACKEND_RECEIPT_REVIEW",
+      "WORKER_REQUEST_MATERIALIZATION",
+      "WORKER_RUNTIME_IDENTITY_REVIEW",
+      "POCKET_AUTHORITY_REVIEW",
+      "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "RUNTIME_IDENTITY_PRE_APPROVAL",
+      "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "PRODUCTION_BINDING_STORE_IDENTITY"
+    ],
+    "hash_verified": false,
+    "historical_item_count": 9,
+    "historical_item_ids": [
+      "UNCONFIRMED-RUNTIME-IDENTITY",
+      "UNCONFIRMED-SCORER-IDENTITY",
+      "UNCONFIRMED-WORKER",
+      "UNCONFIRMED-PRODUCT-CONTEXT",
+      "BLOCKER-01",
+      "BLOCKER-02",
+      "BLOCKER-03",
+      "BLOCKER-04",
+      "BLOCKER-05"
+    ],
+    "historical_items_preserved_once": true,
+    "historical_readiness_mutated": false,
+    "historical_readiness_path": "r7-evidence/r7-wave19-agent-b-runtime-readiness/runtime-readiness.json",
+    "historical_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "issuer_authority_verified": false,
+    "mapping_path": "r7-evidence/r7-sf1c-wave21-runtime-stages/pre-approval-closure-mapping.json",
+    "mapping_sha256": null,
+    "met": false,
+    "missing_component_count": 22,
+    "path": "r7-evidence/r7-sf1c-wave21-runtime-stages/runtime-stage-verification.json",
+    "present": false,
+    "request_generation_required_for_pre_approval": false,
+    "required_pre_approval_component_count": 13,
+    "semantic_verified": false,
+    "stage_dependencies": {
+      "POST_EXECUTION": [
+        "POST_REQUEST_APPROVAL"
+      ],
+      "POST_REQUEST_APPROVAL": [
+        "REQUEST_GENERATION"
+      ],
+      "PRE_APPROVAL": [],
+      "REQUEST_GENERATION": [
+        "PRE_APPROVAL"
+      ]
+    },
+    "stage_dependencies_valid": false,
+    "status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+    "verification_sha256": null
+  },
+  "schema": "r7-sf1c-wave21-g6-validation-status/1.0.0"
+}

@@ -1,0 +1,8 @@
+check	manifest_or_scope	entries	matched	mismatches	status
+wave18_baseline	r7-evidence/r7-wave18-baseline/FILE-SHA.tsv	503	498	5	EXPECTED_DRIFT_5
+wave18_agent_a	r7-evidence/r7-wave18-agent-a-data-contract/FILE-SHA.tsv	10	10	0	PASS
+wave18_agent_b	r7-evidence/r7-wave18-agent-b-ledger-binding/FILE-SHA.tsv	7	7	0	PASS
+wave18_agent_c	r7-evidence/r7-wave18-agent-c-independent-qa/FILE-SHA.tsv	17	17	0	PASS
+wave18_request_lifecycle	r7-evidence/r7-sf1c-wave18-request-lifecycle/FILE-SHA.tsv	7	7	0	PASS
+wave14_request	r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv	6	6	0	PASS
+wave15_17_evidence_preservation	historical manifests	1581	88	0	HISTORICAL_SOURCE_DRIFT_OBSERVED_NO_REPIN

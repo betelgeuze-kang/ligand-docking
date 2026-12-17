@@ -1,0 +1,11 @@
+sha256	path
+ce8849b031281cdf7a28b496682c37e111296c42bbd6c5ca5cbb3f5d4dd6e56d	docs/r7/R7-SF1C-DATA-CONTRACT-WAVE17.md
+ed4a28d242312db3da61e7b3e11f45ab3a8913cb378b7c43047b3717825181ae	tools/r7/audit_sf1b_sf1c_data_contract_wave17.py
+73104a8bab4fb5b029599933153ba205c07240f94fab633e24019d2e6d6e08fb	tests/unit/test_r7_wave17_data_contract.py
+52343f1b3dc15aa719c0decb7576626bde7439356d402545b7fcb2707c6aa198	r7-evidence/r7-wave17-agent-a-data-contract/README.md
+77f939dbd2566a1cf0112bcfb8a75c2dc83a49d0e84e14013e8bdcc5d9a8e156	r7-evidence/r7-wave17-agent-a-data-contract/no-execution-statement.md
+1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b	r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json
+bab771b4c508dbe243371c813c710a714964ad1190747dd3b8db564092ba0d68	r7-evidence/r7-wave17-agent-a-data-contract/provenance-matrix.tsv
+168bbc4b330c4c46387efbf1d49f3204b3ff553c4aff02c0e7bb0d6ef05d170e	r7-evidence/r7-wave17-agent-a-data-contract/finding-status.tsv
+1388f83a54e70270d1f5f05fa1b48c5075248f17f1fd9324312b6f6a9b669c76	r7-evidence/r7-wave17-agent-a-data-contract/request-blocker-status.tsv
+6d85ea1419406519b6408c123ac2d47f3440f8467f8381296d158a3a4b978de9	r7-evidence/r7-wave17-agent-a-data-contract/test-log.txt

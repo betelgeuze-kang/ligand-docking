@@ -1,0 +1,41 @@
+{
+  "by_target": {
+    "1gpk": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "LEGACY_DIAGNOSTIC": 64
+    },
+    "2xb8": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "LEGACY_DIAGNOSTIC": 69
+    },
+    "3b27": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "LEGACY_DIAGNOSTIC": 71
+    },
+    "3uo4": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "LEGACY_DIAGNOSTIC": 85
+    },
+    "4ivc": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 2
+    }
+  },
+  "contract": "r7-1b3-selection-rules/1.2.0",
+  "copy_equivalence_unverified": 71,
+  "correspondence_contract": "r7-1b3-correspondence/1.0.0",
+  "exclusions": {
+    "EXCLUDED_REFERENCE_ALIAS": 10
+  },
+  "flags": {},
+  "legacy_diagnostic": 289,
+  "primary": 0,
+  "sensitivity_mapping_ambiguous": 0,
+  "source": {
+    "rows": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/r7-evidence/r7-1a3b/run/run-r7-1a3b-frame-001.rows.tsv",
+    "rows_count": 370,
+    "rows_sha256": "b977018eb78bf0cb3e954e122b07acd028f380c72406120c6be41d5a071510d5"
+  },
+  "total_rows": 370,
+  "uniqueness_unverified": 0
+}

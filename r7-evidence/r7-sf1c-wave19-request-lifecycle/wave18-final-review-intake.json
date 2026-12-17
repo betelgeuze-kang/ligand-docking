@@ -1,0 +1,44 @@
+{
+  "approval_phase_started": false,
+  "cumulative_evaluator_calls": 104,
+  "evidence_scope": "SYNTHETIC_SOFTWARE_SCOPE_ONLY",
+  "execution_authorized": false,
+  "execution_controls_final_review": {
+    "gate": "SYNTHETIC_SOFTWARE_SCOPE_ONLY",
+    "status": "ACCEPTED"
+  },
+  "historical_evidence_policy": "READ_ONLY_NO_REPIN",
+  "production": "HOLD",
+  "production_factory_p0": {
+    "status": "CLOSED"
+  },
+  "r7_1c_docking": "HOLD",
+  "r8_scoring": "HOLD",
+  "request_lifecycle_review": {
+    "remaining_p1": [
+      "strict_boolean_validation",
+      "use_latest_wave18_evidence_not_wave17_report"
+    ],
+    "status": "ACCEPTED_DESIGN_SCOPE"
+  },
+  "review_id": "WAVE18_FINAL_INDEPENDENT_REVIEW",
+  "schema": "r7-sf1c-wave19-wave18-review-intake/1.0.0",
+  "sf1b_additional_reentry": "PROHIBITED",
+  "sf1c_real_scoring": "NOT_AUTHORIZED",
+  "source_note": "User Wave 18 final independent review message, 2026-12-16; read-only static verification only.",
+  "supporting_evidence": [
+    {
+      "path": "r7-evidence/r7-wave18-agent-b-ledger-binding/verification-report.json",
+      "sha256": "139bc18e97723d8719531077daf2059c0dc9928622cbbf91a719ffdebede9f55"
+    },
+    {
+      "path": "r7-evidence/r7-wave18-main-integration/FILE-SHA.tsv",
+      "sha256": "7be116fe96c4d7b775f174669d989b39b9d490223640bbfad7fa2ab05761170e"
+    },
+    {
+      "path": "r7-evidence/r7-wave18-agent-a-data-contract/audit-report.json",
+      "sha256": "28a0a1b12c49128d724a6b6c466749ca6fddb8dc68919576d0bd108eba92a1c6"
+    }
+  ],
+  "verdict": "ACCEPTED_FOR_SYNTHETIC_SCOPE"
+}

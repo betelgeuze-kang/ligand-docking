@@ -1,0 +1,40 @@
+{
+  "byte_identical_groups": {
+    "0b92bf0045a24f57c4b7162a0b702ee8b07afb56cb2ba4d9134e8ca0598d4f23": [
+      "3uo4_822",
+      "3uo4_950"
+    ],
+    "48613c7f493e0a8d575d7545009b7fdae577ee568aece4aee9f1a277b111f72d": [
+      "1gpk",
+      "1gpk_ligand"
+    ],
+    "7d8cbc5bdcb272d1cd82a8f9a6ca40202d2557fb61f0e6317788b19b5bbb1e03": [
+      "4ivc",
+      "4ivc_ligand"
+    ],
+    "836905289e2579ab3120921a49ab16acd9cc8c4517ba5993eaced5ce5c14fd35": [
+      "3b27",
+      "3b27_ligand"
+    ],
+    "b99576b145d41f408cbca2283be42c6ab16234a01d30c18f715fdf6a04ecfe61": [
+      "2xb8",
+      "2xb8_ligand"
+    ],
+    "d373b5dbcf7a0bd5e894a794b655692aafa40ef7629362348920f7207555fe7b": [
+      "3uo4",
+      "3uo4_ligand"
+    ],
+    "dea6b4cf83da900d5a643d6b8d97f7cf2c9d6b62018eb3a86596a00396e78804": [
+      "3uo4_737",
+      "3uo4_831"
+    ]
+  },
+  "contract": "r7-sf-audit/1.1.0",
+  "group_count": 7,
+  "note": "earlier 32-group claim withdrawn; only byte-identical groups are confirmed here",
+  "separate_metrics": [
+    "mapping_digest_duplicates",
+    "coordinate_duplicates"
+  ],
+  "source": "r7-evidence/r7-1a/report.json duplicate_groups (frozen file bytes)"
+}

@@ -1,0 +1,335 @@
+{
+  "audit_ok": false,
+  "contract": "r7-independent-evidence/1.1.0",
+  "manifest": {
+    "checked": 46,
+    "failures": [
+      {
+        "actual_sha256": "a5327179acf93fe84011ae81b01025ff9764369a5183c4d3b8499b442af8d5a8",
+        "expected_sha256": "1a9aaa686875a24c432c85817031c3f6e399bfadeb78097972d48669b6b559d0",
+        "line": 14,
+        "message": "sha256 mismatch",
+        "path": "docs/r7/R7-1A-3B-RESULT.md",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8",
+        "expected_sha256": "6bb6bb985d36994e2b3a9f8c13ffcf51b217abd85851be1fc13530eb0e153f92",
+        "line": 20,
+        "message": "sha256 mismatch",
+        "path": "tools/r7/coordinate_inspector.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "08d0a6ab44b50bd9b80929d58da808ffc4a30992a0e24bcfe89277755c29a11d",
+        "expected_sha256": "4594abb22162e69ca43dd0a38a6b910442a473c2755010ef1ca7ef7932f2c760",
+        "line": 22,
+        "message": "sha256 mismatch",
+        "path": "tools/r7/run_coordinate_correspondence.py",
+        "status": "HASH_MISMATCH"
+      },
+      {
+        "actual_sha256": "4278681eb968f1d2801e62320837afec851b67c8e35983a3163360f9637a08ee",
+        "expected_sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475",
+        "line": 24,
+        "message": "sha256 mismatch",
+        "path": "tools/r7/summarize_coordinate_correspondence.py",
+        "status": "HASH_MISMATCH"
+      }
+    ],
+    "manifest": {
+      "duplicate_digests": {},
+      "entries": [
+        {
+          "line": 2,
+          "path": "docs/r7/R7-0-COORDINATE-CARRIER-REPORT.md",
+          "sha256": "2115a0f0e323dc7d3ea22f85237f83828c3bbed650a0dce0f5ddc530ef5e9262",
+          "size_bytes": 4166
+        },
+        {
+          "line": 3,
+          "path": "docs/r7/R7-0-EVAL-CANDIDATES-DRAFT.md",
+          "sha256": "dc2c7e4b07f4868f1ef8c0cabc5a71d85c0d1cd5eed98c3be3c83d33d668a73f",
+          "size_bytes": 4652
+        },
+        {
+          "line": 4,
+          "path": "docs/r7/R7-0-EVALUATION-BUDGET.md",
+          "sha256": "f320a8f98dc8984a93f4c4f809442b353de1f2c3866288f0c1f9e9818b1760a6",
+          "size_bytes": 4529
+        },
+        {
+          "line": 5,
+          "path": "docs/r7/R7-0-EXTERNAL-CANDIDATE-INPUT-CONTRACT.md",
+          "sha256": "c47e39f8fb052ec55d96e2656725fa71a22d9047498b3662a15e50a4014d7a16",
+          "size_bytes": 3402
+        },
+        {
+          "line": 6,
+          "path": "docs/r7/R7-0-REV2-REPORT.md",
+          "sha256": "908260d9932b90f1ec865c745c89e2e4e9a7283707969ccb154e6cc18d2749bf",
+          "size_bytes": 6465
+        },
+        {
+          "line": 7,
+          "path": "docs/r7/R7-1A-2-EXECUTION-RESULT.md",
+          "sha256": "aa5506b470b95873100c86f5e2b6335abf90baa30f9a08c6d5fbddbe0a25d1f6",
+          "size_bytes": 3707
+        },
+        {
+          "line": 8,
+          "path": "docs/r7/R7-1A-2-INPUT-COMPATIBILITY-REQUEST.md",
+          "sha256": "ef34a598f179e6271c0782435dba58cc15ccf17de66ba931959f0eae26a73443",
+          "size_bytes": 3860
+        },
+        {
+          "line": 9,
+          "path": "docs/r7/R7-1A-2-REV2-RESULT.md",
+          "sha256": "75797f0ad005b4125a40fa080ecc7efd1da510309305cbbb533ea325e2d6fe1e",
+          "size_bytes": 4023
+        },
+        {
+          "line": 10,
+          "path": "docs/r7/R7-1A-2-REV3-RESULT.md",
+          "sha256": "60f552d66ec3c768da45f63db4e85e5e28723edf861a9807da69ac4fe807571d",
+          "size_bytes": 4934
+        },
+        {
+          "line": 11,
+          "path": "docs/r7/R7-1A-2-REV4-RESULT.md",
+          "sha256": "0228243ff37d752d668840b3dbe786e198a480fdff57ae501c7f1fb93b3fb4a4",
+          "size_bytes": 4460
+        },
+        {
+          "line": 12,
+          "path": "docs/r7/R7-1A-3A-ROLE-AND-RECEPTOR-AUDIT.md",
+          "sha256": "e0f4a206d53571930c1c3d122858aa5e18657f3383fdbbe29c028b03df7bf20d",
+          "size_bytes": 6930
+        },
+        {
+          "line": 13,
+          "path": "docs/r7/R7-1A-3B-DESIGN-AND-REQUEST.md",
+          "sha256": "1bc298b2340e685cff30e9f29e54cd29a7ecf777912ac2ad2710031411453ecb",
+          "size_bytes": 5657
+        },
+        {
+          "line": 14,
+          "path": "docs/r7/R7-1A-3B-RESULT.md",
+          "sha256": "1a9aaa686875a24c432c85817031c3f6e399bfadeb78097972d48669b6b559d0",
+          "size_bytes": 5950
+        },
+        {
+          "line": 15,
+          "path": "docs/r7/R7-1A-INPUT-VALIDATION-REQUEST.md",
+          "sha256": "31ba84966f78a83c61f3cd2ad0e966c45954e3da4e4c258defc1714fcf7d0833",
+          "size_bytes": 2536
+        },
+        {
+          "line": 16,
+          "path": "docs/r7/R7-1A-STATIC-VALIDATION-RESULT.md",
+          "sha256": "2fa5c99a1ce4f08b6ffbc6144f483db38de3e597bcc5b781eebf14af4a78180c",
+          "size_bytes": 5321
+        },
+        {
+          "line": 17,
+          "path": "docs/r7/R7-0-INPUT-MANIFEST-FROZEN.tsv",
+          "sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+          "size_bytes": 46996
+        },
+        {
+          "line": 18,
+          "path": "tools/r7/audit_frozen_metadata.py",
+          "sha256": "52946aa03df6c87ac5508a16510588d3481c55fba3a1ca4ba956de6bd6c82164",
+          "size_bytes": 7190
+        },
+        {
+          "line": 19,
+          "path": "tools/r7/audit_loader_runtime.py",
+          "sha256": "0468f4f35d9c2f08fdb8c4fe7db4f6f4472c66de673fe20d2cb2be2be608a59d",
+          "size_bytes": 2781
+        },
+        {
+          "line": 20,
+          "path": "tools/r7/coordinate_inspector.py",
+          "sha256": "6bb6bb985d36994e2b3a9f8c13ffcf51b217abd85851be1fc13530eb0e153f92",
+          "size_bytes": 1377
+        },
+        {
+          "line": 21,
+          "path": "tools/r7/run_compatibility_batch.py",
+          "sha256": "efad70bbd1ab7495d1badb8dac850027e8480bbc99d2560bf3c1cb60d60b09e5",
+          "size_bytes": 18094
+        },
+        {
+          "line": 22,
+          "path": "tools/r7/run_coordinate_correspondence.py",
+          "sha256": "4594abb22162e69ca43dd0a38a6b910442a473c2755010ef1ca7ef7932f2c760",
+          "size_bytes": 22301
+        },
+        {
+          "line": 23,
+          "path": "tools/r7/scan_pickle_structure.py",
+          "sha256": "d39e800daf6d352d4a70d973a7bb874de1cfbdeffc5aca8de4c70f92c81a5405",
+          "size_bytes": 1741
+        },
+        {
+          "line": 24,
+          "path": "tools/r7/summarize_coordinate_correspondence.py",
+          "sha256": "60a5d0b306af6aab826e23973c6bc3d47985af64bc1ff67fa302d441e4a3c475",
+          "size_bytes": 5566
+        },
+        {
+          "line": 25,
+          "path": "tools/r7/verify_frozen_inputs.py",
+          "sha256": "b87f8196203bfbdd53ac16e468bed1c1c5f3786ad5ad13a9348d2c260d481402",
+          "size_bytes": 1858
+        },
+        {
+          "line": 26,
+          "path": "tests/unit/test_r7_1a3a_metadata_audit.py",
+          "sha256": "676a57d21aa4855f3ee6292588d304320896bf5b2084aa7d4457ef569d4b3e28",
+          "size_bytes": 4343
+        },
+        {
+          "line": 27,
+          "path": "tests/unit/test_r7_1a3b_correspondence.py",
+          "sha256": "809d87c4a3cc8e8d807706193e20cc10b6c1fabf5d9a75fb5f86f1831daa4a2f",
+          "size_bytes": 5133
+        },
+        {
+          "line": 28,
+          "path": "tests/unit/test_r7_1a3b_summary.py",
+          "sha256": "fe5b13da7a55fdfb9db84f118ea64369de29f23d9d6c7863f70144cb191ca7f4",
+          "size_bytes": 3379
+        },
+        {
+          "line": 29,
+          "path": "betelgeuze_engine_v2/docking/external_candidate_contract.py",
+          "sha256": "f62c4560a842762bf81eb69039c47bad779487a79ce18ccadb971cbce11655ad",
+          "size_bytes": 7867
+        },
+        {
+          "line": 30,
+          "path": "betelgeuze_engine_v2/docking/frozen_input_verifier.py",
+          "sha256": "36111f0eafe70e2986f830d22c71e030fbdb28f2b83ef0b9cbf07a7ecd4b7688",
+          "size_bytes": 6991
+        },
+        {
+          "line": 31,
+          "path": "betelgeuze_engine_v2/docking/isolated_pickle_loader.py",
+          "sha256": "94d7832a1f41a47e27fa85b6fecefd8d562f04745faf611dbfc7a97d28ece600",
+          "size_bytes": 16641
+        },
+        {
+          "line": 32,
+          "path": "betelgeuze_engine_v2/docking/loader_identity.py",
+          "sha256": "c3dd5127e0f0ec6ac97b14402d54ad103d879e701b2a6bd7b85fc801cc494aa8",
+          "size_bytes": 4075
+        },
+        {
+          "line": 33,
+          "path": "betelgeuze_engine_v2/docking/rdkit_object_inspector.py",
+          "sha256": "33b1a08e0551abd2a7f3c53864782d72df2ce598980165495f6676c9a8bf11a3",
+          "size_bytes": 3482
+        },
+        {
+          "line": 34,
+          "path": "betelgeuze_engine_v2/docking/ligand_residue_correspondence.py",
+          "sha256": "9e704a00516442e84b78bee32f35b5b65a3235143e85b0bde0ac3506dcd70da2",
+          "size_bytes": 13334
+        },
+        {
+          "line": 35,
+          "path": "r7-evidence/r7-1a3b/complex-freeze.json",
+          "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+          "size_bytes": 5741
+        },
+        {
+          "line": 36,
+          "path": "r7-evidence/r7-1a3b/coordinate-summary.json",
+          "sha256": "ea681d473ff9239bb86ae81e65787d0690c927d206d1d347d2ad2484e1182319",
+          "size_bytes": 1897
+        },
+        {
+          "line": 37,
+          "path": "r7-evidence/r7-1a3b/coordinate-summary.md",
+          "sha256": "064fe156b06caef1518b72002137c8c1ab958a30c1b4ce546d6d6d315b197a20",
+          "size_bytes": 1027
+        },
+        {
+          "line": 38,
+          "path": "r7-evidence/r7-1a3b/ligand-correspondence-static.json",
+          "sha256": "3c12f55e75cc071405488aee7fb176075f1ec0f013cfc44e09a0f92be6c5d73f",
+          "size_bytes": 1415
+        },
+        {
+          "line": 39,
+          "path": "r7-evidence/r7-1a3b/pocket-parity.json",
+          "sha256": "f6ee7f3b97dfa4feac198a6aefa38c3988f56b3e1e75084079ea330398c98006",
+          "size_bytes": 3939
+        },
+        {
+          "line": 40,
+          "path": "r7-evidence/r7-1a3b/run/run-r7-1a3b-frame-001.claim",
+          "sha256": "6bc06b6fe02610455b6be5af23fd7e293272033d9e25bc7539ae509531b2011a",
+          "size_bytes": 25
+        },
+        {
+          "line": 41,
+          "path": "r7-evidence/r7-1a3b/run/run-r7-1a3b-frame-001.json",
+          "sha256": "8cab017264f6e2062b64fd0c1325ebca828fb59173a628ea8f785874c52475a9",
+          "size_bytes": 1461
+        },
+        {
+          "line": 42,
+          "path": "r7-evidence/r7-1a3b/run/run-r7-1a3b-frame-001.rows.tsv",
+          "sha256": "b977018eb78bf0cb3e954e122b07acd028f380c72406120c6be41d5a071510d5",
+          "size_bytes": 82852
+        },
+        {
+          "line": 43,
+          "path": "r7-evidence/r7-1a3b/run/run.log",
+          "sha256": "f0ef18c3777041223bd5c09a95f9d37aee6418ca10fd2bdc9627f1caa3e6c6cc",
+          "size_bytes": 196
+        },
+        {
+          "line": 44,
+          "path": "r7-evidence/r7-1a3b/tests.log",
+          "sha256": "d527f41a0f4519de16e301a7dc8142e30482a8d58ac22071c43193ddbd98589a",
+          "size_bytes": 99
+        },
+        {
+          "line": 45,
+          "path": "r7-evidence/r7-1a3a/role-audit-rows.json",
+          "sha256": "36e69c45f58499895e36b0269c1f983341603599e88fe47c1878a48433b81865",
+          "size_bytes": 285596
+        },
+        {
+          "line": 46,
+          "path": "r7-evidence/r7-1a3a/role-audit-summary.json",
+          "sha256": "e7c2455861ea113e3ee2f91d46e2cc68dfa7deca4ddb0e3b72498299071bcf8f",
+          "size_bytes": 7875
+        },
+        {
+          "line": 47,
+          "path": "r7-evidence/r7-1a3a/static-provenance.json",
+          "sha256": "0d32d49e397f21b4b2fbc23ccca1bc0e22e493f5fa1c2315d2559d6a20fbc208",
+          "size_bytes": 3524
+        }
+      ],
+      "header": "# path\tsha256\tbytes",
+      "path": "r7-evidence/r7-1a3b/FILE-SHA.tsv",
+      "rows": 46,
+      "sha256": "09e482ad1353c042709133c3b01f53008ce65131c4ada5f061e25958c7a60fb0"
+    },
+    "ok": false,
+    "ok_count": 42,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "FAIL",
+    "status_counts": {
+      "HASH_MISMATCH": 4
+    }
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

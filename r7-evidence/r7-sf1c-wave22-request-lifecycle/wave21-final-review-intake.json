@@ -1,0 +1,52 @@
+{
+  "approval_phase_started": false,
+  "cumulative_evaluator_calls": 104,
+  "evidence_scope": "SYNTHETIC_SOFTWARE_SCOPE_ONLY",
+  "execution_authorized": false,
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "g1_to_g5": "ACCEPTED",
+    "g6": "BLOCKED",
+    "new_request": "DRAFT_BLOCKED",
+    "production": "HOLD",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave20_blocker_01_05_runtime_cycle": "CLOSED",
+    "wave21_integrated_development": "ACCEPTED_WITH_REQUIRED_CORRECTION",
+    "worker_request_stage_contract": "CORRECTION_REQUIRED"
+  },
+  "historical_evidence_policy": "READ_ONLY_NO_REPIN",
+  "required_wave22_corrections": [
+    "worker_request_materialization_stage_alignment",
+    "cross_contract_stage_mapping",
+    "historical_runtime_items_preservation",
+    "preapproval_gate_no_request_body_dependency"
+  ],
+  "review_id": "WAVE21_FINAL_INDEPENDENT_REVIEW",
+  "schema": "r7-sf1c-wave22-wave21-review-intake/1.0.0",
+  "source_note": "User Wave 21 independent review, 2026-12-16: ACCEPTED_WITH_REQUIRED_CORRECTION. P0 worker request materialization stage mismatch between Agent A/MAIN and Agent B runtime contract; read-only review, tests not rerun, no file changes, no molecular or scoring execution.",
+  "supporting_evidence": [
+    {
+      "path": "r7-evidence/r7-sf1c-wave21-request-lifecycle/lifecycle-report.json",
+      "sha256": "33ab8aa6f9496e0e5d3b532fe588ad69b06d19de8bea3c429827632f5e2b9d95"
+    },
+    {
+      "path": "r7-evidence/r7-sf1c-wave21-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "850866c0c281399ad8566a8d8a8201173715479fe6c7cabe37e11087fe34f05b"
+    },
+    {
+      "path": "r7-evidence/r7-wave21-main-integration/verification-report.json",
+      "sha256": "ee0d2aeb4a369e6d6a6dc7f37039a3aae5bd5a5b162aa3573c3bbd99c3f41346"
+    },
+    {
+      "path": "r7-evidence/r7-wave21-main-integration/FILE-SHA.tsv",
+      "sha256": "a5205fc433c0eca5c277bcaa86abe4b5af84b95526c61540b4d0147050f6af66"
+    }
+  ],
+  "verdict": "ACCEPTED_WITH_REQUIRED_CORRECTION",
+  "wave21_integrated_development": {
+    "status": "ACCEPTED_WITH_REQUIRED_CORRECTION"
+  }
+}

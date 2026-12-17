@@ -1,0 +1,169 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-evidence/1.2.0",
+  "manifest": {
+    "checked": 25,
+    "failures": [],
+    "manifest": {
+      "duplicate_digests": {
+        "88d6e83263b59e790a7056c53779ee5ce5ccf9555b42016c26cb4f8e85eb3b48": [
+          "r7-evidence/independent-review/wave3/logs/validate-r7-1b7.log",
+          "r7-evidence/independent-review/wave3/validate-r7-1b7.json"
+        ],
+        "8d0d71ef5079d4f78bed16982fc6699446c547ff237ea577fac193cb8aaa8ad4": [
+          "r7-evidence/independent-review/wave3/logs/validate-r7-1b7-exec.log",
+          "r7-evidence/independent-review/wave3/validate-r7-1b7-exec.json"
+        ],
+        "91fd120bb02b34e98903c92ea5f8ccf5940dfdbc86415ec941957d0f6f49d862": [
+          "r7-evidence/independent-review/wave3/logs/validate-r7-sf-wave3.log",
+          "r7-evidence/independent-review/wave3/validate-r7-sf-wave3.json"
+        ],
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": [
+          "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-cancel.log",
+          "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-cap.log",
+          "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-pass.log",
+          "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-tampered.log",
+          "r7-evidence/independent-review/wave3/logs/audit-runner-sf1-plan.log"
+        ]
+      },
+      "entries": [
+        {
+          "line": 2,
+          "path": "r7-evidence/independent-review/wave3/README.md",
+          "sha256": "5aa8a04a38041bb700227369d35cea2e237a023d77df34a0f56866ef8fc39f45"
+        },
+        {
+          "line": 3,
+          "path": "r7-evidence/independent-review/wave3/audit-runner-sf0-cancel.json",
+          "sha256": "29d896fea728338ae604964a2c605d29b8260af854f6082ba35b6e18d9a1de89"
+        },
+        {
+          "line": 4,
+          "path": "r7-evidence/independent-review/wave3/audit-runner-sf0-cap.json",
+          "sha256": "eb7bd69c428fb6227fe92fb4e930f5d3fb762b091ad19c1927f2a3d69205ecef"
+        },
+        {
+          "line": 5,
+          "path": "r7-evidence/independent-review/wave3/audit-runner-sf0-pass.json",
+          "sha256": "659da24028370b824a0b63c4c7f74c1724a853b755aada11066683cccca726f7"
+        },
+        {
+          "line": 6,
+          "path": "r7-evidence/independent-review/wave3/audit-runner-sf0-tampered.json",
+          "sha256": "afd206c28e3f3dae7ab6fb62d312b4995fbd14f37ae514748ebf8ad5651d57ea"
+        },
+        {
+          "line": 7,
+          "path": "r7-evidence/independent-review/wave3/audit-runner-sf1-plan.json",
+          "sha256": "7eccedc2b44a836d7786e24fe5174185e848e763f65d30f5284756d9091dc6c3"
+        },
+        {
+          "line": 8,
+          "path": "r7-evidence/independent-review/wave3/inputs/generate_synthetic_reports.py",
+          "sha256": "9cf7257cd701f5359d72c5ea84b58b6cfaa005efc67ddc559837e480d79bff8a"
+        },
+        {
+          "line": 9,
+          "path": "r7-evidence/independent-review/wave3/inputs/runner-sf0-cancel.json",
+          "sha256": "f4311e79740b98e314936244ce81985696d385870c72f75b62f5d5dedae85d7c"
+        },
+        {
+          "line": 10,
+          "path": "r7-evidence/independent-review/wave3/inputs/runner-sf0-cap.json",
+          "sha256": "ac60603fbc77d7c8820d8d1de24af0291cab33e534ddf12cc7936c2ad9d10177"
+        },
+        {
+          "line": 11,
+          "path": "r7-evidence/independent-review/wave3/inputs/runner-sf0-pass.json",
+          "sha256": "97b85f8abd4677b8eb94d16b455b2079aef80860866a3d1023e221ab9f8c32e8"
+        },
+        {
+          "line": 12,
+          "path": "r7-evidence/independent-review/wave3/inputs/runner-sf0-tampered.json",
+          "sha256": "18c14dfd48f548e779468d2014ceabe7f71af905037373024bcb71d30bef89ba"
+        },
+        {
+          "line": 13,
+          "path": "r7-evidence/independent-review/wave3/inputs/runner-sf1-plan.json",
+          "sha256": "589292498f2c98601fe72d514c2cb11cccbc7ad115189c1c2165f1b1a9fc34b1"
+        },
+        {
+          "line": 14,
+          "path": "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-cancel.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "line": 15,
+          "path": "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-cap.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "line": 16,
+          "path": "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-pass.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "line": 17,
+          "path": "r7-evidence/independent-review/wave3/logs/audit-runner-sf0-tampered.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "line": 18,
+          "path": "r7-evidence/independent-review/wave3/logs/audit-runner-sf1-plan.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "line": 19,
+          "path": "r7-evidence/independent-review/wave3/logs/pytest-wave3.log",
+          "sha256": "e22398c90714cb84d985d76abceb4f1ec7d549ced1efe1fdfa31e60671f5d656"
+        },
+        {
+          "line": 20,
+          "path": "r7-evidence/independent-review/wave3/logs/validate-r7-1b7-exec.log",
+          "sha256": "8d0d71ef5079d4f78bed16982fc6699446c547ff237ea577fac193cb8aaa8ad4"
+        },
+        {
+          "line": 21,
+          "path": "r7-evidence/independent-review/wave3/logs/validate-r7-1b7.log",
+          "sha256": "88d6e83263b59e790a7056c53779ee5ce5ccf9555b42016c26cb4f8e85eb3b48"
+        },
+        {
+          "line": 22,
+          "path": "r7-evidence/independent-review/wave3/logs/validate-r7-sf-wave3.log",
+          "sha256": "91fd120bb02b34e98903c92ea5f8ccf5940dfdbc86415ec941957d0f6f49d862"
+        },
+        {
+          "line": 23,
+          "path": "r7-evidence/independent-review/wave3/policy-input-archive-status.json",
+          "sha256": "0221da50b76c96ba7256da9ff475eae65a1d2e5bffc514b11dd38533bcb91226"
+        },
+        {
+          "line": 24,
+          "path": "r7-evidence/independent-review/wave3/validate-r7-1b7-exec.json",
+          "sha256": "8d0d71ef5079d4f78bed16982fc6699446c547ff237ea577fac193cb8aaa8ad4"
+        },
+        {
+          "line": 25,
+          "path": "r7-evidence/independent-review/wave3/validate-r7-1b7.json",
+          "sha256": "88d6e83263b59e790a7056c53779ee5ce5ccf9555b42016c26cb4f8e85eb3b48"
+        },
+        {
+          "line": 26,
+          "path": "r7-evidence/independent-review/wave3/validate-r7-sf-wave3.json",
+          "sha256": "91fd120bb02b34e98903c92ea5f8ccf5940dfdbc86415ec941957d0f6f49d862"
+        }
+      ],
+      "header": "sha256\tfiles",
+      "path": "r7-evidence/independent-review/wave3/FILE-SHA.tsv",
+      "rows": 25,
+      "sha256": "36e0a6423c9c78c5d96a28cef8c9b6d4935de6e971a1f2451259e33550ee8cc1"
+    },
+    "ok": true,
+    "ok_count": 25,
+    "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+    "status": "PASS",
+    "status_counts": {}
+  },
+  "reproduction": [],
+  "reproduction_ok": true
+}

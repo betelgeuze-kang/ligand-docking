@@ -1,0 +1,343 @@
+{
+  "wave": 20,
+  "agent": "C",
+  "phase": "2+supplementary",
+  "status": "COMPLETE",
+  "generated_at_utc": "2026-12-16T06:17:21Z",
+  "test_file": {
+    "path": "tests/unit/test_r7_wave20_independent_qa.py",
+    "sha256": "9a798f679108cba960ca1ef978f566bc665b6f97e7b9561cf9c509e2d10c01cd",
+    "bytes": 60839,
+    "test_functions": 31,
+    "cases": 145
+  },
+  "tests": {
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave20_independent_qa.py",
+    "passed": 145,
+    "failed": 0,
+    "skipped": 0,
+    "xfailed": 0,
+    "duration_seconds": 5.51,
+    "log": "test-run.log"
+  },
+  "targeted_regression": {
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave19_*.py tests/unit/test_r7_wave20_*.py",
+    "files": [
+      "tests/unit/test_r7_wave19_closure_criteria.py",
+      "tests/unit/test_r7_wave19_lifecycle_independent_qa.py",
+      "tests/unit/test_r7_wave19_request_lifecycle.py",
+      "tests/unit/test_r7_wave19_runtime_readiness.py",
+      "tests/unit/test_r7_wave20_g6_evidence_contract.py",
+      "tests/unit/test_r7_wave20_independent_qa.py",
+      "tests/unit/test_r7_wave20_request_lifecycle.py",
+      "tests/unit/test_r7_wave20_runtime_closure_contract.py"
+    ],
+    "passed": 339,
+    "failed": 0,
+    "duration_seconds": 9.6,
+    "log": "targeted-regression.log"
+  },
+  "supplementary_checks": {
+    "pre_approval_findings": 8,
+    "pre_approval_evidence_records": 14,
+    "default_external_findings": 9,
+    "default_external_evidence_records": 16,
+    "deferred_finding": "PRODUCT-INTEGRATION-001",
+    "deferred_contribution": [
+      "RUNTIME_REQUIRED",
+      "AUTHORITY_REQUIRED"
+    ],
+    "runtime_closed_items": 9,
+    "g6_met_with_valid_synthetic_a_and_b": true,
+    "repository_state_with_fixture": "DRAFT_BLOCKED",
+    "historical_isolation_code": "HISTORICAL_EVIDENCE_ISOLATION",
+    "historical_isolation_probe": "r7-evidence/r7-wave19-agent-a-closure-criteria/new-output",
+    "allowed_wave20_output_generated": true
+  },
+  "initial_runs": [
+    {
+      "log": "initial-test-run.log",
+      "result": "1 failed, 78 passed in 4.54s",
+      "cause": "test expected a structured MAIN report for historical_readiness_tamper, but MAIN raises LifecycleInputError; test was corrected to assert explicit fail-closed rejection and no output"
+    },
+    {
+      "log": "expanded-test-run2.log",
+      "result": "1 failed, 134 passed in 5.37s",
+      "cause": "test fixture mutation for verification_kind_wrong preserved the expected item kind; corrected to flip expected kind"
+    },
+    {
+      "log": "expanded-test-run3.log",
+      "result": "135 passed in 5.39s",
+      "cause": "intermediate passing expanded run before final Phase 2 rerun"
+    },
+    {
+      "log": "supplementary-initial-test-run.log",
+      "result": "1 failed, 144 passed in 5.63s",
+      "cause": "new isolation test asserted a pre-existing Wave14 path did not exist; corrected to assert absence only for newly created targets while still checking historical trees are unchanged"
+    }
+  ],
+  "source_snapshot": [
+    {
+      "path": "tools/r7/sf1c_wave20_g6_evidence_contract.py",
+      "sha256": "654aff32957fe088999f917e7d5fb2dd8476652e3378c2b8ad0ad1df6b06c29c",
+      "bytes": 72810
+    },
+    {
+      "path": "tools/r7/sf1c_wave20_runtime_closure_contract.py",
+      "sha256": "e16d1f860aaf37136255dd9022112070d1c9857598e6a50dc93e3ddf88e6c16d",
+      "bytes": 52654
+    },
+    {
+      "path": "tools/r7/sf1c_wave20_request_lifecycle.py",
+      "sha256": "938dea4ba8e866d0dbe2139dbee03fd095a949d8f59add9a75a1598774048d7a",
+      "bytes": 87647
+    },
+    {
+      "path": "tests/unit/test_r7_wave20_g6_evidence_contract.py",
+      "sha256": "51574aaa3ecb652fde7d3a24a2f7e0cfc2e8c474b64cfb36c5a255d5c91e10b2",
+      "bytes": 39904
+    },
+    {
+      "path": "tests/unit/test_r7_wave20_runtime_closure_contract.py",
+      "sha256": "4f9ce53b825a098b065c98e0582146ead6a7ce49cd4b3be7dc49a61c2480a94d",
+      "bytes": 23586
+    },
+    {
+      "path": "tests/unit/test_r7_wave20_request_lifecycle.py",
+      "sha256": "0097f87730629c66efd933e4cd979ca22d4ad697221c760ecc667682f0e66c7e",
+      "bytes": 21889
+    },
+    {
+      "path": "tests/unit/test_r7_wave20_independent_qa.py",
+      "sha256": "9a798f679108cba960ca1ef978f566bc665b6f97e7b9561cf9c509e2d10c01cd",
+      "bytes": 60839
+    },
+    {
+      "path": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+      "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "bytes": 60578
+    },
+    {
+      "path": "r7-evidence/r7-wave19-agent-c-lifecycle-qa/evidence-integrity-snapshot.json",
+      "sha256": "768db98cd164a93b2580c54ff75519aed19fe0a5e938b9be8c1e0383679ad4b4",
+      "bytes": 42579
+    },
+    {
+      "path": "r7-evidence/r7-sf1c-wave19-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "24cac1e266878de3baa5177726adecae6c8d089e822b97c4e9b7047b0ee6b6c9",
+      "bytes": 1262
+    },
+    {
+      "path": "r7-evidence/r7-wave19-agent-a-closure-criteria/FILE-SHA.tsv",
+      "sha256": "7131d1570e00d3e6b1fcdf9a52436ad4d8ee7e478739a10f1449eb918fc00b89",
+      "bytes": 517
+    },
+    {
+      "path": "r7-evidence/r7-wave19-agent-b-runtime-readiness/FILE-SHA.tsv",
+      "sha256": "b83d52e8978dba5a1e70995e8dde63f876ace1a3fa4ff7d885ab158c2162c8fd",
+      "bytes": 807
+    },
+    {
+      "path": "r7-evidence/r7-wave19-agent-c-lifecycle-qa/FILE-SHA.tsv",
+      "sha256": "722483315c1de235e5d5be1c039237a66b4536d0b13bddc794e39ba1cfec38df",
+      "bytes": 1668
+    },
+    {
+      "path": "r7-evidence/r7-wave19-baseline/FILE-SHA.tsv",
+      "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "bytes": 60578
+    },
+    {
+      "path": "r7-evidence/r7-wave19-main-integration/FILE-SHA.tsv",
+      "sha256": "66846b404c4d729c1fc8e682bd454b0075b2dfffbc3842ee35740cd3d8ec4871",
+      "bytes": 658
+    },
+    {
+      "path": "r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv",
+      "sha256": "e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757",
+      "bytes": 941
+    },
+    {
+      "path": "r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv",
+      "sha256": "57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635",
+      "bytes": 943
+    },
+    {
+      "path": "r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb",
+      "bytes": 1266
+    }
+  ],
+  "baseline": {
+    "manifest": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "rows": 511,
+    "matched": true,
+    "mismatched": 0
+  },
+  "historical_snapshot": {
+    "directories": 36,
+    "files": 220,
+    "total_bytes": 5667780,
+    "overall_manifest_sha256": "ccd464989eee9b953cc3e336251263488799f4c6e4667a74876ad4d9d539f971",
+    "ok": true,
+    "wave14_18_matches_wave19_snapshot": true,
+    "check_log": "historical-snapshot-check.txt",
+    "write_log": "historical-snapshot-write.txt"
+  },
+  "manifests": {
+    "manifests": 10,
+    "rows": 1083,
+    "mismatches": 0,
+    "details": "wave19-manifest-checks.tsv",
+    "output": "wave19-manifest-check-output.txt",
+    "includes": "Wave19 manifests + Wave20 baseline + Wave20 Agent A/B/MAIN evidence manifests"
+  },
+  "no_execution": {
+    "evaluator_cumulative_calls_before": 104,
+    "evaluator_cumulative_calls_after": 104,
+    "scorer_invoked": false,
+    "native_or_external_worker_invoked": false,
+    "molecular_execution": false,
+    "approval_issued": false,
+    "execution_authorized": false,
+    "request_package_created_in_repository": false
+  },
+  "supplementary_requirements": [
+    {
+      "item": 1,
+      "status": "PASS",
+      "detail": "fixture builds 8 pre-approval findings / 14 evidence records; runtime still closes 9; G6 met=true and DRAFT_BLOCKED with both valid"
+    },
+    {
+      "item": 2,
+      "status": "PASS",
+      "detail": "deferred evidence in PRE_APPROVAL manifest fails; POST_EXECUTION record fails; invalid/deferred/unknown partition fails closed; default 9/16 preserved"
+    },
+    {
+      "item": 3,
+      "status": "PASS",
+      "detail": "report exposes data_contract 8 pre-approval / 1 deferred and external_dependencies phases/flags; G6 met only when A and B valid"
+    },
+    {
+      "item": 4,
+      "status": "PASS",
+      "detail": "generator rejects fresh child under Wave14-19 evidence top-level dirs with HISTORICAL_EVIDENCE_ISOLATION; allowed Wave20 output generates"
+    },
+    {
+      "item": 5,
+      "status": "PASS",
+      "detail": "snapshot, source hashes, README, validation report, test logs and FILE-SHA refreshed; historical evidence unchanged"
+    },
+    {
+      "item": 6,
+      "status": "PASS",
+      "detail": "145 independent QA cases and 339 targeted Wave19/20 cases pass; exact counts/hashes recorded; no real execution"
+    }
+  ],
+  "observations": [
+    {
+      "id": "WF20-C-OBS-001",
+      "type": "resolved_in_supplement",
+      "summary": "Fresh child out_dir under a historical Wave19 evidence directory is now rejected by HISTORICAL_EVIDENCE_ISOLATION for all Wave14-19 evidence top-level dirs; regression test included. Previous advisory observation closed."
+    },
+    {
+      "id": "WF20-C-CLAR-001",
+      "type": "task_text_correction",
+      "summary": "The supplementary message's phrase '8 findings / 16 evidence records when deferred' was corrected by the lead to 8 / 14; independent verification of closure-criteria.json confirms 9 findings / 16 total, PRODUCT-INTEGRATION-001 contributes 2 classes, so deferred pre-approval is 8 findings / 14 evidence records. Tests assert 8/14 and default 9/16."
+    },
+    {
+      "id": "WF20-C-LIM-001",
+      "type": "not_expressible",
+      "summary": "A/B record schemas expose no self-hash, digital signature, or approval-artifact bytes; tests do not invent such fields."
+    },
+    {
+      "id": "WF20-C-LIM-002",
+      "type": "explicit_failure_surface",
+      "summary": "MAIN raises LifecycleInputError/RequestGenerationBlocked for missing/tampered pre-approval inputs and pin mismatches instead of returning structured reports; A/B return met=false structures. Both are fail-closed."
+    }
+  ],
+  "modified_scope": [
+    "tests/unit/test_r7_wave20_independent_qa.py",
+    "r7-evidence/r7-wave20-agent-c-independent-qa/**"
+  ],
+  "historical_or_shared_files_modified": false,
+  "manifests_status": "historical pre-finalization snapshot (10 manifests / 1,083 rows); see final_recertification",
+  "source_snapshot_note": "phase-2 snapshot; the lifecycle manifest row was refreshed at final recertification (old e9770f68... -> f23a4d74...); earlier values remain in final_recertification.historical_pre_finalization",
+  "final_recertification": {
+    "recorded_at_utc": "2026-12-16T06:31:24Z",
+    "status": "COMPLETE",
+    "certified_manifests": [
+      {
+        "path": "r7-evidence/r7-wave20-baseline/FILE-SHA.tsv",
+        "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "rows": 511,
+        "matched": true,
+        "mismatched": 0,
+        "status": "OK"
+      },
+      {
+        "path": "r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv",
+        "sha256": "e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757",
+        "rows": 7,
+        "matched": true,
+        "mismatched": 0,
+        "status": "OK"
+      },
+      {
+        "path": "r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv",
+        "sha256": "57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635",
+        "rows": 7,
+        "matched": true,
+        "mismatched": 0,
+        "status": "OK"
+      },
+      {
+        "path": "r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv",
+        "sha256": "f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb",
+        "rows": 9,
+        "matched": true,
+        "mismatched": 0,
+        "status": "OK",
+        "lifecycle_report_json_sha256": "d60c0ee78714f5cc9eb6d543bc95fa264dcb3f97011ce098f221ac3090c3b98a"
+      },
+      {
+        "path": "r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv",
+        "sha256": "SELF_NOT_EMBEDDED",
+        "rows": 23,
+        "matched": true,
+        "mismatched": 0,
+        "status": "OK",
+        "note": "self-referential; final C manifest sha reported externally and verified read-only after final regeneration"
+      }
+    ],
+    "historical_pre_finalization": {
+      "manifests": 10,
+      "rows": 1083,
+      "mismatches": 0,
+      "details": "wave19-manifest-checks.tsv",
+      "output": "wave19-manifest-check-output.txt",
+      "note": "preserved; includes old lifecycle manifest e9770f68... and predates MAIN integration; superseded by final_recertification",
+      "superseded_lifecycle_manifest_sha256": "e9770f6829932b46b2b4eb51024c02cf2d90062dee56bb400d808b7efcc3dbfe"
+    },
+    "main_integration_observed": {
+      "path": "r7-evidence/r7-wave20-main-integration/FILE-SHA.tsv",
+      "observed_at_utc": "2026-12-16T06:31:24Z",
+      "observed_sha256": "d3218068bac70882eb188e2faa77667108904bb5b9ca175388839ed7e1610198",
+      "observed_verification_report_sha256": "839115604dd3cbdda8ffdae525198be57198a9f3156874b8d17086d525749a6f",
+      "certification": "observed mid-finalization, informational only; reviewer/MAIN verifies final manifest"
+    },
+    "test_rerun": {
+      "required": false,
+      "reason": "source and test hashes unchanged from the 145-test run",
+      "independent_qa": "145 passed in 5.51s",
+      "targeted_regression": "339 passed in 9.60s"
+    },
+    "source_test_hashes_unchanged": true,
+    "receipts": [
+      "final-wave20-manifest-checks.tsv",
+      "final-manifest-check.txt"
+    ],
+    "historical_snapshot": "Wave 14-19 snapshot remains ok=true (36 dirs / 220 files / 5,667,780 bytes)"
+  }
+}

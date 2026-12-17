@@ -1,0 +1,137 @@
+{
+  "agents": {
+    "A": {
+      "checks_passed": 39,
+      "closure_criteria_sha256": "ee7868e25408c5bf39eb3288dac8ff58b3cc27930910b290b4591a989a5793db",
+      "manifest_entries": 6,
+      "manifest_sha256": "7131d1570e00d3e6b1fcdf9a52436ad4d8ee7e478739a10f1449eb918fc00b89",
+      "task": "9 open items closure criteria and dependency/approval classification",
+      "tests_passed": 15
+    },
+    "B": {
+      "manifest_entries": 6,
+      "manifest_sha256": "b83d52e8978dba5a1e70995e8dde63f876ace1a3fa4ff7d885ab158c2162c8fd",
+      "rows": {
+        "RUNTIME_REQUIRED": 11,
+        "SYNTHETIC_VERIFIED": 3,
+        "UNVERIFIED": 7,
+        "blocking": 5,
+        "total": 21,
+        "unconfirmed": 4
+      },
+      "runtime_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "task": "runtime identity and product-connection static readiness audit",
+      "tests_passed": 6
+    },
+    "C": {
+      "combined_with_main_lifecycle_tests_passed": 36,
+      "historical_snapshot": {
+        "directories": 30,
+        "files": 178,
+        "ok": true,
+        "overall_manifest_sha256": "44214f366e51f4b205fb880ce70102e66d24b13317beeb838b152e562a8fad37"
+      },
+      "initial_fail_open_counterexamples": 4,
+      "manifest_entries": 12,
+      "manifest_sha256": "722483315c1de235e5d5be1c039237a66b4536d0b13bddc794e39ba1cfec38df",
+      "task": "independent lifecycle counterexamples and evidence-integrity QA",
+      "test_sha256": "91a4c10ae7ec63df1ff2437e0e7fab3572fe7bc48544ba50b051717870eb9706",
+      "tests_passed": 15
+    }
+  },
+  "baseline": {
+    "entries": 511,
+    "mismatches": 0,
+    "path": "r7-evidence/r7-wave19-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+    "wave14_18_evidence_modified": false
+  },
+  "data_contract": {
+    "closed_findings": 6,
+    "new_wave19_closures": 0,
+    "open_blockers": 8,
+    "open_findings": 9,
+    "open_gaps": 1,
+    "product_or_authority_objects_created": 0,
+    "provenance_rows": 116,
+    "row_status_counts": {
+      "AUTHORITY_REQUIRED": 21,
+      "RUNTIME_REQUIRED": 33,
+      "SCIENTIFIC_REQUIRED": 4,
+      "SOURCE_CONVERTER_VERIFIED": 58
+    }
+  },
+  "execution_performed": {
+    "docking_runs": 0,
+    "evaluator_calls": 104,
+    "molecular_calculations": 0,
+    "native_calls": 0,
+    "real_approvals_issued": 0,
+    "real_scorer_calls": 0,
+    "worker_calls": 0
+  },
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "production": "HOLD",
+    "r7_1c": "HOLD",
+    "r8": "HOLD",
+    "request_generator": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS",
+    "request_lifecycle_state": "DRAFT_BLOCKED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave18_production_factory_p0": "CLOSED",
+    "wave19_g3_execution_controls": "ACCEPTED_SYNTHETIC_SCOPE_ONLY"
+  },
+  "generated_at": "2026-12-16T13:15:00+09:00",
+  "lifecycle": {
+    "approval_evaluated": false,
+    "approval_issued": false,
+    "evidence_manifest_sha256": "24cac1e266878de3baa5177726adecae6c8d089e822b97c4e9b7047b0ee6b6c9",
+    "execution_authorized": false,
+    "package_binding_tamper_rejections_verified": true,
+    "real_state": "DRAFT_BLOCKED",
+    "request_generator_status": "IMPLEMENTED_BLOCKED_BY_GENERATION_CONDITIONS",
+    "request_package_exists": false,
+    "strict_boolean_verified": true,
+    "synthetic_fixture_generation_verified": true,
+    "tool": "tools/r7/sf1c_wave19_request_lifecycle.py",
+    "tool_sha256": "646cf362de9d0dfecbd775354868896bce9840588ec1cbd4f000697457ad3934",
+    "unmet_generation_conditions": [
+      "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT"
+    ],
+    "wave14_request_unchanged_stale_non_executable": true,
+    "wave17_dependency_report_used_as_truth": false
+  },
+  "limitations": [
+    "G6 external evidence is absent; no new real request package was generated.",
+    "A and B reports are static; RUNTIME_REQUIRED and AUTHORITY_REQUIRED items remain open.",
+    "No docking accuracy or competitive performance claim is made."
+  ],
+  "schema": "r7-sf1c-wave19-main-integration/1.0.0",
+  "scope": "MAIN G3 reflection, G5/G6 separation, strict boolean parsing, synthetic request generator and approval-phase integration; static/synthetic only",
+  "tests": {
+    "agent_c_independent_qa": {
+      "file": "tests/unit/test_r7_wave19_lifecycle_independent_qa.py",
+      "passed": 15
+    },
+    "combined_lifecycle_qa": {
+      "passed": 36
+    },
+    "full_r7_union": {
+      "command": "python3 -m pytest -q tests/unit/test_r7*.py tests/integration/test_r7*.py",
+      "exit_code": 0,
+      "log": "r7-evidence/r7-wave19-main-integration/pytest-union.log",
+      "log_sha256": "f6e28aab3a76380636aac074ba539082e1ce97964966636d022f7ff35eb96f12",
+      "passed": 2183,
+      "seconds": 141.7,
+      "skipped": 1,
+      "warnings": 2
+    },
+    "main_lifecycle": {
+      "file": "tests/unit/test_r7_wave19_request_lifecycle.py",
+      "passed": 21
+    }
+  },
+  "wave": 19
+}

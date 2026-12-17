@@ -1,0 +1,47 @@
+{
+  "approval_phase_started": false,
+  "cumulative_evaluator_calls": 104,
+  "evidence_scope": "SYNTHETIC_SOFTWARE_SCOPE_ONLY",
+  "execution_authorized": false,
+  "gates": {
+    "cumulative_evaluator_calls": 104,
+    "g1_to_g5": "ACCEPTED",
+    "g6": "BLOCKED",
+    "production": "HOLD",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "wave19_integrated_development": "ACCEPTED_FOR_SYNTHETIC_SCOPE"
+  },
+  "historical_evidence_policy": "READ_ONLY_NO_REPIN",
+  "required_wave20_corrections": [
+    "external_evidence_semantic_validation",
+    "runtime_closure_evidence_linkage"
+  ],
+  "review_id": "WAVE19_FINAL_INDEPENDENT_REVIEW",
+  "schema": "r7-sf1c-wave20-wave19-review-intake/1.0.0",
+  "source_note": "User Wave 19 independent review, 2026-12-16: read-only verification; no tests rerun, no files changed, no molecular/scoring execution.",
+  "supporting_evidence": [
+    {
+      "path": "r7-evidence/r7-sf1c-wave19-request-lifecycle/lifecycle-report.json",
+      "sha256": "9cc9fa644fce7cd39ec0c19d6356e4e0d70c7c51005d6dc5a076192cffb57e8a"
+    },
+    {
+      "path": "r7-evidence/r7-sf1c-wave19-request-lifecycle/FILE-SHA.tsv",
+      "sha256": "24cac1e266878de3baa5177726adecae6c8d089e822b97c4e9b7047b0ee6b6c9"
+    },
+    {
+      "path": "r7-evidence/r7-wave19-main-integration/verification-report.json",
+      "sha256": "e19bede4df7b49243a695c86b7372994a678b814aa44006918e0ab69111accb5"
+    },
+    {
+      "path": "r7-evidence/r7-wave19-main-integration/FILE-SHA.tsv",
+      "sha256": "66846b404c4d729c1fc8e682bd454b0075b2dfffbc3842ee35740cd3d8ec4871"
+    }
+  ],
+  "verdict": "ACCEPTED_FOR_SYNTHETIC_SCOPE",
+  "wave19_integrated_development": {
+    "status": "ACCEPTED_FOR_SYNTHETIC_SCOPE"
+  }
+}

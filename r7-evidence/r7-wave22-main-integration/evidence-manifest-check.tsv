@@ -1,0 +1,12 @@
+scope	manifest_path	manifest_sha256	entries	all_match	mismatches	note
+wave22_baseline	r7-evidence/r7-wave22-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	511	true	0	511 rows rehashed against current tree
+wave22_agent_a	r7-evidence/r7-wave22-agent-a-stage-mapping/FILE-SHA.tsv	82accc45e6bdf14917bdd5fb4c08f952b021e72058c91800e16f183e0aadcac8	6	true	0	Wave22 Agent A evidence-runtime stage mapping evidence (6 entries; 16/16 checks)
+wave22_agent_b	r7-evidence/r7-wave22-agent-b-runtime-stage-correction/FILE-SHA.tsv	e9966faf080c1ec32490cc80b5a118eac4b5386555e94192b7e890847a5f56cc	6	true	0	Wave22 Agent B runtime stage correction evidence (6 entries; 48 tests)
+wave22_agent_c	r7-evidence/r7-wave22-agent-c-cross-stage-qa/FILE-SHA.tsv	5cd99751dae1766e50ca57ad78efb135cfeeaccf25f832bc29b4a7ec33e7fdc7	10	true	0	Wave22 Agent C independent cross-stage QA evidence (10 entries; 11 tests)
+wave22_lifecycle	r7-evidence/r7-sf1c-wave22-request-lifecycle/FILE-SHA.tsv	a58c75c190f7b9e394e95a1782e53115e32001bfae79b8ac4a327f6b3f5d502b	9	true	0	Wave22 MAIN lifecycle evidence (9 entries)
+wave21_main_historical	r7-evidence/r7-wave21-main-integration/FILE-SHA.tsv	a5205fc433c0eca5c277bcaa86abe4b5af84b95526c61540b4d0147050f6af66	6	true	0	Wave21 historical integration manifest (6 entries; read-only)
+wave21_lifecycle_historical	r7-evidence/r7-sf1c-wave21-request-lifecycle/FILE-SHA.tsv	850866c0c281399ad8566a8d8a8201173715479fe6c7cabe37e11087fe34f05b	9	true	0	Wave21 historical lifecycle manifest (9 entries; read-only)
+wave21_agent_a_historical	r7-evidence/r7-wave21-agent-a-evidence-stages/FILE-SHA.tsv	960a51b88fc0061a60160fb4327630354cb2fa66663087ae47c8374b15e90972	9	true	0	Wave21 historical Agent A manifest (9 entries; read-only)
+wave21_agent_b_historical	r7-evidence/r7-wave21-agent-b-runtime-stages/FILE-SHA.tsv	87872822549f0990ff7e3215fc294fed75dde4b90cf8b9fb8fbb3c708624e452	7	true	0	Wave21 historical Agent B manifest (7 entries; read-only)
+wave21_agent_c_historical	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/FILE-SHA.tsv	befa23194852bceed5c296cd755fff937cf1d2b43a0690278d8e89c19b5eb25e	14	true	0	Wave21 historical Agent C manifest (14 entries; read-only)
+wave20_main_historical	r7-evidence/r7-wave20-main-integration/FILE-SHA.tsv	f06c74dc5ecfea618c1da0bb4fdff70d62ddf17026ae3e7122fc48b90a5f3955	6	true	0	Wave20 historical integration manifest (6 entries; read-only)

@@ -1,0 +1,647 @@
+{
+  "artifact_state": "READY",
+  "checks": [
+    {
+      "detail": "betelgeuze_engine_v2.docking.r7_1gpk_preparation",
+      "id": "source:r7_1gpk_preparation:import",
+      "ok": true
+    },
+    {
+      "detail": "PREPARATION_CONTRACT == 'r7-sf1a-input-preparation/2.0.0'",
+      "id": "source:r7_1gpk_preparation:PREPARATION_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "BOUND_SET_CONTRACT == 'r7-sf1a-bound-candidate-set/2.0.0'",
+      "id": "source:r7_1gpk_preparation:BOUND_SET_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "TARGET_ID == '1gpk'",
+      "id": "source:r7_1gpk_preparation:TARGET_ID",
+      "ok": true
+    },
+    {
+      "detail": "APPROVED_CANDIDATE_IDS == ('1gpk_159', '1gpk_182', '1gpk_194', '1gpk_231')",
+      "id": "source:r7_1gpk_preparation:APPROVED_CANDIDATE_IDS",
+      "ok": true
+    },
+    {
+      "detail": "REFERENCE_LIGAND_KEY == 'HUP:A:1540 '",
+      "id": "source:r7_1gpk_preparation:REFERENCE_LIGAND_KEY",
+      "ok": true
+    },
+    {
+      "detail": "REFERENCE_LIGAND_ATOM_COUNT == 18",
+      "id": "source:r7_1gpk_preparation:REFERENCE_LIGAND_ATOM_COUNT",
+      "ok": true
+    },
+    {
+      "detail": "APPROVED_HEAVY_ATOM_COUNT == 18",
+      "id": "source:r7_1gpk_preparation:APPROVED_HEAVY_ATOM_COUNT",
+      "ok": true
+    },
+    {
+      "detail": "EXPECTED_CANDIDATE_ATOM_COUNT == 37",
+      "id": "source:r7_1gpk_preparation:EXPECTED_CANDIDATE_ATOM_COUNT",
+      "ok": true
+    },
+    {
+      "detail": "DEFAULT_PREPARATION_POLICY == 'r7-sf1a-preserve-explicit-h/1.0.0'",
+      "id": "source:r7_1gpk_preparation:DEFAULT_PREPARATION_POLICY",
+      "ok": true
+    },
+    {
+      "detail": "EVALUATOR_GLOBAL_CALLS_AT_AUTHORING == 104",
+      "id": "source:r7_1gpk_preparation:EVALUATOR_GLOBAL_CALLS_AT_AUTHORING",
+      "ok": true
+    },
+    {
+      "detail": "EVALUATOR_CALLS_THIS_CONTRACT == 0",
+      "id": "source:r7_1gpk_preparation:EVALUATOR_CALLS_THIS_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "EVALUATOR_CALLS_ALLOWED == 0",
+      "id": "source:r7_1gpk_preparation:EVALUATOR_CALLS_ALLOWED",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.r7_sf1a_artifact_store",
+      "id": "source:r7_sf1a_artifact_store:import",
+      "ok": true
+    },
+    {
+      "detail": "SF1A_ARTIFACT_STORE_CONTRACT == 'r7-sf1a-artifact-store/1.0.0'",
+      "id": "source:r7_sf1a_artifact_store:SF1A_ARTIFACT_STORE_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "SF1A_ARTIFACT_MANIFEST_CONTRACT == 'r7-sf1a-artifact-manifest/1.0.0'",
+      "id": "source:r7_sf1a_artifact_store:SF1A_ARTIFACT_MANIFEST_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "load_sf1a_run callable",
+      "id": "source:r7_sf1a_artifact_store:load_sf1a_run",
+      "ok": true
+    },
+    {
+      "detail": "verify_artifact_manifest callable",
+      "id": "source:r7_sf1a_artifact_store:verify_artifact_manifest",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.r7_sf1b_prepared_context",
+      "id": "source:r7_sf1b_prepared_context:import",
+      "ok": true
+    },
+    {
+      "detail": "CONTEXT_CONTRACT == 'r7-sf1b-prepared-context/1.1.0'",
+      "id": "source:r7_sf1b_prepared_context:CONTEXT_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "CONVERSION_CONTRACT == 'r7-sf1b-prepared-all-atom-conversion/1.0.0'",
+      "id": "source:r7_sf1b_prepared_context:CONVERSION_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "PROPOSAL_BINDING_CONTRACT == 'r7-sf1b-candidate-proposal-binding/1.0.0'",
+      "id": "source:r7_sf1b_prepared_context:PROPOSAL_BINDING_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "DRY_RUN_CONTRACT == 'r7-sf1b-worker-serialization-dry-run/1.0.0'",
+      "id": "source:r7_sf1b_prepared_context:DRY_RUN_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "SF1B_APPROVAL_STATUS == 'HOLD'",
+      "id": "source:r7_sf1b_prepared_context:SF1B_APPROVAL_STATUS",
+      "ok": true
+    },
+    {
+      "detail": "rdkit_molecule_to_all_atom_system callable",
+      "id": "source:r7_sf1b_prepared_context:rdkit_molecule_to_all_atom_system",
+      "ok": true
+    },
+    {
+      "detail": "prepared_ligand_to_all_atom_system callable",
+      "id": "source:r7_sf1b_prepared_context:prepared_ligand_to_all_atom_system",
+      "ok": true
+    },
+    {
+      "detail": "receptor_to_all_atom_system callable",
+      "id": "source:r7_sf1b_prepared_context:receptor_to_all_atom_system",
+      "ok": true
+    },
+    {
+      "detail": "build_authenticated_context callable",
+      "id": "source:r7_sf1b_prepared_context:build_authenticated_context",
+      "ok": true
+    },
+    {
+      "detail": "candidate_proposal_identities callable",
+      "id": "source:r7_sf1b_prepared_context:candidate_proposal_identities",
+      "ok": true
+    },
+    {
+      "detail": "dry_run_worker_serialization callable",
+      "id": "source:r7_sf1b_prepared_context:dry_run_worker_serialization",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.r7_sf1b_prepared_run",
+      "id": "source:r7_sf1b_prepared_run:import",
+      "ok": true
+    },
+    {
+      "detail": "PREPARED_RUN_CONTEXT_CONTRACT == 'r7-sf1b-prepared-run-context/1.0.0'",
+      "id": "source:r7_sf1b_prepared_run:PREPARED_RUN_CONTEXT_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "NATIVE_WORKER_REQUEST_CONTRACT == 'r7-sf1b-native-worker-request/1.0.0'",
+      "id": "source:r7_sf1b_prepared_run:NATIVE_WORKER_REQUEST_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "NATIVE_WORKER_DRY_RUN_STATUS == 'HOLD'",
+      "id": "source:r7_sf1b_prepared_run:NATIVE_WORKER_DRY_RUN_STATUS",
+      "ok": true
+    },
+    {
+      "detail": "build_prepared_run_context callable",
+      "id": "source:r7_sf1b_prepared_run:build_prepared_run_context",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.r7_sf1b_contract_registry",
+      "id": "source:r7_sf1b_contract_registry:import",
+      "ok": true
+    },
+    {
+      "detail": "REENTRY_CLI_CONTRACT == 'r7-sf1b-reentry/1.0.0'",
+      "id": "source:r7_sf1b_contract_registry:REENTRY_CLI_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "SF1B_APPROVAL_CONTRACTS == {'sf1b_context': 'r7-sf1b-prepared-context/1.1.0', 'context_conversion': 'r7-sf1b-prepared-all-atom-conversion/1.0.0', 'proposal_binding': 'r7-sf1b-candidate-proposal-binding/1.0.0', 'worker_serialization_dry_run': 'r7-sf1b-worker-serialization-dry-run/1.0.0', 'prepared_run_context': 'r7-sf1b-prepared-run-context/1.0.0', 'reentry_cli': 'r7-sf1b-reentry/1.0.0'}",
+      "id": "source:r7_sf1b_contract_registry:SF1B_APPROVAL_CONTRACTS",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.external_real_scorer_worker",
+      "id": "source:external_real_scorer_worker:import",
+      "ok": true
+    },
+    {
+      "detail": "WORKER_MODULE == 'betelgeuze_engine_v2.docking.external_real_scorer_worker'",
+      "id": "source:external_real_scorer_worker:WORKER_MODULE",
+      "ok": true
+    },
+    {
+      "detail": "WORKER_ATTR == 'score_pose'",
+      "id": "source:external_real_scorer_worker:WORKER_ATTR",
+      "ok": true
+    },
+    {
+      "detail": "WORKER_REQUEST_CONTRACT == 'r7-sf1-native-scorer-worker-request/1.0.0'",
+      "id": "source:external_real_scorer_worker:WORKER_REQUEST_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "WORKER_RESPONSE_CONTRACT == 'r7-sf1-native-scorer-worker-response/1.0.0'",
+      "id": "source:external_real_scorer_worker:WORKER_RESPONSE_CONTRACT",
+      "ok": true
+    },
+    {
+      "detail": "score_pose callable",
+      "id": "source:external_real_scorer_worker:score_pose",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.external_real_scorer_adapter",
+      "id": "source:external_real_scorer_adapter:import",
+      "ok": true
+    },
+    {
+      "detail": "APPROVED_WORKER_MODULE == 'betelgeuze_engine_v2.docking.external_real_scorer_worker'",
+      "id": "source:external_real_scorer_adapter:APPROVED_WORKER_MODULE",
+      "ok": true
+    },
+    {
+      "detail": "APPROVED_WORKER_ATTR == 'score_pose'",
+      "id": "source:external_real_scorer_adapter:APPROVED_WORKER_ATTR",
+      "ok": true
+    },
+    {
+      "detail": "build_production_scorer_factory callable",
+      "id": "source:external_real_scorer_adapter:build_production_scorer_factory",
+      "ok": true
+    },
+    {
+      "detail": "betelgeuze_engine_v2.docking.external_scorer_connector",
+      "id": "source:external_scorer_connector:import",
+      "ok": true
+    },
+    {
+      "detail": "REAL_SCORER_CALL_BLOCKED == 'REAL_SCORER_CALL_BLOCKED'",
+      "id": "source:external_scorer_connector:REAL_SCORER_CALL_BLOCKED",
+      "ok": true
+    },
+    {
+      "detail": "request_real_scorer_call callable",
+      "id": "source:external_scorer_connector:request_real_scorer_call",
+      "ok": true
+    },
+    {
+      "detail": "build_real_scorer_call_plan callable",
+      "id": "source:external_scorer_connector:build_real_scorer_call_plan",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55",
+      "id": "source_file:docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f",
+      "id": "source_file:tools/r7/run_sf1b_prepared_reentry.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3",
+      "id": "source_file:betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1",
+      "id": "source_file:betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+      "id": "source_file:betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+      "id": "source_file:betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=cf0b486bd6d24b63297c4902fef4ace6dd306462d4d9b86540a35c5260ea731e",
+      "id": "source_file:betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+      "id": "source_file:betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+      "id": "source_file:betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "ok": true
+    },
+    {
+      "detail": "present sha256=18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+      "id": "source_file:betelgeuze_engine_v2/docking/external_scorer_connector.py",
+      "ok": true
+    },
+    {
+      "detail": "contract='r7-sf1b-reentry/1.0.0', functions_ok=True, options=['--expected-candidates', '--expected-target', '--out', '--run-dir']",
+      "id": "source:reentry_cli",
+      "ok": true
+    },
+    {
+      "detail": "roots=['__future__', 'collections', 'hashlib', 'importlib', 'json', 'math', 'typing']",
+      "id": "native_worker:module_level_imports_stdlib_only",
+      "ok": true
+    },
+    {
+      "detail": "score_pose(payload) defined at module scope",
+      "id": "native_worker:score_pose_defined",
+      "ok": true
+    },
+    {
+      "detail": "request_real_scorer_call ends in unconditional raise RealScorerCallBlockedError",
+      "id": "native_worker:connector_always_blocks_real_call",
+      "ok": true
+    },
+    {
+      "detail": "build_production_scorer_factory(None, None) returned a seam",
+      "id": "native_worker:production_seam_without_hooks",
+      "ok": true
+    },
+    {
+      "detail": "raised RealScorerCallBlockedError code='REAL_SCORER_GATE_MISSING'",
+      "id": "native_worker:real_call_blocked",
+      "ok": true
+    },
+    {
+      "detail": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+      "id": "sf1a:artifact_dir_exists",
+      "ok": true
+    },
+    {
+      "detail": "complete=True status=COMPLETED",
+      "id": "sf1a:artifact_manifest_complete",
+      "ok": true
+    },
+    {
+      "detail": "r7-sf1a-artifact-manifest/1.0.0",
+      "id": "sf1a:manifest_contract",
+      "ok": true
+    },
+    {
+      "detail": "r7-sf1a-artifact-store/1.0.0",
+      "id": "sf1a:store_contract",
+      "ok": true
+    },
+    {
+      "detail": "keys pinned",
+      "id": "sf1a:run_identity",
+      "ok": true
+    },
+    {
+      "detail": "1gpk",
+      "id": "sf1a:run_identity:target",
+      "ok": true
+    },
+    {
+      "detail": "candidate order pinned",
+      "id": "sf1a:run_identity:candidates",
+      "ok": true
+    },
+    {
+      "detail": "r7-sf1a-preserve-explicit-h/1.0.0",
+      "id": "sf1a:run_identity:policy",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:run_identity:approval_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:run_identity:claim_sha256",
+      "ok": true
+    },
+    {
+      "detail": "r7-sf1a-1gpk-001",
+      "id": "sf1a:run_identity:approval_id",
+      "ok": true
+    },
+    {
+      "detail": "7d5704bccc61127f04bcfa37972595e0",
+      "id": "sf1a:run_identity:approval_nonce",
+      "ok": true
+    },
+    {
+      "detail": "4 candidates pinned",
+      "id": "sf1a:required_candidate_ids",
+      "ok": true
+    },
+    {
+      "detail": "4/4 COMPLETED",
+      "id": "sf1a:candidate_statuses",
+      "ok": true
+    },
+    {
+      "detail": "required=4 completed=4 failed=0 not_run=0",
+      "id": "sf1a:counts",
+      "ok": true
+    },
+    {
+      "detail": "COMPLETED artifact metadata pinned",
+      "id": "sf1a:candidate:1gpk_159",
+      "ok": true
+    },
+    {
+      "detail": "COMPLETED artifact metadata pinned",
+      "id": "sf1a:candidate:1gpk_182",
+      "ok": true
+    },
+    {
+      "detail": "COMPLETED artifact metadata pinned",
+      "id": "sf1a:candidate:1gpk_194",
+      "ok": true
+    },
+    {
+      "detail": "COMPLETED artifact metadata pinned",
+      "id": "sf1a:candidate:1gpk_231",
+      "ok": true
+    },
+    {
+      "detail": "exactly 4 candidates",
+      "id": "sf1a:candidates",
+      "ok": true
+    },
+    {
+      "detail": "HUP:A:1540 (pinned source key)",
+      "id": "sf1a:reference:ligand_key",
+      "ok": true
+    },
+    {
+      "detail": "target/reference mapping/frame pins match",
+      "id": "sf1a:reference:record_pins",
+      "ok": true
+    },
+    {
+      "detail": "18-atom reference artifact metadata",
+      "id": "sf1a:reference:artifact",
+      "ok": true
+    },
+    {
+      "detail": "receptor artifact metadata present",
+      "id": "sf1a:receptor",
+      "ok": true
+    },
+    {
+      "detail": "receptor/reference/4 ligands bound",
+      "id": "sf1a:molecule_digests",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:approval_file_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:claim_receipt_file_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:failure_ledger_file_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:failure_ledger_digest_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:result_file_sha256",
+      "ok": true
+    },
+    {
+      "detail": "64-hex digest",
+      "id": "sf1a:result_sha256",
+      "ok": true
+    },
+    {
+      "detail": "28 required artifacts listed",
+      "id": "sf1a:file_digests:required_paths",
+      "ok": true
+    },
+    {
+      "detail": "28 files present with manifest sizes",
+      "id": "sf1a:file_digests:files",
+      "ok": true
+    },
+    {
+      "detail": "28 manifest entries consistent",
+      "id": "sf1a:artifact_files",
+      "ok": true
+    },
+    {
+      "detail": "SF-1A saved artifact directory is ready for SF-1B",
+      "id": "sf1a:artifact_readiness",
+      "ok": true
+    },
+    {
+      "detail": "source pins, native block, and SF-1A artifact schema ready",
+      "id": "readiness:sf1b",
+      "ok": true
+    }
+  ],
+  "contract": "r7-sf1b-wave11-readiness/1.0.0",
+  "cumulative_evaluator_calls": 104,
+  "docking_called": false,
+  "evaluator_calls": 0,
+  "expected_candidates": [
+    "1gpk_159",
+    "1gpk_182",
+    "1gpk_194",
+    "1gpk_231"
+  ],
+  "minimization_called": false,
+  "native_worker": {
+    "blocked": true,
+    "blocked_code": "REAL_SCORER_GATE_MISSING",
+    "blocked_message": "REAL_SCORER_GATE_MISSING: real scorer path requires supervisor and scorer_loader hooks",
+    "is_production_seam": true,
+    "ok": true,
+    "real_scorer_call_count": 0,
+    "scorer_called": false
+  },
+  "read_payload_files": false,
+  "ready": true,
+  "real_molecular_input_opened": false,
+  "reasons": [],
+  "reference_ligand": "HUP:A:1540",
+  "scorer_called": false,
+  "sf1a_artifacts": {
+    "artifact_count": 28,
+    "complete": true,
+    "exists": true,
+    "manifest_present": true,
+    "path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+    "read_payload_files": false,
+    "required_inputs": {
+      "approval": {
+        "file": "approval.json",
+        "run_identity_sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0",
+        "sha256": "5fbccf78c6bcc3a1da09e363beaa15a543af51251469d5e8ec34e13348ca3c76"
+      },
+      "artifact_manifest": "artifact_manifest.json",
+      "claim_receipt": {
+        "file": "claim_receipt.json",
+        "run_identity_sha256": "cfb900175d6275c3c292992569313799c2dc1272ae2c93607c8ebe1058179faa",
+        "sha256": "b584371e617b0e9fbb075305a1cdca8d2a6b1c1bc344ad146032c5e658012eba"
+      },
+      "failure_ledger": {
+        "digest_sha256": "bdfdf95afa681b21a2ad54cf9f841d8a9b1adabe7c8d15a1c64aa0da6890b656",
+        "file": "failure_ledger.json",
+        "sha256": "204b4fc037f065cdecb0f7c94c646a9d2b1a96f29f7d1ce21b4924db6eb9d107"
+      },
+      "result": {
+        "file": "result.json",
+        "file_sha256": "fb70da27e23d2fc95aafa4586e5a5d1dc373957725614c39924e5d3d5d01d4c9",
+        "result_sha256": "002eb62cade0e4c306464223f09942c79665c6d321337f4275a2a93a1e9e16e6"
+      }
+    },
+    "status": "COMPLETED"
+  },
+  "sf1a_run_dir": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+  "source": {
+    "contracts": {
+      "evaluator_calls_allowed": 0,
+      "evaluator_calls_this_contract": 0,
+      "evaluator_global_calls_at_authoring": 104,
+      "native_worker_attr": "score_pose",
+      "native_worker_module": "betelgeuze_engine_v2.docking.external_real_scorer_worker",
+      "native_worker_request_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+      "native_worker_response_contract": "r7-sf1-native-scorer-worker-response/1.0.0",
+      "sf1a_artifact_manifest_contract": "r7-sf1a-artifact-manifest/1.0.0",
+      "sf1a_artifact_store_contract": "r7-sf1a-artifact-store/1.0.0",
+      "sf1a_bound_candidate_set_contract": "r7-sf1a-bound-candidate-set/2.0.0",
+      "sf1a_preparation_contract": "r7-sf1a-input-preparation/2.0.0",
+      "sf1a_preparation_policy": "r7-sf1a-preserve-explicit-h/1.0.0",
+      "sf1b_approval_contracts": {
+        "context_conversion": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+        "prepared_run_context": "r7-sf1b-prepared-run-context/1.0.0",
+        "proposal_binding": "r7-sf1b-candidate-proposal-binding/1.0.0",
+        "reentry_cli": "r7-sf1b-reentry/1.0.0",
+        "sf1b_context": "r7-sf1b-prepared-context/1.1.0",
+        "worker_serialization_dry_run": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+      },
+      "sf1b_approval_status": "HOLD",
+      "sf1b_candidate_proposal_binding_contract": "r7-sf1b-candidate-proposal-binding/1.0.0",
+      "sf1b_native_worker_request_contract": "r7-sf1b-native-worker-request/1.0.0",
+      "sf1b_prepared_all_atom_conversion_contract": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+      "sf1b_prepared_context_contract": "r7-sf1b-prepared-context/1.1.0",
+      "sf1b_prepared_run_context_contract": "r7-sf1b-prepared-run-context/1.0.0",
+      "sf1b_reentry_cli_contract": "r7-sf1b-reentry/1.0.0",
+      "sf1b_worker_serialization_dry_run_contract": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+    },
+    "ok": true,
+    "reentry_cli_contract": "r7-sf1b-reentry/1.0.0",
+    "reentry_cli_options": [
+      "--expected-candidates",
+      "--expected-target",
+      "--out",
+      "--run-dir"
+    ],
+    "source_sha256": {
+      "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340",
+      "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+      "betelgeuze_engine_v2/docking/external_scorer_connector.py": "18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+      "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3",
+      "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py": "f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1",
+      "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py": "cf0b486bd6d24b63297c4902fef4ace6dd306462d4d9b86540a35c5260ea731e",
+      "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+      "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+      "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md": "f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55",
+      "tools/r7/run_sf1b_prepared_reentry.py": "5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f"
+    },
+    "worker_module_level_import_roots": [
+      "__future__",
+      "collections",
+      "hashlib",
+      "importlib",
+      "json",
+      "math",
+      "typing"
+    ]
+  },
+  "status": "READY",
+  "target_id": "1gpk"
+}

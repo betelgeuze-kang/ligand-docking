@@ -1,0 +1,50 @@
+{
+  "candidate_rev7_mapping_sha256": {
+    "1gpk_159": "2f009ea8af34219c9432a2ee965617600e84b811f276c7b6b1ff93d2570dd0b4",
+    "1gpk_182": "82edaf39883b51890b53bbd56277a23d1dc50b5b8309e72130ce2663bde0424f",
+    "1gpk_194": "3163bc79687c292fbe78c81b216a458c9b220fe51b77131d827f6ba8c72a4967",
+    "1gpk_231": "e626e7a6dd364b67f36471b072cf16600658fd3f074e2f1d86a275bf4edb402e"
+  },
+  "contract": "r7-sf1a-reference-mapping-artifact/1.0.0",
+  "frame_complex_sha256": "e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08",
+  "frame_evidence_contract": "r7-1b6-frame-evidence/1.0.0",
+  "frame_freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+  "notes": "Derived metadata-only artifact; generated from stored REV7 evidence and frozen Python pins. The artifact byte SHA is recorded in r7_1gpk_preparation.REFERENCE_MAPPING_ARTIFACT_SHA256, never inside the artifact itself.",
+  "pending_until_approval": [
+    "reference_coordinates_sha256",
+    "real CASF input loading",
+    "real molecule preparation"
+  ],
+  "reference_coordinate_frame": "CARTESIAN_FROZEN_COMPLEX",
+  "reference_coordinates_sha256": null,
+  "reference_coordinates_status": "PENDING_COORDINATE_BINDING",
+  "reference_heavy_atom_count": 18,
+  "reference_heavy_element_counts": {
+    "C": 15,
+    "N": 2,
+    "O": 1
+  },
+  "reference_ligand_key": "HUP:A:1540 ",
+  "rev7_mapping_contract": "r7-1b7-correspondence/1.0.0",
+  "rev7_reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+  "rev7_reference_row": {
+    "atoms": 18,
+    "correspondence_status": "UNIQUE_MAPPING",
+    "file": "1gpk_ligand",
+    "ligand_key": "HUP:A:1540 ",
+    "role": "ligand_alias"
+  },
+  "schema_version": "1.0.0",
+  "source_evidence": {
+    "rev7_eligibility_rows": {
+      "path": "r7-evidence/r7-1a3b-rev7/selection/eligibility.rows.tsv",
+      "sha256": "21cde3350d29b6dff4b69cf6a27a2b45fb7fd6560d0d0242dda7e1b5947e9a18"
+    },
+    "rev7_rows": {
+      "path": "r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.rows.tsv",
+      "sha256": "0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a"
+    }
+  },
+  "status": "METADATA_ONLY_PENDING_COORDINATE_BINDING",
+  "target_id": "1gpk"
+}

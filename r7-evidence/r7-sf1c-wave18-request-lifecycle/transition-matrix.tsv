@@ -1,0 +1,6 @@
+from	to	required_evidence	note
+DRAFT_BLOCKED	READY_FOR_APPROVAL	generation_conditions_met,request_package_created	Requires the generation prerequisites and an actual request package. Static preflight and independent review are approval-phase conditions (A5), evaluated before APPROVED; it must not require user execution approval.
+READY_FOR_APPROVAL	APPROVED	explicit_user_approval_present,approval_binds_request_package_digest,approval_binds_command,approval_binds_ledger_root,approval_binds_production_store_identity,approval_binds_evaluator_budget,static_preflight_passed,independent_review_passed	Only an explicit user approval bound to the request, command, ledger root, production store identity, and budget can enter this state.
+APPROVED	CONSUMED	single_use_claim_issued	A single-use claim consumes the approval exactly once; no later transition may return to APPROVED.
+CONSUMED	COMPLETED	scorer_result_verified,result_digest_preserved	A verified result with preserved digest may complete the run.
+CONSUMED	REVIEW_REQUIRED	review_evidence_preserved	Verification failure or counter uncertainty preserves separate review evidence instead of publishing a normal result.

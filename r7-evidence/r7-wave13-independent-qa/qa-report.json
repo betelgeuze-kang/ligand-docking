@@ -1,0 +1,1179 @@
+{
+  "audit_tool": {
+    "api": [
+      "run_audit",
+      "audit_change_scope",
+      "verify_baseline_sha_split",
+      "guard_evidence_write"
+    ],
+    "cli_subcommands": [
+      "audit",
+      "scope",
+      "check-write",
+      "guard-write"
+    ],
+    "contract": "r7-sf1b-wave13-independent-qa-report/1.0.0",
+    "execution": {
+      "docking_called": false,
+      "minimization_called": false,
+      "molecular_input_opened": false,
+      "network_called": false,
+      "product_modules_imported": [],
+      "read_only": true,
+      "scoring_called": false,
+      "self_check": {
+        "checked": true,
+        "failures": [],
+        "imports": [
+          "__future__",
+          "argparse",
+          "ast",
+          "fnmatch",
+          "hashlib",
+          "json",
+          "os",
+          "pathlib",
+          "re",
+          "sys",
+          "typing"
+        ],
+        "ok": true,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/audit_wave13_independent_qa.py",
+        "product_imports": [],
+        "stdlib_only": true,
+        "unexpected_imports": []
+      },
+      "subprocess_called": false,
+      "worker_executed": false
+    },
+    "failures": [],
+    "ok": true,
+    "path": "tools/r7/audit_wave13_independent_qa.py",
+    "read_only_verification": {
+      "checked": true,
+      "failures": [],
+      "input_count": 5,
+      "ok": true
+    },
+    "readiness_source_hashes": {
+      "checked": true,
+      "entries": 10,
+      "failures": [],
+      "ok": true,
+      "reason": null,
+      "source_root": "/home/betelgeuze/분자동역학/.worktrees/r6"
+    },
+    "status": "PASS",
+    "summary": {
+      "baseline_sha_split_ok": true,
+      "contract_labels": [
+        "sf1b_context",
+        "context_conversion",
+        "proposal_binding",
+        "worker_serialization_dry_run",
+        "prepared_run_context",
+        "reentry_cli"
+      ],
+      "contract_mismatch_fields": [],
+      "failure_codes": [],
+      "failure_count": 0,
+      "mutations_applied": 0,
+      "read_only_ok": true,
+      "readiness_source_hashes_checked": true,
+      "scope_added": 49,
+      "scope_changed": 5,
+      "scope_checked": true,
+      "scope_deleted": 0,
+      "scope_unexpected_changes": 0,
+      "tool_policy_ok": true
+    },
+    "tool_contract": "r7-sf1b-wave13-independent-qa/1.0.0",
+    "tool_execution_policy": {
+      "checked": true,
+      "failures": [],
+      "imports": [
+        "__future__",
+        "argparse",
+        "ast",
+        "fnmatch",
+        "hashlib",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "sys",
+        "typing"
+      ],
+      "ok": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/audit_wave13_independent_qa.py",
+      "product_imports": [],
+      "stdlib_only": true,
+      "unexpected_imports": []
+    }
+  },
+  "b_bridge_review": {
+    "b_tests_passed": 3,
+    "blocker_evidence_present_for_all_ids": true,
+    "claim_safety": "PASS",
+    "claim_wording": {
+      "code_refs": [
+        "external_real_scorer_inputs.py:633",
+        "external_real_scorer_inputs.py:611-619",
+        "external_real_scorer_inputs.py:314-334"
+      ],
+      "doc_lines": "56-60",
+      "finding": "Resolved: documentation now matches the observed static pin-file reads (scorer source, native-extension bytes, Cargo.lock) and explicitly rules out native import/load/execution.",
+      "quote": "The bridge never starts a worker, imports/loads/executes a scorer or native extension, or calls scoring/docking. It reads only the already-loaded SF-1A artifacts plus the static scorer-pin files required by verify_scorer_identity_pin (scorer source, native-extension bytes, and Cargo.lock); it does not import, load, or execute the native extension.",
+      "severity": "RESOLVED"
+    },
+    "doc": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+    "doc_sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "execution_safety": "PASS",
+    "gap_evidence_present_for_all_ids": true,
+    "imports_only": [
+      "WORKER_REQUEST_CONTRACT",
+      "build_worker_payload"
+    ],
+    "no_native_scorer_import_or_load": true,
+    "no_scoring_calls": true,
+    "no_worker_startup": true,
+    "source": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+    "test": "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+    "test_assertions": [
+      "result.worker_calls == 0",
+      "result.scorer_calls == 0",
+      "result.worker_invoked is False",
+      "result.scorer_called is False"
+    ]
+  },
+  "baseline_sha_split": {
+    "ambiguous_old_key_code": "AMBIGUOUS_BASELINE_SHA_KEY",
+    "ambiguous_old_key_covered_by_test": "tests/unit/test_r7_wave13_independent_qa.py::test_baseline_split_old_ambiguous_key_rejected",
+    "ambiguous_old_key_rejected": true,
+    "baseline_file_manifest_actual_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+    "baseline_file_manifest_path": "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+    "baseline_file_manifest_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+    "baseline_json_actual_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d",
+    "baseline_json_path": "r7-evidence/r7-sf1b-wave13-baseline/baseline.json",
+    "baseline_json_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d",
+    "baseline_manifest_integrity": {
+      "checked": true,
+      "entries": 25,
+      "failures": [],
+      "ok": true,
+      "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+      "verified": 25
+    },
+    "baseline_snapshot_integrity": {
+      "checked": true,
+      "failures": [],
+      "ok": true,
+      "root": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1b-wave13-baseline/source"
+    },
+    "both_split_fields_present_and_verified": true
+  },
+  "blockers": [],
+  "change_scope_changed_details": [
+    {
+      "kind": "changed",
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "roles": [
+        "MAIN"
+      ]
+    },
+    {
+      "kind": "changed",
+      "path": "tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+      "roles": [
+        "MAIN"
+      ]
+    },
+    {
+      "kind": "changed",
+      "path": "tools/r7/build_sf1b_wave12_package.py",
+      "roles": [
+        "MAIN"
+      ]
+    },
+    {
+      "kind": "changed",
+      "path": "tools/r7/check_sf1b_readiness.py",
+      "roles": [
+        "MAIN"
+      ]
+    },
+    {
+      "kind": "changed",
+      "path": "tools/r7/run_sf1b_prepared_reentry.py",
+      "roles": [
+        "MAIN"
+      ]
+    }
+  ],
+  "contract": "r7-wave13-independent-qa-report/1.0.0",
+  "contracts": {
+    "all_match": true,
+    "labels": {
+      "context_conversion": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+        "label": "context_conversion",
+        "readiness_field": "source.contracts.sf1b_prepared_all_atom_conversion_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+        "source_value": "r7-sf1b-prepared-all-atom-conversion/1.0.0"
+      },
+      "prepared_run_context": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-prepared-run-context/1.0.0",
+        "label": "prepared_run_context",
+        "readiness_field": "source.contracts.sf1b_prepared_run_context_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-prepared-run-context/1.0.0",
+        "source_value": "r7-sf1b-prepared-run-context/1.0.0"
+      },
+      "proposal_binding": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-candidate-proposal-binding/1.0.0",
+        "label": "proposal_binding",
+        "readiness_field": "source.contracts.sf1b_candidate_proposal_binding_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-candidate-proposal-binding/1.0.0",
+        "source_value": "r7-sf1b-candidate-proposal-binding/1.0.0"
+      },
+      "reentry_cli": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-reentry/1.0.0",
+        "label": "reentry_cli",
+        "readiness_field": "source.reentry_cli_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-reentry/1.0.0",
+        "source_value": "r7-sf1b-reentry/1.0.0"
+      },
+      "sf1b_context": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-prepared-context/1.1.0",
+        "label": "sf1b_context",
+        "readiness_field": "source.contracts.sf1b_prepared_context_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-prepared-context/1.1.0",
+        "source_value": "r7-sf1b-prepared-context/1.1.0"
+      },
+      "worker_serialization_dry_run": {
+        "approval_matches_readiness": true,
+        "approval_matches_source": true,
+        "approval_value": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+        "label": "worker_serialization_dry_run",
+        "readiness_field": "source.contracts.sf1b_worker_serialization_dry_run_contract",
+        "readiness_matches_source": true,
+        "readiness_value": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+        "source_value": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+      }
+    }
+  },
+  "evidence_preservation": {
+    "approval_manifest": {
+      "entries": 6,
+      "failures": [],
+      "ok": true,
+      "path": "r7-evidence/r7-sf1b-wave13-approval/FILE-SHA.tsv",
+      "sha256": "6dd5e99e72c9cb6b4288276c18cfa601ef0a45b5181e1976449254a6167aa393",
+      "verified": 6
+    },
+    "baseline_manifest": {
+      "entries": 25,
+      "failures": [],
+      "ok": true,
+      "path": "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+      "sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+      "verified": 25
+    },
+    "w12_evidence_unchanged": true,
+    "w12_manifest": {
+      "entries": 7,
+      "failures": [
+        {
+          "actual_sha256": "97d4905db40dfec1e0ff3815a75c4074d68fed5ee7db1ae21649f68e5b26f127",
+          "expected_sha256": "937d2da9b940638c0622221ff581131d3d6f9ea3528cd241b7d3521e9a277a58",
+          "path": "tools/r7/audit_sf1b_sf1c_compatibility.py"
+        },
+        {
+          "actual_sha256": "c7b3267482794611011b2c3072ce69a2357a05c82f89443fca91c0980bfbb849",
+          "expected_sha256": "b30784640760db62ecb652c477dd8959cab9938fe8ab9f9e3944d3c663907fc7",
+          "path": "tests/unit/test_r7_sf1b_sf1c_compat_w12.py"
+        }
+      ],
+      "ok": false,
+      "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/FILE-SHA.tsv",
+      "sha256": "8d1a11d15f91a5779e087a76e8013224bb8523df1bc203ddc43a334466088536",
+      "verified": 5
+    },
+    "w12_notes": "All 5 W12 evidence files match W12 FILE-SHA; 2 W12 source/test pins are stale due authorized MAIN Wave13 updates (compat audit and compat test), not evidence corruption.",
+    "w12_report_expected_sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+    "w12_report_matches": true,
+    "w12_report_sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a",
+    "worker_fix_manifest": {
+      "entries": 3,
+      "failures": [],
+      "ok": true,
+      "path": "r7-evidence/r7-sf1b-wave13-worker-fix/FILE-SHA.tsv",
+      "sha256": "ba89c831faf3baf509727def3db0e5a7f0969728ac4d15965567e1cbbebf8760",
+      "verified": 3
+    }
+  },
+  "evidence_write_guard": {
+    "checks_on_existing_approval_request": {
+      "different_bytes": {
+        "action": "refuse",
+        "code": "OVERWRITE_DIFFERENT_BYTES",
+        "existing_sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67",
+        "ok": false,
+        "proposed_sha256": "8f846c28347f965b8065cc82d97d091901e3d236f67fea7c19b0213c27cb865e",
+        "status": "REFUSE",
+        "write_attempted": false,
+        "wrote": false
+      },
+      "identical_bytes": {
+        "action": "allow_identical",
+        "existing_sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67",
+        "ok": true,
+        "proposed_sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67",
+        "status": "ALLOW",
+        "write_attempted": false,
+        "wrote": false
+      }
+    },
+    "contract": "r7-sf1b-evidence-write-guard/1.0.0",
+    "manifest_entry_checked": true,
+    "no_real_evidence_write_performed": true
+  },
+  "final_refresh": {
+    "audit_rerun_ok": true,
+    "b_doc_sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+    "bridge_code_tests_unchanged": true,
+    "bridge_tests_passed_after_refresh": 3,
+    "open_warnings": [],
+    "previous_notes_sha256": "4ac3c1b993cde2de04cc2189491edf016700c6d712351246f579f8a1577230a7",
+    "previous_report_sha256": "7dd93c4382f871254e077ab9685aba08844d9886a12d0f5839ed56ce62098e6e",
+    "reason": "Agent B documentation WARN resolution and final Wave13 state refresh",
+    "scope_counts": {
+      "added": 49,
+      "allowed": 54,
+      "baseline": 24,
+      "changed": 5,
+      "deleted": 0,
+      "unchanged": 19,
+      "unexpected": 0
+    },
+    "scope_counts_unchanged": true,
+    "status": "PASS",
+    "warnings_resolved": [
+      "B_BRIDGE_CLAIM_WORDING"
+    ]
+  },
+  "generated_at_utc": "2026-12-15T13:28:02.045398+00:00",
+  "inputs": {
+    "approval_file_sha_manifest": {
+      "path": "r7-evidence/r7-sf1b-wave13-approval/FILE-SHA.tsv",
+      "sha256": "6dd5e99e72c9cb6b4288276c18cfa601ef0a45b5181e1976449254a6167aa393"
+    },
+    "approval_request": {
+      "path": "r7-evidence/r7-sf1b-wave13-approval/approval-request.json",
+      "sha256": "aa56106b153ed847e419118cc6a91008173de5573f462775ba1efec68dad8a67"
+    },
+    "audit_tool": {
+      "path": "tools/r7/audit_wave13_independent_qa.py",
+      "sha256": "e4d3bb6c2b50f53e3759d4152121c5b514d2361133f70649fbc7406e2f9c6614"
+    },
+    "b_bridge_doc": {
+      "path": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778"
+    },
+    "b_bridge_source": {
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5"
+    },
+    "b_bridge_test": {
+      "path": "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "c7c6f268a8bf9e49ced56d864860888bb37f14cb4d1cb6ad3608b0ad46188b37"
+    },
+    "baseline_file_sha_manifest": {
+      "path": "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+      "sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3"
+    },
+    "baseline_json": {
+      "path": "r7-evidence/r7-sf1b-wave13-baseline/baseline.json",
+      "sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d"
+    },
+    "qa_test": {
+      "path": "tests/unit/test_r7_wave13_independent_qa.py",
+      "sha256": "f5fc3b7daa700957a67ef6b0e971ac264a12f52df884c69801712f121ab3c975"
+    },
+    "readiness": {
+      "path": "r7-evidence/r7-sf1b-wave13-approval/readiness.json",
+      "sha256": "5a49fdf9e03e091c3db6a18adc14f2e3e22ae854221a29c2dd411639c473ad3f"
+    },
+    "source_pins": {
+      "path": "r7-evidence/r7-sf1b-wave13-approval/source-pins.json",
+      "sha256": "5fe105e23d33279dc980e6c09e1b1a7cd9b8b35048dc0b7fb343ab56d5bdec28"
+    },
+    "w12_audit_report": {
+      "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/audit-report.json",
+      "sha256": "4b9b3b25b5687f48879b061a5a78182b534fbd7141e3d4708b52b1ec5b46af8a"
+    },
+    "w12_file_sha_manifest": {
+      "path": "r7-evidence/r7-sf1b-sf1c-compat-w12/FILE-SHA.tsv",
+      "sha256": "8d1a11d15f91a5779e087a76e8013224bb8523df1bc203ddc43a334466088536"
+    },
+    "worker_fix_file_sha_manifest": {
+      "path": "r7-evidence/r7-sf1b-wave13-worker-fix/FILE-SHA.tsv",
+      "sha256": "ba89c831faf3baf509727def3db0e5a7f0969728ac4d15965567e1cbbebf8760"
+    }
+  },
+  "limitations": [
+    "Static/synthetic QA only; no molecular input loading, scoring, docking, minimization, worker execution, network, or native extension loading performed.",
+    "All mutations were in-memory; the only files created by this QA are this directory's qa-report.json and NOTES.md.",
+    "Scope audit is limited to the 24-file Wave 13 baseline manifest plus explicit new/evidence scopes; not a full-repository snapshot.",
+    "W12 source/test pin drift is a stale manifest entry from authorized MAIN updates, not evidence corruption.",
+    "No bridge evidence directory exists; B bridge evidence is produced in memory/result by bridge tests."
+  ],
+  "ok": true,
+  "report_files": {
+    "note": "qa-report.json does not contain its own hash (self-reference impossible); hash is reported in the final QA message/lead report.",
+    "notes_md": "r7-evidence/r7-wave13-independent-qa/NOTES.md",
+    "notes_sha256": "4ac3c1b993cde2de04cc2189491edf016700c6d712351246f579f8a1577230a7",
+    "qa_report_json": "r7-evidence/r7-wave13-independent-qa/qa-report.json"
+  },
+  "resolved_warnings": [
+    {
+      "code": "B_BRIDGE_CLAIM_WORDING",
+      "doc_path": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "doc_sha256_after": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+      "doc_sha256_before": "3508fea01a3eeb43a0ea91d04477f40ae6669cab8f0312ffe5666d785c69d084",
+      "previous_severity": "WARN",
+      "resolution": "Agent B updated the B amendment doc to explicitly allow reading static scorer-pin files; post-refresh audit PASS.",
+      "status": "RESOLVED"
+    }
+  ],
+  "role": "Agent C (independent QA)",
+  "scope": {
+    "added": [
+      "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+      "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "r7-evidence/r7-sf1b-wave13-approval/FILE-SHA.tsv",
+      "r7-evidence/r7-sf1b-wave13-approval/README.md",
+      "r7-evidence/r7-sf1b-wave13-approval/approval-request.json",
+      "r7-evidence/r7-sf1b-wave13-approval/artifact-pins.json",
+      "r7-evidence/r7-sf1b-wave13-approval/baseline-pins.json",
+      "r7-evidence/r7-sf1b-wave13-approval/readiness.json",
+      "r7-evidence/r7-sf1b-wave13-approval/source-pins.json",
+      "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+      "r7-evidence/r7-sf1b-wave13-baseline/baseline.json",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_pose_adapter.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_scorer_connector.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_scoring_context.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_target_context_contract.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/build_sf1b_wave12_package.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/check_sf1b_readiness.py",
+      "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/run_sf1b_prepared_reentry.py",
+      "r7-evidence/r7-sf1b-wave13-worker-fix/FILE-SHA.tsv",
+      "r7-evidence/r7-sf1b-wave13-worker-fix/NOTES.md",
+      "r7-evidence/r7-sf1b-wave13-worker-fix/pytest.log",
+      "r7-evidence/r7-sf1b-wave13-worker-fix/verification.json",
+      "tests/unit/test_r7_independent_wave7_worker.py",
+      "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+      "tests/unit/test_r7_wave13_approval_correction.py",
+      "tests/unit/test_r7_wave13_independent_qa.py",
+      "tests/unit/test_r7_wave13_worker_fix_audit.py",
+      "tools/r7/audit_sf1b_sf1c_compatibility.py",
+      "tools/r7/audit_wave13_independent_qa.py",
+      "tools/r7/build_sf1b_wave13_package.py",
+      "tools/r7/verify_sf1b_approval_contracts.py"
+    ],
+    "allowed_changes": [
+      {
+        "kind": "added",
+        "path": "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+        "roles": [
+          "B"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+        "roles": [
+          "B"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/FILE-SHA.tsv",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/README.md",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/approval-request.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/artifact-pins.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/baseline-pins.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/readiness.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-approval/source-pins.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/FILE-SHA.tsv",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/baseline.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_pose_adapter.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_scorer_connector.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_scoring_context.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/external_target_context_contract.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/build_sf1b_wave12_package.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/check_sf1b_readiness.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-baseline/source/tools/r7/run_sf1b_prepared_reentry.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-worker-fix/FILE-SHA.tsv",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-worker-fix/NOTES.md",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-worker-fix/pytest.log",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "r7-evidence/r7-sf1b-wave13-worker-fix/verification.json",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tests/unit/test_r7_independent_wave7_worker.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+        "roles": [
+          "B"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tests/unit/test_r7_wave13_approval_correction.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tests/unit/test_r7_wave13_independent_qa.py",
+        "roles": [
+          "C"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tests/unit/test_r7_wave13_worker_fix_audit.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tools/r7/audit_sf1b_sf1c_compatibility.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tools/r7/audit_wave13_independent_qa.py",
+        "roles": [
+          "C"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tools/r7/build_sf1b_wave13_package.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "added",
+        "path": "tools/r7/verify_sf1b_approval_contracts.py",
+        "roles": [
+          "A"
+        ]
+      },
+      {
+        "kind": "changed",
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "changed",
+        "path": "tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "changed",
+        "path": "tools/r7/build_sf1b_wave12_package.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "changed",
+        "path": "tools/r7/check_sf1b_readiness.py",
+        "roles": [
+          "MAIN"
+        ]
+      },
+      {
+        "kind": "changed",
+        "path": "tools/r7/run_sf1b_prepared_reentry.py",
+        "roles": [
+          "MAIN"
+        ]
+      }
+    ],
+    "audit_report_dir_excluded_from_snapshot": "r7-evidence/r7-wave13-independent-qa/ (new C output written after audit)",
+    "baseline_manifest_files": 24,
+    "baseline_snapshot_integrity": {
+      "checked": true,
+      "failures": [],
+      "ok": true,
+      "root": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1b-wave13-baseline/source"
+    },
+    "by_role_counts": {
+      "A": 35,
+      "B": 3,
+      "C": 2,
+      "MAIN": 14
+    },
+    "changed": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+      "tools/r7/build_sf1b_wave12_package.py",
+      "tools/r7/check_sf1b_readiness.py",
+      "tools/r7/run_sf1b_prepared_reentry.py"
+    ],
+    "counts": {
+      "added": 49,
+      "allowed": 54,
+      "baseline": 24,
+      "changed": 5,
+      "deleted": 0,
+      "unchanged": 19,
+      "unexpected": 0
+    },
+    "current_root": ".",
+    "deleted": [],
+    "manifest_integrity": {
+      "checked": true,
+      "entries": 25,
+      "failures": [],
+      "ok": true,
+      "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+      "verified": 25
+    },
+    "note": "Full added list is in scope.added; 37 entries are new Wave13 evidence files (approval 7, baseline 26, worker-fix 4); remaining 12 are new source/tool/test/doc files. audit_sf1b_sf1c_compatibility.py and test_r7_independent_wave7_worker.py are unbaselined (not in 24-file baseline) so appear as added, not changed.",
+    "ownership_roles": [
+      "A",
+      "B",
+      "C",
+      "MAIN"
+    ],
+    "scopes": [
+      "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+      "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "tools/r7/audit_wave13_independent_qa.py",
+      "tools/r7/audit_sf1b_sf1c_compatibility.py",
+      "tools/r7/build_sf1b_wave13_package.py",
+      "tools/r7/verify_sf1b_approval_contracts.py",
+      "tests/unit/test_r7_wave13_approval_correction.py",
+      "tests/unit/test_r7_wave13_independent_qa.py",
+      "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+      "tests/unit/test_r7_wave13_worker_fix_audit.py",
+      "tests/unit/test_r7_independent_wave7_worker.py",
+      "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "r7-evidence/r7-sf1b-wave13-approval",
+      "r7-evidence/r7-sf1b-wave13-baseline",
+      "r7-evidence/r7-sf1b-wave13-worker-fix"
+    ],
+    "unexpected": []
+  },
+  "tamper_results": {
+    "labels": {
+      "context_conversion": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-prepared-all-atom-conversion/1.0.0-TAMPERED",
+            "approval_field": "context_conversion",
+            "before": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "context_conversion",
+            "readiness_field": "source.contracts.sf1b_prepared_all_atom_conversion_contract",
+            "readiness_value": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+            "source_value": "r7-sf1b-prepared-all-atom-conversion/1.0.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "context_conversion"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      },
+      "prepared_run_context": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-prepared-run-context/1.0.0-TAMPERED",
+            "approval_field": "prepared_run_context",
+            "before": "r7-sf1b-prepared-run-context/1.0.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "prepared_run_context",
+            "readiness_field": "source.contracts.sf1b_prepared_run_context_contract",
+            "readiness_value": "r7-sf1b-prepared-run-context/1.0.0",
+            "source_value": "r7-sf1b-prepared-run-context/1.0.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "prepared_run_context"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      },
+      "proposal_binding": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-candidate-proposal-binding/1.0.0-TAMPERED",
+            "approval_field": "proposal_binding",
+            "before": "r7-sf1b-candidate-proposal-binding/1.0.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "proposal_binding",
+            "readiness_field": "source.contracts.sf1b_candidate_proposal_binding_contract",
+            "readiness_value": "r7-sf1b-candidate-proposal-binding/1.0.0",
+            "source_value": "r7-sf1b-candidate-proposal-binding/1.0.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "proposal_binding"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      },
+      "reentry_cli": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-reentry/1.0.0-TAMPERED",
+            "approval_field": "reentry_cli",
+            "before": "r7-sf1b-reentry/1.0.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "reentry_cli",
+            "readiness_field": "source.reentry_cli_contract",
+            "readiness_value": "r7-sf1b-reentry/1.0.0",
+            "source_value": "r7-sf1b-reentry/1.0.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "reentry_cli"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      },
+      "sf1b_context": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-prepared-context/1.1.0-TAMPERED",
+            "approval_field": "sf1b_context",
+            "before": "r7-sf1b-prepared-context/1.1.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "sf1b_context",
+            "readiness_field": "source.contracts.sf1b_prepared_context_contract",
+            "readiness_value": "r7-sf1b-prepared-context/1.1.0",
+            "source_value": "r7-sf1b-prepared-context/1.1.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "sf1b_context"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      },
+      "worker_serialization_dry_run": {
+        "contract_failures": [
+          {
+            "after": "r7-sf1b-worker-serialization-dry-run/1.0.0-TAMPERED",
+            "approval_field": "worker_serialization_dry_run",
+            "before": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+            "code": "CONTRACT_MISMATCH",
+            "detail": "approval contract value differs from the expected readiness/source contract",
+            "field": "worker_serialization_dry_run",
+            "readiness_field": "source.contracts.sf1b_worker_serialization_dry_run_contract",
+            "readiness_value": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+            "source_value": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+          }
+        ],
+        "contract_mismatch_fields": [
+          "worker_serialization_dry_run"
+        ],
+        "failure_codes": [
+          "CONTRACT_MISMATCH"
+        ],
+        "failure_count": 1,
+        "mutations_applied": 1,
+        "ok": false,
+        "status": "FAIL"
+      }
+    },
+    "mode": "in-memory mutation only; no execution; CLI tamper cases exit 1 (nonzero)",
+    "original_wave12_mismatch_ids_individually_rejected": [
+      "sf1b_context",
+      "context_conversion",
+      "proposal_binding"
+    ],
+    "readiness_vs_source_tamper": {
+      "failure_codes": [
+        "READINESS_SOURCE_CONTRACT_MISMATCH"
+      ],
+      "fields": [
+        "source.contracts.sf1b_prepared_context_contract"
+      ],
+      "status": "FAIL"
+    }
+  },
+  "tests": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_wave13_independent_qa.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_wave13_independent_qa.py",
+      "passed": 30,
+      "seconds": 0.88
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_wave13_approval_correction.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_wave13_approval_correction.py",
+      "passed": 16,
+      "seconds": 1.75
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_independent_wave7_worker.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_independent_wave7_worker.py",
+      "passed": 45,
+      "seconds": 1.75
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_sf1b_sf1c_compat_w12.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_sf1b_sf1c_compat_w12.py",
+      "passed": 17,
+      "seconds": 0.39
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_sf1b_sf1c_product_bridge.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_sf1b_sf1c_product_bridge.py",
+      "passed": 3,
+      "seconds": 2.53
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_wave13_worker_fix_audit.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "file": "tests/unit/test_r7_wave13_worker_fix_audit.py",
+      "passed": 2,
+      "seconds": 0.51
+    }
+  ],
+  "tests_total_passed": 113,
+  "verdict": "PASS",
+  "warnings": [],
+  "wave": 13
+}

@@ -1,0 +1,845 @@
+{
+  "schema": "r7-sf1c-wave17-request-dependency-audit/1.0.0",
+  "schema_version": 1,
+  "generated_by": "tools/r7/audit_sf1c_wave17_request_dependencies.py",
+  "mode": "read-only static dependency audit; no molecular execution",
+  "no_execution_statement": "No scorer, worker, native engine, CASF evaluation, docking or molecular computation was invoked. No Wave14/15/16 evidence was modified and no Wave17 execution request was generated.",
+  "inputs": {
+    "wave14_request_package": "r7-evidence/r7-sf1c-wave14-request",
+    "wave14_request_draft_sha256": "c2abe5e0f6a3bbe0447b84d79f07e0fc8241e2a21c60244cd0a368ab40b87dbc",
+    "wave14_package_manifest": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv",
+      "sha256": "1fa27311ac16c4e68dba5579cb0e3b5473cdeca7d686a3383e81ad54abc5f682",
+      "entries": 6,
+      "matches": 6,
+      "errors": [],
+      "ok": true
+    },
+    "wave14_revalidation_report": {
+      "path": "r7-evidence/r7-sf1c-wave16-request-revalidation/revalidation-report.json",
+      "sha256": "f18e1fdab6263f3775faf7264e3822b0436fb889ba1931f19320b88746aa1f0f",
+      "status": "WAVE14_REQUEST_STALE_REVALIDATED"
+    },
+    "wave16_request_revalidation_status": "WAVE14_REQUEST_STALE_REVALIDATED",
+    "agent_a_report": {
+      "path": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json",
+      "sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+      "is_wave17_report": true,
+      "classification_total_findings": null,
+      "classification_remaining_blockers": [
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "classification_remaining_gaps": [
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "matrix_rows": 116,
+      "request_rows_source": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json"
+    },
+    "wave17_b_binding_report_present": true,
+    "wave17_baseline": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-wave17-baseline/FILE-SHA.tsv",
+      "sha256": "2f7dfb6f5c0b56cc036c5cfd2c6d96bb73f82c81c2f5a79950e33900f87f56ad",
+      "entries": 495,
+      "matches": 491,
+      "errors": [
+        "sha mismatch: betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+        "sha mismatch: betelgeuze_engine_v2/docking/external_scoring_runner.py",
+        "sha mismatch: tests/unit/test_r7_wave15_data_contract.py",
+        "sha mismatch: tests/unit/test_r7_wave15_execution_controls.py"
+      ],
+      "ok": false
+    }
+  },
+  "data_contract_bridge": {
+    "total_findings": 15,
+    "preserved_resolved_count": null,
+    "remaining_blocker_count": 8,
+    "remaining_gap_count": 1,
+    "remaining_ids": [
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "matrix_row_count": 116,
+    "request_blocker_row_count": 16,
+    "request_ids_match": true,
+    "classification_complete": true,
+    "source_evidence": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json"
+  },
+  "dependency_graph": {
+    "rows": [
+      {
+        "row_id": 1,
+        "blocker_id": "PIN-RUNTIME-IDENTITY",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [],
+        "external_artifacts": [
+          "reviewed_runtime_identity_pin"
+        ],
+        "required_actions": [
+          "obtain reviewed real native runtime identity pin artifact",
+          "bind it into the execution request before approval"
+        ],
+        "closure_gate": "Caller must supply and validate runtime identity pin artifacts; none are stored in r7-evidence and no runtime identity document is claimed by Wave16.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 2,
+        "blocker_id": "PIN-SCORER-IDENTITY",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": false,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [],
+        "external_artifacts": [
+          "reviewed_scorer_identity_config_backend_receipt"
+        ],
+        "required_actions": [
+          "obtain caller-supplied scorer identity/config/backend receipt",
+          "verify source pins and context fingerprint against the approved scorer"
+        ],
+        "closure_gate": "Caller must supply scorer identity pin/config/backend receipt; Wave16 scan found no stored scorer authority object.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 3,
+        "blocker_id": "POCKET-AUTHORITY-001",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": false,
+        "scientific_decision_required": true,
+        "depends_on_request_rows": [],
+        "external_artifacts": [
+          "caller_approved_product_pocket_definition"
+        ],
+        "required_actions": [
+          "obtain caller-approved PocketDefinition geometry/policy",
+          "verify source artifact digest and coordinate frame match SF-1A"
+        ],
+        "closure_gate": "Caller must supply a PocketDefinition (scope, method/version, coordinate frame, center, radius, source artifact sha, implementation sha); stored receptor_reference has only pocket_atom_indices and pocket_definition_sha256 and no pocket geometry.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 4,
+        "blocker_id": "SF1C-REQUEST-001",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "PIN-RUNTIME-IDENTITY",
+          "PIN-SCORER-IDENTITY",
+          "POCKET-AUTHORITY-001",
+          "RUNTIME-METADATA-REVIEW",
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001"
+        ],
+        "external_artifacts": [
+          "request_generator_bound_to_live_contracts"
+        ],
+        "required_actions": [
+          "run the request generator only after prerequisites are met",
+          "bind live contract IDs, source pins, selection, SF-1A/SF-1B pins, budget and approval digest"
+        ],
+        "closure_gate": "SF1C execution request remains not executable: Wave15 revalidation gates sf1c_execution_request=WAVE14_DRAFT_STALE_REVALIDATED, production=HOLD.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 5,
+        "blocker_id": "SF1C-APPROVAL-001",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": false,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": false,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "SF1C-REQUEST-001",
+          "PIN-RUNTIME-IDENTITY",
+          "PIN-SCORER-IDENTITY",
+          "POCKET-AUTHORITY-001",
+          "RUNTIME-METADATA-REVIEW"
+        ],
+        "external_artifacts": [
+          "explicit_user_sf1c_execution_approval"
+        ],
+        "required_actions": [
+          "obtain explicit user SF-1C execution approval",
+          "bind request-package digest, command, ledger root, production store identity and evaluator budget"
+        ],
+        "closure_gate": "Explicit SF1C execution approval is absent: Wave15 revalidation authorization.explicit_user_approval=null, granted=false; sf1c_real_scoring=NOT_AUTHORIZED.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 6,
+        "blocker_id": "PRODUCT-INTEGRATION-001",
+        "scope": "data_contract_gap",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "SF1C-REQUEST-001",
+          "SF1C-APPROVAL-001"
+        ],
+        "external_artifacts": [
+          "authorized_sf1c_execution_and_stored_product_outputs"
+        ],
+        "required_actions": [
+          "perform an authorized SF-1C run that stores product outputs",
+          "keep the Wave14 request frozen and the product gap open until such a run exists"
+        ],
+        "closure_gate": "Explicit authorized SF1C execution (SF1C approval/request separate from the development bridge; production HOLD and sf1c_real_scoring NOT_AUTHORIZED in Wave15 revalidation) must run and persist the product outputs. Wave16 cannot close this gap and runs no computation.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 7,
+        "blocker_id": "RUNTIME-METADATA-REVIEW",
+        "scope": "request_level",
+        "current_status": "OPEN_REQUEST_LEVEL_WAVE16",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": false,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": false,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "PIN-RUNTIME-IDENTITY"
+        ],
+        "external_artifacts": [
+          "reviewed_runtime_metadata_approval"
+        ],
+        "required_actions": [
+          "review observed runtime build metadata against the approved pin",
+          "record approval separately from Wave4 synthetic values"
+        ],
+        "closure_gate": "Runtime metadata/final review remains pending: Wave15 revalidation sf1c_execution_controls=SYNTHETIC_VERIFIED_PENDING_FINAL_REVIEW; no independent real-execution review or approval is claimed.",
+        "source_evidence": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids, #/gates, #/authorization"
+      },
+      {
+        "row_id": 8,
+        "blocker_id": "CTX-SCHEMA-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "PIN-SCORER-IDENTITY",
+          "POCKET-AUTHORITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001"
+        ],
+        "external_artifacts": [
+          "caller_scorer_authority_document"
+        ],
+        "required_actions": [
+          "materialize and store product ExternalScoringContext via the authorized bridge",
+          "verify identity fields against SF1A/SF1B provenance without treating SF1B context as product context"
+        ],
+        "closure_gate": "An authorized SF1C bridge run must materialize and store the complete product ExternalScoringContext (and TargetContextInputs) for pinned SF1A/SF1B inputs with caller-supplied scorer authority. Synthetic bridge tests alone do not close this blocker.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 9,
+        "blocker_id": "PROPOSAL-IDENTITY-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": false,
+        "software_implementation_required": true,
+        "external_authority_required": false,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "LIGAND-TOPOLOGY-001",
+          "CANDIDATE-POSE-001"
+        ],
+        "external_artifacts": [],
+        "required_actions": [
+          "materialize product proposals from pinned SF1A candidates in the authorized run",
+          "show product proposal identities differ from SF1B identities"
+        ],
+        "closure_gate": "Store product proposals/fingerprints derived from pinned SF1A candidates with the authorized bridge run, and demonstrate identity inequality against SF1B identities. Synthetic-only inequality does not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 10,
+        "blocker_id": "LIGAND-TOPOLOGY-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": false,
+        "software_implementation_required": true,
+        "external_authority_required": false,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [],
+        "external_artifacts": [],
+        "required_actions": [
+          "materialize product ExternalLigandTopology from pinned SF1A",
+          "verify shared topology scope and stored digest"
+        ],
+        "closure_gate": "Materialize and store the product ExternalLigandTopology object from a pinned SF1A load under the authorized SF1C run; verify shared topology scope. Source implementation alone does not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 11,
+        "blocker_id": "LIGAND-CHARGE-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": true,
+        "depends_on_request_rows": [],
+        "external_artifacts": [
+          "scientific_acceptance_of_gasteiger_charge_model"
+        ],
+        "required_actions": [
+          "materialize RDKit/Gasteiger charge evidence and product partial-charge digest",
+          "obtain scientific/caller acceptance of the charge model; do not invent values"
+        ],
+        "closure_gate": "A real authorized run must store the RDKit/Gasteiger evidence and product partial-charge digest with caller/scorer acceptance of the charge model. Wave 16 must not invent values or claim scientific authority; synthetic Gasteiger checks do not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 12,
+        "blocker_id": "LIGAND-REFERENCE-001",
+        "scope": "data_contract_blocker",
+        "current_status": "RESOLVED_IN_WAVE17_SOURCE_CONVERTER_SCOPE",
+        "resolved": true,
+        "authority_required_by_audit": false,
+        "software_implementation_required": true,
+        "external_authority_required": false,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [],
+        "external_artifacts": [],
+        "required_actions": [
+          "materialize product ExternalReferenceBinding in the authorized bridge run",
+          "bind its fingerprint into the product context"
+        ],
+        "closure_gate": "Store the product ExternalReferenceBinding from a pinned authorized bridge run and bind its fingerprint into the product context. Synthetic bridge checks do not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 13,
+        "blocker_id": "CANDIDATE-POSE-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": false,
+        "software_implementation_required": true,
+        "external_authority_required": false,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "LIGAND-TOPOLOGY-001"
+        ],
+        "external_artifacts": [],
+        "required_actions": [
+          "materialize product ExternalPoseInput/ExternalProposal objects for all pinned candidates",
+          "verify stored product identities and coordinate digests"
+        ],
+        "closure_gate": "Run the authorized bridge over the pinned SF1A candidates and store the product ExternalPoseInput/ExternalProposal objects or their complete product identity records. Synthetic adapter tests do not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 14,
+        "blocker_id": "CANDIDATE-INGESTION-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "CTX-SCHEMA-001",
+          "SCORER-IDENTITY-001",
+          "CANDIDATE-POSE-001"
+        ],
+        "external_artifacts": [
+          "caller_scorer_authority_document"
+        ],
+        "required_actions": [
+          "materialize prepared product inputs for all four candidates in the authorized run",
+          "verify scorer binding and prepared-target identity"
+        ],
+        "closure_gate": "Materialize and persist the prepared product inputs for all four pinned candidates from an authorized SF1C run with caller scorer authority. Synthetic construction tests do not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 15,
+        "blocker_id": "SCORER-IDENTITY-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "PIN-SCORER-IDENTITY"
+        ],
+        "external_artifacts": [
+          "reviewed_scorer_identity_config_backend_receipt"
+        ],
+        "required_actions": [
+          "obtain and store real caller/scorer authority documents",
+          "materialize scorer identity pin, native extension pin, config and backend receipt without fabrication"
+        ],
+        "closure_gate": "Obtain and store real caller/scorer authority documents with the scorer identity pin, native extension pin, backend receipt binding, config, and product authority, then run the authorized bridge. Wave 16 must not fabricate them; synthetic pins do not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      },
+      {
+        "row_id": 16,
+        "blocker_id": "WORKER-REQUEST-001",
+        "scope": "data_contract_blocker",
+        "current_status": "OPEN",
+        "resolved": false,
+        "authority_required_by_audit": true,
+        "software_implementation_required": true,
+        "external_authority_required": true,
+        "explicit_approval_required": true,
+        "authorized_materialization_required": true,
+        "scientific_decision_required": false,
+        "depends_on_request_rows": [
+          "CTX-SCHEMA-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001"
+        ],
+        "external_artifacts": [
+          "caller_supplied_product_worker_authority"
+        ],
+        "required_actions": [
+          "materialize and store complete product worker request under caller authority",
+          "do not execute a real scorer unless separately authorized"
+        ],
+        "closure_gate": "Produce and store the complete product worker request body under caller authority (without invoking a real scorer unless separately authorized) for the pinned candidates. A dry-run receipt or synthetic payload does not close.",
+        "source_evidence": "r7-evidence/r7-wave16-agent-a-data-contract/audit-report.json finding; r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json#/remaining/request_blocker_ids"
+      }
+    ],
+    "edges": [
+      {
+        "prerequisite": "PIN-RUNTIME-IDENTITY",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "PIN-SCORER-IDENTITY",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "POCKET-AUTHORITY-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "RUNTIME-METADATA-REVIEW",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "CTX-SCHEMA-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "PROPOSAL-IDENTITY-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "LIGAND-TOPOLOGY-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "LIGAND-CHARGE-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "LIGAND-REFERENCE-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "CANDIDATE-POSE-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "CANDIDATE-INGESTION-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "SCORER-IDENTITY-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "WORKER-REQUEST-001",
+        "dependent": "SF1C-REQUEST-001"
+      },
+      {
+        "prerequisite": "SF1C-REQUEST-001",
+        "dependent": "SF1C-APPROVAL-001"
+      },
+      {
+        "prerequisite": "PIN-RUNTIME-IDENTITY",
+        "dependent": "SF1C-APPROVAL-001"
+      },
+      {
+        "prerequisite": "PIN-SCORER-IDENTITY",
+        "dependent": "SF1C-APPROVAL-001"
+      },
+      {
+        "prerequisite": "POCKET-AUTHORITY-001",
+        "dependent": "SF1C-APPROVAL-001"
+      },
+      {
+        "prerequisite": "RUNTIME-METADATA-REVIEW",
+        "dependent": "SF1C-APPROVAL-001"
+      },
+      {
+        "prerequisite": "SF1C-REQUEST-001",
+        "dependent": "PRODUCT-INTEGRATION-001"
+      },
+      {
+        "prerequisite": "SF1C-APPROVAL-001",
+        "dependent": "PRODUCT-INTEGRATION-001"
+      },
+      {
+        "prerequisite": "PIN-RUNTIME-IDENTITY",
+        "dependent": "RUNTIME-METADATA-REVIEW"
+      },
+      {
+        "prerequisite": "PIN-SCORER-IDENTITY",
+        "dependent": "CTX-SCHEMA-001"
+      },
+      {
+        "prerequisite": "POCKET-AUTHORITY-001",
+        "dependent": "CTX-SCHEMA-001"
+      },
+      {
+        "prerequisite": "LIGAND-TOPOLOGY-001",
+        "dependent": "CTX-SCHEMA-001"
+      },
+      {
+        "prerequisite": "LIGAND-CHARGE-001",
+        "dependent": "CTX-SCHEMA-001"
+      },
+      {
+        "prerequisite": "LIGAND-TOPOLOGY-001",
+        "dependent": "PROPOSAL-IDENTITY-001"
+      },
+      {
+        "prerequisite": "CANDIDATE-POSE-001",
+        "dependent": "PROPOSAL-IDENTITY-001"
+      },
+      {
+        "prerequisite": "LIGAND-TOPOLOGY-001",
+        "dependent": "CANDIDATE-POSE-001"
+      },
+      {
+        "prerequisite": "CTX-SCHEMA-001",
+        "dependent": "CANDIDATE-INGESTION-001"
+      },
+      {
+        "prerequisite": "SCORER-IDENTITY-001",
+        "dependent": "CANDIDATE-INGESTION-001"
+      },
+      {
+        "prerequisite": "CANDIDATE-POSE-001",
+        "dependent": "CANDIDATE-INGESTION-001"
+      },
+      {
+        "prerequisite": "PIN-SCORER-IDENTITY",
+        "dependent": "SCORER-IDENTITY-001"
+      },
+      {
+        "prerequisite": "CTX-SCHEMA-001",
+        "dependent": "WORKER-REQUEST-001"
+      },
+      {
+        "prerequisite": "CANDIDATE-INGESTION-001",
+        "dependent": "WORKER-REQUEST-001"
+      },
+      {
+        "prerequisite": "SCORER-IDENTITY-001",
+        "dependent": "WORKER-REQUEST-001"
+      }
+    ],
+    "topological_order": [
+      "PIN-SCORER-IDENTITY",
+      "POCKET-AUTHORITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "CTX-SCHEMA-001",
+      "SCORER-IDENTITY-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "LIGAND-REFERENCE-001",
+      "PIN-RUNTIME-IDENTITY",
+      "RUNTIME-METADATA-REVIEW",
+      "PROPOSAL-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "SF1C-REQUEST-001",
+      "SF1C-APPROVAL-001",
+      "PRODUCT-INTEGRATION-001"
+    ],
+    "has_cycle": false,
+    "summary": {
+      "request_rows": 16,
+      "depends_on_edges": 35,
+      "software_implementation_rows": [
+        "SF1C-REQUEST-001",
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "external_authority_rows": [
+        "PIN-RUNTIME-IDENTITY",
+        "PIN-SCORER-IDENTITY",
+        "POCKET-AUTHORITY-001",
+        "SF1C-REQUEST-001",
+        "PRODUCT-INTEGRATION-001",
+        "RUNTIME-METADATA-REVIEW",
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "explicit_approval_rows": [
+        "PIN-RUNTIME-IDENTITY",
+        "PIN-SCORER-IDENTITY",
+        "POCKET-AUTHORITY-001",
+        "SF1C-REQUEST-001",
+        "SF1C-APPROVAL-001",
+        "PRODUCT-INTEGRATION-001",
+        "RUNTIME-METADATA-REVIEW",
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "authorized_materialization_rows": [
+        "PIN-RUNTIME-IDENTITY",
+        "SF1C-REQUEST-001",
+        "PRODUCT-INTEGRATION-001",
+        "CTX-SCHEMA-001",
+        "PROPOSAL-IDENTITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-REFERENCE-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "scientific_decision_rows": [
+        "POCKET-AUTHORITY-001",
+        "LIGAND-CHARGE-001"
+      ],
+      "software_rows_unresolved": [
+        "CANDIDATE-INGESTION-001",
+        "CANDIDATE-POSE-001",
+        "CTX-SCHEMA-001",
+        "LIGAND-CHARGE-001",
+        "LIGAND-TOPOLOGY-001",
+        "PROPOSAL-IDENTITY-001",
+        "SCORER-IDENTITY-001",
+        "WORKER-REQUEST-001"
+      ],
+      "topological_order": [
+        "PIN-SCORER-IDENTITY",
+        "POCKET-AUTHORITY-001",
+        "LIGAND-TOPOLOGY-001",
+        "LIGAND-CHARGE-001",
+        "CTX-SCHEMA-001",
+        "SCORER-IDENTITY-001",
+        "CANDIDATE-POSE-001",
+        "CANDIDATE-INGESTION-001",
+        "LIGAND-REFERENCE-001",
+        "PIN-RUNTIME-IDENTITY",
+        "RUNTIME-METADATA-REVIEW",
+        "PROPOSAL-IDENTITY-001",
+        "WORKER-REQUEST-001",
+        "SF1C-REQUEST-001",
+        "SF1C-APPROVAL-001",
+        "PRODUCT-INTEGRATION-001"
+      ],
+      "has_cycle": false
+    }
+  },
+  "execution_contract_cross_check": {
+    "wave14_status": "DRAFT_BLOCKED",
+    "wave14_executable": false,
+    "wave14_ready_for_approval": false,
+    "wave14_frozen_manifest_ok": true,
+    "wave14_frozen_manifest_entries": 6,
+    "wave14_revalidation_status": "WAVE14_REQUEST_STALE_REVALIDATED",
+    "wave14_revalidation_executable": false,
+    "wave14_revalidation_ready_for_approval": false,
+    "revalidation_authorization_granted": false,
+    "request_package_sha256_binding_required": true,
+    "command_sha256_binding_required": true,
+    "ledger_root_sha256_binding_required": true,
+    "approval_binding_store_sha256_required": true,
+    "production_store_kind_required": true,
+    "evaluator_budget_binding_required": true,
+    "cross_check_result": "BLOCKED_FROZEN_WAVE14_REQUEST_IS_STALE",
+    "note": "Wave14 request predates Wave16/17 execution-control and source changes; it must remain untouched and cannot be rebound by editing its files."
+  },
+  "new_request_generation": {
+    "ready": false,
+    "new_request_package_created": false,
+    "wave14_request_preserved": true,
+    "conditions": [
+      {
+        "id": "C1_FROZEN_WAVE14_REQUEST_PRESERVED",
+        "met": true,
+        "status": "PASS",
+        "description": "Wave14 request package must remain byte-for-byte frozen and manifest-intact.",
+        "evidence": "r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv; 6/6 entries verified"
+      },
+      {
+        "id": "C2_FROZEN_WAVE14_REQUEST_MARKED_STALE_NOT_EXECUTABLE",
+        "met": true,
+        "status": "PASS",
+        "description": "Frozen Wave14 request must remain marked stale, non-executable and unauthorized.",
+        "evidence": "r7-evidence/r7-sf1c-wave16-request-revalidation/revalidation-report.json"
+      },
+      {
+        "id": "C3_WAVE17_PRODUCTION_STORE_KIND_CORRECTION_FINALIZED",
+        "met": false,
+        "status": "EVIDENCE_PRESENT_FINAL_REVIEW_PENDING",
+        "description": "Wave17 P0 must enforce production store kind for real execution and pass independent final review.",
+        "evidence": "r7-evidence/r7-wave17-agent-b-ledger-binding/verification-report.json"
+      },
+      {
+        "id": "C4_DATA_CONTRACT_CLASSIFICATION_COMPLETE",
+        "met": true,
+        "status": "PASS",
+        "description": "All 15 findings, 116 matrix rows and 16 request rows must be classified with remaining blockers named.",
+        "evidence": "r7-evidence/r7-wave17-agent-a-data-contract/audit-report.json"
+      },
+      {
+        "id": "C5_ALL_SOFTWARE_IMPLEMENTABLE_BLOCKERS_CLOSED",
+        "met": false,
+        "status": "UNMET",
+        "description": "Every row requiring software conversion/materialization support must have closure evidence, not just a synthetic test.",
+        "evidence": "CANDIDATE-INGESTION-001,CANDIDATE-POSE-001,CTX-SCHEMA-001,LIGAND-CHARGE-001,LIGAND-TOPOLOGY-001,PROPOSAL-IDENTITY-001,SCORER-IDENTITY-001,WORKER-REQUEST-001"
+      },
+      {
+        "id": "C6_EXTERNAL_AUTHORITY_ARTIFACTS_PRESENT",
+        "met": false,
+        "status": "UNMET",
+        "description": "Approved runtime/scorer/pocket/authority artifacts must exist; fabricated or synthetic authority is not acceptable.",
+        "evidence": "authority_scan.no_product_objects_stored=True; no_authority_objects_stored=True"
+      },
+      {
+        "id": "C7_EXPLICIT_SF1C_EXECUTION_APPROVAL_PRESENT",
+        "met": false,
+        "status": "UNMET",
+        "description": "A new SF-1C execution scope needs explicit user approval; Wave14 approval is absent and SF-1C remains NOT_AUTHORIZED.",
+        "evidence": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1c-wave16-request-revalidation/revalidation-report.json"
+      },
+      {
+        "id": "C8_NEW_REQUEST_GENERATOR_BINDS_LIVE_CONTRACTS_AND_PINS",
+        "met": false,
+        "status": "UNMET_NOT_GENERATED",
+        "description": "A new versioned request package may be generated only after C1-C7 pass; it must import live contract IDs and source/artifact/runtime/store pins. Wave14 is never overwritten.",
+        "evidence": "no Wave17 request package is created by this audit; Wave14 remains frozen"
+      }
+    ],
+    "unmet_condition_ids": [
+      "C3_WAVE17_PRODUCTION_STORE_KIND_CORRECTION_FINALIZED",
+      "C5_ALL_SOFTWARE_IMPLEMENTABLE_BLOCKERS_CLOSED",
+      "C6_EXTERNAL_AUTHORITY_ARTIFACTS_PRESENT",
+      "C7_EXPLICIT_SF1C_EXECUTION_APPROVAL_PRESENT",
+      "C8_NEW_REQUEST_GENERATOR_BINDS_LIVE_CONTRACTS_AND_PINS"
+    ],
+    "next_action": "Do not generate or execute a new SF-1C request now. Close Wave17 P0 and the data-contract blockers, obtain real external authority artifacts and explicit user approval, then generate a new versioned package while leaving the frozen Wave14 package untouched."
+  },
+  "gates": {
+    "wave17_source_synthetic_development": "IN_PROGRESS",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "sf1b_additional_reentry": "PROHIBITED",
+    "r7_1c_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  }
+}

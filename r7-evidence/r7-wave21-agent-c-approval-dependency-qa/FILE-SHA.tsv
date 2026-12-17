@@ -1,0 +1,15 @@
+sha256	bytes	path
+bebcbc267eddc438d2e7633004725b466633e09fc56a297f496558260d4c9e0f	10834	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/README.md
+df9bb5851d939340f99e233e36e8cae32c3b086fb75a26708caf65014174f046	14598	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/counterexample-plan.md
+18ba851aed8bdeb1d2b45ff05a5cf1b61cba810a1fdf940effbfd6ab67a96d8d	1173	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/defect-to-test-mapping.tsv
+ed92e22c24ca1b634c4087ad166fb1dfe5d68804c4f6d5cb3a04473052642210	65579	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/evidence-integrity-snapshot.json
+496648f7beb46e1aaa09a62990d58b05eee88cdaa65e976f11bc3d140c454453	374	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/historical-snapshot-check.txt
+7fcd671a752a8ce5cc6cf59f7aad1e6c2a729d4ad6a76a0ecf6cf79ae869215c	358	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/historical-snapshot-write.txt
+4eae0480a5aae83c16471b3021a485d2f34929f05aadd971a6b173fee62bb291	2714	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/initial-test-run.log
+ab567b60f6b120177251ead7053866af95abf537e22aeb8c5b2d32b732d891c8	2228	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/no-execution-statement.md
+fb8c5b808c2bbf6a30675747a676f23a0b36b171b8c4c53f7709f127fc22c559	1326	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/observed-baseline.tsv
+5278b73f152a951e38e1ef2a678da53119bcdcf77e3d8d23ea32709e2d3de876	10102	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/snapshot_wave14_20_evidence.py
+ea34b6f20425dabb413f31d0d984292f389bdc15fab0b340437bf2b36a39f3bd	2559	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/source-snapshot.tsv
+5c24ad60e5c9368088ab55636cab60cac0f5f6b16b4c9ca03a8590669c61b5d2	4046	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/test-run.log
+3924407d4a76754d86b01882011a86aafa89885ccf6294d7dfee2637bd8b9ebf	894	r7-evidence/r7-wave21-agent-c-approval-dependency-qa/wave20-manifest-check.txt
+2cc02f79997c41742ee807fb9c9188328114d77e4c4506595e882db7997f893f	47103	tests/unit/test_r7_wave21_independent_qa.py

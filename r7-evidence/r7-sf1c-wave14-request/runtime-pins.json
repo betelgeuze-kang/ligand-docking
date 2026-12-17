@@ -1,0 +1,65 @@
+{
+  "adapter_expected_pins": {
+    "cargo_lock_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+    "native_extension_sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+    "scorer_source_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81"
+  },
+  "contract": "r7-sf1c-wave14-runtime-pins/1.0.0",
+  "entry_source": {
+    "contract": "r7-sf1-real-scorer-entry/1.0.0",
+    "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+    "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03"
+  },
+  "notes": [
+    "This file is evidence of an observation, not a reviewed/approved runtime identity pin.",
+    "Wave4 verification fixtures use synthetic build metadata and are not evidence for the real SF-1C runtime.",
+    "SF-1C execution remains NOT_AUTHORIZED."
+  ],
+  "observed_build_info": {
+    "approved": false,
+    "backend_id": "rust_cpu_required",
+    "backend_version": "0.2.0-rc.6",
+    "build_flags": {
+      "codegen-units": "1",
+      "debug": "false",
+      "lto": "fat",
+      "opt-level": "3",
+      "panic": "abort",
+      "profile": "release",
+      "strip": "symbols"
+    },
+    "cargo_features": [
+      "extension-module"
+    ],
+    "cargo_lock_sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5",
+    "crate_name": "betelgeuze_engine_v2_native",
+    "extension_sha256_observed": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c",
+    "native_source_closure_sha256": "474f2351ac576e66f9609d22d509ca0a5faea81bbfd8955c1a89d455d6ad0be6",
+    "native_source_file_count": 24,
+    "observation_method": "read-only build_info() metadata probe during Wave14 audit; no scorer/docking call, worker call, or molecular payload scoring",
+    "review_status": "OBSERVED_NOT_APPROVED",
+    "rustc_version": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "target_triple": "x86_64-unknown-linux-gnu"
+  },
+  "observed_runtime_files": {
+    "cargo_lock": {
+      "exists": true,
+      "matches_adapter_pin": true,
+      "path": "rust_engine_v2/Cargo.lock",
+      "sha256": "2b8cfac4162a1571c177ece26fe8e2b3ebea25306d87ce31f3243fe4e6e925d5"
+    },
+    "native_extension": {
+      "exists": true,
+      "matches_adapter_pin": true,
+      "path": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+      "sha256": "c914ca62e3cbf9abc052462a386ad702025b2176c0dd3d726456ba1ca27eff3c"
+    },
+    "scorer_source": {
+      "exists": true,
+      "matches_adapter_pin": true,
+      "path": "betelgeuze_engine_v2/docking/scorer_v1.py",
+      "sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81"
+    }
+  },
+  "review_status": "OBSERVED_NOT_APPROVED"
+}

@@ -24,6 +24,7 @@ import torch
 
 from betelgeuze_engine_v2.molecular import (
     AllAtomSystem,
+    atomic_number_for_element,
     canonical_system_sha256,
     require_valid_all_atom_system,
 )
@@ -46,6 +47,7 @@ from .scorer_v1 import (
     ScorerV1Terms,
     run_authenticated_scorer_v1_guided_search,
 )
+from .refinement_coordinate_carrier import RefinementCoordinateCarrier
 from .torsion_contact_refinement import (
     INTERACTION_AWARE_TORSION_CONTACT_RECEIPT_V7_SCHEMA_ID,
     InteractionAwareTorsionContactEnsembleRefinerV7,
@@ -2404,6 +2406,7 @@ class _CanonicalPipelineEvidenceRecorder:
         refiner: InteractionAwareTorsionContactEnsembleRefinerV7,
         admission_statuses: tuple[str, ...],
         top_proposal_indices: tuple[int, ...],
+        coordinate_carrier: RefinementCoordinateCarrier | None = None,
     ) -> DockingPipelineResultV1:
         consumed_capability = self._consume_capability(
             capability,
@@ -2444,6 +2447,26 @@ class _CanonicalPipelineEvidenceRecorder:
         for row, admission in zip(search.rows, admission_statuses, strict=True):
             terms = terms_by_index.get(row.proposal_index)
             refinement = receipts.get(row.proposal_fingerprint_sha256)
+            if coordinate_carrier is not None and row.succeeded:
+                if row.proposal is None or refinement is None:
+                    raise DockingPipelineError(
+                        "carrier requested but the refined candidate is missing"
+                    )
+                coordinate_carrier.record(
+                    candidate_id=row.candidate_id,
+                    proposal_index=row.proposal_index,
+                    source_proposal_fingerprint_sha256=(
+                        row.proposal_fingerprint_sha256
+                    ),
+                    result_proposal_fingerprint_sha256=(
+                        row.result_proposal_fingerprint_sha256
+                    ),
+                    search_row_sha256=_sha256(row.to_dict()),
+                    refinement_post_coordinates_sha256=str(
+                        refinement["post_coordinates_sha256"]
+                    ),
+                    coordinates=row.proposal.coordinates,
+                )
             if row.succeeded and (
                 not isinstance(terms, ScorerV1Terms) or refinement is None
             ):
@@ -2725,6 +2748,30 @@ class DockingPipeline:
         return _unverified_component_ids()
 
     def run(self, request: DockingPipelineRequestV1) -> DockingPipelineResultV1:
+        return self._run(request, coordinate_carrier=None)
+
+    def run_with_coordinate_carrier(
+        self,
+        request: DockingPipelineRequestV1,
+        carrier: RefinementCoordinateCarrier,
+    ) -> DockingPipelineResultV1:
+        """Run the sealed pipeline and copy post-refinement coordinates into ``carrier``.
+
+        The carrier is opt-in: :meth:`run` never records coordinates and the sealed
+        receipt is byte-identical whether or not a carrier is supplied.  The carrier is
+        bound to the sealed receipt before this method returns.
+        """
+
+        if type(carrier) is not RefinementCoordinateCarrier:
+            raise TypeError("carrier must be exact RefinementCoordinateCarrier")
+        return self._run(request, coordinate_carrier=carrier)
+
+    def _run(
+        self,
+        request: DockingPipelineRequestV1,
+        *,
+        coordinate_carrier: RefinementCoordinateCarrier | None,
+    ) -> DockingPipelineResultV1:
         if type(request) is not DockingPipelineRequestV1:
             raise TypeError("request must be exact DockingPipelineRequestV1")
         request._assert_fixture_admission()
@@ -2738,6 +2785,16 @@ class DockingPipeline:
             raise TypeError("input preparer must return exact PreparedDockingInputsV1")
         if inputs.request_sha256 != request.request_sha256:
             raise DockingPipelineError("prepared inputs are cross-wired")
+        if coordinate_carrier is not None:
+            coordinate_carrier.assert_unused()
+            expected_ligand_numbers = tuple(
+                atomic_number_for_element(atom.element)
+                for atom in inputs.ligand_system.atoms
+            )
+            if coordinate_carrier.ligand_atomic_numbers != expected_ligand_numbers:
+                raise DockingPipelineError(
+                    "coordinate carrier ligand atom numbers do not match the request ligand"
+                )
         conformer_receipt_sha256 = self.conformer_provider.bind(inputs)
         conformer_receipt_sha256 = _digest(
             conformer_receipt_sha256,
@@ -2857,12 +2914,15 @@ class DockingPipeline:
             refiner=refiner,
             admission_statuses=admission_statuses,
             top_proposal_indices=top_indices,
+            coordinate_carrier=coordinate_carrier,
         )
         if type(recorded) is not DockingPipelineResultV1:
             raise TypeError(
                 "evidence recorder must return exact DockingPipelineResultV1"
             )
         recorded.receipt_sha256
+        if coordinate_carrier is not None:
+            coordinate_carrier.bind_result(recorded.receipt_sha256)
         return recorded
 
 
@@ -2903,6 +2963,7 @@ __all__ = [
     "GeometricAdmission",
     "InputPreparer",
     "PassThroughGeometricAdmission",
+    "RefinementCoordinateCarrier",
     "ProposalGenerator",
     "ProposalGenerationPlanV1",
     "Ranker",

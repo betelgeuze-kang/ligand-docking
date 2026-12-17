@@ -1,0 +1,7 @@
+target	candidate_id	proposal_index	rank	native_rmsd	status
+1abc	c1	0	1	0.8	SCORED
+1abc	c2	1	2	1.9	SCORED
+1abc	c3	2	3	2.1	SCORED
+2def	c1	0	1	1.2	SCORED
+2def	c2	1	2	3.4	SCORED
+3ghi	c1	0	1	4.0	SCORED

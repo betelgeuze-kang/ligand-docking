@@ -1,0 +1,5 @@
+sha256	files
+676ff9b8932057109663b47c7b19fc833aea45f82ca0ea42673c3f7a2fc52a34	r7-evidence/r7-parallel-integration-w7/evidence-policy-audit.json
+ab7423bc86651fcc69dd189c3b6fc579015987c1475a888820e5830665922428	r7-evidence/r7-parallel-integration-w7/integration.json
+b361b4ca7f19dc0b9a36163ddb9372e428919829c65039e204381b9b9c8fc74f	r7-evidence/r7-parallel-integration-w7/pytest-union-wave7.log
+acd25b63d88982c01218d597974390aaeb93b3453479395de2e16e1fc0145ccb	r7-evidence/r7-parallel-integration-w7/verify_wave7_integration.py

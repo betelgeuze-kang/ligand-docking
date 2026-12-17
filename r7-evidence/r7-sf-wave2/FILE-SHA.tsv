@@ -1,0 +1,5 @@
+sha256	files
+5112fe5755110ddff7ff55088474599cb601f052c01c551f113dc8bf3bda98f6	r7-evidence/r7-sf-wave2/verify_wave2.py
+7ca1ff7b1bf20dda9c4daeaf56192513e731458630162f5344d3c0c11ab29cb3	r7-evidence/r7-sf-wave2/dry-run-verification.json
+0ae4a3379fecea866090068630d4907a52fb34038e94fc97782e8b37f3ef861b	r7-evidence/r7-sf-wave2/pytest-wave2.log
+9daca42f0f309d7454b37f776e4a1b4a5ade47a40af7486c1107cd1752e8cc56	r7-evidence/r7-sf-wave2/pytest-all-r7sf.log

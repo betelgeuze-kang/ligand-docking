@@ -1,0 +1,6 @@
+sha256	bytes	path
+edd65cc7630dd2ccb5ff85c4c7e8e7bbd99a749fa137184ffc181a3942e395a9	4976	r7-evidence/r7-wave16-main-integration/README.md
+fe5736429227bbb5de3fad832e5efadb3ac418900bcfddcd4e430d257f7b50e7	2649	r7-evidence/r7-wave16-main-integration/changed-files.tsv
+a86831d5ffcaf6475eabb56c3739e32bf84ed043d921864cc8cea8493e62eba8	676	r7-evidence/r7-wave16-main-integration/evidence-manifest-check.tsv
+ac0ccf488d64471462503c2b656dd49d802596481faf43e58852b0f239198f6d	13400	r7-evidence/r7-wave16-main-integration/integration-summary.json
+88dbd18c66d8cba4a07adf00b2c1cb8cd6eb4cd3dd8413882f5242aff2d8e4e3	3475	r7-evidence/r7-wave16-main-integration/pytest-full.log

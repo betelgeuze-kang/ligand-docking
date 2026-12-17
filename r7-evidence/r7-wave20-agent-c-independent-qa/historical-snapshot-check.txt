@@ -1,0 +1,1 @@
+{"directories": 36, "expected_overall_manifest_sha256": "ccd464989eee9b953cc3e336251263488799f4c6e4667a74876ad4d9d539f971", "files": 220, "ok": true, "overall_manifest_sha256": "ccd464989eee9b953cc3e336251263488799f4c6e4667a74876ad4d9d539f971", "total_bytes": 5667780, "wave14_18_matches_wave19_snapshot": true}

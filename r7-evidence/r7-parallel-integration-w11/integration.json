@@ -1,0 +1,87 @@
+{
+  "checks": {
+    "approval_correction": {
+      "all_pins_match": true,
+      "correct_runner_sha_present": true,
+      "stale_runner_sha_present": false
+    },
+    "independent_audit": {
+      "exit_code": 3,
+      "failure_codes": [
+        "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+        "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+        "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+        "HYDROGEN_GEOMETRY_EVIDENCE_MISSING"
+      ],
+      "status": "FAIL",
+      "warning_codes": [
+        "SF1BC_NO_EXPLICIT_COUNTERS"
+      ]
+    },
+    "r7-evidence/r7-sf1a-1gpk-001/FILE-SHA.tsv": {
+      "checked": 33,
+      "failures": [],
+      "status": "PASS"
+    },
+    "r7-evidence/r7-sf1b-wave11/FILE-SHA.tsv": {
+      "checked": 8,
+      "failures": [],
+      "status": "PASS"
+    },
+    "sf1a_artifact_digest_mismatches": [],
+    "sf1a_run": {
+      "completed": 4,
+      "evaluator_after": 104,
+      "evaluator_before": 104,
+      "failed": 0,
+      "manifest_complete": true,
+      "manifest_counts": {
+        "artifact_files": 28,
+        "completed_candidates": 4,
+        "failed_candidates": 0,
+        "not_run_candidates": 0,
+        "required_candidates": 4
+      },
+      "not_run": 0,
+      "preparation_binding_sha256": "a5d633bb068857ac2610354c7db7a016362b971b70e9314ea769891b2bdfe238",
+      "result_sha256": "002eb62cade0e4c306464223f09942c79665c6d321337f4275a2a93a1e9e16e6",
+      "scorer_called": false,
+      "status": "COMPLETED"
+    },
+    "sf1b_readiness": {
+      "blocked": true,
+      "ready": true
+    },
+    "w10_pins_complete": true
+  },
+  "contract": "r7-wave11-integration/1.0.0",
+  "failures": [],
+  "ok": true,
+  "open_findings": [
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_159: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress",
+      "source": "independent_audit"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_182: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress",
+      "source": "independent_audit"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_194: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress",
+      "source": "independent_audit"
+    },
+    {
+      "code": "HYDROGEN_GEOMETRY_EVIDENCE_MISSING",
+      "message": "1gpk_231: no persisted hydrogen-geometry/1.0.0 status found in candidate record, source_record, result row, candidate arrays or progress",
+      "source": "independent_audit"
+    },
+    {
+      "code": "SF1BC_NO_EXPLICIT_COUNTERS",
+      "message": "no explicit sf1b_called/sf1c_called fields found; reliance on scorer_called=false and unchanged evaluator counters",
+      "source": "independent_audit_warning"
+    }
+  ]
+}

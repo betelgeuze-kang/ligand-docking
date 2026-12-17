@@ -1,0 +1,13 @@
+sha256	bytes	path
+581598ab79ce8149c90d8278f2c2aa484b31d4628fbe0e72a554c37a4145cda8	9712	r7-evidence/r7-wave19-agent-c-lifecycle-qa/README.md
+91a061e3f714cf612dc828ccd30c9b7e05160922f804837839170730e4e7b990	4935	r7-evidence/r7-wave19-agent-c-lifecycle-qa/defect-to-test.tsv
+768db98cd164a93b2580c54ff75519aed19fe0a5e938b9be8c1e0383679ad4b4	42579	r7-evidence/r7-wave19-agent-c-lifecycle-qa/evidence-integrity-snapshot.json
+6e4df5c5bbb64bd153a30ead53df0c3fb153f374886ec779f75bbc32b8f4bea0	245	r7-evidence/r7-wave19-agent-c-lifecycle-qa/historical-snapshot-check.txt
+fd131614bcad46f164af211b0523e71c1755d16d0d091dee936fe7bc37bd5248	10885	r7-evidence/r7-wave19-agent-c-lifecycle-qa/initial-counterexamples.md
+878ad77eb5adc8a2fb89d9b79952a0046d1562e24a46910e0997d38a117e7b41	7656	r7-evidence/r7-wave19-agent-c-lifecycle-qa/initial-independent-test-run.log
+e03e892521a67600b9d060cd2369fa060c6adb5d7b3d1fd1bb54bbd448d5bc25	23332	r7-evidence/r7-wave19-agent-c-lifecycle-qa/initial-test-run.log
+ad8dcabde92402528b43d77dbe7979d3c0e78e7ffa6b16cce05ad8f101e7cbf0	1658	r7-evidence/r7-wave19-agent-c-lifecycle-qa/no-execution-statement.md
+949326db0a9f9b7c131074d780234fdc404853eaf07ab38c10ec42952c6747ee	1129	r7-evidence/r7-wave19-agent-c-lifecycle-qa/observed-source-baseline.tsv
+92e7fed9daf3c68e1719b19eed7d944f18e0f9ceb14ea42515202c5e7e9cc2a1	4703	r7-evidence/r7-wave19-agent-c-lifecycle-qa/snapshot_wave14_18_evidence.py
+899a9c2e4003b4220c6ee013d36c7ed7e159dc9779a873c5987885a767fb21da	1248	r7-evidence/r7-wave19-agent-c-lifecycle-qa/source-snapshot.tsv
+1114c870d0cd4f97790c2e097918c75097f215d63d9eba4f122a748a0f814881	1020	r7-evidence/r7-wave19-agent-c-lifecycle-qa/test-run.log

@@ -1,0 +1,201 @@
+{
+  "checks": [
+    {
+      "detail": "all Wave-8 product files present",
+      "id": "FILES-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "docs/r7/R7-SF-1A-RECEPTOR-PREPARATION-POLICY.md present",
+      "id": "POLICY-DOC-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "all 8 required CLI flags present in argparse",
+      "id": "CLI-FLAGS",
+      "ok": true
+    },
+    {
+      "detail": "no dangerous approval/verification bypass flags exposed",
+      "id": "CLI-NO-VERIFY-BYPASS-FLAGS",
+      "ok": true
+    },
+    {
+      "detail": "CLI loads approval through load_approval_file/verify_approval_file_sha256",
+      "id": "CLI-APPROVAL-FILE-SHA-CHECK",
+      "ok": true
+    },
+    {
+      "detail": "SF1AApprovalArtifact.status default='PENDING' (must be 'PENDING')",
+      "id": "APPROVAL-DEFAULTS-NOT-APPROVED",
+      "ok": true
+    },
+    {
+      "detail": "verify_frozen_bindings rejects non-APPROVED status",
+      "id": "APPROVAL-STATUS-GATE",
+      "ok": true
+    },
+    {
+      "detail": "approval_nonce field exists and verify_frozen_bindings rejects empty nonce",
+      "id": "APPROVAL-NONCE-REQUIRED",
+      "ok": true
+    },
+    {
+      "detail": "approval_message_id field exists and is validated",
+      "id": "APPROVAL-MESSAGE-ID-REQUIRED",
+      "ok": true
+    },
+    {
+      "detail": "verify_frozen_bindings parses issued_at/expires_at and enforces window",
+      "id": "APPROVAL-ISSUED-EXPIRES-WINDOW",
+      "ok": true
+    },
+    {
+      "detail": "verify_claim_path_binding exists, preflight and run bind claim_path",
+      "id": "APPROVAL-CLAIM-PATH-BINDING",
+      "ok": true
+    },
+    {
+      "detail": "claim uses O_CREAT|O_EXCL and binds approval digest and nonce",
+      "id": "CLAIM-SINGLE-USE-ATOMIC",
+      "ok": true
+    },
+    {
+      "detail": "claim_single_use call precedes provider/candidate load calls",
+      "id": "CLAIM-BEFORE-LOAD",
+      "ok": true
+    },
+    {
+      "detail": "preflight refuses an existing claim path before any work",
+      "id": "CLAIM-REJECTS-EXISTING",
+      "ok": true
+    },
+    {
+      "detail": "compute_preparation_binding_sha256 exists and result carries preparation_binding_sha256",
+      "id": "PREPARATION-BINDING-SHA256",
+      "ok": true
+    },
+    {
+      "detail": "runner/loader/provider/CLI contain no scorer, score_pose, minimization, or docking_proposal_fingerprint references",
+      "id": "NO-SCORING-OR-PROPOSAL-IN-SF1A-PATH",
+      "ok": true
+    },
+    {
+      "detail": "SF-1A runner exposes blocked scorer seam and records scorer_status",
+      "id": "SCORER-BLOCKED",
+      "ok": true
+    },
+    {
+      "detail": "approval pins loader/provider/runner/policy source SHAs; preflight and run verify them",
+      "id": "SOURCE-SHA-PINS",
+      "ok": true
+    },
+    {
+      "detail": "verify_frozen_bindings has an unconditional source-pin loop; synthetic_qa seam only relaxes frozen input pins",
+      "id": "SOURCE-PINS-ENFORCED-UNDER-SYNTHETIC-SEAM",
+      "ok": true
+    },
+    {
+      "detail": "run path re-verifies source SHA pins before candidate CASF loads (provider construction independently verifies its own pins)",
+      "id": "SOURCE-REVERIFY-BEFORE-LOADS",
+      "ok": true
+    },
+    {
+      "detail": "run() calls preflight, requires gate.ready, and only then enters _run_preflighted (which performs input loads)",
+      "id": "PREFLIGHT-GATE-BEFORE-LOAD",
+      "ok": true
+    },
+    {
+      "detail": "CLI has no unapproved skip/ignore/bypass hook; only documented synthetic_qa seam",
+      "id": "CLI-NO-SILENT-BYPASS-HOOK",
+      "ok": true
+    },
+    {
+      "detail": "abort code sets exist and run() records NOT_RUN rows for remaining candidates",
+      "id": "STOP-POLICY-NOT-RUN-ACCOUNTING",
+      "ok": true
+    },
+    {
+      "detail": "runner records no-automatic-retry policy and has no retry loop in run()",
+      "id": "NO-AUTOMATIC-RETRY",
+      "ok": true
+    },
+    {
+      "detail": "runner enforces 300s / 4GiB limits, RLIMIT_AS, and peak RSS accounting",
+      "id": "RESOURCE-LIMITS",
+      "ok": true
+    },
+    {
+      "detail": "approval gate pins evaluator budget to 104 global calls and 0 allowed",
+      "id": "EVALUATOR-BUDGET-104-ZERO",
+      "ok": true
+    },
+    {
+      "detail": "approval file bytes must match pinned approval SHA-256 before parsing",
+      "id": "APPROVAL-FILE-SHA-ENFORCED",
+      "ok": true
+    },
+    {
+      "detail": "approval parser rejects unknown fields and enforces contract",
+      "id": "APPROVAL-UNKNOWN-FIELDS-REJECTED",
+      "ok": true
+    },
+    {
+      "detail": "independent Wave-8 test files present",
+      "id": "QA-TESTS-PRESENT",
+      "ok": true
+    },
+    {
+      "detail": "Wave-8 CLI tests invoke the actual CLI script as a subprocess",
+      "id": "QA-CLI-SUBPROCESS-COVERAGE",
+      "ok": true
+    }
+  ],
+  "contract": "r7-wave8-sf1a-execution-audit/1.0.0",
+  "evaluator": {
+    "calls_allowed": 0,
+    "calls_this_contract": 0,
+    "global_calls_at_authoring": 104
+  },
+  "exit_code": 0,
+  "failed_checks": [],
+  "files": {
+    "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py": {
+      "bytes": 24317,
+      "sha256": "8b048f9914225e321d14b39797934627b30aa2ddf421a00b47170878cfb7e9ef"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py": {
+      "bytes": 30609,
+      "sha256": "0ceb5f6ffa31720d9204117ff07738d1fea2456247c81abe02138a7526d6d47b"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": {
+      "bytes": 128618,
+      "sha256": "1f8c4e28300f461e96f0d6395b2ffcd35af2a361aa8f59653c8d8c0e9f1cf2be"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": {
+      "bytes": 113647,
+      "sha256": "83866a33c30c481feda1fb8f0bc158a0980e26ae4225f848ea9f17dfdc11b87a"
+    },
+    "tools/r7/run_sf1a_preparation.py": {
+      "bytes": 15976,
+      "sha256": "602c3360619f91fde74499ccf9e569ac92a2f34bbe1c956eac8524b53d81918d"
+    }
+  },
+  "generated_at_utc": "2026-12-15T06:09:46+00:00",
+  "limitations": [
+    "Static source/AST audit only: no product module is imported, no CASF or PDB input is loaded, no process is spawned, and no scorer is called.",
+    "Behavioral guarantees (single-use claim races, approval expiry, SHA tamper rejection, per-candidate stop policy, persistence failures) are exercised by the independent Wave-8 pytest suite; this report records their presence statically.",
+    "The cumulative evaluator call count stays at 104; this audit makes no evaluator call and allows none.",
+    "Whether a candidate has been prepared faithfully can only be proven against a real input; the synthetic CLI tests are reported as synthetic."
+  ],
+  "passed": 30,
+  "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "scope": "static-contract-audit",
+  "summary": {
+    "failed": 0,
+    "passed": 30,
+    "total": 30
+  },
+  "total": 30,
+  "verdict": "PASS"
+}

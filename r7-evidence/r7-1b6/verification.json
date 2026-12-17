@@ -1,0 +1,604 @@
+{
+  "cases": [
+    {
+      "atoms": 16,
+      "case": "synthetic-carboxylate-16-symmetric",
+      "correspondence_status": "AMBIGUOUS_MAPPING",
+      "description": "16-atom carboxylate, symmetric",
+      "exhaustive": true,
+      "expected_eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "flags": [
+        "MARGINAL_MAPPING_GAP"
+      ],
+      "frame_evidence_ok": true,
+      "frame_evidence_reason": "",
+      "observed_eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "passed": true,
+      "primary": false,
+      "reference_frame_status": "SHARED_COMPLEX_FRAME"
+    },
+    {
+      "atoms": 16,
+      "case": "synthetic-carboxylate-16-asymmetric",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "16-atom carboxylate, asymmetric",
+      "exhaustive": true,
+      "expected_eligibility": "PRIMARY",
+      "flags": [],
+      "frame_evidence_ok": true,
+      "frame_evidence_reason": "",
+      "observed_eligibility": "PRIMARY",
+      "passed": true,
+      "primary": true,
+      "reference_frame_status": "SHARED_COMPLEX_FRAME"
+    },
+    {
+      "atoms": 29,
+      "case": "synthetic-carboxylate-29-symmetric",
+      "correspondence_status": "AMBIGUOUS_MAPPING",
+      "description": "29-atom carboxylate, symmetric",
+      "exhaustive": true,
+      "expected_eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "flags": [
+        "MARGINAL_MAPPING_GAP"
+      ],
+      "frame_evidence_ok": true,
+      "frame_evidence_reason": "",
+      "observed_eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "passed": true,
+      "primary": false,
+      "reference_frame_status": "SHARED_COMPLEX_FRAME"
+    },
+    {
+      "atoms": 29,
+      "case": "synthetic-carboxylate-29-asymmetric",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "29-atom carboxylate, asymmetric",
+      "exhaustive": true,
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "frame_evidence_ok": true,
+      "frame_evidence_reason": "",
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reference_frame_status": "SHARED_COMPLEX_FRAME"
+    },
+    {
+      "atoms": 16,
+      "case": "atom_order_permutation",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "reversed reference atom order must not change the verdict",
+      "expected_eligibility": "PRIMARY",
+      "expected_status": "UNIQUE_MAPPING",
+      "gap_direct": 0.7128395500785321,
+      "gap_permuted": 0.7128395500785321,
+      "observed_eligibility": "PRIMARY",
+      "passed": true
+    },
+    {
+      "aligned_rmsd": 7.189718286895814e-15,
+      "atoms": 16,
+      "case": "rigid_translation_rotation",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "37 deg rotation + (11, -7.5, 3.25) A translation",
+      "expected_eligibility": "PRIMARY",
+      "mapping_equals_identity": true,
+      "observed_eligibility": "PRIMARY",
+      "passed": true
+    },
+    {
+      "atoms": 29,
+      "case": "budget_exhaustion",
+      "correspondence_status": "UNIQUENESS_UNVERIFIED",
+      "description": "max_candidates=1 stops a 29-atom enumeration",
+      "exhaustive": false,
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true
+    },
+    {
+      "atoms": 16,
+      "case": "element_only_perfection",
+      "correspondence_status": "ELEMENT_ONLY_MAPPING",
+      "description": "identical coordinates without a bond graph are not a proof",
+      "expected_eligibility": "SENSITIVITY_ELEMENT_ONLY",
+      "graph_scope": "ELEMENTS_ONLY",
+      "observed_eligibility": "SENSITIVITY_ELEMENT_ONLY",
+      "passed": true
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_valid",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "explicit fixture declaration",
+      "expected_eligibility": "PRIMARY",
+      "expected_frame_status": "SHARED_COMPLEX_FRAME",
+      "flags": [],
+      "frame_evidence_ok": true,
+      "frame_evidence_reason": "",
+      "observed_eligibility": "PRIMARY",
+      "observed_frame_status": "SHARED_COMPLEX_FRAME",
+      "passed": true,
+      "primary": true
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_missing",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "correspondence only, no frame columns",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_MISSING",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "row declares no reference_frame_status",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_MISSING",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_blank",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "every frame column blank",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_MISSING",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "row declares no reference_frame_status",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_MISSING",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_contradictory_kind_source",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "frozen kind with a synthetic source",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_CONTRADICTORY",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "frame source 'SYNTHETIC_FIXTURE' contradicts kind 'FROZEN_COMPLEX_FREEZE'",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_CONTRADICTORY",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_tampered_digest",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "declared sha edited without recomputing the digest",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_CONTRADICTORY",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "synthetic fixture evidence carries frozen complex provenance",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_CONTRADICTORY",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_assumed_status",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "legacy ASSUMED_SHARED is not evidence",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_INVALID",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "reference_frame_status 'ASSUMED_SHARED' is not SHARED_COMPLEX_FRAME",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_INVALID",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "atoms": 16,
+      "case": "frame_evidence_frozen_without_provenance",
+      "correspondence_status": "UNIQUE_MAPPING",
+      "description": "frozen kind with no shas",
+      "expected_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "expected_frame_status": "FRAME_EVIDENCE_MISSING",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "frame_evidence_ok": false,
+      "frame_evidence_reason": "frozen complex evidence carries no complex/freeze sha256",
+      "observed_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed_frame_status": "FRAME_EVIDENCE_MISSING",
+      "passed": true,
+      "primary": false
+    },
+    {
+      "case": "exhaustive_empty",
+      "description": "exhaustive=''",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is '', not the literal 'true'"
+    },
+    {
+      "case": "exhaustive_false",
+      "description": "exhaustive='false'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is 'false', not the literal 'true'"
+    },
+    {
+      "case": "exhaustive_uppercase_true",
+      "description": "exhaustive='TRUE'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is 'TRUE', not the literal 'true'"
+    },
+    {
+      "case": "exhaustive_yes",
+      "description": "exhaustive='yes'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is 'yes', not the literal 'true'"
+    },
+    {
+      "case": "exhaustive_trailing_space",
+      "description": "exhaustive='true '",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is 'true ', not the literal 'true'"
+    },
+    {
+      "case": "exhaustive_missing",
+      "description": "exhaustive absent",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: exhaustive is '', not the literal 'true'"
+    },
+    {
+      "case": "visited_not_numeric",
+      "description": "visited='abc'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited is not a bare non-negative integer"
+    },
+    {
+      "case": "total_not_numeric",
+      "description": "total='1x'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: total is not a bare non-negative integer"
+    },
+    {
+      "case": "visited_negative",
+      "description": "visited='-1'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited is not a bare non-negative integer"
+    },
+    {
+      "case": "visited_decimal",
+      "description": "visited='1.0'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited is not a bare non-negative integer"
+    },
+    {
+      "case": "visited_zero",
+      "description": "visited=total='0'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: zero candidates: visited and total must both be positive"
+    },
+    {
+      "case": "visited_below_total_small",
+      "description": "visited=1, total=5",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited (1) != total (5)"
+    },
+    {
+      "case": "visited_above_total",
+      "description": "visited=13, total=12",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited (13) != total (12)"
+    },
+    {
+      "case": "best_not_numeric",
+      "description": "best='abc'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: best aligned RMSD is missing or not a finite non-negative number"
+    },
+    {
+      "case": "gap_negative",
+      "description": "gap='-0.500000'",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: gap is not a finite non-negative number"
+    },
+    {
+      "case": "enumeration_control_unique",
+      "description": "untampered UNIQUE_MAPPING row with complete enumeration",
+      "expected_eligibility": "PRIMARY",
+      "flags": [],
+      "observed_eligibility": "PRIMARY",
+      "passed": true,
+      "primary": true
+    },
+    {
+      "case": "visited_below_total_2_of_12",
+      "description": "visited=2 != total=12 fails closed to UNIQUENESS_UNVERIFIED",
+      "expected_eligibility": "UNIQUENESS_UNVERIFIED",
+      "flags": [
+        "UNIQUENESS_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "UNIQUENESS_UNVERIFIED",
+      "passed": true,
+      "primary": false,
+      "reason": "row claims a unique mapping with malformed or incomplete enumeration evidence: visited (2) != total (12)"
+    },
+    {
+      "case": "pocket_status_verified",
+      "description": "SUBSET_VERIFIED",
+      "expected_eligibility": "PRIMARY",
+      "flags": [],
+      "observed_eligibility": "PRIMARY",
+      "passed": true,
+      "primary": true,
+      "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding"
+    },
+    {
+      "case": "pocket_status_partial_subset",
+      "description": "PARTIAL_SUBSET",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status 'PARTIAL_SUBSET' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    },
+    {
+      "case": "pocket_status_not_subset",
+      "description": "NOT_SUBSET",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status 'NOT_SUBSET' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    },
+    {
+      "case": "pocket_status_blank",
+      "description": "empty pocket_status",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status '' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    },
+    {
+      "case": "pocket_status_unknown",
+      "description": "unknown status value",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status 'SUBSET_VERIFIED_LATER' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    },
+    {
+      "case": "pocket_status_corrupt_case",
+      "description": "wrong case",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status 'subset_verified' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    },
+    {
+      "case": "pocket_status_missing",
+      "description": "pocket_status column absent",
+      "expected_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "flags": [
+        "POCKET_EVIDENCE_INVALID"
+      ],
+      "observed_eligibility": "EXCLUDED_POCKET_EVIDENCE",
+      "passed": true,
+      "primary": false,
+      "reason": "pocket status '' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY"
+    }
+  ],
+  "correspondence_contract": "r7-1b6-correspondence/1.0.0",
+  "details": {
+    "order_invariance": [
+      "UNIQUE_MAPPING",
+      "UNIQUE_MAPPING",
+      "UNIQUE_MAPPING"
+    ],
+    "synthetic-carboxylate-16-asymmetric": {
+      "gap": 0.7128395500785321,
+      "status": "UNIQUE_MAPPING",
+      "total": 2,
+      "visited": 2
+    },
+    "synthetic-carboxylate-16-symmetric": {
+      "gap": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 2,
+      "visited": 2
+    },
+    "synthetic-carboxylate-29-asymmetric": {
+      "gap": 0.5343825407923486,
+      "status": "UNIQUE_MAPPING",
+      "total": 12,
+      "visited": 2
+    },
+    "synthetic-carboxylate-29-symmetric": {
+      "gap": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 12,
+      "visited": 2
+    }
+  },
+  "frame_evidence_contract": "r7-1b6-frame-evidence/1.0.0",
+  "frame_provenance": [
+    {
+      "case": "frozen_provenance_matches",
+      "expected_frame_status": "SHARED_COMPLEX_FRAME",
+      "observed_frame_status": "SHARED_COMPLEX_FRAME",
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "case": "frozen_provenance_complex_mismatch",
+      "expected_frame_status": "FRAME_EVIDENCE_MISMATCH",
+      "observed_frame_status": "FRAME_EVIDENCE_MISMATCH",
+      "passed": true,
+      "reason": "declared complex sha256 does not match the frozen provenance that was actually read"
+    },
+    {
+      "case": "frozen_provenance_freeze_mismatch",
+      "expected_frame_status": "FRAME_EVIDENCE_MISMATCH",
+      "observed_frame_status": "FRAME_EVIDENCE_MISMATCH",
+      "passed": true,
+      "reason": "declared freeze sha256 does not match the frozen freeze file that was actually read"
+    }
+  ],
+  "inputs": "synthetic in-memory fixtures only; no CASF input loaded, no scorer called",
+  "manifest_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+  "run_contract": "r7-1b6-run/3.0.0",
+  "selection_contract": "r7-1b6-selection-rules/1.0.0",
+  "summary": {
+    "fail_closed_cases": 29,
+    "failed": 0,
+    "passed": 43,
+    "primary_cases": 4,
+    "total": 43
+  },
+  "tsv_roundtrip": {
+    "frame_columns_present": true,
+    "header_contains_frame_columns": true,
+    "passed": true,
+    "row_columns": 34,
+    "run_contract": "r7-1b6-run/3.0.0",
+    "with_evidence": {
+      "eligibility": "PRIMARY",
+      "flags": [],
+      "primary": true,
+      "read_reference_frame_status": "SHARED_COMPLEX_FRAME",
+      "reference_frame_status": "SHARED_COMPLEX_FRAME"
+    },
+    "without_evidence": {
+      "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "flags": [
+        "REFERENCE_FRAME_EVIDENCE_MISSING"
+      ],
+      "primary": false,
+      "reference_frame_status": "FRAME_EVIDENCE_MISSING"
+    }
+  },
+  "verdict": "VERIFIED",
+  "verification_contract": "r7-1b6-verification/1.0.0"
+}

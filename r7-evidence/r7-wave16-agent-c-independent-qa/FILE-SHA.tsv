@@ -1,0 +1,7 @@
+sha256	path
+067dfe6e690ffeb6a8970022ea06ae538852d56a40eea1d55e5f6222743decaf	tests/unit/test_r7_wave16_independent_qa.py
+16c5850dc6fd296e782cfc157c5bf7d43af262f229122fd33b4b55b35f5de4d7	r7-evidence/r7-wave16-agent-c-independent-qa/README.md
+4410f4d667c13964e4435643946a8c8211065c665104f467cd3b2ad75c554e49	r7-evidence/r7-wave16-agent-c-independent-qa/test-run.log
+59aa6f1f8c67f574dbf0e21741f8b78278e9e628e55b6cba5eb65ee5bacf267e	r7-evidence/r7-wave16-agent-c-independent-qa/defect-coverage.tsv
+5ce49aa973e79ee12f65b1e7dd91b33c504dda53c6dd200d9909e9e458654264	r7-evidence/r7-wave16-agent-c-independent-qa/no-execution-statement.md
+ee33eb2cdde8f19d64c01b34a2b29f432a788f87d55b9a0cd1e86af3c12eba2e	r7-evidence/r7-wave16-agent-c-independent-qa/verification-report.json

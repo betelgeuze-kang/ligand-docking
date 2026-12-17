@@ -1,0 +1,11 @@
+manifest_path	manifest_sha256	format	row_count	matched	mismatched	status
+r7-evidence/r7-sf1c-wave19-request-lifecycle/FILE-SHA.tsv	24cac1e266878de3baa5177726adecae6c8d089e822b97c4e9b7047b0ee6b6c9	root-sha-bytes-path	9	true	0	OK
+r7-evidence/r7-wave19-agent-a-closure-criteria/FILE-SHA.tsv	7131d1570e00d3e6b1fcdf9a52436ad4d8ee7e478739a10f1449eb918fc00b89	relative-sha-path	6	true	0	OK
+r7-evidence/r7-wave19-agent-b-runtime-readiness/FILE-SHA.tsv	b83d52e8978dba5a1e70995e8dde63f876ace1a3fa4ff7d885ab158c2162c8fd	root-sha-bytes-path	6	true	0	OK
+r7-evidence/r7-wave19-agent-c-lifecycle-qa/FILE-SHA.tsv	722483315c1de235e5d5be1c039237a66b4536d0b13bddc794e39ba1cfec38df	root-sha-bytes-path	12	true	0	OK
+r7-evidence/r7-wave19-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	root-sha-bytes-path	511	true	0	OK
+r7-evidence/r7-wave19-main-integration/FILE-SHA.tsv	66846b404c4d729c1fc8e682bd454b0075b2dfffbc3842ee35740cd3d8ec4871	root-sha-bytes-path	5	true	0	OK
+r7-evidence/r7-wave20-baseline/FILE-SHA.tsv	14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd	root-sha-bytes-path	511	true	0	OK
+r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv	e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757	root-sha-bytes-path	7	true	0	OK
+r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv	57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635	root-sha-bytes-path	7	true	0	OK
+r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv	e9770f6829932b46b2b4eb51024c02cf2d90062dee56bb400d808b7efcc3dbfe	root-sha-bytes-path	9	true	0	OK

@@ -1,0 +1,64 @@
+{
+  "approval_id": "r7-sf1b-1gpk-001",
+  "approval_revision": 2,
+  "artifact_pins_file": "artifact-pins.json",
+  "baseline_file_manifest_sha256": "2582ac7a047c99afaf85463c5d2d8fc0e2607dfdc0b271cbaadea854ebd92bd3",
+  "baseline_json_sha256": "87fc82c27a23b58eba6c484376ee5242592b05f8d9d8bbf826e35a515afb953d",
+  "baseline_pins_file": "baseline-pins.json",
+  "blocking_note": "SF-1B to SF-1C compatibility is still blocked (11 blockers). This approval, if granted, covers SF-1B reentry only and is not an SF-1C scoring approval. SF-1B execution remains HOLD and SF-1C execution remains NOT_AUTHORIZED until separately approved.",
+  "candidate_ids": [
+    "1gpk_159",
+    "1gpk_182",
+    "1gpk_194",
+    "1gpk_231"
+  ],
+  "command": [
+    "python3",
+    "tools/r7/run_sf1b_prepared_reentry.py",
+    "--run-dir",
+    "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+    "--out",
+    "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+    "--expected-target",
+    "1gpk",
+    "--expected-candidates",
+    "1gpk_159,1gpk_182,1gpk_194,1gpk_231"
+  ],
+  "contract": "r7-sf1b-wave13-approval-request/1.0.0",
+  "contracts": {
+    "context_conversion": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+    "prepared_run_context": "r7-sf1b-prepared-run-context/1.0.0",
+    "proposal_binding": "r7-sf1b-candidate-proposal-binding/1.0.0",
+    "reentry_cli": "r7-sf1b-reentry/1.0.0",
+    "sf1b_context": "r7-sf1b-prepared-context/1.1.0",
+    "worker_serialization_dry_run": "r7-sf1b-worker-serialization-dry-run/1.0.0"
+  },
+  "cumulative_evaluator_calls": 104,
+  "evaluator_calls_expected": 0,
+  "forbidden": [
+    "CASF input loading",
+    "SF-1A re-preparation",
+    "NativeScorerV1 or ChemistryPoseScorerV1 calls",
+    "minimization or docking",
+    "retry or backfill",
+    "production activation",
+    "changes to SF-1A evidence",
+    "SF-1C scoring or model execution"
+  ],
+  "input_mode": "stored SF-1A artifact only; no CASF/PDB/SDF access",
+  "input_run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+  "max_reentries": 1,
+  "output_must_not_exist": true,
+  "output_path": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+  "readiness_file": "readiness.json",
+  "readiness_status": "READY (static check, no molecular payload opened)",
+  "scope": "single SF-1B prepared-artifact reentry from the stored SF-1A artifact; context + candidate proposal identities + native worker dry-run payload only",
+  "source_pins_file": "source-pins.json",
+  "status": "PENDING_APPROVAL",
+  "supersedes": {
+    "approval_request_sha256": "e35b0210e0317ae44deff87594e4b059550440a9de57b26449b13d76c5231b75",
+    "package": "r7-evidence/r7-sf1b-wave12-approval",
+    "reason": "Wave 12 committee: three approval contract identifiers did not match implementation; baseline SHA name was ambiguous. Wave 12 evidence remains unchanged."
+  },
+  "target_id": "1gpk"
+}

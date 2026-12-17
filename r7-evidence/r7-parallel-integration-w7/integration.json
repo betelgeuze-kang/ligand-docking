@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "contracts": {
+      "address_space_accounting": "r7-wave7-rlimit-as-accounting/1.0.0",
+      "approved_worker_seam": "[('betelgeuze_engine_v2.docking.external_real_scorer_worker', 'score_pose')]",
+      "handoff": "r7-1c-search-scoring-handoff/1.0.0",
+      "r7_1gpk_approval": "r7-sf1a-execution-approval/1.0.0",
+      "r7_1gpk_prep": "r7-sf1a-input-preparation/2.0.0",
+      "r7_1gpk_runner": "r7-sf1a-preparation-runner/1.0.0",
+      "sf1_call_accounting": "r7-sf1-call-accounting/1.0.0",
+      "sf1_entry": "r7-sf1-real-scorer-entry/1.0.0",
+      "sf1_max_address_space_bytes": 4294967296,
+      "sf1_max_call_wall_seconds": 60.0,
+      "sf1_max_calls": 4,
+      "sf1_max_observed_rss_bytes": 4294967296,
+      "sf1_result": "r7-sf1-scoring-run-result/1.1.0",
+      "sf1_score_result": "r7-sf1-score-result/1.1.0",
+      "supervisor": "r7-wave6-scorer-resource-supervisor/1.0.0",
+      "worker_request": "r7-sf1-native-scorer-worker-request/1.0.0",
+      "worker_response": "r7-sf1-native-scorer-worker-response/1.0.0"
+    },
+    "r7-evidence_independent-review_wave7_FILE-SHA.tsv": {
+      "checked": 26,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1c-search-handoff_FILE-SHA.tsv": {
+      "checked": 12,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-prep-w7_FILE-SHA.tsv": {
+      "checked": 8,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf-wave7_FILE-SHA.tsv": {
+      "checked": 11,
+      "failures": 0,
+      "ok": true
+    },
+    "union_pytest": {
+      "last_line": "1552 passed, 1 skipped in 40.53s",
+      "passed": true
+    }
+  },
+  "contract": "r7-wave7-integration/1.0.0",
+  "failures": [],
+  "ok": true
+}

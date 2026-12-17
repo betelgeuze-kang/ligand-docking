@@ -1,0 +1,888 @@
+{
+  "audit_contract": "r7-wave12-independent-sf1b-audit/1.0.0",
+  "exit_code": 0,
+  "failures": [],
+  "manifest": {
+    "actual_file_count": 29,
+    "artifact_files_listed": 28,
+    "artifact_files_verified": 28,
+    "candidate_statuses": {
+      "1gpk_159": "COMPLETED",
+      "1gpk_182": "COMPLETED",
+      "1gpk_194": "COMPLETED",
+      "1gpk_231": "COMPLETED"
+    },
+    "complete": true,
+    "contract": "r7-sf1a-artifact-manifest/1.0.0",
+    "counts": {
+      "artifact_files": 28,
+      "completed_candidates": 4,
+      "failed_candidates": 0,
+      "not_run_candidates": 0,
+      "required_candidates": 4
+    },
+    "expected_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+    "pin_status": "MATCH",
+    "required_candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+    "status": "COMPLETED",
+    "store_contract": "r7-sf1a-artifact-store/1.0.0"
+  },
+  "run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+  "status": "PASS",
+  "summary": {
+    "candidate_order": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "candidates": {
+      "1gpk_159": {
+        "atom_count": 37,
+        "candidate_id": "1gpk_159",
+        "casf_file_sha256": "4039eeb7e307f57394ba1226428b7acde64701a98b60aee484b44081b1d2d3ad",
+        "coordinates_sha256": "a968295ec80cc566e943531146cea90cfbbd4d5ab5de198d4721dc9105a9b3a2",
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "hydrogen_parent_map_sha256": "bd921be612020de806911fb6e82dcba3af70dfe0e9dd0f383ed2e8154f43c6aa",
+        "prepared_coordinate_sha256": "fe1b5d1c7ed1f9f88890e7cd92b56ba20e67351fb24201209141291e9cb0f25e",
+        "rev7_mapping_sha256": "2f009ea8af34219c9432a2ee965617600e84b811f276c7b6b1ff93d2570dd0b4",
+        "source_record_sha256": "797a85f715cb56dbfb9f0406a4f38dfd576a0d69d22568cfa04cf6e7806ec12b",
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c",
+        "total_formal_charge": 1
+      },
+      "1gpk_182": {
+        "atom_count": 37,
+        "candidate_id": "1gpk_182",
+        "casf_file_sha256": "c86cda7533a2acd9b489937d6b39bd2c325e067f856ddcb41680b50a5c8ab038",
+        "coordinates_sha256": "6ba80aa2dcd3a24dbbfa5562850d110d583a02b2a00e4b390319642014d656d7",
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "hydrogen_parent_map_sha256": "bd921be612020de806911fb6e82dcba3af70dfe0e9dd0f383ed2e8154f43c6aa",
+        "prepared_coordinate_sha256": "ba260884ffffb0ff5c3c8307d34d622fb1acf3aacc8620d5458113e515d9d3b6",
+        "rev7_mapping_sha256": "82edaf39883b51890b53bbd56277a23d1dc50b5b8309e72130ce2663bde0424f",
+        "source_record_sha256": "39c4a2ce7389a87f7fbf2378eafe2d2d5e8f6ac9bdaae6f7ce442008fed542c4",
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c",
+        "total_formal_charge": 1
+      },
+      "1gpk_194": {
+        "atom_count": 37,
+        "candidate_id": "1gpk_194",
+        "casf_file_sha256": "7a0e9741262a1cdf433ee3567a91be7ec5fa937d2e758d3486d881479bf16e72",
+        "coordinates_sha256": "b8f434bfc1adb7f6272f06cfd4e58edbc9d07ccbc10137f86e7298fc3745b0f2",
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "hydrogen_parent_map_sha256": "bd921be612020de806911fb6e82dcba3af70dfe0e9dd0f383ed2e8154f43c6aa",
+        "prepared_coordinate_sha256": "9536bc38ea6b5eb351bd1b2d51a1ece5fc0b1e89626a7b0d02b5edd2009d8771",
+        "rev7_mapping_sha256": "3163bc79687c292fbe78c81b216a458c9b220fe51b77131d827f6ba8c72a4967",
+        "source_record_sha256": "c3a7d95bb4be15370569e23fb45dac66e9fc47e38ae55634bdaf79a356789bb6",
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c",
+        "total_formal_charge": 1
+      },
+      "1gpk_231": {
+        "atom_count": 37,
+        "candidate_id": "1gpk_231",
+        "casf_file_sha256": "747aa4cafab501e6f4de8d5654a0baec9858478bf78f6653bff7732b326cb2fe",
+        "coordinates_sha256": "bfb6d3bd55a62a2213c1ab2d70c0ed001f112277b18eea93e8783e44fb3b67d2",
+        "heavy_atom_count": 18,
+        "hydrogen_count": 19,
+        "hydrogen_parent_map_sha256": "bd921be612020de806911fb6e82dcba3af70dfe0e9dd0f383ed2e8154f43c6aa",
+        "prepared_coordinate_sha256": "ae4f4b6c3a3f485d55f67c7285590669885169219416f4a08911161cef646ad3",
+        "rev7_mapping_sha256": "e626e7a6dd364b67f36471b072cf16600658fd3f074e2f1d86a275bf4edb402e",
+        "source_record_sha256": "b0b701299b208de02594f777f8de814a927f3f3597c85bb0cc18a1082155e12a",
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c",
+        "total_formal_charge": 1
+      }
+    },
+    "receptor": {
+      "atom_count": 4162,
+      "bond_count": 4286,
+      "coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+      "heavy_atom_count": 4162,
+      "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+      "system_sha256": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+    },
+    "reentry": {
+      "context_artifact_sha256": "95da1930e0582a175f0ee301ad233d63c76c1e4565d7513254a9cac71e52d3fe",
+      "independent_checks": {
+        "context_artifact_sha256": true,
+        "proposal_identities": true,
+        "worker_dry_run": {
+          "candidate_ids": true,
+          "contract": true,
+          "evaluator_calls": true,
+          "request_sha256": true,
+          "scorer_called": true,
+          "serialized_bytes": true
+        }
+      },
+      "native_scorer_calls": 0,
+      "performed": true,
+      "proposal_identities": [
+        [
+          "1gpk_159",
+          "40b5b86f9cde176b3b1a5e631e85594f2ec5ab1c01dcda9a3abfa3382aafe38e"
+        ],
+        [
+          "1gpk_182",
+          "4c037f9abca81ee4c80fefff5f07b94d208a10ad95ef805bbcd37e8aee741740"
+        ],
+        [
+          "1gpk_194",
+          "11515e9a83b38faa0d816b9ad14776372aa3336ca553ac3c02ea3ce35daab8ea"
+        ],
+        [
+          "1gpk_231",
+          "c94825738bacde3c082e8571fd4c669da9710da6c98338ddab9dcf8c7ea6f92a"
+        ]
+      ],
+      "real_casf_loaded": false,
+      "reentry_payload_sha256": "e48e3cbf8a8244dc2f7218ad94cb469f0372edd3c4fc16d4c4d13dda53585703",
+      "worker_request_sha256": "f68367c5481dc175c84017e1553eef28656f9263140ae36d246d59111c24e2b9"
+    },
+    "reference": {
+      "atom_count": 18,
+      "coordinates_sha256": "15c6000ad9eaf70c5623d685c8453dffd96a38ffa03705b1c01a0c7d12e35364",
+      "heavy_atom_count": 18,
+      "ligand_key": "HUP:A:1540 "
+    },
+    "result": {
+      "candidate_ids": [
+        "1gpk_159",
+        "1gpk_182",
+        "1gpk_194",
+        "1gpk_231"
+      ],
+      "candidate_rows": {
+        "1gpk_159": {
+          "casf_file_sha256": "4039eeb7e307f57394ba1226428b7acde64701a98b60aee484b44081b1d2d3ad",
+          "failure": null,
+          "hydrogen_parent_map": [
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              3
+            ],
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              22,
+              7
+            ],
+            [
+              23,
+              8
+            ],
+            [
+              24,
+              9
+            ],
+            [
+              25,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              27,
+              10
+            ],
+            [
+              28,
+              11
+            ],
+            [
+              29,
+              14
+            ],
+            [
+              30,
+              14
+            ],
+            [
+              31,
+              14
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              33,
+              15
+            ],
+            [
+              34,
+              17
+            ],
+            [
+              35,
+              17
+            ],
+            [
+              36,
+              17
+            ]
+          ],
+          "prepared_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "prepared_coordinate_sha256": "fe1b5d1c7ed1f9f88890e7cd92b56ba20e67351fb24201209141291e9cb0f25e",
+          "prepared_ligand_sha256": "797a85f715cb56dbfb9f0406a4f38dfd576a0d69d22568cfa04cf6e7806ec12b",
+          "raw_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "raw_coordinate_sha256": "fe1b5d1c7ed1f9f88890e7cd92b56ba20e67351fb24201209141291e9cb0f25e",
+          "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "reference_coordinates_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "rev7_mapping_sha256": "2f009ea8af34219c9432a2ee965617600e84b811f276c7b6b1ff93d2570dd0b4",
+          "status": "COMPLETED"
+        },
+        "1gpk_182": {
+          "casf_file_sha256": "c86cda7533a2acd9b489937d6b39bd2c325e067f856ddcb41680b50a5c8ab038",
+          "failure": null,
+          "hydrogen_parent_map": [
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              3
+            ],
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              22,
+              7
+            ],
+            [
+              23,
+              8
+            ],
+            [
+              24,
+              9
+            ],
+            [
+              25,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              27,
+              10
+            ],
+            [
+              28,
+              11
+            ],
+            [
+              29,
+              14
+            ],
+            [
+              30,
+              14
+            ],
+            [
+              31,
+              14
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              33,
+              15
+            ],
+            [
+              34,
+              17
+            ],
+            [
+              35,
+              17
+            ],
+            [
+              36,
+              17
+            ]
+          ],
+          "prepared_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "prepared_coordinate_sha256": "ba260884ffffb0ff5c3c8307d34d622fb1acf3aacc8620d5458113e515d9d3b6",
+          "prepared_ligand_sha256": "39c4a2ce7389a87f7fbf2378eafe2d2d5e8f6ac9bdaae6f7ce442008fed542c4",
+          "raw_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "raw_coordinate_sha256": "ba260884ffffb0ff5c3c8307d34d622fb1acf3aacc8620d5458113e515d9d3b6",
+          "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "reference_coordinates_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "rev7_mapping_sha256": "82edaf39883b51890b53bbd56277a23d1dc50b5b8309e72130ce2663bde0424f",
+          "status": "COMPLETED"
+        },
+        "1gpk_194": {
+          "casf_file_sha256": "7a0e9741262a1cdf433ee3567a91be7ec5fa937d2e758d3486d881479bf16e72",
+          "failure": null,
+          "hydrogen_parent_map": [
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              3
+            ],
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              22,
+              7
+            ],
+            [
+              23,
+              8
+            ],
+            [
+              24,
+              9
+            ],
+            [
+              25,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              27,
+              10
+            ],
+            [
+              28,
+              11
+            ],
+            [
+              29,
+              14
+            ],
+            [
+              30,
+              14
+            ],
+            [
+              31,
+              14
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              33,
+              15
+            ],
+            [
+              34,
+              17
+            ],
+            [
+              35,
+              17
+            ],
+            [
+              36,
+              17
+            ]
+          ],
+          "prepared_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "prepared_coordinate_sha256": "9536bc38ea6b5eb351bd1b2d51a1ece5fc0b1e89626a7b0d02b5edd2009d8771",
+          "prepared_ligand_sha256": "c3a7d95bb4be15370569e23fb45dac66e9fc47e38ae55634bdaf79a356789bb6",
+          "raw_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "raw_coordinate_sha256": "9536bc38ea6b5eb351bd1b2d51a1ece5fc0b1e89626a7b0d02b5edd2009d8771",
+          "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "reference_coordinates_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "rev7_mapping_sha256": "3163bc79687c292fbe78c81b216a458c9b220fe51b77131d827f6ba8c72a4967",
+          "status": "COMPLETED"
+        },
+        "1gpk_231": {
+          "casf_file_sha256": "747aa4cafab501e6f4de8d5654a0baec9858478bf78f6653bff7732b326cb2fe",
+          "failure": null,
+          "hydrogen_parent_map": [
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              3
+            ],
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              7
+            ],
+            [
+              22,
+              7
+            ],
+            [
+              23,
+              8
+            ],
+            [
+              24,
+              9
+            ],
+            [
+              25,
+              10
+            ],
+            [
+              26,
+              10
+            ],
+            [
+              27,
+              10
+            ],
+            [
+              28,
+              11
+            ],
+            [
+              29,
+              14
+            ],
+            [
+              30,
+              14
+            ],
+            [
+              31,
+              14
+            ],
+            [
+              32,
+              15
+            ],
+            [
+              33,
+              15
+            ],
+            [
+              34,
+              17
+            ],
+            [
+              35,
+              17
+            ],
+            [
+              36,
+              17
+            ]
+          ],
+          "prepared_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "prepared_coordinate_sha256": "ae4f4b6c3a3f485d55f67c7285590669885169219416f4a08911161cef646ad3",
+          "prepared_ligand_sha256": "b0b701299b208de02594f777f8de814a927f3f3597c85bb0cc18a1082155e12a",
+          "raw_atom_order": [
+            "C",
+            "O",
+            "N",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "C",
+            "N",
+            "C",
+            "C",
+            "C",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H",
+            "H"
+          ],
+          "raw_coordinate_sha256": "ae4f4b6c3a3f485d55f67c7285590669885169219416f4a08911161cef646ad3",
+          "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+          "reference_coordinates_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+          "reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+          "rev7_mapping_sha256": "e626e7a6dd364b67f36471b072cf16600658fd3f074e2f1d86a275bf4edb402e",
+          "status": "COMPLETED"
+        }
+      },
+      "evaluator_calls_after": 104,
+      "evaluator_calls_before": 104,
+      "manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+      "result_sha256": "002eb62cade0e4c306464223f09942c79665c6d321337f4275a2a93a1e9e16e6",
+      "scorer_called": false,
+      "status": "COMPLETED"
+    },
+    "safety": {
+      "docking_or_minimization": false,
+      "native_scorer_calls": 0,
+      "real_casf_loaded": false,
+      "writes_into_run_dir": false
+    },
+    "sf1b_preconditions": {
+      "approval_id": "r7-sf1a-1gpk-001",
+      "checks": {
+        "approval_approved": true,
+        "approval_candidate_order": true,
+        "approval_casf_pins": true,
+        "approval_evaluator_baseline": true,
+        "approval_id_matches": true,
+        "approval_preparation_policy": true,
+        "approval_present": true,
+        "approval_reference": true,
+        "approval_reference_mapping_pin": true,
+        "approval_rev7_pins": true,
+        "candidate_atom_counts": true,
+        "candidate_counts_complete": true,
+        "candidate_order_fixed": true,
+        "claim_reference": true,
+        "evaluator_calls_unchanged": true,
+        "explicit_sf1bc_counters_present": false,
+        "failure_ledger_reference": true,
+        "manifest_complete": true,
+        "preparation_policy": true,
+        "ready": true,
+        "receptor_binding": true,
+        "reference_binding": true,
+        "result_reference": true,
+        "scorer_called_false": true,
+        "static_manifest_sha_pinned": true
+      },
+      "ready": true
+    }
+  },
+  "tool": "tools/r7/audit_sf1b_reentry_w12.py",
+  "warnings": [
+    {
+      "code": "SF1BC_NO_EXPLICIT_COUNTERS",
+      "message": "no explicit sf1b_called/sf1c_called fields found; reliance on scorer_called=false and unchanged evaluator counters"
+    }
+  ]
+}

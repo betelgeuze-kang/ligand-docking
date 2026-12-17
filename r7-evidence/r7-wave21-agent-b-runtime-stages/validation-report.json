@@ -1,0 +1,514 @@
+{
+  "baseline_manifest": {
+    "all_match": true,
+    "bytes": 60578,
+    "entries": 511,
+    "mismatches": [],
+    "path": "r7-evidence/r7-wave21-baseline/FILE-SHA.tsv",
+    "sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd"
+  },
+  "evidence_scope": "SYNTHETIC_TEST_FIXTURE_AND_READ_ONLY_HISTORICAL_VALIDATION",
+  "generated_by": "Wave 21 Agent B (pre-approval runtime-stage contract)",
+  "generated_utc": "2026-12-16T08:11:41Z",
+  "historical_wave19_readiness": {
+    "bytes": 84293,
+    "path": "r7-evidence/r7-wave19-agent-b-runtime-readiness/runtime-readiness.json",
+    "pinned_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+    "validation": {
+      "blocking_item_ids": [
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "errors": [],
+      "evaluator_cumulative_calls": 104,
+      "hash_matches_pinned": true,
+      "historical_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "items": {
+        "BLOCKER-01": {
+          "blocker": "No SF-1C request package or execution approval exists",
+          "id": "BLOCKER-01",
+          "meaning": "A1-A5 approval conditions are NOT_EVALUATED_NO_REQUEST; Wave14 draft is stale, frozen, and non-executable; lifecycle current_state is DRAFT_BLOCKED.",
+          "owner_role": "APPROVAL_AUTHORITY",
+          "rows": [
+            "SF1C_APPROVAL_ABSENCE",
+            "SF1C_EXECUTION_REQUEST"
+          ]
+        },
+        "BLOCKER-02": {
+          "blocker": "Approved runtime identity and real file-session binding are missing",
+          "id": "BLOCKER-02",
+          "meaning": "Observed build metadata and matching file hashes are not an approved runtime identity pin or receipt; no real session receipt exists.",
+          "owner_role": "RUNTIME_AUTHORITY",
+          "rows": [
+            "RUNTIME_IDENTITY_CURRENT",
+            "NATIVE_EXTENSION_CURRENT",
+            "CARGO_LOCK_CURRENT",
+            "SCORER_IDENTITY_PIN",
+            "SCORER_BACKEND_RECEIPT"
+          ]
+        },
+        "BLOCKER-03": {
+          "blocker": "Scorer/config/backend authority and worker request are missing",
+          "id": "BLOCKER-03",
+          "meaning": "Caller-supplied scorer pin/config/context, backend receipt, and complete product worker request must be stored before request generation; only an SF-1B dry-run exists.",
+          "owner_role": "SCORER_IDENTITY_AUTHORITY",
+          "rows": [
+            "SCORER_SOURCE_CURRENT",
+            "SCORER_IDENTITY_PIN",
+            "SCORER_BACKEND_RECEIPT",
+            "WORKER_REQUEST",
+            "WORKER_RUNTIME_IDENTITY"
+          ]
+        },
+        "BLOCKER-04": {
+          "blocker": "Product bridge authority, pocket, and context outputs are missing",
+          "id": "BLOCKER-04",
+          "meaning": "Bridge code and synthetic tests exist, but no caller-approved pocket, LoadedSF1ARun, ProductBridgeAuthority, product context, or stored product outputs exist; PRODUCT-INTEGRATION-001 stays open.",
+          "owner_role": "PRODUCT_BRIDGE_OWNER",
+          "rows": [
+            "PRODUCT_BRIDGE_AUTHORITY",
+            "PRODUCT_CONTEXT_INPUTS",
+            "POCKET_AUTHORITY"
+          ]
+        },
+        "BLOCKER-05": {
+          "blocker": "Production binding-store identity is not bound to an SF-1C approval",
+          "id": "BLOCKER-05",
+          "meaning": "Wave18 synthetic policy is verified, but no production store identity or SF-1C approval binding exists.",
+          "owner_role": "EXECUTION_CONTROL_OWNER",
+          "rows": [
+            "PRODUCTION_BINDING_STORE_IDENTITY"
+          ]
+        },
+        "UNCONFIRMED-PRODUCT-CONTEXT": {
+          "detail": "No LoadedSF1ARun, caller-approved PocketDefinition, ProductBridgeAuthority, or stored product context/output exists.",
+          "id": "UNCONFIRMED-PRODUCT-CONTEXT",
+          "item": "Product context and approved pocket authority",
+          "next_required_evidence": "Caller authority objects and authorized SF-1C product materialization run; keep Wave14 frozen.",
+          "owner_role": "PRODUCT_BRIDGE_OWNER",
+          "paths": [
+            "r7-evidence/r7-sf1c-wave14-request/request-draft.json",
+            "r7-evidence/r7-sf1c-wave17-request-dependencies/request-dependencies.tsv"
+          ],
+          "status": "UNCONFIRMED"
+        },
+        "UNCONFIRMED-RUNTIME-IDENTITY": {
+          "detail": "runtime-pins.json is OBSERVED_NOT_APPROVED, observed build metadata is static Wave14 evidence, and no approved runtime identity pin or runtime execution receipt exists.",
+          "id": "UNCONFIRMED-RUNTIME-IDENTITY",
+          "item": "Real runtime identity pin and receipt",
+          "next_required_evidence": "Reviewed real runtime identity pin plus real-session receipt, separately bound before approval.",
+          "owner_role": "RUNTIME_AUTHORITY",
+          "paths": [
+            "r7-evidence/r7-sf1c-wave14-request/runtime-pins.json"
+          ],
+          "status": "UNCONFIRMED"
+        },
+        "UNCONFIRMED-SCORER-IDENTITY": {
+          "detail": "ScorerIdentityPin and ScorerBackendReceiptBinding contracts exist, but no stored real caller pin, config, context fingerprint, backend options, or backend receipt exists.",
+          "id": "UNCONFIRMED-SCORER-IDENTITY",
+          "item": "Scorer identity/config/context/backend receipt",
+          "next_required_evidence": "Caller-supplied real ScorerIdentityPin, scorer config, context fingerprint, and backend receipt.",
+          "owner_role": "SCORER_IDENTITY_AUTHORITY",
+          "paths": [
+            "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+            "r7-evidence/r7-sf1c-wave14-request/request-draft.json"
+          ],
+          "status": "UNCONFIRMED"
+        },
+        "UNCONFIRMED-WORKER": {
+          "detail": "Worker request/response contracts and forbidden-name checks exist, but only an SF-1B dry-run payload is stored; no product worker runtime identity exists.",
+          "id": "UNCONFIRMED-WORKER",
+          "item": "Worker runtime identity and complete product worker request",
+          "next_required_evidence": "Materialized product worker request and isolated worker runtime identity receipt under separate authorization.",
+          "owner_role": "WORKER_RUNTIME_OWNER",
+          "paths": [
+            "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+            "r7-evidence/r7-sf1b-1gpk-001/reentry.json"
+          ],
+          "status": "UNCONFIRMED"
+        }
+      },
+      "path": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-wave19-agent-b-runtime-readiness/runtime-readiness.json",
+      "pinned_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "schema_expected": "r7-wave19-runtime-identity-readiness/1.0.0",
+      "schema_observed": "r7-wave19-runtime-identity-readiness/1.0.0",
+      "sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "unconfirmed_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT"
+      ],
+      "valid": true,
+      "wave": 19
+    }
+  },
+  "known_boundaries": [
+    "Static contract tooling and synthetic fixture validation only; no real Wave 21 evidence package was created.",
+    "The default real Wave 21 follow-up directory and files remain absent; real repository result is MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE.",
+    "No SF-1C request generation, SF-1C execution approval, real runtime identity receipt, worker run, scorer run, or product context was produced.",
+    "Schema and hash checks do not establish issuer authority authenticity and grant no approval or execution authority.",
+    "Frozen Wave 14–20 evidence and the Wave 19 readiness report were read only; Wave 21 baseline 511 entries were checked read-only."
+  ],
+  "no_execution_statement": "No scorer, native extension, worker, bridge, CASF, docking, molecular, or evaluator path was executed; evaluator cumulative calls remain 104. The synthetic validation fixture existed only in a temporary directory and was never written to the repository.",
+  "real_repository_pre_approval_closure": {
+    "default_mapping_exists": false,
+    "default_mapping_path": "r7-evidence/r7-sf1c-wave21-runtime-stages/pre-approval-closure-mapping.json",
+    "default_verification_exists": false,
+    "default_verification_path": "r7-evidence/r7-sf1c-wave21-runtime-stages/runtime-stage-verification.json",
+    "expected_scope": "REAL_EXTERNAL_EVIDENCE_ONLY",
+    "result": {
+      "actual_binding_sha256": null,
+      "binding_verified": false,
+      "deferred_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "deferred_component_statuses": {
+        "APPROVAL_STORE_BINDING": "DEFERRED_TO_APPROVAL",
+        "POST_REQUEST_APPROVAL": "DEFERRED_TO_APPROVAL",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT": "DEFERRED_TO_POST_EXECUTION",
+        "PRODUCT_CONTEXT_OUTPUTS": "DEFERRED_TO_POST_EXECUTION",
+        "REAL_RUNTIME_SESSION_BINDING": "DEFERRED_TO_POST_EXECUTION",
+        "REQUEST_GENERATION": "DEFERRED_TO_REQUEST_GENERATION",
+        "RUNTIME_SESSION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+        "SCORER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+        "WORKER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION"
+      },
+      "errors": [],
+      "evaluator_cumulative_calls": 104,
+      "execution_approval_required_for_pre_approval": false,
+      "expected_binding_sha256": "edfe22aee78938904764b8ef9685ef359ecc3f365149e3b969b2d52d5bea45f9",
+      "expected_binding_valid": true,
+      "failed_required_pre_approval_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCTION_BINDING_STORE_IDENTITY"
+      ],
+      "hash_errors": [],
+      "hash_verified": false,
+      "historical_closure_status": "INCOMPLETE_HISTORICAL_ITEMS_PRESERVED",
+      "historical_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "historical_items_preserved_once": true,
+      "historical_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "issuer_authority_verified": false,
+      "mapping_missing_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "WORKER_EXECUTION_RECEIPT",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "PRODUCTION_BINDING_STORE_IDENTITY",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "mapping_missing_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "met": false,
+      "missing_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "WORKER_EXECUTION_RECEIPT",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "PRODUCTION_BINDING_STORE_IDENTITY",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "missing_followup_files": [
+        "verification",
+        "mapping"
+      ],
+      "missing_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "pre_approval_components_met": false,
+      "request_generation_required_for_pre_approval": false,
+      "required_pre_approval_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCTION_BINDING_STORE_IDENTITY"
+      ],
+      "required_pre_approval_components_met": false,
+      "semantic_errors": [],
+      "semantic_verified": false,
+      "stage_dependencies": {
+        "POST_EXECUTION": [
+          "POST_REQUEST_APPROVAL"
+        ],
+        "POST_REQUEST_APPROVAL": [
+          "REQUEST_GENERATION"
+        ],
+        "PRE_APPROVAL": [],
+        "REQUEST_GENERATION": [
+          "PRE_APPROVAL"
+        ]
+      },
+      "stage_dependencies_valid": false,
+      "status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE"
+    }
+  },
+  "schema": "r7-sf1c-wave21-runtime-stage-validation-report/1.0.0",
+  "stage_model": {
+    "component_count": 22,
+    "deferred_component_ids": [
+      "RUNTIME_SESSION_RECEIPT",
+      "SCORER_EXECUTION_RECEIPT",
+      "WORKER_EXECUTION_RECEIPT",
+      "PRODUCT_CONTEXT_OUTPUTS",
+      "REQUEST_GENERATION",
+      "POST_REQUEST_APPROVAL",
+      "REAL_RUNTIME_SESSION_BINDING",
+      "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+      "APPROVAL_STORE_BINDING"
+    ],
+    "deferred_status_by_stage": {
+      "POST_EXECUTION": "DEFERRED_TO_POST_EXECUTION",
+      "POST_REQUEST_APPROVAL": "DEFERRED_TO_APPROVAL",
+      "REQUEST_GENERATION": "DEFERRED_TO_REQUEST_GENERATION"
+    },
+    "historical_item_ids": [
+      "UNCONFIRMED-RUNTIME-IDENTITY",
+      "UNCONFIRMED-SCORER-IDENTITY",
+      "UNCONFIRMED-WORKER",
+      "UNCONFIRMED-PRODUCT-CONTEXT",
+      "BLOCKER-01",
+      "BLOCKER-02",
+      "BLOCKER-03",
+      "BLOCKER-04",
+      "BLOCKER-05"
+    ],
+    "required_pre_approval_component_ids": [
+      "RUNTIME_IDENTITY_PIN_REVIEW",
+      "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+      "SCORER_BACKEND_RECEIPT_REVIEW",
+      "WORKER_REQUEST_MATERIALIZATION",
+      "WORKER_RUNTIME_IDENTITY_REVIEW",
+      "POCKET_AUTHORITY_REVIEW",
+      "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+      "PRODUCT_CONTEXT_INPUTS_REVIEW",
+      "RUNTIME_IDENTITY_PRE_APPROVAL",
+      "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+      "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+      "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+      "PRODUCTION_BINDING_STORE_IDENTITY"
+    ],
+    "stage_dependencies": {
+      "POST_EXECUTION": [
+        "POST_REQUEST_APPROVAL"
+      ],
+      "POST_REQUEST_APPROVAL": [
+        "REQUEST_GENERATION"
+      ],
+      "PRE_APPROVAL": [],
+      "REQUEST_GENERATION": [
+        "PRE_APPROVAL"
+      ]
+    }
+  },
+  "synthetic_fixture_validation": {
+    "expected_scope": "SYNTHETIC_TEST_FIXTURE",
+    "fixture_location": "temporary directory (TemporaryDirectory in validation report script; deleted after generation)",
+    "result": {
+      "actual_binding_sha256": "edfe22aee78938904764b8ef9685ef359ecc3f365149e3b969b2d52d5bea45f9",
+      "binding_verified": true,
+      "deferred_component_ids": [
+        "RUNTIME_SESSION_RECEIPT",
+        "SCORER_EXECUTION_RECEIPT",
+        "WORKER_EXECUTION_RECEIPT",
+        "PRODUCT_CONTEXT_OUTPUTS",
+        "REQUEST_GENERATION",
+        "POST_REQUEST_APPROVAL",
+        "REAL_RUNTIME_SESSION_BINDING",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT",
+        "APPROVAL_STORE_BINDING"
+      ],
+      "deferred_component_statuses": {
+        "APPROVAL_STORE_BINDING": "DEFERRED_TO_APPROVAL",
+        "POST_REQUEST_APPROVAL": "DEFERRED_TO_APPROVAL",
+        "PRODUCT_CONTEXT_MATERIALIZATION_RESULT": "DEFERRED_TO_POST_EXECUTION",
+        "PRODUCT_CONTEXT_OUTPUTS": "DEFERRED_TO_POST_EXECUTION",
+        "REAL_RUNTIME_SESSION_BINDING": "DEFERRED_TO_POST_EXECUTION",
+        "REQUEST_GENERATION": "DEFERRED_TO_REQUEST_GENERATION",
+        "RUNTIME_SESSION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+        "SCORER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION",
+        "WORKER_EXECUTION_RECEIPT": "DEFERRED_TO_POST_EXECUTION"
+      },
+      "errors": [],
+      "evaluator_cumulative_calls": 104,
+      "execution_approval_required_for_pre_approval": false,
+      "expected_binding_sha256": "edfe22aee78938904764b8ef9685ef359ecc3f365149e3b969b2d52d5bea45f9",
+      "expected_binding_valid": true,
+      "failed_required_pre_approval_component_ids": [],
+      "hash_errors": [],
+      "hash_verified": true,
+      "historical_closure_status": "INCOMPLETE_HISTORICAL_ITEMS_PRESERVED",
+      "historical_item_ids": [
+        "UNCONFIRMED-RUNTIME-IDENTITY",
+        "UNCONFIRMED-SCORER-IDENTITY",
+        "UNCONFIRMED-WORKER",
+        "UNCONFIRMED-PRODUCT-CONTEXT",
+        "BLOCKER-01",
+        "BLOCKER-02",
+        "BLOCKER-03",
+        "BLOCKER-04",
+        "BLOCKER-05"
+      ],
+      "historical_items_preserved_once": true,
+      "historical_readiness_sha256": "c64465bf47d6f5d641153ab4fdd065adbb7f8b961e99ba48575ea5d8c1ef9de4",
+      "issuer_authority_verified": false,
+      "mapping_missing_component_ids": [],
+      "mapping_missing_item_ids": [],
+      "met": true,
+      "missing_component_ids": [],
+      "missing_followup_files": [],
+      "missing_item_ids": [],
+      "pre_approval_components_met": true,
+      "request_generation_required_for_pre_approval": false,
+      "required_pre_approval_component_ids": [
+        "RUNTIME_IDENTITY_PIN_REVIEW",
+        "SCORER_IDENTITY_CONFIG_CONTEXT_REVIEW",
+        "SCORER_BACKEND_RECEIPT_REVIEW",
+        "WORKER_REQUEST_MATERIALIZATION",
+        "WORKER_RUNTIME_IDENTITY_REVIEW",
+        "POCKET_AUTHORITY_REVIEW",
+        "PRODUCT_BRIDGE_AUTHORITY_REVIEW",
+        "PRODUCT_CONTEXT_INPUTS_REVIEW",
+        "RUNTIME_IDENTITY_PRE_APPROVAL",
+        "SCORER_CONFIG_BACKEND_PRE_APPROVAL",
+        "WORKER_REQUEST_SCOPE_PRE_APPROVAL",
+        "PRODUCT_BRIDGE_AUTHORITY_PRE_APPROVAL",
+        "PRODUCTION_BINDING_STORE_IDENTITY"
+      ],
+      "required_pre_approval_components_met": true,
+      "semantic_errors": [],
+      "semantic_verified": true,
+      "stage_dependencies": {
+        "POST_EXECUTION": [
+          "POST_REQUEST_APPROVAL"
+        ],
+        "POST_REQUEST_APPROVAL": [
+          "REQUEST_GENERATION"
+        ],
+        "PRE_APPROVAL": [],
+        "REQUEST_GENERATION": [
+          "PRE_APPROVAL"
+        ]
+      },
+      "stage_dependencies_valid": true,
+      "status": "PRE_APPROVAL_RUNTIME_VERIFIED"
+    }
+  },
+  "tests": {
+    "bytes": 37295,
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave21_runtime_stage_contract.py",
+    "failed": 0,
+    "passed": 47,
+    "path": "tests/unit/test_r7_wave21_runtime_stage_contract.py",
+    "sha256": "0c90166d95b290e2b62aa1bd20564e827b74d3d14f963025fb3391ac1b7e7da4",
+    "skipped": 0,
+    "test_log": "r7-evidence/r7-wave21-agent-b-runtime-stages/test-run.log"
+  },
+  "tool": {
+    "bytes": 59156,
+    "path": "tools/r7/sf1c_wave21_runtime_stage_contract.py",
+    "sha256": "654c234a3da1c474a12e86bb0f7f0e2d98b1569e553039627f2e2a6711eb1822"
+  },
+  "wave": 21
+}

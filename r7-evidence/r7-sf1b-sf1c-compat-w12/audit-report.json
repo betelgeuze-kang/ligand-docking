@@ -1,0 +1,1422 @@
+{
+  "audit_mode": "static-ast-and-stored-json",
+  "contract": "r7-sf1b-sf1c-compatibility-audit/1.0.0",
+  "contracts": {
+    "preparation_proposal_fingerprint_contract": {
+      "location": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:192",
+      "value": "r7-sf1a-docking-proposal-fingerprint/1.0.0"
+    },
+    "product_context_schema_id": {
+      "location": "betelgeuze_engine_v2/docking/external_scoring_context.py:43",
+      "value": "betelgeuze.r7_sf_external_scoring_context/1.0.0"
+    },
+    "product_scoring_context_contract": {
+      "location": "betelgeuze_engine_v2/docking/external_scoring_context.py:37",
+      "value": "r7-sf-external-scoring-context/1.0.0"
+    },
+    "product_worker_context_schema_id": {
+      "location": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:50",
+      "value": "betelgeuze.r7_sf_external_scoring_context/1.0.0"
+    },
+    "product_worker_request_contract": {
+      "location": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:38",
+      "value": "r7-sf1-native-scorer-worker-request/1.0.0"
+    },
+    "sf1b_context_contract": {
+      "location": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:36",
+      "value": "r7-sf1b-prepared-context/1.1.0"
+    },
+    "sf1b_proposal_binding_contract": {
+      "location": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:38",
+      "value": "r7-sf1b-candidate-proposal-binding/1.0.0"
+    },
+    "sf1b_worker_request_contract": {
+      "location": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:20",
+      "value": "r7-sf1b-native-worker-request/1.0.0"
+    }
+  },
+  "field_comparisons": {
+    "context": {
+      "extra_in_sf1b": [
+        "artifact_sha256",
+        "bound_set_digest_sha256",
+        "candidate_bindings",
+        "common_target_sha256",
+        "ligand_system_sha256",
+        "receptor_coordinates_sha256",
+        "receptor_identity_sha256",
+        "reference_coordinates_sha256",
+        "reference_identity_sha256",
+        "reference_sha256"
+      ],
+      "missing_from_sf1b": [
+        "charge_model",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "reference",
+        "schema_id",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256"
+      ],
+      "product_context_fields": [
+        "charge_model",
+        "contract",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "pocket_definition_sha256",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "receptor_system_sha256",
+        "reference",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256",
+        "target_id"
+      ],
+      "product_reference_fields": [
+        "coordinate_frame_id",
+        "mapping_sha256",
+        "reference_ligand_sha256",
+        "reference_residue_sha256"
+      ],
+      "product_required_keys": [
+        "charge_model",
+        "contract",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "pocket_definition_sha256",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "receptor_system_sha256",
+        "reference",
+        "schema_id",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256",
+        "target_id"
+      ],
+      "product_topology_fields": [
+        "bonds",
+        "elements",
+        "formal_charges",
+        "system_sha256"
+      ],
+      "reference_fields_missing_from_sf1b": [
+        "coordinate_frame_id",
+        "mapping_sha256",
+        "reference_ligand_sha256",
+        "reference_residue_sha256"
+      ],
+      "scorer_fields_missing_from_sf1b": [
+        "problem_fingerprint_sha256",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256"
+      ],
+      "sf1b_to_dict_keys": [
+        "artifact_sha256",
+        "bound_set_digest_sha256",
+        "candidate_bindings",
+        "common_target_sha256",
+        "contract",
+        "ligand_system_sha256",
+        "pocket_definition_sha256",
+        "receptor_coordinates_sha256",
+        "receptor_identity_sha256",
+        "receptor_system_sha256",
+        "reference_coordinates_sha256",
+        "reference_identity_sha256",
+        "reference_sha256",
+        "target_id"
+      ],
+      "topology_fields_missing_from_sf1b": [
+        "bonds",
+        "elements",
+        "formal_charges",
+        "system_sha256"
+      ],
+      "worker_constructor_kwargs": [
+        "charge_model",
+        "contract",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "pocket_definition_sha256",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "receptor_system_sha256",
+        "reference",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256",
+        "target_id"
+      ],
+      "worker_constructor_kwargs_extra": [],
+      "worker_constructor_kwargs_missing": []
+    },
+    "external_pose_input": {
+      "extra_in_sf1b_candidate": [
+        "atom_count",
+        "charge_sha256",
+        "heavy_atom_count",
+        "prepared_ligand_sha256",
+        "proposal_identity_sha256"
+      ],
+      "missing_from_sf1b_candidate": [
+        "atom_mapping",
+        "context_fingerprint_sha256",
+        "coordinate_frame_id",
+        "coordinates",
+        "elements",
+        "partial_charges_sha256",
+        "proposal_index",
+        "reference_sha256",
+        "source_kind",
+        "source_receipt_sha256",
+        "target_id",
+        "units"
+      ],
+      "required_fields": [
+        "atom_mapping",
+        "candidate_id",
+        "context_fingerprint_sha256",
+        "coordinate_frame_id",
+        "coordinates",
+        "elements",
+        "partial_charges_sha256",
+        "proposal_index",
+        "reference_sha256",
+        "source_kind",
+        "source_receipt_sha256",
+        "target_id",
+        "topology_sha256",
+        "units"
+      ],
+      "sf1b_candidate_identity_keys": [
+        "atom_count",
+        "candidate_id",
+        "charge_sha256",
+        "heavy_atom_count",
+        "prepared_ligand_sha256",
+        "proposal_identity_sha256",
+        "topology_sha256"
+      ]
+    },
+    "proposal_identity": {
+      "extra_sf1b_keys": [
+        "atom_count",
+        "authenticated_context_sha256",
+        "candidate_id",
+        "charge_sha256",
+        "contract",
+        "docking_proposal_fingerprint_sha256",
+        "heavy_atom_count",
+        "prepared_ligand_sha256",
+        "topology_sha256"
+      ],
+      "intersection": [],
+      "missing_product_keys": [
+        "coordinate_fingerprint_sha256",
+        "parent_proposal_fingerprint_sha256",
+        "problem_fingerprint_sha256",
+        "proposal_index",
+        "refinement_receipt_sha256",
+        "refiner_id",
+        "refiner_version",
+        "rotation",
+        "schema_id",
+        "search_space_fingerprint_sha256",
+        "seed",
+        "torsion_angles",
+        "translation"
+      ],
+      "product_docking_proposal_fingerprint_keys": [
+        "coordinate_fingerprint_sha256",
+        "parent_proposal_fingerprint_sha256",
+        "problem_fingerprint_sha256",
+        "proposal_index",
+        "refinement_receipt_sha256",
+        "refiner_id",
+        "refiner_version",
+        "rotation",
+        "schema_id",
+        "search_space_fingerprint_sha256",
+        "seed",
+        "torsion_angles",
+        "translation"
+      ],
+      "sf1b_identity_keys": [
+        "atom_count",
+        "authenticated_context_sha256",
+        "candidate_id",
+        "charge_sha256",
+        "contract",
+        "docking_proposal_fingerprint_sha256",
+        "heavy_atom_count",
+        "prepared_ligand_sha256",
+        "topology_sha256"
+      ]
+    },
+    "worker_request": {
+      "extra_in_sf1b_request": [
+        "bound_set_digest_sha256",
+        "candidates",
+        "evaluator_calls",
+        "scorer_called"
+      ],
+      "missing_from_sf1b_request": [
+        "authority_input_receipt_sha256",
+        "backend_options",
+        "backend_receipt",
+        "backend_receipt_sha256",
+        "config_fingerprint_sha256",
+        "context_fingerprint_sha256",
+        "external_proposal",
+        "proposal_fingerprint_sha256",
+        "scorer_backend",
+        "scorer_config",
+        "scorer_context_fingerprint_sha256",
+        "scorer_pin",
+        "target"
+      ],
+      "product_request_keys": [
+        "authority_input_receipt_sha256",
+        "backend_options",
+        "backend_receipt",
+        "backend_receipt_sha256",
+        "config_fingerprint_sha256",
+        "context",
+        "context_fingerprint_sha256",
+        "contract",
+        "external_proposal",
+        "proposal_fingerprint_sha256",
+        "scorer_backend",
+        "scorer_config",
+        "scorer_context_fingerprint_sha256",
+        "scorer_pin",
+        "target",
+        "target_id"
+      ],
+      "product_target_keys": [
+        "ligand_model_index",
+        "ligand_system",
+        "pocket",
+        "receptor_margin_angstrom",
+        "receptor_model_index",
+        "receptor_system"
+      ],
+      "sf1b_request_keys": [
+        "bound_set_digest_sha256",
+        "candidates",
+        "context",
+        "contract",
+        "evaluator_calls",
+        "scorer_called",
+        "target_id"
+      ],
+      "worker_reconstruct_context_kwargs": [
+        "charge_model",
+        "contract",
+        "ligand_partial_charges_sha256",
+        "ligand_topology",
+        "pocket_definition_sha256",
+        "problem_fingerprint_sha256",
+        "receptor_atom_count",
+        "receptor_system_sha256",
+        "reference",
+        "scorer_config_sha256",
+        "scorer_id",
+        "scorer_version",
+        "search_space_fingerprint_sha256",
+        "target_id"
+      ]
+    }
+  },
+  "findings": [
+    {
+      "actual": "manifest status='COMPLETED', complete=True, candidates=4, canonical+reference+receptor present=True",
+      "area": "stored SF-1A artifacts",
+      "details": {
+        "candidate_counts": {
+          "completed_candidates": 4,
+          "failed_candidates": 0,
+          "required_candidates": 4
+        },
+        "manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+        "required_candidate_ids": [
+          "1gpk_159",
+          "1gpk_182",
+          "1gpk_194",
+          "1gpk_231"
+        ],
+        "result_scorer_called": false
+      },
+      "difference": "stored run and all required JSON artifacts are present",
+      "evidence": [
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json: status=COMPLETED",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json: scorer_status=BLOCKED",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/<candidate>/record.json (4 candidates)",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/reference/record.json",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/receptor/record.json"
+      ],
+      "fix": "No fix required for reading artifacts. SF-1C must not mutate this directory.",
+      "id": "SF1A-ARTIFACTS-001",
+      "required": "complete completed SF-1A run with the four pinned candidates and readable ligand/reference/receptor JSON artifacts",
+      "status": "PASS",
+      "title": "Stored SF-1A artifacts are complete and readable read-only inputs"
+    },
+    {
+      "actual": "candidate_proposal_identities returns one sha256 per candidate keyed by candidate_id; the payload binds candidate_id, prepared ligand digest, topology/charge digest and atom counts; order is checked against context.candidate_bindings",
+      "area": "candidate proposal binding granularity",
+      "details": {
+        "candidate_count": 4,
+        "identity_keys": [
+          "atom_count",
+          "authenticated_context_sha256",
+          "candidate_id",
+          "charge_sha256",
+          "contract",
+          "docking_proposal_fingerprint_sha256",
+          "heavy_atom_count",
+          "prepared_ligand_sha256",
+          "topology_sha256"
+        ]
+      },
+      "difference": "candidate coverage and pinned ordering are present; value semantics vs product DockingProposal.fingerprint_sha256 are NOT compatible (see PROPOSAL-IDENTITY-001)",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:681",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:693"
+      ],
+      "fix": "Keep these identities as SF-1B provenance only; do not treat them as DockingProposal fingerprints.",
+      "id": "CANDIDATE-IDENTITY-GRANULARITY-001",
+      "required": "per-candidate identity suitable for SF-1C bookkeeping",
+      "status": "PASS",
+      "title": "SF-1B emits one deterministic identity per candidate in pinned order"
+    },
+    {
+      "actual": "contract='r7-sf1b-prepared-context/1.1.0'; context document keys=['artifact_sha256', 'bound_set_digest_sha256', 'candidate_bindings', 'common_target_sha256', 'contract', 'ligand_system_sha256', 'pocket_definition_sha256', 'receptor_coordinates_sha256', 'receptor_identity_sha256', 'receptor_system_sha256', 'reference_coordinates_sha256', 'reference_identity_sha256', 'reference_sha256', 'target_id']; no product schema_id",
+      "area": "authenticated common context schema",
+      "details": {
+        "extra_keys": [
+          "artifact_sha256",
+          "bound_set_digest_sha256",
+          "candidate_bindings",
+          "common_target_sha256",
+          "ligand_system_sha256",
+          "receptor_coordinates_sha256",
+          "receptor_identity_sha256",
+          "reference_coordinates_sha256",
+          "reference_identity_sha256",
+          "reference_sha256"
+        ],
+        "missing_keys": [
+          "charge_model",
+          "ligand_partial_charges_sha256",
+          "ligand_topology",
+          "problem_fingerprint_sha256",
+          "receptor_atom_count",
+          "reference",
+          "schema_id",
+          "scorer_config_sha256",
+          "scorer_id",
+          "scorer_version",
+          "search_space_fingerprint_sha256"
+        ],
+        "product_context_keys": [
+          "charge_model",
+          "contract",
+          "ligand_partial_charges_sha256",
+          "ligand_topology",
+          "pocket_definition_sha256",
+          "problem_fingerprint_sha256",
+          "receptor_atom_count",
+          "receptor_system_sha256",
+          "reference",
+          "schema_id",
+          "scorer_config_sha256",
+          "scorer_id",
+          "scorer_version",
+          "search_space_fingerprint_sha256",
+          "target_id"
+        ],
+        "sf1b_context_keys": [
+          "artifact_sha256",
+          "bound_set_digest_sha256",
+          "candidate_bindings",
+          "common_target_sha256",
+          "contract",
+          "ligand_system_sha256",
+          "pocket_definition_sha256",
+          "receptor_coordinates_sha256",
+          "receptor_identity_sha256",
+          "receptor_system_sha256",
+          "reference_coordinates_sha256",
+          "reference_identity_sha256",
+          "reference_sha256",
+          "target_id"
+        ],
+        "worker_constructor_kwargs_equal_product_fields": true
+      },
+      "difference": "missing keys=['charge_model', 'ligand_partial_charges_sha256', 'ligand_topology', 'problem_fingerprint_sha256', 'receptor_atom_count', 'reference', 'schema_id', 'scorer_config_sha256', 'scorer_id', 'scorer_version', 'search_space_fingerprint_sha256']; extra keys=['artifact_sha256', 'bound_set_digest_sha256', 'candidate_bindings', 'common_target_sha256', 'ligand_system_sha256', 'receptor_coordinates_sha256', 'receptor_identity_sha256', 'reference_coordinates_sha256', 'reference_identity_sha256', 'reference_sha256']; contract differs=True",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:36",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:481",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:37",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:43",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:50",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:348",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:340",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:404"
+      ],
+      "fix": "In a future approved wave, add an explicit adapter that emits the exact ExternalScoringContext schema (including schema_id) or revise the SF-1B contract. Passing AuthenticatedContext unchanged is rejected by external_real_scorer_worker._reconstruct_context (schema check and exact round-trip).",
+      "id": "CTX-SCHEMA-001",
+      "required": "contract='r7-sf-external-scoring-context/1.0.0'; schema_id='betelgeuze.r7_sf_external_scoring_context/1.0.0'; keys=['charge_model', 'contract', 'ligand_partial_charges_sha256', 'ligand_topology', 'pocket_definition_sha256', 'problem_fingerprint_sha256', 'receptor_atom_count', 'receptor_system_sha256', 'reference', 'schema_id', 'scorer_config_sha256', 'scorer_id', 'scorer_version', 'search_space_fingerprint_sha256', 'target_id']; worker requires exact to_dict() round-trip",
+      "status": "BLOCKER",
+      "title": "SF-1B AuthenticatedContext is not an ExternalScoringContext document"
+    },
+    {
+      "actual": "SF-1B identity = sha256({contract, candidate_id, docking_proposal_fingerprint_sha256, authenticated_context_sha256, topology_sha256, charge_sha256, prepared_ligand_sha256, atom_count, heavy_atom_count}); embedded docking_proposal_fingerprint is a preparation-level digest over bound-set/candidate metadata",
+      "area": "proposal identity",
+      "details": {
+        "embedded_proposal_fingerprint_contract": "r7-sf1a-docking-proposal-fingerprint/1.0.0",
+        "extra_sf1b_keys": [
+          "atom_count",
+          "authenticated_context_sha256",
+          "candidate_id",
+          "charge_sha256",
+          "contract",
+          "docking_proposal_fingerprint_sha256",
+          "heavy_atom_count",
+          "prepared_ligand_sha256",
+          "topology_sha256"
+        ],
+        "missing_product_keys": [
+          "coordinate_fingerprint_sha256",
+          "parent_proposal_fingerprint_sha256",
+          "problem_fingerprint_sha256",
+          "proposal_index",
+          "refinement_receipt_sha256",
+          "refiner_id",
+          "refiner_version",
+          "rotation",
+          "schema_id",
+          "search_space_fingerprint_sha256",
+          "seed",
+          "torsion_angles",
+          "translation"
+        ],
+        "product_fingerprint_keys": [
+          "coordinate_fingerprint_sha256",
+          "parent_proposal_fingerprint_sha256",
+          "problem_fingerprint_sha256",
+          "proposal_index",
+          "refinement_receipt_sha256",
+          "refiner_id",
+          "refiner_version",
+          "rotation",
+          "schema_id",
+          "search_space_fingerprint_sha256",
+          "seed",
+          "torsion_angles",
+          "translation"
+        ],
+        "sf1b_identity_keys": [
+          "atom_count",
+          "authenticated_context_sha256",
+          "candidate_id",
+          "charge_sha256",
+          "contract",
+          "docking_proposal_fingerprint_sha256",
+          "heavy_atom_count",
+          "prepared_ligand_sha256",
+          "topology_sha256"
+        ]
+      },
+      "difference": "missing product fingerprint keys=['coordinate_fingerprint_sha256', 'parent_proposal_fingerprint_sha256', 'problem_fingerprint_sha256', 'proposal_index', 'refinement_receipt_sha256', 'refiner_id', 'refiner_version', 'rotation', 'schema_id', 'search_space_fingerprint_sha256', 'seed', 'torsion_angles', 'translation']; extra SF-1B identity keys=['atom_count', 'authenticated_context_sha256', 'candidate_id', 'charge_sha256', 'contract', 'docking_proposal_fingerprint_sha256', 'heavy_atom_count', 'prepared_ligand_sha256', 'topology_sha256']; intersection=[]",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:681",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:192",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1339",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1364",
+        "betelgeuze_engine_v2/docking/proposals.py:64",
+        "betelgeuze_engine_v2/docking/proposals.py:80"
+      ],
+      "fix": "Do not equate or recompute SF-1B proposal identities as product proposal fingerprints. In an approved SF-1C adapter, construct the product ExternalPoseInput and DockingProposal from actual pose coordinates and transforms (adapt_external_pose), then use the resulting DockingProposal.fingerprint_sha256; retain SF-1B identity separately as provenance.",
+      "id": "PROPOSAL-IDENTITY-001",
+      "required": "DockingProposal.fingerprint_sha256 = sha256 of product _proposal_fingerprint payload containing schema_id, proposal_index, seed, problem/search/coordinate fingerprints, parent/refiner fields, torsion_angles, rotation and translation",
+      "status": "BLOCKER",
+      "title": "SF-1B proposal_identity_sha256 is not the product canonical DockingProposal fingerprint"
+    },
+    {
+      "actual": "SF-1C is told to use the SF-1B context, proposal identities and artifact digests unchanged; SF-1C may not create a context outside the SF-1B approval scope or recompute identities. The product scoring path requires ExternalScoringContext fields and a DockingProposal.fingerprint_sha256 that SF-1B does not emit",
+      "area": "SF-1C execution contract vs product requirements",
+      "details": {
+        "execution_request_lines": {
+          "do_not_recompute_identity": 208,
+          "sf1c_only_consumes": 189,
+          "use_context_unchanged": 216
+        }
+      },
+      "difference": "SF-1B hand-off shape (AuthenticatedContext + binding identities) != product input shape (ExternalScoringContext + ExternalPoseInput + DockingProposal); the contract forbids the exact transformation that is required",
+      "evidence": [
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:189",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:208",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:216",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/proposals.py:64"
+      ],
+      "fix": "Before any SF-1C scoring, amend the SF-1C execution request in a future approved wave to authorize an explicit product-context/proposal adapter (and preserve SF-1B identities as provenance), or revise the SF-1B artifact contract to emit native product artifacts. Do not silently rebuild or rename fields under the current contract.",
+      "id": "CONTRACT-CONFLICT-001",
+      "required": "SF-1C contract must either (a) explicitly permit a newly approved adapter that constructs the product native context and proposal fingerprints from SF-1B/SF-1A artifacts, or (b) redefine SF-1B to emit those product artifacts. The present contract provides no compliant SF-1C path",
+      "status": "BLOCKER",
+      "title": "SF-1C execution contract requires using the SF-1B context and proposal identities unchanged, which the product scoring path cannot accept"
+    },
+    {
+      "actual": "contract doc table lists CONTEXT_CONTRACT r7-sf1b-prepared-context/1.0.0, while the implementation and the execution request pin 1.1.0; the doc also calls prep.docking_proposal_fingerprint a DockingProposal fingerprint",
+      "area": "SF-1B contract documentation",
+      "details": {
+        "documented_context_contract": "r7-sf1b-prepared-context/1.0.0",
+        "execution_request_context_contract": "r7-sf1b-prepared-context/1.1.0",
+        "implemented_context_contract": "r7-sf1b-prepared-context/1.1.0"
+      },
+      "difference": "doc version 1.0.0 != code/execution-request version 1.1.0; 'DockingProposal fingerprint' label is misleading because prep.docking_proposal_fingerprint covers prepared-record bindings, not product pose/transform fields",
+      "evidence": [
+        "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md:15",
+        "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md:79",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:36",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:162",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1339",
+        "betelgeuze_engine_v2/docking/proposals.py:64"
+      ],
+      "fix": "In a future documentation-only wave, update the contract doc version to 1.1.0 and rename/clarify the SF-1B fingerprint as the preparation-level proposal binding fingerprint, explicitly not the product DockingProposal fingerprint.",
+      "id": "DOC-CONTRACT-001",
+      "required": "contract documentation must match implementation constants (1.1.0) and must distinguish the preparation-binding fingerprint from the product canonical DockingProposal fingerprint",
+      "status": "GAP",
+      "title": "SF-1B contract document is stale on the context version and labels the preparation fingerprint as a DockingProposal fingerprint"
+    },
+    {
+      "actual": "SF-1B context has candidate_bindings (prep topology_sha256, charge_sha256) and ligand_system_sha256 (canonical_system_sha256 of each ligand system); it has no product ligand_topology object or elements/bonds/formal_charges payload and no product ligand_topology.system_sha256/structure_sha256",
+      "area": "ligand topology",
+      "details": {
+        "missing_product_topology_fields_in_sf1b_context": [
+          "bonds",
+          "elements",
+          "formal_charges",
+          "system_sha256"
+        ],
+        "sf1b_context_has_ligand_system_sha256": true,
+        "sf1b_context_has_ligand_topology": false,
+        "stored_candidate_topology_digest_unique_count": 1,
+        "stored_candidates_share_topology_artifact": true
+      },
+      "difference": "product ligand_topology field set is absent from SF-1B context; prep topology digest and canonical system digest are different domains from the product topology schema",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:281",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:260",
+        "betelgeuze_engine_v2/molecular/serialization.py:156"
+      ],
+      "fix": "A future approved SF-1B→SF-1C adapter must re-read the SF-1A ligand topology (topology.json) and emit product ExternalLigandTopology (elements, bonds, formal_charges, system_sha256 = product schema digest) in a new context; SF-1B context alone is insufficient. If SF-1C is forbidden from creating a new context, the contract must be revised.",
+      "id": "LIGAND-TOPOLOGY-001",
+      "required": "product context contains ligand_topology with fields ['bonds', 'elements', 'formal_charges', 'system_sha256'] and worker reconstructs elements/bonds/formal_charges and verifies them against the ligand system; product topology system_sha256 and structure_sha256 are product schema digests",
+      "status": "BLOCKER",
+      "title": "SF-1B does not emit the product ligand_topology structure or its digest domain"
+    },
+    {
+      "actual": "SF-1B context exposes candidate charge_sha256 (prep formal-charge artifact digest) only; no ligand_partial_charges_sha256, no charge_model, and no partial-charge keys in stored SF-1A ligand records or topology files",
+      "area": "ligand charge binding",
+      "details": {
+        "sf1a_candidate_charge_models": [
+          "formal-charge/1.0.0"
+        ],
+        "sf1a_candidate_partial_charge_keys": [
+          [],
+          [],
+          [],
+          []
+        ],
+        "sf1b_context_has_charge_model": false,
+        "sf1b_context_has_ligand_partial_charges_sha256": false
+      },
+      "difference": "partial charges and product charge-model binding are not emitted by SF-1B; SF-1A artifacts only carry formal_charges and charge_model='formal-charge/1.0.0' inside source_record.record",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:288",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/record.json (no partial-charge keys)",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/topology.json (no partial-charge keys)"
+      ],
+      "fix": "Obtain an approved partial-charge model (or formally pin the existing charge model in the product contract), store/compute ligand_partial_charges_sha256, and emit SF-1B/SF-1C context fields with the approved product schema. This is not derivable from SF-1B outputs.",
+      "id": "LIGAND-CHARGE-001",
+      "required": "product context requires charge_model and ligand_partial_charges_sha256; candidate pose adapter requires partial_charges_sha256 to equal context.ligand_partial_charges_sha256; prepared candidate input carries both topology_sha256 and topology_structure_sha256",
+      "status": "BLOCKER",
+      "title": "Required ligand partial charges and charge model are absent"
+    },
+    {
+      "actual": "SF-1B context has reference_sha256, reference_coordinates_sha256 and reference_identity_sha256 only; product reference fields ['coordinate_frame_id', 'mapping_sha256', 'reference_ligand_sha256', 'reference_residue_sha256'] are absent",
+      "area": "reference ligand binding",
+      "details": {
+        "product_reference_fields": [
+          "coordinate_frame_id",
+          "mapping_sha256",
+          "reference_ligand_sha256",
+          "reference_residue_sha256"
+        ],
+        "sf1b_context_has_reference": false,
+        "stored_reference_mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+        "stored_reference_present_fields": {
+          "coordinate_frame_id": false,
+          "mapping_sha256": true,
+          "reference_ligand_sha256": false,
+          "reference_residue_sha256": false
+        }
+      },
+      "difference": "missing from SF-1B context=['coordinate_frame_id', 'mapping_sha256', 'reference_ligand_sha256', 'reference_residue_sha256']; SF-1B stored reference artifact product-field presence={'reference_ligand_sha256': False, 'reference_residue_sha256': False, 'mapping_sha256': True, 'coordinate_frame_id': False}; coordinate_frame='CARTESIAN_FROZEN_COMPLEX' but no coordinate_frame_id",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:288",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/reference/record.json (mapping_sha256 present; no product reference_ligand_sha256/reference_residue_sha256/coordinate_frame_id)",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591"
+      ],
+      "fix": "In a future approved adapter, construct ExternalReferenceBinding from SF-1A reference ligand/residue/mapping artifacts with the product reference digest scheme and coordinate_frame_id; SF-1B reference digests and the SF-1A 'coordinate_frame' string cannot be passed through as the product binding. If the mapping digest scheme is declared authoritative, pin its contract explicitly.",
+      "id": "LIGAND-REFERENCE-001",
+      "required": "product ExternalReferenceBinding requires exactly ['coordinate_frame_id', 'mapping_sha256', 'reference_ligand_sha256', 'reference_residue_sha256'] and its fingerprint_sha256 is sha256(ExternalReferenceBinding.to_dict())",
+      "status": "BLOCKER",
+      "title": "Product reference binding fields are absent from SF-1B context"
+    },
+    {
+      "actual": "SF-1B emits per-candidate proposal identity plus digests (topology_sha256/charge_sha256/prepared_ligand_sha256) and atom counts; no ExternalPoseInput and no coordinates/elements/atom mapping/partial charges/reference/context fingerprint/frame id",
+      "area": "external candidate pose adapter",
+      "details": {
+        "external_pose_input_fields": [
+          "atom_mapping",
+          "candidate_id",
+          "context_fingerprint_sha256",
+          "coordinate_frame_id",
+          "coordinates",
+          "elements",
+          "partial_charges_sha256",
+          "proposal_index",
+          "reference_sha256",
+          "source_kind",
+          "source_receipt_sha256",
+          "target_id",
+          "topology_sha256",
+          "units"
+        ],
+        "missing_pose_fields": [
+          "atom_mapping",
+          "context_fingerprint_sha256",
+          "coordinate_frame_id",
+          "coordinates",
+          "elements",
+          "partial_charges_sha256",
+          "proposal_index",
+          "reference_sha256",
+          "source_kind",
+          "source_receipt_sha256",
+          "target_id",
+          "units"
+        ],
+        "sf1b_candidate_identity_keys": [
+          "atom_count",
+          "authenticated_context_sha256",
+          "candidate_id",
+          "charge_sha256",
+          "contract",
+          "docking_proposal_fingerprint_sha256",
+          "heavy_atom_count",
+          "prepared_ligand_sha256",
+          "topology_sha256"
+        ]
+      },
+      "difference": "missing ExternalPoseInput fields=['atom_mapping', 'context_fingerprint_sha256', 'coordinate_frame_id', 'coordinates', 'elements', 'partial_charges_sha256', 'proposal_index', 'reference_sha256', 'source_kind', 'source_receipt_sha256', 'target_id', 'units']; extra SF-1B candidate keys relative to pose input=['atom_count', 'charge_sha256', 'heavy_atom_count', 'prepared_ligand_sha256', 'proposal_identity_sha256']",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:248",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:332",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762"
+      ],
+      "fix": "SF-1C needs an approved candidate converter that reads SF-1A prepared coordinates/topology (not just SF-1B digests), constructs a valid ExternalPoseInput bound to the product context, and only then calls adapt_external_pose. Do not pass SF-1B candidate bindings directly to the external adapter.",
+      "id": "CANDIDATE-POSE-001",
+      "required": "adapt_external_pose requires ExternalPoseInput fields ['atom_mapping', 'candidate_id', 'context_fingerprint_sha256', 'coordinate_frame_id', 'coordinates', 'elements', 'partial_charges_sha256', 'proposal_index', 'reference_sha256', 'source_kind', 'source_receipt_sha256', 'target_id', 'topology_sha256', 'units']; it checks target, context fingerprint, topology digest, partial-charge digest, reference fingerprint, coordinate_frame_id and element order before building DockingProposal",
+      "status": "BLOCKER",
+      "title": "SF-1B candidate output cannot be passed to adapt_external_pose as ExternalPoseInput"
+    },
+    {
+      "actual": "external_candidate_ingestion exposes decode_external_candidate / bridge_decoded_candidate / ingest_external_candidate over ExternalCandidateSource (posed pickle source) and requires context-bound decoded topology/partial-charge/reference mappings; it has no SF-1A prepared-ligand JSON ingestion path",
+      "area": "external candidate ingestion",
+      "details": {
+        "external_candidate_source_class": "ExternalCandidateSource",
+        "sf1a_has_partial_charges": false,
+        "sf1a_record_contract": "r7-sf1a-molecule-artifact/1.0.0"
+      },
+      "difference": "SF-1A ligand artifacts are JSON record/topology/coordinates files with formal charges and no partial charges; ExternalCandidateSource is a pickle/posed-source contract, so neither SF-1A nor SF-1B records satisfy it",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_candidate_contract.py:48",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:482",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:332",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/record.json",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/topology.json"
+      ],
+      "fix": "The SF-1A prepared-ligand ingestion path does not exist in product code. A future approved wave must add an SF-1A→ExternalPoseInput adapter (with explicit topology/charge/reference/atom-mapping binding checks) or restrict SF-1C to a source kind whose contract is satisfied.",
+      "id": "CANDIDATE-INGESTION-001",
+      "required": "an ingestion/adapter path that can consume SF-1A prepared ligand records, verify their topology/charge/reference/atom mapping bindings and produce ExternalPoseInput",
+      "status": "BLOCKER",
+      "title": "external_candidate_ingestion accepts only posed CASF pickle sources, not SF-1A prepared ligand JSON records"
+    },
+    {
+      "actual": "SF-1B context has receptor_system_sha256 (preparation contract digest) and receptor_identity_sha256 = canonical_system_sha256(receptor_system) (computed in build_authenticated_context)",
+      "area": "receptor context digest",
+      "details": {
+        "product_required_field": "receptor_system_sha256",
+        "sf1b_has_both_fields": {
+          "receptor_identity_sha256": true,
+          "receptor_system_sha256": true
+        },
+        "sf1b_receptor_identity_field": "receptor_identity_sha256"
+      },
+      "difference": "the value product needs is present in SF-1B as receptor_identity_sha256, not under the product field name; choosing SF-1B receptor_system_sha256 would fail the worker check",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1088",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:617",
+        "betelgeuze_engine_v2/molecular/serialization.py:156"
+      ],
+      "fix": "Map product receptor_system_sha256 from SF-1B receptor_identity_sha256 in the approved adapter, and document that SF-1B receptor_system_sha256 is preparation provenance only. Re-verify the digest against the reconstructed receptor before scoring.",
+      "id": "RECEPTOR-DIGEST-001",
+      "required": "product ExternalScoringContext.receptor_system_sha256 must equal canonical_system_sha256(reconstructed receptor system), verified in external_real_scorer_worker._reconstruct_context / _reconstruct_systems",
+      "status": "GAP",
+      "title": "SF-1B receptor_system_sha256 uses a different digest domain than the product field of the same name"
+    },
+    {
+      "actual": "SF-1B context has no scorer_id, scorer_version, scorer_config_sha256, problem_fingerprint_sha256 or search_space_fingerprint_sha256; no ScorerIdentityPin, no authority_input_receipt_sha256 and no context_build",
+      "area": "scorer identity / authority binding",
+      "details": {
+        "missing_scorer_fields": [
+          "problem_fingerprint_sha256",
+          "scorer_config_sha256",
+          "scorer_id",
+          "scorer_version",
+          "search_space_fingerprint_sha256"
+        ],
+        "sf1b_context_has_scorer_fields": []
+      },
+      "difference": "missing scorer fields from SF-1B context=['problem_fingerprint_sha256', 'scorer_config_sha256', 'scorer_id', 'scorer_version', 'search_space_fingerprint_sha256']; product fingerprints cannot be invented by copying SF-1B context digests because they are computed from the product problem/search space",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:663",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py:272",
+        "betelgeuze_engine_v2/docking/external_target_context_contract.py:240"
+      ],
+      "fix": "A future approved wave must supply the scorer pin/config and construct the product TargetContextInputs (including scorer identity and problem/search-space fingerprints) from an approved target loader. These values are not present in SF-1B outputs and must not be fabricated.",
+      "id": "SCORER-IDENTITY-001",
+      "required": "product ExternalScoringContext requires scorer identity fields; PreparedTargetScoringInputs requires context, TargetContextBuildResult, ScorerIdentityPin, CandidateScorerBinding and context_inputs_sha256; external_real_scorer_adapter verifies scorer pin/config authority",
+      "status": "BLOCKER",
+      "title": "SF-1B emits no scorer identity pin, scorer config digest or product problem/search-space fingerprints"
+    },
+    {
+      "actual": "SF-1B contract='r7-sf1b-native-worker-request/1.0.0'; payload keys=['bound_set_digest_sha256', 'candidates', 'context', 'contract', 'evaluator_calls', 'scorer_called', 'target_id']; context is SF-1B AuthenticatedContext.to_dict(); candidates are identity pairs; no external_proposal, target, scorer pin/config or backend fields",
+      "area": "native worker request",
+      "details": {
+        "extra_sf1b_worker_keys": [
+          "bound_set_digest_sha256",
+          "candidates",
+          "evaluator_calls",
+          "scorer_called"
+        ],
+        "missing_worker_keys": [
+          "authority_input_receipt_sha256",
+          "backend_options",
+          "backend_receipt",
+          "backend_receipt_sha256",
+          "config_fingerprint_sha256",
+          "context_fingerprint_sha256",
+          "external_proposal",
+          "proposal_fingerprint_sha256",
+          "scorer_backend",
+          "scorer_config",
+          "scorer_context_fingerprint_sha256",
+          "scorer_pin",
+          "target"
+        ],
+        "product_worker_contract": "r7-sf1-native-scorer-worker-request/1.0.0",
+        "product_worker_payload_keys": [
+          "authority_input_receipt_sha256",
+          "backend_options",
+          "backend_receipt",
+          "backend_receipt_sha256",
+          "config_fingerprint_sha256",
+          "context",
+          "context_fingerprint_sha256",
+          "contract",
+          "external_proposal",
+          "proposal_fingerprint_sha256",
+          "scorer_backend",
+          "scorer_config",
+          "scorer_context_fingerprint_sha256",
+          "scorer_pin",
+          "target",
+          "target_id"
+        ],
+        "product_worker_target_keys": [
+          "ligand_model_index",
+          "ligand_system",
+          "pocket",
+          "receptor_margin_angstrom",
+          "receptor_model_index",
+          "receptor_system"
+        ],
+        "sf1b_payload_keys": [
+          "bound_set_digest_sha256",
+          "candidates",
+          "context",
+          "contract",
+          "evaluator_calls",
+          "scorer_called",
+          "target_id"
+        ],
+        "sf1b_worker_contract": "r7-sf1b-native-worker-request/1.0.0"
+      },
+      "difference": "missing worker request keys=['authority_input_receipt_sha256', 'backend_options', 'backend_receipt', 'backend_receipt_sha256', 'config_fingerprint_sha256', 'context_fingerprint_sha256', 'external_proposal', 'proposal_fingerprint_sha256', 'scorer_backend', 'scorer_config', 'scorer_context_fingerprint_sha256', 'scorer_pin', 'target']; extra SF-1B request keys=['bound_set_digest_sha256', 'candidates', 'evaluator_calls', 'scorer_called']; SF-1B provides no target receptor/ligand/pocket/system/pocket-document fields, no proposal document and no authority/scorer documents",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:20",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:45",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:60",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:38",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:260",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:294"
+      ],
+      "fix": "Replace the SF-1B dry-run payload with the actual product request builder in a future approved integration wave: build external_proposal from adapt_external_pose, include the product context/scorer pin/config/backend receipt and a complete target object (receptor_system/ligand_system/pocket/model indices/margin). SF-1B's dry-run request cannot be submitted to the native worker.",
+      "id": "WORKER-REQUEST-001",
+      "required": "worker contract='r7-sf1-native-scorer-worker-request/1.0.0'; build_worker_payload keys=['authority_input_receipt_sha256', 'backend_options', 'backend_receipt', 'backend_receipt_sha256', 'config_fingerprint_sha256', 'context', 'context_fingerprint_sha256', 'contract', 'external_proposal', 'proposal_fingerprint_sha256', 'scorer_backend', 'scorer_config', 'scorer_context_fingerprint_sha256', 'scorer_pin', 'target', 'target_id']; target keys=['ligand_model_index', 'ligand_system', 'pocket', 'receptor_margin_angstrom', 'receptor_model_index', 'receptor_system']; worker verifies contract and exact ExternalScoringContext round-trip before scoring",
+      "status": "BLOCKER",
+      "title": "SF-1B worker dry-run request contract and payload do not match external_real_scorer_worker's request contract"
+    },
+    {
+      "actual": "SF-1B AuthenticatedContext binds candidate_bindings and ligand_system_sha256 for all candidates; product ExternalScoringContext has a single ligand_topology and single ligand_partial_charges_sha256, and SharedExternalScoringContextRegistry is keyed by target_id only",
+      "area": "target/candidate context scope",
+      "details": {
+        "candidate_charge_digest_unique_count": 1,
+        "candidate_count": 4,
+        "candidate_topology_artifact_unique_count": 1,
+        "candidate_topology_digest_unique_count": 1
+      },
+      "difference": "SF-1B output is multi-candidate and has no single projected product ligand_topology; stored run candidates share topology artifact=True and charge digest=True (so projection is conceptually possible only after rebuilding the missing product topology/charge fields)",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:511",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json (4 candidates; shared topology/charge artifacts in stored run)"
+      ],
+      "fix": "In an approved adapter, explicitly project the common ligand topology/charge/reference binding to one product per-target context and verify all candidate pose inputs bind to that context. If candidates differ in topology/charges, a product registry keyed only by target_id cannot represent them and must be revised in a future approved wave.",
+      "id": "CANDIDATE-SCOPE-001",
+      "required": "one product context per target whose single ligand topology/charge matches every candidate pose passed to adapt_external_pose; registry rejects a different context for an occupied target",
+      "status": "GAP",
+      "title": "SF-1B context is a multi-candidate aggregate while the product context is one shared per-target ligand context"
+    },
+    {
+      "actual": "no SF-1B references found in product scoring modules; prepare_target_scoring_inputs requires a TargetContextInputs loader and ScorerIdentityPin; there is no SF-1B→TargetContextInputs loader",
+      "area": "product integration surface",
+      "details": {
+        "product_scoring_references_to_sf1b": []
+      },
+      "difference": "product scoring references to SF-1B/SF-1A/AuthenticatedContext=0; integration is not implemented (expected for this read-only review, but required before SF-1C scoring)",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_target_context_contract.py:240",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py:272",
+        "product scoring modules scanned: betelgeuze_engine_v2/docking/external_scoring_context.py, betelgeuze_engine_v2/docking/external_pose_adapter.py, betelgeuze_engine_v2/docking/external_candidate_ingestion.py, betelgeuze_engine_v2/docking/external_candidate_contract.py, betelgeuze_engine_v2/docking/external_target_context_contract.py, betelgeuze_engine_v2/docking/external_real_scorer_inputs.py, betelgeuze_engine_v2/docking/external_real_scorer_worker.py, betelgeuze_engine_v2/docking/external_real_scorer_adapter.py"
+      ],
+      "fix": "Add an approved loader/adapter in a future wave (not this read-only audit) that emits product TargetContextInputs/ExternalScoringContext from SF-1A/SF-1B artifacts with explicit digest and authority checks; update SF-1B/SF-1C contracts to allow the required context rebuilding.",
+      "id": "PRODUCT-INTEGRATION-001",
+      "required": "a documented loader/adapter that turns SF-1B (and allowed SF-1A) artifacts into TargetContextInputs/ExternalScoringContext accepted by prepare_target_scoring_inputs",
+      "status": "GAP",
+      "title": "No product scoring module references SF-1B context; a product target loader/adapter does not exist"
+    },
+    {
+      "actual": "external_real_scorer_worker compares canonical_system_sha256(ligand) with context.ligand_system_sha256, but ExternalScoringContext defines only ligand_topology and ligand_partial_charges_sha256; this raises AttributeError during any worker scoring path",
+      "area": "product native worker scoring path",
+      "details": {
+        "context_fields": [
+          "charge_model",
+          "contract",
+          "ligand_partial_charges_sha256",
+          "ligand_topology",
+          "pocket_definition_sha256",
+          "problem_fingerprint_sha256",
+          "receptor_atom_count",
+          "receptor_system_sha256",
+          "reference",
+          "scorer_config_sha256",
+          "scorer_id",
+          "scorer_version",
+          "search_space_fingerprint_sha256",
+          "target_id"
+        ],
+        "worker_attribute_reference": "context.ligand_system_sha256",
+        "worker_authority_attribute_reference": "authority.ligand_system_sha256",
+        "worker_authority_line": 661,
+        "worker_bug_line": 1304
+      },
+      "difference": "line 1304 (current source) accesses an attribute absent from the value invariants of ExternalScoringContext; this blocks SF-1C even after an adapter is added",
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1304",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:661",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1088",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:284"
+      ],
+      "fix": "Correct the worker's ligand identity check in an approved product-code wave (use the intended existing authority/context field) and add a regression test. This audit did not execute the worker or any scorer.",
+      "id": "PRODUCT-WORKER-BUG-001",
+      "required": "compare ligand canonical identity against a field that exists on ExternalScoringContext or the reconstructed authority (for example authority.ligand_system_sha256 / a defined context field)",
+      "status": "BLOCKER",
+      "title": "Pre-existing worker bug: ExternalScoringContext has no ligand_system_sha256 attribute"
+    }
+  ],
+  "native_scorer_calls": 0,
+  "product_modules_imported": [],
+  "product_scoring_references_to_sf1b": [],
+  "required_fixes": [
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:36",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:481",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:37",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:43",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:50",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:348",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:340",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:404"
+      ],
+      "finding_id": "CTX-SCHEMA-001",
+      "fix": "In a future approved wave, add an explicit adapter that emits the exact ExternalScoringContext schema (including schema_id) or revise the SF-1B contract. Passing AuthenticatedContext unchanged is rejected by external_real_scorer_worker._reconstruct_context (schema check and exact round-trip).",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:681",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:192",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1339",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1364",
+        "betelgeuze_engine_v2/docking/proposals.py:64",
+        "betelgeuze_engine_v2/docking/proposals.py:80"
+      ],
+      "finding_id": "PROPOSAL-IDENTITY-001",
+      "fix": "Do not equate or recompute SF-1B proposal identities as product proposal fingerprints. In an approved SF-1C adapter, construct the product ExternalPoseInput and DockingProposal from actual pose coordinates and transforms (adapt_external_pose), then use the resulting DockingProposal.fingerprint_sha256; retain SF-1B identity separately as provenance.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:189",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:208",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:216",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/proposals.py:64"
+      ],
+      "finding_id": "CONTRACT-CONFLICT-001",
+      "fix": "Before any SF-1C scoring, amend the SF-1C execution request in a future approved wave to authorize an explicit product-context/proposal adapter (and preserve SF-1B identities as provenance), or revise the SF-1B artifact contract to emit native product artifacts. Do not silently rebuild or rename fields under the current contract.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md:15",
+        "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md:79",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:36",
+        "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md:162",
+        "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py:1339",
+        "betelgeuze_engine_v2/docking/proposals.py:64"
+      ],
+      "finding_id": "DOC-CONTRACT-001",
+      "fix": "In a future documentation-only wave, update the contract doc version to 1.1.0 and rename/clarify the SF-1B fingerprint as the preparation-level proposal binding fingerprint, explicitly not the product DockingProposal fingerprint.",
+      "status": "GAP"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:281",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:260",
+        "betelgeuze_engine_v2/molecular/serialization.py:156"
+      ],
+      "finding_id": "LIGAND-TOPOLOGY-001",
+      "fix": "A future approved SF-1B→SF-1C adapter must re-read the SF-1A ligand topology (topology.json) and emit product ExternalLigandTopology (elements, bonds, formal_charges, system_sha256 = product schema digest) in a new context; SF-1B context alone is insufficient. If SF-1C is forbidden from creating a new context, the contract must be revised.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:288",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/record.json (no partial-charge keys)",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/topology.json (no partial-charge keys)"
+      ],
+      "finding_id": "LIGAND-CHARGE-001",
+      "fix": "Obtain an approved partial-charge model (or formally pin the existing charge model in the product contract), store/compute ligand_partial_charges_sha256, and emit SF-1B/SF-1C context fields with the approved product schema. This is not derivable from SF-1B outputs.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:288",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/reference/record.json (mapping_sha256 present; no product reference_ligand_sha256/reference_residue_sha256/coordinate_frame_id)",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591"
+      ],
+      "finding_id": "LIGAND-REFERENCE-001",
+      "fix": "In a future approved adapter, construct ExternalReferenceBinding from SF-1A reference ligand/residue/mapping artifacts with the product reference digest scheme and coordinate_frame_id; SF-1B reference digests and the SF-1A 'coordinate_frame' string cannot be passed through as the product binding. If the mapping digest scheme is declared authoritative, pin its contract explicitly.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:656",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:248",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:332",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762"
+      ],
+      "finding_id": "CANDIDATE-POSE-001",
+      "fix": "SF-1C needs an approved candidate converter that reads SF-1A prepared coordinates/topology (not just SF-1B digests), constructs a valid ExternalPoseInput bound to the product context, and only then calls adapt_external_pose. Do not pass SF-1B candidate bindings directly to the external adapter.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_candidate_contract.py:48",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:482",
+        "betelgeuze_engine_v2/docking/external_candidate_ingestion.py:332",
+        "betelgeuze_engine_v2/docking/external_pose_adapter.py:591",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/record.json",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/ligands/1gpk_159/topology.json"
+      ],
+      "finding_id": "CANDIDATE-INGESTION-001",
+      "fix": "The SF-1A prepared-ligand ingestion path does not exist in product code. A future approved wave must add an SF-1A→ExternalPoseInput adapter (with explicit topology/charge/reference/atom-mapping binding checks) or restrict SF-1C to a source kind whose contract is satisfied.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1088",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:617",
+        "betelgeuze_engine_v2/molecular/serialization.py:156"
+      ],
+      "finding_id": "RECEPTOR-DIGEST-001",
+      "fix": "Map product receptor_system_sha256 from SF-1B receptor_identity_sha256 in the approved adapter, and document that SF-1B receptor_system_sha256 is preparation provenance only. Re-verify the digest against the reconstructed receptor before scoring.",
+      "status": "GAP"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:663",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py:272",
+        "betelgeuze_engine_v2/docking/external_target_context_contract.py:240"
+      ],
+      "finding_id": "SCORER-IDENTITY-001",
+      "fix": "A future approved wave must supply the scorer pin/config and construct the product TargetContextInputs (including scorer identity and problem/search-space fingerprints) from an approved target loader. These values are not present in SF-1B outputs and must not be fabricated.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:20",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:45",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py:60",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:38",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:260",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:294"
+      ],
+      "finding_id": "WORKER-REQUEST-001",
+      "fix": "Replace the SF-1B dry-run payload with the actual product request builder in a future approved integration wave: build external_proposal from adapt_external_pose, include the product context/scorer pin/config/backend receipt and a complete target object (receptor_system/ligand_system/pocket/model indices/margin). SF-1B's dry-run request cannot be submitted to the native worker.",
+      "status": "BLOCKER"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:461",
+        "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py:520",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:511",
+        "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run/artifact_manifest.json (4 candidates; shared topology/charge artifacts in stored run)"
+      ],
+      "finding_id": "CANDIDATE-SCOPE-001",
+      "fix": "In an approved adapter, explicitly project the common ligand topology/charge/reference binding to one product per-target context and verify all candidate pose inputs bind to that context. If candidates differ in topology/charges, a product registry keyed only by target_id cannot represent them and must be revised in a future approved wave.",
+      "status": "GAP"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_target_context_contract.py:240",
+        "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py:762",
+        "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py:272",
+        "product scoring modules scanned: betelgeuze_engine_v2/docking/external_scoring_context.py, betelgeuze_engine_v2/docking/external_pose_adapter.py, betelgeuze_engine_v2/docking/external_candidate_ingestion.py, betelgeuze_engine_v2/docking/external_candidate_contract.py, betelgeuze_engine_v2/docking/external_target_context_contract.py, betelgeuze_engine_v2/docking/external_real_scorer_inputs.py, betelgeuze_engine_v2/docking/external_real_scorer_worker.py, betelgeuze_engine_v2/docking/external_real_scorer_adapter.py"
+      ],
+      "finding_id": "PRODUCT-INTEGRATION-001",
+      "fix": "Add an approved loader/adapter in a future wave (not this read-only audit) that emits product TargetContextInputs/ExternalScoringContext from SF-1A/SF-1B artifacts with explicit digest and authority checks; update SF-1B/SF-1C contracts to allow the required context rebuilding.",
+      "status": "GAP"
+    },
+    {
+      "evidence": [
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1304",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:661",
+        "betelgeuze_engine_v2/docking/external_real_scorer_worker.py:1088",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:280",
+        "betelgeuze_engine_v2/docking/external_scoring_context.py:284"
+      ],
+      "finding_id": "PRODUCT-WORKER-BUG-001",
+      "fix": "Correct the worker's ligand identity check in an approved product-code wave (use the intended existing authority/context field) and add a regression test. This audit did not execute the worker or any scorer.",
+      "status": "BLOCKER"
+    }
+  ],
+  "scorer_calls": 0,
+  "sf1a_run": {
+    "all_candidates_share_charge_digest": true,
+    "all_candidates_share_topology_artifact": true,
+    "all_candidates_share_topology_digest": true,
+    "artifact_policy": {
+      "json_only": true,
+      "read_only": true,
+      "scorer_calls": 0
+    },
+    "candidate_charge_digest_unique_count": 1,
+    "candidate_files_complete": true,
+    "candidate_statuses": {
+      "1gpk_159": "COMPLETED",
+      "1gpk_182": "COMPLETED",
+      "1gpk_194": "COMPLETED",
+      "1gpk_231": "COMPLETED"
+    },
+    "candidate_topology_artifact_unique_count": 1,
+    "candidate_topology_digest_unique_count": 1,
+    "candidates": [
+      {
+        "atom_count": 37,
+        "atom_name_keys": [],
+        "candidate_id": "1gpk_159",
+        "charge_model": "formal-charge/1.0.0",
+        "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+        "coordinates_sha256": "a968295ec80cc566e943531146cea90cfbbd4d5ab5de198d4721dc9105a9b3a2",
+        "elements_key_present": false,
+        "has_formal_charges": true,
+        "identity_sha256": "140ad18ecbefac5e268054a05e28e6b883924f08989971e34e210bdbbf75a1e3",
+        "partial_charge_keys": [],
+        "prepared_coordinate_sha256": "fe1b5d1c7ed1f9f88890e7cd92b56ba20e67351fb24201209141291e9cb0f25e",
+        "record_contract": "r7-sf1a-molecule-artifact/1.0.0",
+        "record_present": true,
+        "topology_present": true,
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      {
+        "atom_count": 37,
+        "atom_name_keys": [],
+        "candidate_id": "1gpk_182",
+        "charge_model": "formal-charge/1.0.0",
+        "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+        "coordinates_sha256": "6ba80aa2dcd3a24dbbfa5562850d110d583a02b2a00e4b390319642014d656d7",
+        "elements_key_present": false,
+        "has_formal_charges": true,
+        "identity_sha256": "924630eec6bde9a0178eb99a7e1c1226580cb01f9c764c4cb6122bd4e33183f5",
+        "partial_charge_keys": [],
+        "prepared_coordinate_sha256": "ba260884ffffb0ff5c3c8307d34d622fb1acf3aacc8620d5458113e515d9d3b6",
+        "record_contract": "r7-sf1a-molecule-artifact/1.0.0",
+        "record_present": true,
+        "topology_present": true,
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      {
+        "atom_count": 37,
+        "atom_name_keys": [],
+        "candidate_id": "1gpk_194",
+        "charge_model": "formal-charge/1.0.0",
+        "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+        "coordinates_sha256": "b8f434bfc1adb7f6272f06cfd4e58edbc9d07ccbc10137f86e7298fc3745b0f2",
+        "elements_key_present": false,
+        "has_formal_charges": true,
+        "identity_sha256": "4e657394a64b85349db557f270433a132ce7aa44d6a93d640a40813147825681",
+        "partial_charge_keys": [],
+        "prepared_coordinate_sha256": "9536bc38ea6b5eb351bd1b2d51a1ece5fc0b1e89626a7b0d02b5edd2009d8771",
+        "record_contract": "r7-sf1a-molecule-artifact/1.0.0",
+        "record_present": true,
+        "topology_present": true,
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      },
+      {
+        "atom_count": 37,
+        "atom_name_keys": [],
+        "candidate_id": "1gpk_231",
+        "charge_model": "formal-charge/1.0.0",
+        "charge_sha256": "7a3901ca3be253c6bf52f216c35e561fecb74255c44d0676d19b1053c4a64781",
+        "coordinates_sha256": "bfb6d3bd55a62a2213c1ab2d70c0ed001f112277b18eea93e8783e44fb3b67d2",
+        "elements_key_present": false,
+        "has_formal_charges": true,
+        "identity_sha256": "b0c4824edc517ab90f5e341462f8ca6296935aaf2aaf7cdee90a8a4df77cd78f",
+        "partial_charge_keys": [],
+        "prepared_coordinate_sha256": "ae4f4b6c3a3f485d55f67c7285590669885169219416f4a08911161cef646ad3",
+        "record_contract": "r7-sf1a-molecule-artifact/1.0.0",
+        "record_present": true,
+        "topology_present": true,
+        "topology_sha256": "3f0a7c55df2061e97b651e8a8d23b945d8bd4de819d2df55bc19a6eb0222044c"
+      }
+    ],
+    "complete_artifacts": true,
+    "counts": {
+      "completed_candidates": 4,
+      "failed_candidates": 0,
+      "required_candidates": 4
+    },
+    "manifest_complete": true,
+    "manifest_contract": "r7-sf1a-artifact-manifest/1.0.0",
+    "manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+    "manifest_status": "COMPLETED",
+    "receptor": {
+      "atom_count": 4162,
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf",
+      "receptor_coordinates_sha256": "feece6a5033b78550e1e99c235adfbbb66925b8f4670604a6518e79b108d15d6",
+      "receptor_system_sha256": "fea26ee06e884946ae41ffaecb12be4971a8921d58b37b54ff4e8b797cc9b619"
+    },
+    "receptor_present": true,
+    "reference": {
+      "all_product_reference_fields_present": false,
+      "atom_name_keys": [],
+      "contract": "r7-sf1a-molecule-artifact/1.0.0",
+      "coordinate_frame": "CARTESIAN_FROZEN_COMPLEX",
+      "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+      "partial_charge_keys": [],
+      "product_reference_fields_present": {
+        "coordinate_frame_id": false,
+        "mapping_sha256": true,
+        "reference_ligand_sha256": false,
+        "reference_residue_sha256": false
+      }
+    },
+    "reference_present": true,
+    "required_candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "result": {
+      "contract": "r7-sf1a-preparation-runner/1.0.0",
+      "evaluator_calls_after": 104,
+      "evaluator_calls_before": 104,
+      "kind": "preparation-run-result",
+      "runner_scorer_called": false,
+      "scorer_status": "BLOCKED"
+    },
+    "run_dir": "/home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+    "store_contract": "r7-sf1a-artifact-store/1.0.0"
+  },
+  "source_files": {
+    "candidate_contract": {
+      "path": "betelgeuze_engine_v2/docking/external_candidate_contract.py",
+      "sha256": "f62c4560a842762bf81eb69039c47bad779487a79ce18ccadb971cbce11655ad"
+    },
+    "candidate_ingestion": {
+      "path": "betelgeuze_engine_v2/docking/external_candidate_ingestion.py",
+      "sha256": "45b339831d376eb58b2a0b90765a8bf103162f7a4f79bcac717f119333e09fea"
+    },
+    "pose_adapter": {
+      "path": "betelgeuze_engine_v2/docking/external_pose_adapter.py",
+      "sha256": "e3b3c3e7efa762e1409855da43331996c2edef9a7bcdba330fdec61795cd6379"
+    },
+    "preparation": {
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+      "sha256": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3"
+    },
+    "proposals": {
+      "path": "betelgeuze_engine_v2/docking/proposals.py",
+      "sha256": "e868c6e2c3db7affc7e854d441edbc2a31c3a14641078d84dde66d64474ec5c4"
+    },
+    "scorer_adapter": {
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "sha256": "4dd39dbdde0c5d5093df426bb7ca443bfbe9b333c012bb4989b060d539373340"
+    },
+    "scorer_inputs": {
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+      "sha256": "d628a0a9078c9ff29c0f823539765d6abbdb6fa4041fa320f6e26a0e4c77e254"
+    },
+    "scoring_context": {
+      "path": "betelgeuze_engine_v2/docking/external_scoring_context.py",
+      "sha256": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d"
+    },
+    "serialization": {
+      "path": "betelgeuze_engine_v2/molecular/serialization.py",
+      "sha256": "971d15d5630410ad6d262e256195baad2380f6826bec516484b8ed7f551c8441"
+    },
+    "sf1b_cli": {
+      "path": "tools/r7/run_sf1b_prepared_reentry.py",
+      "sha256": "448c4f420ac8135aed07e77fd29de970f6ca296f48f9d8b66e911bdc9736eef4"
+    },
+    "sf1b_context": {
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+      "sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f"
+    },
+    "sf1b_context_contract_doc": {
+      "path": "docs/r7/R7-SF-1B-PREPARED-CONTEXT-CONTRACT.md",
+      "sha256": "f77ab5adb6ea8ae846a4738f8ddefaed170186c0f6b7667390b153390515ed55"
+    },
+    "sf1b_execution_request_doc": {
+      "path": "docs/r7/R7-SF-1B-EXECUTION-REQUEST.md",
+      "sha256": "20fda745eda3515c23ed904531e25890e180a79321d635ea9b72f06a9f905e47"
+    },
+    "sf1b_run": {
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+      "sha256": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8"
+    },
+    "target_context": {
+      "path": "betelgeuze_engine_v2/docking/external_target_context_contract.py",
+      "sha256": "70bef361f2700d1a41b99df6528bdddcb8d2ba9ab08007970159f500df25f1a3"
+    },
+    "worker": {
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "sha256": "a64a9f38fca9bc0a2f9d2ff2b2c2035f1662d7208aca65952849b9ce61cd1ce1"
+    }
+  },
+  "summary": {
+    "BLOCKER": 11,
+    "GAP": 4,
+    "PASS": 2,
+    "sf1c_direct_use_ready": false,
+    "verdict": "BLOCKED"
+  }
+}

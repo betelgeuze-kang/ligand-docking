@@ -1,0 +1,23 @@
+{
+  "bundle": "r7-sf1b-wave11",
+  "checked": 8,
+  "contract": "r7-main-sf1b-wave11/1.0.0",
+  "cumulative_nativescorerv1_calls": 104,
+  "evaluator_calls_added": 0,
+  "manifest": "FILE-SHA.tsv",
+  "pytest": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest tests/unit/test_r7_sf1b_wave11_readiness.py -q",
+    "result": "8 passed in 1.99s"
+  },
+  "readiness": {
+    "checks": 100,
+    "manifest_sha256": "2156edc7d43b801fba4cbfe3107687801a20bb6223ba38931825fbbce199dbd3",
+    "run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+    "status": "READY"
+  },
+  "request_status": "PENDING_APPROVAL / HOLD",
+  "ruff": "All checks passed!",
+  "scope": "static/synthetic only",
+  "status": "PASS",
+  "validator": "tools/r7/validate_r7_evidence.py"
+}

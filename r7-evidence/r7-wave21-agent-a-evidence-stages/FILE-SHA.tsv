@@ -1,0 +1,10 @@
+sha256	bytes	path
+92706653c263de7d0a49d2e63e832b2eb54f95298fc39b29855d886f8ff8a499	77380	tools/r7/sf1c_wave21_evidence_stage_contract.py
+3a6a2fde13dc7a8d852b858163c953243ffe2a7f4f00003df743c942495a7358	32539	tests/unit/test_r7_wave21_evidence_stage_contract.py
+f9a9ace1998431433dea2170934d13df3b56704c49a3c09c2c9aa176ff19b2a0	6939	r7-evidence/r7-wave21-agent-a-evidence-stages/README.md
+354a5807d59552f360c37b7ad37132c0074a9df24e4b17ca8dcca1b08561c856	23555	r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-contract.md
+3f63bd9ccd46a5e6bf8efdc8bd07a9551d82e3314de5a96e2df7a0d9775126fd	1360	r7-evidence/r7-wave21-agent-a-evidence-stages/no-execution-statement.md
+d81098c42d923a59363adc617723a6474665dc72c3ce82199fb67e3f5942cadd	32632	r7-evidence/r7-wave21-agent-a-evidence-stages/validation-report.json
+67a16ae5f59809c37de0850ed507e3fb11ccad7bd9ddc802f08f2e23c793c397	65046	r7-evidence/r7-wave21-agent-a-evidence-stages/evidence-stage-report.json
+7ee128788713bcb1c1a32be6733ece75006bfc416af86ca25515f33773105db3	63355	r7-evidence/r7-wave21-agent-a-evidence-stages/provenance-matrix.tsv
+d25ad92995e3a47df3916e2012e14c03c2802a4850f39d9aee39630e63d9882a	595	r7-evidence/r7-wave21-agent-a-evidence-stages/test-run.log

@@ -1,0 +1,1472 @@
+{
+  "approved_pins": {
+    "complex_sha256": {
+      "1gpk": "e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08",
+      "2xb8": "72cf49407f23d6649d7f67c505cc0a5f6ea774a059b9265a8faba331bbb8d652",
+      "3b27": "27c68d5b56c8dc62c91dd057b8c4bff3cb405aac35a9165caada7b1ff1324361",
+      "3uo4": "c3d819db7b24e3be4306cec4ce15b2765c9eaad350fdd6b7f14ccb29f693d372",
+      "4ivc": "c1a395e4f3d53078b1ac56dd93fd09dd83db35f9a18637e05717a918e60a8d6f"
+    },
+    "coordinate_inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+    "coordinate_inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8",
+    "freeze_sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+    "targets": [
+      "1gpk",
+      "2xb8",
+      "3b27",
+      "3uo4",
+      "4ivc"
+    ]
+  },
+  "cases": [
+    {
+      "case": "inspector-pin-matches-disk",
+      "description": "verify_coordinate_inspector_pin() checks the on-disk coordinate inspector against the pinned path+sha256",
+      "expected": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-matches",
+      "description": "a child runtime report that equals the pinned path+sha256 is accepted",
+      "expected": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-missing",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'did not report the coordinate inspector'",
+      "observed": {
+        "error": "isolated child did not report the coordinate inspector path/SHA",
+        "reported": null
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-empty",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'missing inspector_path/inspector_sha256'",
+      "observed": {
+        "error": "isolated child runtime report is missing inspector_path/inspector_sha256",
+        "reported": {}
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-sha-swapped",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'different inspector SHA256'",
+      "observed": {
+        "error": "isolated child reported a different inspector SHA256 than the pinned coordinate inspector",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+          "inspector_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-path-swapped",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'different inspector path'",
+      "observed": {
+        "error": "isolated child executed a different inspector path than the pinned coordinate inspector",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py",
+          "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-partial",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'missing inspector_path/inspector_sha256'",
+      "observed": {
+        "error": "isolated child runtime report is missing inspector_path/inspector_sha256",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-pin-rejects-other-file",
+      "description": "the pin check rejects a different existing file (path/sha256 swap)",
+      "expected": "LoaderIdentityError",
+      "observed": {
+        "error": "coordinate inspector path '/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py' does not match the pinned coordinate inspector path",
+        "path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-child-reports-path-and-sha",
+      "description": "the isolated child reports both inspector_path and inspector_sha256 for the executed inspector file",
+      "expected": "both keys present and hashed from the loaded file",
+      "observed": {
+        "hashes": true,
+        "reports_path": true,
+        "reports_sha": true
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runner-verifies-before-and-after-child",
+      "description": "load_coordinate_metadata verifies the pin before the child and validates the child report+disk pin after it",
+      "expected": "pin check -> child -> runtime+disk validation",
+      "observed": {
+        "after": true,
+        "before": true,
+        "order_ok": true
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-pin-constant-format",
+      "description": "the pinned coordinate inspector identity is a full sha256 and an absolute path under tools/r7",
+      "expected": "64 hex chars + tools/r7/coordinate_inspector.py",
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-complete-target-set",
+      "description": "all five approved targets with matching PDB SHAs validate against injected synthetic pins",
+      "expected": "five targets",
+      "observed": {
+        "freeze_sha256": "6c7b4eb832256998abc6519145bd55b4eef3aab29dd8c7d3e6bafe7f0e65257a",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-default-pin-rejects-synthetic",
+      "description": "without injected pins the module's approved freeze SHA pin is enforced",
+      "expected": "PreflightError: approved freeze pin",
+      "observed": {
+        "error": "complex freeze SHA256 does not match the approved freeze pin",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-sha-mismatch-rejected",
+      "description": "a freeze file whose own SHA differs from the approved freeze pin is rejected",
+      "expected": "PreflightError: approved freeze pin",
+      "observed": {
+        "error": "complex freeze SHA256 does not match the approved freeze pin",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-contract-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'unexpected complex freeze contract'",
+      "observed": {
+        "error": "unexpected complex freeze contract",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing \"missing=['4ivc']\"",
+      "observed": {
+        "error": "complex freeze target set mismatch: missing=['4ivc'] extra=[] expected=['1gpk', '2xb8', '3b27', '3uo4', '4ivc']",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-extra-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing \"extra=['9zz0']\"",
+      "observed": {
+        "error": "complex freeze target set mismatch: missing=[] extra=['9zz0'] expected=['1gpk', '2xb8', '3b27', '3uo4', '4ivc']",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-duplicate-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'two PDBs for target 1gpk'",
+      "observed": {
+        "error": "complex freeze has two PDBs for target 1gpk",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-entry-sha-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'does not match the approved complex sha256'",
+      "observed": {
+        "error": "complex freeze entry for target 3b27 does not match the approved complex sha256",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-pdb-sha-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'complex PDB SHA256 mismatch for target 2xb8'",
+      "observed": {
+        "error": "complex PDB SHA256 mismatch for target 2xb8: /home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7/.verify-rev7-6osd0b6b/freeze-pdb-sha-mismatch-rejected/data/2xb8_synthetic-complex.pdb",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-pdb-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'complex PDB is missing'",
+      "observed": {
+        "error": "complex PDB is missing: /home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7/.verify-rev7-6osd0b6b/freeze-missing-pdb-rejected/data/3uo4_synthetic-complex.pdb",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-invalid-json-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'not valid JSON'",
+      "observed": {
+        "error": "complex freeze file is not valid JSON",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-file-rejected",
+      "description": "a missing complex freeze file is rejected",
+      "expected": "PreflightError: complex freeze file is missing",
+      "observed": {
+        "error": "complex freeze file is missing",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "unified-validation-uses-approved-freeze-defaults",
+      "description": "validate_inputs calls validate_complex_freeze with the module's approved pins and checks manifest SHA+target set",
+      "expected": "all true",
+      "observed": {
+        "manifest_sha_check": true,
+        "manifest_target_set_check": true,
+        "uses_default_freeze_validation": true
+      },
+      "passed": true
+    },
+    {
+      "case": "preflight-and-run-share-validation-before-claim",
+      "description": "preflight() delegates to validate_inputs() and run_coordinate_batch validates inputs before claim_run()",
+      "expected": "validate_inputs before claim_run",
+      "observed": {
+        "claim_index": 2094,
+        "preflight_delegates": true,
+        "validate_index": 1752
+      },
+      "passed": true
+    },
+    {
+      "case": "frozen-manifest-sha-pinned",
+      "description": "the frozen manifest file's SHA256 equals the pinned 182f37... value used by the runner",
+      "expected": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "observed": {
+        "sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c"
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-provenance-matches-approved-pins",
+      "description": "the existing complex-freeze metadata hashes to the approved freeze pin, names the contract and carries exactly the five approved targets with approved SHAs",
+      "expected": {
+        "contract": "r7-1a3b-correspondence/1.0.0",
+        "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "observed": {
+        "contract": "r7-1a3b-correspondence/1.0.0",
+        "entries_match_approved_map": true,
+        "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-primary-control",
+      "description": "valid frozen evidence for the approved target passes the pinned cross-check and stays PRIMARY",
+      "expected": "PRIMARY",
+      "observed": {
+        "eligibility": "PRIMARY",
+        "flags": [],
+        "primary": true,
+        "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-cross-target-transplant-rejected",
+      "description": "evidence carrying another target's approved complex SHA is excluded by the pinned cross-check (unpinned validation alone would pass)",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISMATCH: declared complex sha256 does not match the frozen provenance that was actually read; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-freeze-sha-mismatch-rejected",
+      "description": "evidence carrying a freeze SHA other than the approved freeze pin is excluded by the pinned cross-check",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISMATCH: declared freeze sha256 does not match the frozen freeze file that was actually read; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-synthetic-fixture-rejected",
+      "description": "self-consistent synthetic-fixture evidence is rejected in pinned mode (required kind is FROZEN_COMPLEX_FREEZE)",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_INVALID: frame evidence kind 'SYNTHETIC_FIXTURE' is not accepted here; required kind is 'FROZEN_COMPLEX_FREEZE'; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-missing-evidence-rejected",
+      "description": "missing evidence columns are excluded in pinned mode",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISSING: row declares no reference_frame_status; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-tampered-digest-rejected",
+      "description": "frozen evidence with a tampered digest is excluded in pinned mode",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_CONTRADICTORY: frame evidence digest does not match the declared fields (tampered or stale evidence); an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-unknown-target-rejected",
+      "description": "a target absent from the approved sha256 table is excluded even when its evidence is otherwise valid",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: target '9zzz' has no approved complex sha256 pin; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-malformed-pins-rejected",
+      "description": "malformed approved-pin data fails closed",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: approved frame pins carry no target -> complex sha256 table; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-incompatible-pins-contract-rejected",
+      "description": "pins naming a different frame-evidence contract fail closed",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: frame evidence contract 'r7-1b6-frame-evidence/1.0.0' is not the approved 'r7-1b6-frame-evidence/9.9.9'; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-legacy-correspondence-not-primary",
+      "description": "a legacy r7-1b6 correspondence contract row is diagnostic only, never PRIMARY",
+      "expected": "LEGACY_DIAGNOSTIC",
+      "observed": {
+        "eligibility": "LEGACY_DIAGNOSTIC",
+        "flags": [],
+        "primary": false,
+        "reason": "row predates the R7-1B3 correspondence contract; diagnostic only",
+        "unpinned_eligibility": "LEGACY_DIAGNOSTIC"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-contract-mismatch-not-primary",
+      "description": "a row with an unknown correspondence contract ID is legacy diagnostic only, never PRIMARY",
+      "expected": "LEGACY_DIAGNOSTIC",
+      "observed": {
+        "eligibility": "LEGACY_DIAGNOSTIC",
+        "flags": [],
+        "primary": false,
+        "reason": "row predates the R7-1B3 correspondence contract; diagnostic only",
+        "unpinned_eligibility": "LEGACY_DIAGNOSTIC"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-non-numbered-role-not-primary",
+      "description": "a non-numbered-candidate role never reaches PRIMARY even with verified frame evidence",
+      "expected": "EXCLUDED_REFERENCE_ALIAS",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_ALIAS",
+        "flags": [],
+        "primary": false,
+        "reason": "reference alias row; not a numbered candidate",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_ALIAS"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-partial-pocket-not-primary",
+      "description": "PARTIAL_SUBSET pocket evidence never reaches PRIMARY",
+      "expected": "EXCLUDED_POCKET_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_POCKET_EVIDENCE",
+        "flags": [
+          "POCKET_EVIDENCE_INVALID"
+        ],
+        "primary": false,
+        "reason": "pocket status 'PARTIAL_SUBSET' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY",
+        "unpinned_eligibility": "EXCLUDED_POCKET_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-exhaustive-malformed-variants",
+      "description": "only the literal exhaustive=='true' with valid counts permits UNIQUE_MAPPING; empty/TRUE/1/false are UNIQUENESS_UNVERIFIED",
+      "expected": "UNIQUENESS_UNVERIFIED",
+      "observed": {
+        "''": "UNIQUENESS_UNVERIFIED",
+        "'1'": "UNIQUENESS_UNVERIFIED",
+        "'TRUE'": "UNIQUENESS_UNVERIFIED",
+        "'false'": "UNIQUENESS_UNVERIFIED"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-malformed-numeric-variants",
+      "description": "non-numeric, negative, zero and visited<total enumeration fields fail closed to UNIQUENESS_UNVERIFIED",
+      "expected": "UNIQUENESS_UNVERIFIED",
+      "observed": {
+        "best-negative": "UNIQUENESS_UNVERIFIED",
+        "second-not-numeric": "UNIQUENESS_UNVERIFIED",
+        "total-nonnumeric": "UNIQUENESS_UNVERIFIED",
+        "total-zero": "UNIQUENESS_UNVERIFIED",
+        "visited-alpha": "UNIQUENESS_UNVERIFIED",
+        "visited-below-total": "UNIQUENESS_UNVERIFIED",
+        "visited-negative": "UNIQUENESS_UNVERIFIED"
+      },
+      "passed": true
+    },
+    {
+      "case": "evaluate-rows-pinned-flag",
+      "description": "evaluate_rows(rows, approved_pins=...) applies the pinned cross-check; without pins it keeps the unpinned behaviour",
+      "expected": [
+        "PRIMARY",
+        "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      ],
+      "observed": {
+        "pinned": [
+          "PRIMARY",
+          "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+        ],
+        "unpinned": [
+          "PRIMARY",
+          "PRIMARY"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "decide-approved-pins-equals-decide-with-pins",
+      "description": "decide(row, approved_pins=APPROVED_FRAME_PINS) and decide_with_pins(row) return the same decision",
+      "expected": "identical",
+      "observed": {
+        "direct": {
+          "copy_status": "NOT_APPLICABLE",
+          "correspondence_status": "UNIQUE_MAPPING",
+          "eligibility": "PRIMARY",
+          "file": "synthetic-row",
+          "flags": [],
+          "frame_offset_angstrom": "0.3000",
+          "mapping_gap_angstrom": "0.0500",
+          "mapping_sha256": "",
+          "metric_contract": "r7-1b7-correspondence/1.0.0",
+          "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+          "role": "numbered_candidate",
+          "target": "1gpk"
+        },
+        "helper": {
+          "copy_status": "NOT_APPLICABLE",
+          "correspondence_status": "UNIQUE_MAPPING",
+          "eligibility": "PRIMARY",
+          "file": "synthetic-row",
+          "flags": [],
+          "frame_offset_angstrom": "0.3000",
+          "mapping_gap_angstrom": "0.0500",
+          "mapping_sha256": "",
+          "metric_contract": "r7-1b7-correspondence/1.0.0",
+          "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+          "role": "numbered_candidate",
+          "target": "1gpk"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-frozen-approved-primary",
+      "description": "the target-aware runner row with approved frozen evidence records SHARED_COMPLEX_FRAME and pinned PRIMARY eligibility",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME"
+      },
+      "observed": {
+        "eligibility": "PRIMARY",
+        "metric_contract": "r7-1b7-correspondence/1.0.0",
+        "pinned_decision": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-fixture-evidence-rejected",
+      "description": "synthetic-fixture evidence is never accepted on the target-aware runner row",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_INVALID"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "pinned_decision": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_INVALID"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-cross-target-evidence-rejected",
+      "description": "evidence carrying another target's approved complex SHA is recorded as FRAME_EVIDENCE_MISMATCH and excluded",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_MISMATCH"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "pinned_decision": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_MISMATCH"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-missing-evidence-excluded",
+      "description": "a target-aware runner row without frame evidence is FRAME_EVIDENCE_MISSING and excluded",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_MISSING"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_MISSING"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-no-target-legacy-fixture-preserved",
+      "description": "without a target the REV6 synthetic-fixture behaviour for static tests is preserved",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME"
+      },
+      "observed": {
+        "eligibility": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-tsv-roundtrip-pinned",
+      "description": "writer -> reader -> decide_with_pins preserves all frame columns and the eligibility column",
+      "expected": {
+        "columns": 35,
+        "missing": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "primary": "PRIMARY"
+      },
+      "observed": {
+        "eligibility_column": true,
+        "expected_columns": 35,
+        "frame_columns_present": true,
+        "header_columns": 35,
+        "missing_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "primary_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-batch-invalid-freeze-aborts-before-claim",
+      "description": "an extra freeze target aborts with ABORTED_PREFLIGHT and creates no claim file or rows TSV",
+      "expected": {
+        "claim_exists": false,
+        "rows_exists": false,
+        "status": "ABORTED_PREFLIGHT"
+      },
+      "observed": {
+        "abort_reason": "PreflightError: complex freeze target set mismatch: missing=[] extra=['2xb8', '3b27', '3uo4', '4ivc', '9zz0'] expected=['1gpk']",
+        "claim_exists": false,
+        "rows_exists": false,
+        "status": "ABORTED_PREFLIGHT"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-batch-real-row-path-pinned-primary",
+      "description": "the synthetic batch reaches the target-aware evaluate_row path, writes a pinned PRIMARY row and creates the claim only after validation",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME",
+        "status": "COMPLETED"
+      },
+      "observed": {
+        "claim_exists": true,
+        "eligibility": "PRIMARY",
+        "metric_contract": "r7-1b7-correspondence/1.0.0",
+        "pinned_decision": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME",
+        "status": "COMPLETED"
+      },
+      "passed": true
+    }
+  ],
+  "contracts": {
+    "complex_freeze": "r7-1a3b-correspondence/1.0.0",
+    "correspondence": "r7-1b7-correspondence/1.0.0",
+    "frame_evidence": "r7-1b6-frame-evidence/1.0.0",
+    "run": "r7-1b7-run/3.0.0",
+    "selection": "r7-1b7-selection-rules/1.0.0",
+    "verification": "r7-1b7-verification/1.0.0"
+  },
+  "freeze_cases": [
+    {
+      "case": "freeze-complete-target-set",
+      "description": "all five approved targets with matching PDB SHAs validate against injected synthetic pins",
+      "expected": "five targets",
+      "observed": {
+        "freeze_sha256": "6c7b4eb832256998abc6519145bd55b4eef3aab29dd8c7d3e6bafe7f0e65257a",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-default-pin-rejects-synthetic",
+      "description": "without injected pins the module's approved freeze SHA pin is enforced",
+      "expected": "PreflightError: approved freeze pin",
+      "observed": {
+        "error": "complex freeze SHA256 does not match the approved freeze pin",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-sha-mismatch-rejected",
+      "description": "a freeze file whose own SHA differs from the approved freeze pin is rejected",
+      "expected": "PreflightError: approved freeze pin",
+      "observed": {
+        "error": "complex freeze SHA256 does not match the approved freeze pin",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-contract-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'unexpected complex freeze contract'",
+      "observed": {
+        "error": "unexpected complex freeze contract",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing \"missing=['4ivc']\"",
+      "observed": {
+        "error": "complex freeze target set mismatch: missing=['4ivc'] extra=[] expected=['1gpk', '2xb8', '3b27', '3uo4', '4ivc']",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-extra-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing \"extra=['9zz0']\"",
+      "observed": {
+        "error": "complex freeze target set mismatch: missing=[] extra=['9zz0'] expected=['1gpk', '2xb8', '3b27', '3uo4', '4ivc']",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-duplicate-target-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'two PDBs for target 1gpk'",
+      "observed": {
+        "error": "complex freeze has two PDBs for target 1gpk",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-entry-sha-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'does not match the approved complex sha256'",
+      "observed": {
+        "error": "complex freeze entry for target 3b27 does not match the approved complex sha256",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-pdb-sha-mismatch-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'complex PDB SHA256 mismatch for target 2xb8'",
+      "observed": {
+        "error": "complex PDB SHA256 mismatch for target 2xb8: /home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7/.verify-rev7-6osd0b6b/freeze-pdb-sha-mismatch-rejected/data/2xb8_synthetic-complex.pdb",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-pdb-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'complex PDB is missing'",
+      "observed": {
+        "error": "complex PDB is missing: /home/betelgeuze/분자동역학/.worktrees/r6/r7-evidence/r7-1b7/.verify-rev7-6osd0b6b/freeze-missing-pdb-rejected/data/3uo4_synthetic-complex.pdb",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-invalid-json-rejected",
+      "description": "the complex freeze validator fails closed on the malformed fixture",
+      "expected": "PreflightError containing 'not valid JSON'",
+      "observed": {
+        "error": "complex freeze file is not valid JSON",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-missing-file-rejected",
+      "description": "a missing complex freeze file is rejected",
+      "expected": "PreflightError: complex freeze file is missing",
+      "observed": {
+        "error": "complex freeze file is missing",
+        "rejected": true
+      },
+      "passed": true
+    },
+    {
+      "case": "unified-validation-uses-approved-freeze-defaults",
+      "description": "validate_inputs calls validate_complex_freeze with the module's approved pins and checks manifest SHA+target set",
+      "expected": "all true",
+      "observed": {
+        "manifest_sha_check": true,
+        "manifest_target_set_check": true,
+        "uses_default_freeze_validation": true
+      },
+      "passed": true
+    },
+    {
+      "case": "preflight-and-run-share-validation-before-claim",
+      "description": "preflight() delegates to validate_inputs() and run_coordinate_batch validates inputs before claim_run()",
+      "expected": "validate_inputs before claim_run",
+      "observed": {
+        "claim_index": 2094,
+        "preflight_delegates": true,
+        "validate_index": 1752
+      },
+      "passed": true
+    },
+    {
+      "case": "frozen-manifest-sha-pinned",
+      "description": "the frozen manifest file's SHA256 equals the pinned 182f37... value used by the runner",
+      "expected": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+      "observed": {
+        "sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c"
+      },
+      "passed": true
+    },
+    {
+      "case": "freeze-provenance-matches-approved-pins",
+      "description": "the existing complex-freeze metadata hashes to the approved freeze pin, names the contract and carries exactly the five approved targets with approved SHAs",
+      "expected": {
+        "contract": "r7-1a3b-correspondence/1.0.0",
+        "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "observed": {
+        "contract": "r7-1a3b-correspondence/1.0.0",
+        "entries_match_approved_map": true,
+        "sha256": "a86603af4a4e69eaa3c09e0089de72f2395a15efe4f289af54d7bb4e3ebc1c30",
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "inputs": {
+    "casf_pickles_loaded": 0,
+    "files_hashed": [
+      "docs/r7/R7-0-INPUT-MANIFEST-FROZEN.tsv",
+      "r7-evidence/r7-1a3b/complex-freeze.json",
+      "tools/r7/coordinate_inspector.py"
+    ],
+    "molecule_deserialization": false,
+    "scoring_calls": 0,
+    "synthetic_fixtures_only": true
+  },
+  "inspector_cases": [
+    {
+      "case": "inspector-pin-matches-disk",
+      "description": "verify_coordinate_inspector_pin() checks the on-disk coordinate inspector against the pinned path+sha256",
+      "expected": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-matches",
+      "description": "a child runtime report that equals the pinned path+sha256 is accepted",
+      "expected": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-missing",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'did not report the coordinate inspector'",
+      "observed": {
+        "error": "isolated child did not report the coordinate inspector path/SHA",
+        "reported": null
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-empty",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'missing inspector_path/inspector_sha256'",
+      "observed": {
+        "error": "isolated child runtime report is missing inspector_path/inspector_sha256",
+        "reported": {}
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-sha-swapped",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'different inspector SHA256'",
+      "observed": {
+        "error": "isolated child reported a different inspector SHA256 than the pinned coordinate inspector",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+          "inspector_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-path-swapped",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'different inspector path'",
+      "observed": {
+        "error": "isolated child executed a different inspector path than the pinned coordinate inspector",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py",
+          "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runtime-report-partial",
+      "description": "a missing/swapped/partial runtime inspector report is rejected",
+      "expected": "LoaderIdentityError containing 'missing inspector_path/inspector_sha256'",
+      "observed": {
+        "error": "isolated child runtime report is missing inspector_path/inspector_sha256",
+        "reported": {
+          "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py"
+        }
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-pin-rejects-other-file",
+      "description": "the pin check rejects a different existing file (path/sha256 swap)",
+      "expected": "LoaderIdentityError",
+      "observed": {
+        "error": "coordinate inspector path '/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py' does not match the pinned coordinate inspector path",
+        "path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/verify_rev6_contract.py"
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-child-reports-path-and-sha",
+      "description": "the isolated child reports both inspector_path and inspector_sha256 for the executed inspector file",
+      "expected": "both keys present and hashed from the loaded file",
+      "observed": {
+        "hashes": true,
+        "reports_path": true,
+        "reports_sha": true
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-runner-verifies-before-and-after-child",
+      "description": "load_coordinate_metadata verifies the pin before the child and validates the child report+disk pin after it",
+      "expected": "pin check -> child -> runtime+disk validation",
+      "observed": {
+        "after": true,
+        "before": true,
+        "order_ok": true
+      },
+      "passed": true
+    },
+    {
+      "case": "inspector-pin-constant-format",
+      "description": "the pinned coordinate inspector identity is a full sha256 and an absolute path under tools/r7",
+      "expected": "64 hex chars + tools/r7/coordinate_inspector.py",
+      "observed": {
+        "inspector_path": "/home/betelgeuze/분자동역학/.worktrees/r6/tools/r7/coordinate_inspector.py",
+        "inspector_sha256": "d3df496836a54474223335d3517bc5e174361db0307b9c37f5e6088b756651e8"
+      },
+      "passed": true
+    }
+  ],
+  "manifest_sha256": "182f37cc7359e879ecc38d25d63dd397ba0086ee0fbbe445f999416f959bb47c",
+  "runner_cases": [
+    {
+      "case": "runner-target-frozen-approved-primary",
+      "description": "the target-aware runner row with approved frozen evidence records SHARED_COMPLEX_FRAME and pinned PRIMARY eligibility",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME"
+      },
+      "observed": {
+        "eligibility": "PRIMARY",
+        "metric_contract": "r7-1b7-correspondence/1.0.0",
+        "pinned_decision": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-fixture-evidence-rejected",
+      "description": "synthetic-fixture evidence is never accepted on the target-aware runner row",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_INVALID"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "pinned_decision": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_INVALID"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-cross-target-evidence-rejected",
+      "description": "evidence carrying another target's approved complex SHA is recorded as FRAME_EVIDENCE_MISMATCH and excluded",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_MISMATCH"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "pinned_decision": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_MISMATCH"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-target-missing-evidence-excluded",
+      "description": "a target-aware runner row without frame evidence is FRAME_EVIDENCE_MISSING and excluded",
+      "expected": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "frame": "FRAME_EVIDENCE_MISSING"
+      },
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "reference_frame_status": "FRAME_EVIDENCE_MISSING"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-no-target-legacy-fixture-preserved",
+      "description": "without a target the REV6 synthetic-fixture behaviour for static tests is preserved",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME"
+      },
+      "observed": {
+        "eligibility": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-tsv-roundtrip-pinned",
+      "description": "writer -> reader -> decide_with_pins preserves all frame columns and the eligibility column",
+      "expected": {
+        "columns": 35,
+        "missing": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "primary": "PRIMARY"
+      },
+      "observed": {
+        "eligibility_column": true,
+        "expected_columns": 35,
+        "frame_columns_present": true,
+        "header_columns": 35,
+        "missing_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "primary_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-batch-invalid-freeze-aborts-before-claim",
+      "description": "an extra freeze target aborts with ABORTED_PREFLIGHT and creates no claim file or rows TSV",
+      "expected": {
+        "claim_exists": false,
+        "rows_exists": false,
+        "status": "ABORTED_PREFLIGHT"
+      },
+      "observed": {
+        "abort_reason": "PreflightError: complex freeze target set mismatch: missing=[] extra=['2xb8', '3b27', '3uo4', '4ivc', '9zz0'] expected=['1gpk']",
+        "claim_exists": false,
+        "rows_exists": false,
+        "status": "ABORTED_PREFLIGHT"
+      },
+      "passed": true
+    },
+    {
+      "case": "runner-batch-real-row-path-pinned-primary",
+      "description": "the synthetic batch reaches the target-aware evaluate_row path, writes a pinned PRIMARY row and creates the claim only after validation",
+      "expected": {
+        "eligibility": "PRIMARY",
+        "frame": "SHARED_COMPLEX_FRAME",
+        "status": "COMPLETED"
+      },
+      "observed": {
+        "claim_exists": true,
+        "eligibility": "PRIMARY",
+        "metric_contract": "r7-1b7-correspondence/1.0.0",
+        "pinned_decision": "PRIMARY",
+        "reference_frame_status": "SHARED_COMPLEX_FRAME",
+        "status": "COMPLETED"
+      },
+      "passed": true
+    }
+  ],
+  "selection_cases": [
+    {
+      "case": "pinned-primary-control",
+      "description": "valid frozen evidence for the approved target passes the pinned cross-check and stays PRIMARY",
+      "expected": "PRIMARY",
+      "observed": {
+        "eligibility": "PRIMARY",
+        "flags": [],
+        "primary": true,
+        "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-cross-target-transplant-rejected",
+      "description": "evidence carrying another target's approved complex SHA is excluded by the pinned cross-check (unpinned validation alone would pass)",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISMATCH: declared complex sha256 does not match the frozen provenance that was actually read; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-freeze-sha-mismatch-rejected",
+      "description": "evidence carrying a freeze SHA other than the approved freeze pin is excluded by the pinned cross-check",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISMATCH: declared freeze sha256 does not match the frozen freeze file that was actually read; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-synthetic-fixture-rejected",
+      "description": "self-consistent synthetic-fixture evidence is rejected in pinned mode (required kind is FROZEN_COMPLEX_FREEZE)",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_INVALID: frame evidence kind 'SYNTHETIC_FIXTURE' is not accepted here; required kind is 'FROZEN_COMPLEX_FREEZE'; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-missing-evidence-rejected",
+      "description": "missing evidence columns are excluded in pinned mode",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_MISSING: row declares no reference_frame_status; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-tampered-digest-rejected",
+      "description": "frozen evidence with a tampered digest is excluded in pinned mode",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: reference-frame evidence FRAME_EVIDENCE_CONTRADICTORY: frame evidence digest does not match the declared fields (tampered or stale evidence); an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-unknown-target-rejected",
+      "description": "a target absent from the approved sha256 table is excluded even when its evidence is otherwise valid",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: target '9zzz' has no approved complex sha256 pin; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-malformed-pins-rejected",
+      "description": "malformed approved-pin data fails closed",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: approved frame pins carry no target -> complex sha256 table; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-incompatible-pins-contract-rejected",
+      "description": "pins naming a different frame-evidence contract fail closed",
+      "expected": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_FRAME_EVIDENCE",
+        "flags": [
+          "REFERENCE_FRAME_EVIDENCE_MISSING"
+        ],
+        "primary": false,
+        "reason": "pinned reference-frame cross-check rejected the row: frame evidence contract 'r7-1b6-frame-evidence/1.0.0' is not the approved 'r7-1b6-frame-evidence/9.9.9'; an atom correspondence alone never proves a shared coordinate frame",
+        "unpinned_eligibility": "PRIMARY"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-legacy-correspondence-not-primary",
+      "description": "a legacy r7-1b6 correspondence contract row is diagnostic only, never PRIMARY",
+      "expected": "LEGACY_DIAGNOSTIC",
+      "observed": {
+        "eligibility": "LEGACY_DIAGNOSTIC",
+        "flags": [],
+        "primary": false,
+        "reason": "row predates the R7-1B3 correspondence contract; diagnostic only",
+        "unpinned_eligibility": "LEGACY_DIAGNOSTIC"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-contract-mismatch-not-primary",
+      "description": "a row with an unknown correspondence contract ID is legacy diagnostic only, never PRIMARY",
+      "expected": "LEGACY_DIAGNOSTIC",
+      "observed": {
+        "eligibility": "LEGACY_DIAGNOSTIC",
+        "flags": [],
+        "primary": false,
+        "reason": "row predates the R7-1B3 correspondence contract; diagnostic only",
+        "unpinned_eligibility": "LEGACY_DIAGNOSTIC"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-non-numbered-role-not-primary",
+      "description": "a non-numbered-candidate role never reaches PRIMARY even with verified frame evidence",
+      "expected": "EXCLUDED_REFERENCE_ALIAS",
+      "observed": {
+        "eligibility": "EXCLUDED_REFERENCE_ALIAS",
+        "flags": [],
+        "primary": false,
+        "reason": "reference alias row; not a numbered candidate",
+        "unpinned_eligibility": "EXCLUDED_REFERENCE_ALIAS"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-partial-pocket-not-primary",
+      "description": "PARTIAL_SUBSET pocket evidence never reaches PRIMARY",
+      "expected": "EXCLUDED_POCKET_EVIDENCE",
+      "observed": {
+        "eligibility": "EXCLUDED_POCKET_EVIDENCE",
+        "flags": [
+          "POCKET_EVIDENCE_INVALID"
+        ],
+        "primary": false,
+        "reason": "pocket status 'PARTIAL_SUBSET' is not the verified 'SUBSET_VERIFIED'; partial, unknown or missing receptor-pocket evidence may not become PRIMARY",
+        "unpinned_eligibility": "EXCLUDED_POCKET_EVIDENCE"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-exhaustive-malformed-variants",
+      "description": "only the literal exhaustive=='true' with valid counts permits UNIQUE_MAPPING; empty/TRUE/1/false are UNIQUENESS_UNVERIFIED",
+      "expected": "UNIQUENESS_UNVERIFIED",
+      "observed": {
+        "''": "UNIQUENESS_UNVERIFIED",
+        "'1'": "UNIQUENESS_UNVERIFIED",
+        "'TRUE'": "UNIQUENESS_UNVERIFIED",
+        "'false'": "UNIQUENESS_UNVERIFIED"
+      },
+      "passed": true
+    },
+    {
+      "case": "pinned-malformed-numeric-variants",
+      "description": "non-numeric, negative, zero and visited<total enumeration fields fail closed to UNIQUENESS_UNVERIFIED",
+      "expected": "UNIQUENESS_UNVERIFIED",
+      "observed": {
+        "best-negative": "UNIQUENESS_UNVERIFIED",
+        "second-not-numeric": "UNIQUENESS_UNVERIFIED",
+        "total-nonnumeric": "UNIQUENESS_UNVERIFIED",
+        "total-zero": "UNIQUENESS_UNVERIFIED",
+        "visited-alpha": "UNIQUENESS_UNVERIFIED",
+        "visited-below-total": "UNIQUENESS_UNVERIFIED",
+        "visited-negative": "UNIQUENESS_UNVERIFIED"
+      },
+      "passed": true
+    },
+    {
+      "case": "evaluate-rows-pinned-flag",
+      "description": "evaluate_rows(rows, approved_pins=...) applies the pinned cross-check; without pins it keeps the unpinned behaviour",
+      "expected": [
+        "PRIMARY",
+        "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+      ],
+      "observed": {
+        "pinned": [
+          "PRIMARY",
+          "EXCLUDED_REFERENCE_FRAME_EVIDENCE"
+        ],
+        "unpinned": [
+          "PRIMARY",
+          "PRIMARY"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case": "decide-approved-pins-equals-decide-with-pins",
+      "description": "decide(row, approved_pins=APPROVED_FRAME_PINS) and decide_with_pins(row) return the same decision",
+      "expected": "identical",
+      "observed": {
+        "direct": {
+          "copy_status": "NOT_APPLICABLE",
+          "correspondence_status": "UNIQUE_MAPPING",
+          "eligibility": "PRIMARY",
+          "file": "synthetic-row",
+          "flags": [],
+          "frame_offset_angstrom": "0.3000",
+          "mapping_gap_angstrom": "0.0500",
+          "mapping_sha256": "",
+          "metric_contract": "r7-1b7-correspondence/1.0.0",
+          "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+          "role": "numbered_candidate",
+          "target": "1gpk"
+        },
+        "helper": {
+          "copy_status": "NOT_APPLICABLE",
+          "correspondence_status": "UNIQUE_MAPPING",
+          "eligibility": "PRIMARY",
+          "file": "synthetic-row",
+          "flags": [],
+          "frame_offset_angstrom": "0.3000",
+          "mapping_gap_angstrom": "0.0500",
+          "mapping_sha256": "",
+          "metric_contract": "r7-1b7-correspondence/1.0.0",
+          "reason": "identity, mapping and reference-frame provenance verified; pose offset reported, never excluding",
+          "role": "numbered_candidate",
+          "target": "1gpk"
+        }
+      },
+      "passed": true
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "passed": 52,
+    "total": 52
+  },
+  "verdict": "VERIFIED",
+  "verification_contract": "r7-1b7-verification/1.0.0"
+}

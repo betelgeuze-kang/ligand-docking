@@ -1,0 +1,52 @@
+{
+  "checks": {
+    "contracts": {
+      "address_space_limit_kind": "RLIMIT_AS",
+      "frame_freeze": "r7-1a3b-correspondence/1.0.0",
+      "observed_memory_kind": "peak_rss",
+      "pocket_definition": "all_receptor_atoms",
+      "preparation_binding": "r7-sf1a-preparation-binding/1.0.0",
+      "r7_1gpk_approval": "r7-sf1a-execution-approval/1.0.0",
+      "r7_1gpk_prep": "r7-sf1a-input-preparation/2.0.0",
+      "r7_1gpk_runner": "r7-sf1a-preparation-runner/1.0.0",
+      "reference_mapping": "r7-sf1a-reference-mapping/1.0.0",
+      "runner_scorer_status": "BLOCKED",
+      "sf1b_approval_status": "HOLD",
+      "sf1b_context": "r7-sf1b-prepared-context/1.0.0",
+      "sf1b_conversion": "r7-sf1b-prepared-all-atom-conversion/1.0.0",
+      "sf1b_dry_run": "r7-sf1b-worker-serialization-dry-run/1.0.0",
+      "sf1b_proposal_binding": "r7-sf1b-candidate-proposal-binding/1.0.0"
+    },
+    "loader_provider_classes_exist": {
+      "loader": true,
+      "provider": true
+    },
+    "r7-evidence_independent-review_wave8_FILE-SHA.tsv": {
+      "checked": 20,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-loader-w8_FILE-SHA.tsv": {
+      "checked": 5,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-runner-w8_FILE-SHA.tsv": {
+      "checked": 7,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-sf1b-context-w8_FILE-SHA.tsv": {
+      "checked": 4,
+      "failures": 0,
+      "ok": true
+    },
+    "union_pytest": {
+      "last_line": "1651 passed, 1 skipped in 104.46s (0:01:44)",
+      "passed": true
+    }
+  },
+  "contract": "r7-wave8-integration/1.0.0",
+  "failures": [],
+  "ok": true
+}

@@ -1,0 +1,127 @@
+{
+  "contract": "r7-wave3-integration/1.0.0",
+  "evaluator_cumulative": 104,
+  "approved_scope": [
+    "static correction",
+    "synthetic",
+    "mock",
+    "dry-run",
+    "docs",
+    "independent QA",
+    "R8 pre-registration design"
+  ],
+  "not_approved": [
+    "real CASF deserialization",
+    "actual 370-row execution",
+    "NativeScorerV1 calls",
+    "minimization",
+    "docking",
+    "production activation",
+    "commit/merge/push"
+  ],
+  "agents": {
+    "agent_a": {
+      "scope": "R7-1B REV7 execution control (P0/P1)",
+      "status": "delivered",
+      "tests": {
+        "test_r7_1b7_control": 31,
+        "r7_1b_family": 229,
+        "r7_union": 887
+      },
+      "controls": {
+        "verification_cases": 26,
+        "verdict": "VERIFIED",
+        "run_contract": null
+      }
+    },
+    "agent_b": {
+      "scope": "R7-SF external scorer runner preparation (SF-0/SF-1, blocked real call)",
+      "status": "delivered",
+      "tests": {
+        "wave3": 23,
+        "all_r7_sf": 132
+      },
+      "dry_run": {
+        "sf0": {
+          "call_attempted": 4,
+          "cap_not_run": 0,
+          "denominator_preserved": true,
+          "duplicate": 0,
+          "failed": 0,
+          "failure_reasons": {},
+          "not_run": 0,
+          "not_scored": 0,
+          "pass": 4,
+          "planned": 0,
+          "prep_failed": 0,
+          "real_scorer_called": 0,
+          "requested": 4,
+          "score_failed": 0,
+          "scored": 4
+        },
+        "sf1": {
+          "call_attempted": 0,
+          "cap_not_run": 0,
+          "denominator_preserved": true,
+          "duplicate": 0,
+          "failed": 0,
+          "failure_reasons": {},
+          "not_run": 4,
+          "not_scored": 4,
+          "pass": 0,
+          "planned": 4,
+          "prep_failed": 0,
+          "real_scorer_called": 0,
+          "requested": 4,
+          "score_failed": 0,
+          "scored": 0
+        }
+      }
+    },
+    "agent_c": {
+      "scope": "independent QA + audit tools (wave3)",
+      "status": "delivered",
+      "tests": {
+        "independent_suite": 452
+      }
+    },
+    "main": {
+      "status": "integrated",
+      "docs": [
+        "R7-ACTUAL-EXECUTION-BUDGET-AND-STOP-CONDITIONS.md",
+        "R7-1C-SCORING-CONNECTION-POINT.md",
+        "R7-PERFORMANCE-IMPROVEMENT-CRITERIA.md",
+        "R8-POLAR-H-PREREGISTRATION.md"
+      ],
+      "budget": "r7-budget-estimate/1.0.0"
+    }
+  },
+  "integration_checks": {
+    "union_tests": {
+      "command": "pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py tests/unit/test_engine_v2_r7_*.py -q",
+      "passed": 887,
+      "failed": 0
+    },
+    "manifests": {
+      "r7-1b7-exec": "15/15 PASS",
+      "r7-sf-wave3": "11/11 PASS",
+      "independent-review/wave3": "25/25 PASS"
+    },
+    "evidence_policy": "audit_ok true after reclassifying Wave2 bundles to HISTORICAL_SOURCE_DRIFT and adding Wave3 bundles as CURRENT_VERIFIED",
+    "historical": {
+      "r7-1b7": "HISTORICAL_SOURCE_DRIFT (source changed in Wave3)",
+      "r7-parallel-integration-w2": "HISTORICAL_SOURCE_DRIFT (source changed in Wave3)"
+    },
+    "lint": {
+      "wave3_fixed": 7,
+      "remaining_preexisting_only": 5
+    }
+  },
+  "open_issues": [
+    "Real scorer physics unverified (ChemistryPoseScorerV1 never instantiated)",
+    "Approval digest is integrity-only (not signed/MAC)",
+    "Call guard is in-process boundary; no switch to enable real call",
+    "Ledger replay protection in-memory",
+    "Context loader is injection seam only"
+  ]
+}

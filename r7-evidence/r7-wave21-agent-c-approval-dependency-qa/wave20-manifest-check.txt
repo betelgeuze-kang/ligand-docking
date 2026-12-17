@@ -1,0 +1,8 @@
+certified manifests=5 rows=557
+certified_problems=0
+OK rows=511 sha256=14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd r7-evidence/r7-wave20-baseline/FILE-SHA.tsv
+OK rows=7 sha256=e7e1cfd4a9982f6157cc23af14fd1b7d14e74199cca9ee17ce16433cfd4fc757 r7-evidence/r7-wave20-agent-a-evidence-contract/FILE-SHA.tsv
+OK rows=7 sha256=57079508f09b6ff073ca487016f33a34b89dd07f0bd3fb1fbb22d5a2e591a635 r7-evidence/r7-wave20-agent-b-runtime-closure/FILE-SHA.tsv
+OK rows=9 sha256=f23a4d74ecf363545be1f084ca03aa0656911149aa8007be5a25ff837620cceb r7-evidence/r7-sf1c-wave20-request-lifecycle/FILE-SHA.tsv
+OK rows=23 sha256=SELF_NOT_EMBEDDED r7-evidence/r7-wave20-agent-c-independent-qa/FILE-SHA.tsv
+INFO_MAIN observed_sha256=f06c74dc5ecfea618c1da0bb4fdff70d62ddf17026ae3e7122fc48b90a5f3955 rows=6 problems=0 (observed mid-finalization, informational only; reviewer/MAIN verifies final manifest)

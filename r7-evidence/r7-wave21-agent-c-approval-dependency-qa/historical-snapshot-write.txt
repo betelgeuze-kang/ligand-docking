@@ -1,0 +1,1 @@
+{"directories": 43, "files": 275, "overall_manifest_sha256": "d9209c0c120a2ed0558beb565b2ea393339e3c06a17ded5bbaa1594f225b28e1", "total_bytes": 6091662, "wave14_19_matches_wave20_snapshot": true, "wave21_baseline_matches": true, "wave21_baseline_rows": 511, "written": "r7-evidence/r7-wave21-agent-c-approval-dependency-qa/evidence-integrity-snapshot.json"}

@@ -1,0 +1,80 @@
+{
+  "approved_pins": {
+    "applied": true,
+    "sha256": null,
+    "source": "APPROVED_FRAME_PINS"
+  },
+  "by_target": {
+    "1gpk": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "PRIMARY": 64
+    },
+    "2xb8": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+      "UNIQUENESS_UNVERIFIED": 21
+    },
+    "3b27": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "PRIMARY": 71
+    },
+    "3uo4": {
+      "EXCLUDED_REFERENCE_ALIAS": 2,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+      "UNIQUENESS_UNVERIFIED": 7
+    },
+    "4ivc": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 2
+    }
+  },
+  "contract": "r7-1b7-selection-rules/1.0.0",
+  "copy_equivalence_unverified": 71,
+  "correspondence_contract": "r7-1b7-correspondence/1.0.0",
+  "denominator": {
+    "accounted_rows": 370,
+    "negative_counts": [],
+    "ok": true,
+    "total_rows": 370,
+    "unaccounted_rows": 0,
+    "unexpected_eligibilities": []
+  },
+  "eligibility_counts": {
+    "COPY_EQUIVALENCE_UNVERIFIED": 71,
+    "EXCLUDED_REFERENCE_ALIAS": 10,
+    "PRIMARY": 135,
+    "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+    "UNIQUENESS_UNVERIFIED": 28
+  },
+  "eligible_population_contract": "r7-1b7-correspondence/1.0.0",
+  "exclusions": {
+    "EXCLUDED_REFERENCE_ALIAS": 10
+  },
+  "flags": {
+    "FRAME_OFFSET_DIAGNOSTIC": 249,
+    "MARGINAL_MAPPING_GAP": 126,
+    "UNIQUENESS_EVIDENCE_INVALID": 28
+  },
+  "frame_evidence_contract": "r7-1b6-frame-evidence/1.0.0",
+  "legacy_diagnostic": 0,
+  "mode": "real",
+  "primary": 135,
+  "runner_record": {
+    "contract": "r7-1b7-run/3.1.0",
+    "ok": true,
+    "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.json",
+    "provided": true,
+    "sha256": "9a8429a84916ca5de6dc762441881ed956e0047377fcca6bf290f86f5a8c2c19",
+    "status": "COMPLETED_WITH_FAILURES",
+    "total_rows": 370
+  },
+  "sensitivity_element_only": 0,
+  "sensitivity_mapping_ambiguous": 126,
+  "source": {
+    "rows": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/r6/r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.rows.tsv",
+    "rows_count": 370,
+    "rows_sha256": "0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a"
+  },
+  "total_rows": 370,
+  "uniqueness_unverified": 28
+}

@@ -1,0 +1,109 @@
+{
+  "all_checks_passed": true,
+  "behavior_mock_only": {
+    "happy_path": {
+      "all_scored_no_inherited_score": true,
+      "factory_calls": 1,
+      "passed": true,
+      "result_sha256": "65c807633f2ceb54f5c871ec4ff5578df6f56c145cf69b0a57b0dc09acebb398",
+      "rows": 4,
+      "score_statuses": [
+        "SCORED",
+        "SCORED",
+        "SCORED",
+        "SCORED"
+      ],
+      "scorer_calls": 4,
+      "scores": [
+        -1.5,
+        -3.0,
+        -4.5,
+        -6.0
+      ],
+      "summary": {
+        "attempted": 4,
+        "denominator_preserved": true,
+        "failed": 0,
+        "failure_reasons": {},
+        "not_run": 0,
+        "real_scorer_called": 0,
+        "requested_candidates": 4,
+        "scored": 4
+      }
+    },
+    "identity_static_only": {
+      "checks": [
+        "native_extension_file_sha256",
+        "cargo_lock_file_sha256",
+        "scorer_source_file_sha256",
+        "backend_receipt_consistency"
+      ],
+      "detail": "all pinned files and the backend receipt match the expected pins",
+      "passed": true,
+      "status": "VERIFIED"
+    },
+    "ledger_f1_claims_file": {
+      "code": "FAILED_PERSISTENCE",
+      "factory_calls": 0,
+      "message": "FAILED_PERSISTENCE: FAILED_PERSISTENCE: ledger record claims path is not a directory: /tmp/r7-sf-wave5-verify-ktd1m1c6/ledger-claims-file/claims",
+      "passed": true,
+      "raised": "Sf1LedgerError"
+    },
+    "missing_approval": {
+      "factory_calls": 0,
+      "passed": true,
+      "raised": "ApprovalMissingError",
+      "scorer_calls_after_block": 4
+    }
+  },
+  "manifest": {
+    "entries": 0,
+    "status": "NOT_GENERATED_YET"
+  },
+  "schema": "r7-sf-wave5-verification/1.0.0",
+  "scope": {
+    "approval_issued": false,
+    "minimization_or_docking": false,
+    "real_casf_inputs_loaded": false,
+    "real_scorer_calls": 0,
+    "real_scoring_status": "PENDING APPROVAL / HOLD",
+    "synthetic_fixtures_only": true,
+    "wave": "5"
+  },
+  "scorer_instantiated_or_called_during_verification": false,
+  "scorer_v1_loaded_by_package_import": true,
+  "selection": {
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "candidate_set_sha256": "948fd8fbeceb568c57accd4842939cfe101ac01dd159d3be4823c2bc1339c489",
+    "path": "r7-evidence/r7-sf-1-selection/selection.json",
+    "record_sha256": "5b282ffcd1163cdfd0c93076b8ba1b6b13374f3ab3a1415fecfa99bf3553d996",
+    "selection_sha256": "cc8ccbd44f54cbd53fd0d700b8383e10123978b61909bc74e6360863f7d870fd",
+    "status": "PASS"
+  },
+  "static": {
+    "constants": {
+      "max_calls": 4,
+      "max_rss_bytes": 4294967296,
+      "max_wall_seconds": 300.0,
+      "sf1_entry_contract": "r7-sf1-real-scorer-entry/1.0.0",
+      "sf1_execution_approval_contract": "r7-sf1-execution-approval/1.0.0"
+    },
+    "constants_match": true,
+    "entry_module_source_sha256": "fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9",
+    "entry_source_path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+    "entry_source_sha256": "fdf79bdfd4111ed9e1bf39d2224e1ce8b88ce76569aa665bd77198989b0b72a9",
+    "entry_source_sha_matches": true,
+    "native_extension_imported": false,
+    "note": "static hashes and constant checks; the only scorer used in behavior checks is the synthetic mock scorer from tests/unit/r7_sf_wave5_fixtures.py",
+    "scorer_instantiated_or_called_during_verification": false,
+    "scorer_v1_imported_by_package_init": true,
+    "synthetic_context_source_path": "betelgeuze_engine_v2/docking/external_synthetic_target_context.py",
+    "synthetic_context_source_sha256": "89430f99f27559ec058cc0efbb55937321d1e7b4e31eca81e0622e6af75655ff"
+  },
+  "status": "SF1_EXECUTABLE_READY_FOR_REVIEW"
+}

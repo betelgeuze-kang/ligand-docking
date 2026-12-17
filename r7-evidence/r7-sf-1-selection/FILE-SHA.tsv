@@ -1,0 +1,5 @@
+sha256	files
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	r7-evidence/r7-sf-1-selection/run.stderr
+5b282ffcd1163cdfd0c93076b8ba1b6b13374f3ab3a1415fecfa99bf3553d996	r7-evidence/r7-sf-1-selection/run.stdout
+5b282ffcd1163cdfd0c93076b8ba1b6b13374f3ab3a1415fecfa99bf3553d996	r7-evidence/r7-sf-1-selection/selection.json
+3db6716bf9efc2301024195238e1b74d29bbb98ffb2163536479a0361d71f38c	r7-evidence/r7-sf-1-selection/selection.md

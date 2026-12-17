@@ -1,0 +1,373 @@
+{
+  "aggregate": {
+    "alias": 10,
+    "alias_mol1_below": 8,
+    "all_elements": [
+      "C",
+      "Cl",
+      "H",
+      "N",
+      "O",
+      "S"
+    ],
+    "mol0_below_spanning_all": 0,
+    "mol0_has_h": 370,
+    "mol1_below_spanning_all": 313,
+    "mol1_fragment_lower_bound_max": 15,
+    "mol1_fragment_lower_bound_min": 1,
+    "mol1_has_h": 0,
+    "numbered": 360,
+    "numbered_mol1_below": 305,
+    "numbered_mol1_below_pct": 84.72,
+    "rows": 370
+  },
+  "contract": "r7-1a3a-metadata-audit/1.0.0",
+  "rows": 370,
+  "targets": {
+    "1gpk": {
+      "alias_rows": 2,
+      "mol0_below_spanning_numbered": 0,
+      "mol0_invariant": true,
+      "mol0_signatures": [
+        {
+          "atoms": 37,
+          "bonds": 39,
+          "elements": {
+            "C": 15,
+            "H": 19,
+            "N": 2,
+            "O": 1
+          },
+          "heavy_atoms": 18
+        }
+      ],
+      "mol0_unique_signatures": 1,
+      "mol1_atoms_range": [
+        108,
+        192
+      ],
+      "mol1_below_spanning_numbered": 9,
+      "mol1_bonds_range": [
+        108,
+        193
+      ],
+      "mol1_fragment_lower_bound_max_numbered": 3,
+      "mol1_fragment_lower_bound_median_numbered": 1,
+      "mol1_top_signatures": [
+        {
+          "atoms": 160,
+          "bonds": 161,
+          "count": 4,
+          "elements": {
+            "C": 110,
+            "N": 22,
+            "O": 28
+          },
+          "heavy_atoms": 160
+        },
+        {
+          "atoms": 156,
+          "bonds": 156,
+          "count": 3,
+          "elements": {
+            "C": 108,
+            "N": 21,
+            "O": 27
+          },
+          "heavy_atoms": 156
+        },
+        {
+          "atoms": 179,
+          "bonds": 180,
+          "count": 2,
+          "elements": {
+            "C": 125,
+            "N": 24,
+            "O": 30
+          },
+          "heavy_atoms": 179
+        }
+      ],
+      "mol1_unique_signatures": 59,
+      "numbered_rows": 64,
+      "rows": 66
+    },
+    "2xb8": {
+      "alias_rows": 2,
+      "mol0_below_spanning_numbered": 0,
+      "mol0_invariant": true,
+      "mol0_signatures": [
+        {
+          "atoms": 39,
+          "bonds": 40,
+          "elements": {
+            "C": 15,
+            "H": 17,
+            "O": 7
+          },
+          "heavy_atoms": 22
+        }
+      ],
+      "mol0_unique_signatures": 1,
+      "mol1_atoms_range": [
+        136,
+        199
+      ],
+      "mol1_below_spanning_numbered": 69,
+      "mol1_bonds_range": [
+        130,
+        191
+      ],
+      "mol1_fragment_lower_bound_max_numbered": 10,
+      "mol1_fragment_lower_bound_median_numbered": 8,
+      "mol1_top_signatures": [
+        {
+          "atoms": 182,
+          "bonds": 172,
+          "count": 3,
+          "elements": {
+            "C": 111,
+            "N": 40,
+            "O": 31
+          },
+          "heavy_atoms": 182
+        },
+        {
+          "atoms": 177,
+          "bonds": 168,
+          "count": 2,
+          "elements": {
+            "C": 108,
+            "N": 40,
+            "O": 29
+          },
+          "heavy_atoms": 177
+        },
+        {
+          "atoms": 159,
+          "bonds": 151,
+          "count": 2,
+          "elements": {
+            "C": 96,
+            "N": 35,
+            "O": 28
+          },
+          "heavy_atoms": 159
+        }
+      ],
+      "mol1_unique_signatures": 67,
+      "numbered_rows": 69,
+      "rows": 71
+    },
+    "3b27": {
+      "alias_rows": 2,
+      "mol0_below_spanning_numbered": 0,
+      "mol0_invariant": true,
+      "mol0_signatures": [
+        {
+          "atoms": 25,
+          "bonds": 26,
+          "elements": {
+            "C": 10,
+            "Cl": 1,
+            "H": 9,
+            "N": 4,
+            "S": 1
+          },
+          "heavy_atoms": 16
+        }
+      ],
+      "mol0_unique_signatures": 1,
+      "mol1_atoms_range": [
+        73,
+        121
+      ],
+      "mol1_below_spanning_numbered": 71,
+      "mol1_bonds_range": [
+        67,
+        110
+      ],
+      "mol1_fragment_lower_bound_max_numbered": 11,
+      "mol1_fragment_lower_bound_median_numbered": 9,
+      "mol1_top_signatures": [
+        {
+          "atoms": 112,
+          "bonds": 102,
+          "count": 8,
+          "elements": {
+            "C": 72,
+            "N": 18,
+            "O": 21,
+            "S": 1
+          },
+          "heavy_atoms": 112
+        },
+        {
+          "atoms": 75,
+          "bonds": 71,
+          "count": 3,
+          "elements": {
+            "C": 49,
+            "N": 12,
+            "O": 14
+          },
+          "heavy_atoms": 75
+        },
+        {
+          "atoms": 112,
+          "bonds": 103,
+          "count": 3,
+          "elements": {
+            "C": 70,
+            "N": 18,
+            "O": 23,
+            "S": 1
+          },
+          "heavy_atoms": 112
+        }
+      ],
+      "mol1_unique_signatures": 52,
+      "numbered_rows": 71,
+      "rows": 73
+    },
+    "3uo4": {
+      "alias_rows": 2,
+      "mol0_below_spanning_numbered": 0,
+      "mol0_invariant": true,
+      "mol0_signatures": [
+        {
+          "atoms": 46,
+          "bonds": 49,
+          "elements": {
+            "C": 23,
+            "H": 17,
+            "N": 4,
+            "O": 2
+          },
+          "heavy_atoms": 29
+        }
+      ],
+      "mol0_unique_signatures": 1,
+      "mol1_atoms_range": [
+        97,
+        184
+      ],
+      "mol1_below_spanning_numbered": 85,
+      "mol1_bonds_range": [
+        90,
+        172
+      ],
+      "mol1_fragment_lower_bound_max_numbered": 15,
+      "mol1_fragment_lower_bound_median_numbered": 9,
+      "mol1_top_signatures": [
+        {
+          "atoms": 164,
+          "bonds": 156,
+          "count": 3,
+          "elements": {
+            "C": 104,
+            "N": 29,
+            "O": 31
+          },
+          "heavy_atoms": 164
+        },
+        {
+          "atoms": 112,
+          "bonds": 105,
+          "count": 3,
+          "elements": {
+            "C": 71,
+            "N": 20,
+            "O": 21
+          },
+          "heavy_atoms": 112
+        },
+        {
+          "atoms": 178,
+          "bonds": 169,
+          "count": 2,
+          "elements": {
+            "C": 113,
+            "N": 33,
+            "O": 32
+          },
+          "heavy_atoms": 178
+        }
+      ],
+      "mol1_unique_signatures": 76,
+      "numbered_rows": 85,
+      "rows": 87
+    },
+    "4ivc": {
+      "alias_rows": 2,
+      "mol0_below_spanning_numbered": 0,
+      "mol0_invariant": true,
+      "mol0_signatures": [
+        {
+          "atoms": 45,
+          "bonds": 48,
+          "elements": {
+            "C": 18,
+            "H": 21,
+            "N": 5,
+            "O": 1
+          },
+          "heavy_atoms": 24
+        }
+      ],
+      "mol0_unique_signatures": 1,
+      "mol1_atoms_range": [
+        112,
+        169
+      ],
+      "mol1_below_spanning_numbered": 71,
+      "mol1_bonds_range": [
+        103,
+        158
+      ],
+      "mol1_fragment_lower_bound_max_numbered": 14,
+      "mol1_fragment_lower_bound_median_numbered": 9,
+      "mol1_top_signatures": [
+        {
+          "atoms": 160,
+          "bonds": 150,
+          "count": 7,
+          "elements": {
+            "C": 99,
+            "N": 28,
+            "O": 32,
+            "S": 1
+          },
+          "heavy_atoms": 160
+        },
+        {
+          "atoms": 167,
+          "bonds": 158,
+          "count": 2,
+          "elements": {
+            "C": 104,
+            "N": 29,
+            "O": 33,
+            "S": 1
+          },
+          "heavy_atoms": 167
+        },
+        {
+          "atoms": 151,
+          "bonds": 144,
+          "count": 2,
+          "elements": {
+            "C": 92,
+            "N": 27,
+            "O": 31,
+            "S": 1
+          },
+          "heavy_atoms": 151
+        }
+      ],
+      "mol1_unique_signatures": 62,
+      "numbered_rows": 71,
+      "rows": 73
+    }
+  }
+}

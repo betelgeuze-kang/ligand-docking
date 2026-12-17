@@ -1,0 +1,11 @@
+$ python3 -m pytest -q tests/unit/test_r7_wave17_data_contract.py tests/unit/test_r7_wave16_data_contract.py
+26 passed in 2.91s
+
+$ python3 -m pytest -q tests/unit/test_r7_wave17_data_contract.py
+9 passed in 2.15s
+
+$ python3 -m pytest -q tests/unit/test_r7_wave16_data_contract.py
+17 passed in 2.09s
+
+$ python3 -m pytest -q tests/unit/test_r7_wave17_data_contract.py tests/unit/test_r7_wave16_data_contract.py tests/unit/test_r7_wave15_data_contract.py tests/unit/test_r7_sf1b_sf1c_data_contract.py tests/unit/test_r7_wave14_request_package.py tests/unit/test_r7_wave14_runtime_identity.py
+56 passed in 3.89s

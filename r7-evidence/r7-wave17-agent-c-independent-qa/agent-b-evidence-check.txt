@@ -1,0 +1,18 @@
+Agent C independent check of Agent B evidence (read-only)
+
+directory: r7-evidence/r7-wave17-agent-b-ledger-binding/
+manifest: FILE-SHA.tsv sha256 9648ca3b62705ab8388f411ddca573bbbcd73f5195bcff96f324c70660da0d24
+entries: 8 lines (1 header + 7 hash/path rows)
+matching: 7/7
+
+OK betelgeuze_engine_v2/docking/external_scoring_runner.py
+OK betelgeuze_engine_v2/docking/external_real_scorer_entry.py
+OK tests/unit/test_r7_wave17_ledger_binding.py
+OK r7-evidence/r7-wave17-agent-b-ledger-binding/README.md
+OK r7-evidence/r7-wave17-agent-b-ledger-binding/NO-EXECUTION.md
+OK r7-evidence/r7-wave17-agent-b-ledger-binding/verification-report.json
+OK r7-evidence/r7-wave17-agent-b-ledger-binding/test-run.log
+
+Agent B's 7 tests are included and passing in the final C reruns:
+- final C run: 85 passed (C 21 + B 7 + Wave 15/16 controls)
+- combined 18-file run: 265 passed (includes Wave 5-7 106/106)

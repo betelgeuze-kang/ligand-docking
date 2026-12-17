@@ -1,0 +1,288 @@
+{
+  "schema": "r7.wave17.agent-c-independent-qa.verification-report/1.0.0",
+  "generated_at_utc": "2026-12-16T00:54:40Z",
+  "wave": 17,
+  "agent": "Agent C (independent QA)",
+  "final_source_snapshot": {
+    "external_real_scorer_entry.py": "1fdc461372cbbd707082e517c231e8b0866cf714504127a2641634fafabfc34c",
+    "external_scoring_runner.py": "ed3e6bfa0a8fbb1471e5d50b619231f2bcbe218a1150a50be8ccecca27435e1f",
+    "tests/unit/test_r7_wave17_independent_qa.py": "4358e092d8e46fbb8112ce04f6a52f3fcd498473242d2a2493f85e26c70a7a78",
+    "tests/unit/test_r7_wave17_ledger_binding.py": "4c7cbdd097b45a2388db323082977c2cf9fb76f2daa657337d3a315d59895c53",
+    "worktree_head": "b1ed53c56fc07d6239695eb5b3e4c942a3f07d07",
+    "wave17_baseline_manifest_sha256": "2f7dfb6f5c0b56cc036c5cfd2c6d96bb73f82c81c2f5a79950e33900f87f56ad",
+    "tests/unit/test_r7_wave15_data_contract.py": "a2188fbefc45e998dd1280c63d9e95d37ec1d4eb7ec587f85194818d97e11c64",
+    "tests/unit/test_r7_wave15_execution_controls.py": "4927759f62407cdfb6fb62fdcc118202f0da7d671aa993ac547a3eda4264ecdd",
+    "tests/unit/conftest.py": "d8e35ac2591db97db69ab00a6c23ae5edc608ba245f16ba93b92f5ff2feff8b7",
+    "tests/unit/test_r7_wave17_data_contract.py": "73104a8bab4fb5b029599933153ba205c07240f94fab633e24019d2e6d6e08fb",
+    "tests/unit/test_r7_wave16_data_contract.py": "be45536a2f6dc68f280c00357994fdbc88c362096c2f2506c5e882c76d5ddd0c"
+  },
+  "independent_suite": {
+    "path": "tests/unit/test_r7_wave17_independent_qa.py",
+    "sha256": "4358e092d8e46fbb8112ce04f6a52f3fcd498473242d2a2493f85e26c70a7a78",
+    "test_count": 21,
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave17_independent_qa.py",
+    "result": "21 passed in 2.09s",
+    "pytest_exit": 0,
+    "skipped": 0,
+    "xfailed": 0,
+    "synthetic_only": true
+  },
+  "p0_coverage": {
+    "P0-1": {
+      "test_count": 14,
+      "status": "PASS",
+      "requirements": [
+        "approval binds ledger_root_sha256, approval_binding_store_sha256, and approval_binding_store_kind",
+        "store and binding helpers enforce expected kind and production requirement without writing on rejection",
+        "create(require_production_binding=True) rejects synthetic store before artifact/store writes",
+        "verify_execution_approval rejects synthetic approval under require_production_binding",
+        "default scorer_factory=None run rejects synthetic store before ledger, monitor, factory, or counter side effects",
+        "production store + approval real run succeeds and publishes verified result",
+        "env override change, store removal, store identity change, temp/production boundary shift after approval fail closed",
+        "bound approval reuse across ledger roots rejected",
+        "synthetic and production store namespaces separated",
+        "legacy mock compatibility preserved; strict real default rejects synthetic approval",
+        "direct claim rejects synthetic store under production requirement before claim/ledger write"
+      ]
+    },
+    "P0-2": {
+      "test_count": 3,
+      "status": "PASS",
+      "requirements": [
+        "verify_sf1_result_payload runs before publish_result on normal success",
+        "final verification failure prevents publish and preserves separate CONTRACT_VIOLATION/REVIEW_REQUIRED review evidence",
+        "partial publish verification failure prevents unverified partial publish and preserves review evidence"
+      ]
+    },
+    "P0-3": {
+      "test_count": 4,
+      "status": "PASS",
+      "requirements": [
+        "normal success takes fresh evaluator counter snapshot; delta equals simulated real calls",
+        "successful call followed by resource-limit partial publish uses fresh counter, not stale/None",
+        "normal completion with failed counter query is explicit/unknown and not normal completion",
+        "partial completion with failed counter query is explicit/unknown and not normal completion"
+      ]
+    }
+  },
+  "initial_history": {
+    "first_snapshot": "6 failed, 13 passed in 2.69s (mid-implementation source and C tempfile-proxy defect; historical)",
+    "second_snapshot": "1 failed, 18 passed in 2.21s (legacy test reused one approval across mock and real runs; historical)",
+    "intermediate_regression": "8 failed, 89 passed in 6.76s (seven identity-refusal code order failures and one stale Wave 15 data pin; historical)",
+    "resolution": "B/MAIN moved identity gate ahead of production-store gate and updated declared Wave 15 drift pin; C fixed harness only"
+  },
+  "regression": {
+    "wave15_16_targeted_with_b": {
+      "file_count": 6,
+      "result": "85 passed in 5.84s",
+      "pytest_exit": 0
+    },
+    "expanded_wave14_17": {
+      "file_count": 14,
+      "result": "159 passed in 8.51s",
+      "pytest_exit": 0
+    },
+    "wave5_7": {
+      "file_count": 4,
+      "result": "106 passed in 4.43s",
+      "pytest_exit": 0
+    },
+    "combined": {
+      "file_count": 18,
+      "result": "265 passed in 11.58s",
+      "pytest_exit": 0
+    },
+    "agent_a_and_wave16_data_contract": {
+      "file_count": 2,
+      "result": "26 passed in 2.88s",
+      "pytest_exit": 0,
+      "note": "Wave 16 data-contract 17 tests + Wave 17 Agent A data-contract 9 tests"
+    }
+  },
+  "wave15_historical_drift": {
+    "manifest_count": 5,
+    "entry_count": 35,
+    "evidence_entries_preserved": 21,
+    "current_source_matches": 7,
+    "historical_source_drift_entries": 7,
+    "unique_drift_paths": 4,
+    "missing_entries": 0,
+    "wave15_baseline_manifest_sha256": "15b42100d4ffb6da13118749989d38131e664bd9512c6f094ec00e0334ffb599",
+    "wave15_evidence_modified_by_agent_c": false,
+    "wave15_evidence_repinned_by_agent_c": false,
+    "reproduction_tools_read_only_for_wave15_evidence": true,
+    "drift_classification_file": "wave15-historical-drift-classification.md"
+  },
+  "wave15_reproductions": {
+    "data_contract_audit": {
+      "provenance_matrix_rows": 116,
+      "findings": 12,
+      "synthetic_checks": "13/13",
+      "resolved": 0,
+      "remaining": "9 blockers + 1 gap",
+      "product_values_materialized": 0,
+      "scientifically_validated": 0,
+      "semantic_equal_to_history": true,
+      "expected_hash_reflection_differences": 6,
+      "unexpected_differences": 0
+    },
+    "wave14_request_revalidation": {
+      "status": "WAVE14_REQUEST_STALE_REVALIDATED",
+      "manifest_entries_matching": "6/6",
+      "controls_resolved": "8/8",
+      "remaining_rows": 10,
+      "executable": false,
+      "ready_for_approval": false,
+      "semantic_equal_to_history": true,
+      "expected_hash_reflection_differences": 6,
+      "unexpected_differences": 0
+    }
+  },
+  "agent_b_evidence_check": {
+    "directory": "r7-evidence/r7-wave17-agent-b-ledger-binding/",
+    "manifest_entries_matching": "7/7",
+    "agent_b_test_file_sha256": "4c7cbdd097b45a2388db323082977c2cf9fb76f2daa657337d3a315d59895c53",
+    "targeted_tests": "7 passed",
+    "independent_note": "B's historical test log predates MAIN conftest fix; final C rerun includes Wave 5-7 passing 106/106"
+  },
+  "agent_a_closure": {
+    "status": "VERIFIED",
+    "expected_directory": "r7-evidence/r7-wave17-agent-a-data-contract/",
+    "artifact_present_at_report_time": true,
+    "manifest_entries_matching": "10/10",
+    "agent_a_report_sha256": "1266af7b566e35930135b98f2e118133b46331fbf5e00dbc89884fc930835e4b",
+    "agent_c_reproduction_byte_identical": true,
+    "declared_baseline_drift_count": 4,
+    "declared_baseline_drift_paths": [
+      "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "tests/unit/test_r7_wave15_data_contract.py",
+      "tests/unit/test_r7_wave15_execution_controls.py"
+    ],
+    "legacy_four_files_exact_baseline_match": true,
+    "row_class_counts": {
+      "A": 1,
+      "B": 58,
+      "C": 33,
+      "D": 24
+    },
+    "total_rows": 116,
+    "ligand_reference_status": "RESOLVED_IN_WAVE17_SOURCE_CONVERTER_SCOPE",
+    "remaining_after_wave17": {
+      "blockers": 8,
+      "gaps": 1,
+      "total": 9
+    },
+    "product_value_materialized_rows": 0,
+    "scientifically_validated_rows": 0,
+    "full_product_object_shapes_persisted": false,
+    "materialized_reference_binding_jsonl_present": false,
+    "materialized_reference_binding_jsonl_note": "Agent A intentionally removed the full materialized reference-binding artifact per the Wave 16 frozen scanner/no-stored-product-object guarantee (lead confirmation, 2026-12-16). Only schema-less facts and validation hashes remain.",
+    "no_PINNED_or_authorized_run_claim": true,
+    "independent_reference_binding_check": {
+      "path": "r7-evidence/r7-wave17-agent-c-independent-qa/agent-a-closure-reproduction/reference-binding-independent-check.json",
+      "stored_checks": {
+        "reference_coordinate_digest_matches_stored": true,
+        "receptor_reference_coordinate_matches": true,
+        "mapping_sha256_matches_stored": true,
+        "reference_atom_count_matches": true,
+        "ligand_key": "HUP:A:1540 ",
+        "coordinate_frame": "CARTESIAN_FROZEN_COMPLEX"
+      },
+      "computed": {
+        "reference_system_sha256": "f8d3a13601d56687f54950e598e8dcb09434629309ada4dd363e336e36648cb5",
+        "receptor_system_sha256": "bf38142c6efd353a74229da2b3304c50d9c6e27187ae5269eaba00ff5a160007",
+        "reference_coordinate_sha256": "76e9be5eee08fbe61c86aa7cfa4460c275222b5e306c821a3a49342b863e8de1",
+        "reference_frame_id": "r7-sf1c-frame-v1-74ea9e778b518b9c7c1782544c9802ad",
+        "pocket_atom_count": 4162,
+        "pocket_definition_sha256": "5c7a5ed3ebf4fd07de889de13da84fab7890391ed8d3970ab369d3f0141bb7cf"
+      },
+      "reference_ligand_sha256": "7711b1fcbdbfda6016ac5f831cdece0a65b727a1b5faf78b785c724bb72f50f6",
+      "reference_residue_sha256": "fcf8bf4225edae80e6520c12353c8c8504bf00d4597ff509f880d9d5e463fddc",
+      "mapping_sha256": "5ccb01423bec2ea9dbe28571c74d019d4af529b8c42abb2f6ac9de499efd6645",
+      "fingerprint_sha256": "cde546025e1b2c745963265f0d0a5a96e40011d09e7032d803db56112ac11e9f",
+      "report_checks": {
+        "computed_facts_equal_report": true,
+        "fingerprint_matches_report": true,
+        "receptor_matches_sf1b_identity": true,
+        "reference_independent_of_agent_a_tool": true
+      },
+      "all_checks_true": true
+    },
+    "verification_file": "agent-a-closure-verification.json",
+    "note": "Agent A intentionally removed materialized-reference-binding.jsonl per lead/MAIN Wave 16 no-stored-product-object direction. Agent C independently rebuilt the binding from pinned SF1A and all values match Agent A report facts."
+  },
+  "no_execution": true,
+  "evidence_files": [
+    "README.md",
+    "test-run.log",
+    "initial-run-history.log",
+    "defect-to-test.tsv",
+    "no-execution-statement.md",
+    "wave15-historical-drift-classification.md",
+    "wave15-historical-drift.json",
+    "wave15-historical-drift.tsv",
+    "wave15-evidence-preservation.tsv",
+    "wave15-reproduction-comparison.json",
+    "wave15-reproduction-comparison.tsv",
+    "wave15_historical_drift_analyzer.py",
+    "wave15_reproduction_compare.py",
+    "wave15-data-contract-reproduction/audit-report.json",
+    "wave15-request-revalidation-reproduction/",
+    "verify_agent_a_closure.py",
+    "agent-a-closure-verification.json",
+    "agent-a-closure-reproduction/audit-report.json",
+    "agent-a-closure-reproduction/verify_reference_binding.py",
+    "agent-a-closure-reproduction/reference-binding-independent-check.json",
+    "verification-report.json",
+    "FILE-SHA.tsv"
+  ],
+  "legacy_wave5_7_test_restoration": {
+    "all_four_exact_wave17_baseline_match": true,
+    "entries": [
+      {
+        "path": "tests/unit/test_r7_sf_wave5_entry.py",
+        "wave17_baseline_sha256": "a3f26403baec351ef9ce895af16c6040e4e621fe971170eb559a3510fceb0e82",
+        "actual_sha256": "a3f26403baec351ef9ce895af16c6040e4e621fe971170eb559a3510fceb0e82",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_independent_wave6_contract.py",
+        "wave17_baseline_sha256": "0283dbf089e2c7cdbf428f004dc213441cb35b1fde1a074706056d961dbe4d64",
+        "actual_sha256": "0283dbf089e2c7cdbf428f004dc213441cb35b1fde1a074706056d961dbe4d64",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_independent_wave6_integration.py",
+        "wave17_baseline_sha256": "b7f955ed318713fb83e74d31ec65291f12c91d195812bd32b1e1762e55197353",
+        "actual_sha256": "b7f955ed318713fb83e74d31ec65291f12c91d195812bd32b1e1762e55197353",
+        "exact_baseline_match": true
+      },
+      {
+        "path": "tests/unit/test_r7_sf_wave7_worker.py",
+        "wave17_baseline_sha256": "01e3ddbc3de54fc8f56df51d3b2d6077630c833b756c68a47b17612d74683cde",
+        "actual_sha256": "01e3ddbc3de54fc8f56df51d3b2d6077630c833b756c68a47b17612d74683cde",
+        "exact_baseline_match": true
+      }
+    ]
+  },
+  "wave16_contract_verification": {
+    "command": "python3 -m pytest -q tests/unit/test_r7_wave16_data_contract.py",
+    "result": "17 passed (also included in 26 passed with Agent A data-contract tests)",
+    "stored_object_scan": {
+      "product_object_hits": [],
+      "authority_object_hits": [],
+      "product_parse_errors": [],
+      "authority_parse_errors": [],
+      "scanned_json_files": 223,
+      "product_check_passed": true,
+      "authority_check_passed": true
+    }
+  },
+  "file_manifest": {
+    "path": "r7-evidence/r7-wave17-agent-c-independent-qa/FILE-SHA.tsv",
+    "self_included": false,
+    "covered": "tests/unit/test_r7_wave17_independent_qa.py plus every file inside r7-evidence/r7-wave17-agent-c-independent-qa except FILE-SHA.tsv",
+    "sha256_algorithm": "sha256 over exact file bytes"
+  }
+}

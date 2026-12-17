@@ -1,0 +1,8 @@
+sha256	bytes	path
+654aff32957fe088999f917e7d5fb2dd8476652e3378c2b8ad0ad1df6b06c29c	72810	tools/r7/sf1c_wave20_g6_evidence_contract.py
+51574aaa3ecb652fde7d3a24a2f7e0cfc2e8c474b64cfb36c5a255d5c91e10b2	39904	tests/unit/test_r7_wave20_g6_evidence_contract.py
+302602b0fbb10bc245f4bd91c1f6cb88623f81edac44c9da1288b0c6bb82c23f	4780	r7-evidence/r7-wave20-agent-a-evidence-contract/README.md
+d8f9529cebfe505d43bc2990565b4f320643534a0b13c3891cca378df4d68408	10091	r7-evidence/r7-wave20-agent-a-evidence-contract/G6-EVIDENCE-CONTRACT.md
+c90c342fa8a7f3acbc8ed22ec77d71b47c7d9cf5fd7bbc703324e70f2005c8e2	1577	r7-evidence/r7-wave20-agent-a-evidence-contract/no-execution-statement.md
+de974b0d7dc43fe61f4c50759602ed1514c888d3e4b15eb88f9d627df0b51a59	4954	r7-evidence/r7-wave20-agent-a-evidence-contract/validation-report.json
+097f457926a6e7dac06f14b13ab53feb0fb1262a0bb19323570f2204f1a84c3c	179	r7-evidence/r7-wave20-agent-a-evidence-contract/test-log.txt

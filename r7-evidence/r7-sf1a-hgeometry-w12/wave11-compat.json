@@ -1,0 +1,14 @@
+{
+  "all_old_ligands_verify": true,
+  "candidate_count": 4,
+  "ligand_count": 4,
+  "loaded_complete": true,
+  "manifest_complete": true,
+  "manifest_valid": true,
+  "old_ligand_records_have_hydrogen_geometry": false,
+  "old_result_has_hydrogen_geometry": false,
+  "old_result_has_hydrogen_geometry_status": false,
+  "old_result_sf1b_calls": 0,
+  "run_dir": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run",
+  "status": "COMPLETED"
+}

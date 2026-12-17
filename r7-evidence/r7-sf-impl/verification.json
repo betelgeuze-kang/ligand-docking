@@ -1,0 +1,81 @@
+{
+  "contracts": {
+    "adapter": "r7-sf-external-pose-adapter/1.0.0",
+    "batch": "r7-sf-external-scoring-batch/1.0.0",
+    "context": "r7-sf-external-scoring-context/1.0.0",
+    "cost_model": "r7-sf-external-score-cost/1.0.0",
+    "scorer_seam": "r7-sf-external-scorer-seam/1.0.0",
+    "successor_score_record": "r7-sf-successor-score-record/1.0.0"
+  },
+  "safety": {
+    "casf_inputs_read": 0,
+    "new_modules": [
+      "external_pose_adapter.py",
+      "external_scoring_context.py",
+      "external_scoring_batch.py",
+      "successor_score_record.py"
+    ],
+    "real_scorer_calls": 0,
+    "real_scorer_symbol_references_in_new_modules": [],
+    "scorer_imports_in_new_modules": []
+  },
+  "schema_id": "betelgeuze.r7_sf_external_scoring_verification/1.0.0",
+  "scope": {
+    "production_activation": false,
+    "real_scorer_used": false,
+    "synthetic_fixtures_only": true,
+    "timing_claim": false
+  },
+  "smoke": {
+    "batch_result_sha256": "18674540ee720ba183c8c89c32e5f07bf5d1208d9708c4389d941251b6b11abd",
+    "batch_summary": {
+      "call_attempted_count": 2,
+      "cap_not_run_count": 0,
+      "denominator_preserved": true,
+      "eligible_count": 2,
+      "failed_count": 0,
+      "failure_reasons": {},
+      "not_run_count": 0,
+      "pass_count": 2,
+      "prep_failed_count": 0,
+      "requested_count": 2,
+      "schema_id": "betelgeuze.r7_sf_external_scoring_summary/1.0.0",
+      "score_failed_count": 0,
+      "scored_count": 2
+    },
+    "context_fingerprint_sha256": "1495360b62047c969079356a37a4fd624ae6d617e9a3b7700c3b96009c3be4bf",
+    "cost_estimate": {
+      "coordinate_values_per_candidate": 18,
+      "coordinate_values_total": 36,
+      "eligible_score_call_count": 2,
+      "ligand_atom_count": 6,
+      "ligand_bond_count": 5,
+      "ligand_pair_count": 10,
+      "model_id": "r7-sf-external-score-cost/1.0.0",
+      "per_candidate_units": 35,
+      "proposed_cost_units": 170,
+      "requested_candidate_count": 2,
+      "target_context_units": 100,
+      "timing_claim": false
+    },
+    "original_row_rejected_by_successor_record": true,
+    "scored_successor": {
+      "original_score_inherited": false,
+      "record_sha256": "c7b3ff5c3786cb514878cace0d9529b2ba1d17172738fe4edaac46a8ee03fc8f",
+      "score": -43.56646128639863,
+      "score_status": "SCORED",
+      "scorer_receipt_sha256": "ccec1b1b0afdc0377ff43f6514ff0254a895249ff9ee6c6bb0483600514e4e89"
+    },
+    "unscored_successor": {
+      "original_score_inherited": false,
+      "record_sha256": "70a9d75f2f738cfab9d29b69ee1e547de693a634c58f5a3b0913c07e02c699e8",
+      "score": null,
+      "score_status": "NOT_SCORED"
+    }
+  },
+  "tests": {
+    "command": "-m pytest tests/unit/test_r7_sf_adapter.py tests/unit/test_r7_sf_context.py tests/unit/test_r7_sf_batch.py tests/unit/test_r7_sf_successor_record.py -q",
+    "returncode": 0,
+    "summary": "79 passed in 2.26s"
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "schema": "r7-sf1c-wave17-wave15-reproduction-compare/1.0.0",
+  "generated_at_utc": "2026-12-16T00:18:29.080024+00:00",
+  "root": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "pairs": [
+    {
+      "name": "wave15_data_contract_audit",
+      "tool": "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py",
+      "command": "tools/r7/audit_sf1b_sf1c_data_contract_wave15.py --out <wave17>/wave15-data-contract-reproduction/audit-report.json --no-matrix",
+      "original_report": "r7-evidence/r7-wave15-agent-a-data-contract/audit-report.json",
+      "reproduction_report": "r7-evidence/r7-wave17-agent-c-independent-qa/wave15-data-contract-reproduction/audit-report.json",
+      "original_sha256": "7bc10a9132ef492da83a1adc9d61b77879e8ccfebcc6cd1a90dfa3eafa140423",
+      "reproduction_sha256": "92699e143e0f9694bccdd617cde9c76d5ed22733a63b78704aedaadaaab62bc2",
+      "difference_count": 6,
+      "differences": [
+        {
+          "json_path": "source_hashes/betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "source_hashes/betelgeuze_engine_v2/docking/external_scoring_runner.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "source_hashes/tests/unit/test_r7_wave15_data_contract.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "source_hashes/tests/unit/test_r7_wave15_execution_controls.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave14_report_regeneration/changed_source_files_vs_wave14[0]/current_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave14_report_regeneration/changed_source_files_vs_wave14[1]/current_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        }
+      ],
+      "unexpected_differences": [],
+      "semantic_result_equal_excluding_sha256_fields": true,
+      "original_metrics": {
+        "classification": {
+          "resolved_in_wave15": [],
+          "remaining": [
+            "CTX-SCHEMA-001",
+            "PROPOSAL-IDENTITY-001",
+            "LIGAND-TOPOLOGY-001",
+            "LIGAND-CHARGE-001",
+            "LIGAND-REFERENCE-001",
+            "CANDIDATE-POSE-001",
+            "CANDIDATE-INGESTION-001",
+            "SCORER-IDENTITY-001",
+            "WORKER-REQUEST-001",
+            "PRODUCT-INTEGRATION-001"
+          ],
+          "remaining_blockers": [
+            "CTX-SCHEMA-001",
+            "PROPOSAL-IDENTITY-001",
+            "LIGAND-TOPOLOGY-001",
+            "LIGAND-CHARGE-001",
+            "LIGAND-REFERENCE-001",
+            "CANDIDATE-POSE-001",
+            "CANDIDATE-INGESTION-001",
+            "SCORER-IDENTITY-001",
+            "WORKER-REQUEST-001"
+          ],
+          "remaining_gaps": [
+            "PRODUCT-INTEGRATION-001"
+          ],
+          "verification_status_counts": {
+            "synthetic verified": 43,
+            "source-implemented but not materialized": 49,
+            "unresolved": 1,
+            "requires caller or scientific authority": 23
+          },
+          "matrix_row_count": 116,
+          "matrix_consistent": true,
+          "product_value_materialized_rows": 0,
+          "scientifically_validated_rows": 0
+        },
+        "synthetic_check_counts": {
+          "total": 13,
+          "passed": 13,
+          "failed": 0
+        },
+        "provenance_matrix_rows": 116,
+        "findings": 12
+      },
+      "reproduction_metrics": {
+        "classification": {
+          "resolved_in_wave15": [],
+          "remaining": [
+            "CTX-SCHEMA-001",
+            "PROPOSAL-IDENTITY-001",
+            "LIGAND-TOPOLOGY-001",
+            "LIGAND-CHARGE-001",
+            "LIGAND-REFERENCE-001",
+            "CANDIDATE-POSE-001",
+            "CANDIDATE-INGESTION-001",
+            "SCORER-IDENTITY-001",
+            "WORKER-REQUEST-001",
+            "PRODUCT-INTEGRATION-001"
+          ],
+          "remaining_blockers": [
+            "CTX-SCHEMA-001",
+            "PROPOSAL-IDENTITY-001",
+            "LIGAND-TOPOLOGY-001",
+            "LIGAND-CHARGE-001",
+            "LIGAND-REFERENCE-001",
+            "CANDIDATE-POSE-001",
+            "CANDIDATE-INGESTION-001",
+            "SCORER-IDENTITY-001",
+            "WORKER-REQUEST-001"
+          ],
+          "remaining_gaps": [
+            "PRODUCT-INTEGRATION-001"
+          ],
+          "verification_status_counts": {
+            "synthetic verified": 43,
+            "source-implemented but not materialized": 49,
+            "unresolved": 1,
+            "requires caller or scientific authority": 23
+          },
+          "matrix_row_count": 116,
+          "matrix_consistent": true,
+          "product_value_materialized_rows": 0,
+          "scientifically_validated_rows": 0
+        },
+        "synthetic_check_counts": {
+          "total": 13,
+          "passed": 13,
+          "failed": 0
+        },
+        "provenance_matrix_rows": 116,
+        "findings": 12
+      },
+      "metrics_equal": true
+    },
+    {
+      "name": "wave15_request_revalidation",
+      "tool": "tools/r7/revalidate_sf1c_wave14_request.py",
+      "command": "tools/r7/revalidate_sf1c_wave14_request.py --out-dir <wave17>/wave15-request-revalidation-reproduction",
+      "original_report": "r7-evidence/r7-sf1c-wave15-request-revalidation/revalidation-report.json",
+      "reproduction_report": "r7-evidence/r7-wave17-agent-c-independent-qa/wave15-request-revalidation-reproduction/revalidation-report.json",
+      "original_sha256": "329958497ddb86f75e52f8c7e11c7b69f50fe5a98b38a75b9030b68649b605d5",
+      "reproduction_sha256": "4db740dad04166082cc67ffd95323cad1093a77119e93febfb0c404021f00e61",
+      "difference_count": 6,
+      "differences": [
+        {
+          "json_path": "source_snapshot/betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "source_snapshot/betelgeuze_engine_v2/docking/external_scoring_runner.py",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave14_request_package/source_pin_mismatches[0]/current_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave14_request_package/source_pin_mismatches[1]/current_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave14_request_package/verification_tool_mismatches[0]/current_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        },
+        {
+          "json_path": "wave15_control_revalidation/p0_7_runtime_identity_policy/test_file_sha256",
+          "classification": "EXPECTED_HASH_REFLECTION_OF_HISTORICAL_DRIFT"
+        }
+      ],
+      "unexpected_differences": [],
+      "semantic_result_equal_excluding_sha256_fields": true,
+      "original_metrics": {
+        "status": "WAVE14_REQUEST_STALE_REVALIDATED",
+        "executable": false,
+        "ready_for_approval": false,
+        "remaining_rows": 10,
+        "wave14_request_package": {
+          "declared_status": "DRAFT_BLOCKED",
+          "file_manifest_entries": 6,
+          "file_manifest_matches": 6,
+          "file_manifest_errors": []
+        },
+        "wave15_control_revalidation": {
+          "all_eight_resolved": true,
+          "resolved_control_count": null
+        }
+      },
+      "reproduction_metrics": {
+        "status": "WAVE14_REQUEST_STALE_REVALIDATED",
+        "executable": false,
+        "ready_for_approval": false,
+        "remaining_rows": 10,
+        "wave14_request_package": {
+          "declared_status": "DRAFT_BLOCKED",
+          "file_manifest_entries": 6,
+          "file_manifest_matches": 6,
+          "file_manifest_errors": []
+        },
+        "wave15_control_revalidation": {
+          "all_eight_resolved": true,
+          "resolved_control_count": null
+        }
+      },
+      "metrics_equal": true
+    }
+  ],
+  "all_semantic_results_equal_excluding_sha256_fields": true
+}

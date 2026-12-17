@@ -1,0 +1,255 @@
+{
+  "artifacts": {
+    "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/1gpk/1gpk_complex.pdb": {
+      "bytes": 448983,
+      "residues": [
+        {
+          "atoms": 14,
+          "element_counts": {
+            "C": 8,
+            "N": 1,
+            "O": 5
+          },
+          "key": "NAG:B:1 "
+        },
+        {
+          "atoms": 14,
+          "element_counts": {
+            "C": 8,
+            "N": 1,
+            "O": 5
+          },
+          "key": "NAG:B:2 "
+        },
+        {
+          "atoms": 14,
+          "element_counts": {
+            "C": 8,
+            "N": 1,
+            "O": 5
+          },
+          "key": "NAG:A:1536 "
+        },
+        {
+          "atoms": 14,
+          "element_counts": {
+            "C": 8,
+            "N": 1,
+            "O": 5
+          },
+          "key": "NAG:A:1539 "
+        },
+        {
+          "atoms": 18,
+          "element_counts": {
+            "C": 15,
+            "N": 2,
+            "O": 1
+          },
+          "key": "HUP:A:1540 "
+        }
+      ],
+      "sha256": "e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08"
+    },
+    "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/2xb8/2xb8_complex.pdb": {
+      "bytes": 157464,
+      "residues": [
+        {
+          "atoms": 22,
+          "element_counts": {
+            "C": 15,
+            "O": 7
+          },
+          "key": "XNW:A:1144 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1145 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1146 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1147 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1148 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1149 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1150 "
+        },
+        {
+          "atoms": 5,
+          "element_counts": {
+            "O": 4,
+            "S": 1
+          },
+          "key": "SO4:A:1151 "
+        },
+        {
+          "atoms": 8,
+          "element_counts": {
+            "C": 4,
+            "N": 1,
+            "O": 3
+          },
+          "key": "TRS:A:1152 "
+        }
+      ],
+      "sha256": "72cf49407f23d6649d7f67c505cc0a5f6ea774a059b9265a8faba331bbb8d652"
+    },
+    "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/3b27/3b27_complex.pdb": {
+      "bytes": 194157,
+      "residues": [
+        {
+          "atoms": 16,
+          "element_counts": {
+            "C": 10,
+            "CL": 1,
+            "N": 4,
+            "S": 1
+          },
+          "key": "B2T:A:1 "
+        }
+      ],
+      "sha256": "27c68d5b56c8dc62c91dd057b8c4bff3cb405aac35a9165caada7b1ff1324361"
+    },
+    "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/3uo4/3uo4_complex.pdb": {
+      "bytes": 224208,
+      "residues": [
+        {
+          "atoms": 29,
+          "element_counts": {
+            "C": 23,
+            "N": 4,
+            "O": 2
+          },
+          "key": "0C0:A:1 "
+        },
+        {
+          "atoms": 4,
+          "element_counts": {
+            "C": 2,
+            "O": 2
+          },
+          "key": "EDO:A:402 "
+        },
+        {
+          "atoms": 4,
+          "element_counts": {
+            "C": 2,
+            "O": 2
+          },
+          "key": "EDO:A:2 "
+        },
+        {
+          "atoms": 4,
+          "element_counts": {
+            "C": 2,
+            "O": 2
+          },
+          "key": "EDO:A:3 "
+        }
+      ],
+      "sha256": "c3d819db7b24e3be4306cec4ce15b2765c9eaad350fdd6b7f14ccb29f693d372"
+    },
+    "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/4ivc/4ivc_complex.pdb": {
+      "bytes": 830979,
+      "residues": [
+        {
+          "atoms": 16,
+          "element_counts": {
+            "C": 9,
+            "N": 1,
+            "O": 5,
+            "P": 1
+          },
+          "key": "PTR:A:1034 "
+        },
+        {
+          "atoms": 16,
+          "element_counts": {
+            "C": 9,
+            "N": 1,
+            "O": 5,
+            "P": 1
+          },
+          "key": "PTR:A:1035 "
+        },
+        {
+          "atoms": 16,
+          "element_counts": {
+            "C": 9,
+            "N": 1,
+            "O": 5,
+            "P": 1
+          },
+          "key": "PTR:B:1034 "
+        },
+        {
+          "atoms": 16,
+          "element_counts": {
+            "C": 9,
+            "N": 1,
+            "O": 5,
+            "P": 1
+          },
+          "key": "PTR:B:1035 "
+        },
+        {
+          "atoms": 24,
+          "element_counts": {
+            "C": 18,
+            "N": 5,
+            "O": 1
+          },
+          "key": "1J6:A:1201 "
+        },
+        {
+          "atoms": 24,
+          "element_counts": {
+            "C": 18,
+            "N": 5,
+            "O": 1
+          },
+          "key": "1J6:B:1201 "
+        }
+      ],
+      "sha256": "c1a395e4f3d53078b1ac56dd93fd09dd83db35f9a18637e05717a918e60a8d6f"
+    }
+  },
+  "contract": "r7-1a3b-correspondence/1.0.0",
+  "generator": "GENERATOR_UNVERIFIED"
+}

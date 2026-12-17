@@ -1,0 +1,91 @@
+{
+  "audit_ok": true,
+  "contract": "r7-independent-rows-audit/1.2.0",
+  "files": {
+    "r7-evidence/r7-1b-rev3/eligibility.rows.tsv": {
+      "audit_ok": true,
+      "diagnostics": {
+        "by_contract": {
+          "": 370
+        },
+        "by_role": {
+          "ligand_alias": 10,
+          "numbered_candidate": 360
+        },
+        "by_status": {},
+        "duplicate_file_rows": 0,
+        "mapping_sha_groups": {
+          "02f5f796bb40eae45c1c73e1d5a8413f4d37206e2aebab3a3a7c33473a1c1700": [
+            "1gpk_159",
+            "1gpk_182",
+            "1gpk_194",
+            "1gpk_239",
+            "1gpk_328",
+            "1gpk_46"
+          ],
+          "1b591acdbfa34930c634aff49d415aff2ea87a39aa6b15e5adca3a46388decd1": [
+            "1gpk_407",
+            "1gpk_419",
+            "1gpk_463"
+          ],
+          "2b8156995470059439a4bd0b507f5dd90200341a99b8d3ee4f64b2901eaedac8": [
+            "3uo4",
+            "3uo4_ligand"
+          ],
+          "38fc7377118df432a754de7647e4994367b4d657ec96bc8d1d86030b8e3dfdee": [
+            "3uo4_737",
+            "3uo4_831"
+          ],
+          "53bd9344c3e44d7f60b512c563e79fc57f53fe614c91f22dfe95b8a927394ce2": [
+            "1gpk",
+            "1gpk_ligand"
+          ],
+          "637c11fe214b2bfcc6ec0b515f8d3125ff6720b9bda276fde1440101b8d4eac3": [
+            "4ivc",
+            "4ivc_ligand"
+          ],
+          "67dc3b510e258a2782927800b181f78536380c817958cb8d79baead81e1dab2b": [
+            "3b27",
+            "3b27_ligand"
+          ],
+          "6852a1c3956432a1ed2ed7ca01dd02b2f896c100cad1f73538102a8218491b72": [
+            "1gpk_409",
+            "1gpk_427",
+            "1gpk_571"
+          ],
+          "7619ab04dde12bbe0bdd92a0736a905dbb6a70582d66759f0165477421b40cd6": [
+            "2xb8",
+            "2xb8_ligand"
+          ],
+          "9052600de699f8ba3dbbcad5c9c06f26e2d4609af7fe88f4873f49717b2c3401": [
+            "3b27_538",
+            "3b27_665"
+          ],
+          "97557f32f065516049784761718380e9a73262b9325bde601d4c70107c010d77": [
+            "3uo4_822",
+            "3uo4_950"
+          ]
+        },
+        "primary_rows": 0,
+        "rows": 370,
+        "target_count": 5,
+        "targets": [
+          "1gpk",
+          "2xb8",
+          "3b27",
+          "3uo4",
+          "4ivc"
+        ]
+      },
+      "input": {
+        "kind": "eligibility",
+        "path": "r7-evidence/r7-1b-rev3/eligibility.rows.tsv",
+        "rows": 370,
+        "sha256": "0fe15ee53e5ab376e2cfd39a5a126fad41e13e07986cd98f8bd43691f1c4d030"
+      },
+      "violations": []
+    }
+  },
+  "violation_count": 0,
+  "violations": []
+}

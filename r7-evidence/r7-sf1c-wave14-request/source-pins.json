@@ -1,0 +1,264 @@
+{
+  "baseline": null,
+  "baseline_note": "No new SF1C baseline snapshot is invented. Wave13 baseline pins remain historical Wave13 records and are not the SF1C execution source.",
+  "contract": "r7-sf1c-wave14-source-pins/1.0.0",
+  "execution_source_mode": "pins refer to the current Wave14 worktree; no historical evidence was modified or re-attached",
+  "source_count": 29,
+  "source_pins_file": "source-pins.json",
+  "sources": {
+    "betelgeuze_engine_v2/docking/authority.py": {
+      "bytes": 62045,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/authority.py",
+      "sha256": "cb9587eb30f9aa9e479f6462f200e1312c5578cdde2a5478b6137760b97f7e5d",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_pose_adapter.py": {
+      "bytes": 29698,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_pose_adapter.py",
+      "sha256": "e3b3c3e7efa762e1409855da43331996c2edef9a7bcdba330fdec61795cd6379",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": {
+      "bytes": 42329,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+      "sha256": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+      "wave13_pinned_sha256": null,
+      "wave14_change_note": "Wave14 MAIN: corrected EXPECTED_SCORER_SOURCE_SHA256 from a 63-char typo to the reviewed 64-char digest."
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "bytes": 90484,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+      "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py": {
+      "bytes": 38932,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+      "sha256": "d628a0a9078c9ff29c0f823539765d6abbdb6fa4041fa320f6e26a0e4c77e254",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_real_scorer_worker.py": {
+      "bytes": 55250,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+      "sha256": "247c076f4359cdd7b3837d5bed031d2a99a0e5e319c38d4270b78019c4a75779",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_scorer_connector.py": {
+      "bytes": 48081,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_scorer_connector.py",
+      "sha256": "18ec2e733a850ccabee9d9e326040dc5e58615b73e672781d02f2fd8b919c1c8",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_scoring_context.py": {
+      "bytes": 20719,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_scoring_context.py",
+      "sha256": "cfc3c52c3df38a85912748bec53991143edf4d16597cdf8687d672c7b56c665d",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_scoring_runner.py": {
+      "bytes": 136689,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+      "sha256": "a80b5863720e7736c0d115dfab4cc4c6fe8e9c02b09050f8a72a83f1f2d75fbb",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/external_target_context_contract.py": {
+      "bytes": 18344,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/external_target_context_contract.py",
+      "sha256": "70bef361f2700d1a41b99df6528bdddcb8d2ba9ab08007970159f500df25f1a3",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/proposals.py": {
+      "bytes": 26367,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/proposals.py",
+      "sha256": "e868c6e2c3db7affc7e854d441edbc2a31c3a14641078d84dde66d64474ec5c4",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py": {
+      "bytes": 136886,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation.py",
+      "sha256": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3",
+      "wave13_pinned_sha256": "e851aaa9605798b9bebd4353371455f8e885d85dcf485ca3771c59cd6f0e57a3"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py": {
+      "bytes": 138384,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+      "sha256": "0ac26f7eaa0626819382da78a2c06169c865c683ed08e8ecb6c7d19cbfd10187",
+      "wave13_pinned_sha256": "0ac26f7eaa0626819382da78a2c06169c865c683ed08e8ecb6c7d19cbfd10187"
+    },
+    "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py": {
+      "bytes": 40228,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_worker.py",
+      "sha256": "ce208960fe582d4ddd9bbb471013aabaeae08812673ea8cb9c6903d9c27b8f7e",
+      "wave13_pinned_sha256": "ce208960fe582d4ddd9bbb471013aabaeae08812673ea8cb9c6903d9c27b8f7e"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py": {
+      "bytes": 116560,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1a_artifact_store.py",
+      "sha256": "f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1",
+      "wave13_pinned_sha256": "f4cf803d1682c0fbcbcd20a7b9da3182ba8332528a1de6fedcff5ed8663ae0f1"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py": {
+      "bytes": 55460,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1a_molecule_artifact.py",
+      "sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67",
+      "wave13_pinned_sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py": {
+      "bytes": 1924,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_contract_registry.py",
+      "sha256": "cf0b486bd6d24b63297c4902fef4ace6dd306462d4d9b86540a35c5260ea731e",
+      "wave13_pinned_sha256": "cf0b486bd6d24b63297c4902fef4ace6dd306462d4d9b86540a35c5260ea731e"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py": {
+      "bytes": 31827,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+      "sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f",
+      "wave13_pinned_sha256": "d9c7febb240353be6ad5e369ac7008ee5b41049e038c01a1d020a6242575a79f"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py": {
+      "bytes": 3717,
+      "changed_since_wave13_pin": false,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py",
+      "sha256": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8",
+      "wave13_pinned_sha256": "4e57d704a37f9352cdb7422e7920bcb501e751a09e24ab7b75c0193174814bf8"
+    },
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": {
+      "bytes": 80473,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+      "sha256": "417f6a25cb168e11a979bbc6645a274e1bc7e292cd854a53b9efa0fb06b76ff5",
+      "wave13_pinned_sha256": null,
+      "wave14_change_note": "Wave14 Agent B: product SF-1A/SF-1B -> SF-1C bridge, synthetic/mock verification only; no scorer execution."
+    },
+    "betelgeuze_engine_v2/docking/scorer_v1.py": {
+      "bytes": 85662,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/docking/scorer_v1.py",
+      "sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/molecular/models.py": {
+      "bytes": 14590,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/molecular/models.py",
+      "sha256": "6e048062e5e8988855785841c8b044e805ddccd3b541b6f1ac109902a9e14448",
+      "wave13_pinned_sha256": null
+    },
+    "betelgeuze_engine_v2/molecular/serialization.py": {
+      "bytes": 13346,
+      "changed_since_wave13_pin": null,
+      "path": "betelgeuze_engine_v2/molecular/serialization.py",
+      "sha256": "394387ae79d5b4ae551f821faf39bcbecc655b8e664a49d0a9a28190a9dbc97e",
+      "wave13_pinned_sha256": null,
+      "wave14_change_note": "Wave14 MAIN: canonical_system_document returns canonical JSON values instead of live torch tensors; fixes strict-JSON worker request serialization."
+    },
+    "docs/r7/R7-ACTUAL-EXECUTION-BUDGET-AND-STOP-CONDITIONS.md": {
+      "bytes": 2823,
+      "changed_since_wave13_pin": null,
+      "path": "docs/r7/R7-ACTUAL-EXECUTION-BUDGET-AND-STOP-CONDITIONS.md",
+      "sha256": "c2f6fe852b78e508110569617b8c560db71f46828d77bbcf9749b9e6a753c30f",
+      "wave13_pinned_sha256": null
+    },
+    "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md": {
+      "bytes": 8749,
+      "changed_since_wave13_pin": null,
+      "path": "docs/r7/R7-SF-1C-PRODUCT-BRIDGE-AMENDMENT.md",
+      "sha256": "490580b2947fd593430feed8c1f7364a7bd13ce7ce51cfa68b8d75af6ee5b778",
+      "wave13_pinned_sha256": null
+    },
+    "tools/r7/audit_sf1b_sf1c_compatibility.py": {
+      "bytes": 86045,
+      "changed_since_wave13_pin": null,
+      "path": "tools/r7/audit_sf1b_sf1c_compatibility.py",
+      "sha256": "97d4905db40dfec1e0ff3815a75c4074d68fed5ee7db1ae21649f68e5b26f127",
+      "wave13_pinned_sha256": null
+    },
+    "tools/r7/audit_sf1b_sf1c_data_contract.py": {
+      "bytes": 79581,
+      "changed_since_wave13_pin": null,
+      "path": "tools/r7/audit_sf1b_sf1c_data_contract.py",
+      "sha256": "f05302b83ed537242e84d7c033fe34c72682b1c9de2ea2c4303d2c7bc75facf1",
+      "wave13_pinned_sha256": null
+    },
+    "tools/r7/build_sf1c_wave14_request.py": {
+      "bytes": 72077,
+      "changed_since_wave13_pin": null,
+      "path": "tools/r7/build_sf1c_wave14_request.py",
+      "sha256": "a9355a92a2c38cf34dd6009b99808e95f5c13ca24e44c4129009a5f082bfb3ae",
+      "wave13_pinned_sha256": null
+    },
+    "tools/r7/run_sf1b_prepared_reentry.py": {
+      "bytes": 6557,
+      "changed_since_wave13_pin": false,
+      "path": "tools/r7/run_sf1b_prepared_reentry.py",
+      "sha256": "5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f",
+      "wave13_pinned_sha256": "5c92a074bcd137af44186e9a97fed4853c87a9ab0be84badc3a0f9943e80e84f"
+    }
+  },
+  "verification_tools": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_entry.py": {
+      "bytes": 90484,
+      "sha256": "a804edbef9e4d8505173183f8a2be2d6856b0851fa22b49ddbf9b46805a8bb03"
+    },
+    "tests/unit/test_r7_sf1b_sf1c_compat_w12.py": {
+      "bytes": 23210,
+      "sha256": "c7b3267482794611011b2c3072ce69a2357a05c82f89443fca91c0980bfbb849"
+    },
+    "tests/unit/test_r7_sf1b_sf1c_product_bridge.py": {
+      "bytes": 17972,
+      "sha256": "c7c6f268a8bf9e49ced56d864860888bb37f14cb4d1cb6ad3608b0ad46188b37"
+    },
+    "tests/unit/test_r7_sf1b_sf1c_product_connection.py": {
+      "bytes": 25429,
+      "sha256": "67729654bd1cafbcc73560d3df3bfad3a8283e83d724abd17f3966b3a254f059"
+    },
+    "tests/unit/test_r7_sf1c_execution_controls.py": {
+      "bytes": 37316,
+      "sha256": "c8fb3ac6dbe46904155c09d834b1777703c84169ffb468a4b15539e3340c2a2e"
+    },
+    "tests/unit/test_r7_wave14_request_package.py": {
+      "bytes": 7381,
+      "sha256": "96dec81944ee420e054f1d3a03ba7019c0c3909ad3ed585c016ac91d9fa1fc26"
+    },
+    "tests/unit/test_r7_wave14_runtime_identity.py": {
+      "bytes": 1024,
+      "sha256": "ecccec5dbd2bbc6a7de876fcb95eb9876962b71a786589fb55dc26a7cdd9a750"
+    },
+    "tools/r7/audit_wave14_execution_controls.py": {
+      "bytes": 51113,
+      "sha256": "71a50fd12b07a4af8255894734f532163ac0ebb8d735eb62dfe0ed6c4cac7d77"
+    },
+    "tools/r7/build_sf1c_wave14_request.py": {
+      "bytes": 72077,
+      "sha256": "a9355a92a2c38cf34dd6009b99808e95f5c13ca24e44c4129009a5f082bfb3ae"
+    },
+    "tools/r7/verify_sf1c_product_connection.py": {
+      "bytes": 35354,
+      "sha256": "6b2f87dae1139811be070904b81021d41434c5fc747c0693cf69715c70d2400c"
+    }
+  },
+  "wave14_change_notes": {
+    "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py": "Wave14 MAIN: corrected EXPECTED_SCORER_SOURCE_SHA256 from a 63-char typo to the reviewed 64-char digest.",
+    "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py": "Wave14 Agent B: product SF-1A/SF-1B -> SF-1C bridge, synthetic/mock verification only; no scorer execution.",
+    "betelgeuze_engine_v2/molecular/serialization.py": "Wave14 MAIN: canonical_system_document returns canonical JSON values instead of live torch tensors; fixes strict-JSON worker request serialization.",
+    "tests/unit/test_r7_sf1b_sf1c_product_connection.py": "Wave14 Agent B + MAIN: synthetic bridge tests; MAIN updated the strict-JSON reconstruction test after serialization fix."
+  }
+}

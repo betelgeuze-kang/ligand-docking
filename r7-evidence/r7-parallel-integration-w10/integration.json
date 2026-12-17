@@ -1,0 +1,53 @@
+{
+  "checks": {
+    "approval_pins": {
+      "artifact_store_source_sha256": "e784338cd7575f5c5cfb350dbf0c62e671d76364c9b1d53c5888c1174ae9f387",
+      "complete": true,
+      "missing_files": [],
+      "molecule_artifact_source_sha256": "4b1f3cd8b43a8d2f80af8c626b73734a3e85cd73b552a0d0e19966b3c96b1c67",
+      "sf1b_reentry_cli_source_sha256": "448c4f420ac8135aed07e77fd29de970f6ca296f48f9d8b66e911bdc9736eef4"
+    },
+    "contracts": {
+      "artifact_manifest": "r7-sf1a-artifact-manifest/1.0.0",
+      "artifact_store": "r7-sf1a-artifact-store/1.0.0",
+      "molecule_artifact": "r7-sf1a-molecule-artifact/1.0.0",
+      "r7_1gpk_prep": "r7-sf1a-input-preparation/2.0.0",
+      "r7_1gpk_runner": "r7-sf1a-preparation-runner/1.0.0",
+      "sf1b_context": "r7-sf1b-prepared-context/1.1.0",
+      "sf1b_run": "r7-sf1b-prepared-run-context/1.0.0"
+    },
+    "r7-evidence_independent-review_wave10_FILE-SHA.tsv": {
+      "checked": 28,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-artifact-store-w10_FILE-SHA.tsv": {
+      "checked": 10,
+      "failures": 0,
+      "ok": true
+    },
+    "r7-evidence_r7-1gpk-molecule-serialization-w10_FILE-SHA.tsv": {
+      "checked": 8,
+      "failures": 0,
+      "ok": true
+    },
+    "reentry_cli": {
+      "contract_in_source": true,
+      "evaluator_calls_zero": true,
+      "no_casf_reference": true,
+      "no_scorer_call": true,
+      "scorer_called_false": true,
+      "uses_artifact_store_load": true
+    },
+    "union_pytest": {
+      "last_line": "1782 passed, 1 skipped, 2 warnings in 111.35s (0:01:51)",
+      "passed": true
+    }
+  },
+  "contract": "r7-parallel-integration-w10/1.0.0",
+  "evaluator_calls": 0,
+  "failures": [],
+  "ok": true,
+  "scorer_called": false,
+  "synthetic_only": true
+}

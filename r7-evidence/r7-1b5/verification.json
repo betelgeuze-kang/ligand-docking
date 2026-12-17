@@ -1,0 +1,160 @@
+{
+  "cases": [
+    {
+      "atoms": 16,
+      "best": 0.0,
+      "case": "carboxylate_16_sym",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 2,
+      "visited": 2
+    },
+    {
+      "atoms": 16,
+      "best": 0.0,
+      "case": "carboxylate_16_asym",
+      "eligibility": "PRIMARY",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.7128,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.7128,
+      "status": "UNIQUE_MAPPING",
+      "total": 2,
+      "visited": 2
+    },
+    {
+      "atoms": 29,
+      "best": 0.0,
+      "case": "carboxylate_29_sym",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 12,
+      "visited": 2
+    },
+    {
+      "atoms": 29,
+      "best": 0.0,
+      "case": "carboxylate_29_asym",
+      "eligibility": "PRIMARY",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.5344,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.5344,
+      "status": "UNIQUE_MAPPING",
+      "total": 12,
+      "visited": 2
+    },
+    {
+      "atoms": 18,
+      "best": 0.0,
+      "case": "chain_18",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 512,
+      "visited": 2
+    },
+    {
+      "atoms": 24,
+      "best": 0.0,
+      "case": "chain_24",
+      "eligibility": "SENSITIVITY_MAPPING_AMBIGUOUS",
+      "examined": 2,
+      "exhaustive": true,
+      "gap_angstrom": 0.0,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "",
+      "second": 0.0,
+      "status": "AMBIGUOUS_MAPPING",
+      "total": 4096,
+      "visited": 2
+    },
+    {
+      "atoms": 18,
+      "best": 0.0,
+      "case": "chain_18_budget_1",
+      "eligibility": "UNIQUENESS_UNVERIFIED",
+      "examined": 1,
+      "exhaustive": false,
+      "gap_angstrom": null,
+      "graph_scope": "ELEMENT_CONNECTIVITY_PRESERVING",
+      "note": "budget",
+      "second": null,
+      "status": "UNIQUENESS_UNVERIFIED",
+      "total": 512,
+      "visited": 1
+    },
+    {
+      "atoms": 18,
+      "best": 0.0,
+      "case": "chain_18_element_only",
+      "eligibility": "SENSITIVITY_ELEMENT_ONLY",
+      "examined": 20000,
+      "exhaustive": false,
+      "gap_angstrom": 0.3333,
+      "graph_scope": "ELEMENTS_ONLY",
+      "note": "budget",
+      "second": 0.3333,
+      "status": "ELEMENT_ONLY_MAPPING",
+      "total": 6402373705728000,
+      "visited": 20000
+    },
+    {
+      "atoms": 24,
+      "case": "composition_mismatch_24",
+      "eligibility": "EXCLUDED_INVALID_MAPPING",
+      "examined": 0,
+      "exhaustive": false,
+      "gap_angstrom": null,
+      "graph_scope": "ELEMENTS_ONLY",
+      "note": "",
+      "status": "INVALID_MAPPING"
+    }
+  ],
+  "contract": "r7-1b5-correspondence/1.0.0",
+  "order_invariance": {
+    "best": [
+      0.1
+    ],
+    "gaps": [
+      0.9
+    ],
+    "samples": [
+      1.0,
+      1.05,
+      0.1
+    ],
+    "statuses": [
+      "UNIQUE_MAPPING"
+    ]
+  },
+  "reference_permutation": {
+    "direct_gap": 0.5344,
+    "direct_status": "UNIQUE_MAPPING",
+    "permuted_gap": 0.5344,
+    "permuted_status": "UNIQUE_MAPPING",
+    "same_verdict": true
+  },
+  "rules_contract": "r7-1b5-selection-rules/1.4.0"
+}

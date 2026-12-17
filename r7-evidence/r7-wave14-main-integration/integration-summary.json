@@ -1,0 +1,569 @@
+{
+  "schema": "r7-wave14-main-integration-summary-v1",
+  "wave": "Wave 14",
+  "generated_at_utc": "2026-12-15T15:31:22+00:00",
+  "workspace": "/home/betelgeuze/분자동역학/.worktrees/r6",
+  "status": "COMPLETED_WITH_OPEN_EXECUTION_CONTROLS",
+  "gates": {
+    "sf1b_final_review": "ACCEPTED_DIAGNOSTIC / COMPLETED",
+    "sf1b_additional_reentry": "FORBIDDEN",
+    "wave14_product_connection": "COMPLETED_WITH_OPEN_BLOCKERS",
+    "sf1c_execution_request": "DRAFT_BLOCKED",
+    "sf1c_execution_controls": "DEFECTS_OPEN",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "r7_1c_actual_docking": "HOLD",
+    "r8_scoring": "HOLD",
+    "production": "HOLD",
+    "cumulative_evaluator_calls": 104
+  },
+  "authorization": {
+    "sf1c_execution_authorized": false,
+    "sf1c_attempts": 0,
+    "evaluator_calls_this_wave": 0,
+    "native_scoring_performed": false,
+    "docking_performed": false,
+    "casf_load_performed": false
+  },
+  "sf1b_boundary": {
+    "status": "ACCEPTED_DIAGNOSTIC / COMPLETED",
+    "reentry": {
+      "path": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+      "sha256": "ea5ffcbbfd80d858d0208006751f871911210dbd38e0953ca70d12ff11aec70d",
+      "bytes": 3211
+    },
+    "role": "provenance_only_not_direct_bridge_input",
+    "note": "SF-1B stored reentry is not passed directly to the product bridge; the bridge consumes a LoadedSF1ARun rebuilt from SF-1A."
+  },
+  "agents": {
+    "A": {
+      "name": "sf1c-data-audit",
+      "status": "COMPLETED",
+      "report": {
+        "path": "r7-evidence/r7-wave14-agent-a-data-contract/audit-report.json",
+        "sha256": "50c8043bf8f7fb1a1274c5092e2f7e0d9da5d4d8dc529d724a33f41702209f9d",
+        "bytes": 78979
+      },
+      "readme": {
+        "path": "r7-evidence/r7-wave14-agent-a-data-contract/README.md",
+        "sha256": "f16886db996b386063e971dc64b44d10eca676fddf3ce7d2ca0ce16134d5689e",
+        "bytes": 11178
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave14-agent-a-data-contract/FILE-SHA.tsv",
+        "sha256": "8807dcb2ed809e50b4dfb270be330073b926c95a57248f26c2b51dc4014cadbc",
+        "bytes": 158
+      },
+      "classification_summary": {
+        "remaining_blocker_count": 9,
+        "remaining_blocker_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001"
+        ],
+        "remaining_count": 10,
+        "remaining_gap_count": 1,
+        "remaining_gap_ids": [
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "remaining_ids": [
+          "CTX-SCHEMA-001",
+          "PROPOSAL-IDENTITY-001",
+          "LIGAND-TOPOLOGY-001",
+          "LIGAND-CHARGE-001",
+          "LIGAND-REFERENCE-001",
+          "CANDIDATE-POSE-001",
+          "CANDIDATE-INGESTION-001",
+          "SCORER-IDENTITY-001",
+          "WORKER-REQUEST-001",
+          "PRODUCT-INTEGRATION-001"
+        ],
+        "resolved_blocker_count": 2,
+        "resolved_blocker_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001"
+        ],
+        "resolved_count": 5,
+        "resolved_gap_count": 3,
+        "resolved_gap_ids": [
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "resolved_ids": [
+          "CONTRACT-CONFLICT-001",
+          "PRODUCT-WORKER-BUG-001",
+          "DOC-CONTRACT-001",
+          "RECEPTOR-DIGEST-001",
+          "CANDIDATE-SCOPE-001"
+        ],
+        "total_findings": 15
+      },
+      "no_execution_statement": {
+        "casf_reloads": 0,
+        "docking_invocations": 0,
+        "existing_files_modified": 0,
+        "molecular_calculations": 0,
+        "native_scorer_invocations": 0,
+        "scoring_invocations": 0,
+        "sf1a_repreparations": 0,
+        "sf1b_reruns": 0,
+        "source_of_truth": [
+          "betelgeuze_engine_v2/docking/external_scoring_context.py",
+          "betelgeuze_engine_v2/docking/external_pose_adapter.py",
+          "betelgeuze_engine_v2/docking/external_real_scorer_inputs.py",
+          "betelgeuze_engine_v2/docking/external_real_scorer_worker.py",
+          "betelgeuze_engine_v2/docking/external_real_scorer_entry.py",
+          "betelgeuze_engine_v2/docking/external_scoring_runner.py",
+          "betelgeuze_engine_v2/docking/r7_sf1b_sf1c_product_bridge.py",
+          "betelgeuze_engine_v2/docking/r7_sf1b_prepared_context.py",
+          "betelgeuze_engine_v2/docking/r7_sf1b_prepared_run.py"
+        ],
+        "statement": "Read-only audit: no native scorer execution, molecular calculation, scoring, docking, CASF reload, SF1A re-preparation, or SF1B additional execution was performed."
+      }
+    },
+    "B": {
+      "name": "sf1c-product-verify",
+      "status": "COMPLETED",
+      "report": {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/verification-report.json",
+        "sha256": "d9d42acc833352e6feab4799d097301c9cf0b0c725c813347056390b2764e358",
+        "bytes": 19891
+      },
+      "readme": {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/README.md",
+        "sha256": "cdc580a8dddf08c535559d313352457278800e11d32a26f9bb31b2f63407ed2a",
+        "bytes": 7628
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave14-agent-b-product-connection/FILE-SHA.tsv",
+        "sha256": "0650073d83343d8914847859a3896f8f101d994014f80f2c8cc5f78c95d78b11",
+        "bytes": 500
+      },
+      "verdict": {
+        "product_bridge_structure": "PASS",
+        "mock_integration": "PASS",
+        "worker_payload_serialization": "PASS",
+        "runtime_readiness_for_real_sf1c": "BLOCKED_MISSING_RUNTIME_IDENTITY_AND_AUTHORITY",
+        "contract_compatibility": "COMPATIBLE_AT_SYNTHETIC_BOUNDARY_WITH_RUNTIME_GAPS",
+        "real_native_execution": "NOT_PERFORMED"
+      },
+      "mock_test_results": {
+        "command": "/usr/bin/python3 -m pytest tests/unit/test_r7_sf1b_sf1c_product_connection.py -q -p no:cacheprovider",
+        "cwd": "/home/betelgeuze/분자동역학/.worktrees/r6",
+        "exit_code": 0,
+        "passed": 6,
+        "failed": 0,
+        "errors": 0,
+        "output_tail": "......                                                                   [100%]\n6 passed in 3.50s"
+      },
+      "gaps": [
+        {
+          "id": "GAP-MISSING-RUNTIME-IDENTITY",
+          "severity": "high",
+          "detail": "No real NativeScorerV1/ScorerIdentityPin build metadata artifact was found in r7-evidence or docs. The only observed pin metadata values are synthetic (backend_version='0.0.0-synthetic', rustc_version='rustc synthetic', target_triple='x86_64-unknown-linux-gnu', build_flags=('profile=synthetic',)).",
+          "evidence": "no r7-evidence/docs real build metadata; wave4 values are synthetic",
+          "report_only": true
+        },
+        {
+          "id": "GAP-POCKET-AUTHORITY",
+          "severity": "medium",
+          "detail": "No standalone caller-approved PocketDefinition artifact was found in the stored SF-1A evidence; the bridge requires one.",
+          "evidence": "r7-evidence/r7-sf1a-1gpk-001/sf1a-run/result.json",
+          "report_only": true
+        },
+        {
+          "id": "GAP-SF1B-REENTRY-NOT-DIRECT",
+          "severity": "medium",
+          "detail": "SF-1B reentry.json cannot be passed directly to the bridge; it is provenance evidence only and does not satisfy the loaded-run or authority contracts.",
+          "evidence": "r7-evidence/r7-sf1b-1gpk-001/reentry.json",
+          "report_only": true
+        }
+      ],
+      "prior_defect_resolution": {
+        "id": "GAP-WORKER-REQUEST-NOT-STRICT-JSON",
+        "prior_severity": "high",
+        "prior_verdict": "worker_payload_serialization=FAIL",
+        "prior_observation": "build_worker_payload previously embedded live torch.Tensor coordinate arrays, so json.dumps, worker._canonical_json, and worker._reconstruct_systems failed before any scorer call.",
+        "current_status": "RESOLVED",
+        "resolution": "MAIN changed canonical_system_document() in betelgeuze_engine_v2/molecular/serialization.py:160-168 to return canonical_json_value(payload). The current bridge payload is strict JSON and worker._reconstruct_systems succeeds; verified by this report and test_bridge_request_is_strict_json_and_worker_reconstruction_succeeds.",
+        "verified_current_state": {
+          "strict_json_serializable": true,
+          "worker_canonical_json_ok": true,
+          "worker_reconstruct_systems_ok": true
+        }
+      }
+    },
+    "C": {
+      "name": "sf1c-controls-qa",
+      "status": "COMPLETED",
+      "report": {
+        "path": "r7-evidence/r7-wave14-agent-c-controls/verification-report.json",
+        "sha256": "21dd47b6dae229a87cdda7aa613be28a6a78d4162bfdeb939755de0ab6ff278c",
+        "bytes": 17589
+      },
+      "readme": {
+        "path": "r7-evidence/r7-wave14-agent-c-controls/README.md",
+        "sha256": "f4aefd5e539b4c9931ba4d758816d0fcaad2321a8b94acfb251f1a08bd4c1ddb",
+        "bytes": 3608
+      },
+      "file_sha": {
+        "path": "r7-evidence/r7-wave14-agent-c-controls/FILE-SHA.tsv",
+        "sha256": "e28713474b8e0166e51d52fd9817e5238215c29c37666f36e9f32f434d87a731",
+        "bytes": 771
+      },
+      "overall_verdict": "FAIL",
+      "test_summary": {
+        "command": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py -q --tb=line",
+        "collected": 30,
+        "passed": 22,
+        "failed": 8,
+        "skipped": 0,
+        "intentional_defect_failures": 8,
+        "unexpected_failures": 0,
+        "note": "The 8 failing tests are intentionally left failing so real defects are not weakened; each failure message carries a DEFECT SF1C-* identifier. Test names are listed in failed_tests."
+      },
+      "control_verdicts": [
+        {
+          "control": "C1_APPROVAL_VERIFICATION",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C1-COMMAND-UNBOUND"
+          ],
+          "severity": "HIGH"
+        },
+        {
+          "control": "C2_DUPLICATE_EXECUTION",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C2-LEDGER-UNBOUND"
+          ],
+          "severity": "HIGH"
+        },
+        {
+          "control": "C3_FAILURE_ACCOUNTING",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C3-PRECALL-NO-ROW",
+            "SF1C-C3-CANCEL-MISCLASSIFIED",
+            "SF1C-C3-RESOURCE-NO-RESULT"
+          ],
+          "severity": "HIGH"
+        },
+        {
+          "control": "C4_CALL_CAP_AND_EVALUATOR_ACCOUNTING",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C4-NATIVE-COUNTER-UNCHECKED"
+          ],
+          "severity": "HIGH"
+        },
+        {
+          "control": "C5_ORDERING_AND_INTEGRITY",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C5-ORDER-UNCHECKED"
+          ],
+          "severity": "HIGH"
+        },
+        {
+          "control": "C6_REQUEST_PACKAGE_BINDING",
+          "status": "FAIL",
+          "defect_ids": [
+            "SF1C-C6-REQUEST-UNBOUND"
+          ],
+          "severity": "MEDIUM"
+        }
+      ],
+      "failed_tests": [
+        {
+          "test": "test_control1_approval_binds_execution_command",
+          "defect_id": "SF1C-C1-COMMAND-UNBOUND",
+          "severity": "HIGH",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control1_approval_binds_execution_command -q --tb=short",
+          "observed": "Sf1ExecutionApproval has no command/ledger-root binding field; approval keys contain only approval_digest_sha256, code_sha256, contract, run_approval, scorer_identity_sha256, selection_candidate_ids, selection_sha256. A command mismatch therefore cannot be rejected by verify_execution_approval."
+        },
+        {
+          "test": "test_control2_approval_is_bound_to_one_ledger_root",
+          "defect_id": "SF1C-C2-LEDGER-UNBOUND",
+          "severity": "HIGH",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control2_approval_is_bound_to_one_ledger_root -q --tb=short",
+          "observed": "A consumed approval re-runs four synthetic calls under a fresh ledger root; same-root reload and reuse correctly fail with APPROVAL_REUSED."
+        },
+        {
+          "test": "test_control3_pre_call_failure_publishes_documented_row",
+          "defect_id": "SF1C-C3-PRECALL-NO-ROW",
+          "severity": "MEDIUM",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_pre_call_failure_publishes_documented_row -q --tb=short",
+          "observed": "First-candidate pre-call factory failure consumes approval and finalizes the reserved call FAILED/PRE_CALL, but no partial result is published; load_result raises FAILED_PERSISTENCE (published result was not found)."
+        },
+        {
+          "test": "test_control3_cancellation_accounted_as_cancelled",
+          "defect_id": "SF1C-C3-CANCEL-MISCLASSIFIED",
+          "severity": "MEDIUM",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_cancellation_accounted_as_cancelled -q --tb=short",
+          "observed": "ScoringCallCancelled is recorded as FAILED/SCORER_RAISED/FAILED_CALL instead of CANCELLED/CALL_CANCELLED (run_sf0 has an explicit cancellation handler)."
+        },
+        {
+          "test": "test_control3_resource_limit_after_success_publishes_partial_evidence",
+          "defect_id": "SF1C-C3-RESOURCE-NO-RESULT",
+          "severity": "HIGH",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control3_resource_limit_after_success_publishes_partial_evidence -q --tb=short",
+          "observed": "After one SUCCEEDED synthetic call, a monitor wall-clock limit at check_resources raises Sf1ResourceLimitError (WALL_CLOCK_LIMIT) at external_real_scorer_entry.py:2277; the call remains SUCCEEDED and the approval consumed, but no result is published."
+        },
+        {
+          "test": "test_control4_real_call_claim_requires_matching_evaluator_counter_delta",
+          "defect_id": "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+          "severity": "HIGH",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control4_real_call_claim_requires_matching_evaluator_counter_delta -q --tb=short",
+          "observed": "verify_sf1_result_payload accepts a synthetic payload claiming four real/native calls with real_scorer_calls=4 while native evaluator counter is 104 before and 104 after (delta 0). No consistency check exists."
+        },
+        {
+          "test": "test_control5_publish_before_finalize_fails_closed",
+          "defect_id": "SF1C-C5-ORDER-UNCHECKED",
+          "severity": "HIGH",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control5_publish_before_finalize_fails_closed -q --tb=short",
+          "observed": "PersistentScoringCallLedger accepts publish_result with an arbitrary synthetic payload while the reserved call is still ATTEMPTED (before finalize_call); claim->reserve->finalize->publish ordering is not enforced. Corrupt claim/call JSON and invalid lock paths do fail closed (FAILED_PERSISTENCE)."
+        },
+        {
+          "test": "test_control6_claim_binds_sf1c_request_package_and_evaluator_budget",
+          "defect_id": "SF1C-C6-REQUEST-UNBOUND",
+          "severity": "MEDIUM",
+          "repro": "python3 -m pytest tests/unit/test_r7_sf1c_execution_controls.py::test_control6_claim_binds_sf1c_request_package_and_evaluator_budget -q --tb=short",
+          "observed": "Approval, claim and call entries lack request_package_sha256, command_sha256, evaluator_calls_before and evaluator_calls_after (plus the full request/scorer/selection/validity binding listed in required_bindings)."
+        }
+      ],
+      "required_bindings": {
+        "request": [
+          "request_schema_version",
+          "request_package_sha256",
+          "target_id",
+          "context_fingerprint_sha256",
+          "candidate_set_sha256",
+          "selection_sha256",
+          "selection_candidate_ids"
+        ],
+        "approval_and_execution": [
+          "approval_id",
+          "approval_digest_sha256",
+          "run_id",
+          "scope",
+          "command_sha256",
+          "ledger_root_id/execution_id",
+          "issued_at_utc",
+          "expires_at_utc",
+          "max_calls"
+        ],
+        "scorer_and_implementation": [
+          "scorer_identity_sha256",
+          "scorer_source_sha256 (64-hex pin)",
+          "scorer_config_fingerprint_sha256",
+          "implementation_source_sha256",
+          "code_sha256",
+          "binding_sha256",
+          "backend_id"
+        ],
+        "evaluator_budget": [
+          "native_evaluator_calls_before",
+          "native_evaluator_calls_after",
+          "remaining/evaluator budget",
+          "real_scorer_calls delta consistency rule (delta 0 only for explicitly labeled mock/test-double)"
+        ],
+        "lifecycle_and_integrity": [
+          "claim -> reserve -> finalize -> publish ordering",
+          "status / failure_class / error_code",
+          "result_sha256 / payload digest",
+          "exclusive lock/ledger identity"
+        ]
+      },
+      "required_fixes_before_sf1c_approval": [
+        "Bind approval artifact to SF-1C request package, command, ledger root/execution id and evaluator budget; reject mismatches before ledger claim and factory construction.",
+        "Enforce PersistentScoringCallLedger lifecycle claim->reserve->finalize->publish; refuse publish while calls are non-final and refuse reserve/finalize after publish; verify payload identity.",
+        "Cross-check native evaluator counter delta with real_scorer_calls and real/native rows in verify_sf1_result_payload.",
+        "Publish exact partial/failure evidence for pre-call factory failure, cancellation, post-success resource limit and other failure paths with accurate failure_class/error_code.",
+        "Add all fields under required_bindings and rerun the 8 intentional defect tests; all must pass before SF-1C approval."
+      ]
+    },
+    "MAIN": {
+      "status": "COMPLETED",
+      "scope": "SF-1B pin correction, worker serialization fix, Wave13 QA closure, Wave14 request draft, integration evidence",
+      "source_pin_fix": {
+        "path": "betelgeuze_engine_v2/docking/external_real_scorer_adapter.py",
+        "sha256": "9c9fa62cd0dcae113a3a4ef7c4fff717c2943ef7072ba1d82d1013d94dfb98e9",
+        "expected_scorer_source_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+        "note": "63-hex typo corrected to the 64-hex scorer_v1.py digest; frozen Wave4/12/13 evidence copies were not edited."
+      },
+      "serialization_fix": {
+        "path": "betelgeuze_engine_v2/molecular/serialization.py",
+        "sha256": "394387ae79d5b4ae551f821faf39bcbecc655b8e664a49d0a9a28190a9dbc97e",
+        "note": "canonical_system_document now returns strict-JSON canonical values; worker payload reconstruction succeeds."
+      },
+      "wave13_qa_closure": {
+        "test": {
+          "path": "tests/unit/test_r7_wave13_independent_qa.py",
+          "sha256": "5a88daaf968ed4a189cf159d1f3942f84607e89982167c81380c526a0d3b041e",
+          "bytes": 32165
+        },
+        "result": "30 passed",
+        "note": "Reconstructed Wave13 source closure from baseline snapshot plus current matching files; no historical evidence was modified."
+      }
+    }
+  },
+  "request_package": {
+    "path": "r7-evidence/r7-sf1c-wave14-request",
+    "status": "DRAFT_BLOCKED",
+    "executable": false,
+    "ready_for_approval": false,
+    "authorization_granted": false,
+    "contract": "r7-sf1c-wave14-execution-request-draft/1.0.0",
+    "candidate_ids": [
+      "1gpk_159",
+      "1gpk_182",
+      "1gpk_194",
+      "1gpk_231"
+    ],
+    "blocker_count": 24,
+    "blocker_ids": [
+      "PIN-RUNTIME-IDENTITY",
+      "PIN-SCORER-IDENTITY",
+      "POCKET-AUTHORITY-001",
+      "SF1C-REQUEST-001",
+      "SF1C-APPROVAL-001",
+      "PRODUCT-INTEGRATION-001",
+      "RUNTIME-METADATA-REVIEW",
+      "CTX-SCHEMA-001",
+      "PROPOSAL-IDENTITY-001",
+      "LIGAND-TOPOLOGY-001",
+      "LIGAND-CHARGE-001",
+      "LIGAND-REFERENCE-001",
+      "CANDIDATE-POSE-001",
+      "CANDIDATE-INGESTION-001",
+      "SCORER-IDENTITY-001",
+      "WORKER-REQUEST-001",
+      "SF1C-C1-COMMAND-UNBOUND",
+      "SF1C-C2-LEDGER-UNBOUND",
+      "SF1C-C3-PRECALL-NO-ROW",
+      "SF1C-C3-CANCEL-MISCLASSIFIED",
+      "SF1C-C3-RESOURCE-NO-RESULT",
+      "SF1C-C4-NATIVE-COUNTER-UNCHECKED",
+      "SF1C-C5-ORDER-UNCHECKED",
+      "SF1C-C6-REQUEST-UNBOUND"
+    ],
+    "required_approvals": [
+      "SF-1C product pocket definition (approved geometry/policy)",
+      "reviewed real NativeScorerV1 runtime identity and scorer identity/config/backend receipt",
+      "SF-1C product bridge execution (product context + 4 poses)",
+      "SF-1C ScoringRunApproval and Sf1ExecutionApproval",
+      "SF-1C execution-control defect remediation (C1-C6, 8 documented failures)",
+      "explicit user approval for SF-1C execution scope (1gpk, candidates 159/182/194/231, max 4 calls)"
+    ],
+    "gates": {
+      "cumulative_evaluator_calls": 104,
+      "production": "HOLD",
+      "sf1c_execution_controls": "DEFECTS_OPEN",
+      "sf1c_execution_request": "DRAFT_BLOCKED",
+      "sf1c_product_context": "NOT_BUILT",
+      "sf1c_real_scoring": "NOT_AUTHORIZED"
+    },
+    "verification": {
+      "command": "python3 -m tools.r7.build_sf1c_wave14_request --verify-only r7-evidence/r7-sf1c-wave14-request",
+      "result": "OK"
+    },
+    "files": {
+      "request-draft.json": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/request-draft.json",
+        "sha256": "c2abe5e0f6a3bbe0447b84d79f07e0fc8241e2a21c60244cd0a368ab40b87dbc",
+        "bytes": 48132
+      },
+      "README.md": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/README.md",
+        "sha256": "00d9ee22fb0c15629f39ab1cff49d675e8d6fb1d796de3762d438f27f9f1315a",
+        "bytes": 8596
+      },
+      "artifact-pins.json": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/artifact-pins.json",
+        "sha256": "7ef92337aa978e0b3b156d60bd458de2bfb01e4ce89e736f2d7bb8d7efbcc2ac",
+        "bytes": 32971
+      },
+      "source-pins.json": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/source-pins.json",
+        "sha256": "a84ab6016c8ff6da49cf46e550f10de00dcac7561fb0fc25369b048f7e492cd7",
+        "bytes": 13175
+      },
+      "runtime-pins.json": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/runtime-pins.json",
+        "sha256": "644cb75b3446f50557467a7fa0120daaaa1d33d1777598ed510983b0d0abc624",
+        "bytes": 2803
+      },
+      "budget-and-stop-conditions.json": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/budget-and-stop-conditions.json",
+        "sha256": "55d1b4a09d5a928f30d086d3d4358dda91ecf7cf8c4dbef28ebb30571c4397b9",
+        "bytes": 2616
+      },
+      "FILE-SHA.tsv": {
+        "path": "r7-evidence/r7-sf1c-wave14-request/FILE-SHA.tsv",
+        "sha256": "1fa27311ac16c4e68dba5579cb0e3b5473cdeca7d686a3383e81ad54abc5f682",
+        "bytes": 728
+      }
+    }
+  },
+  "runtime_identity": {
+    "active_pin": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "actual_scorer_source_sha256": "2aec60852e4d2ef3f4f0a852181efdec648f8a4abeb8adcdb82d35f61799bd81",
+    "active_pin_matches_actual": true,
+    "observed_native_build_info": {
+      "backend_id": "rust_cpu_required",
+      "backend_version": "0.2.0-rc.6",
+      "rustc_version": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "target_triple": "x86_64-unknown-linux-gnu",
+      "cargo_lock_sha256": "2b8cfac415c099fcf657ba7f0ca72531f2f92f5de3222ad06a50989465f7a071",
+      "extension_path": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+      "extension_sha256": "c914ca62f0cc0faec75f7786f1cb8ce6fc5a377c20150d69b93b5154bb84027b",
+      "approved": false
+    },
+    "approved_runtime_pin_exists": false,
+    "native_scorer_executed": false
+  },
+  "regression": {
+    "command": "python3 -m pytest tests/unit/test_r7_*.py tests/integration/test_r7_*.py -q",
+    "summary": "8 failed, 1950 passed, 1 skipped, 2 warnings in 127.11s (0:02:07)",
+    "passed": 1950,
+    "failed": 8,
+    "skipped": 1,
+    "warnings": 2,
+    "failures_are_intentional_agent_c_defect_probes": true,
+    "unexpected_failures": 0,
+    "log": {
+      "path": "r7-evidence/r7-wave14-main-integration/pytest-union.log",
+      "sha256": "e57d8a81ca8ae79e790b3f2e85d1d4a7bbaae09cae1f13bba2a6f4712d1a7be5",
+      "bytes": 23702
+    },
+    "targeted": {
+      "wave14_request_package": "3 passed",
+      "product_bridge": "6 passed",
+      "wave13_independent_qa": "30 passed",
+      "wave14_runtime_identity": "2 passed",
+      "agent_c_controls": "22 passed / 8 intentional DEFECT failures"
+    }
+  },
+  "limitations": [
+    "No native scorer, worker execution, docking, CASF load or evaluator call was performed in Wave14.",
+    "The request package is a static draft only: no approved product PocketDefinition, product context, real scorer identity pin or SF-1C approval exists.",
+    "Agent C found six open execution-control defect areas (8 intentional failing tests); these are not fixed in Wave14.",
+    "Agent A classifies 10 of 15 findings as still open/unmaterialized (9 blockers + 1 gap); B's integration is synthetic only.",
+    "SF-1B reentry remains provenance-only and cannot be passed directly to the product bridge.",
+    "Frozen Wave11/12 evidence was not rewritten; stale malformed pin copies remain historical evidence."
+  ],
+  "next_actions": [
+    "Remediate Agent C execution-control defects C1-C6 and make the 8 DEFECT tests pass before any SF-1C approval.",
+    "Supply a reviewed product PocketDefinition bound to the product coordinate frame and freeze approved runtime/scorer identity pins.",
+    "Materialize the product bridge on stored SF-1A inputs under separate approval and rebuild the request package with all 24 blockers closed.",
+    "Request explicit SF-1C execution approval for exactly 1gpk, candidates 159/182/194/231, max 4 calls, evaluator 104 -> 108, retry/backfill 0.",
+    "Keep R7-1C actual docking, R8 scoring changes and Production on HOLD."
+  ]
+}

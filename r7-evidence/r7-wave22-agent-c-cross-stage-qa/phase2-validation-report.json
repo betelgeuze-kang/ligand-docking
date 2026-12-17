@@ -1,0 +1,266 @@
+{
+  "agent": "C",
+  "agent_a_mapping": {
+    "live_validation": {
+      "all_checks_passed": true,
+      "check_count": 16,
+      "counts": {
+        "component_total": 22,
+        "components_by_phase": {
+          "POST_EXECUTION": 6,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 2
+        },
+        "direct_mapped_component_count": 6,
+        "direct_mapped_evidence_count": 3,
+        "direct_mapping_pair_count": 6,
+        "direct_pre_approval_claim_count": 0,
+        "direct_stage_conflict_count": 0,
+        "evidence_by_stage": {
+          "POST_EXECUTION": 1,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 1
+        },
+        "evidence_total": 16,
+        "findings_total": 9,
+        "mapping_conflict_count": 0,
+        "pre_approval_component_count": 12,
+        "pre_approval_evidence_count": 12,
+        "related_mapping_pair_count": 30,
+        "related_stage_difference_count": 10,
+        "unmatched_component_count": 16,
+        "unmatched_evidence_count": 13
+      },
+      "direct_pre_approval_claim_count": 0,
+      "direct_stage_conflict_count": 0,
+      "failed_check_names": [],
+      "mapping_conflict_count": 0,
+      "passed_check_count": 16,
+      "pinned_source_shas_match": true,
+      "stage_counts": {
+        "components": {
+          "POST_EXECUTION": 6,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 2
+        },
+        "evidence": {
+          "POST_EXECUTION": 1,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 1
+        }
+      }
+    },
+    "stored_validation": {
+      "all_checks_passed": true,
+      "check_count": 16,
+      "counts": {
+        "component_total": 22,
+        "components_by_phase": {
+          "POST_EXECUTION": 6,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 2
+        },
+        "direct_mapped_component_count": 6,
+        "direct_mapped_evidence_count": 3,
+        "direct_mapping_pair_count": 6,
+        "direct_pre_approval_claim_count": 0,
+        "direct_stage_conflict_count": 0,
+        "evidence_by_stage": {
+          "POST_EXECUTION": 1,
+          "POST_REQUEST_APPROVAL": 2,
+          "PRE_APPROVAL": 12,
+          "REQUEST_GENERATION": 1
+        },
+        "evidence_total": 16,
+        "findings_total": 9,
+        "mapping_conflict_count": 0,
+        "pre_approval_component_count": 12,
+        "pre_approval_evidence_count": 12,
+        "related_mapping_pair_count": 30,
+        "related_stage_difference_count": 10,
+        "unmatched_component_count": 16,
+        "unmatched_evidence_count": 13
+      },
+      "direct_pre_approval_claim_count": 0,
+      "failed_check_names": [],
+      "mapping_conflict_count": 0,
+      "passed_check_count": 16,
+      "stage_conflict_count": 0
+    }
+  },
+  "contract_summary": {
+    "agent_a_deferred_findings": 2,
+    "agent_a_direct_mapping_pairs": 6,
+    "agent_a_direct_stage_conflicts": 0,
+    "agent_a_evidence_requirements": 16,
+    "agent_a_findings_total": 9,
+    "agent_a_mapping_conflicts": 0,
+    "agent_a_pre_approval_evidence_requirements": 12,
+    "agent_a_pre_approval_findings": 7,
+    "deferred_components": 10,
+    "historical_items": 9,
+    "main_b_constants_agree": true,
+    "required_pre_approval_components": 12,
+    "runtime_components_total": 22,
+    "worker_request_materialization_component": "WORKER_REQUEST_MATERIALIZATION",
+    "worker_request_materialization_phase": "REQUEST_GENERATION",
+    "worker_request_materialization_required_for_pre_approval": false
+  },
+  "evidence_manifests": {
+    "wave22_agent_a": {
+      "manifest": "r7-evidence/r7-wave22-agent-a-stage-mapping/FILE-SHA.tsv",
+      "manifest_sha256": "82accc45e6bdf14917bdd5fb4c08f952b021e72058c91800e16f183e0aadcac8",
+      "row_count": 6,
+      "rows_all_match": true,
+      "rows_bad": []
+    },
+    "wave22_agent_b": {
+      "manifest": "r7-evidence/r7-wave22-agent-b-runtime-stage-correction/FILE-SHA.tsv",
+      "manifest_sha256": "e9966faf080c1ec32490cc80b5a118eac4b5386555e94192b7e890847a5f56cc",
+      "row_count": 6,
+      "rows_all_match": true,
+      "rows_bad": []
+    },
+    "wave22_baseline": {
+      "manifest": "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv",
+      "manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "row_count": 511,
+      "rows_all_match": true,
+      "rows_bad": []
+    }
+  },
+  "generated_at_utc": "2026-12-16T09:11:03Z",
+  "immutability": {
+    "baseline_check": {
+      "ok": true,
+      "wave21_baseline": {
+        "all_rows_match": true,
+        "exists": true,
+        "expected_manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "expected_row_count": 511,
+        "label": "wave21_baseline",
+        "manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "matches": true,
+        "path": "r7-evidence/r7-wave21-baseline/FILE-SHA.tsv",
+        "problems": [],
+        "row_count": 511,
+        "sha256_matches": true
+      },
+      "wave22_baseline": {
+        "all_rows_match": true,
+        "exists": true,
+        "expected_manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "expected_row_count": 511,
+        "label": "wave22_baseline",
+        "manifest_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+        "matches": true,
+        "path": "r7-evidence/r7-wave22-baseline/FILE-SHA.tsv",
+        "problems": [],
+        "row_count": 511,
+        "sha256_matches": true
+      }
+    },
+    "check_log": "phase2-check.txt",
+    "evidence_snapshot_check": {
+      "baseline_source_recheck": "skipped (Phase 1 snapshot preserves baseline result)",
+      "evidence_snapshot_unchanged": true,
+      "generated_at_utc": "2026-12-16T09:10:43.013971+00:00",
+      "mode": "check",
+      "ok": true,
+      "overall_manifest_sha256": "56ebff732f9a1dafb5049818b21116ea35781b5d5aa3a1f715d071360d8232f1",
+      "prior_wave21_counts_unchanged": true,
+      "prior_wave21_digest_unchanged": true,
+      "prior_wave21_snapshot_matches": true,
+      "prior_wave21_snapshot_sha256": "ed92e22c24ca1b634c4087ad166fb1dfe5d68804c4f6d5cb3a04473052642210",
+      "saved_snapshot_sha256": "0f05a26eba5915ae0bb8bbcb9be991b24803bd636f58cce78250a8dd75189578",
+      "schema": "r7-wave22-evidence-integrity-snapshot/1.0.0",
+      "scope": {
+        "directory_count": 49,
+        "file_count": 321,
+        "rule": "r7-evidence/* directories whose name contains wave14..wave21 (inclusive), plus r7-wave22-baseline",
+        "total_bytes": 6656077
+      },
+      "wave20_reference_matches": true,
+      "wave21_baseline_matches": true,
+      "wave21_baseline_rows": 511,
+      "wave21_manifest_pins_ok": true,
+      "wave22_baseline_matches": true,
+      "wave22_baseline_rows": 511,
+      "wave22_baseline_sha256": "14b09892c44fe5f379dd0a84223344c1198f15030ac61a5a4bdcde03f4eb46fd",
+      "wave22_byte_identical_to_wave21": true
+    }
+  },
+  "no_execution_statement": "no-execution-statement.md",
+  "notes": [
+    "All fixtures are synthetic and created under pytest tmp_path outside the repository.",
+    "No shared source, tests, fixtures, baseline, Wave 14-21 evidence, or other agents' evidence was modified by Agent C.",
+    "This is static/contract QA only; it does not establish issuer authority or real evidence validity."
+  ],
+  "phase": 2,
+  "real_repo_default_invariants": {
+    "approval_issued": false,
+    "default_request_output_dir": "r7-evidence/r7-sf1c-wave22-request",
+    "default_request_output_dir_absent": true,
+    "default_request_package_exists": false,
+    "execution_authorized": false,
+    "external_evidence_status": "MISSING_REAL_EXTERNAL_EVIDENCE",
+    "generation_conditions_met": false,
+    "lifecycle_state": "DRAFT_BLOCKED",
+    "runtime_closure_status": "MISSING_PRE_APPROVAL_RUNTIME_EVIDENCE",
+    "sf1c_execution_approval": "NOT_AUTHORIZED",
+    "sf1c_real_scoring": "NOT_AUTHORIZED",
+    "unmet_generation_condition": "G6_REQUIRED_EXTERNAL_EVIDENCE_AND_APPROVALS_PRESENT"
+  },
+  "schema": "r7-wave22-agent-c-cross-stage-independent-qa-validation/1.0.0",
+  "scope": {
+    "evaluator_cumulative_calls": 104,
+    "no_real_execution": true,
+    "owned_evidence_dir": "r7-evidence/r7-wave22-agent-c-cross-stage-qa",
+    "owned_test": "tests/unit/test_r7_wave22_cross_stage_qa.py",
+    "synthetic_only": true
+  },
+  "source_sha256": {
+    "tests/unit/test_r7_wave22_cross_stage_qa.py": "0f336c7f9942c72c024772a96d06de5757f53423759f0e7eb78cd8645e4cbf4c",
+    "tests/unit/test_r7_wave22_request_lifecycle.py": "9073f0658f5c21852c591ab7dbde569e1952351ba88f48be8ce48e6e11820ca2",
+    "tests/unit/test_r7_wave22_runtime_stage_contract.py": "064e03173c0404a9cf6f0db63ed4a8939b2e0ae0e0cfa8b092a7809fd3e83abf",
+    "tools/r7/sf1c_wave22_evidence_runtime_mapping.py": "d57ebba1c11fa1484239129e438d1d89e72adaa05d2b8069e49d0677afbabdea",
+    "tools/r7/sf1c_wave22_request_lifecycle.py": "03593a7513d9a49b22efdf9756b560c0d5178bc99edfb17ec461c4852250ea6d",
+    "tools/r7/sf1c_wave22_runtime_stage_contract.py": "032935d2c21e2c090ecd084f57243edc399d9f37c0b831a45ca474b7b4484f8f"
+  },
+  "tests": {
+    "combined": {
+      "command": "pytest -q tests/unit/test_r7_wave22_request_lifecycle.py tests/unit/test_r7_wave22_runtime_stage_contract.py tests/unit/test_r7_wave22_cross_stage_qa.py",
+      "duration_s": 2.99,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 70,
+      "skipped": 0
+    },
+    "existing_wave22_controls": {
+      "command": "pytest -q tests/unit/test_r7_wave22_request_lifecycle.py tests/unit/test_r7_wave22_runtime_stage_contract.py",
+      "duration_s": 2.7,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 59,
+      "skipped": 0
+    },
+    "independent": {
+      "cases": 11,
+      "command": "pytest -q tests/unit/test_r7_wave22_cross_stage_qa.py",
+      "duration_s": 2.12,
+      "exit_code": 0,
+      "failed": 0,
+      "parameterized_cases": 3,
+      "passed": 11,
+      "skipped": 0,
+      "test_functions": 8
+    },
+    "log": "test-run.log"
+  },
+  "wave": 22
+}

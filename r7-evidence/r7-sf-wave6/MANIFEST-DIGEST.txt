@@ -1,0 +1,3 @@
+manifest: r7-evidence/r7-sf-wave6/FILE-SHA.tsv
+sha256: 4922dea1b13143956a0bdc2fd66a7eb5b088989e8f6ef0c28d8770e9eac1ab0e
+entries: 14

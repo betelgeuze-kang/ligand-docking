@@ -1,0 +1,558 @@
+{
+  "audit_ok": true,
+  "checks": {
+    "contract_ids": true,
+    "coordinate_consistency": true,
+    "denominator": true,
+    "distributions_known_vocabulary": true,
+    "eligibility_recomputation": true,
+    "four_ivc_copy_equivalence": true,
+    "frame_pins": true,
+    "no_legacy_diagnostic": true,
+    "primary_rows": true,
+    "row_count": true,
+    "run_record_consistency": true,
+    "schema": true,
+    "selection_contract_via_run_record": true,
+    "status_consistency": true
+  },
+  "contract": "r7-independent-rev7-population-audit/1.0.0",
+  "distributions": {
+    "aligned_conformer_rmsd": {
+      "by_target": {
+        "1gpk": {
+          "count": 66,
+          "max": 0.202105,
+          "mean": 0.03982,
+          "median": 0.006623,
+          "min": 0.0,
+          "p25": 0.006513,
+          "p75": 0.006682
+        },
+        "2xb8": {
+          "count": 71,
+          "max": 2.218794,
+          "mean": 0.948572,
+          "median": 0.692521,
+          "min": 0.0,
+          "p25": 0.555281,
+          "p75": 1.472117
+        },
+        "3b27": {
+          "count": 73,
+          "max": 1.929359,
+          "mean": 1.070954,
+          "median": 1.230312,
+          "min": 0.0,
+          "p25": 0.264536,
+          "p75": 1.769698
+        },
+        "3uo4": {
+          "count": 87,
+          "max": 3.348038,
+          "mean": 1.871452,
+          "median": 2.284298,
+          "min": 0.0,
+          "p25": 0.728384,
+          "p75": 2.864688
+        },
+        "4ivc": {
+          "count": 73,
+          "max": 1.382443,
+          "mean": 0.835651,
+          "median": 0.883532,
+          "min": 0.0,
+          "p25": 0.731199,
+          "p75": 1.010429
+        }
+      },
+      "gt_1_0": 144,
+      "gt_2_0": 51,
+      "rows_with_value": 370,
+      "rows_without_value": 0,
+      "stats": {
+        "count": 370,
+        "max": 3.348038,
+        "mean": 1.005339,
+        "median": 0.794434,
+        "min": 0.0,
+        "p25": 0.244856,
+        "p75": 1.479671
+      },
+      "zero": 10
+    },
+    "correspondence_status": {
+      "AMBIGUOUS_MAPPING": 126,
+      "UNIQUE_MAPPING": 244
+    },
+    "docking_rmsd_to_reference": {
+      "by_target": {
+        "1gpk": {
+          "count": 66,
+          "max": 10.395039,
+          "mean": 3.878321,
+          "median": 4.107326,
+          "min": 0.0,
+          "p25": 1.657718,
+          "p75": 5.357741
+        },
+        "2xb8": {
+          "count": 71,
+          "max": 7.989186,
+          "mean": 3.933948,
+          "median": 3.671515,
+          "min": 0.0,
+          "p25": 1.5286,
+          "p75": 6.667882
+        },
+        "3b27": {
+          "count": 73,
+          "max": 7.570467,
+          "mean": 3.809307,
+          "median": 3.706943,
+          "min": 0.0,
+          "p25": 1.956475,
+          "p75": 5.978158
+        },
+        "3uo4": {
+          "count": 87,
+          "max": 10.019923,
+          "mean": 5.103087,
+          "median": 5.221598,
+          "min": 0.0,
+          "p25": 2.554585,
+          "p75": 8.070824
+        },
+        "4ivc": {
+          "count": 73,
+          "max": 53.926032,
+          "mean": 34.129655,
+          "median": 50.766722,
+          "min": 0.0,
+          "p25": 4.759499,
+          "p75": 52.814103
+        }
+      },
+      "gt_1_0": 315,
+      "gt_2_0": 283,
+      "gt_5_0": 170,
+      "primary": {
+        "gt_1_0": 115,
+        "stats": {
+          "count": 135,
+          "max": 10.395039,
+          "mean": 3.955915,
+          "median": 4.019724,
+          "min": 0.244457,
+          "p25": 2.013444,
+          "p75": 5.535937
+        }
+      },
+      "rows_with_value": 370,
+      "rows_without_value": 0,
+      "stats": {
+        "count": 370,
+        "max": 53.926032,
+        "mean": 10.131871,
+        "median": 4.686794,
+        "min": 0.0,
+        "p25": 2.091083,
+        "p75": 7.207647
+      },
+      "zero": 10
+    },
+    "graph_scope": {
+      "ELEMENT_CONNECTIVITY_PRESERVING": 370
+    },
+    "mapping_gap": {
+      "by_target": {
+        "1gpk": {
+          "count": 0,
+          "lt_0_25": 0,
+          "lt_0_5": 0
+        },
+        "2xb8": {
+          "count": 71,
+          "lt_0_25": 48,
+          "lt_0_5": 68,
+          "max": 0.678163,
+          "mean": 0.197709,
+          "median": 0.176771,
+          "min": 0.007464,
+          "p25": 0.080919,
+          "p75": 0.276723
+        },
+        "3b27": {
+          "count": 0,
+          "lt_0_25": 0,
+          "lt_0_5": 0
+        },
+        "3uo4": {
+          "count": 87,
+          "lt_0_25": 78,
+          "lt_0_5": 85,
+          "max": 0.574126,
+          "mean": 0.101626,
+          "median": 0.043558,
+          "min": 0.000134,
+          "p25": 0.020213,
+          "p75": 0.161938
+        },
+        "4ivc": {
+          "count": 73,
+          "lt_0_25": 0,
+          "lt_0_5": 47,
+          "max": 1.040816,
+          "mean": 0.495971,
+          "median": 0.455278,
+          "min": 0.264898,
+          "p25": 0.403155,
+          "p75": 0.522238
+        }
+      },
+      "ge_0_25": 105,
+      "lt_0_25": 126,
+      "lt_0_5": 200,
+      "rows_with_gap": 231,
+      "rows_without_gap": 139,
+      "stats": {
+        "count": 231,
+        "max": 1.040816,
+        "mean": 0.255778,
+        "median": 0.215455,
+        "min": 0.000134,
+        "p25": 0.056866,
+        "p75": 0.416287
+      }
+    },
+    "pocket_subset": {
+      "by_target": {
+        "1gpk": {
+          "fraction_stats": {
+            "count": 66,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "p25": 1.0,
+            "p75": 1.0
+          },
+          "status_counts": {
+            "SUBSET_VERIFIED": 66
+          }
+        },
+        "2xb8": {
+          "fraction_stats": {
+            "count": 71,
+            "max": 1.0,
+            "mean": 0.865463,
+            "median": 0.8675,
+            "min": 0.7467,
+            "p25": 0.84205,
+            "p75": 0.89515
+          },
+          "status_counts": {
+            "PARTIAL_SUBSET": 70,
+            "SUBSET_VERIFIED": 1
+          }
+        },
+        "3b27": {
+          "fraction_stats": {
+            "count": 73,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "p25": 1.0,
+            "p75": 1.0
+          },
+          "status_counts": {
+            "SUBSET_VERIFIED": 73
+          }
+        },
+        "3uo4": {
+          "fraction_stats": {
+            "count": 87,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "p25": 1.0,
+            "p75": 1.0
+          },
+          "status_counts": {
+            "SUBSET_VERIFIED": 87
+          }
+        },
+        "4ivc": {
+          "fraction_stats": {
+            "count": 73,
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "p25": 1.0,
+            "p75": 1.0
+          },
+          "status_counts": {
+            "SUBSET_VERIFIED": 73
+          }
+        }
+      },
+      "fraction_eq_1": 300,
+      "fraction_lt_1": 70,
+      "fraction_stats": {
+        "count": 370,
+        "max": 1.0,
+        "mean": 0.974184,
+        "median": 1.0,
+        "min": 0.7467,
+        "p25": 1.0,
+        "p75": 1.0
+      },
+      "rows_with_fraction": 370,
+      "rows_without_fraction": 0,
+      "status_counts": {
+        "PARTIAL_SUBSET": 70,
+        "SUBSET_VERIFIED": 300
+      }
+    },
+    "role": {
+      "ligand_alias": 10,
+      "numbered_candidate": 360
+    },
+    "status": {
+      "AMBIGUOUS": 73,
+      "FAILED": 70,
+      "PASS": 227
+    }
+  },
+  "finding_kinds": [],
+  "findings": [],
+  "per_target": {
+    "1gpk": {
+      "aliases": 2,
+      "ambiguous": 0,
+      "eligibility": {
+        "PRIMARY": 64
+      },
+      "excluded": 0,
+      "failed": 0,
+      "funnel_ok": true,
+      "legacy": 0,
+      "original": 66,
+      "pass": 66,
+      "primary": 64,
+      "sensitivity": 0,
+      "unique": 64,
+      "unverified": 0
+    },
+    "2xb8": {
+      "aliases": 2,
+      "ambiguous": 0,
+      "eligibility": {
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 48,
+        "UNIQUENESS_UNVERIFIED": 21
+      },
+      "excluded": 0,
+      "failed": 70,
+      "funnel_ok": true,
+      "legacy": 0,
+      "original": 71,
+      "pass": 1,
+      "primary": 0,
+      "sensitivity": 48,
+      "unique": 69,
+      "unverified": 21
+    },
+    "3b27": {
+      "aliases": 2,
+      "ambiguous": 0,
+      "eligibility": {
+        "PRIMARY": 71
+      },
+      "excluded": 0,
+      "failed": 0,
+      "funnel_ok": true,
+      "legacy": 0,
+      "original": 73,
+      "pass": 73,
+      "primary": 71,
+      "sensitivity": 0,
+      "unique": 71,
+      "unverified": 0
+    },
+    "3uo4": {
+      "aliases": 2,
+      "ambiguous": 0,
+      "eligibility": {
+        "SENSITIVITY_MAPPING_AMBIGUOUS": 78,
+        "UNIQUENESS_UNVERIFIED": 7
+      },
+      "excluded": 0,
+      "failed": 0,
+      "funnel_ok": true,
+      "legacy": 0,
+      "original": 87,
+      "pass": 87,
+      "primary": 0,
+      "sensitivity": 78,
+      "unique": 85,
+      "unverified": 7
+    },
+    "4ivc": {
+      "aliases": 2,
+      "ambiguous": 73,
+      "eligibility": {
+        "COPY_EQUIVALENCE_UNVERIFIED": 71
+      },
+      "excluded": 0,
+      "failed": 0,
+      "funnel_ok": true,
+      "legacy": 0,
+      "original": 73,
+      "pass": 0,
+      "primary": 0,
+      "sensitivity": 0,
+      "unique": 71,
+      "unverified": 71
+    }
+  },
+  "primary_checks": {
+    "checked": 135,
+    "invariants": [
+      "role == numbered_candidate",
+      "status == PASS",
+      "exhaustive == 'true' (literal)",
+      "visited == total > 0",
+      "pocket_status == SUBSET_VERIFIED",
+      "frame_complex_sha256 == approved target pin",
+      "frame_freeze_sha256 == a86603af... (approved)",
+      "metric_contract == r7-1b7-correspondence/1.0.0",
+      "frame_evidence_contract == r7-1b6-frame-evidence/1.0.0",
+      "frame evidence kind/source/coordinate frame are frozen-complex",
+      "frame_evidence_sha256 is lowercase sha256"
+    ],
+    "violation_count": 0,
+    "violations": []
+  },
+  "rows": {
+    "expected_total_rows": 370,
+    "header": [
+      "target",
+      "file",
+      "role",
+      "status",
+      "detail",
+      "ligand_status",
+      "ligand_key",
+      "metric_contract",
+      "aligned_conformer_rmsd",
+      "docking_rmsd_to_reference",
+      "reference_frame_status",
+      "frame_source",
+      "frame_evidence_contract",
+      "frame_evidence_kind",
+      "frame_coordinate_frame",
+      "frame_complex_sha256",
+      "frame_freeze_sha256",
+      "frame_fixture_id",
+      "frame_evidence_sha256",
+      "best",
+      "second",
+      "gap",
+      "visited",
+      "total",
+      "exhaustive",
+      "candidates",
+      "pocket_status",
+      "pocket_fraction",
+      "unit_status",
+      "mapping_sha256",
+      "atoms",
+      "correspondence_status",
+      "graph_scope",
+      "copy_status",
+      "eligibility"
+    ],
+    "path": "r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.rows.tsv",
+    "sha256": "0a8d7bc279d3129264aaaf34804af134f5e0c1a11195411e0ef1bacaedea891a",
+    "total_rows": 370
+  },
+  "run_record": {
+    "contract": "r7-1b7-run/3.1.0",
+    "mismatches": [],
+    "ok": true,
+    "path": "r7-evidence/r7-1a3b-rev7/run-r7-1a3b-rev7-001.json",
+    "provided": true,
+    "run_id": "r7-1a3b-rev7-001",
+    "sha256": "9a8429a84916ca5de6dc762441881ed956e0047377fcca6bf290f86f5a8c2c19",
+    "status": "COMPLETED_WITH_FAILURES"
+  },
+  "summary": {
+    "denominator": {
+      "accounted_rows": 370,
+      "negative_counts": [],
+      "ok": true,
+      "total_rows": 370,
+      "unaccounted_rows": 0,
+      "unexpected_eligibilities": []
+    },
+    "eligibility_counts": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 10,
+      "PRIMARY": 135,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+      "UNIQUENESS_UNVERIFIED": 28
+    },
+    "eligibility_sum": 370,
+    "four_ivc": {
+      "copy_equivalence_unverified": 71,
+      "expected_copy_equivalence": 71,
+      "numbered_buckets": {
+        "COPY_EQUIVALENCE_UNVERIFIED": 71
+      },
+      "numbered_rows": 71,
+      "ok": true,
+      "rows": 73
+    },
+    "legacy_diagnostic": 0,
+    "primary_rows": 135,
+    "recomputed_eligibility_counts": {
+      "COPY_EQUIVALENCE_UNVERIFIED": 71,
+      "EXCLUDED_REFERENCE_ALIAS": 10,
+      "PRIMARY": 135,
+      "SENSITIVITY_MAPPING_AMBIGUOUS": 126,
+      "UNIQUENESS_UNVERIFIED": 28
+    },
+    "role_counts": {
+      "ligand_alias": 10,
+      "numbered_candidate": 360
+    },
+    "status_counts": {
+      "AMBIGUOUS": 73,
+      "FAILED": 70,
+      "PASS": 227
+    },
+    "target_counts": {
+      "1gpk": 66,
+      "2xb8": 71,
+      "3b27": 73,
+      "3uo4": 87,
+      "4ivc": 73
+    },
+    "total_rows": 370
+  },
+  "tamper_checks": {
+    "contract_violation_count": 0,
+    "contract_violations": [],
+    "coordinate_violation_count": 0,
+    "coordinate_violations": [],
+    "eligibility_mismatch_count": 0,
+    "eligibility_mismatches": [],
+    "frame_violation_count": 0,
+    "frame_violations": [],
+    "status_violation_count": 0,
+    "status_violations": []
+  }
+}

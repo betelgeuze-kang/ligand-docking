@@ -1,0 +1,36 @@
+{
+  "record": "r7-sf1a-approval-correction-check/1.0.0",
+  "approval_sha256": "5e557127cfa40c5fda6b42eae56a93d3e76a766e53758e415261282a8c859eb0",
+  "approval_id": "r7-sf1a-1gpk-001",
+  "nonce_sha256": "d227155889eba5c0638d00f989c8358429f07aeed0d826a7882231e955e3efcf",
+  "draft_document_sha256": "c4b7a12d93998be88632415b189c7d854cbcbac120e407516798f0fa2d0a3d1b",
+  "stale_runner_sha_present": false,
+  "correct_runner_sha_present": true,
+  "pins": {
+    "runner_source_sha256": {
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_preparation_runner.py",
+      "expected": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+      "actual": "1ae64a9fad136575450b77589f009a2fd503367943bb0ee6efbed991cdc0e840",
+      "match": true
+    },
+    "loader_source_sha256": {
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_casf_loader.py",
+      "expected": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+      "actual": "5a6f7a3f1c3d2b872b00ebf897ef7af43ee6db1612b5f4b67db3611e36501808",
+      "match": true
+    },
+    "provider_source_sha256": {
+      "path": "betelgeuze_engine_v2/docking/r7_1gpk_complex_provider.py",
+      "expected": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+      "actual": "1e1f2b8c7b7db8508e4409a7b3d4f4f6fee8a14cdad1556abb7e8d103aadc9ac",
+      "match": true
+    },
+    "policy_document_sha256": {
+      "path": "docs/r7/R7-SF-1A-RECEPTOR-PREPARATION-POLICY.md",
+      "expected": "c631a03cdc46f6f419f3e62ee8194a7eda3140fd25426d7451af74f1b0212119",
+      "actual": "c631a03cdc46f6f419f3e62ee8194a7eda3140fd25426d7451af74f1b0212119",
+      "match": true
+    }
+  },
+  "all_pins_match": true
+}
