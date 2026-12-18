@@ -38,7 +38,7 @@ def test_native_cpu_runtime_artifact_contract_verifies() -> None:
 
     assert result["status"] == "verified_static_non_authoritative"
     assert result["contract_sha256"] == (
-        "195abc14487ccec4d0f8065fa0e642337ce42691cebee4f47106b94bd2d0ebe8"
+        "15b3aa60f001a8a91a9f6c624386b41d95bb79bdfa2792e6daa99fe4046813d8"
     )
     assert result["abi_rows"] == ["cp310-cp310", "cp311-cp311", "cp312-cp312"]
     assert result["artifact_count_per_workflow_run"] == 3
@@ -88,8 +88,8 @@ def test_native_cpu_runtime_artifact_contract_rejects_policy_drift(
     ("old", "new", "message"),
     (
         (
-            "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
-            "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+            "      - name: Upload native wheel and SBOM\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+            "      - name: Upload native wheel and SBOM\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
             "upload step changed",
         ),
         (
