@@ -15,3 +15,11 @@ These files are build inputs, not execution evidence. A later synthetic CPU perf
 Creating or downloading an artifact does not consume a performance qualification and does not authorize timing. This contract performs no molecular execution, historical A/B, Fresh-128, public benchmark, product execution, Stage 0 admission, or HIP device run. It creates no reservation and carries no scientific or performance claim.
 
 GitHub Actions has no production authority. It receives no production credential or endpoint access, and neither an Actions identity nor a test double can grant reservation, execution, qualification, or product authority. External authority must still reach blocker zero before any reservation or molecular execution.
+
+## Upload action revision
+
+The release workflow uses `config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json`.
+The default verifier checks this policy against the v7.0.2 commit and checks
+the original `config/engine_v2_native_cpu_runtime_artifacts_v1.json` against its frozen digest.
+The two policies differ only in the upload action pin. Historical consumers
+retain the original path. Neither policy grants execution or release approval.

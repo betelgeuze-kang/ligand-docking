@@ -60,6 +60,7 @@ on:
       - "docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md"
       - "tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py"
       - "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+      - "config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json"
       - "tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py"
       - "docs/engine_v2_native_cpu_runtime_artifacts_v1.md"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1.py"
@@ -186,6 +187,7 @@ jobs:
             docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md
             tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             config/engine_v2_native_cpu_runtime_artifacts_v1.json
+            config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json
             tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             docs/engine_v2_native_cpu_runtime_artifacts_v1.md
             config/engine_v2_cpu_performance_profile_v3.json
@@ -586,6 +588,7 @@ jobs:
             docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md
             tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             config/engine_v2_native_cpu_runtime_artifacts_v1.json
+            config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json
             tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             docs/engine_v2_native_cpu_runtime_artifacts_v1.md
             config/engine_v2_cpu_performance_profile.json

@@ -37,6 +37,7 @@ on:
       - "config/engine_v2_repository_synthetic_d0_native_session_v1.json"
       - "config/engine_v2_repository_synthetic_d0_cpu_parity_v1.json"
       - "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+      - "config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1.py"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1_activation.py"
       - "betelgeuze_engine_v2/docking/performance_host_preflight_v3.py"
@@ -142,6 +143,7 @@ on:
       - "config/engine_v2_repository_synthetic_d0_native_session_v1.json"
       - "config/engine_v2_repository_synthetic_d0_cpu_parity_v1.json"
       - "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+      - "config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1.py"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1_activation.py"
       - "betelgeuze_engine_v2/docking/performance_host_preflight_v3.py"
@@ -259,6 +261,7 @@ jobs:
             config/engine_v2_repository_synthetic_d0_native_session_v1.json
             config/engine_v2_repository_synthetic_d0_cpu_parity_v1.json
             config/engine_v2_native_cpu_runtime_artifacts_v1.json
+            config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json
             config/engine_v2_full_pipeline_cpu_performance_v1.json
             config/engine_v2_full_pipeline_cpu_performance_v1_activation.json
             config/engine_v2_full_pipeline_cpu_performance_v1_stdlib_closure.json
