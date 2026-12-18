@@ -743,3 +743,10 @@ fn physical_filter_can_return_empty_top_k_with_complete_rows() {
     assert_eq!(result.candidate_rows.len(), 8);
     assert_eq!(result.receipt.cluster_count, 0);
 }
+
+#[path = "selection_evidence_support/selection_evidence_integration.rs"]
+mod selection_evidence_integration;
+#[path = "selection_evidence_support/selection_evidence_lifecycle.rs"]
+mod selection_evidence_lifecycle;
+#[path = "selection_evidence_support/selection_external_log_integration.rs"]
+mod selection_external_log_integration;

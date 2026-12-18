@@ -9,6 +9,7 @@ description = "Deterministic native docking-search core for Betelgeuze"
 
 [dependencies]
 libm = { version = "=0.2.16", default-features = false }
+rustix = { version = "1.1", default-features = false, features = ["fs", "std"] }
 
 [lints.rust]
 unsafe_code = "forbid"
