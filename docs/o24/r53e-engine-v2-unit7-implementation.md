@@ -1,0 +1,47 @@
+# O24 Engine V2 단위 07 — 구현 기록 (초기 슬라이스)
+
+상태: `IMPLEMENTED_LOCAL_VERIFIED` (PR CI 대기)
+기준 main: `8d13dde6e698512fda1cd6508a90ec121004e392`
+
+## 범위
+
+구현: `selection_evidence_codec`(B1–B9) + `selection_run`(opt-in 트랜잭션, 진입 파이프라인 12단계).
+미구현(설계상 P1/P2, 다음 슬라이스): `EngineAborted`·`EngineFixed64InvariantsViolated` outcome 발행(07-05), pyo3 opt-in 연결(07-07, GPT 보류), 실패/abort 증거 커밋 계약.
+
+## 진입 파이프라인 (구현된 고정 순서)
+
+| # | 단계 | 실패 결과 |
+|---|---|---|
+| 1 | envelope 파일 digest + canonical parse + approval 이중 digest | `NotAttempted(ApprovalRejected)`, 엔진 0, 미소비 |
+| 2 | 입력·설정 digest를 **동일 데이터 객체**에서 재계산 비교 | `NotAttempted(ApprovalRejected)` |
+| 3 | evaluator identity / V7 계약 가드 | `IdentityUnconfirmed` / `LegacyExecutionRefused` |
+| 4 | `RunIdentity` 확정 | `NotAttempted(ApprovalRejected)` |
+| 5 | token lock (커밋 검증까지 보유) | `Blocked` / `CommitStateUnknown` |
+| 6 | 저장 상태 판정 (`read_stored_evidence`) | `Incomplete`→`StateUnknown`, `Inconsistent|Unreadable`→`CommitStateUnknown` |
+| 7 | claim 게시(create-new) + admission `consume()` | AlreadyExists/IO → 엔진 0, 재판정·fail-closed |
+| 8 | 1회 엔진 실행 | `EngineFailed` (claim 유지, marker 없음) |
+| 9 | receipt → ledger → marker(1.1.0 SUCCESS, create-new) | `CommitStateUnknown` |
+| 10 | lock 보유 상태에서 구조(reader)+의미(codec) 재검증 | `CommitStateUnknown` |
+| 11 | lock 해제 | 커밋 유지 |
+| 12 | `project_verified_commit` | 커밋 유지 + `Deferred` |
+
+## 저장 문서 (codec 소유)
+
+- `receipt.json`: schema, `evaluator_id`, `evaluator_config_sha256`, `input_sha256`, `config_sha256` — codec가 의미 결속(B8)을 검증하는 최소 정본.
+- `ledger.json`: schema, `receipt_file_sha256`, `search_receipt_sha256`(엔진 receipt digest), `evaluator_call_count` — marker가 ledger 파일 digest를 결속.
+- `terminal-commit.json`: 기존 1.1.0 marker 그대로(변경 없음).
+- claim 1.0 스키마 변경 없음: `approval_sha256`이 `RunIdentity` 결속의 단일 저장 앵커.
+
+## 검증
+
+- codec 단위 테스트 14: canonical 거부(CRLF·uppercase·trailing), B1–B9 각 불일치, identity 결정성.
+- `selection_run` 단위 테스트 15: approval·digest·identity·legacy 거부, lock 차단, claim-only `StateUnknown`, 손상 marker `CommitStateUnknown`, 정상 커밋+투영 1회, replay `AlreadyCommitted`(엔진 0), 엔진 실패 후 재실행 차단, claim 게시 실패, 투영 Deferred(커밋 유지), receipt 교체 replay 차단, identity 기록.
+- crate 전체: **211 passed / 0 failed** (lib 104), fmt·clippy(`-D warnings`) PASS.
+- evaluator 호출 0(제품 경로 미연결, fake engine은 단위 테스트 내부).
+
+## 경계·한계
+
+- 공개 API `run_selection_once`는 존재하지만 기본 제품 경로·PyO3에서 호출하지 않는다(0곳).
+- 침묵 재시도 없음: `EngineAttempt`는 1회용 함수 인자로 모델링.
+- 프로세스 장애 복구만 지원(전원 장애 내구성 제외, 디렉터리 fsync 없음).
+- `EngineAborted`/`EngineFixed64InvariantsViolated`는 outcome enum에만 존재하고 아직 발행되지 않음(07-05).
