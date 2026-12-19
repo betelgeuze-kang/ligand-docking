@@ -1,0 +1,571 @@
+branch,head_sha,prefix,disposition,category,open_pr_number,open_pr_draft,pr_base,owner_decision_required,reason
+agent/api-operational-hardening,4a341174cd5e7e63954e129835061919ff63d4bc,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/chemistry-aware-rotors-stage2,b745fdb652f88f79686b442e1bd733675d095703,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/conformer-ensemble-stage3,0ab19cde5c249cf7170256d86096560bd7f16ecf,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/cpp-cpu-evaluator,7f62a09b231969442139805bf79bc208f2b13456,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/cut-a-runtime-trust-reconstruction,78f92d277436218d0578a78877bcca8b40734a57,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/cut-b-authenticated-authority-reconstruction,82fac2f45cdde391c9a9ab90c6fbb192779854e7,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/cut-c-placement-scorer-cli-reconstruction,668582db8402e527d42691b753fdbb5d1f103144,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/cut-d-redocking-replay-reconstruction,a642353b7ecfc290b85a6c4d1b61213a7dbf0eee,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/docking-search-v2,b1ed53c56fc07d6239695eb5b3e4c942a3f07d07,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/energy-local-refinement-stage6,db2394a6b2fd7874f7be684dca72a4dc4c7e5d98,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/external-oracle-benchmark-pack,2d6d27a2772125bfb61123cfaefe14e8762b1d4d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/guided-proposal-stage4,b28756dde68920b092108b2d36f44686eb29a753,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/hip-short-range-evaluator,9a149a87a5f6a7ea2f9df1b7a3bd827e7155e2bb,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/independent-engine-v2-refactor,fbf1a419b7926333b7e33f43bd751a9566b2b1d6,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/ligand-ring-rigid-stage1,8e637e4fb10e062f2dae61fe47901c9f2c5b03c7,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/minimization-short-md,0ffd131f5fc5a103fa705b3c40e239a0658e164f,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/native-compute-abi,8059b4e23345a02a674571614e2b7d825074126d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-07-design,1e0e6b7245e7deccaad9bccf05c3ff8c5fa9372a,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-engine-v2-port,afe43ed4d4d6cb0b25fc9617e52d1d6ba6271231,agent,open_pr_draft_review,open_pr_draft_review,632,true,main,true,open PR #632 (draft); base main; mergeable UNKNOWN
+agent/o24-port-06a,a3ab73d4f360de04696c8601ecc830b8331e8f5d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-port-u5,e831cebd1e47aa5d7d159fa4b4276fde8293846d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-port-u6,5818aaeab2980e79d304c4edd7c2087b376a4334,agent,open_pr_draft_review,open_pr_draft_review,638,true,agent/o24-port-u5,true,open PR #638 (draft); base agent/o24-port-u5; mergeable MERGEABLE
+agent/o24-pr-u1,5dba73859690c6ebf4b5c8401edfcfb1fad3c05b,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-pr-u2u3,9ed06d84ade58bd377808b340b96b25075a56d0b,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/o24-unit7-b,cb3bfebf9e6ebe33dadd6a092b5474ba234122d6,agent,open_pr_draft_review,open_pr_draft_review,643,true,main,true,open PR #643 (draft); base main; mergeable MERGEABLE
+agent/o24-unit7-impl,67f1e197ca9f7ed3434a82435ee274415f2b5966,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/phase0-3-docking-hardening,22e0685c8537258b88aebc6565d80027467cf4da,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/r6-product-hardening,7bd6c9524e1688466956ce04568584dee068abae,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/reference-physics-oracle,d8477e2d0565cff3974496f37a74d7bc51d693d2,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/scorer-v1-stage5,1baad8a7aa50b227feeed12dbc23fe7d18b78266,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-authenticated-public-evaluator-inputs,194f7f7902e02e10e691cb50f852ff6904714ddc,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-canonical-cli-release-round15,e0df1a4c362c889277dbaac07dcb986943069a8e,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-canonical-docking-cli-round14,eea9a46d1db22966695d7be2daa278f3cac6e8e6,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-claim-state-truthfulness,e4cde0be116e18ff4223a3ba39b203d6e5bb9cb7,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-claim-state-truthfulness-backup-20260720,877898d59dcbc8b2b48ea841b1be92430f30cb3f,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-claim-state-truthfulness-clean,f97f7e43550beb34aebba64aa04072acd5519b01,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-cli-result-verifier-release-round19,690e48e3735bd4cc81c7fd7cb04ac01f2b3c011c,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-cli-result-verifier-round18,f28fa6f33af5c87ac6281a0964e1c1e9981d2b39,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-correctness-round1,4a74b1a8fe2f984e7ae720984722dfd291578805,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-docking-authority-round4,3774f397c65aecaa72b505b05625a2131ca543ab,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-docking-integrity,720ef544eaf07e24a1255e6ae27a1b47fc96fbbd,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-docking-validity-selection,00d91e38f96ae9e6c701f5c170fdac5ff744cd22,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-element-contact-release-round9,40b39a280d6f9999a26db423defe85357577b47b,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-element-contact-round8,905bf10ca1d3412c49ef65687c140ed79c4cd6a5,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-evaluator-authority-round2,68cb1be53b2538985e41df356f7769959d7f7971,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-evidence-contracts,8c9d8e8e640e66f4071ec73c1cc4e3ab4d1640d3,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-evidence-contracts-v3,b315d3ca83ed47298e1ad600307281fb32ac9a72,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-execution-parameter-attestation-round26,43ec3475778ef8d51b93f664d84062adf3aa62b4,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-execution-parameter-release-round27,78f585476edd8f06250075b2beebf29401965945,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-input-bound-result-verifier-round24,21e6388ae5f95e9fe7afa58f235e512299f982ad,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-input-bound-verifier-release-round25,e447fdb8e32f050be2fa9a5158306213fc9a6079,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-interpretable-scorer-round10,4121c626c4f4514836fc30ce17340d726cea568a,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-minimization-validation-e2e,7b80365003e10fe9d61edcf43882d30eb48f18c1,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-molecular-identity-round3,c7a0d0fb563ae3e0f3f67571493f655df801430d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-offline-public-benchmark-evaluator,59eb519785c51017dd2c55bda68d0a1e6f168731,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-placement-release-round7,105e74e5209f35640e7793a9ee44a88bef3db405,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-pocket-placement-round6,336d014a9d199b4610fa20f4ce4f37f7e8f048be,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-preimport-authorization-binding,6e7561bbb8f409263b254537c225cc5a59f00586,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-public-materializer-permutation-direction,58d1d99637ce119e2b9b64d38f309f576bd6cb6a,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-public-redocking-materializer,159a933bfe6e5fdc484685431cc8444b32247e6e,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-public-redocking-materializer-backup-20260720,2b4925128a9f084253c378b31c93f967de79e506,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-reference-pocket-release-round23,60216304f33fdc129bf3aed7275aece2c90db1c0,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-reference-pocket-round22,5e1adfa4c13e0415e7e2d815c3503bfabfaa643d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-release-integration-round5,7984501318c8d104d909b35b5357d33dcfb7c8af,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-runtime-lexical-openat,6d8bcee6acc42aa60ba531713f86ca4637492cd5,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-runtime-trust-hardening,b0e3786bd4222f27a9256adf2c68e3d6bb7df0df,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-scorer-release-round11,cc3a81b12b2686aaca716182de11a3e259df508d,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-scorer-source-observation-release-round29,5efe6c64d6c92a690197b767dfcb82aa1b8c370a,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-scorer-source-observation-round28,47c379076fd63335ae435ee781644ceb4bb191d0,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-scorer-terms-release-round13,1a8f0f6bbc817ba63d7e1fe9c5c63d98f814b00c,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-scorer-terms-result-round12,c753cd8f67b3e996ad6cc4e105b35f4a563d0246,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-search-fingerprint-material-round20,5a101805052a2d7bd373840bf00f1db7779e4645,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-search-fingerprint-release-round21,f2751e5e778d7226c4108c96db3f5cbdd912cc51,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-sparse-base-release-round17,deb1be64c886ed7231c2eced4dca36062a17ce7a,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-sparse-base-validity-round16,b687665b346c8f2640f719d903d6ace5998e86d4,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-top-stack-integration,7e0b1570403cdae827b471fe49aecc2416b02735,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-trusted-preimport-revocation,79df008ab4992f6d6ef9ac742f855db5c7baece2,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-verified-source-snapshot,5653a091204cd4bf22355e3464561afa12820875,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+agent/v2-wheel-record-preflight-round30,bcef4d34f0601ed90e3a2af2dd7cfab45922d160,agent,experimental_inventory,experimental_inventory,,,,true,agent branch
+archive/pre-main-integration-20260914,6743d77aaca15fb8c14172a2532cc24c621a7a43,archive,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+archive/research-integration-before-main-20260914,0cc80c19aa6c05e4eda78636cf570873aa48f79a,archive,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+archive/residual-shadow-before-reconcile-20260914,f2555e85227c21f79ef306f0eedcd83776d7edf2,archive,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+backup/dependabot-setup-python-6-20260716,b067218b464a551807e93fc9b7f55572f51a8e37,backup,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+backup/v2-mmcif-altloc-declarations-20260716,fc5f8e64c33aec30ea990821758e640785c2f875,backup,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+backup/v2-mmcif-nonpoly-identity-20260716,8a1c082ddbf35af65d1b6657bf1ff3732ad9b5c3,backup,archive_candidate,archive_candidate,,,,true,archive/backup prefix
+close-pr5-superseded,ece95336938b431b126b35df0efd45c76156116e,close-pr5-superseded,unclassified,unclassified,,,,true,no open PR and no known prefix
+codex/9t15-research-handoff-20261120,234de0d72d45ba5d6dc625c0dbb80bd457ae3fce,codex,open_pr_draft_review,open_pr_draft_review,630,true,main,true,open PR #630 (draft); base main; mergeable UNKNOWN
+codex/a2a-source-role-preflight,36e5c43ac68f3568b10b5b5a61457ef304d58739,codex,open_pr_review,open_pr_review,554,false,main,true,open PR #554 (non-draft); base main; mergeable CONFLICTING
+codex/api-disconnect-checkpoint-20261113,99d33916ea20de4579cd722839426c60045839c9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/benchmark-ledger-current,1b7159b319ad3b2f3dff34abe2e4ce7cb48c7f1f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/benchmark-ledger-source-of-truth,ed6adee48b0b1a4c4d124964c66d500e74ce668d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/biodiscovery-runtime-followup-v2,2167f0923ecb80cb0698cf4270a4d7fa2caf9f62,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/candidate-policy-order-20260914,373945f7cf292a874b55a75df4d76a69aacc72ba,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/capability-schema-v4,7ccd27cc956660c6e6ed3127d24a34178f984555,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/capability-surface-source-of-truth-deps,1dcfafeca375112a5c12f61a84f62ee69e6c3013,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/censored-rank-metrics,4bf3c98aa2acad069b9c139848e38816d32d372e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/commercialization-accounting-closure,7790deec20ba47309a661f0eb594fc53f35e1994,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/comparison-feature-import,0dd1707b5bf243104443f0c285f84b58aa0f2e32,codex,open_pr_draft_review,open_pr_draft_review,564,true,codex/comparison-selector-provenance,true,open PR #564 (draft); base codex/comparison-selector-provenance; mergeable MERGEABLE
+codex/comparison-priority-integrity,ba4474dd2c4076e028d58fc0a93994b52bdd0f5a,codex,open_pr_draft_review,open_pr_draft_review,562,true,codex/engine-v2-integration-probe,true,open PR #562 (draft); base codex/engine-v2-integration-probe; mergeable MERGEABLE
+codex/comparison-selector-provenance,638f991d73efde496e0d6ec6ccaca7f906e77c9e,codex,open_pr_draft_review,open_pr_draft_review,563,true,codex/comparison-priority-integrity,true,open PR #563 (draft); base codex/comparison-priority-integrity; mergeable MERGEABLE
+codex/coordinate-boundaries-20260914,36ba54a0a38369f55492bb12c0295d02597d5c30,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-constraint-drift-scratch-v2,e718f006960446af88853ae4472198ba040e3c4b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-constraint-inverse-mass-v2,b89195d9bd796b2837235aa8672f72ffdffbff34,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-constraint-projection-magnitudes-v2,0d977d8efcefa148cca5300229d055fd1f53b5cd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-constraint-residual-scalars-v2,16eebc32dd777c1abf03efef97e8dacde6d4e507,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-constraint-validation-scratch-v2,b74ed2ae926b1a0f7f36fdb753cafad42d604581,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-drift-scratch-reuse-v1,99c89950550c196be76c2bf0a6a8d9665e37dd6b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-dynamic-rollback-scratch-v2,b3c6a1cd46bffd03bc0a868fd4248d6cc7906758,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-dynamic-transaction-snapshot-v2,49841de6cbe1a599ae423e0f5296b79caf7d3955,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-force-buffer-reuse-v1,f2d349ac62fce92712f435e38636d0ec9d498101,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-force-evaluation-scratch-v2,d538fb30a07d2aaf445effcbd3e608f996ad5154,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-half-kick-scales-v2,daea1ada17c0f82d2e86c6221dba2892f101b078,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-langevin-coefficients-v2,a2dc13346a7da57ba66c46f15e24c7d96e4ff780,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-minimizer-candidate-reuse-v1,63907a65089f74e1c5146328c90da9f4436d4cec,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-minimizer-candidate-scratch-v2,39496376ddfc0d7dfd6998ccb3c54cb70eced677,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-minimizer-direction-scratch-v2,10be89ee5b71818c9b2fd6c31e4647de47dce8df,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-minimizer-transaction-rollback-v2,36fd0a5de704eabe554f5b7ee37a240b0940dd86,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-build-scratch-v2,92d8d31fab45734064b4e09ddd2872ffb9c75ff5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-candidate-dedup-v2,25ff0c79e19c64975b8921df29cc7f93de57f389,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-cell-ranges-v2,61232c50068a1617ba4aa6c7d16acc4fcba5175d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-cell-widths-v2,5ca9c23ed6ed564873acbaeb5664d5af710ab513,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-publication-scratch-v2,52df1ba20a00107ebedbd007ce42351dfe80d3eb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-reuse-exterior-v2,5ecdba8ec0ccd5909ff8a0297fe7d2af2bbe153f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-neighbor-reuse-interior-v2,ac26793db361e9c2fa289843a83305493a7a1c37,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-pair-rule-cursors-v2,4ee6fb5f57a61083908de75698c0c39bf260fb17,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-periodic-candidate-hotpath-v1,435581ee69946fa3531dfba2588e923db4a15169,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-report-serialization,bdf757ea53bad53b22dd8f499be5885ce4032aba,codex,open_pr_draft_review,open_pr_draft_review,556,true,codex/a2a-source-role-preflight,true,open PR #556 (draft); base codex/a2a-source-role-preflight; mergeable MERGEABLE
+codex/cpu-trusted-neighbor-pairs-v1,905e2a0eb875856b25d2ffd22e3411b99e8a8c12,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cpu-unscreened-coulomb-v2,bb564697d7b1fe07e975e0271946ad59ff42a52a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/cross-closest-contact,0329ad13e16c215625d911ee88e4af2e95814a09,codex,open_pr_draft_review,open_pr_draft_review,558,true,codex/precise-compiled-coordinates,true,open PR #558 (draft); base codex/precise-compiled-coordinates; mergeable MERGEABLE
+codex/d3-candidate-journal,e51ba9871fdd9f4614be7dc2b50455134bbc7a30,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/d3-cross-admission,e635851f2f756e57ac0a853f2bfeff2067745ec1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/des370k-energy-residual-development,b6bef3f181fe09f535ef9453203ad8d936d5cdc3,codex,open_pr_draft_review,open_pr_draft_review,515,true,codex/prepared-v2-cross-development,true,open PR #515 (draft); base codex/prepared-v2-cross-development; mergeable CONFLICTING
+codex/docking-comparison-contract,121a1bdbb6e4d6a363f2b75aa0c94d8bdc9a65e2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-paired-source-relocation,ff2181bcd6784371e684c8af1ce1117049d9b836,codex,open_pr_draft_review,open_pr_draft_review,603,true,codex/docking-priority-integration,true,open PR #603 (draft); base codex/docking-priority-integration; mergeable MERGEABLE
+codex/docking-prepared-contract-completion,b6ed92e7c8a4460ab9cf17b3df59f993309915bd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-prepared-lifecycle,bb1fe0575066f4192890319d88609aec59ffa6bf,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-priority-integration,1d120adfad7ebc6db73607c9c129339c1286091b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-research-records-20261118,c5a73c9366b31740d8e4cc0827e5d7b4e5e9300c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-response-contract,ea623eabc628edc641872971de7140cf966c4399,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/docking-review-integration-20261112,bb2cdf712e64c78e726122d85afd433f8061856c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/empty-catalogue-completion-20260912,9e4d7b014378ebb32444e85fe0422f93b20d53e5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/encrypted-private-payload-store,32406a16d580c050af9b7f225bec077a35c8ef05,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-coordinate-array-20260913,032c1d6404d7cda5dd4bad0a5e66f74762792440,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-coordinate-export-20260913,fa90b602056a0a82223eb686a62dd299a45be087,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-coordinate-provenance-20260913,e3405865f7962ad21e74006df25c8eb54e9071fc,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-current-state-render-v1,91179a5a189318769026c9eba04cc26b79077280,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-direct-ewald-composite-dynamics-backend-preflight-v1,b785fd793c421c27730516453559a27b9cee6427,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-direct-ewald-composite-v1,454bb9ee6cdb4202cecbc807f78503ce842bdd13,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-direct-ewald-dynamics-v1,581a17a135d75ddf085c4edd29f3763c2f691fcf,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-direct-ewald-reference-v1,b94e4c008db1c8414f5d0f24fa266c85c828d13c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-explicit-solvent-composition-v1,450e10d1c38fc469e1e278afa6c1585ee0334730,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-external-operations-decision,001a9e70f0d92845db049a57e7054bbc6b559915,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-five-goals-delivery-20260913,125ae96c1b373227f5a1501381b3c349bd5b559b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-generated-state-bundle-v1,a5c2a104a81e5bbb523194bf6a9a17441a4846cb,codex,open_pr_review,open_pr_review,486,false,main,true,open PR #486 (non-draft); base main; mergeable CONFLICTING
+codex/engine-v2-goals-1-3-resolution-20260913,a8439143c3a15e0b36d24e72882a5962a2787409,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-integrated-research-20260913,fd87fed0eb2e687eb3be3865d33546c40dbbccac,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-integration-probe,d43fe7a0bc59fd2323ceb20b1cc79f8afa2b0bf7,codex,open_pr_draft_review,open_pr_draft_review,560,true,main,true,open PR #560 (draft); base main; mergeable UNKNOWN
+codex/engine-v2-native-direct-ewald-abi-v1,60a0047af27acacbce3feed7ee1dcedd8a690176,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-direct-ewald-composite-dynamics-combined-force-soa-v1,b09f1dd125e1bb6aaf255cc2f3fb737ca4d9f475,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-direct-ewald-composite-dynamics-ewald-parent-force-scratch-v1,68607f1b4c1311755b565a2ace2e681695d7f764,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-direct-ewald-composite-dynamics-force-scratch-v1,5b3fb7ab339d21598ccd22c8c2fe89b38cc97fe7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-direct-ewald-composite-dynamics-short-parent-force-scratch-v1,0268e1731eb5f8b472cb527ac277a66c7ce4317f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-direct-ewald-composite-dynamics-short-system-scratch-v1,5d4d238a2eea2765b6ac5d5d3f596487bd5b8cd6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-combined-force-soa-v1,998c8cf68838d5492aec0da1973f3e1f92953ff1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-direct-parent-force-scratch-v1,f4ab121fc91f3a195df938a9894433b78316408a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-reciprocal-parent-force-scratch-v1,ad2a07735153dd2f65e45d51ac7c299dc1c37b70,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-rust-reciprocal-provider-direct-force-soa-v1,83ff887e4b9d5e4598023617ca2ed9a4bc87d031,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-rust-reciprocal-provider-force-scratch-v1,8aed1d83a15e23385279c589096a79563a56cd67,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-dynamics-short-parent-force-scratch-v1,b0e26a8b2eea995a6038a484894808387486ff9e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-composite-v1,8ce40276b58098186edc0dbde426c9b3be12f010,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-ewald-v1,59ad72fe57e82106a71df2c88c63c9fe12d014ad,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-particle-mesh-reciprocal-v1,098bce0d726dbed6e4bf7b533e0445f81e244ea2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-composite-dynamics-force-scratch-v1,801a85d56846c464b3a618ecacca867cd12a8c9f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-composite-dynamics-rust-provider-force-source-soa-v1,9d5e33bb9131bf029a21141883949c5543de2eb5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-composite-dynamics-short-system-scratch-v1,4ace5d02dd90618140baecfeba28fdf93f3b342f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-error-output-reference-binding-v1,3b3a64c29c419c2e9c49a8f3f740c307201a684d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-evaluation-rollback-force-storage-binding-v1,3f8e3f2acfdd3cbc3514feffa17e2e74e300598c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-evaluation-rollback-output-force-storage-binding-v1,9138a05e9730b1892ee56a3133ffc48f8439ee92,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-evaluation-rollback-state-binding-v1,bae72aefcf609029c45211ecaa28de7d86d8bd4d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-active-scratch-reference-v1,f19fbc07098eec4e92119908b64d5f41fe206ee0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-axis-data-buffer-consolidation-v1,d67a9335d5e03fed5d5fbb2f1a15e1ece670e975,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-borrowed-input-soa-v1,b9fad46d033ebab33fd458010d2ca1f8e9404970,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-conditional-call-local-scratch-lifecycle-v1,35ae0586bd292e74fb9fd5a0146ece9fff9a6253,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-direct-force-descriptor-binding-v1,1bff4017f9354e5f068c63475525220ddec99850,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-dispatch-status-normalization-binding-v1,9b5277aae0ba1335de04b37ad76b9b9e66db26df,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-dispatch-status-single-assignment-v1,f62a5f68a59a94ffe0d2b20900e1f8c4d82b6eb8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-fft-line-scratch-reuse-v1,312717e57f3e1b2aed9eeb0da52c4544efff057b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-force-descriptor-branch-localization-v1,c61fd0637c25cbb09c762f6ed5dea70814bf7145,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-neutrality-sort-scratch-reuse-v1,0c6a50e85a4613baea889f6ded810a53955d6326,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-particle-assignment-scratch-reuse-v1,88f4ac017d33d188409486dacd8deda1c0f298c4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-reusable-forceful-all-scratch-reuse-v1,a857f6fbd8281adcbbd093b73809385169e09db4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-workspace-reuse-v1,c3a212bff356675ae7a27bb3c54020b6436db6dd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-zero-step-neutrality-sort-reuse-v1,eacdbb34317a1991393d8cf87cd83b2b4ec70fe3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-zero-step-particle-assignment-reuse-v1,5a59225777556e24c0e89a6ef59375e7ba95c1ee,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-owner-zero-step-workspace-reuse-v1,a4842999511768d8b306e5699e96f1d4e13d11b8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-reciprocal-workspace-phase-reuse-v1,375e29d8fe43ca588366139fdb5ea0c1a4016b0f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-spectrum-fft-line-buffer-consolidation-v1,e12c9fd82a0376bc7d83d6e83a28b9c950f321b5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-stateless-energy-all-scratch-v1,6acdd4dc35d850e895902395f346f4a1e67db9b9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-stateless-forceful-all-scratch-v1,8bbf42998cb0cae7bc35ac18997765a66884d1b3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-transactional-force-output-elision-v1,8297f6e7a269386cf1b22c1764dfd52520c99ea3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-provider-two-symbol-dispatch-consolidation-v1,adde41de6ed90afa3de4b5640c5ea22c24772686,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-native-pme-rust-reciprocal-validated-nonempty-input-soa-binding-v1,1d8dbe087c281c3688fdc98a84c54c93689b806a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-next-dependency-v2,40ba38abca5787ee3acc0fbc4e6d9adefa60509b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-phase2-5-science-governance,e168176aede43829e3bc61528126878b4172ce0b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-pme-reciprocal-reference-v1,62d309c82aab9b4cfa45c4c3e6d11c93b3bd3786,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-prepared-numeric-audit-20260913,c2b0a51bc8f23b0b1e4aeeb691a4c8573cbac0eb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-reconcile-20260920,377d01ba09235f6ad79f1f79c509ff26698a8b2d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-reproducible-baseline,0f518786b6422d8fd679d4457b924c1dbe29f24f,codex,open_pr_draft_review,open_pr_draft_review,566,true,codex/comparison-feature-import,true,open PR #566 (draft); base codex/comparison-feature-import; mergeable MERGEABLE
+codex/engine-v2-source-order-20260914,72ae4557c89de9fa70b16078a5bacea8acbf274d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-standalone-cli,c7f51017bf001a12d877291c76bfc7b865e42cab,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-standalone-consumers,9faa5fcbc16513d73e00610d9af6d34244d7dabd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/engine-v2-standalone-pipeline-core,b60aba3fb3c6066e5ddcd86e99f58d886d5a38a8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/explicit-product-artifact-test-ownership,0bb4b249c3cc3cdb2626e9cf2c18ec12582d65b0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/external-baseline-action-identity-v2,12e5774d5cdb7b924311630532196d66e2aca868,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/extract-scientific-proxy-contracts,50819a98a395b85e840ef4019b83dcee9cac5a6f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/fix-biodiscovery-protein-input-20260905,c86609df506d3789a3307022939daabe45d8cd23,codex,open_pr_review,open_pr_review,491,false,main,true,open PR #491 (non-draft); base main; mergeable CONFLICTING
+codex/fix-frozen-successor-delta-verifier-20260902,f0a1a14864b2a546faf717f8242eadbe99bcfc9f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/fix-langevin-integrator-contract,6e1d34af1d9e920aa7a4f0dc23808f6a28217c3a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/fix-pr485-frozen-source-manifest-20260903,08ca60e0b336d497a14528c5c57338555bc24044,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/fix-product-image-smoke-auth-preflight,9cce00a702aa3f3077deee175a789fb70d0629c1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/full-pipeline-cpu-performance-v1,81e39bd6719f3795942d28b9c4eb30378c08b8c7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/full-pipeline-cpu-performance-v1-activation,87baf0960d59a708def4b406d049a0231ea36478,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/full-pipeline-cpu-supervisor-activation-v1,ecfceeb697b656a3101a992412176efedf0f4704,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/full-pipeline-cpu-supervisor-v1,ac745e840b74b7c90e56baf5049b03f057b868e2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/geometric-kernel-performance-qualification,33bb355ef2d6e7fea7f4f6b796806e12e5acb70a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/geometric-kernel-performance-qualification-v3,5a9b59efd29ee635a55b33f24d5a92c80dfacc9f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/geometric-kernel-performance-v2-terminal,326520d537809871857c42444852986e6e71c9b4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/geometric-kernel-performance-v3-runner-activation,e4051d907522ba7c0e093b55e60faadef20d5683,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-action-sha-policy,cc6152715600bf1ae276897bc30a5e09582b5423,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-adversarial-fixtures-v2,5b568b9c066b30a89c7bf959087400459e931c96,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-cohort-decision-v2,0ec71336a67eef9345a83d0d07624222b5b1aede,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-contaminated-development-protocol,fc46971ed3ebc597cf94eedf3dbcd58babf779f9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-decision-evidence-v2,19128d88eb0548cba04548f96004e0487369aa35,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-development-protocol-v1,036524f22e7966040811f69d77ba050899eeb7b7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-development-protocol-v2,6c698cca42e59376fdd2c4c43fb15b8a2c2cbc58,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-evidence-contracts-v2,3bd9c98ae487d97d148be8a14b86334bcb86a811,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/global-orientation-synthetic-contract,6af80607515574b2112da2b45e53345cb6c317fb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/goal3-result-integrity,5905e578c0c3e2585b848f3958a478ab0869c498,codex,open_pr_draft_review,open_pr_draft_review,557,true,codex/a2a-source-role-preflight,true,open PR #557 (draft); base codex/a2a-source-role-preflight; mergeable MERGEABLE
+codex/gpcr-hard-decoy-commercial-handoff,670e0eb126e7938a18e96869fb040760df3a4b4d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/gpcr-hard-decoy-delivery-bundle,9bc6a97425960194102c3a53fcbbbbd5c45f2bd8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/gpcr-hard-decoy-operator-template,cbbbffda256ca6b75164812a26a7a0ebfd1c372e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/gpcr-hard-decoy-product-api,4e4bb4e9b0273c40d10d81397be5553538450939,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/gpcr-hard-decoy-suite,ad4972f59f7ffc857aaf4fd60b0249547d34af87,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/gpcr-hard-decoy-suite-materialization,2852096cea6eb79de0b25a6a6e44ac4977863962,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/h3-benchmark-contracts,2b15b5e8fdaa0a65ac67c39e22a77346885061d0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/h3-benchmark-contracts-restacked,27190e6df8d798050a84d910ddec60def9cd57eb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/harden-docking-dispatch-pipeline,05634c90ea582ba4370d024abc3cbc2effce5795,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/harden-hosted-startup-preflight,9cd34d9451a3cc4116751d5976c3fa56c0ccca1a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hbond-backmap-commercial-handoff,c4677a2d9303230a2f2a52dc0e1862c5915e07f5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hbond-backmap-delivery-bundle,89dfb26d2bafe8b6bd5ecce7ad57b055727c3686,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hbond-backmap-report,1dee8cbee7615fd8d8d4eb7e36dbbd8462436e0a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hip-d1-candidate-assembler-v1,c465b37ebc4370c1255190c4a7b4cfedbe5a5895,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hip-d1-candidate-validation-v1,9f36f71d1a2355e8071026f3d22ae0d17e0afcd9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hip-d1-measurement-harness-v1,e8b2a9a1be994c80b2f7c49e3cac2cffcb28ea05,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hip-d1-parity-evidence-v2,7bf32e712c569ca36618942c76a7bb99578511e0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hip-d1-profile-binding-v1,97e50add6700e37ecec15f294554062c2b86c9d2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/hosted-setup-python-v6,98c84081e8fc6f3631409019d6b3c07acf8fa10d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/installed-comparison-receipts,879742379ed4d72d83777f399ce5a1424631c1a5,codex,open_pr_draft_review,open_pr_draft_review,561,true,codex/engine-v2-integration-probe,true,open PR #561 (draft); base codex/engine-v2-integration-probe; mergeable MERGEABLE
+codex/installed-comparison-run-resume,ad9b4aa667e0fb99d93fa2e12a6994912ee42d8b,codex,open_pr_draft_review,open_pr_draft_review,565,true,codex/installed-comparison-receipts,true,open PR #565 (draft); base codex/installed-comparison-receipts; mergeable MERGEABLE
+codex/installed-research-receipts,c0ef9555196fa263621cb4e9dc5e816ff77499ff,codex,open_pr_draft_review,open_pr_draft_review,559,true,codex/cross-closest-contact,true,open PR #559 (draft); base codex/cross-closest-contact; mergeable MERGEABLE
+codex/joint-assay-preflight,3c399f4571b78a9ffbdcab38a26e8e825c4487a5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/local-native-finalization-20260912,00c3322d19821c9c301a75c740f1767a62e91b8a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/local-research-accounting-20260912,0f9cf1ef94c0a340cf7919272f6597df35e389f6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/local-research-delivery-20260912,a863d44aeada349ce919f35c525e77b423ead11b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/local-research-integration-20260912,d5c94b00af5b07374d3af4f23f8fb448d1561fd1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/m1-diagnostic-contract,0614a0cb6a6313d8b3edbbaaace67d5a51b9d844,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/m1-top1-validity,45507afb8320999e05f365e9a9b3396cf2191615,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/m1-torsion-validity,b5cf91132edb36c0a0976fffb65de6561f7c9db5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/minimization-recheck-costs-20260915,8b68c03918f2bb08d3d3bfe68e6d593f395ef8e8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-fixed64-producer-v3,fc7baf0dbcada5bc65db4cb92c149d572f49e102,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-geometric-admission-v3,f717784b904326c1c4be7e440504063cfc527ad2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-geometric-evidence-v2,e74a42d4d71e728a7dfb90652be13d30c923677a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-operational-proposal-v3,7e5f922fd354175aae64ec469cc5f6e5326cdee9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-scientific-pipeline-v3,c044cf97ddaa4fde06a85aaf436dfcfeb8db4bb4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-scorer-validity-ranking-v3,f30b981d444258776b515fb6c39b88a6a7661981,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mixed64-v7-post-admission-v3,0736267d78b0cdcaf38d285983e85ffd8703457a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/mmcif-residue-identity-20261103-c2898a3,d1190a8b1e730621449614d15bbce74a7b6c3e90,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-512-to-64-funnel-v1,52e87f8c265c21a50c18dec0262df0ae33ae6330,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-ala3-peptide-slice-v1,340533e195b55aa34870f54f8ec374ee2708eb66,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-ala3-validation-v1,ef4dc2620ad66642364baa274bdf9ec528c78d60,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-cpu-evaluator-v1,1e9c432d44ba570e2c65db3759bf26801e9f7e46,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-cpu-runtime-artifacts-v1,37437c00c883f8e51d47ecdfde56cb2e5194f355,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-d0-cpu-parity-v1,931966fbb2d8a78217f51b5988871f472ddb3f0d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-d0-session-binding-v1,49a958ece17ad76fd2d10db6225d6ddf6ed4e2ba,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-d0-source-materializer-v1,6dee64ee705cec4c76cb1ce09b92d49b2c45fb85,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-engine-v2-abi-v1,693eb64d3c04afdbcebb03e7c4e649c1ea60fdc2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-exception-boundary-matrix-v1,6e19781c33e9ba65723af5060c4db4d0847a979d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-allocation-v1,70f949591769f2dd3ce50592e4ce407eb3e9a69e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-bounded-input-v3,0b8304cf0ecf7b7d4de6b8244038ae30b88c2132,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-complete-pipeline-v1,2f47a0d929f8be86af2b4f928c632a9178aeccad,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-consumer-bridge-v2,a2cfec180f4385a95e268847c0d76ab2209ff72d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-context-lease-v1,fb4531241b9fac67c985c7b7396fb37cd626cab8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-cpu-activation-v6,42926e0fa3e29ca758fd0aca4d89b75d5100020d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-cpu-qualification-v4,8859c3b6e138cd4a969209b749db16d8980318c1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-cpu-v6-clean-replay-fix,0c4d0b911fbc6e75b1e806620d36a282fc24893a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-indexed-so3-v1,0d46ca19a4cb8deaee9268f7fb8dda55d7b16608,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-pipeline-v2,7ba33c4646df90ec251de068ef40965163d812dc,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-post-admission-v5,9d4f275cf6bd72798cad2562346ea81718859514,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-prepared-session-v1,7ed8f16fac7da6b345524d5d213ef1be5491ae31,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-producer-transform-v1,cefa3c570336075ce8d40bf000df4666c385b180,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-producer-v1,6d7575a01fedd21c52b73e8927d4b6a59aba1015,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-refinement-pipeline-v1,dce7f9e465e3d8428af334a00daff472de3df8b8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-runtime-bridge-v1,80d0586e8496df1e001a65f8385d21c12273fd97,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-scientific-core-v1,e04aa52d136476b7627dcd8452614e9009d4045c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-single-anchor-v1,864564b16d7bdd48a12004d84bb624b08861aa0e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-so3-v1,68d4dfba55c0d83e34dfb17fceca45027a6570d2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-fixed64-workspace-reuse-v1,2ad0cebcc1c01256b15e1c927cd0eab15f71a452,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-geometric-admission-v1,515bcab4f810011beb945e6ecd4ad87ec97f025b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-hip-safe-evaluator-v1,fc46288465d13a0e1c94b8b77eee099dd44bdfcb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-periodic-neighbor-list-v1,4e23ff0207c189c858534dc7bca6e02a8ce4b2af,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-reference-physics-v1,2a450f581f9c339146be391636a118540f9c15e2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-rigid-refinement-v2-v6-v1,bd9a25236870e0e510a00df1b2552d5a65d6bb2d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-rust-cpu-evaluator-v1,f07b69d44ac267b7597e686d393d86808c90eff2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-sampling-pool-producer-v1,c5f4e9f8823c53113c6620c50bbbee929a14b5be,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-torsion-contact-v7-v1,d9879d787db2a4693515b3231b4d197118381d55,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-unified-backends-v1,bf584b29f42cb8ac1ea14ead540936d388c41373,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-v7-post-qualification-build-boundary,abdc4b5794ca50491e488d44f19d8c07b64ba602,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-water-box-constraints-v1,8f01ab73c7b5ee8af7f1f2f9b9b1ef7b846dfe42,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-water-box-cpu-v1,9040b9af275eb292abb73b55de017b3f771cee13,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/native-water-ion-parameters-v1,4a0c3a8c1195bdbb955fc36a8dd60d337566115c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/offline-redocking-failure-diagnosis-20261119,12b365bcf2faf869dfc44f94f66a52eaca2b8ca9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/one-shot-complete-artifact-audit,ef38f327d46842108cfbb4ea5f7b9673568896ee,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/one-shot-external-authority-gate,748dad985dc17d563b151f1da7129487690c782c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/one-shot-external-reservation-contract,9150104f49037e20c5018da4e1f1a4a24623a004,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/one-shot-external-reservation-contract-v1,447bccac01cd7a40832918b72331bf3765d1b2cc,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/one-shot-full-candidate-artifact-v1,d97204e16c827abe9d12b6136f8b17fb39f79669,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/p0-dataset-provenance,71c498f9d18a81d0369cd431e506afe429ec898f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/p0-product-safety-closure,56914159dd8f552817c5fe2f32ba8e7902bba4ae,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/p0-stage2-routing-integrity,361049077e30ea7daefbc99556539b47fed30aa3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/p1-fixed-components-cpu,9b311a87ac2d94ac15eb82120d9c0812f9f8ba02,codex,open_pr_draft_review,open_pr_draft_review,510,true,codex/p1-fixed-pose-cpu,true,open PR #510 (draft); base codex/p1-fixed-pose-cpu; mergeable MERGEABLE
+codex/p1-fixed-pose-cpu,00d3782650b1519c4932e8e02bf767f8ddf78b86,codex,open_pr_draft_review,open_pr_draft_review,509,true,main,true,open PR #509 (draft); base main; mergeable UNKNOWN
+codex/pb-avx512-diagnostic-20261104,e5db049e98cd317036072a75d297faf0745ea222,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pb-cpu-diagnostic-20261104,f9e9e45e38aed44841c635aac522bd98ce63c443,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pb-observed-integration-20261104,7d840881b034b10fe8f7cb6fb9de601c62cfd536,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pb-qualified-integration-20261104,f7ddf70e4f7799ae6175086d8cfaabf392bc5bdc,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pb-runner-integration-20261104,8f5fc53ab68b7e6d9801c6a5830e94dbdd914bb4,codex,open_pr_draft_review,open_pr_draft_review,624,true,codex/posebusters-replay-20261104,true,open PR #624 (draft); base codex/posebusters-replay-20261104; mergeable MERGEABLE
+codex/pb-subset-admission-20261104,561e137f61373bca6389b2c8101239f118317914,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/peptide-512-main,87ca3bd71a2884e455709a87259ff40d740f3b02,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/peptide-rigid-512,06d32a8fb2bdd0396cf8e69b56d92d930e7c6f0b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/phase25-cohort-admission,b2fd25c1380c5f90a9c128a7094daf437751dfc6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/phase6-10-stage0-standalone-hip,6d1081f2a435b08552a53cfb6593371ef7cc4b6c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pocketmd-admission-control,1ce96383fe496519dc2038884a974743ddf35a1e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pocketmd-lite-contract,9767dac36ff37e49e56fc10ec3f501f4c1239e58,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/posebusters-replay-20261104,bcee827ae3342ccc19f8e389a400e0c3ca282ad4,codex,open_pr_review,open_pr_review,623,false,codex/redocking-p0-p1-20261104,true,open PR #623 (non-draft); base codex/redocking-p0-p1-20261104; mergeable MERGEABLE
+codex/posebusters-replay-main-integration-20261119,9e72c5eb6b4d6849b707f52b8f8651858c7cc8b1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pr38-ci-runner-hygiene,a1287154cf1c5af17193c1d87f855f49c84c8313,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pr38-source-of-truth-refresh,399f69463249cbde566dee358ed53edd5a9df293,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pr485-descendant-stable-source-manifest-20260903,9048ddc7f7484b409c9311dfe9d77d4bebf0c038,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/precise-compiled-coordinates,d18920df045febef2e183d2cd15bca261166f700,codex,open_pr_draft_review,open_pr_draft_review,555,true,codex/a2a-source-role-preflight,true,open PR #555 (draft); base codex/a2a-source-role-preflight; mergeable MERGEABLE
+codex/prepared-v2-cross-development,2bb7cd8cd1a474e7401beed542a2c3dba5b182b5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/preselected-fixed64-composition-v1,b6bf44f20e6964bdad15f2684e6f671ca8ce924c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/preselected-fixed64-pipeline-v1,3dfaa1419d77bfef1e716bb3f6d381d2e175cbd7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/proc-exit-race,bdfe87f05fa06a7bc95bd6a2e2cacba98e0c6c2b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-capability-evidence-surfaces,eb35ce74cfb06aa9fbef56ebf5ed4a9b4b8853be,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-capability-registry-v1,4fe8ba6286992964fe87b0cc05d9e9ca37ef0b0f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-governance-suite,e318dc4da2d36d7f4b07066878c75025d7c8f35b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-release-qualification-contract-v1,75c1a228456084792f58d9a1925068d62ea4e464,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-spec-source-deps-commercial-readiness,6c3aac1e792fa6d5c5c5f968fc01516906134ef4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-state-and-security-docs,183c66282ebbac54669ef133be193700359973ba,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/product-supply-chain-guardrails,cf5f132664adc9d3e57406c4d2df7455bb080625,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/public-assay-development,4a0f616c1125fd354cf5337f1411d2193cf5f5c3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/public-selector-product-shadow,e2a617ec3c1765e9b636f6df5e87665d16432ba4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pytest-product-bootstrap-boundary,a72c475033ef0ca336e017751c627f7fa23d9bf6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/pytest-product-bootstrap-explicit-opt-in,2c3ca28384f2ba4f1ef9b51982f351aea4546ecd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/quarantine-public-benchmark-stage7-snapshot,db58c239712fb554cbbb6ef17add333f1c9086ba,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/redocking-p0-p1-20261104,c016aff80224a4547fed91beff2943daf1c0a86a,codex,open_pr_review,open_pr_review,621,false,main,true,open PR #621 (non-draft); base main; mergeable CONFLICTING
+codex/redocking-p0-p1-main-integration-20261118,9dd5a91616bc83c60765b17145105390ae9ca139,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/redocking-stages-20261103,a0c06c20cd182741258d73b4218214bbdd4928e4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/reference-minimization-consumer-20260914,f932f73d3936625751a4ba796cdd1a9ba14f7ec5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/release-claim-evidence-ladder-gate,e6da5e831ce22fc2ed3798ee8d4eae78cbd1f1d9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/release-response-benchmark-contracts,80c13d8843561185a188202e235faf92ee00c94a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/repository-d0-source-parity-binding-v2,af713ec993dee0deca1b669c1cf154eca4a5eb7f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/repository-governance-baseline,4ad2781d77572edad8b03264621e88afb587ca12,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/repository-hygiene-gate,542e004b2db2445852344869c9e1f8d5ba0f4700,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/residual-score-shadow,7a315606edeff6f49f1ea98ac640212cd0bf0e00,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/result-independent-clearance-selection-v1,04317bc20a1cbdf2b1b0923bbe3ae76095ccaf1c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/resumable-prepared-poses-20260912,c57bea93eea8f5307bdb6a9d2d50f29613d3a02b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-cpu-direct-force-output-v2,c486e767b1452cffb9cfd998bc26d5e4403bbd76,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-cpu-forcefield-validation-cache-v2,2fd646fe6780d992210a6e64f4cba3a2c1cc8959,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-cpu-nonperiodic-direct-output-v2,eb1d1f105fdad629fad8ebe74e60d4eb09161f52,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-admission-evidence-v2,a06075be22b9a6b4b20f71329d8177a73072dc89,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-context-validation-v1,ad222c5f13cc80892648a5a2fa8871b346e24d59,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-coordinate-helpers-v1,25f99468e76312a5bdfc1dd6503ca85745b66883,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-core-types-v2,8d75aefc9e3f9c21aa6c42d724f5f944b507f33d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-ffi-ownership-v2,2c9d135d8d1ee26c94167d8a67fe1511ab015261,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-final-helper-ownership-v1,6a9d3bda93ab99cc7398aaa53fa9fc27106f4daf,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-module-root-v1,dcef8755c80a54260898a60c795c26cbcf539cc0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-output-validation-tests-v1,5896eccea97410802e334953b357f913895d3d89,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-owned-input-v2,3f395c978e16a856dd5d587c271e5c1c26899eec,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-ownership-map-v1,005a035a97158dd0446ff7657738979c290adeaa,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-prepared-input-v2,c8b03d1979ff9b26786cb348e38486b026114433,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-producer-evidence-v2,884768e14ca0567d2f58462de2058f4260187d23,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-producer-placement-replay-v2,ff51830355df8160b84e3e1674a816170b1da187,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-public-evidence-types-v1,5637548cb5caab1b8c8b1b4d1b341dc6fccd3609,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-public-evidence-v2,ed157dc379b22d8ec4ec737212a930e34f50a8df,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-ranking-clustering-replay-v2,637669fe2566fb39a6eea8478ea1642d11567895,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-receipt-canonicalization-v2,465f5f220ad5ca0b738670f5079ebe553fa80813,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-receipt-graph-v1,9474249b197e5f7988c2dbaa7b85747c9ff462e0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-receipt-hasher-v2,dbe1708d820ef957b96fbea081e8d95fcaee4bfa,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-refinement-evidence-v2,2d6a55b86a73649a0a89fb67a944aab020c879c6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-rigid-replay-v2,cee571e49cac0a732bc9ee0694d8a9496a359230,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-scientific-projection-v2,c1eb52dbe48c50d529d2fa00d649e8075226fcf8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-scorer-validity-construction-v1,8ba8e57c9d4a49f39b137461a232737d7603a5bb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-scorer-validity-replay-v2,27af29c8973311eb5cfc572c7457a5990d2e63a0,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/rust-docking-torsion-evidence-v2,d22f662a9f2f6c2bce60bc4bb839c98b1dd55b9a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/sampling-pool-cpu-observation-evidence-v1,fe9b420d5e819359a1b02970e0c06702d69d657b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/sampling-pool-cpu-observation-v1,abc7452fb6a2d8fc2bf603a97266b71a76d3c696,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/scientific-input-enforcement,131cc195eb1cd0d36fe6000af764304823a96a4c,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/scientific-input-materialization-recheck,35548ed3c72913d95c43898f2b267a51c103d482,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/scientific-input-provenance,fce6d6398968bd6bd79aeb0b84e75edaa08eb14d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/scientific-proxy-claim-contracts,af923a150c5f07198e42a313ca7b19575cbb1e84,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/secure-production-docking-pipeline,de9b22306d2d0917b8f123de108f95ec86173f38,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/selection-score-authority,0dda04bf2a50783b1a3ba8c3694a55a08e733fbd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/self-hosted-runner-qualification,2f777b4db78f07d4585fe3dab0ae09f7159535c3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-artifact-policy-v1,6f7d68d0264aeb69eca55e41d4b4f1bc2bd9ff65,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-community-reproduction-v1,7d813458a6c9ab8c185af331c216ba3d843082da,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-20260818,43c502fabcfb813a4d515efc302f22e63078cb2d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-bundle-v1,dc845d81da59d7967ef2988d471f7eb9f2a919c7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-v2,84d48d4061f37fb89e6a96713f2cc5b013ed615b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-v2-clean,84d48d4061f37fb89e6a96713f2cc5b013ed615b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-v2-final,84d48d4061f37fb89e6a96713f2cc5b013ed615b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-completion-v3,4de335cdc9b7259c500b44162a8894eed95dd000,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-current-state-v1,184abdb81c4471d9241b7575a47ebc3c349724d5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/session-d1-development-v1,20cdd9a418e6e153c265abf0d8da70b4f7581b4b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/setup-python-v6-hosted,a3f52a388706a4cb5a3d1241d23b4a32856ea819,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/setup-python-v6-hosted-final,cc58ca26bd25c7f6811167936b976114c88e48b7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/shared-cpu-neighbor-pairs-v1,1a1f469479f2032253d3afe7fbd7c3b925c1cf79,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/shared-neighbor-cache-payload-v1,49613e4050864bf0aadef1cf1271b4eed2bc5f82,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/simulation-neighbor-cache-v1,ac468533a0efb39a41444dd636cc0ec93b68d665,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-bound-conformer-declared-valence,cb2147b4ef80e9e341e8efc5adb285f171da10c7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-bound-conformer-index-map,8c768b42b45a568653353e8c9f390071f4c2c4ed,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-of-truth-benchmark-gpcr-pocketmd,0650390f13052c786831a7a2675bbbfe171d3330,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-clearance-activation-v1,06b8f8e92a5cbfb08c363e6d2c17acacc5db4347,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-clearance-one-shot-ab-v1,b42b1d8e5e4879afd3f89fe16a80308dee0fad02,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-clearance-telemetry,0916f5d0c7ff8e695292fc46aecc4bdc60123f9a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-clearance-v11-evidence,06c38904d8880b502a81635824eca23857e18d59,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-torsion-rescue,1cb120274c402d644b5cb0036f74c5d979ce0695,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/source-paired-torsion-rescue-runtime-hotfix,b4c48336e6b06adb0521733cc1bec81a5d212ee4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/stage0-capability-state,95f98da61956ff236c6f64bfec4aa4ecde1cc2d8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/stage0-development-gate-ledger,5b21ac97c1b4461912b85aa231abfba5ab2c39de,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/stage0-v7-development-evidence,2414bc661a63efe38c8075362aa14671d955506d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/stage0-v7-ledger-materialization,91704f8943a1571b138e42b1c8f57859b097e3e3,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/standalone-scientific-consumer-activation-v3,70c94d9f6624163a2817f3142e9ec6664c3c0e66,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/standalone-scientific-core-activation-v3,493a5ea47e1bdef6c9f32958a8fd60553f7a3d9a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/streaming-shadow-20260912,415b7f9c1c8b88dc056bcee0c4fde0e241f432fb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/strict-pose-rmsd,f5fd8bfa23eb93377810263bd6f20ee791599532,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/strict-pose-rmsd-clean,f28f194b89e4c90edd9f34716e21f963dc2a0740,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/strict-pose-rmsd-final,21fbbcfcfeee4d2abde79a897e799353f5bce4eb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/structured-materialization-reasons,4624ce09bf3700dbd916ad5441e6807be8e154eb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/synthetic-d0-mixed64-source-v3,c725b65bfca5867f8b58057b6d8a235e9f30d3b1,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/temp-diagnose-pr252-preflight-20260806,548dbb619d4301f3b009024cb1bcdf0abea5505f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/temp-export-pr264-20260806,3a37ac1ea6e371e9d2c15d0affbf8757d6664e53,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/temp-export-pr265-20260806,258f308f533dd5901bc24300996701e87fa83ac6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/temporary-authoritative-ci-source-export,efeeedeefd4194fc7331b9999586cc20107fbfc7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/test-support-modularization-r1-20260902,f1c2eb081150cd6f2eecf0966e4421a574279f34,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/tree-api-probe-v1,84d48d4061f37fb89e6a96713f2cc5b013ed615b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/true-conformer-development-profile,fedba8eb48f330d6125c7e5ebd600864c72b9836,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/true-conformer-development-runner,d326af9b25d71cb70dab04e51915794a1d738b10,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/true-conformer-fixed-profile,825a8fe5c2205bb841de2955f9ec59d5c99c0a95,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/true-conformer-nine-case-ab,9af23747418229a0766cbf8d9a5f3493aa0d89d9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/true-conformer-post-compat-ab,3e10a9b4707601da4f6bb116b310985a6d276d04,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-1-canonical-ingest,83e4eb221377b03069b3d8546e7057f475b6be8d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-bounded-validation-runner,281c8d2e738d5dd05edb762e7604d3139597e124,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-cpu-reference-validation-protocol,a966c4bdde69461e60e6ad86c5cfb5e45b332a4a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-h5-parameter-applicability,9b472cf17245548e8c3f3d0586f6ebbfa3dbc2ea,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-minimization-validation-byte-identity-rc2,717e84e2715c75f94ac4c67a5b633de3202cd6b9,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-minimization-validation-result-review,d46e7fcf682994e818981ceaa981fb069e01f76e,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-altloc-declarations,f465d7108139aa5aa1c8f132d09c9f6fdf4601aa,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-altloc-source,bdd72a89ef82c5bf42d2eb2dcdb20ba1f62f8e51,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-nonpoly-identity,b7de659be1ad85916590c9ab57e82b7e64e616c8,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-semantic-projection,fe43fcb4c5ccc91bb356fd28545f2755ea6d71f4,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-syntax-contract,c68974cb225ad705a2a7e704e02c7dc38527efa6,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-zero-occ-atom-declarations,7737d6da3d87f2c241f57ed5b5173d6c391fe29b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-mmcif-zero-occupancy-declarations,4e197327ac0cb244ab58172450cbc1ff52c4bcf7,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-p0-release-line,f048bbbdecf7c237a46e63ab73810fb1a18b03bd,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-ph-dependent-protonation,a6a6fe493a35ae7b79161afa5a31c2d2958e3bdb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-public-benchmark-protocol,c7868be5c7e02b85976077a6e83c87eb2156d337,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-reference-validation-artifacts,37d69e261eb8304c141b2a05fb38946682dfec4a,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-tautomer-selection,d59ca758e5551bd9aac398892a4251e6820d89bb,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-execution-authorization,47ea3cfa94f904785021bd581ad09bbbc3c575d5,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-nonce-reservation,542ec6cf3dd853eb1a27260d059433c97b6d3557,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-receipt-contracts,a2bcc03dbc270c93da81e0236acc4a47053d2562,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-result-receipt-writer,a5e7f13750576468ded7300f548991e8585e2116,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-review-attestation,93abcfdadb50b06c1025d7ab7a45fe22732c88ad,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-review-followups,e9d54b0bc4d88966b679d16e0a5e6b21b5acf6ae,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v2-validation-run-start-environment,f8a89449bd91628db98700b62974937652b3a261,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v4-source-index-cost,f873235b56232d06a4410fcfa96b7ab696faa2a3,codex,open_pr_draft_review,open_pr_draft_review,567,true,codex/comparison-selector-provenance,true,open PR #567 (draft); base codex/comparison-selector-provenance; mergeable MERGEABLE
+codex/v7-stage0-source-freeze,2eabac3302ff6797b83b22854d18bf99ef06b5f2,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/v8-clearance-development-results,50c3e5614639366da57d64413d1d98086209b89b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/water-box-dynamics-failure-matrix-v1,0fcaac979b1511a21933bf42f391a20e861cd93b,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/water-box-dynamics-oom-boundary-v1,3eca5b0d24b59e72f693916a77af17770c42d81f,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/water-box-nvt-constraint-residual-v1,8948472886162f7debf21f982a3f120635f4ed20,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/water-box-nvt-ensemble-v1,bf285061aa0d4da06584677103bbbd03930ea815,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/water-ion-dynamics-v1,a73419473defb038ffb47f1b01cd56e4df23fa4d,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+codex/wire-encrypted-payload-materialization,5116a75ef44bb502eb95c2c4ac78f3fee030eb13,codex,experimental_inventory,experimental_inventory,,,,true,codex experiment branch
+dependabot/github_actions/actions/download-artifact-8.0.2,fc42e9efc8e43ea8c14956020543f488b9c7baa4,dependabot,bot_review,bot_review,,,,true,dependabot branch
+dependabot/github_actions/actions/setup-python-7.1.0,191812995ebb7efe4d582c4a482068737378a046,dependabot,bot_review,bot_review,,,,true,dependabot branch
+docs/ci-verification-checklist,2de13c72b4f62e1badc633136345d8d5ca967997,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/cross-coulomb-taper-20261016,8b55cd5f5ccda9320f9262b6d3e124b7c8f21ed6,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/internal-coulomb-water-pilot-20261016,5fbb4cd4fffec421d4f5e30531c87cb49978022b,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/jnk1-cause-local-plane-20261016,95231931278c3ae974ee5ca1a8b43f24fb9556ae,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/jnk1-water-orientation-20261016,c5759ab2d6ec9fc06f2fbde3ac130f69fe33d6b8,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/molecular-experiment-ledger-20261016,9a9a9aa880c979084b2759686597a11c7797bfe8,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/molecular-stage5-environment-20261016,0be57baf8246f829170a01d6700d4ef3abfd00eb,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/molecular-stage6-jnk1-20261016,cadafa12269f2e24b2eb4576184a175cd5cf2380,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/pfk-8dof-water-descent-20261016,a905ebe267e8c9275486b8ea6cbbbbd5f252e631,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/pfk-adaptive-water-20261016,be8db3019116e4c42bb536fe40d7dbd2af3608f8,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/pfk-heldout-water-20261016,5bbcb22535c2111aeedb9855effa35f4e61acc2d,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+docs/pfk-water-stationarity-20261017,a5cbe79c07425521281dc9ac490ffbe8c9ee668d,docs,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,docs branch
+dot/canonical-pose-report-20261005,99c175faf25accaed3b2e67bd34bb50e28b161a9,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/closest-contact-20261005,7c7d777ec0b0b061145db2af89e5ddf5c338eeb8,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/comparison-evidence-20261005,d362f4ddcbf40989bba5ae18ceb9eef79330c8ff,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/comparison-termination-20261006,9b6aa6a894f445915d0e9c4a7bdeb337177fe92d,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/component-force-diagnostics-v1-20261010,2c07c36c07c0dadc407951869af9306a32cfdfc5,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/component-scan-20261005,409db5101d147dd1677aad1c79311375acc0ef89,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/contact-diversity-selection-20261026,0558dc79fec8999729ffa4fd570157ad8443a08d,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/declared-geometry-policy-20261026,a9e0c53651c8fbd49da5ade5288e807a340cac35,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/explicit-long-budget-20261014,3a4893d9b4320e953ff63e2f078e0b7d349f929e,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/fixed-receptor-structure-refinement-20261027,b8be7a5e7869ecebc704421496b70082c8971515,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/fourier-cartesian-comparison-20261007,2453f64226b3c5fe8c2a2928231031af88d97878,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/gro-width-compatibility-20261005,db48f7a4328e8b20aaa703d070b3fd97d023d0b2,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/installed-receipts-20261005,5dc0eebeaef3ac743762197d70714cc9d3cbcbde,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/installed-synthetic-workflow-20261006,a00eb9234d4d57e8476adf3917ac27c47ea303b9,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/linear-harmonic-angle-20261007,dd1f94421cac9c27615745be9de8f4535b9a01bb,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/morgan-worker-import-20261005,6a8da1865b3c6e921409ec59d2aae350a9fae627,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/native-ligand-preparation-20261027,334964fe2c4300a538bd8c7679a5d892cbdff691,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/offline-pose-lineage-20261026,a5f08d4bb1c697364e7eb40317b2f55963840547,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/offline-residue-contacts-20261026,74195da3a4ecea9ee2429f4eae1f6df3590c5bd4,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/parent-internal-shape-20261007,b3bf5c6a657a75466fe2a94fdd49d6ae5dcc5032,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/portable-comparison-receipts-20261006,6952245c9b729e68f425d6d0eb32fef09635d343,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/pose-budget-allocation-20261026,fd2eaab18cd0136d14e041fe37f4f2e022b91e18,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/precise-compiled-coordinates-20261005,7a7e91f26595c1fdc67b7bb0390729b85b414ea6,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/prepared-cartesian-budget-v3-20261010,e4060c627405f86b33181c7c886f2b364bb5e7e9,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/prepared-fourier-development-20261007,1f75cc7f776a0d200d2e0d46d8f3b0a409fb7762,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/prepared-fourier-structure-bridge-20261027,6a1ba6fc402d9586b16a589401a2b0ef8ea8279d,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/prepared-shape-comparison-v1-20261010,d966a13e73181b989ffc2541052cce2f04603b84,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/public-pose-readiness-ledger-20261027,5519e40a6a82116ac9e7a2af067cb1d3d651c4fc,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/saved-cross-contact-adapter-20261026,df93a493af587df3f4263e6dcfcbdbbcc5593722,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/saved-force-differences-20261026,8ce0155ae84973ba3fbf35a6cae672a340f5e66a,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/selector-integrity-20261005,c5b3cf474a0fa0f5689da0aefc7575a1a1df2294,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/shape-comparison-supervisor-v1-20261010,ec9db338f3d5265ce5d4dc55e263aa6133c172f1,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/shared-api-tests-20261005,04fa6006b4bf3847237a9a5910abcf7967a75f89,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/stagnation-search-controller-20261026,5b62a2d7a8e2aa6812f5440565b292ffa4c405cf,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+dot/structure-preserving-refinement-20261027,718eea2015199848aa1c147b7fe02b66d5844e3b,dot,unclassified,unclassified,,,,true,no open PR and no known prefix
+feat/benchmark-contract-schema,9f917bfcf3bc5b4921f5464b97e7a2833cac64be,feat,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,feat branch
+feat/security-startup-preflight,3ec3a5a003c6f2ee6eb8d90e282df29ee444860f,feat,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,feat branch
+fix/ai-training-evidence-integrity-20260907,b2406eb631361b22e94cfa1d2efc052a6b7a8963,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/biodiscovery-geometric-context-20260907,1e2d07e6d4e6ac3ccf171a5170cd39ac836c74f3,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/biodiscovery-pose-validity-20260906,2369b7b0434e77fc33ca951cf35368af21c476c7,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/biodiscovery-protein-input-integrity-20260905,f284b39c296980d3ec6fedd1b30de28e2f042920,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/biodiscovery-residue-completeness-20260905,ffe31c01cf1872c8aa78d7f4200f20d589259ccc,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/biodiscovery-rmsd-input-integrity-20260906,925004bfdc31b049df9e75ebd803bc6a51b09b25,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/deep-review-receptor-domain-20260907,fa5122a1cf5e10085e335138aff9508a09b4da9a,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/deep-review-training-boundaries-20260907,0c1133d8f802c23f7b844ab83d078b7de8bfb0d2,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/direct-training-and-routing-boundaries-20260907,1eae5aa4fdccb345f84fd5bc37971e651fcf1972,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/paired-residual-evidence-20260907,6b4962c84c98fa45ea590fe62da1441664bff62a,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+fix/residual-learning-evidence-20260907,bda13c6436b0170a530e0e6e47f715514d07165f,fix,open_pr_review,open_pr_review,497,false,main,true,open PR #497 (non-draft); base main; mergeable CONFLICTING
+fix/stability-observation-evidence-20260907,39237b61f023263ceb4a9f1fd2a92110fb0106dd,fix,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,fix branch
+improve/assay-rank-e1-e3-20260922,576bf9ad8ace9ed8d6c02a8399583455a88b33dc,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/cpu-extended-selection-work-20260916,f73d029f366acf0849a6cd079c225f40bbf6b3e2,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/cpu-refinement-numerics-comparison-20260916,81df1be3860a4482bfaa640a54aecb7d6fe7bb57,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/evidence-tangent-d1-d2-20260919,36117b41dc10935650beabea1d94e6705b81b9ef,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/f1-f2-mobile-20260922,0679bc7c1de00798e8d42499c450c76ccba2b1ea,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/fixed-receptor-d3-20260919,67500dd17fea129c628d8a4bf3ca5a4255b768ae,improve,open_pr_review,open_pr_review,540,false,main,true,open PR #540 (non-draft); base main; mergeable CONFLICTING
+improve/fixed-receptor-d3-20260920,d13197fd5951f4d46e812b16ae635ca4d1d2054f,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+improve/fixed-receptor-resume-20260919,2db036e0cee35caaaeca78533d8fe9d578e19973,improve,open_pr_review,open_pr_review,539,false,main,true,open PR #539 (non-draft); base main; mergeable CONFLICTING
+improve/rank-recovery-d3-f1-f2-20260922,df0d09535703429a80da4a8662882e0b4c9d30fe,improve,feature_or_fix_inventory,feature_or_fix_inventory,,,,true,improve branch
+integration/research-core-reconcile-20260914,0cc80c19aa6c05e4eda78636cf570873aa48f79a,integration,unclassified,unclassified,,,,true,no open PR and no known prefix
+main,0f8c05c1f0a651be3a148f6a398cbc6f6c44378c,main,canonical,canonical,,,,true,default branch

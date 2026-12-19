@@ -18,6 +18,7 @@ betelgeuze-product = "betelgeuze_product.cli:main"
 betelgeuze-cameo = "betelgeuze_cameo.cli:main"
 betelgeuze-cleanup = "betelgeuze_cleanup.cli:main"
 betelgeuze-dock = "betelgeuze_product.docking_cli:main"
+betelgeuze-app = "betelgeuze_app.cli:main"
 
 betelgeuze-comparison-receipt = "betelgeuze_product.comparison_receipts:main"
 betelgeuze-comparison = "betelgeuze_product.installed_synthetic_comparison:main"
@@ -32,6 +33,7 @@ include = [
   "betelgeuze_product*",
   "betelgeuze_cameo*",
   "betelgeuze_cleanup*",
+  "betelgeuze_app*",
 ]
 exclude = ["benchmarks*"]
 
