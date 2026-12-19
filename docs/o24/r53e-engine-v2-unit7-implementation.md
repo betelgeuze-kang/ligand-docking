@@ -45,3 +45,34 @@
 - 침묵 재시도 없음: `EngineAttempt`는 1회용 함수 인자로 모델링.
 - 프로세스 장애 복구만 지원(전원 장애 내구성 제외, 디렉터리 fsync 없음).
 - `EngineAborted`/`EngineFixed64InvariantsViolated`는 outcome enum에만 존재하고 아직 발행되지 않음(07-05).
+
+## 07-05 엔진 정지 outcome (후속 슬라이스)
+
+- `EngineStop { Failed(TransactionFailure), Aborted(String), Fixed64InvariantsViolated(RollbackReport) }` 도입.
+- `TransactionOutcome`에 `EngineAborted`·`EngineFixed64InvariantsViolated` 발행: 엔진 1회 시도 후 claim 유지, marker/receipt/ledger **미기록**, `evidence_persisted=false`, `terminal_status=None`.
+- shipped 경로는 `search_short_range` 오류를 `EngineStop::Failed`로 매핑(동작 불변). abort/fixed64 신호는 엔진 계약이 제공할 때만 발생.
+- 테스트: abort → claim 유지·재시작 StateUnknown, fixed64 → 증거 미기록.
+
+## 07-06 잔여 실패 경계
+
+| 경계 | 테스트 | 결과 |
+|---|---|---|
+| #7 kill -9 (엔진 실행 중) | `a_killed_engine_holder_leaves_the_claim_and_blocks_restart` | claim 생존, kernel lock 자동 해제, 재시작 `StateUnknown`, 엔진 0 |
+| #8 receipt 게시 후 종료 | `a_receipt_without_a_marker_after_a_crash_is_commit_state_unknown` | `StateUnknown`, receipt 보존, marker 없음 |
+| #11 동시 2프로세스 | `two_processes_contend_for_one_token_and_only_one_engine_runs` | 정확히 1 프로세스 `EngineCommitted`, 패자 `Blocked`/`AlreadyCommitted` |
+| #5 확장: commit 없는 evidence | `evidence_without_a_commit_blocks_execution` | 엔진 전 거부 |
+| #9 marker 게시 중 종료 | `a_lost_ledger_after_commit_is_commit_state_unknown` 등 reader 테스트 | `CommitStateUnknown`, 엔진 0 |
+| lock 해제 실패 | NOT_OBSERVABLE | `unlock` 실패를 강제할 수단 없음(close 시점 kernel 보장) — 문서화 |
+
+- `selection_run` 테스트 **25**, crate 전체 **220 passed / 0 failed**, fmt·clippy PASS.
+
+## 07-07 PyO3 opt-in 연결
+
+- `rust_engine_v2/src/docking_v2.rs`에 `selection_transaction_run(...)` pyfunction 추가.
+  - 인자: `docking_search_v2`와 같은 18개 배열 + `search_config`/`short_range_config` + `envelope_path`/`approval_path`/`evidence_root`.
+  - `docking_search_v2`의 입력 조립부를 `build_selection_input(...)`으로 추출해 두 함수가 **같은 입력 계약**을 사용한다. 기존 함수의 조립→사전 검증 순서는 그대로다.
+  - 요청 조립은 파일 바이트를 정본 코덱(`RunEnvelope::parse`, `SelectionApproval::parse`)으로만 해석하고, `RunRequest { envelope, envelope_file_bytes, approval, input, config }`를 만든 뒤 `py.allow_threads` 안에서 `run_selection_once`를 **1회** 호출한다.
+  - 반환 dict: `outcome` + `record`(소비/claim/엔진 시도·콜수/evidence_persisted/terminal_status/run identity/receipt·ledger·marker digest/cleanup) + 실패 시 `failure_kind`/`failure_detail`, abort 시 `reason`, fixed64 시 `rollback_detail`.
+  - **기본 경로 무변경**: `docking_search_v2`는 transaction을 호출하지 않는다. opt-in은 이 함수를 명시적으로 호출할 때만 발생하며, 판정·순서·lock·marker 로직은 전부 `selection_run`이 소유한다(PyO3는 얇은 어댑터).
+- 검증: `rust_engine_v2` `cargo check --offline --locked` PASS, `cargo clippy -- -D warnings` PASS, `cargo fmt --check` PASS.
+- 한계: 이 함수는 아직 배포/CI 제품 경로에 연결하지 않는다(07-07 범위 = opt-in 호출 표면). EngineAborted/Fixed64 outcome은 엔진 계약이 해당 신호를 제공할 때만 발생한다.
