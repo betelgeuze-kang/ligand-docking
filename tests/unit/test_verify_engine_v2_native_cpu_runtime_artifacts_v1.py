@@ -15,6 +15,8 @@ from tools.verify_engine_v2_native_cpu_runtime_artifacts_v1 import (
     DEFAULT_NATIVE_WORKFLOW,
     DEFAULT_PACKAGING_TEST,
     DEFAULT_RELEASE_WORKFLOW,
+    FROZEN_CONTRACT,
+    RELEASE_POLICY,
     verify,
 )
 
@@ -38,7 +40,7 @@ def test_native_cpu_runtime_artifact_contract_verifies() -> None:
 
     assert result["status"] == "verified_static_non_authoritative"
     assert result["contract_sha256"] == (
-        "195abc14487ccec4d0f8065fa0e642337ce42691cebee4f47106b94bd2d0ebe8"
+        "15b3aa60f001a8a91a9f6c624386b41d95bb79bdfa2792e6daa99fe4046813d8"
     )
     assert result["abi_rows"] == ["cp310-cp310", "cp311-cp311", "cp312-cp312"]
     assert result["artifact_count_per_workflow_run"] == 3
@@ -88,8 +90,8 @@ def test_native_cpu_runtime_artifact_contract_rejects_policy_drift(
     ("old", "new", "message"),
     (
         (
-            "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
-            "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+            "      - name: Upload native wheel and SBOM\n        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+            "      - name: Upload native wheel and SBOM\n        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
             "upload step changed",
         ),
         (
@@ -139,6 +141,8 @@ def test_native_cpu_runtime_artifact_contract_rejects_workflow_drift(
             "native_workflow_path",
             "Verify native CPU runtime artifacts v1 contract",
         ),
+        (DEFAULT_RELEASE_WORKFLOW, "release_workflow_path", RELEASE_POLICY),
+        (DEFAULT_NATIVE_WORKFLOW, "native_workflow_path", RELEASE_POLICY),
         (DEFAULT_BUILD_TOOL, "build_tool_path", 'NATIVE_VERSION = "0.2.0rc6"'),
         (DEFAULT_NATIVE_BUILD_RS, "native_build_rs_path", '"verified_frozen_wrapper"'),
         (
@@ -186,3 +190,26 @@ def test_native_cpu_runtime_artifact_contract_rejects_noncanonical_json(
 
     with pytest.raises(ContractError, match="not canonical JSON"):
         verify(contract_path=contract)
+
+
+def test_release_policy_is_only_an_upload_pin_change() -> None:
+    frozen = json.loads(FROZEN_CONTRACT.read_bytes())
+    release = json.loads(DEFAULT_CONTRACT.read_bytes())
+    assert frozen["artifact"]["upload_action"] == (
+        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+    )
+    frozen["artifact"]["upload_action"] = (
+        "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+    )
+    assert release == frozen
+    with pytest.raises(ContractError, match="artifact policy"):
+        verify(contract_path=FROZEN_CONTRACT)
+
+
+def test_frozen_policy_rejects_release_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "tools.verify_engine_v2_native_cpu_runtime_artifacts_v1.FROZEN_CONTRACT",
+        DEFAULT_CONTRACT,
+    )
+    with pytest.raises(ContractError, match="frozen v1 artifact contract"):
+        verify()

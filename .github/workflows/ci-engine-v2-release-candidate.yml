@@ -60,6 +60,7 @@ on:
       - "docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md"
       - "tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py"
       - "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+      - "config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json"
       - "tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py"
       - "docs/engine_v2_native_cpu_runtime_artifacts_v1.md"
       - "betelgeuze_engine_v2/docking/full_pipeline_cpu_performance_v1.py"
@@ -186,6 +187,7 @@ jobs:
             docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md
             tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             config/engine_v2_native_cpu_runtime_artifacts_v1.json
+            config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json
             tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             docs/engine_v2_native_cpu_runtime_artifacts_v1.md
             config/engine_v2_cpu_performance_profile_v3.json
@@ -586,6 +588,7 @@ jobs:
             docs/engine_v2_repository_synthetic_d0_cpu_parity_v1.md
             tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             config/engine_v2_native_cpu_runtime_artifacts_v1.json
+            config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json
             tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py
             docs/engine_v2_native_cpu_runtime_artifacts_v1.md
             config/engine_v2_cpu_performance_profile.json
@@ -694,7 +697,7 @@ jobs:
 
       # Keep the upload action bound by the frozen native CPU runtime artifact v1 policy.
       - name: Upload native wheel and SBOM
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: engine-v2-native-0.2.0rc6-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

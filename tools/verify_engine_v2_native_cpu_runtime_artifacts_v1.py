@@ -12,7 +12,10 @@ from typing import Any
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONTRACT = REPOSITORY_ROOT / "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+FROZEN_CONTRACT = REPOSITORY_ROOT / "config/engine_v2_native_cpu_runtime_artifacts_v1.json"
+FROZEN_SHA256 = "195abc14487ccec4d0f8065fa0e642337ce42691cebee4f47106b94bd2d0ebe8"
+RELEASE_POLICY = "config/engine_v2_native_cpu_runtime_artifacts_v1_upload_v7_0_2.json"
+DEFAULT_CONTRACT = REPOSITORY_ROOT / RELEASE_POLICY
 DEFAULT_RELEASE_WORKFLOW = REPOSITORY_ROOT / ".github/workflows/ci-engine-v2-release-candidate.yml"
 DEFAULT_NATIVE_WORKFLOW = REPOSITORY_ROOT / ".github/workflows/ci-native-compute-abi.yml"
 DEFAULT_BUILD_TOOL = REPOSITORY_ROOT / "tools/build_engine_v2_native_wheel.py"
@@ -25,8 +28,8 @@ DEFAULT_CONTRACT_TEST = (
 )
 DEFAULT_DOCUMENTATION = REPOSITORY_ROOT / "docs/engine_v2_native_cpu_runtime_artifacts_v1.md"
 
-POLICY_SHA256 = "195abc14487ccec4d0f8065fa0e642337ce42691cebee4f47106b94bd2d0ebe8"
-UPLOAD_ACTION = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
+POLICY_SHA256 = "15b3aa60f001a8a91a9f6c624386b41d95bb79bdfa2792e6daa99fe4046813d8"
+UPLOAD_ACTION = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 ARTIFACT_NAME = (
     "engine-v2-native-0.2.0rc6-${{ matrix.abi }}-"
     "${{ github.run_id }}-${{ github.run_attempt }}"
@@ -227,6 +230,7 @@ def _verify_release_workflow(path: Path) -> None:
         path,
         (
             "config/engine_v2_native_cpu_runtime_artifacts_v1.json",
+            RELEASE_POLICY,
             "tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
             "tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
             "docs/engine_v2_native_cpu_runtime_artifacts_v1.md",
@@ -235,6 +239,7 @@ def _verify_release_workflow(path: Path) -> None:
     )
     for wired_path in (
         "config/engine_v2_native_cpu_runtime_artifacts_v1.json",
+        RELEASE_POLICY,
         "tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
         "tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
         "docs/engine_v2_native_cpu_runtime_artifacts_v1.md",
@@ -274,7 +279,7 @@ def _verify_release_workflow(path: Path) -> None:
     if re.search(r"^        if:", upload, flags=re.MULTILINE):
         raise ContractError("native artifact upload must run for every ABI row")
     upload_snippets = (
-        f"        uses: {UPLOAD_ACTION} # v7.0.1",
+        f"        uses: {UPLOAD_ACTION} # v7.0.2",
         f"          name: {ARTIFACT_NAME}",
         "            native-dist-a/*.whl",
         "            native-dist-a/*.spdx.json",
@@ -290,6 +295,7 @@ def _verify_native_workflow(path: Path) -> None:
     workflow = path.read_text(encoding="utf-8")
     wired = (
         "config/engine_v2_native_cpu_runtime_artifacts_v1.json",
+        RELEASE_POLICY,
         "tools/verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
         "tests/unit/test_verify_engine_v2_native_cpu_runtime_artifacts_v1.py",
         "docs/engine_v2_native_cpu_runtime_artifacts_v1.md",
@@ -318,6 +324,8 @@ def verify(
     contract_test_path: Path = DEFAULT_CONTRACT_TEST,
     documentation_path: Path = DEFAULT_DOCUMENTATION,
 ) -> dict[str, object]:
+    if hashlib.sha256(FROZEN_CONTRACT.read_bytes()).hexdigest() != FROZEN_SHA256:
+        raise ContractError("frozen v1 artifact contract SHA-256 changed")
     document, raw = _load_contract(contract_path)
     _require_exact(
         frozenset(document),
