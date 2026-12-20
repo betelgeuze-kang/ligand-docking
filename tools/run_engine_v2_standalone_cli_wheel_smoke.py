@@ -20,6 +20,8 @@ from betelgeuze_engine_v2.molecular import (
     canonical_system_sha256,
 )
 
+ENGINE_STANDALONE_CLI = "betelgeuze-engine-v2-standalone"
+
 
 def _provenance(name: str, digest: str) -> engine.StructureProvenance:
     return engine.StructureProvenance(
@@ -113,10 +115,17 @@ def _run(cli: Path, *arguments: str) -> None:
     )
     if completed.returncode != 0 or completed.stdout or completed.stderr:
         raise RuntimeError(
-            f"betelgeuze-dock {' '.join(arguments[:1])} failed: "
+            f"{cli.name} {' '.join(arguments[:1])} failed: "
             f"returncode={completed.returncode}; stdout={completed.stdout!r}; "
             f"stderr={completed.stderr!r}"
         )
+
+
+def installed_cli_path(python_executable: Path | None = None) -> Path:
+    """Return the Engine-owned standalone console script for an interpreter."""
+
+    executable = Path(sys.executable if python_executable is None else python_executable)
+    return executable.with_name(ENGINE_STANDALONE_CLI)
 
 
 def run(work_directory: Path, *, forbidden_import_root: Path | None) -> None:
@@ -126,9 +135,11 @@ def run(work_directory: Path, *, forbidden_import_root: Path | None) -> None:
         if package_path == forbidden or forbidden in package_path.parents:
             raise RuntimeError("Engine v2 imported from the checkout, not the wheel")
     work_directory.mkdir(mode=0o700, parents=False, exist_ok=False)
-    cli = Path(sys.executable).with_name("betelgeuze-dock")
+    cli = installed_cli_path()
     if not cli.is_file():
-        raise RuntimeError("installed betelgeuze-dock entry point is missing")
+        raise RuntimeError(
+            f"installed {ENGINE_STANDALONE_CLI} entry point is missing"
+        )
 
     receptor = _system(receptor=True)
     ligand = _system(receptor=False)
