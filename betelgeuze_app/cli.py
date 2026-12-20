@@ -1,0 +1,76 @@
+"""Command-line entry point for the read-only unified facade."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Any, Sequence
+
+from .facade import FACADE_VERSION, UnifiedFacade
+
+
+def _print_json(payload: Any) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
+    sys.stdout.write("\n")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="betelgeuze-app",
+        description=(
+            "Read-only unified facade over the Betelgeuze product and Engine v2. "
+            "Execution remains with the owning package."
+        ),
+    )
+    parser.add_argument("--version", action="version", version=FACADE_VERSION)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("capabilities", help="print the unified capability snapshot")
+    subparsers.add_parser("status", help="print the unified status summary")
+    doctor = subparsers.add_parser("doctor", help="run read-only facade health checks")
+    doctor.add_argument("--json", action="store_true", help="print machine-readable output")
+    product = subparsers.add_parser("product", help="pass through to the product CLI")
+    product.add_argument("args", nargs=argparse.REMAINDER)
+    engine = subparsers.add_parser("engine-v2", help="pass through to Engine v2 cli_dispatch")
+    engine.add_argument("args", nargs=argparse.REMAINDER)
+    standalone = subparsers.add_parser(
+        "engine-v2-standalone",
+        help="pass through to the Engine v2 standalone CLI",
+    )
+    standalone.add_argument("args", nargs=argparse.REMAINDER)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _build_parser()
+    arguments = parser.parse_args(list(argv) if argv is not None else None)
+    facade = UnifiedFacade()
+    if arguments.command == "capabilities":
+        _print_json(facade.capabilities())
+        return 0
+    if arguments.command == "status":
+        _print_json(facade.status())
+        return 0
+    if arguments.command == "doctor":
+        result = facade.doctor()
+        if arguments.json:
+            _print_json(result)
+        else:
+            sys.stdout.write(f"facade={result['facade_version']} healthy={result['healthy']}\n")
+            for check in result["checks"]:
+                sys.stdout.write(
+                    f"{check['status']:4} {check['check']}: {check.get('detail', '')}\n"
+                )
+        return 0 if result["healthy"] else 1
+    if arguments.command == "product":
+        return facade.product_main(arguments.args)
+    if arguments.command == "engine-v2":
+        return facade.engine_main(arguments.args, mode="dispatch")
+    if arguments.command == "engine-v2-standalone":
+        return facade.engine_main(arguments.args, mode="standalone")
+    parser.error(f"unknown command: {arguments.command}")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

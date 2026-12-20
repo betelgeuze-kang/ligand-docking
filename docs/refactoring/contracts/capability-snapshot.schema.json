@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://betelgeuze.local/schemas/capability-snapshot.schema.json",
+  "title": "Betelgeuze unified capability snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "facade_version",
+    "producers",
+    "capabilities",
+    "summary",
+    "policy",
+    "snapshot_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "betelgeuze.unified_capability_snapshot/1.0.0"
+    },
+    "facade_version": {
+      "type": "string"
+    },
+    "producers": {
+      "type": "object",
+      "required": ["product", "engine_v2"],
+      "additionalProperties": false,
+      "properties": {
+        "product": {"type": "object"},
+        "engine_v2": {"type": "object"}
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "registry_key",
+          "capability_id",
+          "producer",
+          "domain",
+          "status",
+          "claim_state",
+          "accounting_green",
+          "scientific_validity_green",
+          "execution_enabled",
+          "internal_execution_enabled",
+          "customer_execution_enabled",
+          "claim_safe",
+          "owner",
+          "risk",
+          "blockers",
+          "dependencies",
+          "definition_of_done",
+          "evidence_refs"
+        ],
+        "properties": {
+          "registry_key": {"type": "string"},
+          "capability_id": {"type": "string"},
+          "producer": {"enum": ["product", "engine_v2"]},
+          "domain": {"type": "string"},
+          "status": {"type": "string"},
+          "claim_state": {"type": "string"},
+          "accounting_green": {"type": "boolean"},
+          "scientific_validity_green": {"type": "boolean"},
+          "execution_enabled": {"const": false},
+          "internal_execution_enabled": {"type": "boolean"},
+          "customer_execution_enabled": {"const": false},
+          "claim_safe": {"type": "boolean"},
+          "owner": {"type": "string"},
+          "risk": {"type": "string"},
+          "blockers": {"type": "array", "items": {"type": "string"}},
+          "dependencies": {"type": "array", "items": {"type": "string"}},
+          "definition_of_done": {"type": "array", "items": {"type": "string"}},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {"type": "object"},
+    "policy": {
+      "type": "object",
+      "required": ["read_only", "execution_enabled", "customer_execution_enabled"],
+      "properties": {
+        "read_only": {"const": true},
+        "execution_enabled": {"const": false},
+        "customer_execution_enabled": {"const": false},
+        "description": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "snapshot_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://betelgeuze.local/schemas/run-request.schema.json",
+  "title": "Betelgeuze run request",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "request_id",
+    "lane",
+    "capability_key",
+    "inputs",
+    "config"
+  ],
+  "properties": {
+    "schema_version": {"const": "betelgeuze.run_request/1.0.0"},
+    "request_id": {"type": "string", "minLength": 1},
+    "lane": {"type": "string", "minLength": 1},
+    "capability_key": {"type": "string", "minLength": 1},
+    "inputs": {"type": "object"},
+    "config": {"type": "object"}
+  },
+  "additionalProperties": false
+}
