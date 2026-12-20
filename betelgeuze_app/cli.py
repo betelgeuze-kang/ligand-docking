@@ -1,4 +1,4 @@
-"""Command-line entry point for the read-only unified facade."""
+"""Command-line entry point for the read-only-by-default unified facade."""
 
 from __future__ import annotations
 
@@ -11,9 +11,17 @@ from .contracts import FacadeError
 from .facade import FACADE_VERSION, UnifiedFacade
 
 
+_PASS_THROUGH_COMMANDS = frozenset({"product", "engine-v2", "engine-v2-standalone"})
+
+
 def _print_json(payload: Any) -> None:
     sys.stdout.write(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
     sys.stdout.write("\n")
+
+
+def _print_error(error: FacadeError) -> None:
+    sys.stderr.write(json.dumps(error.to_dict(), ensure_ascii=False, sort_keys=True))
+    sys.stderr.write("\n")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -41,11 +49,13 @@ def _build_parser() -> argparse.ArgumentParser:
     product = subparsers.add_parser(
         "product",
         help="delegate a read-only product status-artifact query",
+        add_help=False,
     )
     product.add_argument("args", nargs=argparse.REMAINDER)
     engine = subparsers.add_parser(
         "engine-v2",
         help="delegate Engine v2 cli_dispatch (read-only unless --allow-execution)",
+        add_help=False,
     )
     engine.add_argument("args", nargs=argparse.REMAINDER)
     standalone = subparsers.add_parser(
@@ -54,54 +64,70 @@ def _build_parser() -> argparse.ArgumentParser:
             "delegate the Engine v2 standalone CLI "
             "(requires --allow-execution; all commands write or execute)"
         ),
+        add_help=False,
     )
     standalone.add_argument("args", nargs=argparse.REMAINDER)
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = _build_parser()
-    arguments = parser.parse_args(list(argv) if argv is not None else None)
+def _pass_through(
+    command: str,
+    argv: list[str],
+    *,
+    allow_execution: bool = False,
+) -> int:
     facade = UnifiedFacade()
-    if arguments.command == "capabilities":
-        _print_json(facade.capabilities())
-        return 0
-    if arguments.command == "status":
-        _print_json(facade.status())
-        return 0
-    if arguments.command == "doctor":
-        result = facade.doctor()
-        if arguments.json:
-            _print_json(result)
-        else:
-            sys.stdout.write(f"facade={result['facade_version']} healthy={result['healthy']}\n")
-            for check in result["checks"]:
-                sys.stdout.write(
-                    f"{check['status']:4} {check['check']}: {check.get('detail', '')}\n"
-                )
-        return 0 if result["healthy"] else 1
+    if command == "product":
+        return facade.product_main(argv)
+    if command == "engine-v2":
+        if allow_execution:
+            return facade.engine_main(argv, mode="dispatch", allow_execution=True)
+        return facade.engine_main(argv, mode="dispatch")
+    if allow_execution:
+        return facade.engine_main(argv, mode="standalone", allow_execution=True)
+    return facade.engine_main(argv, mode="standalone")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    raw_arguments = list(sys.argv[1:] if argv is None else argv)
     try:
-        if arguments.command == "product":
-            return facade.product_main(arguments.args)
-        if arguments.command == "engine-v2":
-            return facade.engine_main(
+        # Pass-through commands are handled before argparse sees their tokens.
+        # This is required for verbatim forwarding of receiver options, their
+        # order, and receiver-owned --help handling.
+        if raw_arguments and raw_arguments[0] in _PASS_THROUGH_COMMANDS:
+            return _pass_through(raw_arguments[0], raw_arguments[1:])
+
+        parser = _build_parser()
+        arguments = parser.parse_args(raw_arguments)
+        facade = UnifiedFacade()
+        if arguments.command == "capabilities":
+            _print_json(facade.capabilities())
+            return 0
+        if arguments.command == "status":
+            _print_json(facade.status())
+            return 0
+        if arguments.command == "doctor":
+            result = facade.doctor()
+            if arguments.json:
+                _print_json(result)
+            else:
+                sys.stdout.write(f"facade={result['facade_version']} healthy={result['healthy']}\n")
+                for check in result["checks"]:
+                    sys.stdout.write(
+                        f"{check['status']:4} {check['check']}: {check.get('detail', '')}\n"
+                    )
+            return 0 if result["healthy"] else 1
+        if arguments.command in _PASS_THROUGH_COMMANDS:
+            return _pass_through(
+                arguments.command,
                 arguments.args,
-                mode="dispatch",
                 allow_execution=arguments.allow_execution,
             )
-        if arguments.command == "engine-v2-standalone":
-            return facade.engine_main(
-                arguments.args,
-                mode="standalone",
-                allow_execution=arguments.allow_execution,
-            )
-    except FacadeError as exc:
-        sys.stderr.write(
-            json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
-        )
+        parser.error(f"unknown command: {arguments.command}")
         return 2
-    parser.error(f"unknown command: {arguments.command}")
-    return 2
+    except FacadeError as error:
+        _print_error(error)
+        return 2
 
 
 if __name__ == "__main__":
