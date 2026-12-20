@@ -1,18 +1,15 @@
 """CLI contract regression tests for the facade pass-through boundary.
 
 These tests use recording mocks for the owning product and Engine CLIs.  They
-do not execute a product, docking, or standalone command.  Tests marked
-``xfail(strict=False)`` pin the current Phase 2.1 flag-placement wording; W1
-owns ``betelgeuze_app/cli.py`` and ``facade.py`` and may intentionally change
-that spelling during Phase 2.2, in which case MAIN should reconcile them at
-integration rather than changing the receiver boundary.
+do not execute a product, docking, or standalone command.  The flag-placement
+tests pin the integrated Phase 2.2 contract: the documented global
+``--allow-execution`` is accepted before an Engine pass-through command, while
+a trailing occurrence remains receiver-owned and never becomes a facade opt-in.
 """
 
 from __future__ import annotations
 
 import json
-
-import pytest
 
 from betelgeuze_app.cli import main as cli_main
 from betelgeuze_engine_v2 import cli_dispatch, standalone_cli
@@ -125,13 +122,6 @@ def test_global_allow_execution_before_engine_and_standalone_forwards_without_fl
     assert standalone_calls == [standalone_tokens]
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason=(
-        "W1 owns cli.py/facade.py and may add subcommand-local --allow-execution "
-        "during Phase 2.2; MAIN reconciles this placement test at integration"
-    ),
-)
 def test_allow_execution_after_subcommand_is_not_a_facade_opt_in(
     monkeypatch, capsys
 ) -> None:
@@ -162,13 +152,6 @@ def test_allow_execution_after_subcommand_is_not_a_facade_opt_in(
     assert calls == []
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason=(
-        "W1 owns cli.py/facade.py and may change pass-through flag placement; "
-        "MAIN reconciles this token-preservation test at integration"
-    ),
-)
 def test_allow_execution_after_dispatch_command_stays_in_receiver_tokens(
     monkeypatch,
 ) -> None:
