@@ -34,11 +34,13 @@ include = [
   "betelgeuze_cameo*",
   "betelgeuze_cleanup*",
   "betelgeuze_app*",
+  "config*",
 ]
 exclude = ["benchmarks*"]
 
 [tool.setuptools.package-data]
 "betelgeuze_engine_v2.docking" = ["synthetic_d0_fixture_admission.json"]
+config = ["product_capability_matrix.yaml"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements-package.txt"]}
