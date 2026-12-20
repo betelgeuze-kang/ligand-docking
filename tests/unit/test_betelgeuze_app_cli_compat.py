@@ -16,13 +16,15 @@ from betelgeuze_product import cli as product_cli
 class _RecordingFacade:
     def __init__(self) -> None:
         self.calls: list[tuple[str, list[str]]] = []
+        self.allow_execution_flags: list[bool] = []
 
     def product_main(self, argv):
         self.calls.append(("product", list(argv)))
         return 11
 
-    def engine_main(self, argv, *, mode="dispatch"):
+    def engine_main(self, argv, *, mode="dispatch", allow_execution=False):
         self.calls.append((mode, list(argv)))
+        self.allow_execution_flags.append(allow_execution)
         return 12 if mode == "dispatch" else 13
 
 
@@ -114,6 +116,50 @@ def test_cli_pass_through_forwards_exact_tokens(
 
     assert cli_main(argv) == expected_code
     assert fake.calls == expected_call
+
+
+def test_global_opt_in_before_pass_through_keeps_option_leading_receiver_argv(
+    monkeypatch,
+):
+    fake = _RecordingFacade()
+    monkeypatch.setattr(app_cli, "UnifiedFacade", lambda: fake)
+    product_tokens = ["--root", "/tmp/root", "capabilities"]
+    engine_tokens = ["--help"]
+    standalone_tokens = ["--help"]
+
+    assert cli_main(["--allow-execution", "product", *product_tokens]) == 11
+    assert cli_main(["--allow-execution", "engine-v2", *engine_tokens]) == 12
+    assert (
+        cli_main(["--allow-execution", "engine-v2-standalone", *standalone_tokens])
+        == 13
+    )
+
+    assert fake.calls == [
+        ("product", product_tokens),
+        ("dispatch", engine_tokens),
+        ("standalone", standalone_tokens),
+    ]
+    assert fake.allow_execution_flags == [True, True]
+
+
+def test_global_allow_execution_with_product_remains_read_only(monkeypatch):
+    product_calls: list[list[str]] = []
+    engine_calls: list[list[str]] = []
+    monkeypatch.setattr(
+        product_cli,
+        "main",
+        lambda argv: product_calls.append(list(argv)) or 23,
+    )
+    monkeypatch.setattr(
+        cli_dispatch,
+        "main",
+        lambda argv: engine_calls.append(list(argv)) or 24,
+    )
+    product_tokens = ["--root", "/tmp/root", "capabilities"]
+
+    assert cli_main(["--allow-execution", "product", *product_tokens]) == 23
+    assert product_calls == [product_tokens]
+    assert engine_calls == []
 
 
 def test_cli_and_facade_forward_identical_argument_lists(monkeypatch):

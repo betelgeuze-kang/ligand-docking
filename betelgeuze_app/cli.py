@@ -116,6 +116,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         if raw_arguments and raw_arguments[0] in _PASS_THROUGH_COMMANDS:
             return _pass_through(raw_arguments[0], raw_arguments[1:])
 
+        # argparse's REMAINDER does not accept receiver argv that starts with
+        # an option when a root option precedes the pass-through subcommand
+        # (for example, "--allow-execution product --root /tmp/root
+        # capabilities"). Handle the documented global opt-in here so the
+        # receiver still sees its argv verbatim. Product remains read-only and
+        # never receives execution permission.
+        if (
+            len(raw_arguments) >= 2
+            and raw_arguments[0] == "--allow-execution"
+            and raw_arguments[1] in _PASS_THROUGH_COMMANDS
+        ):
+            command = raw_arguments[1]
+            return _pass_through(
+                command,
+                raw_arguments[2:],
+                allow_execution=command != "product",
+            )
+
         parser = _build_parser()
         arguments = parser.parse_args(raw_arguments)
         facade = UnifiedFacade()
