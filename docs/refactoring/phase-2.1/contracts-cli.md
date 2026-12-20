@@ -35,6 +35,16 @@ before a positional argument could be interpreted by the facade and where
 The facade itself remains a verbatim forwarder. The CLI does not rewrite
 receiver arguments to make an invalid receiver invocation valid.
 
+### Permission boundary
+
+Pass-through is still subject to the W1 read-only-by-default boundary.
+`engine-v2 verify-result` and `verify-bundle` are delegated without an
+explicit flag only when they do not request an output artifact. Writes,
+docking execution, all standalone commands, and unknown dispatch commands
+require the facade-level `--allow-execution` option placed before the
+subcommand. The flag changes only facade permission; it does not rewrite the
+receiver arguments or create a new capability.
+
 ### Error boundary
 
 | Failure source | Observable behavior |

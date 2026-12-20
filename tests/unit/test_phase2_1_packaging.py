@@ -31,6 +31,10 @@ def test_product_and_engine_pyprojects_declare_distinct_owners() -> None:
     assert contract["errors"] == []
     assert contract["root_scripts"]["betelgeuze-dock"] == verify.PRODUCT_DOCK
     assert contract["engine_scripts"]["betelgeuze-engine-v2"] == verify.ENGINE_DOCK
+    assert (
+        contract["engine_scripts"]["betelgeuze-engine-v2-standalone"]
+        == verify.ENGINE_STANDALONE
+    )
     assert "betelgeuze-dock" not in contract["engine_scripts"]
     assert contract["duplicate_scripts"] == []
     assert contract["config_package_declared"] is True

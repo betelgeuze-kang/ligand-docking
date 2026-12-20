@@ -460,16 +460,18 @@ fixture can reach the current scorer, and that admission keeps reservation,
 Historical A/B, Fresh-128, public benchmark, product mutation, and all external
 claim authorities false.
 
-The provisional `betelgeuze-dock` console entry point exposes the same core as
-six file-oriented commands:
+The Engine distribution exposes the same core as six file-oriented commands
+through `betelgeuze-engine-v2-standalone`. The product distribution's
+`betelgeuze-dock` dispatcher forwards to this Engine standalone CLI when the
+invocation is not a product-prepared command:
 
 ```text
-betelgeuze-dock prepare-receptor --input SYSTEM --output SYSTEM
-betelgeuze-dock prepare-ligands --input SYSTEM [--input SYSTEM ...] --output-dir BUNDLE
-betelgeuze-dock define-pocket --synthetic-d0-fixture --coordinate-frame-id prepared-receptor-frame-v1 --output POCKET
-betelgeuze-dock dock --receptor SYSTEM --ligand SYSTEM --pocket POCKET --seed 4301 --test-only-synthetic --output RESULT
-betelgeuze-dock verify --result RESULT --output VERIFICATION
-betelgeuze-dock report --result RESULT --output REPORT
+betelgeuze-engine-v2-standalone prepare-receptor --input SYSTEM --output SYSTEM
+betelgeuze-engine-v2-standalone prepare-ligands --input SYSTEM [--input SYSTEM ...] --output-dir BUNDLE
+betelgeuze-engine-v2-standalone define-pocket --synthetic-d0-fixture --coordinate-frame-id prepared-receptor-frame-v1 --output POCKET
+betelgeuze-engine-v2-standalone dock --receptor SYSTEM --ligand SYSTEM --pocket POCKET --seed 4301 --test-only-synthetic --output RESULT
+betelgeuze-engine-v2-standalone verify --result RESULT --output VERIFICATION
+betelgeuze-engine-v2-standalone report --result RESULT --output REPORT
 ```
 
 The current `dock` command admits only the package-owned synthetic D0 fixed-64,
@@ -496,7 +498,9 @@ endpoint; arbitrary same-UID mutation can still prevent confirmed restoration.
 The writer is therefore not a security boundary against another process running
 as the same UID with access to the writable parent or this process's descriptors;
 deployment still requires process/account isolation.
-This Linux-specific writer is scoped to `betelgeuze-dock`; the pre-existing
+This Linux-specific writer is scoped to the standalone CLI (Engine
+`betelgeuze-engine-v2-standalone`, or the product `betelgeuze-dock` dispatcher
+when it forwards there); the pre-existing
 `betelgeuze-engine-v2`, reference-pocket, and verification commands retain a
 portable temporary-file plus `os.replace` publication path on macOS and
 Windows and do not call `/proc/self/fd` or `renameat2`. The portable writer

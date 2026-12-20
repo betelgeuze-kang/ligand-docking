@@ -140,15 +140,21 @@ def test_cli_and_facade_forward_identical_argument_lists(monkeypatch):
     facade = UnifiedFacade()
 
     product_tokens = ["--root", "/tmp/root", "capabilities", "--pretty"]
-    dispatch_tokens = ["verify-result", "--output", "r.json", "--input", "i.json"]
+    dispatch_tokens = ["verify-result", "--input", "i.json"]
     standalone_tokens = ["prepare-receptor", "--output", "p.json", "--input", "r.pdb"]
 
     assert cli_main(["product", *product_tokens]) == 0
     assert facade.product_main(product_tokens) == 0
     assert cli_main(["engine-v2", *dispatch_tokens]) == 0
     assert facade.engine_main(dispatch_tokens, mode="dispatch") == 0
-    assert cli_main(["engine-v2-standalone", *standalone_tokens]) == 0
-    assert facade.engine_main(standalone_tokens, mode="standalone") == 0
+    assert (
+        cli_main(["--allow-execution", "engine-v2-standalone", *standalone_tokens])
+        == 0
+    )
+    assert (
+        facade.engine_main(standalone_tokens, mode="standalone", allow_execution=True)
+        == 0
+    )
 
     assert calls["product"] == [product_tokens, product_tokens]
     assert calls["dispatch"] == [dispatch_tokens, dispatch_tokens]
@@ -219,7 +225,12 @@ def test_engine_dispatch_usage_error_stays_receiver_owned(capsys):
 
 
 def test_standalone_usage_error_is_structured_return_not_facade_error(capsys):
-    assert cli_main(["engine-v2-standalone", "prepare-receptor"]) == 2
+    assert (
+        cli_main(
+            ["--allow-execution", "engine-v2-standalone", "prepare-receptor"]
+        )
+        == 2
+    )
     captured = capsys.readouterr()
     assert captured.out == ""
     payload = json.loads(captured.err)

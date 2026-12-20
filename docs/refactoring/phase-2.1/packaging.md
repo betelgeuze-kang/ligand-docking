@@ -30,7 +30,7 @@ wheel은 canonical 빌드 스크립트가 요구하는 `setuptools==75.8.2`,
 | `betelgeuze_engine/` | 84 files | 0 |
 | `betelgeuze_product/` | 158 files | 0 |
 | `config/` | 1 file (`product_capability_matrix.yaml`) | 0 |
-| Console scripts | 8개 (아래 표) | 1개 (`betelgeuze-engine-v2`) |
+| Console scripts | 8개 (아래 표) | 2개 (`betelgeuze-engine-v2`, `betelgeuze-engine-v2-standalone`) |
 | `Requires-Dist` | `requirements-package.txt` 11 pins; extras `research`, `assay-development` | `cryptography==46.0.5`, `numpy>=1.26,<3`, `torch==2.6.0`; Linux x86_64 native extra `betelgeuze-engine-v2-native==0.2.0rc6` |
 
 ### Root wheel top-level ownership (after change)
@@ -63,7 +63,8 @@ wheel은 canonical 빌드 스크립트가 요구하는 `setuptools==75.8.2`,
 | `betelgeuze-product` | `betelgeuze_product.cli:main` |
 
 Engine wheel console scripts (수정 후): `betelgeuze-engine-v2 =
-betelgeuze_engine_v2.cli_dispatch:main` 하나뿐이다.
+betelgeuze_engine_v2.cli_dispatch:main`와 `betelgeuze-engine-v2-standalone =
+betelgeuze_engine_v2.standalone_cli:main`이다.
 
 ### 중복 ownership 결론
 
@@ -124,17 +125,20 @@ performance qualification/benchmark 경로에서 참조되므로 이번 라운�
 - Engine wheel: `betelgeuze-dock = betelgeuze_engine_v2.standalone_cli:main`
 
 수정: `packaging/engine-v2/pyproject.toml`의 Engine wheel `betelgeuze-dock`
-script 선언을 제거했다. Engine wheel에는 canonical Engine command인
-`betelgeuze-engine-v2 = betelgeuze_engine_v2.cli_dispatch:main`만 남겼다.
+script 선언을 제거하고, standalone Engine command를 위한 고유 이름
+`betelgeuze-engine-v2-standalone = betelgeuze_engine_v2.standalone_cli:main`를
+추가했다. Engine wheel에는 canonical dispatch command
+`betelgeuze-engine-v2 = betelgeuze_engine_v2.cli_dispatch:main`도 유지된다.
 Root product wheel의 `betelgeuze-dock`은 product dispatcher ownership으로
 명확해졌다.
 
 호환성 주의:
 
 - `betelgeuze-engine-v2` wheel만 설치한 사용자는 기존 `betelgeuze-dock` 대신
-  `betelgeuze-engine-v2`를 사용해야 한다. `docs/engine_v2_public_api.md`의 기존
-  예시는 아직 `betelgeuze-dock`을 Engine command로 서술하고 있어 문서 정합성
-  후속 수정이 필요하다. 이 문서는 이번 packaging 범위에서 수정하지 않았다.
+  canonical dispatch에는 `betelgeuze-engine-v2`, 파일 지향 standalone 명령에는
+  `betelgeuze-engine-v2-standalone`을 사용한다. `docs/engine_v2_public_api.md`의
+  Engine 예시도 새 standalone 이름으로 정리했다. 제품 wheel의 `betelgeuze-dock`은
+  제품 dispatcher로 유지되며 standalone 명령은 Engine standalone CLI로 위임된다.
 - Product `betelgeuze-dock`은 기존처럼 prepared-command routing을 유지하고,
   해당 경로가 아니면 Engine standalone으로 fallback한다. `betelgeuze_app`
   pass-through script는 별도로 유지된다.
@@ -260,16 +264,18 @@ python3 -m pytest -q \
    수행하지 않았다. Script의 `pip --target` smoke만 수행했다.
 4. **Engine/config 자산 범위:** root/engine wheel에 performance/benchmark용
    config JSON이 포함되지 않는다. 설치 환경에서의 필요 여부와 계약은 미정.
-5. **Engine script 문서:** Engine wheel에서 `betelgeuze-dock`을 제거했으므로
-   `docs/engine_v2_public_api.md` 등 기존 문서의 사용 예시를
-   `betelgeuze-engine-v2`로 정리해야 한다. 이번 범위에서는 수정하지 않았다.
+5. **Engine script 호환성:** Engine wheel의 `betelgeuze-dock`은 제품 소유로
+   이전되었고 standalone 명령은 `betelgeuze-engine-v2-standalone`으로 노출된다.
+   기존 Engine-only 설치 스크립트를 호출하던 자동화는 새 이름으로 전환해야 한다.
 6. **Manifest 대상 확정:** 위 4절의 두 후보 중 지시 대상 단일 확정은 UNKNOWN.
 
 ## 6. Changed files in this round
 
 - `pyproject.toml` (config package discovery + package-data)
 - `packaging/engine-v2/pyproject.toml` (Engine wheel's duplicate
-  `betelgeuze-dock` script 제거)
+  `betelgeuze-dock` script 제거, `betelgeuze-engine-v2-standalone` 추가)
 - `tools/verify_phase2_1_packaging.py` (new)
 - `tests/unit/test_phase2_1_packaging.py` (new)
 - `docs/refactoring/phase-2.1/packaging.md` (this file)
+- `docs/engine_v2_public_api.md` (Engine standalone script examples updated
+  during integration)

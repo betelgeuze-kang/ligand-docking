@@ -50,6 +50,7 @@ PRODUCT_PACKAGES = (
 )
 PRODUCT_DOCK = "betelgeuze_product.docking_cli:main"
 ENGINE_DOCK = "betelgeuze_engine_v2.cli_dispatch:main"
+ENGINE_STANDALONE = "betelgeuze_engine_v2.standalone_cli:main"
 
 
 def _load_toml(path: Path) -> dict:
@@ -82,6 +83,10 @@ def read_pyproject_contract(root: Path = ROOT) -> dict:
         errors.append("engine-v2 wheel must not declare the product-owned betelgeuze-dock")
     if engine_scripts.get("betelgeuze-engine-v2") != ENGINE_DOCK:
         errors.append("engine-v2 wheel must own betelgeuze-engine-v2")
+    if engine_scripts.get("betelgeuze-engine-v2-standalone") != ENGINE_STANDALONE:
+        errors.append(
+            "engine-v2 wheel must own betelgeuze-engine-v2-standalone"
+        )
     if "betelgeuze-engine-v2" in root_scripts:
         errors.append("product wheel must not declare the engine-v2 canonical command")
     duplicate_scripts = sorted(set(root_scripts) & set(engine_scripts))
