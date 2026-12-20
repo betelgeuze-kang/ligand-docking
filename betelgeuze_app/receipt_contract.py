@@ -27,6 +27,7 @@ SEMANTIC_PROFILE_VERSION = "betelgeuze.run_receipt.semantics/1.0.0"
 # receipt must not use an in-flight request state (for example "pending" or
 # "running").
 ALLOWED_STATUSES = frozenset({"succeeded", "failed", "cancelled", "blocked"})
+NON_TERMINAL_STATUSES = frozenset({"pending", "queued", "running"})
 STATUSES_REQUIRING_ERROR = frozenset({"failed", "cancelled"})
 SUCCEEDED_STATUS = "succeeded"
 
@@ -89,12 +90,13 @@ def _validate_error(receipt: RunReceipt) -> None:
             "invalid_error",
             "error must be a non-empty mapping when present",
         )
-    code = error.get("code")
-    if code is not None and (not isinstance(code, str) or not code.strip()):
-        raise ReceiptContractError(
-            "invalid_error_code",
-            "error.code must be a non-empty string when present",
-        )
+    if "code" in error:
+        code = error["code"]
+        if not isinstance(code, str) or not code.strip():
+            raise ReceiptContractError(
+                "invalid_error_code",
+                "error.code must be a non-empty string when present",
+            )
 
 
 def _validate_artifacts(receipt: RunReceipt) -> None:
@@ -121,7 +123,8 @@ def validate_run_receipt(
     artifact types keep exactly their existing behavior.  This function then
     applies the semantic profile:
 
-    * status must be a known terminal status;
+    * status must be a known terminal status; known in-flight statuses are
+      rejected even in compatibility mode;
     * timestamps must be timezone-aware ISO-8601 and ordered;
     * succeeded forbids an error; failed and cancelled require one; blocked may
       omit an error (preserving the historical structurally valid fixture);
@@ -135,6 +138,16 @@ def validate_run_receipt(
     """
 
     if isinstance(receipt, RunReceipt):
+        try:
+            # Re-run the structural owner on a detached copy.  RunReceipt is
+            # frozen, but its nested artifact/error mappings are still
+            # mutable; an object must not bypass validation after mutation.
+            RunReceipt.from_dict(receipt.to_dict())
+        except (TypeError, ValueError) as exc:
+            raise ReceiptContractError(
+                "invalid_receipt_structure",
+                str(exc),
+            ) from exc
         validated = receipt
     elif isinstance(receipt, Mapping):
         try:
@@ -150,6 +163,11 @@ def validate_run_receipt(
             "receipt must be a RunReceipt or a mapping",
         )
 
+    if validated.status in NON_TERMINAL_STATUSES:
+        raise ReceiptContractError(
+            "non_terminal_status",
+            f"receipt status must be terminal: {validated.status!r}",
+        )
     if validated.status not in ALLOWED_STATUSES:
         if not allow_unknown_status:
             raise ReceiptContractError(
@@ -172,6 +190,7 @@ def validate_run_receipt(
 
 __all__ = [
     "ALLOWED_STATUSES",
+    "NON_TERMINAL_STATUSES",
     "ReceiptContractError",
     "SEMANTIC_PROFILE_VERSION",
     "STATUSES_REQUIRING_ERROR",

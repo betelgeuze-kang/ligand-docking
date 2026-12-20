@@ -62,10 +62,11 @@ requested -> accepted -> running -> terminal
 | `blocked` | 정책/준비/의존성 등으로 완료하지 못함 | 선택: null 허용, 있으면 비어 있지 않은 mapping | 0개 이상, 부분 artifact 허용 |
 
 status는 정확히 위 소문자 문자열 중 하나여야 한다. 대소문자 변환, 별칭,
-자동 보정은 하지 않는다. `pending`/`running` 같은 비종료 상태와 알 수 없는
-status는 기본적으로 `unknown_status`로 거부한다. 역사적 fixture의 미래
-status는 `allow_unknown_status=True`인 compatibility mode에서만 통과하며,
-이 모드에서는 status-error 결합을 해석하지 않는다.
+자동 보정은 하지 않는다. `pending`/`queued`/`running`처럼 의미가 확정된
+비종료 상태는 compatibility mode에서도 `non_terminal_status`로 거부한다.
+알 수 없는 미래/역사적 status는 기본적으로 `unknown_status`로 거부하고,
+`allow_unknown_status=True`인 compatibility mode에서만 통과한다. 이 모드는
+미래 status의 분류를 소유자에게 위임하며 status-error 결합을 해석하지 않는다.
 
 ### 3.2 Error object
 

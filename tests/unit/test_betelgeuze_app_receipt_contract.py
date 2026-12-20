@@ -92,6 +92,20 @@ def test_unknown_status_requires_explicit_compatibility_mode() -> None:
     assert validated.status == "a_future_owner_defined_status"
 
 
+@pytest.mark.parametrize("status", ["pending", "queued", "running"])
+def test_known_nonterminal_statuses_are_rejected_even_in_compatibility_mode(
+    status,
+) -> None:
+    payload = _payload(status)
+    for allow_unknown_status in (False, True):
+        with pytest.raises(ReceiptContractError) as exc_info:
+            validate_run_receipt(
+                payload,
+                allow_unknown_status=allow_unknown_status,
+            )
+        assert exc_info.value.code == "non_terminal_status"
+
+
 @pytest.mark.parametrize(
     ("started_at", "finished_at", "code"),
     [
@@ -183,13 +197,31 @@ def test_structural_errors_keep_their_existing_message_and_are_wrapped() -> None
 
 def test_error_code_must_be_nonempty_when_present() -> None:
     payload = _payload("failed")
-    payload["error"] = {"code": ""}
-    with pytest.raises(ReceiptContractError) as exc_info:
-        validate_run_receipt(payload)
-    assert exc_info.value.code == "invalid_error_code"
+    for code in ("", None, 0, False):
+        payload["error"] = {"code": code}
+        with pytest.raises(ReceiptContractError) as exc_info:
+            validate_run_receipt(payload)
+        assert exc_info.value.code == "invalid_error_code"
 
     payload["error"] = {"code": "execution_failed"}
     assert validate_run_receipt(payload).status == "failed"
+
+
+def test_run_receipt_object_is_structurally_revalidated_after_mutation() -> None:
+    payload = _payload("failed")
+    payload["error"] = {"code": "execution_failed"}
+    receipt = RunReceipt.from_dict(payload)
+    receipt.artifacts[0]["sha256"] = "not-a-valid-digest"
+
+    with pytest.raises(ReceiptContractError) as object_exc:
+        validate_run_receipt(receipt)
+    assert object_exc.value.code == "invalid_receipt_structure"
+
+    mapping_payload = copy.deepcopy(payload)
+    mapping_payload["artifacts"][0]["sha256"] = "not-a-valid-digest"
+    with pytest.raises(ReceiptContractError) as mapping_exc:
+        validate_run_receipt(mapping_payload)
+    assert mapping_exc.value.code == object_exc.value.code
 
 
 def test_run_receipt_object_returns_unchanged_instance() -> None:
