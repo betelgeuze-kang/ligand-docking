@@ -7,6 +7,7 @@ import json
 import sys
 from typing import Any, Sequence
 
+from .contracts import FacadeError
 from .facade import FACADE_VERSION, UnifiedFacade
 
 
@@ -19,23 +20,40 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="betelgeuze-app",
         description=(
-            "Read-only unified facade over the Betelgeuze product and Engine v2. "
-            "Execution remains with the owning package."
+            "Read-only-by-default unified facade over the Betelgeuze product and "
+            "Engine v2. Engine write/execution delegation requires --allow-execution."
         ),
     )
     parser.add_argument("--version", action="version", version=FACADE_VERSION)
+    parser.add_argument(
+        "--allow-execution",
+        action="store_true",
+        help=(
+            "explicitly permit Engine v2 write/execution delegation; "
+            "default is read-only"
+        ),
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("capabilities", help="print the unified capability snapshot")
     subparsers.add_parser("status", help="print the unified status summary")
     doctor = subparsers.add_parser("doctor", help="run read-only facade health checks")
     doctor.add_argument("--json", action="store_true", help="print machine-readable output")
-    product = subparsers.add_parser("product", help="pass through to the product CLI")
+    product = subparsers.add_parser(
+        "product",
+        help="delegate a read-only product status-artifact query",
+    )
     product.add_argument("args", nargs=argparse.REMAINDER)
-    engine = subparsers.add_parser("engine-v2", help="pass through to Engine v2 cli_dispatch")
+    engine = subparsers.add_parser(
+        "engine-v2",
+        help="delegate Engine v2 cli_dispatch (read-only unless --allow-execution)",
+    )
     engine.add_argument("args", nargs=argparse.REMAINDER)
     standalone = subparsers.add_parser(
         "engine-v2-standalone",
-        help="pass through to the Engine v2 standalone CLI",
+        help=(
+            "delegate the Engine v2 standalone CLI "
+            "(requires --allow-execution; all commands write or execute)"
+        ),
     )
     standalone.add_argument("args", nargs=argparse.REMAINDER)
     return parser
@@ -62,12 +80,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"{check['status']:4} {check['check']}: {check.get('detail', '')}\n"
                 )
         return 0 if result["healthy"] else 1
-    if arguments.command == "product":
-        return facade.product_main(arguments.args)
-    if arguments.command == "engine-v2":
-        return facade.engine_main(arguments.args, mode="dispatch")
-    if arguments.command == "engine-v2-standalone":
-        return facade.engine_main(arguments.args, mode="standalone")
+    try:
+        if arguments.command == "product":
+            return facade.product_main(arguments.args)
+        if arguments.command == "engine-v2":
+            return facade.engine_main(
+                arguments.args,
+                mode="dispatch",
+                allow_execution=arguments.allow_execution,
+            )
+        if arguments.command == "engine-v2-standalone":
+            return facade.engine_main(
+                arguments.args,
+                mode="standalone",
+                allow_execution=arguments.allow_execution,
+            )
+    except FacadeError as exc:
+        sys.stderr.write(
+            json.dumps(exc.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
+        )
+        return 2
     parser.error(f"unknown command: {arguments.command}")
     return 2
 
