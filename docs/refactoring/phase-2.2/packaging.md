@@ -269,7 +269,7 @@ python3 -m pytest -q \
   tests/unit/test_engine_v2_canonical_cli_round14.py
 ```
 
-결과: **35 passed in 4.29s** (failed 0, skipped 0).
+결과: **35 passed** (failed 0, skipped 0; 원문 로그 `pytest-packaging.log`).
 
 추가로 workflow/packaging 경계 테스트를 실행했다.
 
@@ -279,7 +279,7 @@ python3 -m pytest -q \
   tests/unit/test_engine_v2_native_packaging.py
 ```
 
-결과: **92 passed in 12.41s**. 두 실행 모두 원문 로그를
+결과: **92 passed**. 두 실행 모두 원문 로그를
 `/home/betelgeuze/Documents/ligand-docking-phase2-2-artifacts.QUY2yh/W2/pytest-packaging.log`,
 `pytest-workflow-native.log`에 보존했다.
 
