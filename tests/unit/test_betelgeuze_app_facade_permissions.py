@@ -29,6 +29,14 @@ def test_dispatch_write_and_execution_are_blocked_by_default(monkeypatch):
         ["verify-result", "--input", "result.json", "--output", "receipt.json"],
         ["verify-result", "--input", "result.json", "--output=receipt.json"],
         [
+            "verify-result",
+            "--input",
+            "result.json",
+            "--output",
+            "receipt.json",
+            "--allow-execution",
+        ],
+        [
             "verify-bundle",
             "--result",
             "result.json",
@@ -231,6 +239,48 @@ def test_cli_requires_allow_execution_flag_for_engine_delegation(monkeypatch, ca
     allowed_argv = ["dock-canonical", "--receptor", "r.pdb", "--output", "result.json"]
     assert cli_main(["--allow-execution", "engine-v2", *allowed_argv]) == 17
     assert calls == [("dispatch", allowed_argv)]
+
+
+def test_cli_after_command_allow_execution_does_not_grant_permission(
+    monkeypatch, capsys
+):
+    import betelgeuze_engine_v2.cli_dispatch as engine_dispatch
+    import betelgeuze_engine_v2.standalone_cli as standalone_cli
+
+    monkeypatch.setattr(engine_dispatch, "main", _forbid_engine_call)
+    monkeypatch.setattr(standalone_cli, "main", _forbid_engine_call)
+    cases = (
+        (
+            ["engine-v2", "dock-canonical", "--allow-execution"],
+            "dispatch",
+        ),
+        (
+            [
+                "engine-v2",
+                "verify-result",
+                "--input",
+                "result.json",
+                "--output",
+                "receipt.json",
+                "--allow-execution",
+            ],
+            "dispatch",
+        ),
+        (
+            ["engine-v2-standalone", "dock", "--allow-execution"],
+            "standalone",
+        ),
+    )
+
+    for argv, mode in cases:
+        assert cli_main(argv) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        error = json.loads(captured.err)
+        assert error["code"] == "read_only_violation"
+        assert error["category"] == "permission_denied"
+        assert error["details"]["mode"] == mode
+        assert error["details"]["requires_opt_in"] == "allow_execution"
 
 
 def test_capability_flags_and_runtime_boundary_agree(monkeypatch):

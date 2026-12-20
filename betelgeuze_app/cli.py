@@ -14,6 +14,18 @@ from .facade import FACADE_VERSION, UnifiedFacade
 _PASS_THROUGH_COMMANDS = frozenset({"product", "engine-v2", "engine-v2-standalone"})
 
 
+class _StrictArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that never accepts long-option abbreviations."""
+
+    def __init__(self, *args, **kwargs):
+        # argparse defaults allow_abbrev=True for both the root parser and
+        # subparsers created through parser_class. Force it off consistently so
+        # an abbreviation such as --allow cannot be mistaken for the explicit
+        # --allow-execution opt-in.
+        kwargs["allow_abbrev"] = False
+        super().__init__(*args, **kwargs)
+
+
 def _print_json(payload: Any) -> None:
     sys.stdout.write(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2))
     sys.stdout.write("\n")
@@ -25,7 +37,7 @@ def _print_error(error: FacadeError) -> None:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _StrictArgumentParser(
         prog="betelgeuze-app",
         description=(
             "Read-only-by-default unified facade over the Betelgeuze product and "
@@ -41,7 +53,11 @@ def _build_parser() -> argparse.ArgumentParser:
             "default is read-only"
         ),
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers = parser.add_subparsers(
+        dest="command",
+        required=True,
+        parser_class=_StrictArgumentParser,
+    )
     subparsers.add_parser("capabilities", help="print the unified capability snapshot")
     subparsers.add_parser("status", help="print the unified status summary")
     doctor = subparsers.add_parser("doctor", help="run read-only facade health checks")
@@ -94,6 +110,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         # Pass-through commands are handled before argparse sees their tokens.
         # This is required for verbatim forwarding of receiver options, their
         # order, and receiver-owned --help handling.
+        # --allow-execution is a root option only: when it appears here (after
+        # the subcommand) it remains part of the receiver's argv and never
+        # grants the facade execution permission.
         if raw_arguments and raw_arguments[0] in _PASS_THROUGH_COMMANDS:
             return _pass_through(raw_arguments[0], raw_arguments[1:])
 

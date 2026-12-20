@@ -245,6 +245,57 @@ def test_app_parser_usage_error_remains_argparse_owned(capsys):
     assert "invalid choice" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("abbreviated_flag", ["--allow", "--allowe", "--allow-execu"])
+def test_cli_abbreviated_allow_execution_does_not_grant_permission(
+    abbreviated_flag, monkeypatch, capsys
+):
+    import betelgeuze_engine_v2.cli_dispatch as engine_dispatch
+
+    def forbidden(argv):
+        raise AssertionError(f"owning CLI must not be called: {argv!r}")
+
+    monkeypatch.setattr(engine_dispatch, "main", forbidden)
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main(
+            [
+                abbreviated_flag,
+                "engine-v2",
+                "dock-canonical",
+                "--receptor",
+                "r.pdb",
+            ]
+        )
+    assert exc_info.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "unrecognized arguments" in captured.err
+
+
+def test_root_and_subparser_abbreviations_are_disabled(capsys):
+    with pytest.raises(SystemExit) as root_exc:
+        cli_main(["--vers"])
+    assert root_exc.value.code == 2
+    assert capsys.readouterr().out == ""
+
+    with pytest.raises(SystemExit) as subparser_exc:
+        cli_main(["doctor", "--j"])
+    assert subparser_exc.value.code == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_read_only_verify_keeps_trailing_allow_execution_in_receiver_argv(monkeypatch):
+    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        cli_dispatch,
+        "main",
+        lambda argv: calls.append(list(argv)) or 0,
+    )
+    tokens = ["verify-result", "--input", "result.json", "--allow-execution"]
+
+    assert cli_main(["engine-v2", *tokens]) == 0
+    assert calls == [tokens]
+
+
 def test_cli_main_reads_sys_argv_without_rewriting(monkeypatch):
     fake = _RecordingFacade()
     monkeypatch.setattr(app_cli, "UnifiedFacade", lambda: fake)
