@@ -23,6 +23,7 @@ from collections import deque
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 import hashlib
+import importlib
 import json
 import math
 from pathlib import Path
@@ -104,6 +105,7 @@ POCKET_COORDINATE_FRAME_ID = "receptor_cartesian_angstrom"
 MIN_POCKET_RADIUS_ANGSTROM = 3.0
 MAX_POCKET_RADIUS_ANGSTROM = 100.0
 MAX_SCORER_PAIR_CUTOFF_ANGSTROM = 8.0
+DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM = 3.5
 
 _CORE_TERM_NAMES = (
     "typed_vdw",
@@ -215,6 +217,101 @@ def _adjacency(system: AllAtomSystem) -> tuple[tuple[int, ...], ...]:
         rows[first].add(second)
         rows[second].add(first)
     return tuple(tuple(sorted(row)) for row in rows)
+
+
+def _load_protonation_module() -> Any | None:
+    """Import the optional H1 protonation module without a hard dependency."""
+
+    try:
+        return importlib.import_module("betelgeuze_app.docking_protonation")
+    except ImportError:
+        return None
+
+
+def _protonation_pocket_geometry(
+    pocket: Mapping[str, Any] | Any | None,
+) -> tuple[list[float] | None, float]:
+    """Return (pocket center, pocket radius) for H1 polar-H placement."""
+
+    default_radius = 15.0
+    if pocket is None:
+        return None, default_radius
+    center_raw: Any = None
+    size_raw: Any = None
+    radius_raw: Any = None
+    if isinstance(pocket, Mapping):
+        center_raw = pocket.get("center")
+        size_raw = pocket.get("size")
+    elif hasattr(pocket, "center"):
+        center_raw = getattr(pocket, "center", None)
+        radius_raw = getattr(pocket, "radius_angstrom", None)
+    if center_raw is None:
+        return None, default_radius
+    if isinstance(center_raw, torch.Tensor):
+        center_values = [float(value) for value in center_raw.detach().cpu().tolist()]
+    else:
+        try:
+            center_values = [float(value) for value in center_raw]
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "pocket center must contain three finite numbers"
+            ) from exc
+    if len(center_values) != 3 or not all(
+        math.isfinite(value) for value in center_values
+    ):
+        raise ValueError("pocket center must contain three finite numbers")
+    center = [
+        center_values[0],
+        center_values[1],
+        center_values[2],
+    ]
+    radius = default_radius
+    if radius_raw is not None:
+        try:
+            candidate = float(radius_raw)
+        except (TypeError, ValueError):
+            candidate = default_radius
+        if math.isfinite(candidate) and candidate > 0.0:
+            radius = min(
+                MAX_POCKET_RADIUS_ANGSTROM,
+                max(MIN_POCKET_RADIUS_ANGSTROM, candidate),
+            )
+    elif size_raw is not None:
+        try:
+            size_values = [float(value) for value in size_raw]
+        except (TypeError, ValueError):
+            size_values = []
+        if (
+            len(size_values) == 3
+            and all(math.isfinite(value) and value > 0.0 for value in size_values)
+        ):
+            half_diagonal = 0.5 * math.sqrt(
+                sum(value * value for value in size_values)
+            )
+            radius = min(
+                MAX_POCKET_RADIUS_ANGSTROM,
+                max(MIN_POCKET_RADIUS_ANGSTROM, half_diagonal),
+            )
+    return center, float(radius)
+
+
+def _hydrogen_count(system: AllAtomSystem) -> int:
+    return sum(1 for atom in system.atoms if atom.element.upper() == "H")
+
+
+def _polar_donor_count(system: AllAtomSystem) -> int:
+    adjacency = _adjacency(system)
+    return sum(
+        1
+        for donor, hydrogen in (
+            (index, neighbour)
+            for index, atom in enumerate(system.atoms)
+            if atom.element.upper() in _POLAR_ELEMENTS
+            for neighbour in adjacency[index]
+            if system.atoms[neighbour].element.upper() == "H"
+        )
+        if donor < system.atom_count and hydrogen < system.atom_count
+    )
 
 
 def assign_partial_charges(
@@ -364,13 +461,18 @@ def assign_partial_charges(
 def prepare_scoring_systems(
     receptor: AllAtomSystem,
     ligand: AllAtomSystem,
+    *,
+    pocket: Mapping[str, Any] | Any | None = None,
 ) -> tuple[AllAtomSystem, AllAtomSystem, dict[str, Any]]:
     """Return cloned charged receptor/ligand systems plus method metadata.
 
     Ligand topology is repaired/prepared first so PDB-derived ligands with
     empty or incomplete ``CONECT`` records arrive at charge assignment and
     torsion perception with a connected bond graph.  Receptor charging keeps
-    the existing fast pure-Python proxy path.
+    the existing fast pure-Python proxy path.  When the Stage 7 protonation
+    module is available, receptor/ligand polar hydrogens are added first and
+    protonation-aware polar charges are assigned; otherwise the Stage 6
+    preparation path is preserved verbatim.
     """
 
     if not isinstance(receptor, AllAtomSystem):
@@ -378,6 +480,198 @@ def prepare_scoring_systems(
     if not isinstance(ligand, AllAtomSystem):
         raise TypeError("ligand must be an AllAtomSystem")
     connected_ligand, bond_info = docking_prep.infer_ligand_bonds(ligand)
+    protonation_module = _load_protonation_module()
+    if protonation_module is not None:
+        pocket_center, pocket_radius = _protonation_pocket_geometry(pocket)
+        receptor_h, rec_h_info = (
+            protonation_module.add_receptor_polar_hydrogens(
+                receptor,
+                pocket_center=pocket_center,
+                pocket_radius_angstrom=pocket_radius,
+            )
+        )
+        receptor_charged, rec_charge_info = (
+            protonation_module.assign_protonated_polar_charges(
+                receptor_h,
+                role="receptor",
+                protonation_info=rec_h_info,
+            )
+        )
+        ligand_h, lig_h_info = protonation_module.add_ligand_hydrogens(
+            connected_ligand
+        )
+        ligand_charged, lig_charge_info = (
+            protonation_module.assign_protonated_polar_charges(
+                ligand_h,
+                role="ligand",
+                protonation_info=lig_h_info,
+            )
+        )
+        rec_h_info = dict(rec_h_info or {})
+        rec_charge_info = dict(rec_charge_info or {})
+        lig_h_info = dict(lig_h_info or {})
+        lig_charge_info = dict(lig_charge_info or {})
+        if not isinstance(receptor_charged, AllAtomSystem) or not isinstance(
+            ligand_charged, AllAtomSystem
+        ):
+            raise TypeError(
+                "protonation module must return AllAtomSystem instances"
+            )
+        h1_ligand_method_id = str(
+            lig_charge_info.get("method_id", "")
+            or lig_h_info.get("method_id", "")
+            or ""
+        )
+        h1_receptor_method_id = str(
+            rec_charge_info.get("method_id", "")
+            or rec_h_info.get("method_id", "")
+            or ""
+        )
+        rdkit_used = (
+            bool(lig_h_info.get("used_rdkit", False))
+            or bool(lig_charge_info.get("used_rdkit", False))
+            or "rdkit" in h1_ligand_method_id.lower()
+        )
+        fallback_reason = str(
+            lig_h_info.get("fallback_reason", "")
+            or lig_charge_info.get("fallback_reason", "")
+            or ""
+        )
+        rdkit_available_now = docking_prep.rdkit_available()
+        fallback_used = (not rdkit_used) and (
+            not rdkit_available_now
+            or "rdkit" in fallback_reason.lower()
+        )
+        if fallback_used:
+            if "rdkit" not in fallback_reason.lower():
+                suffix = f": {fallback_reason}" if fallback_reason else ""
+                fallback_reason = f"rdkit_unavailable_or_failed{suffix}"
+            ligand_method_id = PROXY_CHARGE_METHOD_ID
+            receptor_method_id = PROXY_CHARGE_METHOD_ID
+        else:
+            ligand_method_id = h1_ligand_method_id
+            receptor_method_id = h1_receptor_method_id
+        receptor_method_id = receptor_method_id or PROXY_CHARGE_METHOD_ID
+        ligand_method_id = ligand_method_id or PROXY_CHARGE_METHOD_ID
+        receptor_info = {
+            **rec_h_info,
+            **rec_charge_info,
+            "method_id": receptor_method_id,
+            "used_rdkit": bool(rec_h_info.get("used_rdkit", False))
+            or bool(rec_charge_info.get("used_rdkit", False)),
+            "protonation": dict(rec_h_info),
+            "polar_charge": dict(rec_charge_info),
+            "scientifically_validated": False,
+            "claim_safe": False,
+        }
+        ligand_info = {
+            **lig_h_info,
+            **lig_charge_info,
+            "method_id": ligand_method_id,
+            "used_rdkit": rdkit_used,
+            "fallback_reason": fallback_reason,
+            "bond_inference": dict(bond_info),
+            "protonation": dict(lig_h_info),
+            "polar_charge": dict(lig_charge_info),
+            "chemically_validated": False,
+            "scientifically_validated": False,
+            "claim_safe": False,
+        }
+        original_receptor_count = int(
+            rec_h_info.get("receptor_orig_atom_count", receptor.atom_count)
+        )
+        original_ligand_count = int(
+            lig_h_info.get("orig_atom_count", ligand.atom_count)
+        )
+        protonation_summary = {
+            "receptor_added_h": int(
+                rec_h_info.get(
+                    "receptor_added_h",
+                    max(0, receptor_charged.atom_count - original_receptor_count),
+                )
+            ),
+            "receptor_total_h": int(
+                rec_h_info.get(
+                    "receptor_total_h", _hydrogen_count(receptor_charged)
+                )
+            ),
+            "receptor_donors": int(
+                rec_h_info.get(
+                    "receptor_donors", _polar_donor_count(receptor_charged)
+                )
+            ),
+            "receptor_orig_atom_count": original_receptor_count,
+            "ligand_added_h": int(
+                lig_h_info.get(
+                    "ligand_added_h",
+                    max(0, ligand_charged.atom_count - original_ligand_count),
+                )
+            ),
+            "ligand_total_atoms": int(
+                lig_h_info.get("ligand_total_atoms", ligand_charged.atom_count)
+            ),
+            "ligand_total_h": _hydrogen_count(ligand_charged),
+            "ligand_orig_atom_count": original_ligand_count,
+            "ligand_donors": int(
+                lig_h_info.get(
+                    "ligand_donors", _polar_donor_count(ligand_charged)
+                )
+            ),
+            "used_rdkit": rdkit_used,
+            "method_id": str(lig_h_info.get("method_id", "") or ""),
+            "receptor_protonation_method_id": str(
+                rec_h_info.get("method_id", "") or ""
+            ),
+            "ligand_protonation_method_id": str(
+                lig_h_info.get("method_id", "") or ""
+            ),
+            "receptor_polar_charge_method_id": str(
+                rec_charge_info.get("method_id", "") or ""
+            ),
+            "ligand_polar_charge_method_id": str(
+                lig_charge_info.get("method_id", "") or ""
+            ),
+            "pocket_restricted": pocket_center is not None,
+            "pocket_radius_angstrom": float(pocket_radius),
+            "pocket_center": (
+                None if pocket_center is None else list(pocket_center)
+            ),
+        }
+        metadata = {
+            "method_id": CHARGE_METHOD_ID,
+            "receptor": receptor_info,
+            "ligand": ligand_info,
+            "ligand_method_id": ligand_method_id,
+            "receptor_method_id": receptor_method_id,
+            "rdkit_used": rdkit_used,
+            "methods": {
+                "receptor": receptor_method_id,
+                "ligand": ligand_method_id,
+            },
+            "fallback_reason": fallback_reason,
+            "charge_prep_fallback_reason": fallback_reason,
+            "bond_inference": dict(bond_info),
+            "large_ring_rigid_fallback": False,
+            "large_ring_fallback_reason": "",
+            "protonation": protonation_summary,
+            "protonation_method_id": protonation_summary["method_id"],
+            "polar_charge_method_id": str(
+                lig_charge_info.get("method_id", "") or ""
+            ),
+            "receptor_polar_charge_method_id": str(
+                rec_charge_info.get("method_id", "") or ""
+            ),
+            "ligand_polar_charge_method_id": str(
+                lig_charge_info.get("method_id", "") or ""
+            ),
+            "receptor_protonation_info": dict(rec_h_info),
+            "ligand_protonation_info": dict(lig_h_info),
+            "receptor_polar_charge_info": dict(rec_charge_info),
+            "ligand_polar_charge_info": dict(lig_charge_info),
+            "scientifically_validated": False,
+            "claim_safe": False,
+        }
+        return receptor_charged, ligand_charged, metadata
     charged_receptor, receptor_info = assign_partial_charges(
         receptor, role="receptor"
     )
@@ -412,6 +706,26 @@ def prepare_scoring_systems(
     ligand_method_id = str(ligand_info.get("method_id", ""))
     receptor_method_id = str(receptor_info.get("method_id", ""))
     rdkit_used = bool(ligand_info.get("used_rdkit", False))
+    protonation_summary = {
+        "receptor_added_h": 0,
+        "receptor_total_h": _hydrogen_count(charged_receptor),
+        "receptor_donors": _polar_donor_count(charged_receptor),
+        "receptor_orig_atom_count": receptor.atom_count,
+        "ligand_added_h": 0,
+        "ligand_total_atoms": charged_ligand.atom_count,
+        "ligand_total_h": _hydrogen_count(charged_ligand),
+        "ligand_orig_atom_count": ligand.atom_count,
+        "ligand_donors": _polar_donor_count(charged_ligand),
+        "used_rdkit": rdkit_used,
+        "method_id": "",
+        "receptor_protonation_method_id": "",
+        "ligand_protonation_method_id": "",
+        "receptor_polar_charge_method_id": receptor_method_id,
+        "ligand_polar_charge_method_id": ligand_method_id,
+        "pocket_restricted": False,
+        "pocket_radius_angstrom": 0.0,
+        "pocket_center": None,
+    }
     metadata = {
         "method_id": CHARGE_METHOD_ID,
         "receptor": receptor_info,
@@ -424,9 +738,17 @@ def prepare_scoring_systems(
             "ligand": ligand_method_id,
         },
         "fallback_reason": str(ligand_info.get("fallback_reason", "")),
+        "charge_prep_fallback_reason": str(
+            ligand_info.get("fallback_reason", "")
+        ),
         "bond_inference": dict(bond_info),
         "large_ring_rigid_fallback": False,
         "large_ring_fallback_reason": "",
+        "protonation": protonation_summary,
+        "protonation_method_id": "",
+        "polar_charge_method_id": ligand_method_id,
+        "receptor_polar_charge_method_id": receptor_method_id,
+        "ligand_polar_charge_method_id": ligand_method_id,
         "scientifically_validated": False,
         "claim_safe": False,
     }
@@ -800,7 +1122,13 @@ def build_scoring_session(
 
     if not isinstance(pocket_definition, PocketDefinition):
         raise TypeError("pocket_definition must be PocketDefinition")
-    selected_config = ScorerV1Config() if config is None else config
+    selected_config = (
+        ScorerV1Config(
+            hbond_distance_max_angstrom=DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM
+        )
+        if config is None
+        else config
+    )
     if not isinstance(selected_config, ScorerV1Config):
         raise TypeError("config must be ScorerV1Config")
     large_ring_rigid_fallback = False
@@ -837,6 +1165,9 @@ def build_scoring_session(
         large_ring_rigid_fallback
     )
     session_metadata["fallback_reason"] = fallback_reason
+    session_metadata["hbond_distance_max_angstrom"] = float(
+        selected_config.hbond_distance_max_angstrom
+    )
     if large_ring_rigid_fallback:
         session_metadata["large_ring_fallback_reason"] = fallback_reason
     return DockingScoringSession(
@@ -1138,6 +1469,7 @@ def build_chemistry_objective(
 
     cutoff = float(config.pair_cutoff_angstrom)
     hbond_max = float(config.hbond_distance_max_angstrom)
+    hbond_pull_cutoff = min(cutoff, hbond_max + 1.5)
     dielectric = float(config.electrostatic_dielectric)
     pocket_center = (
         session.authority.pocket.center.detach()
@@ -1186,6 +1518,38 @@ def build_chemistry_objective(
         angular = torch.clamp((-cosine - 0.5) / 0.5, min=0.0, max=1.0)
         radial = torch.clamp(1.0 - distance / hbond_max, min=0.0, max=1.0)
         return (angular * radial).sum()
+
+    def directional_hbond_pull(
+        coordinates: torch.Tensor,
+        donor_heavy: torch.Tensor,
+        donor_hydrogen: torch.Tensor,
+        acceptors: torch.Tensor,
+        receptor_side: bool,
+    ) -> torch.Tensor:
+        if (
+            donor_heavy.numel() == 0
+            or donor_hydrogen.numel() == 0
+            or acceptors.numel() == 0
+        ):
+            return torch.zeros((), dtype=torch.float64)
+        if receptor_side:
+            hydrogen = receptor_coordinates[donor_hydrogen]
+            donor = receptor_coordinates[donor_heavy]
+            acceptor = coordinates[acceptors]
+        else:
+            hydrogen = coordinates[donor_hydrogen]
+            donor = coordinates[donor_heavy]
+            acceptor = receptor_coordinates[acceptors]
+        vector = acceptor[None, :, :] - hydrogen[:, None, :]
+        distance = torch.sqrt((vector * vector).sum(dim=-1) + 1.0e-12)
+        first = donor - hydrogen
+        first_norm = torch.sqrt((first * first).sum(dim=-1) + 1.0e-12)
+        denominator = first_norm[:, None] * distance + 1.0e-12
+        cosine = (vector * first[:, None, :]).sum(dim=-1) / denominator
+        alignment = torch.clamp((1.0 - cosine) * 0.5, min=0.0, max=1.0)
+        scaled = torch.clamp(distance / hbond_pull_cutoff, min=0.0, max=1.0)
+        radial = 0.5 * (1.0 + torch.cos(math.pi * scaled))
+        return (alignment * radial).sum()
 
     def objective(coordinates: torch.Tensor) -> P0ObjectiveSample:
         if not isinstance(coordinates, torch.Tensor):
@@ -1247,6 +1611,22 @@ def build_chemistry_objective(
             receptor_side=True,
         )
         hbond_term = -float(config.directional_hbond_weight) * hbond_reward
+        hbond_pull_reward = directional_hbond_pull(
+            working,
+            ligand_donor_heavy,
+            ligand_donor_hydrogen,
+            receptor_acceptors,
+            receptor_side=False,
+        ) + directional_hbond_pull(
+            working,
+            receptor_donor_heavy,
+            receptor_donor_hydrogen,
+            ligand_acceptors,
+            receptor_side=True,
+        )
+        hbond_pull_term = (
+            -0.35 * float(config.directional_hbond_weight) * hbond_pull_reward
+        )
 
         ligand_delta = working[:, None, :] - working[None, :, :]
         ligand_distance_squared = (ligand_delta * ligand_delta).sum(dim=-1)
@@ -1278,6 +1658,7 @@ def build_chemistry_objective(
             + hydrophobic_term
             + polar_term
             + hbond_term
+            + hbond_pull_term
             + ligand_strain_term
             + pocket_term
         )

@@ -1251,6 +1251,7 @@ def build_soft_core_chemistry_objective(
 
     cutoff = float(config.pair_cutoff_angstrom)
     hbond_max = float(config.hbond_distance_max_angstrom)
+    hbond_pull_cutoff = min(cutoff, hbond_max + 1.5)
     dielectric = float(config.electrostatic_dielectric)
     pocket_center = (
         session.authority.pocket.center.detach()
@@ -1297,6 +1298,38 @@ def build_soft_core_chemistry_objective(
         angular = torch.clamp((-cosine - 0.5) / 0.5, min=0.0, max=1.0)
         radial = torch.clamp(1.0 - distance / hbond_max, min=0.0, max=1.0)
         return (angular * radial).sum()
+
+    def directional_hbond_pull(
+        coordinates: torch.Tensor,
+        donor_heavy: torch.Tensor,
+        donor_hydrogen: torch.Tensor,
+        acceptors: torch.Tensor,
+        receptor_side: bool,
+    ) -> torch.Tensor:
+        if (
+            donor_heavy.numel() == 0
+            or donor_hydrogen.numel() == 0
+            or acceptors.numel() == 0
+        ):
+            return torch.zeros((), dtype=torch.float64)
+        if receptor_side:
+            hydrogen = receptor_coordinates[donor_hydrogen]
+            donor = receptor_coordinates[donor_heavy]
+            acceptor = coordinates[acceptors]
+        else:
+            hydrogen = coordinates[donor_hydrogen]
+            donor = coordinates[donor_heavy]
+            acceptor = receptor_coordinates[acceptors]
+        vector = acceptor[None, :, :] - hydrogen[:, None, :]
+        distance = torch.sqrt((vector * vector).sum(dim=-1) + 1.0e-12)
+        first = donor - hydrogen
+        first_norm = torch.sqrt((first * first).sum(dim=-1) + 1.0e-12)
+        denominator = first_norm[:, None] * distance + 1.0e-12
+        cosine = (vector * first[:, None, :]).sum(dim=-1) / denominator
+        alignment = torch.clamp((1.0 - cosine) * 0.5, min=0.0, max=1.0)
+        scaled = torch.clamp(distance / hbond_pull_cutoff, min=0.0, max=1.0)
+        radial = 0.5 * (1.0 + torch.cos(math.pi * scaled))
+        return (alignment * radial).sum()
 
     def objective(coordinates: torch.Tensor) -> P0ObjectiveSample:
         if not isinstance(coordinates, torch.Tensor):
@@ -1365,6 +1398,22 @@ def build_soft_core_chemistry_objective(
             receptor_side=True,
         )
         hbond_term = -float(config.directional_hbond_weight) * hbond_reward
+        hbond_pull_reward = directional_hbond_pull(
+            working,
+            ligand_donor_heavy,
+            ligand_donor_hydrogen,
+            receptor_acceptors,
+            receptor_side=False,
+        ) + directional_hbond_pull(
+            working,
+            receptor_donor_heavy,
+            receptor_donor_hydrogen,
+            ligand_acceptors,
+            receptor_side=True,
+        )
+        hbond_pull_term = (
+            -0.35 * float(config.directional_hbond_weight) * hbond_pull_reward
+        )
 
         ligand_delta = working[:, None, :] - working[None, :, :]
         ligand_distance_squared = (ligand_delta * ligand_delta).sum(dim=-1)
@@ -1400,6 +1449,7 @@ def build_soft_core_chemistry_objective(
             + hydrophobic_term
             + polar_term
             + hbond_term
+            + hbond_pull_term
             + ligand_strain_term
             + pocket_term
         )

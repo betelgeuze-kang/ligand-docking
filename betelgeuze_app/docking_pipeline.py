@@ -88,8 +88,8 @@ SOFT_CORE_GRADIENT_TOLERANCE = 1.0e-3
 SOFT_CORE_MAX_TRANSLATION_STEP = 0.75
 SOFT_CORE_MAX_ROTATION_STEP = 0.35
 SOFT_CORE_MAX_TORSION_STEP = 0.5
-REFINEMENT_SET_MAX = 12
-REFINEMENT_SET_MIN = 8
+REFINEMENT_SET_MAX = 16
+REFINEMENT_SET_MIN = 12
 CLAIM_SAFE_REASON = (
     "research prototype: pose score is an uncalibrated chemistry-aware "
     "scorer_v1 ordering score with unvalidated deterministic proxy partial "
@@ -713,21 +713,99 @@ def run_docking_pipeline(
 
         timings: dict[str, float] = {}
         phase = time.perf_counter()
-        receptor = _load_structure(receptor_file, "receptor")
-        ligand = _load_structure(ligand_file, "ligand")
-        receptor, ligand, charge_metadata = prepare_scoring_systems(receptor, ligand)
+        receptor_original = _load_structure(receptor_file, "receptor")
+        ligand_original = _load_structure(ligand_file, "ligand")
+        orig_receptor_count = receptor_original.atom_count
+        orig_ligand_count = ligand_original.atom_count
+        orig_receptor_coordinates = receptor_original.coordinates[0].to(torch.float64)
+        orig_receptor_elements = [atom.element for atom in receptor_original.atoms]
+        orig_ligand_coordinates = ligand_original.coordinates[0].to(torch.float64)
+        orig_ligand_elements = [atom.element for atom in ligand_original.atoms]
+        orig_ligand_bond_pairs = tuple(
+            (bond.atom_i, bond.atom_j) for bond in ligand_original.bonds
+        )
+        timings["load"] = time.perf_counter() - phase
+
+        # The pocket is defined in the frame of the input ligand heavy atoms;
+        # compute it before protonation adds hydrogen atoms.
+        phase = time.perf_counter()
+        pocket_definition = _parse_pocket(
+            pocket, orig_ligand_coordinates, orig_ligand_elements
+        )
+        timings["pocket"] = time.perf_counter() - phase
+
+        phase = time.perf_counter()
+        receptor, ligand, charge_metadata = prepare_scoring_systems(
+            receptor_original,
+            ligand_original,
+            pocket=pocket_definition,
+        )
         rotors = detect_ligand_rotors(ligand)
         receptor_coordinates = receptor.coordinates[0].to(torch.float64)
         ligand_coordinates = ligand.coordinates[0].to(torch.float64)
         ligand_elements = [atom.element for atom in ligand.atoms]
         receptor_elements = [atom.element for atom in receptor.atoms]
         receptor_radii = _radii(receptor_elements)
-        bond_pairs = tuple((bond.atom_i, bond.atom_j) for bond in ligand.bonds)
         timings["prepare"] = time.perf_counter() - phase
-
-        phase = time.perf_counter()
-        pocket_definition = _parse_pocket(pocket, ligand_coordinates, ligand_elements)
-        timings["pocket"] = time.perf_counter() - phase
+        raw_protonation = dict(charge_metadata.get("protonation", {}) or {})
+        protonation_summary = {
+            **raw_protonation,
+            "receptor_added_h": int(
+                raw_protonation.get(
+                    "receptor_added_h",
+                    max(0, receptor.atom_count - orig_receptor_count),
+                )
+            ),
+            "receptor_total_h": int(
+                raw_protonation.get(
+                    "receptor_total_h",
+                    sum(
+                        1
+                        for element in receptor_elements
+                        if str(element).upper() == "H"
+                    ),
+                )
+            ),
+            "receptor_donors": int(raw_protonation.get("receptor_donors", 0)),
+            "receptor_orig_atom_count": int(
+                raw_protonation.get("receptor_orig_atom_count", orig_receptor_count)
+            ),
+            "ligand_added_h": int(
+                raw_protonation.get(
+                    "ligand_added_h",
+                    max(0, ligand.atom_count - orig_ligand_count),
+                )
+            ),
+            "ligand_total_atoms": int(
+                raw_protonation.get("ligand_total_atoms", ligand.atom_count)
+            ),
+            "ligand_total_h": int(
+                raw_protonation.get(
+                    "ligand_total_h",
+                    sum(
+                        1
+                        for element in ligand_elements
+                        if str(element).upper() == "H"
+                    ),
+                )
+            ),
+            "ligand_orig_atom_count": int(
+                raw_protonation.get("ligand_orig_atom_count", orig_ligand_count)
+            ),
+            "ligand_donors": int(raw_protonation.get("ligand_donors", 0)),
+            "used_rdkit": bool(
+                raw_protonation.get(
+                    "used_rdkit", charge_metadata.get("rdkit_used", False)
+                )
+            ),
+            "method_id": str(raw_protonation.get("method_id", "") or ""),
+            "ligand_method_id": str(
+                charge_metadata.get("ligand_method_id", "") or ""
+            ),
+            "receptor_method_id": str(
+                charge_metadata.get("receptor_method_id", "") or ""
+            ),
+        }
 
         phase = time.perf_counter()
         pocket_authenticated = build_pocket_definition(
@@ -827,7 +905,7 @@ def run_docking_pipeline(
         if refine:
             refinement_target = min(
                 REFINEMENT_SET_MAX,
-                max(top_k * 2, REFINEMENT_SET_MIN),
+                max(top_k * 3, REFINEMENT_SET_MIN),
             )
             selected = scored[: min(refinement_target, len(scored))]
             evaluated_selection_count = len(selected)
@@ -915,18 +993,25 @@ def run_docking_pipeline(
                         "rotor_count": len(rotors),
                         "rejected_by_greedy_guard": False,
                     }
+            output_coordinates = (
+                coordinates[:orig_ligand_count]
+                .detach()
+                .to(dtype=torch.float64, device="cpu")
+                .clone()
+                .contiguous()
+            )
             diagnostic = diagnose_pose(
-                coordinates,
-                ligand_elements,
-                receptor_coordinates,
-                receptor_elements,
-                bond_pairs=bond_pairs,
+                output_coordinates,
+                orig_ligand_elements,
+                orig_receptor_coordinates,
+                orig_receptor_elements,
+                bond_pairs=orig_ligand_bond_pairs,
                 algorithm="sparse",
             )
             interactions = analyze_pose_interactions(
-                receptor,
-                ligand,
-                coordinates.detach().to(dtype=torch.float64, device="cpu"),
+                receptor_original,
+                ligand_original,
+                output_coordinates,
             )
             evaluated.append(
                 {
@@ -941,7 +1026,7 @@ def run_docking_pipeline(
                     "refinement": refinement_info,
                     "position": [float(v) for v in candidate.translation],
                     "quaternion": [float(v) for v in candidate.quaternion],
-                    "coordinates": coordinates.tolist(),
+                    "coordinates": output_coordinates.tolist(),
                     "validity": _validity_payload(diagnostic),
                     "interactions": interactions,
                 }
@@ -971,7 +1056,7 @@ def run_docking_pipeline(
                     "name": atom.name,
                     "element": atom.element,
                 }
-                for atom in ligand.atoms
+                for atom in ligand_original.atoms
             ],
             "pose_count": len(evaluated),
             "poses": [
@@ -1004,6 +1089,9 @@ def run_docking_pipeline(
             "rotors_detected": rotors_to_dicts(rotors),
             "large_ring_rigid_fallback": large_ring_rigid_fallback,
             "large_ring_fallback_reason": large_ring_fallback_reason,
+            "orig_ligand_atom_count": orig_ligand_count,
+            "orig_receptor_atom_count": orig_receptor_count,
+            "protonation": protonation_summary,
             "backend": {
                 "search": coarse_search.backend,
                 "scoring": SCORER_BACKEND_ID,
@@ -1060,9 +1148,12 @@ def run_docking_pipeline(
             },
             "ranking": ranking,
             "counts": {
-                "receptor_atoms": receptor.atom_count,
-                "ligand_atoms": ligand.atom_count,
-                "ligand_bonds": len(ligand.bonds),
+                "receptor_atoms": orig_receptor_count,
+                "protonated_receptor_atoms": receptor.atom_count,
+                "ligand_atoms": orig_ligand_count,
+                "protonated_ligand_atoms": ligand.atom_count,
+                "ligand_bonds": len(ligand_original.bonds),
+                "protonated_ligand_bonds": len(ligand.bonds),
                 "rotor_count": len(rotors),
                 "scored_candidates": len(scored),
                 "scoring_failures": len(scoring_failures),
@@ -1083,7 +1174,12 @@ def run_docking_pipeline(
             },
         }
         _write_json(out_path / "top_poses.json", pose_payload)
-        _write_pose_pdb(out_path / "top_poses.pdb", receptor, ligand, evaluated)
+        _write_pose_pdb(
+            out_path / "top_poses.pdb",
+            receptor_original,
+            ligand_original,
+            evaluated,
+        )
         timings["write"] = time.perf_counter() - phase
         _write_json(out_path / "summary.json", summary)
         receipt = {
