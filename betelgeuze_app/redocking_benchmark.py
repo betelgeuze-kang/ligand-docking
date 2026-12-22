@@ -1289,6 +1289,25 @@ def _finite_float(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+_TOP1_SCORE_TERM_KEYS = (
+    ("top1_hbond_term", "directional_hbond"),
+    ("top1_elec_term", "electrostatics"),
+    ("top1_vdw_term", "typed_vdw"),
+)
+
+
+def _extract_top1_score_terms(
+    ranking_entry: Mapping[str, Any],
+) -> dict[str, float | None]:
+    score_terms = ranking_entry.get("score_terms")
+    if not isinstance(score_terms, Mapping):
+        score_terms = {}
+    return {
+        field: _finite_float(score_terms.get(term_key))
+        for field, term_key in _TOP1_SCORE_TERM_KEYS
+    }
+
+
 def _compute_pose_rmsds(
     pose_payload: Mapping[str, Any],
     ligand: _Ligand,
@@ -1322,7 +1341,7 @@ def _compute_pose_rmsds(
     symmetry_matcher = _symmetry_matcher_for_ligand(ligand)
     top1_rmsd: float | None = None
     top1_symmetry_rmsd: float | None = None
-    rmsd_by_pose: list[tuple[int, float, float]] = []
+    rmsd_by_pose: list[tuple[int, float, float, float | None]] = []
     for position, pose in enumerate(poses):
         if not isinstance(pose, Mapping):
             raise ValueError(f"top_poses.json poses[{position}] is not an object")
@@ -1345,9 +1364,17 @@ def _compute_pose_rmsds(
         heavy_pose = [coordinates[index] for index in heavy_indices]
         rmsd = _heavy_rmsd_inplace(heavy_pose, crystal_heavy)
         symmetry_rmsd = symmetry_matcher.rmsd(heavy_pose, crystal_heavy)
-        rank = pose.get("rank")
+        raw_rank = pose.get("rank")
+        rank = (
+            int(raw_rank)
+            if isinstance(raw_rank, int)
+            and not isinstance(raw_rank, bool)
+            and raw_rank >= 1
+            else position + 1
+        )
+        score = _finite_float(pose.get("score"))
         rmsd_by_pose.append(
-            (int(rank) if isinstance(rank, int) else position + 1, rmsd, symmetry_rmsd)
+            (rank, rmsd, symmetry_rmsd, score)
         )
         if rank == 1 or (top1_rmsd is None and position == 0):
             top1_rmsd = rmsd
@@ -1355,13 +1382,17 @@ def _compute_pose_rmsds(
     if top1_rmsd is None:
         top1_rmsd = rmsd_by_pose[0][1]
         top1_symmetry_rmsd = rmsd_by_pose[0][2]
-    best_rmsd = min(rmsd for _rank, rmsd, _sym in rmsd_by_pose)
-    best_symmetry_rmsd = min(sym for _rank, _rmsd, sym in rmsd_by_pose)
+    best_rank, best_rmsd, _best_sym, best_score = min(
+        rmsd_by_pose, key=lambda item: (item[1], item[0])
+    )
+    best_symmetry_rmsd = min(entry[2] for entry in rmsd_by_pose)
     if top1_symmetry_rmsd is None:
         top1_symmetry_rmsd = best_symmetry_rmsd
     return {
         "top1_rmsd_angstrom": top1_rmsd,
         "best_topk_rmsd_angstrom": best_rmsd,
+        "best_rmsd_rank": best_rank,
+        "best_rmsd_score": best_score,
         "symmetry_top1_rmsd_angstrom": top1_symmetry_rmsd,
         "symmetry_best_topk_rmsd_angstrom": best_symmetry_rmsd,
         "pose_count": len(poses),
@@ -1400,6 +1431,11 @@ def _run_case(
         "key_residues": None,
         "top1_search_score": None,
         "top1_score": None,
+        "top1_hbond_term": None,
+        "top1_elec_term": None,
+        "top1_vdw_term": None,
+        "best_rmsd_rank": None,
+        "best_rmsd_score": None,
         "rotor_count": None,
         "pipeline_status": None,
         "pipeline_elapsed_sec": None,
@@ -1535,7 +1571,11 @@ def _run_case(
             pose_payload, ligand, crystal_coordinates
         )
         ranking = pipeline_result.get("ranking")
-        if not isinstance(ranking, list):
+        if (
+            not isinstance(ranking, list)
+            or not ranking
+            or not isinstance(ranking[0], Mapping)
+        ):
             summary_path = case_dir / "summary.json"
             ranking = []
             if summary_path.is_file():
@@ -1553,10 +1593,13 @@ def _run_case(
         if ranking and isinstance(ranking[0], Mapping):
             ranking_entry = ranking[0]
         hbond_count, key_residues = _extract_interactions(ranking_entry)
+        top1_score_terms = _extract_top1_score_terms(ranking_entry)
         row.update(
             {
                 "top1_rmsd_angstrom": rmsd_metrics["top1_rmsd_angstrom"],
                 "best_topk_rmsd_angstrom": rmsd_metrics["best_topk_rmsd_angstrom"],
+                "best_rmsd_rank": rmsd_metrics["best_rmsd_rank"],
+                "best_rmsd_score": rmsd_metrics["best_rmsd_score"],
                 "symmetry_rmsd_angstrom": rmsd_metrics[
                     "symmetry_top1_rmsd_angstrom"
                 ],
@@ -1574,6 +1617,7 @@ def _run_case(
                     ranking_entry.get("search_score")
                 ),
                 "top1_score": _finite_float(ranking_entry.get("score")),
+                **top1_score_terms,
                 "rotor_count": _extract_rotor_count(ranking_entry, pipeline_result),
                 "status": "ok",
                 "error": None,
@@ -1636,6 +1680,18 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     )
     completed_count = len(completed)
     valid_count = sum(1 for row in completed if row.get("top1_valid") is True)
+    nonzero_hbond_cases = sum(
+        1
+        for row in completed
+        if (hbond_term := _finite_float(row.get("top1_hbond_term"))) is not None
+        and abs(hbond_term) > 1e-9
+    )
+    nonzero_elec_cases = sum(
+        1
+        for row in completed
+        if (elec_term := _finite_float(row.get("top1_elec_term"))) is not None
+        and abs(elec_term) > 1e-9
+    )
     return {
         "total_cases": len(cases),
         "completed_cases": completed_count,
@@ -1673,6 +1729,14 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             else None
         ),
         "valid_rate": (valid_count / completed_count if completed_count else 0.0),
+        "nonzero_hbond_cases": nonzero_hbond_cases,
+        "nonzero_elec_cases": nonzero_elec_cases,
+        "nonzero_hbond_rate": (
+            nonzero_hbond_cases / completed_count if completed_count else 0.0
+        ),
+        "nonzero_elec_rate": (
+            nonzero_elec_cases / completed_count if completed_count else 0.0
+        ),
         "completed_definition": (
             "number of cases with status == 'ok' and a computed top-1 in-place "
             "heavy-atom RMSD against the crystal ligand"
@@ -1759,6 +1823,10 @@ def _render_report(payload: Mapping[str, Any]) -> str:
         "median_symmetry_top1_rmsd",
         "median_symmetry_best_topk_rmsd",
         "valid_rate",
+        "nonzero_hbond_cases",
+        "nonzero_elec_cases",
+        "nonzero_hbond_rate",
+        "nonzero_elec_rate",
     )
     for key in summary_keys:
         value = summary.get(key)
@@ -1777,9 +1845,11 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "## Cases",
             "",
             "| Case | Initial RMSD (A) | Strict Top-1 (A) | Sym Top-1 (A) | "
-            "Best-of-5 (A/strict) | Score(search→final) | Valid | H-bonds | "
+            "Best-of-5 (A/strict) | Best-Rank | Best-Score | "
+            "Score(search→final) | top1_hb | top1_elec | top1_vdw | Valid | H-bonds | "
             "Elapsed (s) | Status | Error |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+            "--- | --- | --- | --- | --- |",
         ]
     )
     for row in payload["cases"]:
@@ -1792,7 +1862,16 @@ def _render_report(payload: Mapping[str, Any]) -> str:
                     _format_number(row.get("top1_rmsd_angstrom")),
                     _format_number(row.get("symmetry_top1_rmsd_angstrom")),
                     _format_number(row.get("best_topk_rmsd_angstrom")),
+                    (
+                        "n/a"
+                        if row.get("best_rmsd_rank") is None
+                        else str(row.get("best_rmsd_rank"))
+                    ),
+                    _format_number(row.get("best_rmsd_score"), 4),
                     _format_score_transition(row),
+                    _format_number(row.get("top1_hbond_term"), 4),
+                    _format_number(row.get("top1_elec_term"), 4),
+                    _format_number(row.get("top1_vdw_term"), 4),
                     _format_bool(row.get("top1_valid")),
                     (
                         "n/a"
@@ -1870,6 +1949,12 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "- H-bond count and key residues are read from pipeline ranking "
             "interaction/score-term fields when present; `n/a` means the current "
             "pipeline version did not report them.",
+            "- Per-case `Best-Rank`, `Best-Score`, `top1_hb`, `top1_elec`, and "
+            "`top1_vdw` are uncalibrated scorer_v1 diagnostic fields reported for "
+            "debugging only; nonzero score terms are not evidence of scientific "
+            "validity or pose accuracy. `top1_*` terms come from ranking rank 1, "
+            "while `Best-Rank`/`Best-Score` identify the top-k pose with minimum "
+            "strict in-place heavy-atom RMSD (ties break toward the lowest rank).",
             "- This harness is a pure benchmark wrapper and makes no meta-contract, "
             "receipt, ledger, or document-hash reconciliation claims.",
         ]
