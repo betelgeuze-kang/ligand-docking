@@ -119,6 +119,12 @@ def _build_parser() -> argparse.ArgumentParser:
         add_help=False,
     )
     report.add_argument("args", nargs=argparse.REMAINDER)
+    benchmark = subparsers.add_parser(
+        "benchmark",
+        help="run the redocking benchmark over *_complex.pdb cases",
+        add_help=False,
+    )
+    benchmark.add_argument("args", nargs=argparse.REMAINDER)
     serve = subparsers.add_parser(
         "serve",
         help="serve the commercial product API and viewer",
@@ -142,6 +148,60 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top-k", dest="top_k", type=int, default=5)
     parser.add_argument(
         "--refine", action=argparse.BooleanOptionalAction, default=True
+    )
+    return parser
+
+
+def _positive_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            f"must be a positive integer, got {value!r}"
+        ) from exc
+    if number < 1:
+        raise argparse.ArgumentTypeError(
+            f"must be a positive integer, got {value!r}"
+        )
+    return number
+
+
+def _benchmark_parser() -> argparse.ArgumentParser:
+    parser = _StrictArgumentParser(
+        prog="betelgeuze benchmark",
+        description=(
+            "Run the redocking benchmark over *_complex.pdb cases and write "
+            "benchmark_summary.json and benchmark_report.md."
+        ),
+    )
+    parser.add_argument("--dataset-dir", required=True, help="benchmark dataset directory")
+    parser.add_argument("--out-dir", required=True, help="benchmark output directory")
+    parser.add_argument(
+        "--max-cases",
+        dest="max_cases",
+        type=_positive_int,
+        default=5,
+        help="maximum number of cases to run (default: 5)",
+    )
+    parser.add_argument(
+        "--top-k",
+        dest="top_k",
+        type=_positive_int,
+        default=5,
+        help="number of ranked poses per case (default: 5)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=7,
+        help="deterministic anti-leakage perturbation seed (default: 7)",
+    )
+    parser.add_argument(
+        "--no-refine",
+        dest="refine",
+        action="store_false",
+        default=True,
+        help="disable local rigid refinement in the docking pipeline",
     )
     return parser
 
@@ -226,6 +286,33 @@ def _run_dock(argv: list[str]) -> int:
     return 0 if result.get("status") == "ok" else 1
 
 
+def _run_benchmark(argv: list[str]) -> int:
+    if not argv:
+        _benchmark_parser().print_help()
+        return 2
+    arguments = _benchmark_parser().parse_args(argv)
+    try:
+        from betelgeuze_app.redocking_benchmark import run_redocking_benchmark
+    except ImportError as exc:
+        raise FacadeError(
+            "redocking_benchmark_unavailable",
+            f"unable to import betelgeuze_app.redocking_benchmark: {exc}",
+            category="dependency_unavailable",
+        ) from exc
+    from pathlib import Path
+
+    result = run_redocking_benchmark(
+        Path(arguments.dataset_dir),
+        Path(arguments.out_dir),
+        max_cases=arguments.max_cases,
+        top_k=arguments.top_k,
+        seed=arguments.seed,
+        refine=arguments.refine,
+    )
+    _print_json(result)
+    return 0
+
+
 def _run_prepare(argv: list[str]) -> int:
     if not argv or argv[0] in {"--help", "-h"}:
         sys.stdout.write(_PREPARE_HELP)
@@ -294,10 +381,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         # New commercial commands own option-like argv (for example
         # `dock --receptor ...`), so dispatch them before argparse consumes
         # those tokens. Their help text is still listed by the root parser.
-        if raw_arguments and raw_arguments[0] in {"dock", "prepare", "report"}:
+        if raw_arguments and raw_arguments[0] in {
+            "dock",
+            "prepare",
+            "report",
+            "benchmark",
+        }:
             command, rest = raw_arguments[0], raw_arguments[1:]
             if command == "dock":
                 return _run_dock(rest)
+            if command == "benchmark":
+                return _run_benchmark(rest)
             if command == "prepare":
                 return _run_prepare(rest)
             return _run_report(rest)
@@ -353,6 +447,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _run_prepare(list(arguments.args))
         if arguments.command == "report":
             return _run_report(list(arguments.args))
+        if arguments.command == "benchmark":
+            return _run_benchmark(list(arguments.args))
         if arguments.command == "serve":
             return _run_serve(arguments.host, arguments.port)
         parser.error(f"unknown command: {arguments.command}")
