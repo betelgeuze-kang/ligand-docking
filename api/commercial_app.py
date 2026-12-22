@@ -9,6 +9,7 @@ imported or mounted.
 from __future__ import annotations
 
 import importlib.util
+import hmac
 import json
 import math
 import os
@@ -18,6 +19,8 @@ import sqlite3
 import stat
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path
@@ -46,16 +49,15 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
 SAFE_JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 SAFE_ARTIFACT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-RECEPTOR_EXTENSIONS = frozenset({".pdb", ".ent", ".cif", ".mmcif"})
-LIGAND_EXTENSIONS = frozenset({".sdf", ".sd", ".mol", ".mol2", ".pdb", ".smi", ".txt"})
+RECEPTOR_EXTENSIONS = frozenset({".pdb"})
+LIGAND_EXTENSIONS = frozenset({".sdf", ".mol", ".pdb"})
 MEDIA_TYPES = {
     ".json": "application/json",
     ".pdb": "chemical/x-pdb",
-    ".ent": "chemical/x-pdb",
     ".sdf": "chemical/x-mdl-sdfile",
-    ".sd": "chemical/x-mdl-sdfile",
     ".mol": "chemical/x-mdl-molfile",
 }
+HEALTH_PATH = "/api/v1/health"
 
 
 class StructureUpload(BaseModel):
@@ -127,6 +129,64 @@ class _SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_headers)
 
 
+class _ProductAuthMiddleware:
+    """Enforce PRODUCT_API_AUTH_REQUIRED for ``/api/v1/*`` except liveness.
+
+    ``/api/v1/health`` is intentionally exempt as a liveness probe so load
+    balancers and the viewer can check availability without credentials.
+    All other ``/api/v1/*`` routes require either ``Authorization: Bearer
+    <token>`` or ``X-API-Key: <token>`` matching ``PRODUCT_API_TOKEN``.  When
+    auth is required but no token is configured, protected requests fail
+    closed with HTTP 503.
+    """
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        protected = (path == "/api/v1" or path.startswith("/api/v1/")) and path != HEALTH_PATH
+        if not protected or os.environ.get("PRODUCT_API_AUTH_REQUIRED", "0") != "1":
+            await self.app(scope, receive, send)
+            return
+
+        expected = os.environ.get("PRODUCT_API_TOKEN", "")
+        if not expected:
+            response = JSONResponse(
+                status_code=503,
+                content={"detail": "API authentication is required but PRODUCT_API_TOKEN is not configured"},
+            )
+            await response(scope, receive, send)
+            return
+
+        headers: dict[str, str] = {}
+        for raw_key, raw_value in scope.get("headers", []):
+            headers[raw_key.decode("latin-1").lower()] = raw_value.decode("latin-1")
+        candidates: list[str] = []
+        authorization = headers.get("authorization", "")
+        if authorization.lower().startswith("bearer "):
+            candidates.append(authorization[7:].strip())
+        api_key = headers.get("x-api-key", "").strip()
+        if api_key:
+            candidates.append(api_key)
+        expected_bytes = expected.encode("utf-8")
+        if not any(
+            hmac.compare_digest(candidate.encode("utf-8"), expected_bytes)
+            for candidate in candidates
+        ):
+            response = JSONResponse(
+                status_code=401,
+                content={"detail": "invalid or missing API credentials"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
 @dataclass
 class _JobHandle:
     job_id: str
@@ -140,6 +200,7 @@ class _Runtime:
     work_dir: Path
     store: SQLiteJobStore
     executor: DockingExecutor
+    job_pool: ThreadPoolExecutor
     jobs: dict[str, _JobHandle] = field(default_factory=dict)
     jobs_lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -178,9 +239,19 @@ def _get_runtime(app: FastAPI) -> _Runtime:
                 work_dir=work_dir,
                 store=SQLiteJobStore(work_dir / "jobs.sqlite3"),
                 executor=config["executor"],
+                job_pool=config["job_pool"],
             )
             app.state.commercial_runtime = runtime
     return runtime
+
+
+def _max_concurrent_jobs() -> int:
+    raw = os.environ.get("BETELGEUZE_MAX_CONCURRENT_JOBS", "2")
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return 2
+    return max(1, value)
 
 
 def _validate_job_id(job_id: str) -> str:
@@ -433,18 +504,37 @@ def create_app(
         else Path(os.environ.get("BETELGEUZE_WORK_DIR", DEFAULT_WORK_DIR))
     ).expanduser()
     injected = executor is not None
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> Iterator[None]:
+        try:
+            yield
+        finally:
+            pool = application.state.commercial_config.get("job_pool")
+            if pool is not None:
+                pool.shutdown(wait=False, cancel_futures=True)
+
     app = FastAPI(
         title="Betelgeuze Commercial Docking API",
         version=API_VERSION,
         docs_url=None,
         redoc_url=None,
+        lifespan=lifespan,
     )
+    max_workers = _max_concurrent_jobs()
     app.state.commercial_config = {
         "work_dir": configured_work_dir,
         "executor": executor or default_docking_executor,
         "executor_injected": injected,
         "lock": threading.Lock(),
+        "max_workers": max_workers,
+        "job_pool": ThreadPoolExecutor(
+            max_workers=max_workers,
+            thread_name_prefix="commercial-docking",
+        ),
     }
+    # Add auth first so the outer security-headers middleware wraps its replies.
+    app.add_middleware(_ProductAuthMiddleware)
     app.add_middleware(_SecurityHeadersMiddleware)
 
     @app.get("/")
@@ -503,14 +593,15 @@ def create_app(
             raise
 
         handle = _handle_for(runtime, job_id)
-        worker = threading.Thread(
-            target=_run_job,
-            args=(runtime, handle, receptor_path, ligand_path, parsed_pocket),
-            name=f"commercial-docking-{job_id[:8]}",
-            daemon=True,
-        )
         try:
-            worker.start()
+            runtime.job_pool.submit(
+                _run_job,
+                runtime,
+                handle,
+                receptor_path,
+                ligand_path,
+                parsed_pocket,
+            )
         except Exception as exc:  # noqa: BLE001
             with handle.lock:
                 runtime.store.update_job(job_id, status="failed", error=_sanitize_error(exc))
