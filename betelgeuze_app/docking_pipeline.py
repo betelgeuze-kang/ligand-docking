@@ -4,10 +4,14 @@ Composes the ported P0 modules into one deterministic execution path:
 
 1. parse and validate real receptor/ligand inputs with Engine v2 I/O,
 2. derive an explicit or ligand-auto pocket,
-3. sample rigid-body poses with ``p0_search``,
-4. score them with the uncalibrated chemistry-aware Engine v2 ``scorer_v1``,
-5. refine the top candidates with ``p0_refinement`` (rigid L-BFGS plus
-   detected ligand torsions) using a smooth chemistry-aware objective,
+3. sample a deterministic 2,048-pose coarse pool with ``p0_search``
+   coarse-to-fine low-discrepancy search and diversify to 64 fine candidates,
+4. score all 64 fine candidates with the uncalibrated chemistry-aware Engine
+   v2 ``scorer_v1``,
+5. refine a bounded top set with two-stage soft-core then hard-core
+   ``p0_refinement`` (rigid L-BFGS plus detected ligand torsions), recovering
+   best-evaluated coordinates when the fail-closed core rolls back, and apply
+   an explicit greedy guard against worse refined scores,
 6. rescore refined coordinates with ``scorer_v1``,
 7. diagnose pose validity with ``p0_validity``,
 
@@ -36,14 +40,8 @@ from betelgeuze_engine_v2.docking.p0_refinement import (
     minimize_rigid_torsion,
 )
 from betelgeuze_engine_v2.docking.p0_search import (
-    BoxRegion,
     ExclusionSphere,
-    SearchRequest,
-    SearchScene,
-    SearchSpec,
     Strategy,
-    quaternion_to_rotation_matrix,
-    run_global_search,
 )
 from betelgeuze_engine_v2.docking.p0_validity import (
     DEFAULT_RADII_ANGSTROM,
@@ -62,9 +60,18 @@ from betelgeuze_app.docking_scoring import (
     prepare_scoring_systems,
     score_pose_coordinates,
 )
+from betelgeuze_app.docking_search import (
+    BestEvaluatedTracker,
+    COARSE_CANDIDATE_COUNT,
+    COARSE_TOP_POOL_SIZE,
+    DIVERSITY_RMSD_ANGSTROM,
+    FINE_CANDIDATE_COUNT,
+    build_soft_core_chemistry_objective,
+    generate_coarse_to_fine_candidates,
+)
 from betelgeuze_app.docking_torsions import detect_ligand_rotors, rotors_to_dicts
 
-SEARCH_BUDGET = 64
+SEARCH_BUDGET = FINE_CANDIDATE_COUNT
 SEARCH_SEED = 7
 POCKET_PADDING_ANGSTROM = 4.0
 MIN_POCKET_HALF_EXTENT_ANGSTROM = 6.0
@@ -72,6 +79,17 @@ MAX_SEARCH_EXCLUSIONS = 256
 REFINEMENT_MAX_ITERATIONS = 60
 REFINEMENT_MAX_EVALUATIONS = 1200
 REFINEMENT_GRADIENT_TOLERANCE = 1.0e-4
+REFINEMENT_MAX_TRANSLATION_STEP = 0.5
+REFINEMENT_MAX_ROTATION_STEP = 0.25
+REFINEMENT_MAX_TORSION_STEP = 0.25
+SOFT_CORE_MAX_ITERATIONS = 35
+SOFT_CORE_MAX_EVALUATIONS = 800
+SOFT_CORE_GRADIENT_TOLERANCE = 1.0e-3
+SOFT_CORE_MAX_TRANSLATION_STEP = 0.75
+SOFT_CORE_MAX_ROTATION_STEP = 0.35
+SOFT_CORE_MAX_TORSION_STEP = 0.5
+REFINEMENT_SET_MAX = 12
+REFINEMENT_SET_MIN = 8
 CLAIM_SAFE_REASON = (
     "research prototype: pose score is an uncalibrated chemistry-aware "
     "scorer_v1 ordering score with unvalidated deterministic proxy partial "
@@ -386,6 +404,229 @@ def _write_pose_pdb(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _objective_value(objective: Any, coordinates: torch.Tensor) -> float:
+    sample = objective(coordinates.detach().clone())
+    value = float(sample.value)
+    if not math.isfinite(value):
+        raise ValueError("refinement objective produced a non-finite value")
+    return value
+
+
+def _run_p0_refinement_stage(
+    base_coordinates: torch.Tensor,
+    rotors: Sequence[Any],
+    objective: Any,
+    config: P0RefinementConfig,
+    *,
+    objective_label: str,
+) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Run one bounded P0 stage and recover best evaluated coordinates.
+
+    Engine v2's ``p0_refinement`` is fail-closed and returns the exact starting
+    coordinates whenever it does not reach ``gradient_norm <=
+    gradient_tolerance`` (status != ``converged``).  Near severe clashes that
+    tolerance is practically unreachable within the iteration budget.  The
+    objective wrapper used here is monotone in the same values P0 evaluates,
+    so if P0 rolls back after accepting steps we may use the lowest finite
+    objective coordinate set actually evaluated by the objective, and record
+    that explicitly in metadata.  Hard-core final ranking is still done by
+    the real ``ChemistryPoseScorerV1`` and greedy-guarded by the pipeline.
+    """
+
+    coordinates = (
+        base_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    tracker = BestEvaluatedTracker(objective)
+    model = P0RigidTorsionModel(
+        base_coordinates=coordinates,
+        rotors=tuple(rotors),
+        rotation_pivot=coordinates.mean(dim=0),
+    )
+    result = minimize_rigid_torsion(model, tracker, config)
+    if result.initial_objective is None or result.final_objective is None:
+        raise ValueError(
+            f"P0 refinement {objective_label} failed at initial evaluation: "
+            f"{result.status}"
+        )
+    initial_objective = float(result.initial_objective)
+    final_objective = float(result.final_objective)
+    fallback_used = False
+    if result.status == "converged":
+        final_coordinates = (
+            result.coordinates.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .clone()
+        )
+        coordinates_source = "p0_converged_result"
+    elif (
+        tracker.best_coordinates is not None
+        and tracker.best_value is not None
+        and tracker.best_value < initial_objective - 1.0e-12
+    ):
+        final_coordinates = (
+            tracker.best_coordinates.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .clone()
+        )
+        final_objective = float(tracker.best_value)
+        fallback_used = True
+        coordinates_source = "best_evaluated_objective_tracker_after_p0_rollback"
+    else:
+        final_coordinates = (
+            result.coordinates.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .clone()
+        )
+        coordinates_source = "p0_rollback_start_coordinates"
+    if not bool(torch.isfinite(final_coordinates).all().item()):
+        raise ValueError(f"P0 refinement {objective_label} produced non-finite coordinates")
+    info = {
+        "objective": objective_label,
+        "status": result.status,
+        "termination_reason": result.termination_reason,
+        "converged": bool(result.converged),
+        "initial_objective": initial_objective,
+        "final_objective": final_objective,
+        "initial_gradient_norm": (
+            None
+            if result.initial_gradient_norm is None
+            else float(result.initial_gradient_norm)
+        ),
+        "final_gradient_norm": (
+            None
+            if result.final_gradient_norm is None
+            else float(result.final_gradient_norm)
+        ),
+        "accepted_iterations": int(result.accepted_iterations),
+        "objective_evaluation_count": int(result.objective_evaluation_count),
+        "rollback_applied": bool(result.rollback_applied),
+        "best_evaluated_objective": (
+            None if tracker.best_value is None else float(tracker.best_value)
+        ),
+        "best_evaluated_fallback_used": bool(fallback_used),
+        "best_evaluated_evaluation_count": int(tracker.evaluation_count),
+        "coordinates_source": coordinates_source,
+        "scientific_blockers": list(result.scientific_blockers),
+        "max_iterations": int(config.max_iterations),
+        "max_evaluations": int(config.max_evaluations),
+        "gradient_tolerance": float(config.gradient_tolerance),
+    }
+    return final_coordinates, info
+
+
+def _failed_stage_info(objective_label: str, exc: Exception) -> dict[str, Any]:
+    return {
+        "objective": objective_label,
+        "status": "failed",
+        "termination_reason": "stage_exception",
+        "error": f"{type(exc).__name__}: {exc}",
+        "converged": False,
+        "initial_objective": None,
+        "final_objective": None,
+        "initial_gradient_norm": None,
+        "final_gradient_norm": None,
+        "accepted_iterations": 0,
+        "objective_evaluation_count": 0,
+        "rollback_applied": False,
+        "best_evaluated_objective": None,
+        "best_evaluated_fallback_used": False,
+        "best_evaluated_evaluation_count": 0,
+        "coordinates_source": "pre_refinement_stage_failure",
+        "scientific_blockers": [],
+    }
+
+
+def _refine_candidate_two_stage(
+    candidate_coordinates: torch.Tensor,
+    rotors: Sequence[Any],
+    soft_objective: Any,
+    hard_objective: Any,
+    soft_config: P0RefinementConfig,
+    hard_config: P0RefinementConfig,
+) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Run soft-core then hard-core P0 refinement for one candidate."""
+
+    original = (
+        candidate_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    hard_initial_objective = _objective_value(hard_objective, original)
+    soft_objective_label = (
+        "docking_search.build_soft_core_chemistry_objective"
+    )
+    hard_objective_label = "docking_scoring.build_chemistry_objective"
+    try:
+        soft_coordinates, soft_info = _run_p0_refinement_stage(
+            original,
+            rotors,
+            soft_objective,
+            soft_config,
+            objective_label=soft_objective_label,
+        )
+    except Exception as exc:  # stage-local failure recorded; hard stage from start
+        soft_info = _failed_stage_info(soft_objective_label, exc)
+        soft_coordinates = original.clone()
+    hard_coordinates, hard_info = _run_p0_refinement_stage(
+        soft_coordinates,
+        rotors,
+        hard_objective,
+        hard_config,
+        objective_label=hard_objective_label,
+    )
+    stages = {"soft_core": soft_info, "hard_core": hard_info}
+    accepted_iterations = int(soft_info.get("accepted_iterations", 0)) + int(
+        hard_info.get("accepted_iterations", 0)
+    )
+    evaluation_count = int(
+        soft_info.get("objective_evaluation_count", 0)
+    ) + int(hard_info.get("objective_evaluation_count", 0))
+    rollback_applied = bool(soft_info.get("rollback_applied")) or bool(
+        hard_info.get("rollback_applied")
+    )
+    best_fallback_used = bool(
+        soft_info.get("best_evaluated_fallback_used")
+    ) or bool(hard_info.get("best_evaluated_fallback_used"))
+    refinement_info: dict[str, Any] = {
+        "status": hard_info["status"],
+        "termination_reason": hard_info["termination_reason"],
+        "converged": bool(hard_info["converged"]),
+        "initial_objective": hard_initial_objective,
+        "final_objective": float(hard_info["final_objective"]),
+        "accepted_iterations": accepted_iterations,
+        "objective_evaluation_count": evaluation_count,
+        "rollback_applied": rollback_applied,
+        "scientific_blockers": list(hard_info.get("scientific_blockers", [])),
+        "rotor_count": len(rotors),
+        "stages": stages,
+        "attempted_final_objective": float(hard_info["final_objective"]),
+        "best_evaluated_fallback_used": best_fallback_used,
+        "p0_rollback_recovered_by_best_evaluated": best_fallback_used,
+        "coordinates_source": hard_info.get("coordinates_source"),
+        "rejected_by_greedy_guard": False,
+    }
+    for prefix, stage_info in (("soft_core", soft_info), ("hard_core", hard_info)):
+        for key in (
+            "status",
+            "termination_reason",
+            "converged",
+            "initial_objective",
+            "final_objective",
+            "accepted_iterations",
+            "objective_evaluation_count",
+            "rollback_applied",
+            "best_evaluated_objective",
+            "best_evaluated_fallback_used",
+            "coordinates_source",
+        ):
+            refinement_info[f"{prefix}_{key}"] = stage_info.get(key)
+    return hard_coordinates, refinement_info
+
+
 def _failed_result(
     out_dir: Path,
     run_id: str,
@@ -474,8 +715,8 @@ def run_docking_pipeline(
         phase = time.perf_counter()
         receptor = _load_structure(receptor_file, "receptor")
         ligand = _load_structure(ligand_file, "ligand")
-        rotors = detect_ligand_rotors(ligand)
         receptor, ligand, charge_metadata = prepare_scoring_systems(receptor, ligand)
+        rotors = detect_ligand_rotors(ligand)
         receptor_coordinates = receptor.coordinates[0].to(torch.float64)
         ligand_coordinates = ligand.coordinates[0].to(torch.float64)
         ligand_elements = [atom.element for atom in ligand.atoms]
@@ -499,55 +740,44 @@ def run_docking_pipeline(
             pocket_authenticated,
             charge_metadata=charge_metadata,
         )
-        objective = (
+        hard_objective = (
             build_chemistry_objective(scoring_session) if refine else None
+        )
+        soft_objective = (
+            build_soft_core_chemistry_objective(scoring_session) if refine else None
         )
         timings["scoring_setup"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
-        scene = SearchScene(
-            regions=(
-                BoxRegion(
-                    "pocket",
-                    tuple(pocket_definition["box_low"]),
-                    tuple(pocket_definition["box_high"]),
-                ),
-            ),
-            exclusions=_search_exclusions(
-                receptor_coordinates, receptor_radii, pocket_definition
-            ),
+        exclusions = _search_exclusions(
+            receptor_coordinates, receptor_radii, pocket_definition
         )
-        search_result = run_global_search(
-            SearchRequest(
-                SearchSpec(
-                    budget=SEARCH_BUDGET,
-                    seed=SEARCH_SEED,
-                    scene=scene,
-                ),
-                Strategy.LOW_DISCREPANCY,
-            )
+        coarse_search = generate_coarse_to_fine_candidates(
+            receptor_coordinates,
+            receptor_elements,
+            ligand_coordinates,
+            ligand_elements,
+            pocket_definition,
+            rotors=rotors,
+            seed=SEARCH_SEED,
+            coarse_candidate_count=COARSE_CANDIDATE_COUNT,
+            top_pool_size=COARSE_TOP_POOL_SIZE,
+            fine_candidate_count=FINE_CANDIDATE_COUNT,
+            diversity_rmsd_angstrom=DIVERSITY_RMSD_ANGSTROM,
         )
         timings["search"] = time.perf_counter() - phase
-        if search_result.successful_count == 0:
+        if coarse_search.fine_candidate_count == 0:
             raise RuntimeError(
-                "p0_search produced no feasible proposal: "
-                f"{dict(search_result.failure_code_counts)}"
+                "p0_search coarse-to-fine search produced no feasible proposal"
             )
 
         phase = time.perf_counter()
-        ligand_center = ligand_coordinates.mean(dim=0)
-        centered_ligand = ligand_coordinates - ligand_center
         scored: list[dict[str, Any]] = []
         scoring_failures: list[dict[str, Any]] = []
-        for candidate in search_result.candidates:
-            if candidate.position is None or candidate.quaternion is None:
-                continue
-            rotation = torch.tensor(
-                quaternion_to_rotation_matrix(candidate.quaternion),
-                dtype=torch.float64,
-            )
-            position = torch.tensor(candidate.position, dtype=torch.float64)
-            coordinates = centered_ligand @ rotation.T + position
+        for candidate in coarse_search.candidates:
+            rotation = candidate.rotation.detach().to(torch.float64).clone()
+            position = candidate.translation.detach().to(torch.float64).clone()
+            coordinates = candidate.coordinates.detach().to(torch.float64).clone()
             try:
                 score_terms = score_pose_coordinates(
                     scoring_session,
@@ -588,12 +818,32 @@ def run_docking_pipeline(
         scored.sort(
             key=lambda item: (item["total_score"], item["candidate"].candidate_id)
         )
-        selected = scored[:top_k]
+        if refine:
+            refinement_target = min(
+                REFINEMENT_SET_MAX,
+                max(top_k * 2, REFINEMENT_SET_MIN),
+            )
+            selected = scored[: min(refinement_target, len(scored))]
+            evaluated_selection_count = len(selected)
+        else:
+            selected = scored[: min(top_k, len(scored))]
+            evaluated_selection_count = len(selected)
 
-        refinement_config = P0RefinementConfig(
+        soft_refinement_config = P0RefinementConfig(
+            max_iterations=SOFT_CORE_MAX_ITERATIONS,
+            max_evaluations=SOFT_CORE_MAX_EVALUATIONS,
+            gradient_tolerance=SOFT_CORE_GRADIENT_TOLERANCE,
+            max_translation_step_angstrom=SOFT_CORE_MAX_TRANSLATION_STEP,
+            max_rotation_step_radians=SOFT_CORE_MAX_ROTATION_STEP,
+            max_torsion_step_radians=SOFT_CORE_MAX_TORSION_STEP,
+        )
+        hard_refinement_config = P0RefinementConfig(
             max_iterations=REFINEMENT_MAX_ITERATIONS,
             max_evaluations=REFINEMENT_MAX_EVALUATIONS,
             gradient_tolerance=REFINEMENT_GRADIENT_TOLERANCE,
+            max_translation_step_angstrom=REFINEMENT_MAX_TRANSLATION_STEP,
+            max_rotation_step_radians=REFINEMENT_MAX_ROTATION_STEP,
+            max_torsion_step_radians=REFINEMENT_MAX_TORSION_STEP,
         )
         evaluated: list[dict[str, Any]] = []
         for order, item in enumerate(selected, start=1):
@@ -608,14 +858,16 @@ def run_docking_pipeline(
             refined = False
             if refine:
                 try:
-                    assert objective is not None
-                    model = P0RigidTorsionModel(
-                        base_coordinates=coordinates,
-                        rotors=rotors,
-                        rotation_pivot=coordinates.mean(dim=0),
+                    assert soft_objective is not None
+                    assert hard_objective is not None
+                    refined_coordinates, refinement_info = _refine_candidate_two_stage(
+                        coordinates,
+                        rotors,
+                        soft_objective,
+                        hard_objective,
+                        soft_refinement_config,
+                        hard_refinement_config,
                     )
-                    result = minimize_rigid_torsion(model, objective, refinement_config)
-                    refined_coordinates = result.coordinates.detach().to(torch.float64)
                     if not bool(torch.isfinite(refined_coordinates).all().item()):
                         raise ValueError("refinement produced non-finite coordinates")
                     final_terms = score_pose_coordinates(
@@ -626,27 +878,36 @@ def run_docking_pipeline(
                         rotation=rotation,
                         translation=translation,
                     )
-                    coordinates = refined_coordinates
-                    score_terms = final_terms
-                    score = float(final_terms["total_score"])
                     refined = True
-                    refinement_info = {
-                        "status": result.status,
-                        "termination_reason": result.termination_reason,
-                        "converged": result.converged,
-                        "initial_objective": result.initial_objective,
-                        "final_objective": result.final_objective,
-                        "accepted_iterations": result.accepted_iterations,
-                        "objective_evaluation_count": result.objective_evaluation_count,
-                        "rollback_applied": result.rollback_applied,
-                        "scientific_blockers": list(result.scientific_blockers),
-                        "rotor_count": len(rotors),
-                    }
+                    final_score = float(final_terms["total_score"])
+                    if final_score > initial_score:
+                        # Greedy guard: a refined pose may never rank worse
+                        # than the already-scored pre-refinement pose.
+                        refinement_info["rejected_by_greedy_guard"] = True
+                        refinement_info["attempted_final_score"] = final_score
+                        refinement_info["attempted_final_objective"] = float(
+                            refinement_info.get("final_objective", initial_score)
+                        )
+                        refinement_info["final_objective"] = float(
+                            refinement_info.get("initial_objective", 0.0)
+                        )
+                        refinement_info["coordinates_source"] = (
+                            "pre_refinement_greedy_guard"
+                        )
+                        coordinates = item["coordinates"].clone()
+                        score_terms = dict(item["score_terms"])
+                        score = initial_score
+                    else:
+                        refinement_info["rejected_by_greedy_guard"] = False
+                        coordinates = refined_coordinates
+                        score_terms = final_terms
+                        score = final_score
                 except Exception as exc:  # candidate-local failure keeps search pose
                     refinement_info = {
                         "status": "failed",
                         "error": f"{type(exc).__name__}: {exc}",
                         "rotor_count": len(rotors),
+                        "rejected_by_greedy_guard": False,
                     }
             diagnostic = diagnose_pose(
                 coordinates,
@@ -672,7 +933,7 @@ def run_docking_pipeline(
                     "rotor_count": len(rotors),
                     "refined": refined,
                     "refinement": refinement_info,
-                    "position": [float(v) for v in candidate.position],
+                    "position": [float(v) for v in candidate.translation],
                     "quaternion": [float(v) for v in candidate.quaternion],
                     "coordinates": coordinates.tolist(),
                     "validity": _validity_payload(diagnostic),
@@ -682,6 +943,7 @@ def run_docking_pipeline(
         timings["evaluate"] = time.perf_counter() - phase
 
         evaluated.sort(key=lambda item: (item["score"], item["candidate_id"]))
+        evaluated = evaluated[: min(top_k, len(evaluated))]
         ranking: list[dict[str, Any]] = []
         for rank, item in enumerate(evaluated, start=1):
             entry = {key: value for key, value in item.items() if key != "coordinates"}
@@ -735,7 +997,7 @@ def run_docking_pipeline(
             "rotor_count": len(rotors),
             "rotors_detected": rotors_to_dicts(rotors),
             "backend": {
-                "search": f"p0_search.{Strategy.LOW_DISCREPANCY.value}",
+                "search": coarse_search.backend,
                 "scoring": SCORER_BACKEND_ID,
                 "refinement": "p0_refinement.rigid_lbfgs" if refine else None,
                 "validity": "p0_validity.sparse",
@@ -756,10 +1018,35 @@ def run_docking_pipeline(
                 "budget": SEARCH_BUDGET,
                 "seed": SEARCH_SEED,
                 "strategy": Strategy.LOW_DISCREPANCY.value,
-                "successful_count": search_result.successful_count,
-                "failure_count": search_result.failure_count,
-                "exclusion_count": len(scene.exclusions),
-                "scene_fingerprint_sha256": search_result.scene_fingerprint_sha256,
+                "backend": coarse_search.backend,
+                "coarse_backend": coarse_search.coarse_backend,
+                "successful_count": coarse_search.fine_candidate_count,
+                "failure_count": coarse_search.coarse_failure_count
+                + max(0, SEARCH_BUDGET - coarse_search.fine_candidate_count),
+                "exclusion_count": len(exclusions),
+                "scene_fingerprint_sha256": coarse_search.scene_fingerprint_sha256,
+                "coarse_candidate_count": coarse_search.coarse_candidate_count,
+                "coarse_budget": coarse_search.coarse_budget,
+                "coarse_scored_count": coarse_search.coarse_scored_count,
+                "coarse_failure_count": coarse_search.coarse_failure_count,
+                "coarse_elapsed_sec": coarse_search.coarse_elapsed_sec,
+                "coarse_timings_sec": dict(coarse_search.timings_sec),
+                "coarse_receptor_atom_count": coarse_search.coarse_receptor_atom_count,
+                "receptor_atom_count": coarse_search.receptor_atom_count,
+                "coarse_top_pool_size": coarse_search.top_pool_size,
+                "top_pool_size": coarse_search.top_pool_size,
+                "fine_candidate_count": coarse_search.fine_candidate_count,
+                "diverse_candidate_count": coarse_search.diverse_candidate_count,
+                "diversity_rmsd_angstrom": coarse_search.diversity_rmsd_angstrom,
+                "diversity_threshold_applied": coarse_search.diversity_threshold_applied,
+                "diversity_fallback_used": coarse_search.diversity_fallback_used,
+                "diversity_pool_expanded": coarse_search.diversity_pool_expanded,
+                "diversity_fallback_steps": [
+                    dict(step) for step in coarse_search.diversity_fallback_steps
+                ],
+                "coarse_score_min": coarse_search.coarse_score_min,
+                "coarse_score_max": coarse_search.coarse_score_max,
+                "coarse_score_median": coarse_search.coarse_score_median,
             },
             "ranking": ranking,
             "counts": {
@@ -771,6 +1058,8 @@ def run_docking_pipeline(
                 "scoring_failures": len(scoring_failures),
                 "ranked_candidates": len(ranking),
                 "refined_candidates": sum(1 for p in ranking if p["refined"]),
+                "evaluated_candidates": len(evaluated),
+                "refinement_selection_count": evaluated_selection_count,
                 "valid_poses": sum(
                     1 for p in ranking if p["validity"].get("valid")
                 ),
