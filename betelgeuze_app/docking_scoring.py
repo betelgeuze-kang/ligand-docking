@@ -26,6 +26,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -71,6 +72,7 @@ from betelgeuze_engine_v2.docking.scorer_v1 import (
     SCORER_V1_VERSION,
     ChemistryPoseScorerV1,
     ScorerBackend,
+    ScorerBackendOptions,
     ScorerV1Config,
     ScorerV1Context,
     ScorerV1Terms,
@@ -117,6 +119,8 @@ DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM = 3.5
 # calibrated/scientifically_validated remain False.
 DEFAULT_ELECTROSTATICS_WEIGHT = 0.35
 DEFAULT_DIRECTIONAL_HBOND_WEIGHT = 3.0
+MAX_SCORER_THREAD_COUNT = 8
+MAX_SCORER_BATCH_SIZE = 64
 POCKET_RECEPTOR_CROP_OPERATION_ID = (
     "betelgeuze.app.docking_scoring.crop_receptor_to_pocket/1.0.0"
 )
@@ -1634,23 +1638,111 @@ def _legacy_rust_scorer_context_adapter(
     return LegacyScorerContextAdapter
 
 
+def _default_scorer_backend_options() -> ScorerBackendOptions:
+    """Bounded Rayon thread count while preserving per-candidate determinism."""
+
+    cpu_count = os.cpu_count() or 1
+    thread_count = max(1, min(MAX_SCORER_THREAD_COUNT, int(cpu_count)))
+    return ScorerBackendOptions(
+        thread_count=thread_count,
+        max_batch_size=MAX_SCORER_BATCH_SIZE,
+    )
+
+
+def _import_native_scorer_module() -> Any:
+    """Import the optional native extension; isolated for testability."""
+
+    import betelgeuze_engine_v2_native as native_package
+
+    return native_package
+
+
+def _scorer_exception_text(exc: BaseException) -> str:
+    return f"{type(exc).__name__}: {exc}"
+
+
+def _failed_scorer_attempt(
+    attempt: str,
+    backend: str,
+    exc: BaseException,
+) -> dict[str, Any]:
+    return {
+        "attempt": attempt,
+        "backend": backend,
+        "status": "failed",
+        "error": _scorer_exception_text(exc),
+        "exception_type": type(exc).__name__,
+        "exception_message": str(exc),
+    }
+
+
+def _succeeded_scorer_attempt(attempt: str, backend: str) -> dict[str, Any]:
+    return {
+        "attempt": attempt,
+        "backend": backend,
+        "status": "succeeded",
+        "error": "",
+        "exception_type": "",
+        "exception_message": "",
+    }
+
+
 def _build_scoring_scorer(
     authority: AuthenticatedDockingProblem,
     receptor_system: AllAtomSystem,
     ligand_system: AllAtomSystem,
     *,
     config: ScorerV1Config,
-) -> ChemistryPoseScorerV1:
-    """Prefer the native Rust CPU scorer when its ABI is usable, else Python."""
+) -> tuple[ChemistryPoseScorerV1, dict[str, Any]]:
+    """Prefer the native Rust CPU scorer when its ABI is usable, else Python.
+
+    Native construction failures are never silently swallowed: each attempt is
+    recorded with its exact exception type/message and, if the Python reference
+    scorer is used instead, the combined reason is surfaced as
+    ``scorer_backend_fallback_reason``.
+    """
 
     implementation_sha = _scorer_source_sha256()
-    try:
-        import inspect
+    options = _default_scorer_backend_options()
+    attempts: list[dict[str, Any]] = []
+    fallback_errors: list[str] = []
 
-        import betelgeuze_engine_v2_native as native_package
-    except Exception:
-        native_package = None
-        inspect = None
+    def record_failure(
+        attempt: str,
+        exc: BaseException,
+        *,
+        backend: str = ScorerBackend.RUST_CPU_REQUIRED.value,
+    ) -> None:
+        attempts.append(_failed_scorer_attempt(attempt, backend, exc))
+        fallback_errors.append(_scorer_exception_text(exc))
+
+    def backend_info(
+        scorer: ChemistryPoseScorerV1,
+        fallback_reason: str,
+    ) -> dict[str, Any]:
+        return {
+            "active": str(scorer.backend.value),
+            "requested": ScorerBackend.RUST_CPU_REQUIRED.value,
+            "fallback_reason": fallback_reason,
+            "attempts": [dict(attempt) for attempt in attempts],
+            "options": {
+                "thread_count": int(options.thread_count),
+                "max_batch_size": int(options.max_batch_size),
+                "thread_count_cap": MAX_SCORER_THREAD_COUNT,
+                "cpu_count": int(os.cpu_count() or 1),
+            },
+            "fallback_used": scorer.backend is ScorerBackend.PYTHON_REFERENCE,
+        }
+
+    native_package: Any | None = None
+    inspect: Any | None = None
+    try:
+        import inspect as inspect_module
+
+        native_package = _import_native_scorer_module()
+        inspect = inspect_module
+    except Exception as exc:  # optional native dependency
+        record_failure("native_import", exc)
     legacy_adapter = None
     legacy_original = None
     if native_package is not None and inspect is not None:
@@ -1660,56 +1752,102 @@ def _build_scoring_scorer(
                 "betelgeuze_engine_v2_native",
                 native_package,
             )
-            signature = inspect.signature(extension.NativeScorerContext)
+            native_context_class = getattr(
+                native_package, "NativeScorerContext", None
+            )
+            if native_context_class is None:
+                native_context_class = getattr(
+                    extension, "NativeScorerContext", None
+                )
+            if native_context_class is None:
+                raise AttributeError(
+                    "native scorer package lacks NativeScorerContext"
+                )
+            signature = inspect.signature(native_context_class)
             parameter_names = list(signature.parameters)
             if (
                 len(parameter_names) == 24
                 and parameter_names[0] == "receptor_coordinates"
             ):
                 legacy_adapter = _legacy_rust_scorer_context_adapter(
-                    extension.NativeScorerContext
+                    native_context_class
                 )
                 legacy_original = getattr(
                     native_package, "NativeScorerContext", None
                 )
-        except Exception:
+                if legacy_original is None:
+                    raise RuntimeError(
+                        "native package lacks NativeScorerContext export"
+                    )
+        except Exception as exc:
+            record_failure("native_signature_inspection", exc)
             legacy_adapter = None
+            legacy_original = None
     if legacy_adapter is not None and legacy_original is not None:
         try:
             native_package.NativeScorerContext = legacy_adapter
             try:
-                return ChemistryPoseScorerV1(
+                scorer = ChemistryPoseScorerV1(
                     authority,
                     receptor_system,
                     ligand_system,
                     implementation_source_sha256=implementation_sha,
                     config=config,
                     backend=ScorerBackend.RUST_CPU_REQUIRED,
+                    backend_options=options,
                 )
             finally:
                 native_package.NativeScorerContext = legacy_original
-        except Exception:
-            pass
-    if legacy_adapter is None:
+            attempts.append(
+                _succeeded_scorer_attempt(
+                    "legacy_24_arg_adapter",
+                    ScorerBackend.RUST_CPU_REQUIRED.value,
+                )
+            )
+            return scorer, backend_info(scorer, "")
+        except Exception as exc:
+            record_failure("legacy_24_arg_adapter", exc)
+    elif native_package is not None and inspect is not None:
+        # No 24-argument legacy adapter was needed; try the repository's
+        # direct native scorer ABI (expected 27-argument NativeScorerContext).
         try:
-            return ChemistryPoseScorerV1(
+            scorer = ChemistryPoseScorerV1(
                 authority,
                 receptor_system,
                 ligand_system,
                 implementation_source_sha256=implementation_sha,
                 config=config,
                 backend=ScorerBackend.RUST_CPU_REQUIRED,
+                backend_options=options,
             )
-        except Exception:
-            pass
-    return ChemistryPoseScorerV1(
+            attempts.append(
+                _succeeded_scorer_attempt(
+                    "direct_native",
+                    ScorerBackend.RUST_CPU_REQUIRED.value,
+                )
+            )
+            return scorer, backend_info(scorer, "")
+        except Exception as exc:
+            record_failure("direct_native", exc)
+    # If native discovery/import failed, the extension is unavailable for this
+    # process; fall through explicitly to the Python reference scorer.
+    fallback_reason = "; ".join(dict.fromkeys(fallback_errors))
+    scorer = ChemistryPoseScorerV1(
         authority,
         receptor_system,
         ligand_system,
         implementation_source_sha256=implementation_sha,
         config=config,
         backend=ScorerBackend.PYTHON_REFERENCE,
+        backend_options=options,
     )
+    attempts.append(
+        _succeeded_scorer_attempt(
+            "python_reference_fallback",
+            ScorerBackend.PYTHON_REFERENCE.value,
+        )
+    )
+    return scorer, backend_info(scorer, fallback_reason)
 
 
 def _balance_receptor_charges_for_scorer(
@@ -1945,7 +2083,7 @@ def build_scoring_session(
             receptor_margin_angstrom=4.0,
             fallback_reason=fallback_reason,
         )
-    scorer = _build_scoring_scorer(
+    scorer, scorer_backend_info = _build_scoring_scorer(
         authority,
         receptor_for_scoring,
         ligand_system,
@@ -1989,6 +2127,24 @@ def build_scoring_session(
         "claim_safe": False,
     }
     session_metadata["scorer_backend"] = str(scorer.backend.value)
+    session_metadata["scorer_backend_active"] = str(
+        scorer_backend_info["active"]
+    )
+    session_metadata["scorer_backend_fallback_reason"] = str(
+        scorer_backend_info["fallback_reason"]
+    )
+    session_metadata["scorer_backend_attempts"] = [
+        dict(attempt) for attempt in scorer_backend_info["attempts"]
+    ]
+    session_metadata["scorer_backend_options"] = dict(
+        scorer_backend_info["options"]
+    )
+    session_metadata["scorer_backend_requested"] = str(
+        scorer_backend_info["requested"]
+    )
+    session_metadata["scorer_backend_fallback_used"] = bool(
+        scorer_backend_info["fallback_used"]
+    )
     if large_ring_rigid_fallback:
         session_metadata["large_ring_fallback_reason"] = fallback_reason
     return DockingScoringSession(
@@ -2151,6 +2307,189 @@ def score_pose_coordinates(
         translation=translation,
     )
     return scorer_terms_to_dict(terms)
+
+
+def _candidate_value(candidate: Any, name: str, default: Any = None) -> Any:
+    if isinstance(candidate, Mapping):
+        return candidate.get(name, default)
+    return getattr(candidate, name, default)
+
+
+def _candidate_coordinates(
+    candidate: Any,
+) -> torch.Tensor:
+    raw = _candidate_value(candidate, "coordinates")
+    if isinstance(raw, torch.Tensor):
+        return (
+            raw.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .clone()
+            .contiguous()
+        )
+    if raw is None:
+        raise ValueError("candidate is missing coordinates")
+    return (
+        torch.as_tensor(raw, dtype=torch.float64, device="cpu")
+        .detach()
+        .clone()
+        .contiguous()
+    )
+
+
+def _batch_failure(
+    *,
+    index: int,
+    candidate_id: Any,
+    proposal_index: Any,
+    exc: BaseException,
+    stage: str,
+    batch_error: str = "",
+) -> dict[str, Any]:
+    return {
+        "index": int(index),
+        "candidate_id": candidate_id,
+        "proposal_index": proposal_index,
+        "stage": stage,
+        "error": _scorer_exception_text(exc),
+        "batch_error": batch_error,
+    }
+
+
+def score_pose_batch(
+    session: DockingScoringSession,
+    candidates: Sequence[Any],
+    *,
+    seed: int = 7,
+    start_proposal_index: int = 0,
+) -> tuple[list[dict[str, Any] | None], list[dict[str, Any]]]:
+    """Batch-score docked pose candidates with the native Rayon scorer.
+
+    ``candidates`` is a sequence of mappings or objects exposing
+    ``coordinates`` and optionally ``rotation``, ``translation``,
+    ``proposal_index`` and ``candidate_id``.  Each candidate becomes a bound
+    ``DockingProposal`` (float64 CPU, finite) and chunks of at most
+    ``session.scorer.backend_options.max_batch_size`` proposals (64 in
+    scorer_v1) are passed directly to ``session.scorer.score_terms_batch``.
+    Order is preserved: the returned result list has one entry per input
+    candidate (a term dict or ``None`` on candidate-local failure), and the
+    failure list carries aligned candidate index / error details.
+
+    If a batch call raises (``score_terms_batch`` aborts on any candidate
+    error), the chunk is retried one proposal at a time through
+    ``score_batch`` so a single bad candidate cannot discard valid poses.
+    """
+
+    if not isinstance(session, DockingScoringSession):
+        raise TypeError("session must be DockingScoringSession")
+    rows = tuple(candidates)
+    results: list[dict[str, Any] | None] = [None] * len(rows)
+    failures: list[dict[str, Any]] = []
+    if not rows:
+        return results, failures
+    try:
+        max_batch_size = int(session.scorer.backend_options.max_batch_size)
+    except Exception:
+        max_batch_size = MAX_SCORER_BATCH_SIZE
+    max_batch_size = max(1, min(MAX_SCORER_BATCH_SIZE, max_batch_size))
+
+    entries: list[tuple[int, Any, int, DockingProposal]] = []
+    for position, candidate in enumerate(rows):
+        candidate_id = _candidate_value(candidate, "candidate_id", None)
+        raw_proposal_index = _candidate_value(candidate, "proposal_index", None)
+        proposal_index: Any = (
+            start_proposal_index + position
+            if raw_proposal_index is None
+            else raw_proposal_index
+        )
+        try:
+            if isinstance(proposal_index, bool):
+                raise ValueError("proposal_index must be an integer")
+            proposal_index = int(proposal_index)
+            coordinates = _candidate_coordinates(candidate)
+            rotation = _candidate_value(candidate, "rotation", None)
+            translation = _candidate_value(candidate, "translation", None)
+            proposal = build_docking_proposal(
+                session,
+                coordinates,
+                proposal_index=proposal_index,
+                seed=int(seed),
+                rotation=rotation,
+                translation=translation,
+            )
+        except Exception as exc:
+            failures.append(
+                _batch_failure(
+                    index=position,
+                    candidate_id=candidate_id,
+                    proposal_index=proposal_index,
+                    exc=exc,
+                    stage="proposal_build",
+                )
+            )
+            continue
+        entries.append((position, candidate_id, proposal_index, proposal))
+
+    for chunk_start in range(0, len(entries), max_batch_size):
+        chunk = entries[chunk_start : chunk_start + max_batch_size]
+        proposals = [entry[3] for entry in chunk]
+        batch_error_text = ""
+        batch_terms: tuple[ScorerV1Terms, ...] | None = None
+        try:
+            terms_rows = session.scorer.score_terms_batch(proposals)
+            if len(terms_rows) != len(proposals):
+                raise ValueError(
+                    "score_terms_batch returned a mismatched row count"
+                )
+            batch_terms = tuple(terms_rows)
+        except Exception as exc:
+            batch_error_text = _scorer_exception_text(exc)
+        if batch_terms is not None:
+            for entry, terms in zip(chunk, batch_terms, strict=True):
+                position, candidate_id, proposal_index, _proposal = entry
+                try:
+                    results[position] = scorer_terms_to_dict(terms)
+                except Exception as exc:
+                    failures.append(
+                        _batch_failure(
+                            index=position,
+                            candidate_id=candidate_id,
+                            proposal_index=proposal_index,
+                            exc=exc,
+                            stage="batch_term_conversion",
+                            batch_error=batch_error_text,
+                        )
+                    )
+            continue
+        # Isolate candidate-local failures in this chunk through score_batch.
+        for entry in chunk:
+            position, candidate_id, proposal_index, proposal = entry
+            try:
+                outcomes = session.scorer.score_batch((proposal,))
+                if len(outcomes) != 1:
+                    raise ValueError(
+                        "score_batch returned a mismatched outcome count"
+                    )
+                outcome = outcomes[0]
+                if outcome.error is not None:
+                    raise outcome.error
+                if not isinstance(outcome.evidence, ScorerV1Terms):
+                    raise ValueError(
+                        "score_batch outcome lacks ScorerV1Terms evidence"
+                    )
+                results[position] = scorer_terms_to_dict(outcome.evidence)
+            except Exception as exc:
+                failures.append(
+                    _batch_failure(
+                        index=position,
+                        candidate_id=candidate_id,
+                        proposal_index=proposal_index,
+                        exc=exc,
+                        stage="per_proposal_isolation",
+                        batch_error=batch_error_text,
+                    )
+                )
+    failures.sort(key=lambda item: int(item["index"]))
+    return results, failures
 
 
 def _epsilon_from_atom_type(atom_type: str) -> float:
@@ -2526,6 +2865,8 @@ __all__ = [
     "DEFAULT_ELECTROSTATICS_WEIGHT",
     "DockingScoringSession",
     "LARGE_RING_RIGID_FALLBACK_POLICY_ID",
+    "MAX_SCORER_BATCH_SIZE",
+    "MAX_SCORER_THREAD_COUNT",
     "PROXY_CHARGE_METHOD_ID",
     "SCORER_BACKEND_ID",
     "SCORER_SCORE_UNITS",
@@ -2536,6 +2877,7 @@ __all__ = [
     "build_scoring_session",
     "crop_receptor_to_pocket",
     "prepare_scoring_systems",
+    "score_pose_batch",
     "score_pose_coordinates",
     "score_pose_terms",
     "scorer_terms_to_dict",
