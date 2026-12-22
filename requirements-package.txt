@@ -8,3 +8,10 @@ pydantic==2.12.5
 onnx==1.20.1
 matplotlib==3.8.4
 seaborn==0.13.2
+# Runtime dependencies for the product CLI/API. torch is required; the exact
+# pin also matches the ROCm build (e.g. 2.6.0+rocm6.1) under PEP 440 local
+# version matching, so pip leaves the product image's ROCm torch untouched.
+fastapi==0.136.3
+uvicorn==0.48.0
+cryptography==46.0.5
+torch==2.6.0

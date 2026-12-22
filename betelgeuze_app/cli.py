@@ -146,6 +146,55 @@ def _dock_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _parse_pocket(raw: str) -> dict[str, Any]:
+    """Resolve --pocket from an existing JSON file or an inline JSON object."""
+    from pathlib import Path
+
+    candidate = Path(raw)
+    if candidate.is_file():
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise FacadeError(
+                "pocket_file_unreadable",
+                f"unable to read pocket file {raw!r}: {exc}",
+                category="invalid_request",
+            ) from exc
+        source = f"pocket file {raw!r}"
+    elif candidate.exists():
+        raise FacadeError(
+            "pocket_file_unreadable",
+            f"pocket path is not a regular file: {raw!r}",
+            category="invalid_request",
+        )
+    elif raw.lstrip().startswith(("{", "[")) or not (
+        "/" in raw or "\\" in raw or raw.lower().endswith(".json")
+    ):
+        text = raw
+        source = "--pocket value"
+    else:
+        raise FacadeError(
+            "pocket_file_not_found",
+            f"pocket file not found: {raw!r}",
+            category="invalid_request",
+        )
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise FacadeError(
+            "pocket_invalid_json",
+            f"invalid JSON in {source}: {exc}",
+            category="invalid_request",
+        ) from exc
+    if not isinstance(payload, dict):
+        raise FacadeError(
+            "pocket_not_object",
+            f"{source} must be a JSON object, got {type(payload).__name__}",
+            category="invalid_request",
+        )
+    return payload
+
+
 def _run_dock(argv: list[str]) -> int:
     if not argv:
         _dock_parser().print_help()
@@ -161,11 +210,12 @@ def _run_dock(argv: list[str]) -> int:
         ) from exc
     from pathlib import Path
 
+    pocket = _parse_pocket(arguments.pocket) if arguments.pocket is not None else None
     result = run_docking_pipeline(
         receptor_path=Path(arguments.receptor_path),
         ligand_path=Path(arguments.ligand_path),
         out_dir=Path(arguments.out_dir),
-        pocket=Path(arguments.pocket) if arguments.pocket else None,
+        pocket=pocket,
         top_k=arguments.top_k,
         refine=arguments.refine,
     )
@@ -173,7 +223,7 @@ def _run_dock(argv: list[str]) -> int:
         json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2, default=str)
     )
     sys.stdout.write("\n")
-    return 0
+    return 0 if result.get("status") == "ok" else 1
 
 
 def _run_prepare(argv: list[str]) -> int:
