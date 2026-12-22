@@ -1230,9 +1230,10 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "- Failed cases are listed and counted above; they are never silently "
             "skipped.",
             "- `claim_safe` and `scientific_validity_green` are always `False`: the "
-            "current pipeline score is an uncalibrated van der Waals contact "
-            "pseudo-energy and validity is a geometric diagnostic, not a scientific "
-            "validity or PoseBusters/production gate.",
+            "current pipeline score is an uncalibrated chemistry-aware scorer_v1 "
+            "pose-ordering score with unvalidated proxy partial charges, and "
+            "validity is a geometric diagnostic, not a scientific validity or "
+            "PoseBusters/production gate.",
             "- RMSD is heavy-atom in-place (receptor frame) with no superposition and "
             "no symmetry-aware atom matching; atom order is validated against the "
             "crystal ligand.",
