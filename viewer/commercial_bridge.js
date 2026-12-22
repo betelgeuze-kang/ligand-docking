@@ -121,6 +121,182 @@
     }));
   }
 
+  const SCORE_TERM_LABELS = {
+    hbond: 'H-bond',
+    h_bond: 'H-bond',
+    hbond_score: 'H-bond',
+    vdw: 'vdW',
+    van_der_waals: 'vdW',
+    hydrophobic: 'Hydrophobic',
+    hydrophobics: 'Hydrophobic',
+    electrostatics: 'Electrostatics',
+    electrostatic: 'Electrostatics',
+    torsion: 'Torsion',
+    torsions: 'Torsion',
+    ligand_strain: 'Ligand strain',
+    strain: 'Ligand strain',
+    total: 'Total',
+    total_score: 'Total',
+  };
+  const SCORE_TERM_ORDER = [
+    'hbond', 'h_bond', 'hbond_score', 'vdw', 'van_der_waals', 'hydrophobic',
+    'hydrophobics', 'electrostatics', 'electrostatic', 'torsion', 'torsions',
+    'ligand_strain', 'strain', 'total', 'total_score',
+  ];
+
+  function finiteNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+  }
+
+  function formatScoreTermValue(value) {
+    const numeric = finiteNumber(value);
+    if (numeric !== null) return numeric.toFixed(3);
+    if (value === null || value === undefined || typeof value === 'object') return '-';
+    return String(value);
+  }
+
+  function scoreTermEntries(scoreTerms) {
+    if (!scoreTerms || typeof scoreTerms !== 'object' || Array.isArray(scoreTerms)) return [];
+    const keys = Object.keys(scoreTerms);
+    const orderedKeys = [];
+    SCORE_TERM_ORDER.forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(scoreTerms, key) && !orderedKeys.includes(key)) {
+        orderedKeys.push(key);
+      }
+    });
+    keys.slice().sort().forEach((key) => {
+      if (!orderedKeys.includes(key)) orderedKeys.push(key);
+    });
+    return orderedKeys.map((key) => {
+      const normalized = String(key).toLowerCase();
+      return {
+        key,
+        label: SCORE_TERM_LABELS[normalized] || key,
+        value: scoreTerms[key],
+      };
+    });
+  }
+
+  function interactionCount(interactions, countKeys, listKeys) {
+    for (const key of countKeys) {
+      if (interactions[key] !== undefined && interactions[key] !== null) {
+        const numeric = finiteNumber(interactions[key]);
+        if (numeric !== null) return numeric;
+      }
+    }
+    for (const key of listKeys) {
+      if (Array.isArray(interactions[key])) return interactions[key].length;
+    }
+    return 0;
+  }
+
+  function appendTopPoseDetails(summary, container) {
+    const ranking = Array.isArray(summary?.ranking) ? summary.ranking : [];
+    const top = ranking[0];
+    if (!top || typeof top !== 'object') return;
+    const termEntries = scoreTermEntries(top.score_terms);
+    const interactions = top.interactions && typeof top.interactions === 'object'
+      && !Array.isArray(top.interactions)
+      ? top.interactions
+      : null;
+    if (!termEntries.length && !interactions) return;
+
+    if (termEntries.length) {
+      const heading = document.createElement('div');
+      heading.className = 'status-banner';
+      heading.textContent = `top pose score_terms (rank ${top.rank ?? 1})`;
+      container.appendChild(heading);
+
+      const table = document.createElement('table');
+      table.className = 'docking-score-table docking-score-terms';
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['term', 'value'].forEach((label) => {
+        const cell = document.createElement('th');
+        cell.textContent = label;
+        headRow.appendChild(cell);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      termEntries.forEach((entry) => {
+        const tr = document.createElement('tr');
+        [entry.label, formatScoreTermValue(entry.value)].forEach((value) => {
+          const td = document.createElement('td');
+          td.textContent = String(value);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.appendChild(table);
+    }
+
+    if (!interactions) return;
+    const heading = document.createElement('div');
+    heading.className = 'status-banner';
+    const tier = typeof interactions.evidence_tier === 'string'
+      ? ` · ${interactions.evidence_tier}`
+      : '';
+    heading.textContent = `top pose interactions${tier}`;
+    container.appendChild(heading);
+
+    const hbondCount = interactionCount(interactions, ['hbond_count'], ['hbonds', 'hbond_candidates']);
+    const hydrophobicCount = interactionCount(interactions, ['hydrophobic_count'], ['hydrophobic_contacts']);
+    const polarCount = interactionCount(
+      interactions,
+      ['polar_electrostatic_count', 'polar_count'],
+      ['polar_electrostatic_contacts'],
+    );
+    const clashCount = interactionCount(
+      interactions,
+      ['clash_count', 'steric_clash_count'],
+      ['steric_clashes'],
+    );
+    const countsRow = document.createElement('div');
+    countsRow.className = 'docking-interaction-counts';
+    countsRow.textContent = `H-bond ${hbondCount} · hydrophobic ${hydrophobicCount} · polar/electrostatic ${polarCount} · clashes ${clashCount}`;
+    container.appendChild(countsRow);
+
+    const hbonds = Array.isArray(interactions.hbonds)
+      ? interactions.hbonds
+      : (Array.isArray(interactions.hbond_candidates) ? interactions.hbond_candidates : []);
+    const residueItems = [];
+    const seenResidues = new Set();
+    hbonds.forEach((contact) => {
+      if (!contact || typeof contact !== 'object') return;
+      const residue = contact.receptor_residue || contact.residue || '';
+      if (!residue || seenResidues.has(residue)) return;
+      seenResidues.add(residue);
+      const distance = finiteNumber(contact.distance_angstrom);
+      residueItems.push(distance !== null
+        ? `${residue} (${distance.toFixed(1)} Å)`
+        : String(residue));
+    });
+    if (!residueItems.length && Array.isArray(interactions.key_residues)) {
+      interactions.key_residues
+        .filter((item) => typeof item === 'string' && item.trim())
+        .slice(0, 8)
+        .forEach((item) => residueItems.push(item));
+    }
+    if (residueItems.length) {
+      const residues = document.createElement('div');
+      residues.className = 'docking-interaction-residues';
+      residues.textContent = `H-bond residues: ${residueItems.slice(0, 8).join(', ')}`;
+      container.appendChild(residues);
+    }
+
+    const note = document.createElement('div');
+    note.className = 'status-banner muted';
+    note.textContent = 'geometric interaction candidates only (evidence_only); not a validated binding or binding-affinity claim.';
+    container.appendChild(note);
+  }
+
   function renderSummary(job) {
     const container = byId('dockingSummary');
     if (!container) return;
@@ -167,6 +343,7 @@
     });
     table.appendChild(tbody);
     container.appendChild(table);
+    appendTopPoseDetails(summary, container);
   }
 
   function renderScoreChart(job) {
