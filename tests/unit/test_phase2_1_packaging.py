@@ -39,7 +39,7 @@ def test_product_and_engine_pyprojects_declare_distinct_owners() -> None:
     assert contract["duplicate_scripts"] == []
     assert contract["config_package_declared"] is True
     assert contract["config_package_data"] == ["product_capability_matrix.yaml"]
-    assert contract["engine_v2_in_product_package_find"] == ["betelgeuze_engine*"]
+    assert contract["engine_v2_in_product_package_find"] == ["betelgeuze_engine_v2*"]
 
 
 def test_root_wheel_validator_accepts_config_and_product_script(tmp_path: Path) -> None:
