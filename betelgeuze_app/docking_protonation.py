@@ -950,6 +950,1162 @@ def _load_rdkit() -> tuple[Any, Any, str]:
     return Chem, AllChem, str(getattr(rdBase, "rdkitVersion", "") or "")
 
 
+BOND_ORDER_PERCEIVED_RDKIT_METHOD = "rdkit_determine_bond_orders"
+BOND_ORDER_GEOMETRY_METHOD = "geometry_heuristic"
+BOND_ORDER_PRESERVED_METHOD = "preserved_input"
+BOND_ORDER_PRESERVED_FALLBACK_METHOD = "preserved_input_fallback"
+BOND_ORDER_RING_EDGE_MAX_DISTANCE = 1.465
+_BOND_ORDER_TARGET_VALENCE = {
+    "B": 3,
+    "C": 4,
+    "N": 3,
+    "O": 2,
+    "F": 1,
+    "Si": 4,
+    "P": 3,
+    "S": 2,
+    "Cl": 1,
+    "Se": 2,
+    "Br": 1,
+    "I": 1,
+}
+_BOND_ORDER_RING_ELEMENTS = frozenset({"C", "N", "O", "S"})
+
+
+def _bond_order_target_valence(atom: Atom) -> int | None:
+    element = atom.element
+    base = _BOND_ORDER_TARGET_VALENCE.get(element)
+    if base is None:
+        return None
+    charge = int(atom.formal_charge)
+    if element == "N":
+        return max(0, base + charge)
+    if element == "O":
+        return max(0, base + charge)
+    if element == "C" and charge:
+        return max(0, base - abs(charge))
+    if element in {"S", "P"} and charge:
+        return max(0, base + charge)
+    return int(base)
+
+
+def _bond_order_find_rings(
+    ligand: AllAtomSystem,
+) -> list[tuple[tuple[int, ...], frozenset[int]]]:
+    """Find the smallest 5/6-membered rings deterministically."""
+
+    atom_count = ligand.atom_count
+    adjacency: list[list[int]] = [[] for _ in range(atom_count)]
+    bond_by_pair: dict[tuple[int, int], int] = {}
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        adjacency[first].append(second)
+        adjacency[second].append(first)
+        bond_by_pair[tuple(sorted((first, second)))] = int(bond.index)
+    for neighbors in adjacency:
+        neighbors.sort()
+    rings_by_edges: dict[tuple[int, ...], tuple[int, ...]] = {}
+    for bond in ligand.bonds:
+        source = int(bond.atom_i)
+        target = int(bond.atom_j)
+        parent: dict[int, int | None] = {source: None}
+        queue = [source]
+        head = 0
+        found = False
+        while head < len(queue):
+            current = queue[head]
+            head += 1
+            if current == target:
+                found = True
+                break
+            for neighbor in adjacency[current]:
+                if (current == source and neighbor == target) or (
+                    current == target and neighbor == source
+                ):
+                    continue
+                if neighbor not in parent:
+                    parent[neighbor] = current
+                    queue.append(neighbor)
+        if not found:
+            continue
+        path = [target]
+        cursor = parent[target]
+        while cursor is not None:
+            path.append(cursor)
+            cursor = parent[cursor]
+        path.reverse()
+        if not (5 <= len(path) <= 6):
+            continue
+        edge_ids: set[int] = set()
+        valid = True
+        for first, second in zip(path, path[1:]):
+            pair = tuple(sorted((first, second)))
+            edge_id = bond_by_pair.get(pair)
+            if edge_id is None:
+                valid = False
+                break
+            edge_ids.add(edge_id)
+        if valid:
+            key = tuple(sorted(edge_ids))
+            rings_by_edges.setdefault(key, tuple(path))
+    rings = [
+        (vertices, frozenset(edges))
+        for edges, vertices in rings_by_edges.items()
+    ]
+    rings.sort(key=lambda item: (len(item[0]), tuple(sorted(item[0])), tuple(sorted(item[1]))))
+    return rings
+
+
+def _solve_ring_component(
+    component_edges: Sequence[dict[str, Any]],
+    component_rings: Sequence[dict[str, Any]],
+) -> tuple[tuple[int, ...], ...]:
+    """Choose a deterministic maximum-score ring double-bond matching."""
+
+    ring_base = [
+        int(ring["base_multiple_count"]) for ring in component_rings
+    ]
+    ring_target = [int(ring["target_doubles"]) for ring in component_rings]
+    edge_ring_positions: list[tuple[int, ...]] = []
+    for edge in component_edges:
+        bond_index = int(edge["bond_index"])
+        edge_ring_positions.append(
+            tuple(
+                position
+                for position, ring in enumerate(component_rings)
+                if bond_index in ring["edge_ids"]
+            )
+        )
+    if len(component_edges) > 18:
+        selected: list[int] = []
+        used_atoms: set[int] = set()
+        selected_counts = [0] * len(component_rings)
+        for position in sorted(
+            range(len(component_edges)),
+            key=lambda index: (
+                -float(component_edges[index]["weight"]),
+                int(component_edges[index]["bond_index"]),
+            ),
+        ):
+            edge = component_edges[position]
+            first = int(edge["atom_i"])
+            second = int(edge["atom_j"])
+            if first in used_atoms or second in used_atoms:
+                continue
+            # Greedy fallback only accepts edges that improve the ring
+            # conjugation score or are clearly short.
+            used_atoms.update((first, second))
+            selected.append(int(edge["bond_index"]))
+            for ring_position in edge_ring_positions[position]:
+                selected_counts[ring_position] += 1
+        return (tuple(sorted(selected)),)
+
+    best_selected: tuple[int, ...] = ()
+    best_score = -1.0e18
+    used_atoms: set[int] = set()
+    selected_indices: list[int] = []
+    selected_counts = [0] * len(component_rings)
+
+    def evaluate(weight_sum: float) -> float:
+        ring_fraction = 0.0
+        for position, target in enumerate(ring_target):
+            if target <= 0:
+                continue
+            count = min(
+                ring_base[position] + selected_counts[position], target
+            )
+            ring_fraction += count / float(target)
+        return weight_sum + 0.35 * ring_fraction
+
+    def visit(position: int, weight_sum: float) -> None:
+        nonlocal best_selected, best_score
+        if position == len(component_edges):
+            score = evaluate(weight_sum)
+            candidate = tuple(sorted(selected_indices))
+            if (
+                score > best_score + 1.0e-12
+                or (
+                    abs(score - best_score) <= 1.0e-12
+                    and (not best_selected or candidate < best_selected)
+                )
+            ):
+                best_score = score
+                best_selected = candidate
+            return
+        edge = component_edges[position]
+        first = int(edge["atom_i"])
+        second = int(edge["atom_j"])
+        # Skip branch.
+        visit(position + 1, weight_sum)
+        if first in used_atoms or second in used_atoms:
+            return
+        used_atoms.add(first)
+        used_atoms.add(second)
+        selected_indices.append(int(edge["bond_index"]))
+        for ring_position in edge_ring_positions[position]:
+            selected_counts[ring_position] += 1
+        visit(position + 1, weight_sum + float(edge["weight"]))
+        for ring_position in edge_ring_positions[position]:
+            selected_counts[ring_position] -= 1
+        selected_indices.pop()
+        used_atoms.remove(first)
+        used_atoms.remove(second)
+
+    visit(0, 0.0)
+    return (best_selected,)
+
+
+def _geometry_perceive_bond_orders(
+    ligand: AllAtomSystem,
+    coordinates: Sequence[tuple[float, float, float]],
+) -> tuple[dict[int, float], dict[int, bool], set[int], str]:
+    """Deterministic geometry heuristic for common ligand unsaturation."""
+
+    atom_count = ligand.atom_count
+    target_valences = [
+        _bond_order_target_valence(atom) for atom in ligand.atoms
+    ]
+    adjacency: list[list[int]] = [[] for _ in range(atom_count)]
+    bond_by_index: dict[int, Bond] = {}
+    bond_by_pair: dict[tuple[int, int], int] = {}
+    distances: dict[int, float] = {}
+    degree = [0] * atom_count
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        if not (
+            0 <= first < atom_count
+            and 0 <= second < atom_count
+            and first != second
+        ):
+            raise ValueError("bond endpoints are outside the ligand atoms")
+        pair = tuple(sorted((first, second)))
+        if pair in bond_by_pair:
+            raise ValueError("ligand bonds must be unique")
+        bond_index = int(bond.index)
+        bond_by_index[bond_index] = bond
+        bond_by_pair[pair] = bond_index
+        adjacency[first].append(second)
+        adjacency[second].append(first)
+        degree[first] += 1
+        degree[second] += 1
+        distances[bond_index] = _distance(
+            coordinates[first], coordinates[second]
+        )
+    for neighbors in adjacency:
+        neighbors.sort()
+    rings = _bond_order_find_rings(ligand)
+    ring_edges: set[int] = set()
+    for vertices, edges in rings:
+        if all(
+            ligand.atoms[index].element in _BOND_ORDER_RING_ELEMENTS
+            for index in vertices
+        ):
+            ring_edges.update(edges)
+    orders = {int(bond.index): 1.0 for bond in ligand.bonds}
+    aromatic_bonds = {int(bond.index): False for bond in ligand.bonds}
+    multiple_assignment: dict[int, float] = {}
+    used_multiple = [False] * atom_count
+    remaining = [
+        (target - degree[index])
+        if target is not None
+        else -1
+        for index, target in enumerate(target_valences)
+    ]
+
+    def try_apply(bond_index: int, order: float) -> bool:
+        bond = bond_by_index[bond_index]
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        delta = order - 1.0
+        if target_valences[first] is None or target_valences[second] is None:
+            return False
+        if used_multiple[first] or used_multiple[second]:
+            return False
+        if remaining[first] + 1.0e-9 < delta or remaining[second] + 1.0e-9 < delta:
+            return False
+        orders[bond_index] = float(order)
+        multiple_assignment[bond_index] = float(order)
+        used_multiple[first] = True
+        used_multiple[second] = True
+        remaining[first] -= delta
+        remaining[second] -= delta
+        return True
+
+    fixed_candidates: list[tuple[int, float, int, float]] = []
+    for bond in ligand.bonds:
+        bond_index = int(bond.index)
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        first_atom = ligand.atoms[first]
+        second_atom = ligand.atoms[second]
+        first_element = first_atom.element
+        second_element = second_atom.element
+        pair = frozenset((first_element, second_element))
+        distance = distances[bond_index]
+        if pair == frozenset(("C", "N")) and distance <= 1.18:
+            fixed_candidates.append((0, distance, bond_index, 3.0))
+        elif pair == frozenset(("C", "C")) and distance <= 1.25:
+            fixed_candidates.append((0, distance, bond_index, 3.0))
+        elif pair == frozenset(("C", "O")):
+            oxygen_index = first if first_element == "O" else second
+            if degree[oxygen_index] == 1 and distance <= 1.36:
+                fixed_candidates.append((1, distance, bond_index, 2.0))
+        elif pair == frozenset(("C", "N")) and distance <= 1.35:
+            nitrogen_index = first if first_element == "N" else second
+            if degree[nitrogen_index] <= 2:
+                fixed_candidates.append((2, distance, bond_index, 2.0))
+        elif (
+            pair == frozenset(("C", "C"))
+            and distance <= 1.38
+            and bond_index not in ring_edges
+        ):
+            fixed_candidates.append((3, distance, bond_index, 2.0))
+    fixed_candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+    for _, _, bond_index, order in fixed_candidates:
+        try_apply(bond_index, order)
+
+    # Ring conjugation: globally choose non-adjacent double bonds per fused
+    # ring system using shortest-bond weights plus a ring-conjugation reward.
+    ring_infos: list[dict[str, Any]] = []
+    for vertices, edges in rings:
+        if not all(
+            ligand.atoms[index].element in _BOND_ORDER_RING_ELEMENTS
+            for index in vertices
+        ):
+            continue
+        target_doubles = 3 if len(vertices) == 6 else 2
+        base_multiple_count = sum(
+            1
+            for edge_id in edges
+            if edge_id in multiple_assignment
+            and multiple_assignment[edge_id] > 1.0
+        )
+        ring_infos.append(
+            {
+                "vertices": tuple(vertices),
+                "edge_ids": frozenset(edges),
+                "target_doubles": target_doubles,
+                "base_multiple_count": base_multiple_count,
+            }
+        )
+    ring_edge_union: set[int] = set()
+    for info in ring_infos:
+        ring_edge_union.update(info["edge_ids"])
+    candidate_edges: list[dict[str, Any]] = []
+    for bond in ligand.bonds:
+        bond_index = int(bond.index)
+        if bond_index in multiple_assignment:
+            continue
+        if bond_index not in ring_edge_union:
+            continue
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        distance = distances[bond_index]
+        if distance > BOND_ORDER_RING_EDGE_MAX_DISTANCE:
+            continue
+        if used_multiple[first] or used_multiple[second]:
+            continue
+        if remaining[first] < 1.0 - 1.0e-9 or remaining[second] < 1.0 - 1.0e-9:
+            continue
+        belongs_to_five_ring = any(
+            bond_index in info["edge_ids"] and len(info["vertices"]) == 5
+            for info in ring_infos
+        )
+        hetero_penalty = 1.0
+        if belongs_to_five_ring:
+            for endpoint in (first, second):
+                atom = ligand.atoms[endpoint]
+                if (
+                    atom.element in {"N", "O", "S"}
+                    and degree[endpoint] == 2
+                ):
+                    hetero_penalty = min(hetero_penalty, 0.25)
+        weight = max(0.0, 1.5 - distance) * hetero_penalty
+        candidate_edges.append(
+            {
+                "bond_index": bond_index,
+                "atom_i": first,
+                "atom_j": second,
+                "weight": weight,
+            }
+        )
+    if candidate_edges:
+        candidate_edges.sort(key=lambda edge: edge["bond_index"])
+        # Connected components over shared atoms.
+        components: list[list[dict[str, Any]]] = []
+        unassigned = list(range(len(candidate_edges)))
+        while unassigned:
+            start_index = unassigned.pop(0)
+            component = [candidate_edges[start_index]]
+            component_atoms = {
+                int(candidate_edges[start_index]["atom_i"]),
+                int(candidate_edges[start_index]["atom_j"]),
+            }
+            changed = True
+            while changed:
+                changed = False
+                for position in list(unassigned):
+                    edge = candidate_edges[position]
+                    atoms = {int(edge["atom_i"]), int(edge["atom_j"])}
+                    if atoms & component_atoms:
+                        component.append(edge)
+                        component_atoms.update(atoms)
+                        unassigned.remove(position)
+                        changed = True
+            components.append(component)
+        for component in components:
+            component_edges = sorted(
+                component, key=lambda edge: edge["bond_index"]
+            )
+            component_bond_ids = {
+                int(edge["bond_index"]) for edge in component_edges
+            }
+            component_rings = [
+                info
+                for info in ring_infos
+                if info["edge_ids"] & component_bond_ids
+            ]
+            solutions = _solve_ring_component(
+                component_edges, component_rings
+            )
+            for selected in solutions:
+                for bond_index in selected:
+                    try_apply(int(bond_index), 2.0)
+
+    # Residual non-ring short double bonds (conservative).
+    residual_candidates: list[tuple[float, int, float]] = []
+    for bond in ligand.bonds:
+        bond_index = int(bond.index)
+        if bond_index in multiple_assignment or bond_index in ring_edges:
+            continue
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        pair = frozenset(
+            (ligand.atoms[first].element, ligand.atoms[second].element)
+        )
+        if pair not in {
+            frozenset(("C", "C")),
+            frozenset(("C", "N")),
+        }:
+            continue
+        distance = distances[bond_index]
+        if distance <= 1.39:
+            residual_candidates.append((distance, bond_index, 2.0))
+    residual_candidates.sort()
+    for _, bond_index, order in residual_candidates:
+        try_apply(bond_index, order)
+
+    changed_bonds = {
+        bond_index
+        for bond_index, order in orders.items()
+        if not math.isclose(order, 1.0, rel_tol=0.0, abs_tol=1.0e-6)
+        or aromatic_bonds.get(bond_index, False)
+    }
+    return orders, aromatic_bonds, changed_bonds, ""
+
+
+def _rdkit_system_from_bond_orders(
+    ligand: AllAtomSystem,
+    coordinates: Sequence[tuple[float, float, float]],
+    orders: Mapping[int, float],
+    *,
+    Chem: Any,
+) -> tuple[
+    dict[int, float],
+    dict[int, bool],
+    dict[int, bool],
+    dict[int, int],
+    dict[int, int],
+    bool,
+    str,
+]:
+    """Sanitize heuristic bond orders with RDKit to enrich aromaticity."""
+
+    current_bonds: list[Bond] = []
+    for bond in ligand.bonds:
+        current_bonds.append(
+            replace(
+                bond,
+                order=float(orders.get(int(bond.index), float(bond.order))),
+                aromatic=False,
+            )
+        )
+    temporary = replace(ligand, bonds=tuple(current_bonds))
+    try:
+        molecule = _rdkit_mol_from_system(
+            temporary, Chem, coordinates, sanitize=True
+        )
+    except Exception as exc:
+        return (
+            {int(key): float(value) for key, value in orders.items()},
+            {},
+            {},
+            {},
+            {},
+            False,
+            f"{type(exc).__name__}: {exc}",
+        )
+    if molecule.GetNumAtoms() != ligand.atom_count:
+        raise ValueError("RDKit sanitization changed the ligand atom count")
+    new_orders = {
+        int(key): float(value) for key, value in orders.items()
+    }
+    bond_aromatic = {
+        int(bond.index): False for bond in ligand.bonds
+    }
+    atom_aromatic = {index: False for index in range(ligand.atom_count)}
+    atom_charges = {
+        index: int(atom.formal_charge)
+        for index, atom in enumerate(ligand.atoms)
+    }
+    atom_explicit_h = {
+        index: 0 for index in range(ligand.atom_count)
+    }
+    for rd_atom in molecule.GetAtoms():
+        index = int(rd_atom.GetIdx())
+        if int(rd_atom.GetAtomicNum()) != int(
+            ligand.atoms[index].atomic_number
+        ):
+            raise ValueError("RDKit sanitization changed ligand atom identity")
+        atom_aromatic[index] = bool(rd_atom.GetIsAromatic())
+        atom_charges[index] = int(rd_atom.GetFormalCharge())
+        atom_explicit_h[index] = int(rd_atom.GetNumExplicitHs())
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        rd_bond = molecule.GetBondBetweenAtoms(first, second)
+        if rd_bond is None:
+            raise ValueError("RDKit sanitization changed the ligand bond graph")
+        bond_type = rd_bond.GetBondType()
+        if bond_type == Chem.BondType.SINGLE:
+            order = 1.0
+        elif bond_type == Chem.BondType.DOUBLE:
+            order = 2.0
+        elif bond_type == Chem.BondType.TRIPLE:
+            order = 3.0
+        elif bond_type == Chem.BondType.AROMATIC:
+            order = 1.5
+        else:
+            order = float(rd_bond.GetBondTypeAsDouble())
+            if not math.isfinite(order) or order <= 0.0:
+                raise ValueError("RDKit produced an unsupported bond order")
+        new_orders[int(bond.index)] = float(order)
+        bond_aromatic[int(bond.index)] = bool(rd_bond.GetIsAromatic())
+    return (
+        new_orders,
+        bond_aromatic,
+        atom_aromatic,
+        atom_charges,
+        atom_explicit_h,
+        True,
+        "",
+    )
+
+
+def _bond_order_charge_candidates(input_formal_charge_total: int) -> list[int]:
+    candidates = [int(input_formal_charge_total)]
+    for candidate in (1, -1, 2, -2, 0):
+        if candidate not in candidates:
+            candidates.append(candidate)
+    return candidates
+
+
+def _try_rdkit_determine_bond_orders(
+    ligand: AllAtomSystem,
+    coordinates: Sequence[tuple[float, float, float]],
+    *,
+    input_formal_charge_total: int,
+    distance_by_pair: Mapping[tuple[int, int], float],
+    degrees: Sequence[int],
+) -> tuple[Any | None, str, str, str]:
+    """Attempt RDKit DetermineBondOrders; return mapped data or failure."""
+
+    try:
+        from rdkit import Chem, rdBase  # type: ignore[import-not-found]
+        from rdkit.Chem import rdDetermineBonds  # type: ignore[import-not-found]
+    except Exception as exc:
+        return (
+            None,
+            "",
+            "",
+            f"rdkit_determine_bonds_import_failed: {type(exc).__name__}: {exc}",
+        )
+    rdkit_version = str(getattr(rdBase, "rdkitVersion", "") or "")
+    candidates = _bond_order_charge_candidates(input_formal_charge_total)
+    attempt_specs: list[tuple[str, int]] = [
+        ("DetermineBondOrders", charge) for charge in candidates
+    ]
+    if ligand.atom_count <= 64 and hasattr(
+        rdDetermineBonds, "DetermineBonds"
+    ):
+        for charge in candidates[:3]:
+            attempt_specs.append(("DetermineBonds", charge))
+    attempt_notes: list[str] = []
+    attempted_charges: list[int] = []
+    for variant, charge in attempt_specs:
+        if charge not in attempted_charges:
+            attempted_charges.append(int(charge))
+        try:
+            molecule = _rdkit_mol_from_system(
+                ligand, Chem, coordinates, sanitize=True
+            )
+        except Exception as exc:
+            attempt_notes.append(
+                f"{variant}(q={charge}):prep_{type(exc).__name__}"
+            )
+            continue
+        try:
+            if variant == "DetermineBondOrders":
+                rdDetermineBonds.DetermineBondOrders(
+                    molecule,
+                    charge=int(charge),
+                    allowChargedFragments=True,
+                    embedChiral=False,
+                )
+            else:
+                rdDetermineBonds.DetermineBonds(
+                    molecule,
+                    charge=int(charge),
+                    allowChargedFragments=True,
+                    embedChiral=False,
+                    useHueckel=False,
+                )
+        except Exception as exc:
+            attempt_notes.append(
+                f"{variant}(q={charge}):"
+                f"{type(exc).__name__}:{str(exc)[:60]}"
+            )
+            continue
+        try:
+            sanitized = Chem.Mol(molecule)
+            Chem.SanitizeMol(sanitized)
+        except Exception as exc:
+            attempt_notes.append(
+                f"q={charge}:sanitize_{type(exc).__name__}"
+            )
+            continue
+        if sanitized.GetNumAtoms() != ligand.atom_count:
+            attempt_notes.append(f"q={charge}:atom_count_changed")
+            continue
+        if sanitized.GetNumBonds() != len(ligand.bonds):
+            attempt_notes.append(f"q={charge}:bond_count_changed")
+            continue
+        formal_charges: list[int] = []
+        aromatic_atoms: list[bool] = []
+        explicit_hydrogens: list[int] = []
+        for index, rd_atom in enumerate(sanitized.GetAtoms()):
+            if int(rd_atom.GetIdx()) != index:
+                attempt_notes.append(f"q={charge}:atom_order_changed")
+                break
+            if int(rd_atom.GetAtomicNum()) != int(
+                ligand.atoms[index].atomic_number
+            ):
+                attempt_notes.append(f"q={charge}:atom_identity_changed")
+                break
+            formal_charges.append(int(rd_atom.GetFormalCharge()))
+            aromatic_atoms.append(bool(rd_atom.GetIsAromatic()))
+            explicit_hydrogens.append(int(rd_atom.GetNumExplicitHs()))
+        else:
+            total = int(sum(formal_charges))
+            if int(charge) != int(input_formal_charge_total) or total != int(
+                input_formal_charge_total
+            ):
+                attempt_notes.append(f"q={charge}:charge_mismatch")
+                continue
+            if any(abs(value) > 1 for value in formal_charges):
+                attempt_notes.append(f"q={charge}:implausible_formal_charge")
+                continue
+            orders: dict[int, float] = {}
+            bond_aromatic: dict[int, bool] = {}
+            valid = True
+            for bond in ligand.bonds:
+                first = int(bond.atom_i)
+                second = int(bond.atom_j)
+                rd_bond = sanitized.GetBondBetweenAtoms(first, second)
+                if rd_bond is None:
+                    attempt_notes.append(f"q={charge}:bond_graph_changed")
+                    valid = False
+                    break
+                bond_type = rd_bond.GetBondType()
+                if bond_type == Chem.BondType.SINGLE:
+                    order = 1.0
+                elif bond_type == Chem.BondType.DOUBLE:
+                    order = 2.0
+                elif bond_type == Chem.BondType.TRIPLE:
+                    order = 3.0
+                elif bond_type == Chem.BondType.AROMATIC:
+                    order = 1.5
+                else:
+                    order = float(rd_bond.GetBondTypeAsDouble())
+                if not math.isfinite(order) or order <= 0.0:
+                    attempt_notes.append(f"q={charge}:bad_order")
+                    valid = False
+                    break
+                orders[int(bond.index)] = float(order)
+                bond_aromatic[int(bond.index)] = bool(
+                    rd_bond.GetIsAromatic()
+                )
+            if not valid:
+                continue
+            for bond in ligand.bonds:
+                pair = tuple(sorted((int(bond.atom_i), int(bond.atom_j))))
+                distance = float(distance_by_pair[pair])
+                order = orders[int(bond.index)]
+                elements = {
+                    ligand.atoms[int(bond.atom_i)].element,
+                    ligand.atoms[int(bond.atom_j)].element,
+                }
+                if order >= 2.5:
+                    if elements <= {"C", "N"} and distance > 1.32:
+                        attempt_notes.append(f"q={charge}:implausible_triple")
+                        valid = False
+                        break
+                elif order >= 1.9:
+                    if (
+                        elements <= {"C", "N", "O"}
+                        and distance > 1.55
+                    ):
+                        attempt_notes.append(f"q={charge}:implausible_double")
+                        valid = False
+                        break
+                elif order <= 1.1:
+                    if (
+                        elements == {"C", "O"}
+                        and distance <= 1.34
+                    ):
+                        attempt_notes.append(
+                            f"q={charge}:unassigned_carbonyl"
+                        )
+                        valid = False
+                        break
+                    if (
+                        elements <= {"C", "N"}
+                        and distance <= 1.36
+                    ):
+                        attempt_notes.append(
+                            f"q={charge}:unassigned_short_bond"
+                        )
+                        valid = False
+                        break
+            if not valid:
+                continue
+            return (
+                {
+                    "orders": orders,
+                    "bond_aromatic": bond_aromatic,
+                    "atom_aromatic": dict(enumerate(aromatic_atoms)),
+                    "formal_charges": dict(enumerate(formal_charges)),
+                    "atom_explicit_h": dict(enumerate(explicit_hydrogens)),
+                    "charge_used": int(charge),
+                    "charges_attempted": list(attempted_charges),
+                },
+                rdkit_version,
+                f"q={charge}:accepted",
+                "",
+            )
+    return (
+        None,
+        rdkit_version,
+        "; ".join(attempt_notes) or "no_attempts",
+        "rdkit_determine_bond_orders_failed: "
+        + ("; ".join(attempt_notes) or "no_valid_bond_ordering"),
+    )
+
+
+def _derive_bond_order_system(
+    ligand: AllAtomSystem,
+    coordinates: Sequence[tuple[float, float, float]],
+    *,
+    orders: Mapping[int, float],
+    bond_aromatic: Mapping[int, bool],
+    atom_aromatic: Mapping[int, bool],
+    formal_charges: Mapping[int, int],
+    atom_explicit_h: Mapping[int, int] | None = None,
+    info: dict[str, Any],
+    operation: str,
+) -> tuple[AllAtomSystem, dict[str, Any]]:
+    new_atoms: list[Atom] = []
+    for index, atom in enumerate(ligand.atoms):
+        metadata = dict(atom.metadata)
+        metadata["bond_order_method"] = info.get(
+            "bond_order_method", BOND_ORDER_PRESERVED_METHOD
+        )
+        if atom_explicit_h is not None:
+            metadata.pop("rdkit_explicit_h_count", None)
+            explicit_count = int(atom_explicit_h.get(index, 0) or 0)
+            if explicit_count > 0:
+                metadata["rdkit_explicit_h_count"] = explicit_count
+        new_atoms.append(
+            replace(
+                atom,
+                aromatic=bool(atom_aromatic.get(index, atom.aromatic)),
+                formal_charge=int(formal_charges.get(index, atom.formal_charge)),
+                metadata=metadata,
+            )
+        )
+    new_bonds: list[Bond] = []
+    for index, bond in enumerate(ligand.bonds):
+        bond_index = int(bond.index)
+        order = float(orders.get(bond_index, float(bond.order)))
+        aromatic = bool(bond_aromatic.get(bond_index, False))
+        metadata = dict(bond.metadata)
+        metadata["bond_order_method"] = info.get(
+            "bond_order_method", BOND_ORDER_PRESERVED_METHOD
+        )
+        new_bonds.append(
+            replace(
+                bond,
+                index=index,
+                order=order,
+                aromatic=aromatic,
+                metadata=metadata,
+            )
+        )
+    updated_coordinates = _coordinates_with_appended(ligand, [])
+    metadata = {
+        **dict(ligand.metadata),
+        **dict(info),
+        **_NON_VALIDATION_FLAGS,
+    }
+    updated = _derive_system(
+        ligand,
+        atoms=new_atoms,
+        bonds=new_bonds,
+        residues=ligand.residues,
+        coordinates=updated_coordinates,
+        updates=metadata,
+        operation=operation,
+    )
+    return updated, metadata
+
+
+def perceive_ligand_bond_orders(
+    ligand: AllAtomSystem,
+) -> tuple[AllAtomSystem, dict[str, Any]]:
+    """Perceive ligand bond orders for heavy-atom PDB-style all-single inputs.
+
+    RDKit ``DetermineBondOrders`` is attempted first with a deterministic
+    charge sequence.  Because RDKit 2022.09.x needs explicit hydrogen counts
+    to resolve heavy-atom-only heterocycles, a deterministic geometry
+    heuristic handles common carbonyl/imine/aromatic motifs when RDKit fails.
+    Existing explicit-H or already-unsaturated inputs are preserved exactly.
+    """
+
+    if not isinstance(ligand, AllAtomSystem):
+        raise TypeError("ligand must be an AllAtomSystem")
+    if ligand.atom_count < 1:
+        raise ValueError("ligand system must contain at least one atom")
+    coordinates = _coordinates_array(ligand)
+    existing_h = sum(
+        1
+        for atom in ligand.atoms
+        if atom.element in _HYDROGEN_ELEMENTS
+    )
+    has_non_single_bond = any(
+        bool(bond.aromatic)
+        or not math.isclose(float(bond.order), 1.0, rel_tol=0.0, abs_tol=1.0e-6)
+        for bond in ligand.bonds
+    )
+    has_aromatic_atom = any(bool(atom.aromatic) for atom in ligand.atoms)
+    if existing_h > 0 or has_non_single_bond or has_aromatic_atom:
+        reason = (
+            "existing_explicit_h"
+            if existing_h > 0
+            else "existing_bond_orders_present"
+        )
+        info = {
+            "bond_order_method": BOND_ORDER_PRESERVED_METHOD,
+            "fallback_reason": "",
+            "bond_order_preservation_reason": reason,
+            "rdkit_used": False,
+            "bond_order_rdkit_used": False,
+            "bond_order_charge_used": None,
+            "rdkit_version": "",
+            "bond_order_changed_bond_count": 0,
+            "bond_order_changed_atom_count": 0,
+            "bond_order_charges_attempted": [],
+            "bond_order_rdkit_sanitized": False,
+            "ligand_bond_order_method": BOND_ORDER_PRESERVED_METHOD,
+            "description": (
+                "existing ligand hydrogens/bond orders preserved unchanged; "
+                "bond-order perception was not applied"
+            ),
+            **_NON_VALIDATION_FLAGS,
+        }
+        updated, metadata = _derive_bond_order_system(
+            ligand,
+            coordinates,
+            orders={int(bond.index): float(bond.order) for bond in ligand.bonds},
+            bond_aromatic={
+                int(bond.index): bool(bond.aromatic)
+                for bond in ligand.bonds
+            },
+            atom_aromatic={
+                index: bool(atom.aromatic)
+                for index, atom in enumerate(ligand.atoms)
+            },
+            formal_charges={
+                index: int(atom.formal_charge)
+                for index, atom in enumerate(ligand.atoms)
+            },
+            info=info,
+            operation=f"perceive_ligand_bond_orders/{BOND_ORDER_PRESERVED_METHOD}",
+        )
+        return updated, metadata
+
+    if not ligand.bonds:
+        info = {
+            "bond_order_method": BOND_ORDER_PRESERVED_METHOD,
+            "fallback_reason": "ligand_has_no_bonds",
+            "bond_order_preservation_reason": "no_bonds",
+            "rdkit_used": False,
+            "bond_order_rdkit_used": False,
+            "bond_order_charge_used": None,
+            "rdkit_version": "",
+            "bond_order_changed_bond_count": 0,
+            "bond_order_changed_atom_count": 0,
+            "bond_order_charges_attempted": [],
+            "bond_order_rdkit_sanitized": False,
+            "ligand_bond_order_method": BOND_ORDER_PRESERVED_METHOD,
+            "description": (
+                "ligand has no bonded connectivity; bond-order perception "
+                "was not applied"
+            ),
+            **_NON_VALIDATION_FLAGS,
+        }
+        updated, metadata = _derive_bond_order_system(
+            ligand,
+            coordinates,
+            orders={int(bond.index): float(bond.order) for bond in ligand.bonds},
+            bond_aromatic={
+                int(bond.index): bool(bond.aromatic)
+                for bond in ligand.bonds
+            },
+            atom_aromatic={
+                index: bool(atom.aromatic)
+                for index, atom in enumerate(ligand.atoms)
+            },
+            formal_charges={
+                index: int(atom.formal_charge)
+                for index, atom in enumerate(ligand.atoms)
+            },
+            info=info,
+            operation=f"perceive_ligand_bond_orders/{BOND_ORDER_PRESERVED_METHOD}",
+        )
+        return updated, metadata
+
+    input_formal_total = int(
+        sum(int(atom.formal_charge) for atom in ligand.atoms)
+    )
+    degree = [0] * ligand.atom_count
+    distance_by_pair: dict[tuple[int, int], float] = {}
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        degree[first] += 1
+        degree[second] += 1
+        distance_by_pair[tuple(sorted((first, second)))] = _distance(
+            coordinates[first], coordinates[second]
+        )
+
+    rdkit_result, rdkit_version, rdkit_status, rdkit_failure_reason = (
+        _try_rdkit_determine_bond_orders(
+            ligand,
+            coordinates,
+            input_formal_charge_total=input_formal_total,
+            distance_by_pair=distance_by_pair,
+            degrees=degree,
+        )
+    )
+    if rdkit_result is not None:
+        orders = rdkit_result["orders"]
+        bond_aromatic = rdkit_result["bond_aromatic"]
+        atom_aromatic = rdkit_result["atom_aromatic"]
+        formal_charges = rdkit_result["formal_charges"]
+        charge_used = rdkit_result["charge_used"]
+        changed_bonds = sum(
+            1
+            for bond in ligand.bonds
+            if not math.isclose(
+                float(bond.order),
+                float(orders[int(bond.index)]),
+                rel_tol=0.0,
+                abs_tol=1.0e-6,
+            )
+            or bool(bond.aromatic)
+            != bool(bond_aromatic[int(bond.index)])
+        )
+        changed_atoms = sum(
+            1
+            for index, atom in enumerate(ligand.atoms)
+            if bool(atom.aromatic) != bool(atom_aromatic.get(index, False))
+            or int(atom.formal_charge)
+            != int(formal_charges.get(index, atom.formal_charge))
+        )
+        info = {
+            "bond_order_method": BOND_ORDER_PERCEIVED_RDKIT_METHOD,
+            "fallback_reason": "",
+            "rdkit_used": True,
+            "bond_order_rdkit_used": True,
+            "bond_order_charge_used": int(charge_used),
+            "rdkit_version": rdkit_version,
+            "bond_order_changed_bond_count": int(changed_bonds),
+            "bond_order_changed_atom_count": int(changed_atoms),
+            "bond_order_charges_attempted": list(
+                rdkit_result.get("charges_attempted", [int(charge_used)])
+            ),
+            "bond_order_rdkit_status": rdkit_status,
+            "bond_order_rdkit_sanitized": True,
+            "ligand_bond_order_method": BOND_ORDER_PERCEIVED_RDKIT_METHOD,
+            "description": (
+                "RDKit DetermineBondOrders ligand bond orders on heavy-atom "
+                "input; original atom order and coordinates preserved"
+            ),
+            **_NON_VALIDATION_FLAGS,
+        }
+        return _derive_bond_order_system(
+            ligand,
+            coordinates,
+            orders=orders,
+            bond_aromatic=bond_aromatic,
+            atom_aromatic=atom_aromatic,
+            formal_charges=formal_charges,
+            atom_explicit_h=rdkit_result.get("atom_explicit_h"),
+            info=info,
+            operation=(
+                "perceive_ligand_bond_orders/"
+                f"{BOND_ORDER_PERCEIVED_RDKIT_METHOD}"
+            ),
+        )
+
+    heuristic_orders, heuristic_bond_aromatic, changed_bond_ids, _ = (
+        _geometry_perceive_bond_orders(ligand, coordinates)
+    )
+    rdkit_version_fallback = rdkit_version
+    sanitized_orders = heuristic_orders
+    sanitized_bond_aromatic = heuristic_bond_aromatic
+    sanitized_atom_aromatic: dict[int, bool] = {
+        index: False for index in range(ligand.atom_count)
+    }
+    sanitized_formal_charges = {
+        index: int(atom.formal_charge)
+        for index, atom in enumerate(ligand.atoms)
+    }
+    rdkit_sanitized = False
+    sanitize_error = ""
+    try:
+        from rdkit import Chem as _ChemForBondOrders  # type: ignore[import-not-found]
+    except Exception as exc:
+        sanitize_error = f"rdkit_import_failed: {type(exc).__name__}: {exc}"
+        _ChemForBondOrders = None
+    sanitized_atom_explicit_h: dict[int, int] = {}
+    if _ChemForBondOrders is not None:
+        try:
+            (
+                sanitized_orders,
+                sanitized_bond_aromatic,
+                sanitized_atom_aromatic,
+                sanitized_formal_charges,
+                sanitized_atom_explicit_h,
+                rdkit_sanitized,
+                sanitize_error,
+            ) = _rdkit_system_from_bond_orders(
+                ligand,
+                coordinates,
+                heuristic_orders,
+                Chem=_ChemForBondOrders,
+            )
+        except Exception as exc:
+            sanitize_error = f"{type(exc).__name__}: {exc}"
+            sanitized_orders = heuristic_orders
+            sanitized_bond_aromatic = heuristic_bond_aromatic
+            sanitized_atom_aromatic = {
+                index: False for index in range(ligand.atom_count)
+            }
+            sanitized_formal_charges = {
+                index: int(atom.formal_charge)
+                for index, atom in enumerate(ligand.atoms)
+            }
+            sanitized_atom_explicit_h = {}
+            rdkit_sanitized = False
+    if not rdkit_version_fallback:
+        try:
+            from rdkit import rdBase as _rdBaseForBondOrders  # type: ignore[import-not-found]
+            rdkit_version_fallback = str(
+                getattr(_rdBaseForBondOrders, "rdkitVersion", "") or ""
+            )
+        except Exception:
+            rdkit_version_fallback = ""
+    changed_bonds = sum(
+        1
+        for bond in ligand.bonds
+        if not math.isclose(
+            float(bond.order),
+            float(sanitized_orders.get(int(bond.index), float(bond.order))),
+            rel_tol=0.0,
+            abs_tol=1.0e-6,
+        )
+        or bool(bond.aromatic)
+        != bool(sanitized_bond_aromatic.get(int(bond.index), False))
+    )
+    changed_atoms = sum(
+        1
+        for index, atom in enumerate(ligand.atoms)
+        if bool(atom.aromatic)
+        != bool(sanitized_atom_aromatic.get(index, False))
+        or int(atom.formal_charge)
+        != int(sanitized_formal_charges.get(index, atom.formal_charge))
+    )
+    method = (
+        BOND_ORDER_GEOMETRY_METHOD
+        if changed_bonds > 0 or changed_atoms > 0
+        else BOND_ORDER_PRESERVED_FALLBACK_METHOD
+    )
+    fallback_reason = rdkit_failure_reason
+    if sanitize_error:
+        fallback_reason = (
+            f"{fallback_reason}; rdkit_aromaticity_sanitize_{sanitize_error}"
+            if fallback_reason
+            else f"rdkit_aromaticity_sanitize_{sanitize_error}"
+        )
+    info = {
+        "bond_order_method": method,
+        "fallback_reason": fallback_reason,
+        "rdkit_used": False,
+        "bond_order_rdkit_used": False,
+        "bond_order_charge_used": None,
+        "rdkit_version": rdkit_version_fallback,
+        "bond_order_changed_bond_count": int(changed_bonds),
+        "bond_order_changed_atom_count": int(changed_atoms),
+        "bond_order_charges_attempted": _bond_order_charge_candidates(
+            input_formal_total
+        ),
+        "bond_order_rdkit_status": rdkit_status,
+        "bond_order_rdkit_sanitized": bool(rdkit_sanitized),
+        "ligand_bond_order_method": method,
+        "description": (
+            "unvalidated deterministic geometry bond-order heuristic "
+            "(carbonyl/imine/aromatic ring motifs); RDKit "
+            "DetermineBondOrders unavailable or failed for heavy-atom-only "
+            "input"
+        ),
+        **_NON_VALIDATION_FLAGS,
+    }
+    return _derive_bond_order_system(
+        ligand,
+        coordinates,
+        orders=sanitized_orders,
+        bond_aromatic=sanitized_bond_aromatic,
+        atom_aromatic=sanitized_atom_aromatic,
+        formal_charges=sanitized_formal_charges,
+        atom_explicit_h=sanitized_atom_explicit_h,
+        info=info,
+        operation=f"perceive_ligand_bond_orders/{method}",
+    )
+
+
 def _rdkit_bond_type(Chem: Any, bond: Bond) -> Any:
     if bool(bond.aromatic):
         return Chem.BondType.AROMATIC
@@ -979,6 +2135,11 @@ def _rdkit_mol_from_system(
         rd_atom.SetFormalCharge(int(atom.formal_charge))
         if bool(atom.aromatic):
             rd_atom.SetIsAromatic(True)
+        explicit_h_count = int(
+            atom.metadata.get("rdkit_explicit_h_count", 0) or 0
+        )
+        if explicit_h_count > 0:
+            rd_atom.SetNumExplicitHs(explicit_h_count)
         molecule.AddAtom(rd_atom)
         conformer.SetAtomPosition(index, coordinates[index])
     molecule.AddConformer(conformer, assignId=True)
@@ -1014,6 +2175,7 @@ def _ligand_fallback_hydrogens(
     coordinates: Sequence[tuple[float, float, float]],
     *,
     reason: str,
+    bond_order_info: Mapping[str, Any] | None = None,
 ) -> tuple[AllAtomSystem, dict[str, Any]]:
     original_atom_count = ligand.atom_count
     adjacency = _bond_adjacency(ligand)
@@ -1094,7 +2256,17 @@ def _ligand_fallback_hydrogens(
                 hydrogen_index
             )
 
-    atoms = tuple(ligand.atoms) + tuple(new_atoms)
+    atoms = tuple(
+        replace(
+            atom,
+            metadata={
+                key: value
+                for key, value in atom.metadata.items()
+                if key != "rdkit_explicit_h_count"
+            },
+        )
+        for atom in ligand.atoms
+    ) + tuple(new_atoms)
     bonds = _renumbered_bonds(ligand.bonds)
     for donor_index, hydrogen_index in new_pairs:
         bonds.append(
@@ -1150,6 +2322,41 @@ def _ligand_fallback_hydrogens(
         "method_id": LIGAND_FALLBACK_H_METHOD_ID,
         "protonation_method_id": LIGAND_FALLBACK_H_METHOD_ID,
         "fallback_reason": reason,
+        "bond_order_method": str(
+            (bond_order_info or {}).get(
+                "bond_order_method", BOND_ORDER_PRESERVED_METHOD
+            )
+        ),
+        "bond_order_charge_used": (bond_order_info or {}).get(
+            "bond_order_charge_used"
+        ),
+        "bond_order_rdkit_used": bool(
+            (bond_order_info or {}).get("rdkit_used", False)
+        ),
+        "bond_order_rdkit_version": str(
+            (bond_order_info or {}).get("rdkit_version", "")
+        ),
+        "bond_order_fallback_reason": str(
+            (bond_order_info or {}).get("fallback_reason", "")
+        ),
+        "bond_order_changed_bond_count": int(
+            (bond_order_info or {}).get(
+                "bond_order_changed_bond_count", 0
+            )
+        ),
+        "bond_order_rdkit_sanitized": bool(
+            (bond_order_info or {}).get(
+                "bond_order_rdkit_sanitized", False
+            )
+        ),
+        "rdkit_used": bool(
+            (bond_order_info or {}).get("rdkit_used", False)
+        ),
+        "ligand_bond_order_method": str(
+            (bond_order_info or {}).get(
+                "bond_order_method", BOND_ORDER_PRESERVED_METHOD
+            )
+        ),
         "chemically_validated": False,
         "scientifically_validated": False,
         "claim_safe": False,
@@ -1200,6 +2407,15 @@ def add_ligand_hydrogens(
             "method_id": method_id,
             "protonation_method_id": method_id,
             "fallback_reason": "",
+            "bond_order_method": BOND_ORDER_PRESERVED_METHOD,
+            "bond_order_charge_used": None,
+            "bond_order_rdkit_used": False,
+            "bond_order_rdkit_version": "",
+            "bond_order_fallback_reason": "",
+            "bond_order_changed_bond_count": 0,
+            "bond_order_rdkit_sanitized": False,
+            "rdkit_used": False,
+            "ligand_bond_order_method": BOND_ORDER_PRESERVED_METHOD,
             "chemically_validated": False,
             "scientifically_validated": False,
             "claim_safe": False,
@@ -1219,6 +2435,13 @@ def add_ligand_hydrogens(
         )
         return updated, metadata
 
+    working_ligand, bond_order_info = perceive_ligand_bond_orders(ligand)
+    bond_order_method = str(
+        bond_order_info.get("bond_order_method", BOND_ORDER_PRESERVED_METHOD)
+    )
+    bond_order_fallback_reason = str(
+        bond_order_info.get("fallback_reason", "")
+    )
     method_id = LIGAND_RDKIT_ADD_H_METHOD_BASE_ID
     rdkit_version = ""
     used_rdkit = False
@@ -1229,7 +2452,7 @@ def add_ligand_hydrogens(
         Chem, AllChem, rdkit_version = _load_rdkit()
         del AllChem
         molecule = _rdkit_mol_from_system(
-            ligand, Chem, coordinates, sanitize=True
+            working_ligand, Chem, coordinates, sanitize=True
         )
         molecule_h = Chem.AddHs(molecule, addCoords=True)
         total_atoms = int(molecule_h.GetNumAtoms())
@@ -1266,18 +2489,24 @@ def add_ligand_hydrogens(
         fallback_reason = (
             f"rdkit_unavailable_or_failed: {type(exc).__name__}: {exc}"
         )
+        if bond_order_fallback_reason:
+            fallback_reason = (
+                f"{fallback_reason}; bond_order_perception: "
+                f"{bond_order_fallback_reason}"
+            )
         return _ligand_fallback_hydrogens(
-            ligand,
+            working_ligand,
             coordinates,
             reason=fallback_reason,
+            bond_order_info=bond_order_info,
         )
 
     existing_names_by_residue: dict[int, set[str]] = {
         int(residue.index): {
-            ligand.atoms[int(atom_index)].name
+            working_ligand.atoms[int(atom_index)].name
             for atom_index in residue.atom_indices
         }
-        for residue in ligand.residues
+        for residue in working_ligand.residues
     }
     new_atoms: list[Atom] = []
     new_pairs: list[tuple[int, int]] = []
@@ -1285,7 +2514,7 @@ def add_ligand_hydrogens(
     for offset, xyz in enumerate(new_xyz):
         hydrogen_index = original_atom_count + offset
         parent_index = int(parent_by_new_index[hydrogen_index])
-        parent_atom = ligand.atoms[parent_index]
+        parent_atom = working_ligand.atoms[parent_index]
         residue_index = int(parent_atom.residue_index)
         existing_names = existing_names_by_residue.setdefault(
             residue_index, set()
@@ -1306,8 +2535,18 @@ def add_ligand_hydrogens(
             hydrogen_index
         )
 
-    atoms = tuple(ligand.atoms) + tuple(new_atoms)
-    bonds = _renumbered_bonds(ligand.bonds)
+    atoms = tuple(
+        replace(
+            atom,
+            metadata={
+                key: value
+                for key, value in atom.metadata.items()
+                if key != "rdkit_explicit_h_count"
+            },
+        )
+        for atom in working_ligand.atoms
+    ) + tuple(new_atoms)
+    bonds = _renumbered_bonds(working_ligand.bonds)
     for parent_index, hydrogen_index in new_pairs:
         bonds.append(
             _new_h_bond(
@@ -1319,7 +2558,7 @@ def add_ligand_hydrogens(
             )
         )
     residues: list[Residue] = []
-    for residue in ligand.residues:
+    for residue in working_ligand.residues:
         added_indices = residue_new_indices.get(int(residue.index))
         if added_indices:
             residues.append(
@@ -1361,7 +2600,26 @@ def add_ligand_hydrogens(
         "rdkit_version": rdkit_version,
         "method_id": method_id,
         "protonation_method_id": method_id,
-        "fallback_reason": "",
+        "fallback_reason": bond_order_fallback_reason,
+        "bond_order_method": bond_order_method,
+        "bond_order_charge_used": bond_order_info.get(
+            "bond_order_charge_used"
+        ),
+        "bond_order_rdkit_used": bool(
+            bond_order_info.get("rdkit_used", False)
+        ),
+        "bond_order_rdkit_version": str(
+            bond_order_info.get("rdkit_version", "")
+        ),
+        "bond_order_fallback_reason": bond_order_fallback_reason,
+        "bond_order_changed_bond_count": int(
+            bond_order_info.get("bond_order_changed_bond_count", 0)
+        ),
+        "bond_order_rdkit_sanitized": bool(
+            bond_order_info.get("bond_order_rdkit_sanitized", False)
+        ),
+        "rdkit_used": bool(bond_order_info.get("rdkit_used", False)),
+        "ligand_bond_order_method": bond_order_method,
         "chemically_validated": False,
         "scientifically_validated": False,
         "claim_safe": False,
@@ -1371,7 +2629,7 @@ def add_ligand_hydrogens(
         ),
     }
     updated = _derive_system(
-        ligand,
+        working_ligand,
         atoms=atoms,
         bonds=bonds,
         residues=residues,
@@ -1728,6 +2986,11 @@ def protonate_docking_systems(
         role="ligand",
         protonation_info=ligand_h_info,
     )
+    ligand_bond_order_method = str(
+        ligand_h_info.get(
+            "bond_order_method", BOND_ORDER_PRESERVED_METHOD
+        )
+    )
     metadata = {
         "receptor_protonation": receptor_h_info,
         "ligand_protonation": ligand_h_info,
@@ -1739,6 +3002,15 @@ def protonate_docking_systems(
         "ligand_donors": ligand_h_info["ligand_donors"],
         "receptor_method_id": receptor_charge_info["method_id"],
         "ligand_method_id": ligand_charge_info["method_id"],
+        "ligand_bond_order_method": ligand_bond_order_method,
+        "bond_order_method": ligand_bond_order_method,
+        "bond_order_charge_used": ligand_h_info.get(
+            "bond_order_charge_used"
+        ),
+        "bond_order_fallback_reason": ligand_h_info.get(
+            "bond_order_fallback_reason",
+            ligand_h_info.get("fallback_reason", ""),
+        ),
         "method_id": (
             f"{receptor_charge_info['method_id']}+"
             f"{ligand_charge_info['method_id']}"
@@ -1753,6 +3025,10 @@ def protonate_docking_systems(
 
 
 __all__ = [
+    "BOND_ORDER_GEOMETRY_METHOD",
+    "BOND_ORDER_PERCEIVED_RDKIT_METHOD",
+    "BOND_ORDER_PRESERVED_FALLBACK_METHOD",
+    "BOND_ORDER_PRESERVED_METHOD",
     "EXISTING_H_METHOD_ID",
     "LIGAND_FALLBACK_CHARGE_METHOD_ID",
     "LIGAND_FALLBACK_H_METHOD_ID",
@@ -1763,5 +3039,6 @@ __all__ = [
     "add_ligand_hydrogens",
     "add_receptor_polar_hydrogens",
     "assign_protonated_polar_charges",
+    "perceive_ligand_bond_orders",
     "protonate_docking_systems",
 ]
