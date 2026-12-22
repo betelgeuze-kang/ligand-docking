@@ -5,14 +5,17 @@ Composes the ported P0 modules into one deterministic execution path:
 1. parse and validate real receptor/ligand inputs with Engine v2 I/O,
 2. derive an explicit or ligand-auto pocket,
 3. sample rigid-body poses with ``p0_search``,
-4. rank them with an uncalibrated van der Waals contact pseudo-energy,
-5. locally refine the top candidates with ``p0_refinement`` (rigid L-BFGS),
-6. diagnose pose validity with ``p0_validity``,
+4. score them with the uncalibrated chemistry-aware Engine v2 ``scorer_v1``,
+5. refine the top candidates with ``p0_refinement`` (rigid L-BFGS plus
+   detected ligand torsions) using a smooth chemistry-aware objective,
+6. rescore refined coordinates with ``scorer_v1``,
+7. diagnose pose validity with ``p0_validity``,
 
 and writes ``summary.json``, ``top_poses.json``, ``top_poses.pdb`` and a
 minimal ``receipt.json``.  This module deliberately makes no scientific
 validity claim: ``claim_safe`` is always ``False`` and the score is an
-uncalibrated geometric pseudo-energy, not a binding free energy.
+uncalibrated chemistry-aware pose-ordering score with unvalidated proxy partial
+charges, not a calibrated binding free energy or affinity estimate.
 """
 
 from __future__ import annotations
@@ -28,7 +31,6 @@ from uuid import uuid4
 import torch
 
 from betelgeuze_engine_v2.docking.p0_refinement import (
-    P0ObjectiveSample,
     P0RefinementConfig,
     P0RigidTorsionModel,
     minimize_rigid_torsion,
@@ -50,19 +52,31 @@ from betelgeuze_engine_v2.docking.p0_validity import (
 from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
 from betelgeuze_engine_v2.molecular import AllAtomSystem
 
+from betelgeuze_app.docking_scoring import (
+    SCORER_BACKEND_ID,
+    SCORER_SCORE_UNITS,
+    build_chemistry_objective,
+    build_pocket_definition,
+    build_scoring_session,
+    prepare_scoring_systems,
+    score_pose_coordinates,
+)
+from betelgeuze_app.docking_torsions import detect_ligand_rotors, rotors_to_dicts
+
 SEARCH_BUDGET = 64
 SEARCH_SEED = 7
 POCKET_PADDING_ANGSTROM = 4.0
 MIN_POCKET_HALF_EXTENT_ANGSTROM = 6.0
 MAX_SEARCH_EXCLUSIONS = 256
-REFINEMENT_MAX_ITERATIONS = 30
-REFINEMENT_MAX_EVALUATIONS = 600
-PSEUDO_ENERGY_UNITS = "uncalibrated_vdw_contact_pseudoenergy_v1"
+REFINEMENT_MAX_ITERATIONS = 60
+REFINEMENT_MAX_EVALUATIONS = 1200
+REFINEMENT_GRADIENT_TOLERANCE = 1.0e-4
 CLAIM_SAFE_REASON = (
-    "research prototype: pose score is an uncalibrated van der Waals contact "
-    "pseudo-energy, not a validated binding affinity; p0_validity is a "
-    "diagnostic, not a PoseBusters or production gate; no scientific validity "
-    "or calibrated free-energy claim is made"
+    "research prototype: pose score is an uncalibrated chemistry-aware "
+    "scorer_v1 ordering score with unvalidated deterministic proxy partial "
+    "charges, not a calibrated or validated binding affinity; p0_validity is "
+    "a diagnostic, not a PoseBusters or production gate; no scientific "
+    "validity, calibrated free-energy, or affinity claim is made"
 )
 DEFAULT_RADIUS_ANGSTROM = 1.70
 
@@ -134,23 +148,6 @@ def _radii(elements: Sequence[str]) -> torch.Tensor:
         ],
         dtype=torch.float64,
     )
-
-
-def _pseudo_energy(
-    ligand_coordinates: torch.Tensor,
-    receptor_coordinates: torch.Tensor,
-    ligand_radii: torch.Tensor,
-    receptor_radii: torch.Tensor,
-) -> torch.Tensor:
-    """Smooth differentiable receptor-ligand vdW-style contact pseudo-energy."""
-
-    delta = ligand_coordinates[:, None, :] - receptor_coordinates[None, :, :]
-    distance = torch.sqrt((delta * delta).sum(dim=-1) + 1e-12)
-    radius_sum = ligand_radii[:, None] + receptor_radii[None, :]
-    penetration = torch.clamp(0.82 * radius_sum - distance, min=0.0)
-    repulsion = 2.0 * (penetration * penetration).sum()
-    attraction = 0.10 * torch.exp(-0.5 * ((distance - radius_sum) / 0.8) ** 2)
-    return repulsion - attraction.sum()
 
 
 def _parse_pocket(
@@ -476,11 +473,12 @@ def run_docking_pipeline(
         phase = time.perf_counter()
         receptor = _load_structure(receptor_file, "receptor")
         ligand = _load_structure(ligand_file, "ligand")
+        rotors = detect_ligand_rotors(ligand)
+        receptor, ligand, charge_metadata = prepare_scoring_systems(receptor, ligand)
         receptor_coordinates = receptor.coordinates[0].to(torch.float64)
         ligand_coordinates = ligand.coordinates[0].to(torch.float64)
         ligand_elements = [atom.element for atom in ligand.atoms]
         receptor_elements = [atom.element for atom in receptor.atoms]
-        ligand_radii = _radii(ligand_elements)
         receptor_radii = _radii(receptor_elements)
         bond_pairs = tuple((bond.atom_i, bond.atom_j) for bond in ligand.bonds)
         timings["prepare"] = time.perf_counter() - phase
@@ -488,6 +486,22 @@ def run_docking_pipeline(
         phase = time.perf_counter()
         pocket_definition = _parse_pocket(pocket, ligand_coordinates, ligand_elements)
         timings["pocket"] = time.perf_counter() - phase
+
+        phase = time.perf_counter()
+        pocket_authenticated = build_pocket_definition(
+            pocket_definition,
+            source=str(pocket_definition.get("source", "")),
+        )
+        scoring_session = build_scoring_session(
+            receptor,
+            ligand,
+            pocket_authenticated,
+            charge_metadata=charge_metadata,
+        )
+        objective = (
+            build_chemistry_objective(scoring_session) if refine else None
+        )
+        timings["scoring_setup"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
         scene = SearchScene(
@@ -523,6 +537,7 @@ def run_docking_pipeline(
         ligand_center = ligand_coordinates.mean(dim=0)
         centered_ligand = ligand_coordinates - ligand_center
         scored: list[dict[str, Any]] = []
+        scoring_failures: list[dict[str, Any]] = []
         for candidate in search_result.candidates:
             if candidate.position is None or candidate.quaternion is None:
                 continue
@@ -532,67 +547,87 @@ def run_docking_pipeline(
             )
             position = torch.tensor(candidate.position, dtype=torch.float64)
             coordinates = centered_ligand @ rotation.T + position
-            energy = float(
-                _pseudo_energy(
-                    coordinates, receptor_coordinates, ligand_radii, receptor_radii
-                ).detach()
-            )
-            if not math.isfinite(energy):  # pragma: no cover - numerical guard
+            try:
+                score_terms = score_pose_coordinates(
+                    scoring_session,
+                    coordinates,
+                    proposal_index=int(candidate.proposal_index),
+                    seed=SEARCH_SEED,
+                    rotation=rotation,
+                    translation=position,
+                )
+            except Exception as exc:  # candidate-local scorer failure
+                scoring_failures.append(
+                    {
+                        "candidate_id": candidate.candidate_id,
+                        "proposal_index": int(candidate.proposal_index),
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                )
                 continue
             scored.append(
                 {
                     "candidate": candidate,
                     "coordinates": coordinates,
-                    "search_score": -energy,
+                    "rotation": rotation,
+                    "translation": position,
+                    "score_terms": score_terms,
+                    "total_score": float(score_terms["total_score"]),
                 }
             )
         if not scored:
-            raise RuntimeError("no finite-scoring pose candidate was produced")
-        scored.sort(key=lambda item: (-item["search_score"], item["candidate"].candidate_id))
+            detail = (
+                f"; first failure: {scoring_failures[0]['error']}"
+                if scoring_failures
+                else ""
+            )
+            raise RuntimeError(
+                "no pose candidate could be scored by scorer_v1" + detail
+            )
+        scored.sort(
+            key=lambda item: (item["total_score"], item["candidate"].candidate_id)
+        )
         selected = scored[:top_k]
-
-        def objective(coordinates: torch.Tensor) -> P0ObjectiveSample:
-            working = coordinates.detach().to(torch.float64).requires_grad_(True)
-            energy_tensor = _pseudo_energy(
-                working, receptor_coordinates, ligand_radii, receptor_radii
-            )
-            (gradient,) = torch.autograd.grad(energy_tensor, working)
-            return P0ObjectiveSample(
-                value=float(energy_tensor.detach()),
-                gradient=gradient.detach(),
-            )
 
         refinement_config = P0RefinementConfig(
             max_iterations=REFINEMENT_MAX_ITERATIONS,
             max_evaluations=REFINEMENT_MAX_EVALUATIONS,
+            gradient_tolerance=REFINEMENT_GRADIENT_TOLERANCE,
         )
         evaluated: list[dict[str, Any]] = []
         for order, item in enumerate(selected, start=1):
             candidate = item["candidate"]
             coordinates = item["coordinates"].clone()
-            score = float(item["search_score"])
+            rotation = item["rotation"]
+            translation = item["translation"]
+            initial_score = float(item["total_score"])
+            score = initial_score
+            score_terms = dict(item["score_terms"])
             refinement_info: dict[str, Any] | None = None
             refined = False
             if refine:
                 try:
+                    assert objective is not None
                     model = P0RigidTorsionModel(
                         base_coordinates=coordinates,
+                        rotors=rotors,
                         rotation_pivot=coordinates.mean(dim=0),
                     )
                     result = minimize_rigid_torsion(model, objective, refinement_config)
                     refined_coordinates = result.coordinates.detach().to(torch.float64)
                     if not bool(torch.isfinite(refined_coordinates).all().item()):
                         raise ValueError("refinement produced non-finite coordinates")
-                    final_energy = float(
-                        _pseudo_energy(
-                            refined_coordinates,
-                            receptor_coordinates,
-                            ligand_radii,
-                            receptor_radii,
-                        ).detach()
+                    final_terms = score_pose_coordinates(
+                        scoring_session,
+                        refined_coordinates,
+                        proposal_index=int(candidate.proposal_index),
+                        seed=SEARCH_SEED,
+                        rotation=rotation,
+                        translation=translation,
                     )
                     coordinates = refined_coordinates
-                    score = -final_energy
+                    score_terms = final_terms
+                    score = float(final_terms["total_score"])
                     refined = True
                     refinement_info = {
                         "status": result.status,
@@ -604,11 +639,13 @@ def run_docking_pipeline(
                         "objective_evaluation_count": result.objective_evaluation_count,
                         "rollback_applied": result.rollback_applied,
                         "scientific_blockers": list(result.scientific_blockers),
+                        "rotor_count": len(rotors),
                     }
                 except Exception as exc:  # candidate-local failure keeps search pose
                     refinement_info = {
                         "status": "failed",
                         "error": f"{type(exc).__name__}: {exc}",
+                        "rotor_count": len(rotors),
                     }
             diagnostic = diagnose_pose(
                 coordinates,
@@ -623,8 +660,10 @@ def run_docking_pipeline(
                     "candidate_id": candidate.candidate_id,
                     "proposal_index": candidate.proposal_index,
                     "search_rank": order,
-                    "search_score": item["search_score"],
+                    "search_score": initial_score,
                     "score": float(score),
+                    "score_terms": score_terms,
+                    "rotor_count": len(rotors),
                     "refined": refined,
                     "refinement": refinement_info,
                     "position": [float(v) for v in candidate.position],
@@ -635,12 +674,12 @@ def run_docking_pipeline(
             )
         timings["evaluate"] = time.perf_counter() - phase
 
-        evaluated.sort(key=lambda item: (-item["score"], item["candidate_id"]))
+        evaluated.sort(key=lambda item: (item["score"], item["candidate_id"]))
         ranking: list[dict[str, Any]] = []
         for rank, item in enumerate(evaluated, start=1):
             entry = {key: value for key, value in item.items() if key != "coordinates"}
             entry["rank"] = rank
-            entry["score_units"] = PSEUDO_ENERGY_UNITS
+            entry["score_units"] = SCORER_SCORE_UNITS
             ranking.append(entry)
 
         phase = time.perf_counter()
@@ -649,7 +688,8 @@ def run_docking_pipeline(
             "claim_safe": False,
             "claim_safe_reason": CLAIM_SAFE_REASON,
             "coordinate_unit": "angstrom",
-            "score_units": PSEUDO_ENERGY_UNITS,
+            "score_units": SCORER_SCORE_UNITS,
+            "rotor_count": len(rotors),
             "ligand_atoms": [
                 {
                     "index": atom.index,
@@ -664,6 +704,8 @@ def run_docking_pipeline(
                     "rank": index + 1,
                     "candidate_id": item["candidate_id"],
                     "score": item["score"],
+                    "score_terms": item["score_terms"],
+                    "rotor_count": item["rotor_count"],
                     "refined": item["refined"],
                     "coordinates": item["coordinates"],
                     "validity": item["validity"],
@@ -682,12 +724,26 @@ def run_docking_pipeline(
             "pocket": pocket_definition,
             "top_k": top_k,
             "refine": refine,
+            "score_units": SCORER_SCORE_UNITS,
+            "rotor_count": len(rotors),
+            "rotors_detected": rotors_to_dicts(rotors),
             "backend": {
                 "search": f"p0_search.{Strategy.LOW_DISCREPANCY.value}",
-                "scoring": PSEUDO_ENERGY_UNITS,
+                "scoring": SCORER_BACKEND_ID,
                 "refinement": "p0_refinement.rigid_lbfgs" if refine else None,
                 "validity": "p0_validity.sparse",
                 "io": "betelgeuze_engine_v2.io",
+            },
+            "scoring": {
+                "backend": SCORER_BACKEND_ID,
+                "score_units": SCORER_SCORE_UNITS,
+                "scorer_id": scoring_session.scorer.scorer_id,
+                "scorer_version": scoring_session.scorer.scorer_version,
+                "validated_for_docking_ranking": False,
+                "claim_safe": False,
+                "charge_assignment": charge_metadata,
+                "candidate_failure_count": len(scoring_failures),
+                "candidate_failures": scoring_failures,
             },
             "search": {
                 "budget": SEARCH_BUDGET,
@@ -703,7 +759,9 @@ def run_docking_pipeline(
                 "receptor_atoms": receptor.atom_count,
                 "ligand_atoms": ligand.atom_count,
                 "ligand_bonds": len(ligand.bonds),
+                "rotor_count": len(rotors),
                 "scored_candidates": len(scored),
+                "scoring_failures": len(scoring_failures),
                 "ranked_candidates": len(ranking),
                 "refined_candidates": sum(1 for p in ranking if p["refined"]),
                 "valid_poses": sum(

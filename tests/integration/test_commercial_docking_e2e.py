@@ -61,6 +61,7 @@ def test_pipeline_runs_real_end_to_end_with_refinement(tmp_path: Path) -> None:
 
     # All three ported modules performed real computation.
     assert summary["backend"]["search"].startswith("p0_search.")
+    assert summary["backend"]["scoring"] == "betelgeuze_engine_v2.docking.scorer_v1"
     assert summary["backend"]["refinement"] == "p0_refinement.rigid_lbfgs"
     assert summary["backend"]["validity"] == "p0_validity.sparse"
     assert summary["search"]["budget"] == 64
@@ -77,12 +78,18 @@ def test_pipeline_runs_real_end_to_end_with_refinement(tmp_path: Path) -> None:
     ranking = summary["ranking"]
     assert len(ranking) == 3
     scores = [pose["score"] for pose in ranking]
-    assert scores == sorted(scores, reverse=True)
+    assert scores == sorted(scores)
     assert [pose["rank"] for pose in ranking] == [1, 2, 3]
     improved = False
     for pose in ranking:
         assert pose["refined"] is True
-        assert pose["score_units"] == "uncalibrated_vdw_contact_pseudoenergy_v1"
+        assert (
+            pose["score_units"]
+            == "betelgeuze.engine_v2_chemistry_pose_scorer/1.0.0"
+        )
+        assert pose["rotor_count"] == 0
+        assert pose["score_terms"]["total_score"] == pytest.approx(pose["score"])
+        assert pose["score_terms"]["typed_vdw"] == pose["score_terms"]["vdw"]
         assert len(pose["position"]) == 3
         assert len(pose["quaternion"]) == 4
         refinement = pose["refinement"]
