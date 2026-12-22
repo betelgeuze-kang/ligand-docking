@@ -792,6 +792,7 @@ _OPTIONAL_PROTONATION_EXPORTS = frozenset(
         "add_ligand_hydrogens",
         "add_receptor_polar_hydrogens",
         "assign_protonated_polar_charges",
+        "perceive_ligand_bond_orders",
         "protonate_docking_systems",
     }
 )

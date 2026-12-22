@@ -274,7 +274,11 @@ def test_real_benchmark_pocket_receptor_and_ligand_protonation():
         assert linfo["ligand_added_h"] > 0 and linfo["ligand_donors"] > 0
         assert ligand_h.atom_count == linfo["ligand_total_atoms"]
         assert torch.equal(ligand_h.coordinates[0, :ligand_count], ligand_coords[0])
-        assert ligand_h.atoms[:ligand_count] == ligand.atoms
+        identity = lambda atoms: [
+            (a.index, a.name, a.element, a.atomic_number, a.residue_index, a.serial)
+            for a in atoms
+        ]
+        assert identity(ligand_h.atoms[:ligand_count]) == identity(ligand.atoms)
         assert linfo["chemically_validated"] is False and linfo["claim_safe"] is False
         receptor_charged, rcinfo = assign_protonated_polar_charges(receptor_h, role="receptor", protonation_info=rinfo)
         ligand_charged, lcinfo = assign_protonated_polar_charges(ligand_h, role="ligand", protonation_info=linfo)
