@@ -1289,6 +1289,111 @@ def _finite_float(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _read_json_mapping(path: Path) -> Mapping[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload if isinstance(payload, Mapping) else {}
+
+
+def _nonempty_string(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text if text else None
+
+
+def _valid_added_h(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or not number.is_integer() or number < 0:
+        return None
+    return int(number)
+
+
+def _extract_ligand_added_h(
+    pipeline_result: Mapping[str, Any],
+    case_summary: Mapping[str, Any],
+) -> int | None:
+    candidates: list[Any] = []
+    protonation = pipeline_result.get("protonation")
+    if isinstance(protonation, Mapping):
+        candidates.append(protonation.get("ligand_added_h"))
+    summary_protonation = case_summary.get("protonation")
+    if isinstance(summary_protonation, Mapping):
+        candidates.append(summary_protonation.get("ligand_added_h"))
+    for source in (pipeline_result, case_summary):
+        scoring = source.get("scoring")
+        if not isinstance(scoring, Mapping):
+            continue
+        charge = scoring.get("charge_assignment")
+        if not isinstance(charge, Mapping):
+            continue
+        for key in ("ligand_protonation_info", "protonation"):
+            container = charge.get(key)
+            if isinstance(container, Mapping):
+                candidates.append(container.get("ligand_added_h"))
+        ligand = charge.get("ligand")
+        if isinstance(ligand, Mapping):
+            ligand_protonation = ligand.get("protonation")
+            if isinstance(ligand_protonation, Mapping):
+                candidates.append(ligand_protonation.get("ligand_added_h"))
+            candidates.append(ligand.get("ligand_added_h"))
+    for candidate in candidates:
+        valid = _valid_added_h(candidate)
+        if valid is not None:
+            return valid
+    return None
+
+
+def _extract_bond_order_method(
+    pipeline_result: Mapping[str, Any],
+    case_summary: Mapping[str, Any],
+) -> str | None:
+    candidates: list[Any] = []
+
+    def _add_protonation(mapping: Mapping[str, Any] | None) -> None:
+        if isinstance(mapping, Mapping):
+            candidates.append(mapping.get("bond_order_method"))
+            candidates.append(mapping.get("ligand_bond_order_method"))
+
+    _add_protonation(pipeline_result.get("protonation"))
+    _add_protonation(case_summary.get("protonation"))
+    for source in (pipeline_result, case_summary):
+        scoring = source.get("scoring")
+        if not isinstance(scoring, Mapping):
+            continue
+        charge = scoring.get("charge_assignment")
+        if not isinstance(charge, Mapping):
+            continue
+        _add_protonation(charge.get("ligand_protonation_info"))
+        ligand = charge.get("ligand")
+        if isinstance(ligand, Mapping):
+            candidates.append(ligand.get("bond_order_method"))
+            candidates.append(ligand.get("ligand_bond_order_method"))
+            _add_protonation(ligand.get("protonation"))
+        _add_protonation(charge.get("protonation"))
+    for container in (
+        case_summary.get("ligand_protonation_info"),
+        case_summary,
+    ):
+        if isinstance(container, Mapping):
+            candidates.append(container.get("bond_order_method"))
+            candidates.append(container.get("ligand_bond_order_method"))
+    for candidate in candidates:
+        text = _nonempty_string(candidate)
+        if text is not None:
+            return text
+    return None
+
+
 _TOP1_SCORE_TERM_KEYS = (
     ("top1_hbond_term", "directional_hbond"),
     ("top1_elec_term", "electrostatics"),
@@ -1450,6 +1555,8 @@ def _run_case(
         "initial_torsion_perturbation_applied": False,
         "initial_torsion_rotor_count": 0,
         "initial_torsion_angles_deg": [],
+        "ligand_added_h": None,
+        "bond_order_method": None,
     }
     try:
         case_dir.mkdir(parents=True, exist_ok=True)
@@ -1544,6 +1651,13 @@ def _run_case(
         row["pipeline_elapsed_sec"] = _finite_float(
             pipeline_result.get("elapsed_sec")
         )
+        case_summary = _read_json_mapping(case_dir / "summary.json")
+        row["ligand_added_h"] = _extract_ligand_added_h(
+            pipeline_result, case_summary
+        )
+        row["bond_order_method"] = _extract_bond_order_method(
+            pipeline_result, case_summary
+        )
         if pipeline_result.get("status") != "ok":
             row["status"] = "failed"
             row["error"] = str(
@@ -1576,19 +1690,9 @@ def _run_case(
             or not ranking
             or not isinstance(ranking[0], Mapping)
         ):
-            summary_path = case_dir / "summary.json"
             ranking = []
-            if summary_path.is_file():
-                try:
-                    summary_payload = json.loads(
-                        summary_path.read_text(encoding="utf-8")
-                    )
-                except (OSError, json.JSONDecodeError):
-                    summary_payload = {}
-                if isinstance(summary_payload, Mapping) and isinstance(
-                    summary_payload.get("ranking"), list
-                ):
-                    ranking = summary_payload["ranking"]
+            if isinstance(case_summary.get("ranking"), list):
+                ranking = case_summary["ranking"]
         ranking_entry: Mapping[str, Any] = {}
         if ranking and isinstance(ranking[0], Mapping):
             ranking_entry = ranking[0]
@@ -1692,6 +1796,11 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         if (elec_term := _finite_float(row.get("top1_elec_term"))) is not None
         and abs(elec_term) > 1e-9
     )
+    elapsed_values: list[float] = []
+    for row in cases:
+        elapsed = _finite_float(row.get("elapsed_sec"))
+        if elapsed is not None:
+            elapsed_values.append(elapsed)
     return {
         "total_cases": len(cases),
         "completed_cases": completed_count,
@@ -1736,6 +1845,12 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         ),
         "nonzero_elec_rate": (
             nonzero_elec_cases / completed_count if completed_count else 0.0
+        ),
+        "mean_elapsed_sec": (
+            statistics.fmean(elapsed_values) if elapsed_values else 0.0
+        ),
+        "median_elapsed_sec": (
+            statistics.median(elapsed_values) if elapsed_values else None
         ),
         "completed_definition": (
             "number of cases with status == 'ok' and a computed top-1 in-place "
@@ -1827,11 +1942,18 @@ def _render_report(payload: Mapping[str, Any]) -> str:
         "nonzero_elec_cases",
         "nonzero_hbond_rate",
         "nonzero_elec_rate",
+        "mean_elapsed_sec",
+        "median_elapsed_sec",
     )
     for key in summary_keys:
         value = summary.get(key)
         if isinstance(value, float):
-            rendered = f"{value:.4f}" if key.endswith(("rate", "rmsd")) else f"{value}"
+            if key.endswith(("rate", "rmsd")):
+                rendered = f"{value:.4f}"
+            elif key.endswith("_sec"):
+                rendered = f"{value:.6f}"
+            else:
+                rendered = f"{value}"
         else:
             rendered = "n/a" if value is None else str(value)
         lines.append(f"| `{key}` | {rendered} |")
@@ -1844,12 +1966,13 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "",
             "## Cases",
             "",
-            "| Case | Initial RMSD (A) | Strict Top-1 (A) | Sym Top-1 (A) | "
+            "| Case | Initial RMSD (A) | ligand_added_h | bond_order_method | "
+            "Strict Top-1 (A) | Sym Top-1 (A) | "
             "Best-of-5 (A/strict) | Best-Rank | Best-Score | "
             "Score(search→final) | top1_hb | top1_elec | top1_vdw | Valid | H-bonds | "
             "Elapsed (s) | Status | Error |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
-            "--- | --- | --- | --- | --- |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+            "--- | --- | --- | --- | --- | --- |",
         ]
     )
     for row in payload["cases"]:
@@ -1859,6 +1982,12 @@ def _render_report(payload: Mapping[str, Any]) -> str:
                 [
                     _md_cell(row.get("case_id")),
                     _format_number(row.get("initial_rmsd_angstrom")),
+                    (
+                        "n/a"
+                        if row.get("ligand_added_h") is None
+                        else str(row.get("ligand_added_h"))
+                    ),
+                    _md_cell(row.get("bond_order_method") or "n/a"),
                     _format_number(row.get("top1_rmsd_angstrom")),
                     _format_number(row.get("symmetry_top1_rmsd_angstrom")),
                     _format_number(row.get("best_topk_rmsd_angstrom")),
@@ -1949,6 +2078,19 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "- H-bond count and key residues are read from pipeline ranking "
             "interaction/score-term fields when present; `n/a` means the current "
             "pipeline version did not report them.",
+            "- `ligand_added_h` and `bond_order_method` are read from pipeline "
+            "result / case `summary.json` protonation metadata when present "
+            "(pipeline `protonation` first, then nested scoring charge-assignment / "
+            "ligand protonation info and case-summary fallbacks); `n/a` means the "
+            "metadata was absent or invalid (e.g. non-integer/negative added-H "
+            "count) and no claim about protonation state is implied.",
+            "- `elapsed_sec` and the report timing fields measure full per-case "
+            "wall-clock harness time from case start through ligand extraction, "
+            "input perturbation, docking pipeline execution, and pose/RMSD "
+            "post-processing; `mean_elapsed_sec` is the arithmetic mean over all "
+            "cases with finite `elapsed_sec` (0.0 if none) and "
+            "`median_elapsed_sec` is the median (n/a if none). Timing is "
+            "single-run wall clock and is not a controlled performance benchmark.",
             "- Per-case `Best-Rank`, `Best-Score`, `top1_hb`, `top1_elec`, and "
             "`top1_vdw` are uncalibrated scorer_v1 diagnostic fields reported for "
             "debugging only; nonzero score terms are not evidence of scientific "
