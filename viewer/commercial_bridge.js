@@ -67,7 +67,10 @@
     if (!badge) return;
     if (ok) {
       const executor = detail.executor_available ? 'executor ready' : 'executor missing';
-      badge.textContent = `API 연결됨 · v${detail.version || '?'} · ${detail.backend || 'backend'} · ${executor}`;
+      const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
+      const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
+      const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
+      badge.textContent = `API 연결됨 · v${detail.version || '?'} · ${detail.backend || 'backend'} · ${executor} · ${rustCpu} · ${rdkit}${viewerState}`;
       badge.dataset.tone = detail.executor_available ? 'ok' : 'warn';
     } else {
       badge.textContent = `API 연결 실패: ${detail.message || detail}`;
@@ -107,6 +110,14 @@
       throw new Error('포켓 size는 양수여야 합니다.');
     }
     return { center, size };
+  }
+
+  function readConformerCount() {
+    const input = byId('dockingConformersInput');
+    if (!input) return 8;
+    const value = Number(input.value);
+    if (!Number.isInteger(value) || value < 1 || value > 16) return 8;
+    return value;
   }
 
   function summaryRows(summary) {
@@ -297,6 +308,87 @@
     container.appendChild(note);
   }
 
+  function summaryConformerCount(summary) {
+    const candidates = [
+      summary?.conformer_count,
+      summary?.conformers,
+      summary?.conformers?.selected,
+      summary?.conformers?.selected_conformer_count,
+      summary?.conformers?.conformer_count,
+      summary?.conformers?.count,
+    ];
+    if (Array.isArray(summary?.conformers?.selected)) {
+      candidates.push(summary.conformers.selected.length);
+    }
+    for (const value of candidates) {
+      const numeric = finiteNumber(value);
+      if (numeric !== null && Number.isInteger(numeric) && numeric >= 1) return numeric;
+    }
+    return null;
+  }
+
+  function summaryScorerBackend(summary) {
+    const scoring = summary?.scoring && typeof summary.scoring === 'object' ? summary.scoring : {};
+    const charge = scoring.charge_assignment && typeof scoring.charge_assignment === 'object'
+      ? scoring.charge_assignment
+      : {};
+    const candidates = [
+      scoring.scorer_backend_active,
+      scoring.scorer_backend,
+      charge.scorer_backend,
+      summary?.scorer_backend_active,
+      summary?.scorer_backend,
+      summary?.backend?.scoring,
+    ];
+    for (const value of candidates) {
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+    return null;
+  }
+
+  function appendHbondSummary(job, container) {
+    const report = job?.hbond_summary;
+    if (!report || typeof report !== 'object' || Array.isArray(report)) return;
+    const heading = document.createElement('div');
+    heading.className = 'status-banner';
+    const tier = typeof report.evidence_tier === 'string' && report.evidence_tier
+      ? report.evidence_tier
+      : 'evidence_only';
+    const claimSafe = report.claim_safe === true ? 'true' : 'false';
+    heading.textContent = `H-bond summary · ${tier} · claim_safe: ${claimSafe}`;
+    container.appendChild(heading);
+
+    const hbondCount = finiteNumber(report.hbond_count);
+    const donorCount = finiteNumber(report.donor_count);
+    const acceptorCount = finiteNumber(report.acceptor_count);
+    const counts = document.createElement('div');
+    counts.className = 'docking-interaction-counts';
+    let countsText = `H-bond count: ${hbondCount === null ? 'n/a' : String(Math.trunc(hbondCount))}`;
+    if (donorCount !== null) countsText += ` · donor sites: ${Math.trunc(donorCount)}`;
+    if (acceptorCount !== null) countsText += ` · acceptor sites: ${Math.trunc(acceptorCount)}`;
+    counts.textContent = countsText;
+    container.appendChild(counts);
+
+    const keyResidues = Array.isArray(report.key_residues)
+      ? report.key_residues
+        .filter((item) => typeof item === 'string' && item.trim())
+        .slice(0, 8)
+      : [];
+    if (keyResidues.length) {
+      const residues = document.createElement('div');
+      residues.className = 'docking-interaction-residues';
+      residues.textContent = `H-bond key residues: ${keyResidues.join(', ')}`;
+      container.appendChild(residues);
+    }
+    const reason = typeof report.reason_code === 'string' && report.reason_code
+      ? ` · reason: ${report.reason_code}`
+      : '';
+    const note = document.createElement('div');
+    note.className = 'status-banner muted';
+    note.textContent = `H-bond BackMap geometric diagnostics only (evidence_only, claim_safe=false); not a validated binding or affinity claim.${reason}`;
+    container.appendChild(note);
+  }
+
   function renderSummary(job) {
     const container = byId('dockingSummary');
     if (!container) return;
@@ -307,6 +399,7 @@
       empty.className = 'status-banner muted';
       empty.textContent = '잡이 완료되면 점수 요약이 표시됩니다.';
       container.appendChild(empty);
+      appendHbondSummary(job, container);
       return;
     }
     const rows = summaryRows(summary);
@@ -314,9 +407,14 @@
     const backendLabel = typeof backend === 'string'
       ? backend
       : (backend && typeof backend === 'object' ? (backend.search || backend.scoring || JSON.stringify(backend)) : '-');
+    const conformerCount = summaryConformerCount(summary);
+    const scorerBackend = summaryScorerBackend(summary);
+    let headerText = `status: ${summary.status ?? '-'} · poses: ${rows.length} · backend: ${backendLabel}`;
+    if (conformerCount !== null) headerText += ` · conformers: ${conformerCount}`;
+    if (scorerBackend) headerText += ` · scorer: ${scorerBackend}`;
     const header = document.createElement('div');
     header.className = 'status-banner';
-    header.textContent = `status: ${summary.status ?? '-'} · poses: ${rows.length} · backend: ${backendLabel}`;
+    header.textContent = headerText;
     container.appendChild(header);
 
     const table = document.createElement('table');
@@ -344,6 +442,7 @@
     table.appendChild(tbody);
     container.appendChild(table);
     appendTopPoseDetails(summary, container);
+    appendHbondSummary(job, container);
   }
 
   function renderScoreChart(job) {
@@ -531,6 +630,7 @@
       ligand: { filename: ligand.name, content: ligandContent },
     };
     if (pocket) payload.pocket = pocket;
+    payload.max_conformers = readConformerCount();
 
     setBusy(true);
     setStatus('도킹 잡을 제출하는 중...', 'info');

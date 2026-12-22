@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import inspect
 import json
 import math
 from pathlib import Path
@@ -1279,6 +1280,131 @@ def _extract_rotor_count(
     return None
 
 
+def _supports_keyword(func: Callable[..., Any], keyword: str) -> bool:
+    try:
+        parameters = inspect.signature(func).parameters
+    except (TypeError, ValueError):
+        return False
+    for parameter in parameters.values():
+        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == keyword and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
+def _extract_scorer_backend(
+    pipeline_result: Mapping[str, Any],
+    case_summary: Mapping[str, Any],
+) -> str | None:
+    sources: list[Mapping[str, Any]] = []
+    nested_summary = pipeline_result.get("summary")
+    if isinstance(nested_summary, Mapping):
+        sources.append(nested_summary)
+    sources.extend((pipeline_result, case_summary))
+
+    # Prefer the explicit active-backend field, then general backend fields and
+    # finally the scoring charge-assignment / case-summary fallbacks.
+    for source in sources:
+        scoring = source.get("scoring")
+        if isinstance(scoring, Mapping):
+            value = _nonempty_string(scoring.get("scorer_backend_active"))
+            if value is not None:
+                return value
+    for source in sources:
+        value = _nonempty_string(source.get("scorer_backend_active"))
+        if value is not None:
+            return value
+    for source in sources:
+        value = _nonempty_string(source.get("scorer_backend"))
+        if value is not None:
+            return value
+    for source in sources:
+        scoring = source.get("scoring")
+        if not isinstance(scoring, Mapping):
+            continue
+        value = _nonempty_string(scoring.get("scorer_backend"))
+        if value is not None:
+            return value
+    for source in sources:
+        scoring = source.get("scoring")
+        if not isinstance(scoring, Mapping):
+            continue
+        charge = scoring.get("charge_assignment")
+        if isinstance(charge, Mapping):
+            value = _nonempty_string(charge.get("scorer_backend_active"))
+            if value is None:
+                value = _nonempty_string(charge.get("scorer_backend"))
+            if value is not None:
+                return value
+    return None
+
+
+def _valid_conformer_count(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 1 else None
+
+
+def _extract_conformer_count(
+    pipeline_result: Mapping[str, Any],
+    case_summary: Mapping[str, Any],
+) -> int | None:
+    sources: list[Mapping[str, Any]] = []
+    nested_summary = pipeline_result.get("summary")
+    if isinstance(nested_summary, Mapping):
+        sources.append(nested_summary)
+    sources.extend((pipeline_result, case_summary))
+    for source in sources:
+        direct = _valid_conformer_count(source.get("conformer_count"))
+        if direct is not None:
+            return direct
+        direct = _valid_conformer_count(source.get("selected_conformer_count"))
+        if direct is not None:
+            return direct
+        conformers = source.get("conformers")
+        if isinstance(conformers, (list, tuple)):
+            count = _valid_conformer_count(len(conformers))
+            if count is not None:
+                return count
+        if isinstance(conformers, Mapping):
+            selected = conformers.get("selected")
+            if isinstance(selected, (list, tuple)):
+                selected_count = _valid_conformer_count(len(selected))
+            elif isinstance(selected, Mapping):
+                selected_count = _valid_conformer_count(
+                    selected.get("conformer_count")
+                    or selected.get("selected_conformer_count")
+                    or selected.get("count")
+                )
+            else:
+                selected_count = _valid_conformer_count(selected)
+            if selected_count is not None:
+                return selected_count
+            for key in (
+                "conformer_count",
+                "selected_conformer_count",
+                "count",
+                "retained_conformer_count",
+            ):
+                count = _valid_conformer_count(conformers.get(key))
+                if count is not None:
+                    return count
+        selected_list = source.get("conformers_selected")
+        if isinstance(selected_list, (list, tuple)):
+            count = _valid_conformer_count(len(selected_list))
+            if count is not None:
+                return count
+    return None
+
+
 def _finite_float(value: Any) -> float | None:
     if value is None:
         return None
@@ -1512,6 +1638,7 @@ def _run_case(
     top_k: int,
     seed: int,
     refine: bool,
+    max_conformers: int = 8,
     pipeline_fn: Callable[..., Mapping[str, Any]],
 ) -> dict[str, Any]:
     started = time.perf_counter()
@@ -1557,6 +1684,8 @@ def _run_case(
         "initial_torsion_angles_deg": [],
         "ligand_added_h": None,
         "bond_order_method": None,
+        "scorer_backend": None,
+        "conformer_count": None,
     }
     try:
         case_dir.mkdir(parents=True, exist_ok=True)
@@ -1637,13 +1766,21 @@ def _run_case(
                 "initial_torsion_angles_deg": torsion_angles,
             }
         )
+        pipeline_kwargs: dict[str, Any] = {
+            "pocket": {
+                "center": list(pocket["center"]),
+                "size": list(pocket["size"]),
+            },
+            "top_k": top_k,
+            "refine": refine,
+        }
+        if _supports_keyword(pipeline_fn, "max_conformers"):
+            pipeline_kwargs["max_conformers"] = max_conformers
         pipeline_result = pipeline_fn(
             receptor_path,
             input_path,
             case_dir,
-            pocket={"center": list(pocket["center"]), "size": list(pocket["size"])},
-            top_k=top_k,
-            refine=refine,
+            **pipeline_kwargs,
         )
         if not isinstance(pipeline_result, Mapping):
             raise ValueError("run_docking_pipeline did not return a mapping")
@@ -1656,6 +1793,12 @@ def _run_case(
             pipeline_result, case_summary
         )
         row["bond_order_method"] = _extract_bond_order_method(
+            pipeline_result, case_summary
+        )
+        row["scorer_backend"] = _extract_scorer_backend(
+            pipeline_result, case_summary
+        )
+        row["conformer_count"] = _extract_conformer_count(
             pipeline_result, case_summary
         )
         if pipeline_result.get("status") != "ok":
@@ -1899,6 +2042,7 @@ def _render_report(payload: Mapping[str, Any]) -> str:
         f"- Output directory: `{payload['out_dir']}`",
         f"- `refine`: {payload['refine']}",
         f"- `top_k`: {payload['top_k']}",
+        f"- `max_conformers`: {payload.get('max_conformers', 'n/a')}",
         f"- `seed`: {payload['seed']}",
         f"- `max_cases`: {payload['max_cases']}",
         f"- `claim_safe`: {payload['claim_safe']} (always false)",
@@ -1967,12 +2111,13 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "## Cases",
             "",
             "| Case | Initial RMSD (A) | ligand_added_h | bond_order_method | "
+            "scorer_backend | conformer_count | "
             "Strict Top-1 (A) | Sym Top-1 (A) | "
             "Best-of-5 (A/strict) | Best-Rank | Best-Score | "
             "Score(search→final) | top1_hb | top1_elec | top1_vdw | Valid | H-bonds | "
             "Elapsed (s) | Status | Error |",
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
-            "--- | --- | --- | --- | --- | --- |",
+            "--- | --- | --- | --- | --- | --- | --- | --- |",
         ]
     )
     for row in payload["cases"]:
@@ -1988,6 +2133,12 @@ def _render_report(payload: Mapping[str, Any]) -> str:
                         else str(row.get("ligand_added_h"))
                     ),
                     _md_cell(row.get("bond_order_method") or "n/a"),
+                    _md_cell(row.get("scorer_backend") or "n/a"),
+                    (
+                        "n/a"
+                        if row.get("conformer_count") is None
+                        else str(row.get("conformer_count"))
+                    ),
                     _format_number(row.get("top1_rmsd_angstrom")),
                     _format_number(row.get("symmetry_top1_rmsd_angstrom")),
                     _format_number(row.get("best_topk_rmsd_angstrom")),
@@ -2078,6 +2229,12 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "- H-bond count and key residues are read from pipeline ranking "
             "interaction/score-term fields when present; `n/a` means the current "
             "pipeline version did not report them.",
+            "- `scorer_backend` is extracted from pipeline scoring metadata "
+            "(`scorer_backend_active` / `scorer_backend`, with charge-assignment "
+            "and case-summary fallbacks), and `conformer_count` is extracted from "
+            "pipeline conformer-selection metadata; `n/a` means the pipeline "
+            "version did not report the field and no conformer-generation or "
+            "backend-adequacy claim is implied.",
             "- `ligand_added_h` and `bond_order_method` are read from pipeline "
             "result / case `summary.json` protonation metadata when present "
             "(pipeline `protonation` first, then nested scoring charge-assignment / "
@@ -2118,6 +2275,7 @@ def run_redocking_benchmark(
     top_k: int = 5,
     seed: int = 7,
     refine: bool = True,
+    max_conformers: int = 8,
 ) -> dict[str, Any]:
     """Run the redocking benchmark over ``*_complex.pdb`` cases.
 
@@ -2135,6 +2293,12 @@ def run_redocking_benchmark(
         raise ValueError("max_cases must be a positive integer or None")
     if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
         raise ValueError("top_k must be a positive integer")
+    if (
+        not isinstance(max_conformers, int)
+        or isinstance(max_conformers, bool)
+        or not 1 <= max_conformers <= 16
+    ):
+        raise ValueError("max_conformers must be an integer between 1 and 16")
     if not dataset_path.exists():
         raise FacadeError(
             "benchmark_dataset_not_found",
@@ -2227,6 +2391,7 @@ def run_redocking_benchmark(
             top_k=top_k,
             seed=seed,
             refine=refine,
+            max_conformers=max_conformers,
             pipeline_fn=_pipeline_fn,
         )
         for complex_path, case_id in zip(discovered, case_ids)
@@ -2237,6 +2402,7 @@ def run_redocking_benchmark(
         "out_dir": str(out_path),
         "refine": bool(refine),
         "top_k": int(top_k),
+        "max_conformers": int(max_conformers),
         "seed": int(seed),
         "max_cases": max_cases,
         "claim_safe": False,
@@ -2254,6 +2420,7 @@ def run_redocking_benchmark(
                 "initial in-place heavy-atom RMSD must be >= 2.0 A"
             ),
             "initial_rmsd_min_angstrom": INITIAL_RMSD_MIN_ANGSTROM,
+            "max_conformers": int(max_conformers),
             "metric": "heavy-atom in-place RMSD (no alignment)",
             "perturbation": (
                 "per-case RNG derived from sha256(seed:case_id); random "
