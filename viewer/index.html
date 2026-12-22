@@ -170,6 +170,39 @@
         <div id="measurementList" class="measure-list"></div>
       </div>
 
+
+      <!-- Commercial docking panel: driven by commercial_bridge.js -->
+      <div class="panel-section" id="dockingPanel">
+        <h3 class="panel-title">상용 도킹 (로컬 API)</h3>
+        <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
+        <div class="control-group">
+          <label>Receptor (PDB/CIF)</label>
+          <input type="file" id="dockingReceptorInput" accept=".pdb,.ent,.cif,.mmcif"/>
+        </div>
+        <div class="control-group">
+          <label>Ligand (SDF/MOL2/PDB/SMI)</label>
+          <input type="file" id="dockingLigandInput" accept=".sdf,.sd,.mol,.mol2,.pdb,.smi,.txt"/>
+        </div>
+        <div class="control-group">
+          <label>Pocket center (선택, x,y,z)</label>
+          <input type="text" id="dockingPocketCenter" class="search-input" placeholder="-10,-10,-10"/>
+        </div>
+        <div class="control-group">
+          <label>Pocket size (선택, sx,sy,sz)</label>
+          <input type="text" id="dockingPocketSize" class="search-input" placeholder="20,20,20"/>
+        </div>
+        <div class="measure-tools">
+          <button id="btnDockingSubmit" class="btn-small" type="button">🚀 도킹 실행</button>
+          <button id="btnDockingCancel" class="btn-small ghost" type="button">취소</button>
+          <button id="btnDockingRefresh" class="btn-small ghost" type="button">↻ 상태</button>
+        </div>
+        <div id="dockingJobId" class="status-banner muted">job: -</div>
+        <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
+        <div id="dockingSummary" class="docking-summary"></div>
+        <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
+        <div id="dockingArtifactList" class="docking-artifact-list"></div>
+      </div>
+
       <!-- Confidence Legend -->
       <div class="panel-section" id="confidenceLegend">
         <h3 class="panel-title">AlphaFold pLDDT 범례</h3>
@@ -496,5 +529,6 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="app.js?v=20260421-blockersurfacing2"></script>
+  <script src="commercial_bridge.js?v=20261222-commercial1"></script>
 </body>
 </html>
