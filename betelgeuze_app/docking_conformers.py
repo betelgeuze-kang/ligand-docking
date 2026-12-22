@@ -1,0 +1,659 @@
+"""Deterministic ligand conformer generation from ligand topology/geometry only.
+
+This module is an engineering helper for the research prototype docking
+pipeline.  It generates alternative internal ligand conformers using only the
+input ``AllAtomSystem`` ligand's atoms, bonds, formal charges, aromatic flags
+and its own input coordinates.  It never reads receptor or crystal-structure
+coordinates, never reorders atoms, and always returns a conformer #0 that is an
+exact copy of the input ligand coordinates.
+
+RDKit ETKDGv3 + MMFF/UFF is used when the optional RDKit dependency and
+parameters are available; otherwise a deterministic pure-Python torsion-sweep
+fallback generates and filters diverse conformers.  No scientific validity or
+production claim is made: ``claim_safe`` and ``scientifically_validated`` stay
+``False`` in all metadata.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from typing import Any, Sequence
+
+import torch
+
+from betelgeuze_app.docking_torsions import ring_bond_pairs
+from betelgeuze_engine_v2.molecular import AllAtomSystem
+
+_HYDROGEN_ELEMENTS = frozenset({"H", "D"})
+_UNDECLARED_BOND_STEREO = frozenset({"", "none", "unspecified", "unknown"})
+_TWO_PI = 2.0 * math.pi
+_DIVERSITY_EPSILON = 1.0e-12
+_METHOD_RDKIT = "rdkit_etkdgv3_mmff_or_uff"
+_METHOD_FALLBACK = "torsion_sweep_python_fallback"
+_SOURCE_ID = "input_ligand_connectivity_only"
+
+
+def _load_rdkit() -> tuple[Any, Any, str]:
+    from rdkit import Chem, rdBase  # type: ignore[import-not-found]
+    from rdkit.Chem import AllChem  # type: ignore[import-not-found]
+
+    return Chem, AllChem, str(getattr(rdBase, "rdkitVersion", "") or "")
+
+
+def _input_coordinates(ligand: AllAtomSystem) -> torch.Tensor:
+    if ligand.coordinates.ndim != 3 or ligand.coordinates.shape[-1] != 3:
+        raise ValueError("ligand coordinates must have shape (M,N,3)")
+    if ligand.coordinates.shape[0] < 1:
+        raise ValueError("ligand must contain at least one coordinate model")
+    if int(ligand.coordinates.shape[1]) != ligand.atom_count:
+        raise ValueError("ligand coordinate atom count does not match topology")
+    tensor = (
+        ligand.coordinates[0]
+        .detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    if tensor.shape != (ligand.atom_count, 3):
+        raise ValueError("ligand coordinates must have shape (N,3)")
+    if not bool(torch.isfinite(tensor).all().item()):
+        raise ValueError("ligand coordinates must be finite")
+    return tensor
+
+
+def _heavy_atom_indices(ligand: AllAtomSystem) -> list[int]:
+    heavy = [
+        index
+        for index, atom in enumerate(ligand.atoms)
+        if str(atom.element).strip().upper() not in _HYDROGEN_ELEMENTS
+    ]
+    # Degenerate hydrogen-only ligands still need a diversity metric; use all
+    # atoms in exact original index order.
+    return heavy or list(range(ligand.atom_count))
+
+
+def _kabsch_aligned_rmsd(
+    first: torch.Tensor,
+    second: torch.Tensor,
+    heavy_indices: Sequence[int],
+) -> float:
+    """Return minimal proper-rotation RMSD between heavy-atom subsets."""
+
+    indices = list(heavy_indices)
+    if not indices:
+        return 0.0
+    a = (
+        first.detach()
+        .to(dtype=torch.float64, device="cpu")[indices]
+    )
+    b = (
+        second.detach()
+        .to(dtype=torch.float64, device="cpu")[indices]
+    )
+    a_centered = a - a.mean(dim=0, keepdim=True)
+    b_centered = b - b.mean(dim=0, keepdim=True)
+    try:
+        covariance = a_centered.transpose(0, 1) @ b_centered
+        u, _, vh = torch.linalg.svd(covariance)
+        determinant = float(torch.det(u @ vh).item())
+        sign = -1.0 if determinant < 0.0 else 1.0
+        correction = torch.diag(
+            torch.tensor((1.0, 1.0, sign), dtype=torch.float64)
+        )
+        rotation = u @ correction @ vh
+        aligned = a_centered @ rotation
+        delta = aligned - b_centered
+        value = float(torch.sqrt((delta * delta).sum(dim=-1).mean()).item())
+    except Exception:
+        delta = a - b
+        value = float(torch.sqrt((delta * delta).sum(dim=-1).mean()).item())
+    if not math.isfinite(value):
+        return float("inf")
+    return max(0.0, value)
+
+
+def _rdkit_bond_type(Chem: Any, bond: Any) -> Any:
+    if bool(getattr(bond, "aromatic", False)):
+        return Chem.BondType.AROMATIC
+    order = float(getattr(bond, "order", 1.0))
+    if not math.isfinite(order) or order <= 0.0:
+        raise ValueError(f"invalid ligand bond order {order!r}")
+    if math.isclose(order, 1.0, rel_tol=0.0, abs_tol=1.0e-6):
+        return Chem.BondType.SINGLE
+    if math.isclose(order, 1.5, rel_tol=0.0, abs_tol=1.0e-6):
+        return Chem.BondType.AROMATIC
+    if math.isclose(order, 2.0, rel_tol=0.0, abs_tol=1.0e-6):
+        return Chem.BondType.DOUBLE
+    if math.isclose(order, 3.0, rel_tol=0.0, abs_tol=1.0e-6):
+        return Chem.BondType.TRIPLE
+    raise ValueError(f"unsupported ligand bond order {order!r} for RDKit")
+
+
+def _build_rdkit_molecule(
+    Chem: Any,
+    ligand: AllAtomSystem,
+    coordinates: torch.Tensor,
+) -> Any:
+    molecule = Chem.RWMol()
+    conformer = Chem.Conformer(ligand.atom_count)
+    rows = coordinates.tolist()
+    for index, atom in enumerate(ligand.atoms):
+        rd_atom = Chem.Atom(int(atom.atomic_number))
+        rd_atom.SetFormalCharge(int(atom.formal_charge))
+        if bool(getattr(atom, "aromatic", False)):
+            rd_atom.SetIsAromatic(True)
+        molecule.AddAtom(rd_atom)
+        x, y, z = (float(rows[index][0]), float(rows[index][1]), float(rows[index][2]))
+        conformer.SetAtomPosition(index, (x, y, z))
+    molecule.AddConformer(conformer, assignId=True)
+    seen_pairs: set[tuple[int, int]] = set()
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        if not (
+            0 <= first < ligand.atom_count
+            and 0 <= second < ligand.atom_count
+            and first != second
+        ):
+            raise ValueError("ligand bond references an invalid atom index")
+        pair = tuple(sorted((first, second)))
+        if pair in seen_pairs:
+            raise ValueError("ligand contains duplicate bonds")
+        seen_pairs.add(pair)
+        bond_type = _rdkit_bond_type(Chem, bond)
+        molecule.AddBond(first, second, bond_type)
+        rd_bond = molecule.GetBondBetweenAtoms(first, second)
+        if rd_bond is not None and (
+            bool(getattr(bond, "aromatic", False))
+            or bond_type == Chem.BondType.AROMATIC
+        ):
+            rd_bond.SetIsAromatic(True)
+    return molecule.GetMol()
+
+
+def _sanitize_rdkit_molecule(Chem: Any, raw_molecule: Any) -> Any:
+    flags = Chem.SanitizeFlags
+    operations: list[Any] = [
+        None,
+        flags.SANITIZE_ALL ^ flags.SANITIZE_PROPERTIES,
+        flags.SANITIZE_ALL ^ flags.SANITIZE_KEKULIZE,
+    ]
+    errors: list[str] = []
+    for index, sanitize_ops in enumerate(operations):
+        try:
+            candidate = Chem.Mol(raw_molecule)
+            if sanitize_ops is None:
+                Chem.SanitizeMol(candidate)
+            else:
+                Chem.SanitizeMol(candidate, sanitizeOps=sanitize_ops)
+            if int(candidate.GetNumAtoms()) != int(raw_molecule.GetNumAtoms()):
+                raise ValueError("RDKit sanitization changed atom count")
+            return candidate
+        except Exception as exc:  # try bounded sanitize fallbacks
+            errors.append(f"attempt_{index}: {type(exc).__name__}: {exc}")
+    raise ValueError("RDKit sanitization failed: " + "; ".join(errors))
+
+
+def _optimize_rdkit_conformers(
+    Chem: Any,
+    AllChem: Any,
+    molecule: Any,
+) -> tuple[list[float], str]:
+    count = int(molecule.GetNumConformers())
+    if count < 1:
+        return [], "none"
+    has_mmff = False
+    try:
+        checker = getattr(AllChem, "MMFFHasAllMoleculeParams", None)
+        has_mmff = bool(checker(molecule)) if callable(checker) else True
+    except Exception:
+        has_mmff = False
+    if has_mmff:
+        try:
+            results = AllChem.MMFFOptimizeMoleculeConfs(
+                molecule, maxIters=200, numThreads=1
+            )
+            if results is not None and len(results) == count:
+                return [float(row[1]) for row in results], "mmff"
+        except Exception:
+            pass
+    try:
+        results = AllChem.UFFOptimizeMoleculeConfs(
+            molecule, maxIters=200, numThreads=1
+        )
+        if results is not None and len(results) == count:
+            return [float(row[1]) for row in results], "uff"
+    except Exception:
+        pass
+    return [float("nan")] * count, "none"
+
+
+def _select_diverse_rdkit(
+    input_coordinates: torch.Tensor,
+    generated: Sequence[torch.Tensor],
+    generated_energies: Sequence[float],
+    heavy_indices: Sequence[int],
+    max_conformers: int,
+    rmsd_threshold: float,
+) -> tuple[list[torch.Tensor], list[float]]:
+    selected = [input_coordinates.detach().clone()]
+    selected_energies = [0.0]
+    order = sorted(
+        range(len(generated)),
+        key=lambda index: (
+            0 if math.isfinite(float(generated_energies[index])) else 1,
+            float(generated_energies[index])
+            if math.isfinite(float(generated_energies[index]))
+            else 0.0,
+            int(index),
+        ),
+    )
+    for index in order:
+        if len(selected) >= int(max_conformers):
+            break
+        candidate = generated[index]
+        if all(
+            _kabsch_aligned_rmsd(candidate, chosen, heavy_indices)
+            >= float(rmsd_threshold) - _DIVERSITY_EPSILON
+            for chosen in selected
+        ):
+            selected.append(candidate.detach().clone())
+            energy = float(generated_energies[index])
+            selected_energies.append(energy if math.isfinite(energy) else 0.0)
+    return selected, selected_energies
+
+
+def _rdkit_conformers(
+    ligand: AllAtomSystem,
+    input_coordinates: torch.Tensor,
+    heavy_indices: Sequence[int],
+    *,
+    max_conformers: int,
+    seed: int,
+    rmsd_threshold: float,
+) -> tuple[list[torch.Tensor], dict[str, Any]]:
+    Chem, AllChem, rdkit_version = _load_rdkit()
+    raw_molecule = _build_rdkit_molecule(Chem, ligand, input_coordinates)
+    molecule = _sanitize_rdkit_molecule(Chem, raw_molecule)
+    if int(molecule.GetNumAtoms()) != ligand.atom_count:
+        raise ValueError("RDKit molecule atom count changed")
+    for index, atom in enumerate(ligand.atoms):
+        rd_atom = molecule.GetAtomWithIdx(index)
+        if int(rd_atom.GetAtomicNum()) != int(atom.atomic_number):
+            raise ValueError("RDKit molecule changed atom order")
+    params = AllChem.ETKDGv3()
+    params.randomSeed = int(seed)
+    params.pruneRmsThresh = float(rmsd_threshold)
+    if hasattr(params, "numThreads"):
+        try:
+            params.numThreads = 1
+        except Exception:
+            pass
+    num_confs = max(int(max_conformers) * 3, 24)
+    try:
+        embedded_ids = AllChem.EmbedMultipleConfs(
+            molecule, numConfs=int(num_confs), params=params
+        )
+    except Exception as exc:
+        raise RuntimeError(f"RDKit EmbedMultipleConfs failed: {type(exc).__name__}: {exc}") from exc
+    conformer_ids = [int(value) for value in (embedded_ids or ())]
+    if not conformer_ids:
+        raise RuntimeError("RDKit EmbedMultipleConfs returned no conformers")
+    energies, optimizer = _optimize_rdkit_conformers(Chem, AllChem, molecule)
+    conformers_by_id = {
+        int(conformer.GetId()): conformer
+        for conformer in molecule.GetConformers()
+    }
+    generated: list[torch.Tensor] = []
+    generated_energies: list[float] = []
+    for position, conformer_id in enumerate(conformer_ids):
+        conformer = conformers_by_id.get(conformer_id)
+        if conformer is None:
+            continue
+        rows: list[tuple[float, float, float]] = []
+        for atom_index in range(ligand.atom_count):
+            point = conformer.GetAtomPosition(atom_index)
+            rows.append((float(point.x), float(point.y), float(point.z)))
+        tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
+        if tensor.shape != (ligand.atom_count, 3):
+            continue
+        if not bool(torch.isfinite(tensor).all().item()):
+            continue
+        generated.append(tensor)
+        energy = (
+            float(energies[position])
+            if position < len(energies)
+            else float("nan")
+        )
+        generated_energies.append(energy)
+    if not generated:
+        raise RuntimeError("RDKit embedding produced no finite conformers")
+    selected, selected_energies = _select_diverse_rdkit(
+        input_coordinates,
+        generated,
+        generated_energies,
+        heavy_indices,
+        max_conformers=max_conformers,
+        rmsd_threshold=rmsd_threshold,
+    )
+    metadata: dict[str, Any] = {
+        "method": _METHOD_RDKIT,
+        "requested": int(max_conformers),
+        "generated": int(len(generated)),
+        "selected": int(len(selected)),
+        "rdkit_used": True,
+        "rdkit_version": rdkit_version,
+        "optimizer": optimizer,
+        "rmsd_threshold": float(rmsd_threshold),
+        "seed": int(seed),
+        "energies": [float(value) for value in selected_energies],
+        "fallback_reason": "",
+        "atom_count": int(ligand.atom_count),
+        "heavy_atom_count": int(len(heavy_indices)),
+        "scientifically_validated": False,
+        "claim_safe": False,
+        "source": _SOURCE_ID,
+    }
+    return selected, metadata
+
+
+def _adjacency(ligand: AllAtomSystem) -> tuple[tuple[int, ...], ...]:
+    rows: list[set[int]] = [set() for _ in range(ligand.atom_count)]
+    for bond in ligand.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        if not (
+            0 <= first < ligand.atom_count
+            and 0 <= second < ligand.atom_count
+        ):
+            raise ValueError("ligand bond references an unknown atom")
+        rows[first].add(second)
+        rows[second].add(first)
+    return tuple(tuple(sorted(row)) for row in rows)
+
+
+def _component_without_edge(
+    adjacency: tuple[tuple[int, ...], ...],
+    start: int,
+    first: int,
+    second: int,
+) -> frozenset[int]:
+    visited = {start}
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        for neighbour in adjacency[node]:
+            if (node == first and neighbour == second) or (
+                node == second and neighbour == first
+            ):
+                continue
+            if neighbour not in visited:
+                visited.add(neighbour)
+                stack.append(neighbour)
+    return frozenset(visited)
+
+
+def _rotatable_bonds(
+    ligand: AllAtomSystem,
+) -> list[tuple[int, int, tuple[int, ...]]]:
+    """Return deterministic acyclic rotatable single-bond descriptors."""
+
+    adjacency = _adjacency(ligand)
+    ring_pairs = frozenset(ring_bond_pairs(ligand))
+    heavy_degrees = tuple(
+        sum(
+            1
+            for neighbour in adjacency[index]
+            if str(ligand.atoms[neighbour].element).strip().upper()
+            not in _HYDROGEN_ELEMENTS
+        )
+        for index in range(ligand.atom_count)
+    )
+    rotors: list[tuple[int, int, tuple[int, ...]]] = []
+    for bond in sorted(
+        ligand.bonds,
+        key=lambda item: (int(item.index), int(item.atom_i), int(item.atom_j)),
+    ):
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        if first == second:
+            continue
+        if tuple(sorted((first, second))) in ring_pairs:
+            continue
+        if bool(getattr(bond, "aromatic", False)):
+            continue
+        stereo = str(getattr(bond, "stereo", "none") or "").strip().lower()
+        if stereo not in _UNDECLARED_BOND_STEREO:
+            continue
+        if not math.isclose(
+            float(getattr(bond, "order", 0.0)),
+            1.0,
+            rel_tol=0.0,
+            abs_tol=1.0e-6,
+        ):
+            continue
+        first_element = str(ligand.atoms[first].element).strip().upper()
+        second_element = str(ligand.atoms[second].element).strip().upper()
+        if (
+            first_element in _HYDROGEN_ELEMENTS
+            or second_element in _HYDROGEN_ELEMENTS
+        ):
+            continue
+        if heavy_degrees[first] < 2 or heavy_degrees[second] < 2:
+            continue
+        first_side = _component_without_edge(
+            adjacency, first, first, second
+        )
+        second_side = _component_without_edge(
+            adjacency, second, first, second
+        )
+        if len(first_side) < len(second_side):
+            moving_side, pivot, other = first_side, first, second
+        elif len(second_side) < len(first_side):
+            moving_side, pivot, other = second_side, second, first
+        elif tuple(sorted(first_side)) <= tuple(sorted(second_side)):
+            moving_side, pivot, other = first_side, first, second
+        else:
+            moving_side, pivot, other = second_side, second, first
+        moving_atoms = tuple(
+            sorted(index for index in moving_side if index != pivot)
+        )
+        if not moving_atoms:
+            continue
+        if other in moving_atoms or pivot in moving_atoms:
+            continue
+        rotors.append((int(other), int(pivot), moving_atoms))
+    return rotors
+
+
+def _radical_inverse(index: int, base: int) -> float:
+    value = 0.0
+    fraction = 1.0 / base
+    current = int(index)
+    while current:
+        current, digit = divmod(current, base)
+        value += digit * fraction
+        fraction /= base
+    return value
+
+
+def _seed_uniform(seed: int, domain: str) -> float:
+    material = (
+        f"betelgeuze.docking_conformers/1.0.0|{int(seed)}|{domain}"
+    ).encode("utf-8")
+    digest = hashlib.sha256(material).digest()
+    return (int.from_bytes(digest[:8], "big") + 0.5) / 18_446_744_073_709_551_616.0
+
+
+def _small_primes(count: int) -> list[int]:
+    primes: list[int] = []
+    candidate = 2
+    while len(primes) < max(1, int(count)):
+        limit = int(math.isqrt(candidate))
+        if all(candidate % divisor != 0 for divisor in range(2, limit + 1)):
+            primes.append(candidate)
+        candidate += 1
+    return primes
+
+
+def _rotate_moving_atoms(
+    coordinates: torch.Tensor,
+    moving_atoms: Sequence[int],
+    origin: torch.Tensor,
+    axis: torch.Tensor,
+    angle: float,
+) -> torch.Tensor:
+    moved = coordinates.clone()
+    indices = torch.tensor(list(moving_atoms), dtype=torch.long)
+    relative = moved[indices] - origin.unsqueeze(0)
+    axis_broadcast = axis.unsqueeze(0).expand_as(relative)
+    cosine = math.cos(angle)
+    sine = math.sin(angle)
+    cross = torch.cross(axis_broadcast, relative, dim=-1)
+    projection = (relative * axis_broadcast).sum(dim=-1, keepdim=True)
+    rotated = (
+        relative * cosine
+        + cross * sine
+        + axis_broadcast * projection * (1.0 - cosine)
+    )
+    moved[indices] = rotated + origin.unsqueeze(0)
+    return moved
+
+
+def _fallback_conformers(
+    ligand: AllAtomSystem,
+    input_coordinates: torch.Tensor,
+    heavy_indices: Sequence[int],
+    *,
+    max_conformers: int,
+    seed: int,
+    rmsd_threshold: float,
+    fallback_reason: str,
+) -> tuple[list[torch.Tensor], dict[str, Any]]:
+    rotors = _rotatable_bonds(ligand)
+    generated: list[torch.Tensor] = []
+    if rotors:
+        num_candidates = max(int(max_conformers) * 4, 24)
+        primes = _small_primes(len(rotors))
+        shift_domain = "torsion_sweep_shift"
+        for candidate_index in range(num_candidates):
+            coordinates = input_coordinates.clone()
+            for rotor_index, (axis_a, axis_b, moving_atoms) in enumerate(rotors):
+                base = primes[rotor_index]
+                offset = _seed_uniform(
+                    seed, f"{shift_domain}:{rotor_index}"
+                )
+                fraction = (
+                    _radical_inverse(candidate_index + 1, base)
+                    + offset
+                    + 0.6180339887498949 * rotor_index
+                ) % 1.0
+                angle = _TWO_PI * fraction
+                axis = coordinates[axis_b] - coordinates[axis_a]
+                norm = float(torch.linalg.vector_norm(axis).item())
+                if not math.isfinite(norm) or norm <= 1.0e-12:
+                    continue
+                coordinates = _rotate_moving_atoms(
+                    coordinates,
+                    moving_atoms,
+                    coordinates[axis_b],
+                    axis / norm,
+                    angle,
+                )
+            if bool(torch.isfinite(coordinates).all().item()):
+                generated.append(coordinates)
+    selected = [input_coordinates.detach().clone()]
+    for candidate in generated:
+        if len(selected) >= int(max_conformers):
+            break
+        if all(
+            _kabsch_aligned_rmsd(candidate, chosen, heavy_indices)
+            >= float(rmsd_threshold) - _DIVERSITY_EPSILON
+            for chosen in selected
+        ):
+            selected.append(candidate.detach().clone())
+    metadata: dict[str, Any] = {
+        "method": _METHOD_FALLBACK,
+        "requested": int(max_conformers),
+        "generated": int(len(generated)),
+        "selected": int(len(selected)),
+        "rdkit_used": False,
+        "rdkit_version": "",
+        "optimizer": "none",
+        "rmsd_threshold": float(rmsd_threshold),
+        "seed": int(seed),
+        "energies": [0.0 for _ in selected],
+        "fallback_reason": str(fallback_reason),
+        "atom_count": int(ligand.atom_count),
+        "heavy_atom_count": int(len(heavy_indices)),
+        "scientifically_validated": False,
+        "claim_safe": False,
+        "source": _SOURCE_ID,
+        "rotor_count": int(len(rotors)),
+    }
+    return selected, metadata
+
+
+def generate_ligand_conformers(
+    ligand: AllAtomSystem,
+    *,
+    max_conformers: int = 8,
+    seed: int = 7,
+    rmsd_threshold: float = 0.5,
+) -> tuple[list[torch.Tensor], dict[str, Any]]:
+    """Generate deterministic, diverse ligand conformers from ligand data only.
+
+    Conformer #0 is always an exact copy of ``ligand.coordinates[0]`` and every
+    conformer preserves the input atom count, atom order and element mapping
+    (original indices ``0..N-1``).  Alternative conformers are selected with an
+    internal Kabsch-aligned heavy-atom RMSD threshold; total returned
+    conformers (including #0) never exceeds ``max_conformers``.
+    """
+
+    if not isinstance(ligand, AllAtomSystem):
+        raise TypeError("ligand must be an AllAtomSystem")
+    if ligand.atom_count < 1:
+        raise ValueError("ligand must contain at least one atom")
+    if (
+        not isinstance(max_conformers, int)
+        or isinstance(max_conformers, bool)
+        or max_conformers < 1
+    ):
+        raise ValueError("max_conformers must be a positive integer")
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise ValueError("seed must be an integer")
+    if (
+        isinstance(rmsd_threshold, bool)
+        or not isinstance(rmsd_threshold, (int, float))
+        or not math.isfinite(float(rmsd_threshold))
+        or float(rmsd_threshold) <= 0.0
+    ):
+        raise ValueError("rmsd_threshold must be finite and positive")
+    input_coordinates = _input_coordinates(ligand)
+    heavy_indices = _heavy_atom_indices(ligand)
+    try:
+        return _rdkit_conformers(
+            ligand,
+            input_coordinates,
+            heavy_indices,
+            max_conformers=int(max_conformers),
+            seed=int(seed),
+            rmsd_threshold=float(rmsd_threshold),
+        )
+    except Exception as exc:
+        fallback_reason = (
+            f"rdkit_unavailable_or_failed: {type(exc).__name__}: {exc}"
+        )
+    return _fallback_conformers(
+        ligand,
+        input_coordinates,
+        heavy_indices,
+        max_conformers=int(max_conformers),
+        seed=int(seed),
+        rmsd_threshold=float(rmsd_threshold),
+        fallback_reason=fallback_reason,
+    )
+
+
+__all__ = ["generate_ligand_conformers"]
