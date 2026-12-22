@@ -53,6 +53,7 @@ def test_pyproject_ships_only_product_packages_and_viewer_assets() -> None:
     data = tool["package-data"]
     assert data["config"] == ["product_capability_matrix.yaml"]
     assert "index.html" in data["viewer"]
+    assert "commercial_bridge.js" in data["viewer"]
     assert "vendor/**/*" in data["viewer"]
 
 
@@ -69,6 +70,7 @@ def test_packaging_manifest_is_complete_in_checkout() -> None:
     assert manifest["complete"] is True
     assert manifest["packages"]["viewer"] is True
     assert manifest["assets"]["viewer/vendor/manifest.json"] is True
+    assert "viewer/commercial_bridge.js" in manifest["assets"]
 
 
 def test_cli_help_version_and_doctor_json(capsys) -> None:

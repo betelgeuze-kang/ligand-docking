@@ -41,7 +41,7 @@ exclude = [
 [tool.setuptools.package-data]
 "betelgeuze_engine_v2.docking" = ["synthetic_d0_fixture_admission.json"]
 config = ["product_capability_matrix.yaml"]
-viewer = ["index.html", "app.js", "style.css", "vendor/**/*"]
+viewer = ["index.html", "app.js", "style.css", "commercial_bridge.js", "vendor/**/*"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements-package.txt"]}

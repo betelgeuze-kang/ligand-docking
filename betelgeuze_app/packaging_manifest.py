@@ -20,6 +20,7 @@ VIEWER_ASSETS = (
     "viewer/style.css",
     "viewer/vendor/manifest.json",
 )
+COMMERCIAL_VIEWER_ASSETS = ("viewer/commercial_bridge.js",)
 
 
 def product_root() -> Path:
@@ -34,10 +35,21 @@ def packaging_manifest() -> dict[str, Any]:
     root = product_root()
     packages = {name: (root / name).is_dir() for name in PRODUCT_PACKAGES}
     assets = {name: (root / name).is_file() for name in VIEWER_ASSETS}
+    assets.update(
+        {name: (root / name).is_file() for name in COMMERCIAL_VIEWER_ASSETS}
+    )
     assets[PRODUCT_MATRIX] = (root / PRODUCT_MATRIX).is_file()
+    index_path = root / "viewer/index.html"
+    index_text = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
+    required_assets = list(VIEWER_ASSETS)
+    if "commercial_bridge.js" in index_text:
+        required_assets.extend(COMMERCIAL_VIEWER_ASSETS)
+    complete = all(packages.values()) and all(
+        assets[name] for name in required_assets
+    ) and assets[PRODUCT_MATRIX]
     return {
         "root": str(root),
         "packages": packages,
         "assets": assets,
-        "complete": all(packages.values()) and all(assets.values()),
+        "complete": complete,
     }

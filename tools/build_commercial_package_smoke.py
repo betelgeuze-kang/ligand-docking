@@ -86,6 +86,10 @@ def inspect_wheel(wheel: Path) -> dict:
         prefix: sum(1 for name in names if name == prefix or name.startswith(prefix))
         for prefix in REQUIRED_PREFIXES
     }
+    if (ROOT / "viewer/commercial_bridge.js").is_file():
+        required["viewer/commercial_bridge.js"] = sum(
+            1 for name in names if name == "viewer/commercial_bridge.js"
+        )
     forbidden = {
         prefix: sum(1 for name in names if name.startswith(prefix))
         for prefix in FORBIDDEN_PREFIXES
