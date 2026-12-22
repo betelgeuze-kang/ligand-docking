@@ -197,7 +197,7 @@ def test_structural_errors_keep_their_existing_message_and_are_wrapped() -> None
 
 def test_error_code_must_be_nonempty_when_present() -> None:
     payload = _payload("failed")
-    for code in ("", None, 0, False):
+    for code in ("", "   ", None, 0, False, [], {}):
         payload["error"] = {"code": code}
         with pytest.raises(ReceiptContractError) as exc_info:
             validate_run_receipt(payload)
@@ -219,6 +219,24 @@ def test_run_receipt_object_is_structurally_revalidated_after_mutation() -> None
 
     mapping_payload = copy.deepcopy(payload)
     mapping_payload["artifacts"][0]["sha256"] = "not-a-valid-digest"
+    with pytest.raises(ReceiptContractError) as mapping_exc:
+        validate_run_receipt(mapping_payload)
+    assert mapping_exc.value.code == object_exc.value.code
+
+
+def test_artifact_key_value_pair_list_mutation_is_rejected_like_mapping() -> None:
+    payload = _payload("failed")
+    payload["error"] = {"code": "execution_failed"}
+    receipt = RunReceipt.from_dict(payload)
+    pairs = list(receipt.artifacts[0].items())
+    receipt.artifacts[0] = pairs
+
+    with pytest.raises(ReceiptContractError) as object_exc:
+        validate_run_receipt(receipt)
+    assert object_exc.value.code == "invalid_receipt_structure"
+
+    mapping_payload = copy.deepcopy(payload)
+    mapping_payload["artifacts"][0] = list(pairs)
     with pytest.raises(ReceiptContractError) as mapping_exc:
         validate_run_receipt(mapping_payload)
     assert mapping_exc.value.code == object_exc.value.code

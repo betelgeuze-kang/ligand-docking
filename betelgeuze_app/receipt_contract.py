@@ -139,10 +139,24 @@ def validate_run_receipt(
 
     if isinstance(receipt, RunReceipt):
         try:
-            # Re-run the structural owner on a detached copy.  RunReceipt is
-            # frozen, but its nested artifact/error mappings are still
-            # mutable; an object must not bypass validation after mutation.
-            RunReceipt.from_dict(receipt.to_dict())
+            # Re-run the structural owner against the original field values.
+            # Do not call receipt.to_dict() first: its dict(item) conversion
+            # would turn a mutated artifact item such as a list of key/value
+            # pairs back into a mapping and hide an invalid original type.
+            RunReceipt.from_dict(
+                {
+                    "schema_version": receipt.schema_version,
+                    "run_id": receipt.run_id,
+                    "request_id": receipt.request_id,
+                    "capability_key": receipt.capability_key,
+                    "status": receipt.status,
+                    "started_at": receipt.started_at,
+                    "finished_at": receipt.finished_at,
+                    "code_revision": receipt.code_revision,
+                    "artifacts": list(receipt.artifacts),
+                    "error": receipt.error,
+                }
+            )
         except (TypeError, ValueError) as exc:
             raise ReceiptContractError(
                 "invalid_receipt_structure",
