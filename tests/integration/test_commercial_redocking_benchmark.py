@@ -10,59 +10,48 @@ import pytest
 
 from betelgeuze_app.cli import main as cli_main
 from betelgeuze_app.contracts import FacadeError
-from betelgeuze_app.redocking_benchmark import run_redocking_benchmark
+from betelgeuze_app.redocking_benchmark import _SymmetryMatcher, run_redocking_benchmark
 from betelgeuze_engine_v2.io import parse_pdb
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RECEPTOR_FIXTURE = REPO_ROOT / "tests" / "fixtures" / "prepared_peptide_v1" / "asg_heavy.pdb"
 
 
-def _pdb_atom(
-    record: str,
-    serial: int,
-    name: str,
-    resname: str,
-    chain: str,
-    resseq: int,
-    xyz: tuple[float, float, float],
-    element: str,
-    altloc: str = " ",
-) -> str:
+def _pdb_atom(record: str, serial: int, name: str, resname: str, chain: str,
+              resseq: int, xyz: tuple[float, float, float], element: str, altloc: str = " ") -> str:
     name_field = f" {name:<3}" if len(name) < 4 else name[:4]
-    elem = f"{element:>2}" if element else "  "
     x, y, z = xyz
     return (
         f"{record:<6}{serial:>5} {name_field}{altloc}{resname:>3} "
         f"{chain}{resseq:>4}    {x:8.3f}{y:8.3f}{z:8.3f}"
-        f"{1.0:6.2f}{0.0:6.2f}          {elem}  "
+        f"{1.0:6.2f}{0.0:6.2f}          {element if element else '':>2}  "
     )
 
 
 def _receptor_lines() -> list[str]:
-    lines = [
-        line.ljust(80)
-        for line in RECEPTOR_FIXTURE.read_text(encoding="utf-8").splitlines()
-        if line.startswith("ATOM")
-    ]
+    lines = [line.ljust(80) for line in
+             RECEPTOR_FIXTURE.read_text(encoding="utf-8").splitlines()
+             if line.startswith("ATOM")]
     assert len(lines) == 16
     # Deliberate real-PDB quirks: duplicate serial, missing element, altloc A/B.
     lines[2] = lines[2][:6] + f"{2:>5}" + lines[2][11:]
     lines[3] = lines[3][:76] + "  " + lines[3][78:]
     lines[1] = lines[1][:16] + "A" + lines[1][17:]
-    altloc_b = _pdb_atom(
-        "ATOM", 17, "CA", "ALA", "A", 1, (-2.708, 0.575, -0.738), "C", altloc="B"
-    )
+    altloc_b = _pdb_atom("ATOM", 17, "CA", "ALA", "A", 1, (-2.708, 0.575, -0.738), "C", altloc="B")
     return [*lines, altloc_b]
+
+
+def _write_case(dataset: Path, case_id: str, ligand: list[str]) -> Path:
+    case_dir = dataset / case_id
+    case_dir.mkdir(parents=True, exist_ok=True)
+    cryst1 = "CRYST1  100.000  100.000  100.000  90.00  90.00 120.00 P 1           1"
+    text = "\n".join([cryst1, *_receptor_lines(), *ligand, "END"]) + "\n"
+    (case_dir / f"{case_id}_complex.pdb").write_text(text, encoding="utf-8")
+    return dataset
 
 
 def _make_dataset(tmp_path: Path) -> Path:
     dataset = tmp_path / "dataset"
-    ok_dir = dataset / "a_ok"
-    fail_dir = dataset / "b_fail"
-    ok_dir.mkdir(parents=True)
-    fail_dir.mkdir(parents=True)
-    cryst1 = "CRYST1  100.000  100.000  100.000  90.00  90.00 120.00 P 1           1"
-    receptor = _receptor_lines()
     ligand = [
         # Heavy-atom ethanol-like ligand; O1 intentionally omits the element field.
         _pdb_atom("HETATM", 101, "C1", "ETA", "A", 901, (-0.9116, 0.2459, -0.1138), "C"),
@@ -74,17 +63,8 @@ def _make_dataset(tmp_path: Path) -> Path:
         "CONECT  102  101  103",
         "CONECT  103  102",
     ]
-    ok_complex = "\n".join([cryst1, *receptor, *ligand, "END"]) + "\n"
-    (ok_dir / "a_ok_complex.pdb").write_text(ok_complex, encoding="utf-8")
-    fail_complex = "\n".join(
-        [
-            cryst1,
-            *receptor,
-            _pdb_atom("HETATM", 950, "O", "HOH", "A", 1, (8.0, 8.0, 8.0), "O"),
-            "END",
-        ]
-    ) + "\n"
-    (fail_dir / "b_fail_complex.pdb").write_text(fail_complex, encoding="utf-8")
+    _write_case(dataset, "a_ok", ligand)
+    _write_case(dataset, "b_fail", [_pdb_atom("HETATM", 950, "O", "HOH", "A", 1, (8.0, 8.0, 8.0), "O")])
     return dataset
 
 
@@ -92,25 +72,17 @@ def _ligand_rows(path: Path) -> list[tuple[str, str, float, float, float]]:
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith(("ATOM", "HETATM")):
-            rows.append(
-                (
-                    line[12:16].strip(),
-                    line[76:78].strip(),
-                    float(line[30:38]),
-                    float(line[38:46]),
-                    float(line[46:54]),
-                )
-            )
+            rows.append((
+                line[12:16].strip(), line[76:78].strip(),
+                float(line[30:38]), float(line[38:46]), float(line[46:54]),
+            ))
     return rows
 
 
-def _heavy_rmsd_inplace(
-    first: list[tuple[str, str, float, float, float]],
-    second: list[tuple[str, str, float, float, float]],
-) -> float:
+def _heavy_rmsd_inplace(first: list[tuple[str, str, float, float, float]],
+                        second: list[tuple[str, str, float, float, float]]) -> float:
     assert len(first) == len(second)
-    squared = 0.0
-    count = 0
+    squared = count = 0
     for a, b in zip(first, second):
         if a[1].upper() == "H" or b[1].upper() == "H":
             continue
@@ -122,9 +94,7 @@ def _heavy_rmsd_inplace(
 def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     dataset = _make_dataset(tmp_path)
     out_dir = tmp_path / "out"
-    result = run_redocking_benchmark(
-        dataset, out_dir, max_cases=1, top_k=1, seed=7, refine=False
-    )
+    result = run_redocking_benchmark(dataset, out_dir, max_cases=1, top_k=1, seed=7, refine=False)
     assert result["claim_safe"] is False
     assert result["scientific_validity_green"] is False
     assert result["initial_rmsd_min_angstrom"] == 2.0
@@ -136,19 +106,15 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     assert row["status"] == "ok", row["error"]
     assert row["ligand_resname"] == "ETA"
     assert row["ligand_atom_count"] == 3 and row["ligand_heavy_atom_count"] == 3
-    assert row["ligand_bond_source"] == "pdb_conect"
-    assert row["ligand_bond_count"] == 2
+    assert row["ligand_bond_source"] == "pdb_conect" and row["ligand_bond_count"] == 2
+    assert row["initial_torsion_perturbation_applied"] is False
+    assert row["initial_torsion_rotor_count"] == 0
+    assert row["symmetry_rmsd_angstrom"] <= row["top1_rmsd_angstrom"] + 1e-9
 
     case_dir = out_dir / "a_ok"
-    for name in (
-        "receptor.pdb",
-        "crystal_ligand.pdb",
-        "input_ligand.pdb",
-        "pocket.json",
-    ):
+    for name in ("receptor.pdb", "crystal_ligand.pdb", "input_ligand.pdb", "pocket.json"):
         assert (case_dir / name).is_file()
-    assert (out_dir / "benchmark_summary.json").is_file()
-    assert (out_dir / "benchmark_report.md").is_file()
+    assert (out_dir / "benchmark_summary.json").is_file() and (out_dir / "benchmark_report.md").is_file()
 
     receptor_text = (case_dir / "receptor.pdb").read_text(encoding="utf-8")
     assert "CRYST1" not in receptor_text
@@ -156,14 +122,8 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     receptor = parse_pdb(receptor_text, source_id="receptor.pdb")
     assert receptor.atom_count == 16
     crystal_text = (case_dir / "crystal_ligand.pdb").read_text(encoding="utf-8")
-    crystal = parse_pdb(
-        crystal_text,
-        source_id="crystal.pdb",
-    )
-    input_ligand = parse_pdb(
-        (case_dir / "input_ligand.pdb").read_text(encoding="utf-8"),
-        source_id="input.pdb",
-    )
+    crystal = parse_pdb(crystal_text, source_id="crystal.pdb")
+    input_ligand = parse_pdb((case_dir / "input_ligand.pdb").read_text(encoding="utf-8"), source_id="input.pdb")
     assert crystal.atom_count == 3 and len(crystal.bonds) == 2
     assert input_ligand.atom_count == 3 and len(input_ligand.bonds) == 2
     assert [atom.element for atom in crystal.atoms] == ["C", "C", "O"]
@@ -186,11 +146,7 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
 
     poses = json.loads((case_dir / "top_poses.json").read_text(encoding="utf-8"))
     pose_rows = [
-        (
-            atom["name"],
-            atom["element"],
-            *[float(v) for v in xyz],
-        )
+        (atom["name"], atom["element"], *[float(v) for v in xyz])
         for atom, xyz in zip(poses["ligand_atoms"], poses["poses"][0]["coordinates"])
     ]
     expected_crystal_rmsd = _heavy_rmsd_inplace(crystal_rows, pose_rows)
@@ -204,14 +160,8 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     assert type(row["rotor_count"]) is int and row["rotor_count"] >= 0
 
     summary = result["summary"]
-    for key in (
-        "success_rate_2a_top1",
-        "success_rate_2a_topk",
-        "median_top1_rmsd",
-        "valid_rate",
-        "completed_cases",
-        "failed_cases",
-    ):
+    for key in ("success_rate_2a_top1", "success_rate_2a_topk", "median_top1_rmsd",
+                "valid_rate", "completed_cases", "failed_cases"):
         assert key in summary
     assert summary["completed_cases"] == 1 and summary["failed_cases"] == 0
     assert summary["median_top1_rmsd"] == pytest.approx(row["top1_rmsd_angstrom"])
@@ -220,25 +170,95 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     assert "| Case |" in report and "Initial RMSD" in report
 
 
+def test_symmetry_aware_rmsd_and_report_fields(tmp_path: Path) -> None:
+    crystal = [(-1.2, 0.0, 0.0), (0.0, 0.0, 0.0), (1.2, 0.2, 0.0)]
+    swapped = [crystal[2], crystal[1], crystal[0]]
+    strict = math.sqrt(sum(sum((a[i] - b[i]) ** 2 for i in range(3))
+                           for a, b in zip(swapped, crystal)) / len(crystal))
+    matcher = _SymmetryMatcher(["O", "C", "O"], [(0, 1), (1, 2)])
+    assert strict > 0.5
+    assert matcher.rmsd(swapped, crystal) == pytest.approx(0.0, abs=1e-12)
+    assert matcher.rmsd(swapped, crystal) <= strict
+    shifted = [(x + 0.1, y, z) for x, y, z in crystal]
+    assert matcher.rmsd(shifted, crystal) == pytest.approx(0.1, abs=1e-9)
+
+    ligand = [
+        _pdb_atom("HETATM", 101, "O1", "LIG", "A", 901, crystal[0], "O"),
+        _pdb_atom("HETATM", 102, "C1", "LIG", "A", 901, crystal[1], "C"),
+        _pdb_atom("HETATM", 103, "O2", "LIG", "A", 901, crystal[2], "O"),
+        "CONECT  101  102", "CONECT  102  101  103", "CONECT  103  102",
+    ]
+    dataset = _write_case(tmp_path / "sym_ds", "sym", ligand)
+    out_dir = tmp_path / "sym_out"
+    result = run_redocking_benchmark(dataset, out_dir, max_cases=1, top_k=1, seed=7, refine=False)
+    row = result["cases"][0]
+    assert row["status"] == "ok", row["error"]
+    assert row["symmetry_rmsd_angstrom"] == pytest.approx(row["symmetry_top1_rmsd_angstrom"])
+    assert row["symmetry_top1_rmsd_angstrom"] <= row["top1_rmsd_angstrom"] + 1e-9
+    assert row["symmetry_best_topk_rmsd_angstrom"] <= row["best_topk_rmsd_angstrom"] + 1e-9
+    for key in ("success_rate_2a_top1_symmetry", "success_rate_2a_topk_symmetry",
+                "median_symmetry_top1_rmsd", "median_symmetry_best_topk_rmsd"):
+        assert key in result["summary"]
+    report = (out_dir / "benchmark_report.md").read_text(encoding="utf-8")
+    assert "Sym Top-1 (A)" in report and "Score(search→final)" in report
+    assert "success_rate_2a_top1_symmetry" in report
+
+
+def test_initial_torsion_perturbation_deterministic(tmp_path: Path) -> None:
+    ligand = [
+        _pdb_atom("HETATM", 201, "C1", "BUT", "A", 901, (-1.5, 0.0, 0.0), "C"),
+        _pdb_atom("HETATM", 202, "C2", "BUT", "A", 901, (-0.5, 1.0, 0.0), "C"),
+        _pdb_atom("HETATM", 203, "C3", "BUT", "A", 901, (0.5, -0.5, 0.2), "C"),
+        _pdb_atom("HETATM", 204, "C4", "BUT", "A", 901, (1.6, 0.4, -0.1), "C"),
+        "CONECT  201  202", "CONECT  202  201  203",
+        "CONECT  203  202  204", "CONECT  204  203",
+    ]
+    dataset = _write_case(tmp_path / "but_ds", "but", ligand)
+    runs = [run_redocking_benchmark(dataset, tmp_path / f"but{index}", max_cases=1,
+                                    top_k=1, seed=seed, refine=False)
+            for index, seed in enumerate((11, 11, 12))]
+    rows = [payload["cases"][0] for payload in runs]
+    for row in rows:
+        assert row["status"] == "ok", row["error"]
+        assert row["initial_torsion_perturbation_applied"] is True
+        assert row["initial_torsion_rotor_count"] >= 1
+        assert row["initial_rmsd_angstrom"] >= 2.0
+        assert len(row["initial_torsion_angles_deg"]) == row["initial_torsion_rotor_count"]
+        assert all(
+            60.0 <= abs(angle) <= 180.0 and angle != 0.0
+            for angle in row["initial_torsion_angles_deg"]
+        )
+    assert rows[0]["initial_torsion_angles_deg"] == rows[1]["initial_torsion_angles_deg"]
+    assert ((tmp_path / "but0" / "but" / "input_ligand.pdb").read_text(encoding="utf-8")
+            == (tmp_path / "but1" / "but" / "input_ligand.pdb").read_text(encoding="utf-8"))
+    assert rows[0]["initial_torsion_angles_deg"] != rows[2]["initial_torsion_angles_deg"]
+
+
+def test_ligand_selection_skips_crystallization_additives(tmp_path: Path) -> None:
+    ligand = [
+        _pdb_atom("HETATM", 301, "C1", "BOG", "A", 701, (0.0, 0.0, 0.0), "C"),
+        _pdb_atom("HETATM", 302, "C2", "BOG", "A", 701, (1.4, 0.0, 0.0), "C"),
+        _pdb_atom("HETATM", 303, "C3", "BOG", "A", 701, (2.8, 0.0, 0.0), "C"),
+        _pdb_atom("HETATM", 304, "C4", "BOG", "A", 701, (4.2, 0.0, 0.0), "C"),
+        _pdb_atom("HETATM", 305, "C1", "LEU", "A", 702, (0.0, 3.0, 0.0), "C"),
+        _pdb_atom("HETATM", 306, "C2", "LEU", "A", 702, (1.4, 3.0, 0.0), "C"),
+        _pdb_atom("HETATM", 307, "C3", "LEU", "A", 702, (2.1, 4.2, 0.0), "C"),
+        "CONECT  305  306", "CONECT  306  305  307", "CONECT  307  306",
+    ]
+    dataset = _write_case(tmp_path / "sel_ds", "sel", ligand)
+    result = run_redocking_benchmark(dataset, tmp_path / "sel_out",
+                                     max_cases=1, top_k=1, seed=7, refine=False)
+    row = result["cases"][0]
+    assert row["status"] == "ok", row["error"]
+    assert row["ligand_resname"] == "LEU"
+    assert row["ligand_selection_method"] == "largest_non_additive_hetatm_group"
+
+
 def test_benchmark_cli_reports_failures_honestly_and_help(tmp_path: Path, capsys) -> None:
     dataset = _make_dataset(tmp_path)
     out_dir = tmp_path / "cli_out"
-    code = cli_main(
-        [
-            "benchmark",
-            "--dataset-dir",
-            str(dataset),
-            "--out-dir",
-            str(out_dir),
-            "--max-cases",
-            "2",
-            "--top-k",
-            "1",
-            "--seed",
-            "7",
-            "--no-refine",
-        ]
-    )
+    code = cli_main(["benchmark", "--dataset-dir", str(dataset), "--out-dir", str(out_dir),
+                     "--max-cases", "2", "--top-k", "1", "--seed", "7", "--no-refine"])
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     assert [row["case_id"] for row in payload["cases"]] == ["a_ok", "b_fail"]
@@ -270,12 +290,8 @@ def test_benchmark_cli_reports_failures_honestly_and_help(tmp_path: Path, capsys
     assert "--dataset-dir" in benchmark_help_text and "--no-refine" in benchmark_help_text
 
     missing = tmp_path / "missing_dataset"
-    assert (
-        cli_main(
-            ["benchmark", "--dataset-dir", str(missing), "--out-dir", str(tmp_path / "o")]
-        )
-        == 2
-    )
+    assert cli_main(["benchmark", "--dataset-dir", str(missing),
+                     "--out-dir", str(tmp_path / "o")]) == 2
     error = json.loads(capsys.readouterr().err)
     assert error["code"] == "benchmark_dataset_not_found"
     empty = tmp_path / "empty_dataset"
