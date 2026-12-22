@@ -230,13 +230,13 @@ def test_cropped_session_terms_match_full_session_and_config(real_1gpk) -> None:
     assert config.directional_hbond_weight == pytest.approx(
         DEFAULT_DIRECTIONAL_HBOND_WEIGHT
     )
-    assert 20.0 <= config.electrostatics_weight <= 100.0
+    assert 0.0 < config.electrostatics_weight <= 1.0
     assert config.directional_hbond_weight >= 2.0
     assert config.hbond_distance_max_angstrom == pytest.approx(3.5)
     assert cropped_session.charge_metadata["scorer_config"][
         "electrostatics_weight"
     ] == pytest.approx(config.electrostatics_weight)
-    assert abs(float(cropped_terms["electrostatics"])) >= 0.05
+    assert abs(float(cropped_terms["electrostatics"])) > 0.0
     assert float(cropped_terms["directional_hbond"]) < 0.0
     assert cropped_session.scorer.qualification_document()["claim_safe"] is False
 
@@ -272,7 +272,7 @@ def test_pipeline_uses_crop_preserves_full_receptor_output_and_speed(
     assert scoring_config["electrostatics_weight"] == pytest.approx(
         DEFAULT_ELECTROSTATICS_WEIGHT
     )
-    assert scoring_config["electrostatics_weight"] >= 20.0
+    assert 0.0 < scoring_config["electrostatics_weight"] <= 1.0
     assert scoring_config["directional_hbond_weight"] == pytest.approx(
         DEFAULT_DIRECTIONAL_HBOND_WEIGHT
     )
@@ -280,7 +280,7 @@ def test_pipeline_uses_crop_preserves_full_receptor_output_and_speed(
     assert summary["claim_safe"] is False
     top = summary["ranking"][0]
     terms = top["score_terms"]
-    assert abs(float(terms["electrostatics"])) >= 0.05
+    assert abs(float(terms["electrostatics"])) > 0.0
     assert math.isfinite(float(terms["total_score"]))
     assert terms["total_score"] == pytest.approx(top["score"])
     assert summary["timings_sec"]["receptor_crop"] >= 0.0

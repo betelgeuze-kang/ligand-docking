@@ -107,17 +107,15 @@ MIN_POCKET_RADIUS_ANGSTROM = 3.0
 MAX_POCKET_RADIUS_ANGSTROM = 100.0
 MAX_SCORER_PAIR_CUTOFF_ANGSTROM = 8.0
 DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM = 3.5
-# Physical-balance defaults for the Stage 8 scorer wiring.  The raw
-# scorer_v1 electrostatic sum uses q_i*q_j/(dielectric*r) without the
-# Coulomb conversion constant (332.0637 in the usual kcal/mol convention),
-# so its raw magnitude is roughly 1/1000 of the typed vdW scale.  A weight
-# of 40 restores a comparable screened polar scale without case-specific
-# tuning (within a physically motivated 25-40 range); the directional
-# H-bond weight is raised to 3.0 to keep the directional polar reward
-# balanced against the stronger electrostatic term.  These are still
+# Pose-ordering weight defaults for commercial scorer_v1 wiring.
+# Keep electrostatics_weight at the conservative ScorerV1Config default (0.35)
+# while partial charges remain unscreened proxy charges (raising it to 40.0
+# amplified unscreened proxy-charge noise and hurt Top-1 ranking on crystal
+# complexes).  Keep directional_hbond_weight at 3.0 so explicit polar H-bonds
+# clearly separate true crystal orientations from flipped decoys.  These remain
 # uncalibrated pose-ordering weights, not a force field:
 # calibrated/scientifically_validated remain False.
-DEFAULT_ELECTROSTATICS_WEIGHT = 40.0
+DEFAULT_ELECTROSTATICS_WEIGHT = 0.35
 DEFAULT_DIRECTIONAL_HBOND_WEIGHT = 3.0
 POCKET_RECEPTOR_CROP_OPERATION_ID = (
     "betelgeuze.app.docking_scoring.crop_receptor_to_pocket/1.0.0"
