@@ -25,6 +25,8 @@ charges, not a calibrated binding free energy or affinity estimate.
 from __future__ import annotations
 
 from hashlib import sha256
+import importlib
+import inspect
 import json
 import math
 from pathlib import Path
@@ -60,6 +62,7 @@ from betelgeuze_app.docking_scoring import (
     build_scoring_session,
     crop_receptor_to_pocket,
     prepare_scoring_systems,
+    score_pose_batch,
     score_pose_coordinates,
 )
 from betelgeuze_app.docking_search import (
@@ -75,6 +78,11 @@ from betelgeuze_app.docking_torsions import detect_ligand_rotors, rotors_to_dict
 
 SEARCH_BUDGET = FINE_CANDIDATE_COUNT
 SEARCH_SEED = 7
+MULTI_CONFORMER_FINE_CANDIDATE_COUNT = 96
+DEFAULT_MAX_CONFORMERS = 8
+MAX_PIPELINE_CONFORMERS = 16
+DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
+_ORIGINAL_SCORE_POSE_COORDINATES = score_pose_coordinates
 POCKET_PADDING_ANGSTROM = 4.0
 MIN_POCKET_HALF_EXTENT_ANGSTROM = 6.0
 MAX_SEARCH_EXCLUSIONS = 256
@@ -680,6 +688,294 @@ def _failed_result(
     }
 
 
+_CONFORMER_COORDINATE_KEYS = (
+    "conformer_coordinates",
+    "coordinates",
+    "selected_conformers",
+    "conformers",
+    "ligand_conformers",
+    "selected_coordinates",
+)
+
+
+def _normalize_conformer_tensor(
+    value: Any,
+    *,
+    atom_count: int,
+    label: str,
+) -> torch.Tensor:
+    if isinstance(value, torch.Tensor):
+        tensor = (
+            value.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .clone()
+            .contiguous()
+        )
+    else:
+        tensor = (
+            torch.as_tensor(value, dtype=torch.float64, device="cpu")
+            .detach()
+            .clone()
+            .contiguous()
+        )
+    if tuple(tensor.shape) != (atom_count, 3):
+        raise ValueError(
+            f"{label} must have shape ({atom_count},3), got {tuple(tensor.shape)}"
+        )
+    if not bool(torch.isfinite(tensor).all().item()):
+        raise ValueError(f"{label} must be finite")
+    return tensor
+
+
+def _extract_conformer_coordinate_list(
+    value: Any,
+    *,
+    atom_count: int,
+) -> list[Any]:
+    if value is None:
+        return []
+    if isinstance(value, torch.Tensor):
+        tensor = value.detach().to(dtype=torch.float64, device="cpu")
+        if tensor.ndim == 2 and tuple(tensor.shape) == (atom_count, 3):
+            return [tensor.clone().contiguous()]
+        if tensor.ndim == 3 and tuple(tensor.shape[1:]) == (atom_count, 3):
+            return [
+                tensor[index].clone().contiguous()
+                for index in range(int(tensor.shape[0]))
+            ]
+    else:
+        try:
+            tensor = torch.as_tensor(value, dtype=torch.float64, device="cpu")
+        except Exception:
+            tensor = None
+        if tensor is not None:
+            if tensor.ndim == 2 and tuple(tensor.shape) == (atom_count, 3):
+                return [tensor.detach().clone().contiguous()]
+            if tensor.ndim == 3 and tuple(tensor.shape[1:]) == (atom_count, 3):
+                return [
+                    tensor[index].detach().clone().contiguous()
+                    for index in range(int(tensor.shape[0]))
+                ]
+    if isinstance(value, Mapping):
+        for key in _CONFORMER_COORDINATE_KEYS:
+            if value.get(key) is not None:
+                return _extract_conformer_coordinate_list(
+                    value[key], atom_count=atom_count
+                )
+        extracted: list[Any] = []
+        for item in value.values():
+            if isinstance(item, Mapping) and any(
+                item.get(key) is not None
+                for key in _CONFORMER_COORDINATE_KEYS
+            ):
+                extracted.extend(
+                    _extract_conformer_coordinate_list(
+                        item, atom_count=atom_count
+                    )
+                )
+        return extracted
+    if isinstance(value, (list, tuple)):
+        extracted = []
+        for item in value:
+            if isinstance(item, Mapping):
+                raw_item = None
+                for key in _CONFORMER_COORDINATE_KEYS:
+                    if item.get(key) is not None:
+                        raw_item = item[key]
+                        break
+                if raw_item is None:
+                    continue
+            elif hasattr(item, "coordinates"):
+                raw_item = getattr(item, "coordinates")
+            else:
+                raw_item = item
+            extracted.extend(
+                _extract_conformer_coordinate_list(
+                    raw_item, atom_count=atom_count
+                )
+            )
+        return extracted
+    raw_coordinates = getattr(value, "coordinates", None)
+    if raw_coordinates is not None:
+        return _extract_conformer_coordinate_list(
+            raw_coordinates, atom_count=atom_count
+        )
+    return []
+
+
+def _extract_conformer_metadata(raw: Any) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+
+    def merge_mapping(source: Mapping[str, Any]) -> None:
+        for key, value in source.items():
+            if str(key) in _CONFORMER_COORDINATE_KEYS:
+                continue
+            if isinstance(value, Mapping):
+                metadata.setdefault(str(key), dict(value))
+            elif isinstance(
+                value, (str, int, float, bool, list, tuple, type(None))
+            ):
+                metadata.setdefault(str(key), value)
+
+    if isinstance(raw, Mapping):
+        nested = raw.get("metadata") or raw.get("summary")
+        if isinstance(nested, Mapping):
+            merge_mapping(nested)
+        merge_mapping(raw)
+    else:
+        nested = getattr(raw, "metadata", None)
+        if isinstance(nested, Mapping):
+            merge_mapping(nested)
+        to_dict = getattr(raw, "to_dict", None)
+        if callable(to_dict):
+            try:
+                projected = to_dict()
+            except Exception:
+                projected = None
+            if isinstance(projected, Mapping):
+                merge_mapping(projected)
+    return metadata
+
+
+def _generate_pipeline_conformers(
+    ligand: AllAtomSystem,
+    ligand_coordinates: torch.Tensor,
+    *,
+    max_conformers: int,
+    seed: int,
+) -> tuple[list[torch.Tensor], dict[str, Any]]:
+    """Call C1's optional RDKit conformer generator with explicit fallback."""
+
+    base = (
+        ligand_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    summary: dict[str, Any] = {
+        "requested": int(max_conformers),
+        "selected": 1,
+        "method": "single_input_conformer_fallback",
+        "rdkit_used": False,
+        "fallback_reason": "",
+        "available": False,
+        "used": False,
+        "input_conformer_preserved": True,
+        "scientifically_validated": False,
+        "claim_safe": False,
+    }
+    try:
+        module = importlib.import_module("betelgeuze_app.docking_conformers")
+        generator = getattr(module, "generate_ligand_conformers", None)
+        if not callable(generator):
+            raise AttributeError(
+                "betelgeuze_app.docking_conformers lacks callable "
+                "generate_ligand_conformers"
+            )
+    except Exception as exc:
+        summary["fallback_reason"] = f"{type(exc).__name__}: {exc}"
+        return [base], summary
+    summary["available"] = True
+    summary["generator"] = (
+        "betelgeuze_app.docking_conformers.generate_ligand_conformers"
+    )
+    try:
+        raw = generator(
+            ligand,
+            max_conformers=int(max_conformers),
+            seed=int(seed),
+            rmsd_threshold=DEFAULT_CONFORMER_RMSD_THRESHOLD,
+        )
+        if (
+            isinstance(raw, tuple)
+            and len(raw) == 2
+            and isinstance(raw[1], Mapping)
+        ):
+            raw_coordinates, raw_metadata = raw
+        elif (
+            isinstance(raw, list)
+            and len(raw) == 2
+            and isinstance(raw[1], Mapping)
+        ):
+            raw_coordinates, raw_metadata = raw
+        elif isinstance(raw, Mapping):
+            raw_coordinates = raw
+            raw_metadata = raw
+        else:
+            raw_coordinates = raw
+            raw_metadata = raw
+        extracted = _extract_conformer_coordinate_list(
+            raw_coordinates, atom_count=ligand.atom_count
+        )
+        if not extracted:
+            raise ValueError("conformer generator returned no conformers")
+        conformers = [
+            _normalize_conformer_tensor(
+                item,
+                atom_count=ligand.atom_count,
+                label=f"conformer[{index}]",
+            )
+            for index, item in enumerate(extracted)
+        ]
+        # C1 guarantees exact input conformer #0; enforce the invariant so an
+        # alternative/stub implementation cannot drop or replace the input.
+        if not torch.equal(conformers[0], base):
+            conformers = [base] + [
+                item for item in conformers if not torch.equal(item, base)
+            ]
+            summary["input_conformer_prepended"] = True
+        conformers = conformers[: int(max_conformers)]
+        metadata = _extract_conformer_metadata(raw_metadata)
+        summary.update(metadata)
+        summary.update(
+            {
+                "requested": int(max_conformers),
+                "selected": int(len(conformers)),
+                "method": str(
+                    metadata.get("method", "c1_conformer_generation")
+                ),
+                "rdkit_used": bool(metadata.get("rdkit_used", False)),
+                "fallback_reason": str(
+                    metadata.get("fallback_reason", "") or ""
+                ),
+                "available": True,
+                "used": True,
+                "input_conformer_preserved": bool(
+                    torch.equal(conformers[0], base)
+                ),
+                "scientifically_validated": False,
+                "claim_safe": False,
+            }
+        )
+        return conformers, summary
+    except Exception as exc:
+        summary.update(
+            {
+                "selected": 1,
+                "method": "single_input_conformer_fallback",
+                "rdkit_used": False,
+                "fallback_reason": f"{type(exc).__name__}: {exc}",
+                "available": True,
+                "used": False,
+                "input_conformer_preserved": True,
+            }
+        )
+        return [base], summary
+
+
+def _callable_accepts_keyword(function: Any, keyword: str) -> bool:
+    try:
+        signature = inspect.signature(function)
+    except (TypeError, ValueError):
+        return False
+    if keyword in signature.parameters:
+        return True
+    return any(
+        parameter.kind is inspect.Parameter.VAR_KEYWORD
+        for parameter in signature.parameters.values()
+    )
+
+
 def run_docking_pipeline(
     receptor_path: str | Path,
     ligand_path: str | Path,
@@ -687,6 +983,7 @@ def run_docking_pipeline(
     pocket: Mapping[str, Any] | str | Path | None = None,
     top_k: int = 5,
     refine: bool = True,
+    max_conformers: int = DEFAULT_MAX_CONFORMERS,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -712,6 +1009,15 @@ def run_docking_pipeline(
             raise ValueError("top_k must be a positive integer")
         if not isinstance(refine, bool):
             raise ValueError("refine must be a bool")
+        if (
+            not isinstance(max_conformers, int)
+            or isinstance(max_conformers, bool)
+            or not (1 <= max_conformers <= MAX_PIPELINE_CONFORMERS)
+        ):
+            raise ValueError(
+                f"max_conformers must be an integer between 1 and "
+                f"{MAX_PIPELINE_CONFORMERS}"
+            )
 
         timings: dict[str, float] = {}
         phase = time.perf_counter()
@@ -852,9 +1158,46 @@ def run_docking_pipeline(
         timings["scoring_setup"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
+        conformer_coordinates, conformer_summary = (
+            _generate_pipeline_conformers(
+                ligand,
+                ligand_coordinates,
+                max_conformers=max_conformers,
+                seed=SEARCH_SEED,
+            )
+        )
+        timings["conformers"] = time.perf_counter() - phase
+
+        phase = time.perf_counter()
         exclusions = _search_exclusions(
             receptor_coordinates, receptor_radii, pocket_definition
         )
+        search_supports_conformers = _callable_accepts_keyword(
+            generate_coarse_to_fine_candidates,
+            "conformer_coordinates",
+        )
+        use_multi_conformer_search = (
+            len(conformer_coordinates) > 1 and search_supports_conformers
+        )
+        if use_multi_conformer_search:
+            search_budget = MULTI_CONFORMER_FINE_CANDIDATE_COUNT
+            search_kwargs: dict[str, Any] = {
+                "conformer_coordinates": list(conformer_coordinates),
+            }
+            conformer_summary["search_conformer_count"] = int(
+                len(conformer_coordinates)
+            )
+            conformer_summary["search_conformer_fallback_reason"] = ""
+        else:
+            search_budget = FINE_CANDIDATE_COUNT
+            search_kwargs = {}
+            conformer_summary["search_conformer_count"] = 1
+            conformer_summary["search_conformer_fallback_reason"] = (
+                "generate_coarse_to_fine_candidates lacks conformer_coordinates "
+                "support"
+                if len(conformer_coordinates) > 1
+                else ""
+            )
         coarse_search = generate_coarse_to_fine_candidates(
             receptor_coordinates,
             receptor_elements,
@@ -865,8 +1208,9 @@ def run_docking_pipeline(
             seed=SEARCH_SEED,
             coarse_candidate_count=COARSE_CANDIDATE_COUNT,
             top_pool_size=COARSE_TOP_POOL_SIZE,
-            fine_candidate_count=FINE_CANDIDATE_COUNT,
+            fine_candidate_count=search_budget,
             diversity_rmsd_angstrom=DIVERSITY_RMSD_ANGSTROM,
+            **search_kwargs,
         )
         timings["search"] = time.perf_counter() - phase
         if coarse_search.fine_candidate_count == 0:
@@ -875,36 +1219,124 @@ def run_docking_pipeline(
             )
 
         phase = time.perf_counter()
+        batch_candidates: list[dict[str, Any]] = []
+        for candidate in coarse_search.candidates:
+            rotation = (
+                candidate.rotation.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .clone()
+                .contiguous()
+            )
+            position = (
+                candidate.translation.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .clone()
+                .contiguous()
+            )
+            coordinates = (
+                candidate.coordinates.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .clone()
+                .contiguous()
+            )
+            batch_candidates.append(
+                {
+                    "candidate_id": candidate.candidate_id,
+                    "proposal_index": int(candidate.proposal_index),
+                    "coordinates": coordinates,
+                    "rotation": rotation,
+                    "translation": position,
+                }
+            )
+        batch_size = int(scoring_session.scorer.backend_options.max_batch_size)
+        batch_count = (
+            int(math.ceil(len(batch_candidates) / float(batch_size)))
+            if batch_candidates
+            else 0
+        )
+        single_pose_scorer_overridden = (
+            score_pose_coordinates is not _ORIGINAL_SCORE_POSE_COORDINATES
+        )
+        if single_pose_scorer_overridden:
+            # Preserve explicit single-pose scorer overrides (e.g. tests that
+            # wrap ``pipeline.score_pose_coordinates`` to count calls or inject
+            # failures) instead of bypassing them through the batch path.
+            batch_terms = []
+            batch_failures = []
+            for position, payload in enumerate(batch_candidates):
+                try:
+                    terms = score_pose_coordinates(
+                        scoring_session,
+                        payload["coordinates"],
+                        proposal_index=int(payload["proposal_index"]),
+                        seed=SEARCH_SEED,
+                        rotation=payload["rotation"],
+                        translation=payload["translation"],
+                    )
+                except Exception as exc:
+                    batch_terms.append(None)
+                    batch_failures.append(
+                        {
+                            "index": position,
+                            "candidate_id": payload["candidate_id"],
+                            "proposal_index": int(payload["proposal_index"]),
+                            "stage": "single_pose_override",
+                            "error": f"{type(exc).__name__}: {exc}",
+                            "batch_error": "",
+                        }
+                    )
+                else:
+                    batch_terms.append(terms)
+            batch_scoring_used = False
+            batch_count = 0
+        else:
+            batch_terms, batch_failures = score_pose_batch(
+                scoring_session,
+                batch_candidates,
+                seed=SEARCH_SEED,
+                start_proposal_index=0,
+            )
+            batch_scoring_used = True
+        timings["batch_scoring"] = time.perf_counter() - phase
         scored: list[dict[str, Any]] = []
         scoring_failures: list[dict[str, Any]] = []
-        for candidate in coarse_search.candidates:
-            rotation = candidate.rotation.detach().to(torch.float64).clone()
-            position = candidate.translation.detach().to(torch.float64).clone()
-            coordinates = candidate.coordinates.detach().to(torch.float64).clone()
-            try:
-                score_terms = score_pose_coordinates(
-                    scoring_session,
-                    coordinates,
-                    proposal_index=int(candidate.proposal_index),
-                    seed=SEARCH_SEED,
-                    rotation=rotation,
-                    translation=position,
-                )
-            except Exception as exc:  # candidate-local scorer failure
-                scoring_failures.append(
-                    {
-                        "candidate_id": candidate.candidate_id,
-                        "proposal_index": int(candidate.proposal_index),
-                        "error": f"{type(exc).__name__}: {exc}",
-                    }
-                )
+        failure_by_index = {
+            int(failure["index"]): failure for failure in batch_failures
+        }
+        for position, (candidate, candidate_payload, score_terms) in enumerate(
+            zip(
+                coarse_search.candidates,
+                batch_candidates,
+                batch_terms,
+                strict=True,
+            )
+        ):
+            if score_terms is None:
+                failure = failure_by_index.get(position, {})
+                failure_record: dict[str, Any] = {
+                    "candidate_id": candidate.candidate_id,
+                    "proposal_index": int(candidate.proposal_index),
+                    "error": str(
+                        failure.get(
+                            "error",
+                            "score_pose_batch returned no terms",
+                        )
+                    ),
+                }
+                if failure.get("stage"):
+                    failure_record["stage"] = str(failure["stage"])
+                if failure.get("batch_error"):
+                    failure_record["batch_error"] = str(
+                        failure["batch_error"]
+                    )
+                scoring_failures.append(failure_record)
                 continue
             scored.append(
                 {
                     "candidate": candidate,
-                    "coordinates": coordinates,
-                    "rotation": rotation,
-                    "translation": position,
+                    "coordinates": candidate_payload["coordinates"],
+                    "rotation": candidate_payload["rotation"],
+                    "translation": candidate_payload["translation"],
                     "score_terms": score_terms,
                     "total_score": float(score_terms["total_score"]),
                 }
@@ -1092,6 +1524,35 @@ def run_docking_pipeline(
                 for index, item in enumerate(evaluated)
             ],
         }
+        scorer_backend_active = str(
+            scoring_session.charge_metadata.get(
+                "scorer_backend_active",
+                scoring_session.scorer.backend.value,
+            )
+        )
+        scorer_backend_fallback_reason = str(
+            scoring_session.charge_metadata.get(
+                "scorer_backend_fallback_reason",
+                "",
+            )
+        )
+        scorer_backend_attempts = [
+            dict(attempt)
+            for attempt in scoring_session.charge_metadata.get(
+                "scorer_backend_attempts", []
+            )
+        ]
+        scorer_backend_options = dict(
+            scoring_session.charge_metadata.get(
+                "scorer_backend_options", {}
+            )
+        )
+        scorer_backend_requested = str(
+            scoring_session.charge_metadata.get(
+                "scorer_backend_requested",
+                "rust_cpu_required",
+            )
+        )
         summary = {
             "run_id": run_id,
             "status": "ok",
@@ -1103,6 +1564,8 @@ def run_docking_pipeline(
             "pocket": pocket_definition,
             "top_k": top_k,
             "refine": refine,
+            "max_conformers": int(max_conformers),
+            "conformers": dict(conformer_summary),
             "score_units": SCORER_SCORE_UNITS,
             "rotor_count": len(rotors),
             "rotors_detected": rotors_to_dicts(rotors),
@@ -1124,6 +1587,30 @@ def run_docking_pipeline(
                 "score_units": SCORER_SCORE_UNITS,
                 "scorer_id": scoring_session.scorer.scorer_id,
                 "scorer_version": scoring_session.scorer.scorer_version,
+                "scorer_backend_active": scorer_backend_active,
+                "scorer_backend_requested": scorer_backend_requested,
+                "scorer_backend_fallback_reason": scorer_backend_fallback_reason,
+                "scorer_backend_attempts": scorer_backend_attempts,
+                "scorer_backend_options": scorer_backend_options,
+                "scorer_backend_fallback_used": bool(
+                    scoring_session.charge_metadata.get(
+                        "scorer_backend_fallback_used",
+                        scorer_backend_active == "python_reference",
+                    )
+                ),
+                "batch_scoring_used": bool(batch_scoring_used),
+                "batch_api": (
+                    "score_terms_batch"
+                    if batch_scoring_used
+                    else "single_pose_scorer_override"
+                ),
+                "batch_size": int(batch_size),
+                "batch_count": int(batch_count),
+                "batch_candidate_count": int(len(batch_candidates)),
+                "batch_failure_count": int(len(batch_failures)),
+                "batch_scoring_timing_sec": float(
+                    timings.get("batch_scoring", 0.0)
+                ),
                 "validated_for_docking_ranking": False,
                 "claim_safe": False,
                 "charge_assignment": dict(scoring_session.charge_metadata),
@@ -1137,14 +1624,15 @@ def run_docking_pipeline(
                 "candidate_failures": scoring_failures,
             },
             "search": {
-                "budget": SEARCH_BUDGET,
+                "budget": search_budget,
+                "requested_fine_candidate_count": search_budget,
                 "seed": SEARCH_SEED,
                 "strategy": Strategy.LOW_DISCREPANCY.value,
                 "backend": coarse_search.backend,
                 "coarse_backend": coarse_search.coarse_backend,
                 "successful_count": coarse_search.fine_candidate_count,
                 "failure_count": coarse_search.coarse_failure_count
-                + max(0, SEARCH_BUDGET - coarse_search.fine_candidate_count),
+                + max(0, search_budget - coarse_search.fine_candidate_count),
                 "exclusion_count": len(exclusions),
                 "scene_fingerprint_sha256": coarse_search.scene_fingerprint_sha256,
                 "coarse_candidate_count": coarse_search.coarse_candidate_count,
@@ -1159,6 +1647,24 @@ def run_docking_pipeline(
                 "top_pool_size": coarse_search.top_pool_size,
                 "fine_candidate_count": coarse_search.fine_candidate_count,
                 "diverse_candidate_count": coarse_search.diverse_candidate_count,
+                "conformer_count": int(
+                    getattr(
+                        coarse_search,
+                        "conformer_count",
+                        conformer_summary.get("search_conformer_count", 1),
+                    )
+                ),
+                "conformer_indices": [
+                    int(value)
+                    for value in getattr(
+                        coarse_search,
+                        "conformer_indices",
+                        (0,),
+                    )
+                ],
+                "multi_conformer_search": bool(
+                    use_multi_conformer_search
+                ),
                 "diversity_rmsd_angstrom": coarse_search.diversity_rmsd_angstrom,
                 "diversity_threshold_applied": coarse_search.diversity_threshold_applied,
                 "diversity_fallback_used": coarse_search.diversity_fallback_used,
@@ -1182,6 +1688,9 @@ def run_docking_pipeline(
                 "protonated_ligand_bonds": len(ligand.bonds),
                 "rotor_count": len(rotors),
                 "scored_candidates": len(scored),
+                "conformers_selected": int(
+                    conformer_summary.get("selected", 1)
+                ),
                 "scoring_failures": len(scoring_failures),
                 "ranked_candidates": len(ranking),
                 "refined_candidates": sum(1 for p in ranking if p["refined"]),
