@@ -637,6 +637,11 @@ def prepare_scoring_systems(
                     "ligand_donors", _polar_donor_count(ligand_charged)
                 )
             ),
+            "bond_order_method": str(
+                lig_h_info.get("bond_order_method", "")
+                or lig_h_info.get("ligand_bond_order_method", "")
+                or ""
+            ),
             "used_rdkit": rdkit_used,
             "method_id": str(lig_h_info.get("method_id", "") or ""),
             "receptor_protonation_method_id": str(
@@ -674,6 +679,7 @@ def prepare_scoring_systems(
             "large_ring_rigid_fallback": False,
             "large_ring_fallback_reason": "",
             "protonation": protonation_summary,
+            "bond_order_method": protonation_summary["bond_order_method"],
             "protonation_method_id": protonation_summary["method_id"],
             "polar_charge_method_id": str(
                 lig_charge_info.get("method_id", "") or ""
@@ -736,6 +742,11 @@ def prepare_scoring_systems(
         "ligand_total_h": _hydrogen_count(charged_ligand),
         "ligand_orig_atom_count": ligand.atom_count,
         "ligand_donors": _polar_donor_count(charged_ligand),
+        "bond_order_method": str(
+            ligand_info.get("bond_order_method", "")
+            or ligand_info.get("bond_order_source", "")
+            or "preserved_input"
+        ),
         "used_rdkit": rdkit_used,
         "method_id": "",
         "receptor_protonation_method_id": "",
@@ -765,6 +776,7 @@ def prepare_scoring_systems(
         "large_ring_rigid_fallback": False,
         "large_ring_fallback_reason": "",
         "protonation": protonation_summary,
+        "bond_order_method": protonation_summary["bond_order_method"],
         "protonation_method_id": "",
         "polar_charge_method_id": ligand_method_id,
         "receptor_polar_charge_method_id": receptor_method_id,

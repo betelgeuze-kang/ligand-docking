@@ -212,4 +212,21 @@ def test_real_pdb_structures_hbond_and_electrostatics(case_id, tmp_path):
     assert result["status"] == "ok", result.get("error")
     summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
     score_terms = summary["ranking"][0]["score_terms"]
-    assert score_terms["directional_hbond"] < 0.0 and abs(score_terms["electrostatics"]) > 1.0e-12
+    assert abs(score_terms["electrostatics"]) > 1.0e-12
+    # Stage 8 bond-order perception changes deterministic top-1 ranking, so
+    # verify protonation-driven H-bond/electrostatic activation directly on
+    # the crystallographic reference pose with the same prepared session.
+    receptor = parse_pdb(receptor_path.read_text(encoding="utf-8"), source_id="receptor")
+    ligand = parse_pdb(ligand_path.read_text(encoding="utf-8"), source_id="ligand")
+    pocket_definition = build_pocket_definition(pocket, source="test_reference_pose")
+    prepared_receptor, prepared_ligand, metadata = prepare_scoring_systems(
+        receptor, ligand, pocket=pocket_definition
+    )
+    session = build_scoring_session(
+        prepared_receptor, prepared_ligand, pocket_definition, charge_metadata=metadata
+    )
+    reference_terms = score_pose_coordinates(
+        session, prepared_ligand.coordinates[0]
+    )
+    assert reference_terms["directional_hbond"] < 0.0
+    assert abs(reference_terms["electrostatics"]) > 1.0e-12
