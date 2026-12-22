@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
 import pytest
 
@@ -202,3 +203,69 @@ def test_pipeline_reports_invalid_pocket(tmp_path: Path) -> None:
     receipt = _load(out_dir / "receipt.json")
     assert receipt["status"] == "failed"
     assert "pocket size must be strictly positive" in receipt["error"]
+
+
+def test_pipeline_accepts_pocket_json_file_path(tmp_path: Path) -> None:
+    out_dir = tmp_path / "pocket_path"
+    pocket_path = tmp_path / "pocket.json"
+    pocket_path.write_text(
+        json.dumps({"center": [-4.0, 2.0, 0.0], "size": [10.0, 8.0, 8.0]}),
+        encoding="utf-8",
+    )
+    result = run_docking_pipeline(
+        RECEPTOR, LIGAND, out_dir, pocket=pocket_path, top_k=2, refine=False
+    )
+
+    assert result["status"] == "ok", result.get("error")
+    summary = _load(out_dir / "summary.json")
+    assert summary["pocket"]["source"] == "explicit"
+    assert summary["pocket"]["center"] == [-4.0, 2.0, 0.0]
+    assert summary["pocket"]["size"] == [10.0, 8.0, 8.0]
+    assert summary["counts"]["ranked_candidates"] == 2
+    assert _load(out_dir / "top_poses.json")["pose_count"] == 2
+
+    pdb_lines = (out_dir / "top_poses.pdb").read_text(encoding="utf-8").splitlines()
+    assert sum(1 for line in pdb_lines if line.startswith("MODEL")) == 2
+    assert sum(1 for line in pdb_lines if line == "ENDMDL") == 2
+    assert sum(1 for line in pdb_lines if line.startswith("HETATM")) == 2 * 9
+    for position, line in enumerate(pdb_lines):
+        if not line.startswith("MODEL"):
+            continue
+        assert re.fullmatch(r"MODEL     \s*\d+", line), line
+        assert "RANK" not in line and "SCORE" not in line
+        following = pdb_lines[position + 1]
+        assert following.startswith("REMARK")
+        assert "RANK" in following and "SCORE" in following
+
+
+@pytest.mark.parametrize(
+    ("content", "expected_error"),
+    [
+        (None, "pocket JSON file not found"),
+        ("{not valid json", "invalid pocket JSON"),
+        ("[1, 2, 3]", "must decode to an object"),
+        (
+            json.dumps({"center": [0.0, 0.0, 0.0], "size": [5.0, -1.0, 5.0]}),
+            "strictly positive",
+        ),
+    ],
+)
+def test_pipeline_reports_invalid_pocket_file(
+    tmp_path: Path, content: str | None, expected_error: str
+) -> None:
+    out_dir = tmp_path / "bad_pocket_file"
+    if content is None:
+        pocket_path = tmp_path / "missing_pocket.json"
+    else:
+        pocket_path = tmp_path / "pocket.json"
+        pocket_path.write_text(content, encoding="utf-8")
+    result = run_docking_pipeline(
+        RECEPTOR, LIGAND, out_dir, pocket=pocket_path, top_k=1
+    )
+
+    assert result["status"] == "failed"
+    assert "ValueError" in result["error"]
+    assert expected_error in result["error"]
+    receipt = _load(out_dir / "receipt.json")
+    assert receipt["status"] == "failed"
+    assert expected_error in receipt["error"]
