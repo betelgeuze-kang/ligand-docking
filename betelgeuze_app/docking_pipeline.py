@@ -154,7 +154,7 @@ def _pseudo_energy(
 
 
 def _parse_pocket(
-    pocket: Mapping[str, Any] | None,
+    pocket: Mapping[str, Any] | str | Path | None,
     ligand_coordinates: torch.Tensor,
     ligand_elements: Sequence[str],
 ) -> dict[str, Any]:
@@ -179,16 +179,25 @@ def _parse_pocket(
             "box_low": (center - half_extent).tolist(),
             "box_high": (center + half_extent).tolist(),
         }
+    if isinstance(pocket, (str, Path)):
+        pocket = _load_pocket_file(pocket)
     if not isinstance(pocket, Mapping):
-        raise ValueError("pocket must be a mapping with center and size or None")
+        raise ValueError(
+            "pocket must be None, a mapping with center and size, or a JSON file path"
+        )
     if "center" not in pocket or "size" not in pocket:
         raise ValueError("explicit pocket requires 'center' and 'size'")
     center = pocket["center"]
     size = pocket["size"]
+    if not isinstance(center, (list, tuple)) or not isinstance(size, (list, tuple)):
+        raise ValueError("pocket center and size must each contain 3 numbers")
     if len(center) != 3 or len(size) != 3:
         raise ValueError("pocket center and size must each contain 3 numbers")
-    center_values = [float(value) for value in center]
-    size_values = [float(value) for value in size]
+    try:
+        center_values = [float(value) for value in center]
+        size_values = [float(value) for value in size]
+    except (TypeError, ValueError) as exc:
+        raise ValueError("pocket center and size must contain numbers") from exc
     if not all(math.isfinite(value) for value in center_values + size_values):
         raise ValueError("pocket center and size must be finite")
     if any(value <= 0.0 for value in size_values):
@@ -201,6 +210,39 @@ def _parse_pocket(
         "box_low": [center_values[i] - half[i] for i in range(3)],
         "box_high": [center_values[i] + half[i] for i in range(3)],
     }
+
+
+def _load_pocket_file(pocket: str | Path) -> Mapping[str, Any]:
+    if isinstance(pocket, str):
+        path = Path(pocket)
+        if not path.is_file():
+            stripped = pocket.strip()
+            if stripped.startswith("{"):
+                try:
+                    decoded = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"invalid inline pocket JSON: {exc}") from exc
+                if not isinstance(decoded, Mapping):
+                    raise ValueError(
+                        "pocket JSON must decode to an object with 'center' and 'size'"
+                    )
+                return decoded
+            raise ValueError(f"pocket JSON file not found: {pocket}")
+    else:
+        path = pocket
+        if not path.is_file():
+            raise ValueError(f"pocket JSON file not found: {path}")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"unable to read pocket JSON file {path}: {exc}") from exc
+    try:
+        decoded = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid pocket JSON in {path}: {exc}") from exc
+    if not isinstance(decoded, Mapping):
+        raise ValueError(f"pocket JSON in {path} must decode to an object")
+    return decoded
 
 
 def _search_exclusions(
@@ -300,9 +342,8 @@ def _write_pose_pdb(
     lines: list[str] = ["REMARK top-ranked ligand poses in receptor frame"]
     for model_index, pose in enumerate(ranked_poses, start=1):
         rank = int(pose.get("rank", model_index))
-        lines.append(
-            f"MODEL     {model_index:>4}  RANK {rank} SCORE {pose['score']:.4f}"
-        )
+        lines.append(f"MODEL     {model_index:>4}")
+        lines.append(f"REMARK    RANK {rank} SCORE {pose['score']:.4f}")
         serial = 1
         for atom in receptor_atoms:
             residue = receptor_residues[atom.residue_index]
@@ -402,7 +443,7 @@ def run_docking_pipeline(
     receptor_path: str | Path,
     ligand_path: str | Path,
     out_dir: str | Path,
-    pocket: Mapping[str, Any] | None = None,
+    pocket: Mapping[str, Any] | str | Path | None = None,
     top_k: int = 5,
     refine: bool = True,
 ) -> dict[str, Any]:
@@ -410,9 +451,9 @@ def run_docking_pipeline(
 
     ``pocket`` is either ``None`` (box auto-derived from the ligand's heavy-atom
     centroid and extent; a redocking/pose-refinement scenario, not blind pocket
-    prediction) or ``{"center": [x, y, z], "size": [sx, sy, sz]}`` in Angstrom.
-    Errors are reported as ``status="failed"`` with a receipt rather than
-    raised.
+    prediction), a mapping ``{"center": [x, y, z], "size": [sx, sy, sz]}`` in
+    Angstrom, or a path to a UTF-8 JSON file containing such a mapping.  Errors
+    are reported as ``status="failed"`` with a receipt rather than raised.
     """
 
     started = time.perf_counter()
