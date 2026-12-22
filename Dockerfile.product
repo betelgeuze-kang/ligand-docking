@@ -1,5 +1,8 @@
 # check=skip=SecretsUsedInArgOrEnv
-# PRODUCT_API_AUTH_REQUIRED is a non-secret boolean; runtime tokens are never baked in.
+# PRODUCT_API_AUTH_REQUIRED is a non-secret boolean defaulting to 0 so a fresh
+# image does not fail closed with HTTP 503 when no token is present. Tokens are
+# never baked into images; operators may set PRODUCT_API_AUTH_REQUIRED=1 together
+# with a runtime PRODUCT_API_TOKEN to enable auth.
 ARG PRODUCT_ROCM_BASE=rocm/pytorch:rocm7.1_ubuntu22.04_py3.10_pytorch_release_2.6.0
 FROM ${PRODUCT_ROCM_BASE}
 
@@ -9,13 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ROCM_PATH=/opt/rocm \
     HIP_PATH=/opt/rocm \
     LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib64:${LD_LIBRARY_PATH} \
-    RUSTUP_HOME=/opt/rustup \
-    CARGO_HOME=/opt/cargo \
-    PATH=/opt/cargo/bin:/opt/rocm/bin:${PATH} \
-    PRODUCT_API_AUTH_REQUIRED=1 \
+    PATH=/opt/rocm/bin:${PATH} \
+    PRODUCT_API_AUTH_REQUIRED=0 \
     API_VALIDATED_RUNNER_ENABLED=0 \
-    FORCE_RUST_HIP=1 \
-    RUST_HIP_USE_GPU_NBLIST_BUILDER=1 \
     TORCH_BLAS_PREFER_HIPBLASLT=0 \
     PRODUCT_API_MAX_PAYLOAD_BYTES=10485760 \
     PRODUCT_API_RATE_LIMIT_PER_MINUTE=120
@@ -30,12 +29,6 @@ RUN apt-get update \
         python3-dev \
         rocm-device-libs \
     && rm -rf /var/lib/apt/lists/*
-RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh \
-    && sh /tmp/rustup-init.sh -y --profile minimal --default-toolchain 1.93.0 \
-    && rm -f /tmp/rustup-init.sh \
-    && rustc --version \
-    && cargo --version
-
 COPY requirements-package.txt requirements-api.txt requirements-deploy.txt requirements-base.txt requirements.txt requirements-rocm.txt requirements-product-rocm.txt pyproject.toml ./
 COPY api ./api
 COPY betelgeuze_app ./betelgeuze_app
@@ -53,8 +46,6 @@ RUN test ! -e /app/benchmarks \
     && betelgeuze-dock --help > /dev/null \
     && betelgeuze-dock prepared-refine --help > /dev/null \
     && betelgeuze-dock prepared-jobs --help > /dev/null \
-    && mkdir -p runs \
-    && python -c "import json; from pathlib import Path; Path('runs/independent_engine_roadmap_status_current.json').write_text(json.dumps({'summary': {'status': 'independent_engine_roadmap_closed', 'engine_dispatch_ready': True, 'scoring_ranking_contract_ready': True, 'source': 'product_image_build_time_fixture'}}, indent=2, sort_keys=True) + '\\n', encoding='utf-8')" \
     && python -c "import torch; assert torch.version.hip, 'Product image must use a PyTorch ROCm/HIP build'; print('product rocm hip runtime ok')"
 
 RUN mkdir -p logs runs \

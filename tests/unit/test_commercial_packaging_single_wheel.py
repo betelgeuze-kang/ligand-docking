@@ -102,7 +102,7 @@ def test_dock_is_lazy_and_reports_missing_pipeline(monkeypatch, capsys) -> None:
     assert error["code"] == "docking_pipeline_unavailable"
 
 
-def test_dock_calls_w2_contract_and_prints_json(monkeypatch, capsys) -> None:
+def _install_dock_pipeline(monkeypatch, result) -> list[dict]:
     module = types.ModuleType("betelgeuze_app.docking_pipeline")
     calls: list[dict] = []
 
@@ -117,31 +117,93 @@ def test_dock_calls_w2_contract_and_prints_json(monkeypatch, capsys) -> None:
                 "refine": refine,
             }
         )
-        return {"status": "ok", "top_k": top_k}
+        return result
 
     module.run_docking_pipeline = _run_docking_pipeline
     monkeypatch.setitem(sys.modules, "betelgeuze_app.docking_pipeline", module)
+    return calls
+
+
+_DOCK_BASE = ["dock", "--receptor", "r.pdb", "--ligand", "l.sdf", "--out-dir", "out"]
+
+
+def test_dock_calls_w2_contract_and_prints_json(monkeypatch, capsys, tmp_path) -> None:
+    calls = _install_dock_pipeline(monkeypatch, {"status": "ok", "top_k": 3})
+    pocket = {"center": [1.0, 2.0, 3.0], "size": [10.0, 10.0, 10.0]}
+    pocket_path = tmp_path / "pocket.json"
+    pocket_path.write_text(json.dumps(pocket), encoding="utf-8")
     assert cli_main(
-        [
-            "dock",
-            "--receptor", "r.pdb",
-            "--ligand", "l.sdf",
-            "--out-dir", "out",
-            "--pocket", "p.json",
-            "--top-k", "3",
-            "--no-refine",
-        ]
+        [*_DOCK_BASE, "--pocket", str(pocket_path), "--top-k", "3", "--no-refine"]
     ) == 0
     assert json.loads(capsys.readouterr().out) == {"status": "ok", "top_k": 3}
-    assert calls and str(calls[0]["receptor_path"]) == "r.pdb"
+    assert str(calls[0]["receptor_path"]) == "r.pdb"
     assert str(calls[0]["ligand_path"]) == "l.sdf"
     assert str(calls[0]["out_dir"]) == "out"
-    assert str(calls[0]["pocket"]) == "p.json"
+    assert calls[0]["pocket"] == pocket
     assert calls[0]["top_k"] == 3
     assert calls[0]["refine"] is False
     with pytest.raises(SystemExit) as help_exit:
         cli_main(["dock", "--help"])
     assert help_exit.value.code == 0
+
+
+def test_dock_parses_inline_pocket_json(monkeypatch, capsys) -> None:
+    calls = _install_dock_pipeline(monkeypatch, {"status": "ok"})
+    pocket = {"center": [0, 0, 0], "size": [8, 8, 8]}
+    assert cli_main([*_DOCK_BASE, "--pocket", json.dumps(pocket)]) == 0
+    assert calls[0]["pocket"] == pocket
+    assert json.loads(capsys.readouterr().out) == {"status": "ok"}
+
+
+def test_dock_rejects_bad_pocket_without_running_pipeline(
+    monkeypatch, capsys, tmp_path
+) -> None:
+    calls = _install_dock_pipeline(monkeypatch, {"status": "ok"})
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text("{not-json", encoding="utf-8")
+    non_object = tmp_path / "list.json"
+    non_object.write_text("[1, 2, 3]", encoding="utf-8")
+    for value in (
+        str(tmp_path / "missing.json"),
+        str(invalid),
+        str(non_object),
+        "[1, 2]",
+    ):
+        assert cli_main([*_DOCK_BASE, "--pocket", value]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        error = json.loads(captured.err)
+        assert error["code"] and error["message"]
+        assert error["category"] == "invalid_request"
+    assert calls == []
+
+
+def test_dock_failed_status_returns_nonzero(monkeypatch, capsys) -> None:
+    calls = _install_dock_pipeline(monkeypatch, {"status": "failed", "error": "boom"})
+    assert cli_main(_DOCK_BASE) == 1
+    assert calls[0]["pocket"] is None
+    assert json.loads(capsys.readouterr().out) == {"status": "failed", "error": "boom"}
+
+
+def test_requirements_package_declares_runtime_dependencies() -> None:
+    lines = [
+        line.strip()
+        for line in (ROOT / "requirements-package.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    for dep in (
+        "fastapi==0.136.3",
+        "uvicorn==0.48.0",
+        "cryptography==46.0.5",
+        "torch==2.6.0",
+    ):
+        assert dep in lines
+    meta = _pyproject()
+    dynamic = meta["tool"]["setuptools"]["dynamic"]["dependencies"]
+    assert dynamic["file"] == ["requirements-package.txt"]
+    research = meta["project"]["optional-dependencies"]["research"]
+    assert not any(dep.startswith("torch") for dep in research)
+    assert "rdkit==2026.3.6" in research
 
 
 def test_serve_is_lazy_and_reports_missing_api(monkeypatch, capsys) -> None:
@@ -202,6 +264,20 @@ def test_dockerfile_excludes_legacy_trees() -> None:
         assert line in text
     assert "tools/check_external_oracle_architecture.py" not in text
     assert "tools/build_rust_hip_engine.py" not in text
+
+
+def test_dockerfile_removes_rust_and_fixture_leftovers_and_defaults_auth_off() -> None:
+    text = (ROOT / "Dockerfile.product").read_text(encoding="utf-8")
+    for token in (
+        "rustup", "cargo", "rustc", "RUSTUP_HOME", "CARGO_HOME",
+        "FORCE_RUST_HIP", "RUST_HIP_USE_GPU_NBLIST_BUILDER",
+        "product_image_build_time_fixture",
+        "independent_engine_roadmap_status_current.json",
+    ):
+        assert token not in text
+    assert "PRODUCT_API_AUTH_REQUIRED=0" in text
+    assert "PRODUCT_API_TOKEN=" not in text
+    assert "torch.version.hip" in text
 
 
 def test_quarantine_document_lists_excluded_trees() -> None:
