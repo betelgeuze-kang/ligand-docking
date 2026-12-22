@@ -9,10 +9,12 @@ fail-closed checks.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 import hashlib
 import json
-from typing import Any, Mapping, Sequence
+import re
+from typing import Any
 
 CAPABILITY_SNAPSHOT_SCHEMA_VERSION = "betelgeuze.unified_capability_snapshot/1.0.0"
 FACADE_STATUS_SCHEMA_VERSION = "betelgeuze.facade_status/1.0.0"
@@ -21,6 +23,86 @@ RUN_REQUEST_SCHEMA_VERSION = "betelgeuze.run_request/1.0.0"
 RUN_RECEIPT_SCHEMA_VERSION = "betelgeuze.run_receipt/1.0.0"
 
 PRODUCERS = frozenset({"product", "engine_v2"})
+_SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
+_ARTIFACT_REQUIRED_FIELDS = frozenset({"path", "sha256"})
+_REQUEST_REQUIRED_FIELDS = frozenset(
+    {
+        "schema_version",
+        "request_id",
+        "lane",
+        "capability_key",
+        "inputs",
+        "config",
+    }
+)
+_RECEIPT_REQUIRED_FIELDS = frozenset(
+    {
+        "schema_version",
+        "run_id",
+        "request_id",
+        "capability_key",
+        "status",
+        "started_at",
+        "finished_at",
+        "code_revision",
+        "artifacts",
+        "error",
+    }
+)
+
+
+def _require_string(value: Any, field_name: str) -> None:
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a string")
+
+
+def _require_nonempty_string(value: Any, field_name: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} must be a non-empty string")
+
+
+def _require_mapping(value: Any, field_name: str) -> None:
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{field_name} must be a mapping")
+
+
+def _require_exact_keys(
+    payload: Any,
+    required: frozenset[str],
+    contract_name: str,
+) -> None:
+    _require_mapping(payload, f"{contract_name} payload")
+    keys = set(payload)
+    missing = required - keys
+    if missing:
+        raise ValueError(
+            f"{contract_name} missing required fields: {sorted(map(str, missing))}"
+        )
+    unexpected = keys - required
+    if unexpected:
+        raise ValueError(
+            f"{contract_name} has unexpected fields: {sorted(map(str, unexpected))}"
+        )
+
+
+def _validate_artifact(value: Any, index: int) -> None:
+    field_prefix = f"artifacts[{index}]"
+    _require_mapping(value, field_prefix)
+    missing = _ARTIFACT_REQUIRED_FIELDS - set(value)
+    if missing:
+        raise ValueError(
+            f"{field_prefix} missing required fields: {sorted(map(str, missing))}"
+        )
+    _require_nonempty_string(value["path"], f"{field_prefix}.path")
+    sha256 = value["sha256"]
+    if not isinstance(sha256, str) or _SHA256_HEX_RE.fullmatch(sha256) is None:
+        raise ValueError(
+            f"{field_prefix}.sha256 must be 64 lowercase hexadecimal characters"
+        )
+    if "size" in value:
+        size = value["size"]
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError(f"{field_prefix}.size must be a non-negative integer")
 
 
 class FacadeError(Exception):
@@ -131,6 +213,24 @@ class RunRequest:
     config: Mapping[str, Any] = field(default_factory=dict)
     schema_version: str = RUN_REQUEST_SCHEMA_VERSION
 
+    def __post_init__(self) -> None:
+        if self.schema_version != RUN_REQUEST_SCHEMA_VERSION:
+            raise ValueError(
+                f"schema_version must be {RUN_REQUEST_SCHEMA_VERSION!r}"
+            )
+        _require_nonempty_string(self.request_id, "request_id")
+        _require_nonempty_string(self.lane, "lane")
+        _require_nonempty_string(self.capability_key, "capability_key")
+        _require_mapping(self.inputs, "inputs")
+        _require_mapping(self.config, "config")
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> "RunRequest":
+        """Build a request from the exact JSON-schema object shape."""
+
+        _require_exact_keys(payload, _REQUEST_REQUIRED_FIELDS, "RunRequest")
+        return cls(**payload)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "schema_version": self.schema_version,
@@ -156,6 +256,37 @@ class RunReceipt:
     artifacts: tuple[Mapping[str, Any], ...] = ()
     error: Mapping[str, Any] | None = None
     schema_version: str = RUN_RECEIPT_SCHEMA_VERSION
+
+    def __post_init__(self) -> None:
+        if self.schema_version != RUN_RECEIPT_SCHEMA_VERSION:
+            raise ValueError(
+                f"schema_version must be {RUN_RECEIPT_SCHEMA_VERSION!r}"
+            )
+        for field_name in (
+            "run_id",
+            "request_id",
+            "capability_key",
+            "status",
+            "started_at",
+            "finished_at",
+        ):
+            _require_nonempty_string(getattr(self, field_name), field_name)
+        _require_string(self.code_revision, "code_revision")
+        if isinstance(self.artifacts, (str, bytes)) or not isinstance(
+            self.artifacts, Sequence
+        ):
+            raise ValueError("artifacts must be a sequence of mappings")
+        for index, artifact in enumerate(self.artifacts):
+            _validate_artifact(artifact, index)
+        if self.error is not None:
+            _require_mapping(self.error, "error")
+
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> "RunReceipt":
+        """Build a receipt from the exact JSON-schema top-level object shape."""
+
+        _require_exact_keys(payload, _RECEIPT_REQUIRED_FIELDS, "RunReceipt")
+        return cls(**payload)
 
     def to_dict(self) -> dict[str, Any]:
         return {

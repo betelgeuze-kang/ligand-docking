@@ -240,8 +240,9 @@ def build_capability_snapshot(
             "execution_enabled": False,
             "customer_execution_enabled": False,
             "description": (
-                "Unified descriptor snapshot only; consumers must call the owning package's "
-                "existing validated command for any execution."
+                "Read-only descriptor snapshot by default; engine write/execution delegation "
+                "requires an explicit allow_execution opt-in while public and customer "
+                "execution flags remain disabled."
             ),
         },
     }

@@ -30,8 +30,11 @@
         "type": "object",
         "required": ["path", "sha256"],
         "properties": {
-          "path": {"type": "string"},
-          "sha256": {"type": "string"},
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "size": {"type": "integer", "minimum": 0}
         },
         "additionalProperties": true

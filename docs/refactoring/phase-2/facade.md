@@ -30,13 +30,21 @@ doctor = facade.doctor()              # read-only health checks
 Pass-through methods:
 
 ```python
-facade.product_main(["--status"])
-facade.engine_main(["verify-result", "bundle.json"], mode="dispatch")
-facade.engine_main(["prepare-receptor", "..."], mode="standalone")
+facade.product_main(["capabilities"])
+facade.engine_main(
+    ["verify-result", "--input", "result.json"],
+    mode="dispatch",
+)
+facade.engine_main(
+    ["prepare-receptor", "--input", "receptor.pdb", "--output", "prepared.json"],
+    mode="standalone",
+)
 ```
 
 They forward arguments verbatim to the owning CLI. They do not add
-convenience flags or change the receiver's validation.
+convenience flags or change the receiver's validation. The argument list,
+including option order, is not rewritten. An option or `--help` after a
+pass-through command is handled by the owning CLI rather than by the facade.
 
 ## CLI
 
@@ -45,7 +53,10 @@ python3 -m betelgeuze_app.cli capabilities
 python3 -m betelgeuze_app.cli status
 python3 -m betelgeuze_app.cli doctor
 python3 -m betelgeuze_app.cli doctor --json
-python3 -m betelgeuze_app.cli product --status
+python3 -m betelgeuze_app.cli product capabilities
+python3 -m betelgeuze_app.cli engine-v2 verify-result --input result.json
+python3 -m betelgeuze_app.cli engine-v2-standalone prepare-receptor \
+  --input receptor.pdb --output prepared.json
 python3 -m betelgeuze_app.cli engine-v2 --help
 python3 -m betelgeuze_app.cli engine-v2-standalone --help
 ```

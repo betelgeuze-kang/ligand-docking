@@ -172,7 +172,7 @@ def test_run_contracts_are_serializable():
         status="blocked",
         started_at="2026-12-20T00:00:00Z",
         finished_at="2026-12-20T00:00:00Z",
-        artifacts=({"path": "result.json", "sha256": "abc"},),
+        artifacts=({"path": "result.json", "sha256": "a" * 64},),
         error={"code": "not_enabled"},
     )
     assert request.to_dict()["inputs"] == {"receptor": "r.pdb"}
