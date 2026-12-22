@@ -200,7 +200,8 @@ def test_extraction_anti_leakage_and_crystal_rmsd(tmp_path: Path) -> None:
     assert row["top1_rmsd_angstrom"] == pytest.approx(row["best_topk_rmsd_angstrom"], abs=1e-9)
     assert abs(expected_crystal_rmsd - expected_input_rmsd) > 1e-6
     assert row["top1_valid"] in (True, False)
-    assert row["hbond_count"] is None and row["rotor_count"] is None
+    assert type(row["hbond_count"]) is int and row["hbond_count"] >= 0
+    assert type(row["rotor_count"]) is int and row["rotor_count"] >= 0
 
     summary = result["summary"]
     for key in (

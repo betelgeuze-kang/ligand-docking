@@ -52,6 +52,7 @@ from betelgeuze_engine_v2.docking.p0_validity import (
 from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
 from betelgeuze_engine_v2.molecular import AllAtomSystem
 
+from betelgeuze_app.docking_interactions import analyze_pose_interactions
 from betelgeuze_app.docking_scoring import (
     SCORER_BACKEND_ID,
     SCORER_SCORE_UNITS,
@@ -655,6 +656,11 @@ def run_docking_pipeline(
                 bond_pairs=bond_pairs,
                 algorithm="sparse",
             )
+            interactions = analyze_pose_interactions(
+                receptor,
+                ligand,
+                coordinates.detach().to(dtype=torch.float64, device="cpu"),
+            )
             evaluated.append(
                 {
                     "candidate_id": candidate.candidate_id,
@@ -670,6 +676,7 @@ def run_docking_pipeline(
                     "quaternion": [float(v) for v in candidate.quaternion],
                     "coordinates": coordinates.tolist(),
                     "validity": _validity_payload(diagnostic),
+                    "interactions": interactions,
                 }
             )
         timings["evaluate"] = time.perf_counter() - phase
