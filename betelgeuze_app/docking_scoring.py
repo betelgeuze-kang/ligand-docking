@@ -70,6 +70,7 @@ from betelgeuze_engine_v2.docking.scorer_v1 import (
     SCORER_V1_ID,
     SCORER_V1_VERSION,
     ChemistryPoseScorerV1,
+    ScorerBackend,
     ScorerV1Config,
     ScorerV1Context,
     ScorerV1Terms,
@@ -106,6 +107,24 @@ MIN_POCKET_RADIUS_ANGSTROM = 3.0
 MAX_POCKET_RADIUS_ANGSTROM = 100.0
 MAX_SCORER_PAIR_CUTOFF_ANGSTROM = 8.0
 DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM = 3.5
+# Physical-balance defaults for the Stage 8 scorer wiring.  The raw
+# scorer_v1 electrostatic sum uses q_i*q_j/(dielectric*r) without the
+# Coulomb conversion constant (332.0637 in the usual kcal/mol convention),
+# so its raw magnitude is roughly 1/1000 of the typed vdW scale.  A weight
+# of 40 restores a comparable screened polar scale without case-specific
+# tuning (within a physically motivated 25-40 range); the directional
+# H-bond weight is raised to 3.0 to keep the directional polar reward
+# balanced against the stronger electrostatic term.  These are still
+# uncalibrated pose-ordering weights, not a force field:
+# calibrated/scientifically_validated remain False.
+DEFAULT_ELECTROSTATICS_WEIGHT = 40.0
+DEFAULT_DIRECTIONAL_HBOND_WEIGHT = 3.0
+POCKET_RECEPTOR_CROP_OPERATION_ID = (
+    "betelgeuze.app.docking_scoring.crop_receptor_to_pocket/1.0.0"
+)
+SCORER_CHARGE_BALANCE_OPERATION_ID = (
+    "betelgeuze.app.docking_scoring.scorer_receptor_charge_balance/1.0.0"
+)
 
 _CORE_TERM_NAMES = (
     "typed_vdw",
@@ -179,6 +198,7 @@ class DockingScoringSession:
     charge_metadata: Mapping[str, Any] = field(default_factory=dict)
     large_ring_rigid_fallback: bool = False
     fallback_reason: str = ""
+    receptor_crop: Mapping[str, Any] = field(default_factory=dict)
 
 
 def _sha256_bytes(payload: bytes) -> str:
@@ -806,6 +826,336 @@ def build_pocket_definition(
     )
 
 
+def _three_floats(value: Any, *, name: str) -> list[float]:
+    if isinstance(value, torch.Tensor):
+        values = [float(item) for item in value.detach().cpu().tolist()]
+    else:
+        try:
+            values = [float(item) for item in value]
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{name} must contain three finite numbers") from exc
+    if len(values) != 3 or not all(math.isfinite(item) for item in values):
+        raise ValueError(f"{name} must contain three finite numbers")
+    return values
+
+
+def _pocket_crop_geometry(
+    pocket: Mapping[str, Any] | Any,
+    *,
+    pair_cutoff_angstrom: float,
+    margin_angstrom: float,
+) -> tuple[list[float], float, float]:
+    """Return ``(center, base_geometry_radius, crop_radius)`` conservatively."""
+
+    if not math.isfinite(float(pair_cutoff_angstrom)) or pair_cutoff_angstrom < 0.0:
+        raise ValueError("pair_cutoff_angstrom must be finite and non-negative")
+    if not math.isfinite(float(margin_angstrom)) or margin_angstrom < 0.0:
+        raise ValueError("margin_angstrom must be finite and non-negative")
+    center_raw: Any = None
+    size_raw: Any = None
+    box_low_raw: Any = None
+    box_high_raw: Any = None
+    radius_raw: Any = None
+    if isinstance(pocket, PocketDefinition):
+        center_raw = pocket.center
+        radius_raw = pocket.radius_angstrom
+    elif isinstance(pocket, Mapping):
+        center_raw = pocket.get("center")
+        size_raw = pocket.get("size")
+        box_low_raw = pocket.get("box_low")
+        box_high_raw = pocket.get("box_high")
+        radius_raw = pocket.get("radius_angstrom")
+    else:
+        center_raw = getattr(pocket, "center", None)
+        size_raw = getattr(pocket, "size", None)
+        box_low_raw = getattr(pocket, "box_low", None)
+        box_high_raw = getattr(pocket, "box_high", None)
+        radius_raw = getattr(pocket, "radius_angstrom", None)
+    if (
+        box_low_raw is not None
+        and box_high_raw is not None
+        and size_raw is None
+        and radius_raw is None
+    ):
+        low = _three_floats(box_low_raw, name="pocket box_low")
+        high = _three_floats(box_high_raw, name="pocket box_high")
+        size_values = [high[i] - low[i] for i in range(3)]
+        if any(value < 0.0 for value in size_values):
+            raise ValueError("pocket box_low must not exceed box_high")
+        center = (
+            _three_floats(center_raw, name="pocket center")
+            if center_raw is not None
+            else [0.5 * (low[i] + high[i]) for i in range(3)]
+        )
+        base_radius = 0.5 * math.sqrt(
+            sum(value * value for value in size_values)
+        )
+    elif center_raw is not None and radius_raw is not None and size_raw is None:
+        center = _three_floats(center_raw, name="pocket center")
+        try:
+            base_radius = float(radius_raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "pocket radius_angstrom must be a finite positive number"
+            ) from exc
+        if not math.isfinite(base_radius) or base_radius <= 0.0:
+            raise ValueError(
+                "pocket radius_angstrom must be a finite positive number"
+            )
+    elif center_raw is not None and size_raw is not None:
+        center = _three_floats(center_raw, name="pocket center")
+        size_values = _three_floats(size_raw, name="pocket size")
+        if any(value <= 0.0 for value in size_values):
+            raise ValueError("pocket size must be strictly positive on every axis")
+        base_radius = 0.5 * math.sqrt(
+            sum(value * value for value in size_values)
+        )
+    else:
+        raise ValueError(
+            "pocket must provide center and size, box_low/box_high, or "
+            "center and radius_angstrom"
+        )
+    crop_radius = float(base_radius) + float(pair_cutoff_angstrom) + float(
+        margin_angstrom
+    )
+    if not math.isfinite(crop_radius) or crop_radius <= 0.0:
+        raise ValueError("pocket crop radius must be finite and positive")
+    return center, float(base_radius), crop_radius
+
+
+def crop_receptor_to_pocket(
+    receptor: AllAtomSystem,
+    pocket: Mapping[str, Any] | PocketDefinition | Any,
+    *,
+    pair_cutoff_angstrom: float = 8.0,
+    margin_angstrom: float = 4.0,
+) -> tuple[AllAtomSystem, dict[str, Any]]:
+    """Crop a receptor to complete residues near a pocket.
+
+    A residue is kept when any of its atoms lies within
+    ``pocket_geometry_radius + pair_cutoff_angstrom + margin_angstrom`` of
+    the pocket center.  For a box pocket the geometry radius is the box half
+    diagonal; for a ``PocketDefinition`` it is ``radius_angstrom``.  Because
+    the authority/scorer receptor subset selects atoms within
+    ``authority_pocket_radius + 4``, the crop always includes every atom the
+    full-receptor authority could select, while preserving complete residues,
+    original atom ordering, bond topology, and all assigned atom fields
+    (partial charges, formal charges, aromaticity, element, metadata).
+
+    The input system is never mutated.  If every residue is already inside
+    the crop radius, the input is returned unchanged so repeated cropping is
+    an idempotent no-op.  Returned metadata is explicitly unvalidated:
+    ``chemically_validated`` and ``claim_safe`` are always ``False``.
+    """
+
+    if not isinstance(receptor, AllAtomSystem):
+        raise TypeError("receptor must be an AllAtomSystem")
+    if receptor.atom_count < 1:
+        raise ValueError("receptor must contain at least one atom")
+    if receptor.model_count < 1:
+        raise ValueError("receptor must contain at least one coordinate model")
+    center, _base_radius, crop_radius = _pocket_crop_geometry(
+        pocket,
+        pair_cutoff_angstrom=float(pair_cutoff_angstrom),
+        margin_angstrom=float(margin_angstrom),
+    )
+    for position, atom in enumerate(receptor.atoms):
+        if int(atom.index) != position:
+            raise ValueError("receptor atom indices must be canonical and sequential")
+    residue_lookup = {int(residue.index): residue for residue in receptor.residues}
+    if len(residue_lookup) != len(receptor.residues):
+        raise ValueError("receptor contains duplicate residue indices")
+    residue_atom_indices: dict[int, list[int]] = {
+        int(residue.index): [] for residue in receptor.residues
+    }
+    for atom in receptor.atoms:
+        residue_index = int(atom.residue_index)
+        if residue_index not in residue_lookup:
+            raise ValueError("receptor atom references an unknown residue")
+        residue_atom_indices[residue_index].append(int(atom.index))
+    if not receptor.residues:
+        raise ValueError("receptor must contain at least one residue")
+
+    coordinates = (
+        receptor.coordinates[0]
+        .detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    center_tensor = torch.tensor(center, dtype=torch.float64, device="cpu")
+    relative = coordinates - center_tensor
+    distances = torch.linalg.vector_norm(relative, dim=-1)
+    selected_residue_indices: list[int] = []
+    residue_distances: list[tuple[float, int]] = []
+    for residue in receptor.residues:
+        members = residue_atom_indices[int(residue.index)]
+        if not members:
+            continue
+        minimum_distance = float(
+            distances[torch.tensor(members, dtype=torch.long)].min().item()
+        )
+        residue_distances.append((minimum_distance, int(residue.index)))
+        if minimum_distance <= crop_radius + 1.0e-12:
+            selected_residue_indices.append(int(residue.index))
+    if not selected_residue_indices:
+        # Fallback: keep the residue closest to the pocket center so the
+        # cropped system is always non-empty (authority may still reject a
+        # receptor with no atoms inside its own bounded support radius).
+        if not residue_distances:
+            raise ValueError("receptor has no non-empty residues to crop")
+        _minimum_distance, nearest_index = min(
+            residue_distances, key=lambda item: (item[0], item[1])
+        )
+        selected_residue_indices = [nearest_index]
+    selected_residue_indices.sort()
+    selected_residues = [
+        residue_lookup[index] for index in selected_residue_indices
+    ]
+    selected_atom_indices = sorted(
+        atom_index
+        for residue_index in selected_residue_indices
+        for atom_index in residue_atom_indices[residue_index]
+    )
+    metadata: dict[str, Any] = {
+        "original_atom_count": int(receptor.atom_count),
+        "cropped_atom_count": int(len(selected_atom_indices)),
+        "original_residue_count": int(len(receptor.residues)),
+        "cropped_residue_count": int(len(selected_residues)),
+        "crop_radius_angstrom": float(crop_radius),
+        "pair_cutoff_angstrom": float(pair_cutoff_angstrom),
+        "margin_angstrom": float(margin_angstrom),
+        "residue_criterion": "complete_residues_any_atom_within_crop_radius",
+        "chemically_validated": False,
+        "claim_safe": False,
+    }
+    if len(selected_atom_indices) == receptor.atom_count:
+        # Idempotent no-op: no atom or residue was removed.  Returning the
+        # immutable input avoids nested provenance updates and keeps scores
+        # bit-identical when an already-cropped receptor is cropped again.
+        return receptor, metadata
+
+    old_to_new_atom = {
+        old_index: new_index
+        for new_index, old_index in enumerate(selected_atom_indices)
+    }
+    old_to_new_residue = {
+        int(residue.index): new_index
+        for new_index, residue in enumerate(selected_residues)
+    }
+    chain_by_index = {int(chain.index): chain for chain in receptor.chains}
+    new_chains = []
+    old_to_new_chain: dict[int, int] = {}
+    for chain in receptor.chains:
+        kept = [
+            old_to_new_residue[int(residue.index)]
+            for residue in selected_residues
+            if int(residue.chain_index) == int(chain.index)
+        ]
+        if not kept:
+            continue
+        new_chain_index = len(new_chains)
+        old_to_new_chain[int(chain.index)] = new_chain_index
+        new_chains.append(
+            replace(chain, index=new_chain_index, residue_indices=tuple(kept))
+        )
+    new_residues = []
+    for new_index, residue in enumerate(selected_residues):
+        old_chain_index = int(residue.chain_index)
+        if old_chain_index not in old_to_new_chain:
+            if old_chain_index not in chain_by_index:
+                raise ValueError("receptor residue references an unknown chain")
+            raise ValueError("receptor crop lost a residue chain unexpectedly")
+        members = sorted(
+            old_to_new_atom[int(atom_index)]
+            for atom_index in residue.atom_indices
+            if int(atom_index) in old_to_new_atom
+        )
+        if not members:
+            members = sorted(
+                old_to_new_atom[int(atom_index)]
+                for atom_index in residue_atom_indices[int(residue.index)]
+            )
+        new_residues.append(
+            replace(
+                residue,
+                index=new_index,
+                chain_index=old_to_new_chain[old_chain_index],
+                atom_indices=tuple(members),
+            )
+        )
+    new_atoms = []
+    for old_index in selected_atom_indices:
+        atom = receptor.atoms[old_index]
+        new_atoms.append(
+            replace(
+                atom,
+                index=old_to_new_atom[old_index],
+                residue_index=old_to_new_residue[int(atom.residue_index)],
+            )
+        )
+    new_bonds = []
+    for bond in receptor.bonds:
+        first = int(bond.atom_i)
+        second = int(bond.atom_j)
+        if first not in old_to_new_atom or second not in old_to_new_atom:
+            continue
+        new_first = old_to_new_atom[first]
+        new_second = old_to_new_atom[second]
+        if new_first > new_second:
+            new_first, new_second = new_second, new_first
+        new_bonds.append(
+            replace(
+                bond,
+                index=len(new_bonds),
+                atom_i=new_first,
+                atom_j=new_second,
+            )
+        )
+    index_tensor = torch.tensor(
+        selected_atom_indices,
+        dtype=torch.long,
+        device=receptor.coordinates.device,
+    )
+    cropped_coordinates = (
+        receptor.coordinates.index_select(1, index_tensor).detach().clone().contiguous()
+    )
+    parent_sha256 = canonical_system_sha256(receptor)
+    crop_metadata = {
+        **dict(receptor.metadata),
+        **metadata,
+        "receptor_crop": dict(metadata),
+    }
+    provenance_metadata = {
+        **dict(receptor.provenance.metadata),
+        **metadata,
+        "receptor_crop": dict(metadata),
+    }
+    cropped = replace(
+        receptor,
+        atoms=tuple(new_atoms),
+        bonds=tuple(new_bonds),
+        residues=tuple(new_residues),
+        chains=tuple(new_chains),
+        coordinates=cropped_coordinates,
+        provenance=replace(
+            receptor.provenance,
+            operations=(
+                *receptor.provenance.operations,
+                POCKET_RECEPTOR_CROP_OPERATION_ID,
+            ),
+            parent_sha256=(*receptor.provenance.parent_sha256, parent_sha256),
+            transformation_chain_verified=False,
+            chemistry_validated=False,
+            scientifically_validated=False,
+            product_qualified=False,
+            metadata=provenance_metadata,
+        ),
+        metadata=crop_metadata,
+    )
+    return cropped, metadata
+
+
 def _is_large_ring_authority_error(exc: BaseException) -> bool:
     if isinstance(exc, UnsupportedLargeRingSystemError):
         return True
@@ -1110,6 +1460,389 @@ def _build_large_ring_rigid_fallback_authority(
     return authority
 
 
+def _legacy_rust_scorer_context_adapter(
+    legacy_context_class: Any,
+) -> Any:
+    """Adapt the installed 24-argument native scorer ABI to scorer_v1's 27.
+
+    Some environments ship a ``betelgeuze_engine_v2_native`` extension built
+    against the earlier 24-argument ``NativeScorerContext`` signature while
+    the repository's ``scorer_v1`` Python code passes 27 arguments (including
+    source/receipt identities and the ligand reference coordinates).  The
+    scoring kernel is identical; the only extra inputs needed by the legacy
+    constructor are the ligand reference dihedrals and reference internal vdW,
+    which are deterministic functions of arguments already supplied.  This
+    adapter reconstructs those two values and delegates to the installed
+    native kernel.  If the native extension has a different/incompatible
+    layout, construction fails and ``build_scoring_session`` falls back to the
+    Python reference scorer.
+    """
+
+    import numpy as np
+
+    def dihedral(coordinates: Any, quad: Sequence[int]) -> float:
+        first, second, third, fourth = (
+            coordinates[int(index)] for index in quad
+        )
+        middle = third - second
+        middle_norm = float(np.linalg.norm(middle))
+        if middle_norm <= 1.0e-12:
+            raise ValueError("rotor geometry contains a degenerate central bond")
+        axis = middle / middle_norm
+        left = first - second
+        right = fourth - third
+        left = left - float(np.dot(left, axis)) * axis
+        right = right - float(np.dot(right, axis)) * axis
+        left_norm = float(np.linalg.norm(left))
+        right_norm = float(np.linalg.norm(right))
+        if min(left_norm, right_norm) <= 1.0e-12:
+            raise ValueError("rotor geometry lacks a stable dihedral anchor")
+        left = left / left_norm
+        right = right / right_norm
+        sine = float(np.dot(np.cross(left, right), axis))
+        cosine = float(np.dot(left, right))
+        return math.atan2(sine, cosine)
+
+    def reference_internal_vdw(
+        coordinates: Any,
+        radii: Any,
+        epsilons: Any,
+        exclusions: Any,
+    ) -> float:
+        excluded = {
+            tuple(sorted((int(pair[0]), int(pair[1]))))
+            for pair in exclusions
+        }
+        count = int(coordinates.shape[0])
+        value = 0.0
+        for first in range(count):
+            for second in range(first + 1, count):
+                if (first, second) in excluded:
+                    continue
+                distance = float(
+                    np.linalg.norm(coordinates[first] - coordinates[second])
+                )
+                if distance <= 1.0e-8:
+                    value += 1.0e6
+                    continue
+                sigma = float(radii[first] + radii[second])
+                ratio = min(2.0, sigma / distance)
+                sixth = ratio**6
+                epsilon = math.sqrt(
+                    float(epsilons[first]) * float(epsilons[second])
+                )
+                value += epsilon * (sixth * sixth - 2.0 * sixth)
+        return float(value)
+
+    class LegacyScorerContextAdapter:
+        def __init__(self, *args: Any) -> None:
+            if len(args) != 27:
+                raise TypeError(
+                    "legacy native scorer adapter expects 27 scorer_v1 arguments"
+                )
+            (
+                _authority_receipt,
+                _receptor_sha,
+                _ligand_sha,
+                _backend_receipt,
+                receptor_coordinates,
+                ligand_reference_coordinates,
+                receptor_charges,
+                ligand_charges,
+                receptor_radii,
+                ligand_radii,
+                receptor_epsilons,
+                ligand_epsilons,
+                receptor_hydrophobic,
+                ligand_hydrophobic,
+                receptor_acceptors,
+                ligand_acceptors,
+                receptor_donors,
+                ligand_donors,
+                ligand_exclusions,
+                rotor_quads,
+                pocket_center,
+                pocket_radius,
+                config_values,
+                weights,
+                max_receptor_pairs,
+                max_ligand_pairs,
+                thread_count,
+            ) = args
+            ligand_reference = np.ascontiguousarray(
+                np.asarray(ligand_reference_coordinates, dtype=np.float64)
+            )
+            quads = np.asarray(rotor_quads, dtype=np.int32)
+            quad_rows = [
+                tuple(int(value) for value in row)
+                for row in quads.reshape(-1, 4).tolist()
+            ]
+            reference_dihedrals = np.asarray(
+                [dihedral(ligand_reference, quad) for quad in quad_rows],
+                dtype=np.float64,
+            )
+            internal_vdw = reference_internal_vdw(
+                ligand_reference,
+                np.asarray(ligand_radii, dtype=np.float64),
+                np.asarray(ligand_epsilons, dtype=np.float64),
+                (
+                    ()
+                    if np.asarray(ligand_exclusions).size == 0
+                    else np.asarray(ligand_exclusions, dtype=np.int32).reshape(-1, 2)
+                ),
+            )
+            self._context = legacy_context_class(
+                receptor_coordinates,
+                receptor_charges,
+                ligand_charges,
+                receptor_radii,
+                ligand_radii,
+                receptor_epsilons,
+                ligand_epsilons,
+                receptor_hydrophobic,
+                ligand_hydrophobic,
+                receptor_acceptors,
+                ligand_acceptors,
+                receptor_donors,
+                ligand_donors,
+                ligand_exclusions,
+                rotor_quads,
+                reference_dihedrals,
+                internal_vdw,
+                pocket_center,
+                pocket_radius,
+                config_values,
+                weights,
+                max_receptor_pairs,
+                max_ligand_pairs,
+                thread_count,
+            )
+
+        def score_batch(self, coordinates: Any) -> Any:
+            return self._context.score_batch(coordinates)
+
+    return LegacyScorerContextAdapter
+
+
+def _build_scoring_scorer(
+    authority: AuthenticatedDockingProblem,
+    receptor_system: AllAtomSystem,
+    ligand_system: AllAtomSystem,
+    *,
+    config: ScorerV1Config,
+) -> ChemistryPoseScorerV1:
+    """Prefer the native Rust CPU scorer when its ABI is usable, else Python."""
+
+    implementation_sha = _scorer_source_sha256()
+    try:
+        import inspect
+
+        import betelgeuze_engine_v2_native as native_package
+    except Exception:
+        native_package = None
+        inspect = None
+    legacy_adapter = None
+    legacy_original = None
+    if native_package is not None and inspect is not None:
+        try:
+            extension = getattr(
+                native_package,
+                "betelgeuze_engine_v2_native",
+                native_package,
+            )
+            signature = inspect.signature(extension.NativeScorerContext)
+            parameter_names = list(signature.parameters)
+            if (
+                len(parameter_names) == 24
+                and parameter_names[0] == "receptor_coordinates"
+            ):
+                legacy_adapter = _legacy_rust_scorer_context_adapter(
+                    extension.NativeScorerContext
+                )
+                legacy_original = getattr(
+                    native_package, "NativeScorerContext", None
+                )
+        except Exception:
+            legacy_adapter = None
+    if legacy_adapter is not None and legacy_original is not None:
+        try:
+            native_package.NativeScorerContext = legacy_adapter
+            try:
+                return ChemistryPoseScorerV1(
+                    authority,
+                    receptor_system,
+                    ligand_system,
+                    implementation_source_sha256=implementation_sha,
+                    config=config,
+                    backend=ScorerBackend.RUST_CPU_REQUIRED,
+                )
+            finally:
+                native_package.NativeScorerContext = legacy_original
+        except Exception:
+            pass
+    if legacy_adapter is None:
+        try:
+            return ChemistryPoseScorerV1(
+                authority,
+                receptor_system,
+                ligand_system,
+                implementation_source_sha256=implementation_sha,
+                config=config,
+                backend=ScorerBackend.RUST_CPU_REQUIRED,
+            )
+        except Exception:
+            pass
+    return ChemistryPoseScorerV1(
+        authority,
+        receptor_system,
+        ligand_system,
+        implementation_source_sha256=implementation_sha,
+        config=config,
+        backend=ScorerBackend.PYTHON_REFERENCE,
+    )
+
+
+def _balance_receptor_charges_for_scorer(
+    receptor_system: AllAtomSystem,
+    pocket_definition: PocketDefinition,
+    *,
+    receptor_margin_angstrom: float = 4.0,
+) -> tuple[AllAtomSystem, dict[str, Any]]:
+    """Keep the cropped scorer receptor globally charge-conserving.
+
+    Stage 7 protonation conserves total receptor charge by distributing the
+    residual across every heavy atom, so an arbitrary complete-residue crop
+    can carry a non-zero charge sum even though the whole receptor is neutral.
+    ``scorer_v1`` verifies ``sum(partial_charge_e) == sum(formal_charge)`` over
+    the whole receptor system passed to it.  To preserve exact score
+    equivalence while satisfying that integrity check, the correction is
+    applied only to atoms outside the authority/scorer receptor subset
+    (``distance > pocket.radius_angstrom + receptor_margin_angstrom``); those
+    atoms are never inspected by the scorer context or terms.  All atoms the
+    authority can select keep their assigned partial charges untouched.
+    """
+
+    if not isinstance(receptor_system, AllAtomSystem):
+        raise TypeError("receptor_system must be an AllAtomSystem")
+    if not isinstance(pocket_definition, PocketDefinition):
+        raise TypeError("pocket_definition must be PocketDefinition")
+    partial_charges: list[float] = []
+    for atom in receptor_system.atoms:
+        if atom.partial_charge_e is None or not math.isfinite(
+            float(atom.partial_charge_e)
+        ):
+            raise ValueError(
+                "scorer receptor charges must be complete and finite before "
+                "cropping/balancing"
+            )
+        partial_charges.append(float(atom.partial_charge_e))
+    target = float(sum(int(atom.formal_charge) for atom in receptor_system.atoms))
+    observed = math.fsum(partial_charges)
+    residual = target - observed
+    if math.isclose(observed, target, rel_tol=0.0, abs_tol=1.0e-5):
+        return receptor_system, {
+            "applied": False,
+            "changed_atom_count": 0,
+            "residual_before_balance": residual,
+            "target_formal_charge": target,
+        }
+    coordinates = (
+        receptor_system.coordinates[0]
+        .detach()
+        .to(dtype=torch.float64, device="cpu")
+    )
+    center = (
+        pocket_definition.center.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    distances = torch.linalg.vector_norm(coordinates - center, dim=-1)
+    protected = {
+        int(index)
+        for index in torch.nonzero(
+            distances <= float(pocket_definition.radius_angstrom)
+            + float(receptor_margin_angstrom),
+            as_tuple=False,
+        )
+        .reshape(-1)
+        .tolist()
+    }
+    unprotected = [
+        index
+        for index in range(receptor_system.atom_count)
+        if index not in protected
+    ]
+    if not unprotected:
+        # A tiny crop can have every atom inside the authority support radius;
+        # if it is not charge-conserving there is no peripheral atom to absorb
+        # the residual without changing scored charges.  Let scorer_v1 report
+        # its explicit charge-conservation error instead of silently changing
+        # a scored atom.
+        return receptor_system, {
+            "applied": False,
+            "changed_atom_count": 0,
+            "residual_before_balance": residual,
+            "target_formal_charge": target,
+            "blocked_reason": "no_unprotected_atoms",
+        }
+    delta_per_atom = residual / len(unprotected)
+    new_charges = list(partial_charges)
+    for index in unprotected:
+        new_charges[index] += delta_per_atom
+    rounding = target - math.fsum(new_charges)
+    uncertain = max(unprotected, key=lambda index: (abs(new_charges[index]), -index))
+    new_charges[uncertain] += rounding
+    if any(not math.isfinite(value) for value in new_charges):
+        raise ValueError("receptor charge balancing produced non-finite charges")
+    if not math.isclose(math.fsum(new_charges), target, rel_tol=0.0, abs_tol=1.0e-8):
+        raise ValueError("receptor charge balancing did not conserve total charge")
+    unprotected_set = set(unprotected)
+    atoms = tuple(
+        replace(atom, partial_charge_e=float(new_charge))
+        if index in unprotected_set
+        else atom
+        for index, (atom, new_charge) in enumerate(
+            zip(receptor_system.atoms, new_charges, strict=True)
+        )
+    )
+    balance_info = {
+        "applied": True,
+        "changed_atom_count": len(unprotected),
+        "protected_authority_atom_count": len(protected),
+        "residual_before_balance": residual,
+        "target_formal_charge": target,
+        "operation_id": SCORER_CHARGE_BALANCE_OPERATION_ID,
+        "chemically_validated": False,
+        "scientifically_validated": False,
+        "claim_safe": False,
+    }
+    balanced = replace(
+        receptor_system,
+        atoms=atoms,
+        provenance=replace(
+            receptor_system.provenance,
+            operations=(
+                *receptor_system.provenance.operations,
+                SCORER_CHARGE_BALANCE_OPERATION_ID,
+            ),
+            transformation_chain_verified=False,
+            chemistry_validated=False,
+            scientifically_validated=False,
+            product_qualified=False,
+            metadata={
+                **dict(receptor_system.provenance.metadata),
+                "scorer_charge_balance": dict(balance_info),
+            },
+        ),
+        metadata={
+            **dict(receptor_system.metadata),
+            "scorer_charge_balance": dict(balance_info),
+        },
+    )
+    return balanced, balance_info
+
+
 def build_scoring_session(
     receptor_system: AllAtomSystem,
     ligand_system: AllAtomSystem,
@@ -1117,14 +1850,64 @@ def build_scoring_session(
     *,
     config: ScorerV1Config | None = None,
     charge_metadata: Mapping[str, Any] | None = None,
+    crop_receptor: bool = True,
+    crop_pair_cutoff_angstrom: float = 8.0,
+    crop_margin_angstrom: float = 4.0,
 ) -> DockingScoringSession:
-    """Build the authenticated problem and chemistry scorer for charged systems."""
+    """Build the authenticated problem and chemistry scorer for charged systems.
+
+    When ``crop_receptor`` is true (the default), the receptor is first cropped
+    to complete residues inside the pocket support radius plus pair cutoff and
+    margin.  The authority still performs its own conservative receptor subset
+    selection on the cropped system, so every atom it could select from the
+    full receptor is present with identical coordinates, ordering, charges,
+    and chemistry fields.  Already-cropped systems are a no-op.
+    """
 
     if not isinstance(pocket_definition, PocketDefinition):
         raise TypeError("pocket_definition must be PocketDefinition")
+    if not isinstance(crop_receptor, bool):
+        raise TypeError("crop_receptor must be a bool")
+    if crop_receptor:
+        receptor_for_scoring, crop_metadata = crop_receptor_to_pocket(
+            receptor_system,
+            pocket_definition,
+            pair_cutoff_angstrom=crop_pair_cutoff_angstrom,
+            margin_angstrom=crop_margin_angstrom,
+        )
+    else:
+        receptor_for_scoring = receptor_system
+        crop_metadata = {
+            "original_atom_count": int(receptor_system.atom_count),
+            "cropped_atom_count": int(receptor_system.atom_count),
+            "original_residue_count": int(len(receptor_system.residues)),
+            "cropped_residue_count": int(len(receptor_system.residues)),
+            "crop_radius_angstrom": 0.0,
+            "pair_cutoff_angstrom": float(crop_pair_cutoff_angstrom),
+            "margin_angstrom": float(crop_margin_angstrom),
+            "residue_criterion": "complete_residues_any_atom_within_crop_radius",
+            "chemically_validated": False,
+            "claim_safe": False,
+        }
+    prior_crop = dict((charge_metadata or {}).get("receptor_crop", {}) or {})
+    effective_crop_metadata = dict(crop_metadata)
+    if prior_crop:
+        effective_crop_metadata = prior_crop
+    elif crop_metadata.get("original_atom_count") == crop_metadata.get(
+        "cropped_atom_count"
+    ):
+        embedded_crop = receptor_system.metadata.get("receptor_crop")
+        if isinstance(embedded_crop, Mapping):
+            effective_crop_metadata = dict(embedded_crop)
+    receptor_for_scoring, charge_balance = _balance_receptor_charges_for_scorer(
+        receptor_for_scoring,
+        pocket_definition,
+    )
     selected_config = (
         ScorerV1Config(
-            hbond_distance_max_angstrom=DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM
+            electrostatics_weight=DEFAULT_ELECTROSTATICS_WEIGHT,
+            directional_hbond_weight=DEFAULT_DIRECTIONAL_HBOND_WEIGHT,
+            hbond_distance_max_angstrom=DEFAULT_HBOND_DISTANCE_MAX_ANGSTROM,
         )
         if config is None
         else config
@@ -1135,7 +1918,7 @@ def build_scoring_session(
     fallback_reason = ""
     try:
         authority = build_element_aware_authenticated_known_pocket_docking_problem(
-            receptor_system,
+            receptor_for_scoring,
             ligand_system,
             pocket_definition,
             receptor_margin_angstrom=4.0,
@@ -1146,19 +1929,17 @@ def build_scoring_session(
         large_ring_rigid_fallback = True
         fallback_reason = f"{type(exc).__name__}: {exc}"
         authority = _build_large_ring_rigid_fallback_authority(
-            receptor_system,
+            receptor_for_scoring,
             ligand_system,
             pocket_definition,
             receptor_margin_angstrom=4.0,
             fallback_reason=fallback_reason,
         )
-    scorer = ChemistryPoseScorerV1(
+    scorer = _build_scoring_scorer(
         authority,
-        receptor_system,
+        receptor_for_scoring,
         ligand_system,
-        implementation_source_sha256=_scorer_source_sha256(),
         config=selected_config,
-        backend="python_reference",
     )
     session_metadata = dict(charge_metadata or {})
     session_metadata["large_ring_rigid_fallback"] = bool(
@@ -1168,11 +1949,41 @@ def build_scoring_session(
     session_metadata["hbond_distance_max_angstrom"] = float(
         selected_config.hbond_distance_max_angstrom
     )
+    session_metadata["receptor_crop"] = dict(effective_crop_metadata)
+    session_metadata["scorer_charge_balance"] = dict(charge_balance)
+    session_metadata["scorer_config"] = {
+        "electrostatics_weight": float(selected_config.electrostatics_weight),
+        "directional_hbond_weight": float(
+            selected_config.directional_hbond_weight
+        ),
+        "typed_vdw_weight": float(selected_config.typed_vdw_weight),
+        "hydrophobic_contact_weight": float(
+            selected_config.hydrophobic_contact_weight
+        ),
+        "desolvation_weight": float(selected_config.desolvation_weight),
+        "torsion_energy_weight": float(selected_config.torsion_energy_weight),
+        "ligand_strain_weight": float(selected_config.ligand_strain_weight),
+        "weak_pocket_prior_weight": float(
+            selected_config.weak_pocket_prior_weight
+        ),
+        "electrostatic_dielectric": float(
+            selected_config.electrostatic_dielectric
+        ),
+        "pair_cutoff_angstrom": float(selected_config.pair_cutoff_angstrom),
+        "hbond_distance_max_angstrom": float(
+            selected_config.hbond_distance_max_angstrom
+        ),
+        "config_fingerprint_sha256": selected_config.fingerprint_sha256,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "claim_safe": False,
+    }
+    session_metadata["scorer_backend"] = str(scorer.backend.value)
     if large_ring_rigid_fallback:
         session_metadata["large_ring_fallback_reason"] = fallback_reason
     return DockingScoringSession(
         authority=authority,
-        receptor_system=receptor_system,
+        receptor_system=receptor_for_scoring,
         ligand_system=ligand_system,
         scorer=scorer,
         context=scorer.context,
@@ -1180,6 +1991,7 @@ def build_scoring_session(
         charge_metadata=session_metadata,
         large_ring_rigid_fallback=large_ring_rigid_fallback,
         fallback_reason=fallback_reason,
+        receptor_crop=dict(effective_crop_metadata),
     )
 
 
@@ -1563,38 +2375,61 @@ def build_chemistry_objective(
             .to(dtype=torch.float64, device="cpu")
             .requires_grad_(True)
         )
-        delta = working[:, None, :] - receptor_coordinates[None, :, :]
+        # Pair terms use the scorer cutoff; pairs beyond it contribute exact
+        # zero value and zero gradient because smooth_window tapers to zero at
+        # the cutoff (and all short-range contact/LJ/electrostatic terms vanish
+        # well before it).  Select the finite pair list without autograd, then
+        # build the differentiable graph only on those pairs for a large speedup
+        # without changing objective values or gradients.
+        with torch.no_grad():
+            query_coordinates = working.detach()
+            query_distance_squared = (
+                (query_coordinates * query_coordinates).sum(dim=1)[:, None]
+                + (receptor_coordinates * receptor_coordinates).sum(dim=1)[None, :]
+                - 2.0 * query_coordinates.matmul(receptor_coordinates.transpose(0, 1))
+            )
+            pair_ligand, pair_receptor = torch.nonzero(
+                query_distance_squared <= cutoff * cutoff,
+                as_tuple=True,
+            )
+        delta = working[pair_ligand] - receptor_coordinates[pair_receptor]
         distance_squared = (delta * delta).sum(dim=-1)
         distance = torch.sqrt(distance_squared + 1.0e-12)
         window = smooth_window(distance)
-        ratio = torch.clamp(sigma / distance, max=2.0)
+        pair_sigma = ligand_radii[pair_ligand] + receptor_radii[pair_receptor]
+        pair_eps = torch.sqrt(ligand_eps[pair_ligand] * receptor_eps[pair_receptor])
+        ratio = torch.clamp(pair_sigma / distance, max=2.0)
         ratio6 = ratio**6
-        lj = eps_mix * (ratio6 * ratio6 - 2.0 * ratio6)
-        penetration = torch.clamp(0.80 * sigma - distance, min=0.0)
+        lj = pair_eps * (ratio6 * ratio6 - 2.0 * ratio6)
+        penetration = torch.clamp(0.80 * pair_sigma - distance, min=0.0)
         vdw_term = float(config.typed_vdw_weight) * (
             lj * window + 20.0 * penetration * penetration
         ).sum()
 
         electrostatic_distance = torch.sqrt(distance_squared + 0.25)
         electrostatic_raw = (
-            ligand_charges[:, None] * receptor_charges[None, :]
+            ligand_charges[pair_ligand] * receptor_charges[pair_receptor]
         ) / (dielectric * electrostatic_distance)
         electrostatic_term = float(config.electrostatics_weight) * (
             electrostatic_raw * window
         ).sum()
 
         hydrophobic_contact = torch.clamp(
-            1.0 - distance / (1.25 * sigma), min=0.0, max=1.0
+            1.0 - distance / (1.25 * pair_sigma), min=0.0, max=1.0
+        )
+        pair_hydrophobic = (
+            ligand_hydrophobic[pair_ligand] * receptor_hydrophobic[pair_receptor]
         )
         hydrophobic_term = -float(config.hydrophobic_contact_weight) * (
-            hydrophobic_mask * hydrophobic_contact * window
+            pair_hydrophobic * hydrophobic_contact * window
         ).sum()
 
         polar_contact = torch.clamp(
-            1.0 - distance / (1.35 * sigma), min=0.0, max=1.0
+            1.0 - distance / (1.35 * pair_sigma), min=0.0, max=1.0
         )
+        pair_polar = ligand_polar[pair_ligand] * receptor_polar[pair_receptor]
         polar_term = -0.25 * float(config.directional_hbond_weight) * (
-            polar_mask * polar_contact * window
+            pair_polar * polar_contact * window
         ).sum()
 
         hbond_reward = directional_hbond_rewards(
@@ -1677,6 +2512,8 @@ def build_chemistry_objective(
 
 __all__ = [
     "CHARGE_METHOD_ID",
+    "DEFAULT_DIRECTIONAL_HBOND_WEIGHT",
+    "DEFAULT_ELECTROSTATICS_WEIGHT",
     "DockingScoringSession",
     "LARGE_RING_RIGID_FALLBACK_POLICY_ID",
     "PROXY_CHARGE_METHOD_ID",
@@ -1687,6 +2524,7 @@ __all__ = [
     "build_docking_proposal",
     "build_pocket_definition",
     "build_scoring_session",
+    "crop_receptor_to_pocket",
     "prepare_scoring_systems",
     "score_pose_coordinates",
     "score_pose_terms",

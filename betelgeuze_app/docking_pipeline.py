@@ -52,11 +52,13 @@ from betelgeuze_engine_v2.molecular import AllAtomSystem
 
 from betelgeuze_app.docking_interactions import analyze_pose_interactions
 from betelgeuze_app.docking_scoring import (
+    MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
     SCORER_BACKEND_ID,
     SCORER_SCORE_UNITS,
     build_chemistry_objective,
     build_pocket_definition,
     build_scoring_session,
+    crop_receptor_to_pocket,
     prepare_scoring_systems,
     score_pose_coordinates,
 )
@@ -740,6 +742,20 @@ def run_docking_pipeline(
             ligand_original,
             pocket=pocket_definition,
         )
+        receptor_full = receptor
+        full_receptor_elements = [atom.element for atom in receptor_full.atoms]
+        # Crop only after full-receptor protonation/charge assignment so the
+        # retained atoms keep bit-identical charges and chemistry metadata.
+        # The retained complete residues include every atom the authority and
+        # scorer receptor subset can select from the full receptor.
+        phase_crop = time.perf_counter()
+        receptor, receptor_crop = crop_receptor_to_pocket(
+            receptor_full,
+            pocket_definition,
+            pair_cutoff_angstrom=MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
+            margin_angstrom=4.0,
+        )
+        timings["receptor_crop"] = time.perf_counter() - phase_crop
         rotors = detect_ligand_rotors(ligand)
         receptor_coordinates = receptor.coordinates[0].to(torch.float64)
         ligand_coordinates = ligand.coordinates[0].to(torch.float64)
@@ -753,7 +769,7 @@ def run_docking_pipeline(
             "receptor_added_h": int(
                 raw_protonation.get(
                     "receptor_added_h",
-                    max(0, receptor.atom_count - orig_receptor_count),
+                    max(0, receptor_full.atom_count - orig_receptor_count),
                 )
             ),
             "receptor_total_h": int(
@@ -761,7 +777,7 @@ def run_docking_pipeline(
                     "receptor_total_h",
                     sum(
                         1
-                        for element in receptor_elements
+                        for element in full_receptor_elements
                         if str(element).upper() == "H"
                     ),
                 )
@@ -816,7 +832,10 @@ def run_docking_pipeline(
             receptor,
             ligand,
             pocket_authenticated,
-            charge_metadata=charge_metadata,
+            charge_metadata={
+                **charge_metadata,
+                "receptor_crop": dict(receptor_crop),
+            },
         )
         large_ring_rigid_fallback = bool(
             getattr(scoring_session, "large_ring_rigid_fallback", False)
@@ -1003,13 +1022,13 @@ def run_docking_pipeline(
             diagnostic = diagnose_pose(
                 output_coordinates,
                 orig_ligand_elements,
-                orig_receptor_coordinates,
-                orig_receptor_elements,
+                receptor_coordinates,
+                receptor_elements,
                 bond_pairs=orig_ligand_bond_pairs,
                 algorithm="sparse",
             )
             interactions = analyze_pose_interactions(
-                receptor_original,
+                receptor,
                 ligand_original,
                 output_coordinates,
             )
@@ -1091,6 +1110,7 @@ def run_docking_pipeline(
             "large_ring_fallback_reason": large_ring_fallback_reason,
             "orig_ligand_atom_count": orig_ligand_count,
             "orig_receptor_atom_count": orig_receptor_count,
+            "receptor_crop": dict(receptor_crop),
             "protonation": protonation_summary,
             "backend": {
                 "search": coarse_search.backend,
@@ -1109,6 +1129,10 @@ def run_docking_pipeline(
                 "charge_assignment": dict(scoring_session.charge_metadata),
                 "large_ring_rigid_fallback": large_ring_rigid_fallback,
                 "fallback_reason": large_ring_fallback_reason,
+                "config": dict(
+                    scoring_session.charge_metadata.get("scorer_config", {})
+                ),
+                "receptor_crop": dict(receptor_crop),
                 "candidate_failure_count": len(scoring_failures),
                 "candidate_failures": scoring_failures,
             },
@@ -1149,7 +1173,9 @@ def run_docking_pipeline(
             "ranking": ranking,
             "counts": {
                 "receptor_atoms": orig_receptor_count,
-                "protonated_receptor_atoms": receptor.atom_count,
+                "protonated_receptor_atoms": receptor_full.atom_count,
+                "scoring_receptor_atoms": receptor.atom_count,
+                "scoring_receptor_residues": len(receptor.residues),
                 "ligand_atoms": orig_ligand_count,
                 "protonated_ligand_atoms": ligand.atom_count,
                 "ligand_bonds": len(ligand_original.bonds),

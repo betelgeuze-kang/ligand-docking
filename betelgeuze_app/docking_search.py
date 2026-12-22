@@ -1343,18 +1343,36 @@ def build_soft_core_chemistry_objective(
             .to(dtype=torch.float64, device="cpu")
             .requires_grad_(True)
         )
-        delta = working[:, None, :] - receptor_coordinates[None, :, :]
+        # Select the finite receptor-ligand pair list without autograd; pairs
+        # beyond the scorer cutoff have exactly zero windowed value and zero
+        # gradient, so restricting the differentiable graph to pairs within
+        # cutoff preserves objective values/gradients while avoiding dense
+        # receptor x ligand reverse-mode work on every refinement step.
+        with torch.no_grad():
+            query_coordinates = working.detach()
+            query_distance_squared = (
+                (query_coordinates * query_coordinates).sum(dim=1)[:, None]
+                + (receptor_coordinates * receptor_coordinates).sum(dim=1)[None, :]
+                - 2.0 * query_coordinates.matmul(receptor_coordinates.transpose(0, 1))
+            )
+            pair_ligand, pair_receptor = torch.nonzero(
+                query_distance_squared <= cutoff * cutoff,
+                as_tuple=True,
+            )
+        delta = working[pair_ligand] - receptor_coordinates[pair_receptor]
         distance_squared = (delta * delta).sum(dim=-1)
         distance = torch.sqrt(distance_squared + 1.0e-12)
         window = smooth_window(distance)
+        pair_sigma = ligand_radii[pair_ligand] + receptor_radii[pair_receptor]
+        pair_eps = torch.sqrt(ligand_eps[pair_ligand] * receptor_eps[pair_receptor])
 
-        overlap = torch.clamp(soft_steric_scale * sigma - distance, min=0.0)
+        overlap = torch.clamp(soft_steric_scale * pair_sigma - distance, min=0.0)
         repulsion_shape = (overlap * overlap) / (
             soft_steric_gradient_saturation + overlap
         )
-        attraction_ratio = torch.clamp(sigma / distance, max=1.0)
+        attraction_ratio = torch.clamp(pair_sigma / distance, max=1.0)
         attraction_ratio6 = attraction_ratio**6
-        soft_vdw_pair = eps_mix * (
+        soft_vdw_pair = pair_eps * (
             soft_steric_weight * repulsion_shape
             - vdw_attraction_weight * attraction_ratio6
         )
@@ -1364,24 +1382,28 @@ def build_soft_core_chemistry_objective(
 
         electrostatic_distance = torch.sqrt(distance_squared + 0.25)
         electrostatic_raw = (
-            ligand_charges[:, None] * receptor_charges[None, :]
+            ligand_charges[pair_ligand] * receptor_charges[pair_receptor]
         ) / (dielectric * electrostatic_distance)
         electrostatic_term = float(config.electrostatics_weight) * (
             electrostatic_raw * window
         ).sum()
 
         hydrophobic_contact = torch.clamp(
-            1.0 - distance / (1.25 * sigma), min=0.0, max=1.0
+            1.0 - distance / (1.25 * pair_sigma), min=0.0, max=1.0
+        )
+        pair_hydrophobic = (
+            ligand_hydrophobic[pair_ligand] * receptor_hydrophobic[pair_receptor]
         )
         hydrophobic_term = -float(config.hydrophobic_contact_weight) * (
-            hydrophobic_mask * hydrophobic_contact * window
+            pair_hydrophobic * hydrophobic_contact * window
         ).sum()
 
         polar_contact = torch.clamp(
-            1.0 - distance / (1.35 * sigma), min=0.0, max=1.0
+            1.0 - distance / (1.35 * pair_sigma), min=0.0, max=1.0
         )
+        pair_polar = ligand_polar[pair_ligand] * receptor_polar[pair_receptor]
         polar_term = -0.25 * float(config.directional_hbond_weight) * (
-            polar_mask * polar_contact * window
+            pair_polar * polar_contact * window
         ).sum()
 
         hbond_reward = directional_hbond_rewards(
