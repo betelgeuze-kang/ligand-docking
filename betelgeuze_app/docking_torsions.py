@@ -20,6 +20,9 @@ from dataclasses import dataclass
 import math
 from typing import Iterable
 
+from betelgeuze_engine_v2.docking.authority import (
+    AUTHENTICATED_DOCKING_MACROCYCLE_MIN_RING_ATOMS,
+)
 from betelgeuze_engine_v2.docking.p0_refinement import (
     MAX_P0_REFINEMENT_ROTORS,
     P0TorsionRotor,
@@ -38,6 +41,17 @@ class _RotorCandidate:
     moving_atoms: tuple[int, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class LigandRingTopology:
+    """Deterministic ring/bridge topology summary for a ligand graph."""
+
+    ring_bond_pairs: tuple[tuple[int, int], ...]
+    ring_system_atom_indices: tuple[tuple[int, ...], ...]
+    maximum_ring_system_atom_count: int
+    maximum_ring_cycle_size: int
+    is_large_ring_system: bool
+
+
 def _adjacency(system: AllAtomSystem) -> tuple[tuple[int, ...], ...]:
     rows: list[set[int]] = [set() for _ in range(system.atom_count)]
     for bond in system.bonds:
@@ -48,6 +62,49 @@ def _adjacency(system: AllAtomSystem) -> tuple[tuple[int, ...], ...]:
         rows[first].add(second)
         rows[second].add(first)
     return tuple(tuple(sorted(row)) for row in rows)
+
+
+def _bridge_bond_pairs(
+    adjacency: tuple[tuple[int, ...], ...],
+) -> set[tuple[int, int]]:
+    """Return graph bridges using deterministic iterative low-link DFS."""
+
+    atom_count = len(adjacency)
+    discovery = [-1] * atom_count
+    low = [0] * atom_count
+    parent = [-1] * atom_count
+    bridges: set[tuple[int, int]] = set()
+    clock = 0
+    for root in range(atom_count):
+        if discovery[root] >= 0:
+            continue
+        discovery[root] = clock
+        low[root] = clock
+        clock += 1
+        stack: list[tuple[int, int]] = [(root, 0)]
+        while stack:
+            node, next_neighbour = stack[-1]
+            if next_neighbour < len(adjacency[node]):
+                neighbour = adjacency[node][next_neighbour]
+                stack[-1] = (node, next_neighbour + 1)
+                if discovery[neighbour] < 0:
+                    parent[neighbour] = node
+                    discovery[neighbour] = clock
+                    low[neighbour] = clock
+                    clock += 1
+                    stack.append((neighbour, 0))
+                elif neighbour != parent[node]:
+                    if discovery[neighbour] < low[node]:
+                        low[node] = discovery[neighbour]
+            else:
+                stack.pop()
+                ancestor = parent[node]
+                if ancestor >= 0:
+                    if low[node] < low[ancestor]:
+                        low[ancestor] = low[node]
+                    if low[node] > discovery[ancestor]:
+                        bridges.add(tuple(sorted((ancestor, node))))
+    return bridges
 
 
 def _path_exists_without_edge(
@@ -100,16 +157,129 @@ def ring_bond_pairs(
 ) -> tuple[tuple[int, int], ...]:
     """Return bonded atom pairs that lie in at least one cycle."""
 
+    if not isinstance(ligand, AllAtomSystem):
+        raise TypeError("ligand must be an AllAtomSystem")
     adjacency = _adjacency(ligand)
-    pairs: list[tuple[int, int]] = []
-    for bond in sorted(
-        ligand.bonds,
-        key=lambda item: (int(item.index), int(item.atom_i), int(item.atom_j)),
-    ):
-        first, second = int(bond.atom_i), int(bond.atom_j)
-        if _path_exists_without_edge(adjacency, first, second):
-            pairs.append(tuple(sorted((first, second))))
-    return tuple(sorted(set(pairs)))
+    bridges = _bridge_bond_pairs(adjacency)
+    pairs = {
+        tuple(sorted((int(bond.atom_i), int(bond.atom_j))))
+        for bond in ligand.bonds
+    }
+    return tuple(sorted(pairs - bridges))
+
+
+def _shortest_cycle_size_for_bond(
+    adjacency: tuple[tuple[int, ...], ...],
+    bond_pair: tuple[int, int],
+) -> int:
+    first, second = bond_pair
+    queue: list[tuple[int, int]] = [(first, 0)]
+    visited = {first}
+    cursor = 0
+    while cursor < len(queue):
+        node, distance = queue[cursor]
+        cursor += 1
+        for neighbour in adjacency[node]:
+            if tuple(sorted((node, neighbour))) == bond_pair:
+                continue
+            if neighbour == second:
+                return distance + 2
+            if neighbour not in visited:
+                visited.add(neighbour)
+                queue.append((neighbour, distance + 1))
+    raise ValueError("ring bond does not retain an alternate graph path")
+
+
+def analyze_ligand_ring_topology(
+    ligand: AllAtomSystem,
+    *,
+    min_large_ring_atoms: int = AUTHENTICATED_DOCKING_MACROCYCLE_MIN_RING_ATOMS,
+) -> LigandRingTopology:
+    """Return deterministic ring bonds, rigid ring systems, and size flags.
+
+    This helper is iterative (no recursion) and handles fused, bridged and
+    macrocycle-sized ring systems safely.
+    """
+
+    if not isinstance(ligand, AllAtomSystem):
+        raise TypeError("ligand must be an AllAtomSystem")
+    minimum = int(min_large_ring_atoms)
+    if minimum < 3:
+        raise ValueError("min_large_ring_atoms must be at least 3")
+    adjacency = _adjacency(ligand)
+    bridges = _bridge_bond_pairs(adjacency)
+    all_pairs = {
+        tuple(sorted((int(bond.atom_i), int(bond.atom_j))))
+        for bond in ligand.bonds
+    }
+    ring_bonds = tuple(sorted(all_pairs - bridges))
+    if not ring_bonds:
+        return LigandRingTopology(
+            ring_bond_pairs=(),
+            ring_system_atom_indices=(),
+            maximum_ring_system_atom_count=0,
+            maximum_ring_cycle_size=0,
+            is_large_ring_system=False,
+        )
+    ring_adjacency: dict[int, set[int]] = {}
+    for first, second in ring_bonds:
+        ring_adjacency.setdefault(first, set()).add(second)
+        ring_adjacency.setdefault(second, set()).add(first)
+    remaining = set(ring_adjacency)
+    systems: list[tuple[int, ...]] = []
+    while remaining:
+        root = min(remaining)
+        component: set[int] = set()
+        queue = [root]
+        cursor = 0
+        while cursor < len(queue):
+            node = queue[cursor]
+            cursor += 1
+            if node in component:
+                continue
+            component.add(node)
+            queue.extend(sorted(ring_adjacency[node] - component))
+        remaining -= component
+        systems.append(tuple(sorted(component)))
+    maximum_ring_system_atom_count = max(len(system) for system in systems)
+    maximum_ring_cycle_size = max(
+        _shortest_cycle_size_for_bond(adjacency, pair)
+        for pair in ring_bonds
+    )
+    return LigandRingTopology(
+        ring_bond_pairs=ring_bonds,
+        ring_system_atom_indices=tuple(sorted(systems)),
+        maximum_ring_system_atom_count=maximum_ring_system_atom_count,
+        maximum_ring_cycle_size=maximum_ring_cycle_size,
+        is_large_ring_system=maximum_ring_system_atom_count >= minimum,
+    )
+
+
+def ring_system_atom_indices(
+    ligand: AllAtomSystem,
+) -> tuple[tuple[int, ...], ...]:
+    """Return atom-disjoint connected ring-system atom index tuples."""
+
+    return analyze_ligand_ring_topology(ligand).ring_system_atom_indices
+
+
+def maximum_ring_system_atom_count(ligand: AllAtomSystem) -> int:
+    """Return the largest connected ring-system atom count."""
+
+    return analyze_ligand_ring_topology(ligand).maximum_ring_system_atom_count
+
+
+def is_large_ring_system(
+    ligand: AllAtomSystem,
+    *,
+    min_ring_atoms: int = AUTHENTICATED_DOCKING_MACROCYCLE_MIN_RING_ATOMS,
+) -> bool:
+    """Return whether the largest rigid ring system reaches the macrocycle threshold."""
+
+    return analyze_ligand_ring_topology(
+        ligand,
+        min_large_ring_atoms=min_ring_atoms,
+    ).is_large_ring_system
 
 
 def _build_candidate(
@@ -117,10 +287,15 @@ def _build_candidate(
     adjacency: tuple[tuple[int, ...], ...],
     bond: object,
     heavy_degrees: tuple[int, ...],
+    cycle_bond_pairs: frozenset[tuple[int, int]],
 ) -> _RotorCandidate | None:
     first = int(getattr(bond, "atom_i"))
     second = int(getattr(bond, "atom_j"))
     if first == second:
+        return None
+    if tuple(sorted((first, second))) in cycle_bond_pairs:
+        # Every ring/cycle bond (including large or bridged rings) is rigid
+        # for torsion perception and must never become a rotor axis.
         return None
     stereo = str(getattr(bond, "stereo", "none") or "").strip().lower()
     if stereo not in _UNDECLARED_BOND_STEREO:
@@ -141,7 +316,6 @@ def _build_candidate(
     if heavy_degrees[first] < 2 or heavy_degrees[second] < 2:
         return None
     if _path_exists_without_edge(adjacency, first, second):
-        # The bond is part of a ring cycle.
         return None
     first_side = _component_without_edge(adjacency, first, first, second)
     second_side = _component_without_edge(adjacency, second, first, second)
@@ -185,6 +359,7 @@ def detect_ligand_rotors(
     if not isinstance(ligand, AllAtomSystem):
         raise TypeError("ligand must be an AllAtomSystem")
     adjacency = _adjacency(ligand)
+    cycle_bond_pairs = frozenset(ring_bond_pairs(ligand))
     heavy_degrees = tuple(
         sum(
             ligand.atoms[neighbour].element.upper() != "H"
@@ -197,7 +372,13 @@ def detect_ligand_rotors(
         ligand.bonds,
         key=lambda item: (int(item.index), int(item.atom_i), int(item.atom_j)),
     ):
-        candidate = _build_candidate(ligand, adjacency, bond, heavy_degrees)
+        candidate = _build_candidate(
+            ligand,
+            adjacency,
+            bond,
+            heavy_degrees,
+            cycle_bond_pairs,
+        )
         if candidate is not None:
             candidates.append(candidate)
 
@@ -250,7 +431,12 @@ def rotors_to_dicts(rotors: Iterable[P0TorsionRotor]) -> list[dict[str, object]]
 
 
 __all__ = [
+    "LigandRingTopology",
+    "analyze_ligand_ring_topology",
     "detect_ligand_rotors",
+    "is_large_ring_system",
+    "maximum_ring_system_atom_count",
     "ring_bond_pairs",
+    "ring_system_atom_indices",
     "rotors_to_dicts",
 ]

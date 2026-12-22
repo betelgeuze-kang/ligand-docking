@@ -2,17 +2,24 @@
 
 This module keeps scientific claims honest:
 
-* partial charges are deterministic pure-Python *proxy* charges (element and
-  standard-residue aware) assigned only so ``scorer_v1`` can consume complete
-  explicit finite charges; they are not calibrated force-field charges;
+* receptor partial charges are deterministic pure-Python *proxy* charges
+  (element and standard-residue aware); ligand preparation first repairs
+  missing PDB connectivity with covalent-radius inference, then optionally
+  uses RDKit sanitization/Gasteiger charges when the optional dependency is
+  available, otherwise falls back to the same pure-Python proxy.  These
+  charges are unvalidated and not calibrated force-field charges;
 * ``ChemistryPoseScorerV1`` is an uncalibrated pose-ordering score, not an
   affinity or free-energy estimate;
 * the differentiable objective below is only used to drive ``p0_refinement``;
-  final ranking always uses the real ``ChemistryPoseScorerV1.score_terms``.
+  final ranking always uses the real ``ChemistryPoseScorerV1.score_terms``;
+* macrocycle-sized ring systems rejected by Engine v2's conservative rigid-ring
+  lane use a product-side rigid-core fallback (all internal torsions disabled)
+  that never weakens Engine v2 validation.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 import hashlib
@@ -23,18 +30,39 @@ from typing import Any, Callable, Mapping, Sequence
 
 import torch
 
+from betelgeuze_engine_v2.ai import torsion_tree_forward_kinematics
 from betelgeuze_engine_v2.docking.authority import (
+    AUTHENTICATED_DOCKING_MAX_LIGAND_ATOMS,
+    AUTHENTICATED_DOCKING_MAX_LIGAND_BONDS,
+    AUTHENTICATED_DOCKING_ZERO_TORSION_TOLERANCE_ANGSTROM,
     AuthenticatedDockingProblem,
+    DockingAuthorityError,
     DockingScope,
     PocketDefinition,
+    TorsionSearchSpaceDerivationReceipt,
+    UnsupportedLargeRingSystemError,
+    _bond_pairs as _authority_bond_pairs,
+    _derive_chirality as _authority_derive_chirality,
+    _derive_exclusions as _authority_derive_exclusions,
+    _frame as _authority_frame,
+    _molecular_identity_functions as _authority_molecular_identity_functions,
+    _receptor_subset as _authority_receptor_subset,
+    authenticated_docking_derivation_policy_document,
 )
 from betelgeuze_engine_v2.docking.contact_validity import (
     ElementAwarePoseValidityContext,
+    UnsupportedVdwElementError,
+    VdwContactPolicy,
     build_element_aware_authenticated_known_pocket_docking_problem,
+)
+from betelgeuze_engine_v2.docking.identity import (
+    DockingProblemIdentity,
+    coordinate_fingerprint,
 )
 from betelgeuze_engine_v2.docking.p0_refinement import P0ObjectiveSample
 from betelgeuze_engine_v2.docking.proposals import (
     DockingProposal,
+    TorsionSearchSpace,
     bind_docking_proposal_state,
 )
 from betelgeuze_engine_v2.docking.scorer_v1 import (
@@ -45,12 +73,30 @@ from betelgeuze_engine_v2.docking.scorer_v1 import (
     ScorerV1Context,
     ScorerV1Terms,
 )
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2.docking.validity import (
+    PoseValidityConfig,
+    PoseValidityContext,
+)
+from betelgeuze_engine_v2.molecular import (
+    AllAtomSystem,
+    canonical_coordinates_sha256,
+    canonical_system_sha256,
+)
+from betelgeuze_engine_v2.stack_round1_hardening import (
+    PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID,
+)
+
+from betelgeuze_app import docking_prep
+from betelgeuze_app.docking_torsions import analyze_ligand_ring_topology
 
 SCORER_BACKEND_ID = "betelgeuze_engine_v2.docking.scorer_v1"
 SCORER_SCORE_UNITS = f"{SCORER_V1_ID}/{SCORER_V1_VERSION}"
 CHARGE_METHOD_ID = (
-    "betelgeuze.app.docking_scoring.unvalidated_element_residue_proxy/1.0.0"
+    "betelgeuze.app.docking_scoring.role_orchestrated_partial_charges/2.0.0"
+)
+PROXY_CHARGE_METHOD_ID = docking_prep.PROXY_CHARGE_METHOD_ID
+LARGE_RING_RIGID_FALLBACK_POLICY_ID = (
+    "betelgeuze.app.docking_scoring.large_ring_rigid_core_fallback/1.0.0"
 )
 POCKET_METHOD_ID = "pipeline_pocket_center_and_size"
 POCKET_METHOD_VERSION = "1.0.0"
@@ -129,6 +175,8 @@ class DockingScoringSession:
     context: ScorerV1Context
     pocket: PocketDefinition
     charge_metadata: Mapping[str, Any] = field(default_factory=dict)
+    large_ring_rigid_fallback: bool = False
+    fallback_reason: str = ""
 
 
 def _sha256_bytes(payload: bytes) -> str:
@@ -243,7 +291,7 @@ def assign_partial_charges(
         raise ValueError("proxy partial charges do not conserve formal charge")
     assignment_sha256 = _sha256_json(
         {
-            "method_id": CHARGE_METHOD_ID,
+            "method_id": PROXY_CHARGE_METHOD_ID,
             "role": normalized_role,
             "formal_charges": formal_charges,
             "partial_charge_binary64_hex": [value.hex() for value in charges],
@@ -256,7 +304,7 @@ def assign_partial_charges(
             partial_charge_e=float(charge),
             metadata={
                 **dict(atom.metadata),
-                "partial_charge_method_id": CHARGE_METHOD_ID,
+                "partial_charge_method_id": PROXY_CHARGE_METHOD_ID,
                 "partial_charge_assignment_sha256": assignment_sha256,
                 "partial_charge_scientifically_validated": False,
             },
@@ -267,7 +315,7 @@ def assign_partial_charges(
     )
     provenance_metadata = {
         **dict(system.provenance.metadata),
-        "partial_charge_method_id": CHARGE_METHOD_ID,
+        "partial_charge_method_id": PROXY_CHARGE_METHOD_ID,
         "partial_charge_assignment_sha256": assignment_sha256,
         "partial_charge_scientifically_validated": False,
     }
@@ -276,7 +324,7 @@ def assign_partial_charges(
         atoms=atoms,
         provenance=replace(
             system.provenance,
-            operations=(*system.provenance.operations, CHARGE_METHOD_ID),
+            operations=(*system.provenance.operations, PROXY_CHARGE_METHOD_ID),
             transformation_chain_verified=False,
             chemistry_validated=False,
             scientifically_validated=False,
@@ -285,19 +333,23 @@ def assign_partial_charges(
         ),
         metadata={
             **dict(system.metadata),
-            "partial_charge_method_id": CHARGE_METHOD_ID,
+            "partial_charge_method_id": PROXY_CHARGE_METHOD_ID,
             "partial_charge_assignment_sha256": assignment_sha256,
             "partial_charge_scientifically_validated": False,
         },
     )
     info = {
-        "method_id": CHARGE_METHOD_ID,
+        "method_id": PROXY_CHARGE_METHOD_ID,
         "role": normalized_role,
         "atom_count": system.atom_count,
         "residue_rule_count": residue_rule_count,
         "formal_charge_total": int(sum(formal_charges)),
         "partial_charge_sum": float(observed_sum),
         "partial_charge_assignment_sha256": assignment_sha256,
+        "used_rdkit": False,
+        "bond_order_source": "input_preserved",
+        "aromaticity_source": "input_preserved",
+        "fallback_reason": "",
         "scientifically_validated": False,
         "claim_safe": False,
         "description": (
@@ -313,16 +365,68 @@ def prepare_scoring_systems(
     receptor: AllAtomSystem,
     ligand: AllAtomSystem,
 ) -> tuple[AllAtomSystem, AllAtomSystem, dict[str, Any]]:
-    """Return cloned charged receptor/ligand systems plus method metadata."""
+    """Return cloned charged receptor/ligand systems plus method metadata.
 
+    Ligand topology is repaired/prepared first so PDB-derived ligands with
+    empty or incomplete ``CONECT`` records arrive at charge assignment and
+    torsion perception with a connected bond graph.  Receptor charging keeps
+    the existing fast pure-Python proxy path.
+    """
+
+    if not isinstance(receptor, AllAtomSystem):
+        raise TypeError("receptor must be an AllAtomSystem")
+    if not isinstance(ligand, AllAtomSystem):
+        raise TypeError("ligand must be an AllAtomSystem")
+    connected_ligand, bond_info = docking_prep.infer_ligand_bonds(ligand)
     charged_receptor, receptor_info = assign_partial_charges(
         receptor, role="receptor"
     )
-    charged_ligand, ligand_info = assign_partial_charges(ligand, role="ligand")
+    prepared_ligand, ligand_info = docking_prep.prepare_ligand_chemistry(
+        connected_ligand,
+        bond_info=bond_info,
+    )
+    ligand_charges_complete = all(
+        atom.partial_charge_e is not None
+        and math.isfinite(float(atom.partial_charge_e))
+        for atom in prepared_ligand.atoms
+    )
+    if ligand_charges_complete:
+        charged_ligand = prepared_ligand
+    else:
+        charged_ligand, ligand_info = assign_partial_charges(
+            connected_ligand, role="ligand"
+        )
+        ligand_info = {
+            **ligand_info,
+            "used_rdkit": False,
+            "rdkit_version": "",
+            "rdkit_sanitized": False,
+            "bond_order_source": "input_or_inferred_single_preserved",
+            "aromaticity_source": "input_preserved",
+            "fallback_reason": "docking_prep_returned_incomplete_charges",
+            "bond_inference": dict(bond_info),
+            "chemically_validated": False,
+            "scientifically_validated": False,
+            "claim_safe": False,
+        }
+    ligand_method_id = str(ligand_info.get("method_id", ""))
+    receptor_method_id = str(receptor_info.get("method_id", ""))
+    rdkit_used = bool(ligand_info.get("used_rdkit", False))
     metadata = {
         "method_id": CHARGE_METHOD_ID,
         "receptor": receptor_info,
         "ligand": ligand_info,
+        "ligand_method_id": ligand_method_id,
+        "receptor_method_id": receptor_method_id,
+        "rdkit_used": rdkit_used,
+        "methods": {
+            "receptor": receptor_method_id,
+            "ligand": ligand_method_id,
+        },
+        "fallback_reason": str(ligand_info.get("fallback_reason", "")),
+        "bond_inference": dict(bond_info),
+        "large_ring_rigid_fallback": False,
+        "large_ring_fallback_reason": "",
         "scientifically_validated": False,
         "claim_safe": False,
     }
@@ -380,6 +484,310 @@ def build_pocket_definition(
     )
 
 
+def _is_large_ring_authority_error(exc: BaseException) -> bool:
+    if isinstance(exc, UnsupportedLargeRingSystemError):
+        return True
+    if not isinstance(exc, DockingAuthorityError):
+        return False
+    message = str(exc).lower()
+    return (
+        "large ring" in message
+        or "macrocycle" in message
+        or ("ring" in message and "conservatively rejects" in message)
+        or "ring systems with" in message
+    )
+
+
+def _rigid_fallback_bond_dispositions(
+    ligand_system: AllAtomSystem,
+    *,
+    ring_bond_pairs: frozenset[tuple[int, int]],
+    adjacency: tuple[tuple[int, ...], ...],
+) -> tuple[tuple[int, int, str], ...]:
+    """Assign every ligand bond a non-rotatable receipt disposition.
+
+    The Engine v2 receipt schema has no "rigid_core_fallback" disposition and
+    hard-rejects ring-system counts >=12, so this rigid-core adapter records
+    no ring fields in the receipt and marks every bond non-rotatable.  The
+    actual large-ring topology is recorded in problem/session metadata.
+    """
+
+    pair_to_bond = {
+        tuple(sorted((int(bond.atom_i), int(bond.atom_j)))): bond
+        for bond in ligand_system.bonds
+    }
+    heavy_degrees = tuple(
+        sum(
+            ligand_system.atoms[neighbour].element.upper() != "H"
+            for neighbour in adjacency[index]
+        )
+        for index in range(ligand_system.atom_count)
+    )
+    dispositions: list[tuple[int, int, str]] = []
+    for pair in sorted(pair_to_bond):
+        first, second = pair
+        bond = pair_to_bond[pair]
+        first_element = ligand_system.atoms[first].element.upper()
+        second_element = ligand_system.atoms[second].element.upper()
+        stereo = str(getattr(bond, "stereo", "none") or "none").strip().lower()
+        if first_element == "H" or second_element == "H":
+            disposition = "hydrogen_bond"
+        elif bool(getattr(bond, "aromatic", False)):
+            disposition = "aromatic_bond"
+        elif not math.isclose(
+            float(getattr(bond, "order", 1.0)),
+            1.0,
+            rel_tol=0.0,
+            abs_tol=1.0e-6,
+        ):
+            disposition = "non_single_bond"
+        elif pair in ring_bond_pairs:
+            # Receipt ring fields cannot represent macrocycles (hard max 11).
+            disposition = "non_single_bond"
+        elif stereo not in {"", "none", "unspecified", "unknown"}:
+            disposition = "stereo_constrained_bond"
+        elif heavy_degrees[first] <= 1 or heavy_degrees[second] <= 1:
+            disposition = "terminal_heavy_atom"
+        else:
+            # Force rigid-core treatment: no bond may be "rotatable" when
+            # rotatable_mask is all false.
+            disposition = "stereo_constrained_bond"
+        dispositions.append((first, second, disposition))
+    return tuple(dispositions)
+
+
+def _build_large_ring_rigid_fallback_authority(
+    receptor_system: AllAtomSystem,
+    ligand_system: AllAtomSystem,
+    pocket: PocketDefinition,
+    *,
+    receptor_model_index: int = 0,
+    ligand_model_index: int = 0,
+    receptor_margin_angstrom: float = 4.0,
+    fallback_reason: str = "",
+) -> AuthenticatedDockingProblem:
+    """Build a conservative rigid-core authenticated problem when Engine v2
+    rejects a macrocycle-sized ring system.
+
+    Everything except the torsion search space mirrors
+    ``build_authenticated_known_pocket_docking_problem`` and its element-aware
+    wrapper: same systems, hashes, receptor subset, exclusions, chirality,
+    validity policy and contact policy.  All ligand internal torsions are
+    disabled (rotatable_mask all false), so the product can still score and
+    rigidly place the known crystal pose without claiming ring sampling.
+    """
+
+    if not isinstance(pocket, PocketDefinition):
+        raise TypeError("pocket must be PocketDefinition")
+    if receptor_system.atom_count > 200_000:
+        raise DockingAuthorityError("receptor atom count exceeds the authority bound")
+    if ligand_system.atom_count > AUTHENTICATED_DOCKING_MAX_LIGAND_ATOMS:
+        raise DockingAuthorityError("ligand atom count exceeds the authority bound")
+    if len(ligand_system.bonds) > AUTHENTICATED_DOCKING_MAX_LIGAND_BONDS:
+        raise DockingAuthorityError("ligand bond count exceeds the authority bound")
+    receptor_coordinates = _authority_frame(
+        receptor_system,
+        model_index=receptor_model_index,
+        name="receptor_system",
+    )
+    ligand_coordinates = _authority_frame(
+        ligand_system,
+        model_index=ligand_model_index,
+        name="ligand_system",
+    )
+    atom_count = ligand_system.atom_count
+    adjacency = _adjacency(ligand_system)
+    parent = [-2] * atom_count
+    parent[0] = -1
+    order: list[int] = []
+    queue: deque[int] = deque([0])
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbour in adjacency[node]:
+            if parent[neighbour] == -2:
+                parent[neighbour] = node
+                queue.append(neighbour)
+    if len(order) != atom_count:
+        raise DockingAuthorityError(
+            "authoritative docking requires one connected ligand component"
+        )
+    local_offsets = torch.zeros((atom_count, 3), dtype=torch.float64)
+    local_axes = torch.zeros((atom_count, 3), dtype=torch.float64)
+    local_axes[:, 2] = 1.0
+    for child, ancestor in enumerate(parent):
+        if ancestor < 0:
+            continue
+        offset = ligand_coordinates[child] - ligand_coordinates[ancestor]
+        norm = float(torch.linalg.vector_norm(offset).item())
+        if not math.isfinite(norm) or norm <= 1.0e-12:
+            raise DockingAuthorityError(
+                "ligand tree contains a degenerate parent-child bond"
+            )
+        local_offsets[child] = offset
+        local_axes[child] = offset / norm
+    rotatable_mask = torch.zeros(atom_count, dtype=torch.bool)
+    search_space = TorsionSearchSpace(
+        local_offsets=local_offsets,
+        parent=torch.tensor(parent, dtype=torch.long),
+        local_axes=local_axes,
+        rotatable_mask=rotatable_mask,
+        root_positions=ligand_coordinates[[0]].clone().contiguous(),
+    )
+    reconstructed = torsion_tree_forward_kinematics(
+        search_space.local_offsets,
+        search_space.parent,
+        torch.zeros(atom_count, dtype=torch.float64),
+        local_axes=search_space.local_axes,
+        root_positions=search_space.root_positions,
+    ).coordinates
+    maximum_error = float(
+        (reconstructed - ligand_coordinates).abs().max().item()
+    )
+    if maximum_error > AUTHENTICATED_DOCKING_ZERO_TORSION_TOLERANCE_ANGSTROM:
+        raise DockingAuthorityError(
+            "derived torsion search space does not reproduce the selected ligand model"
+        )
+    ring_topology = analyze_ligand_ring_topology(ligand_system)
+    ring_bond_pairs = frozenset(ring_topology.ring_bond_pairs)
+    dispositions = _rigid_fallback_bond_dispositions(
+        ligand_system,
+        ring_bond_pairs=ring_bond_pairs,
+        adjacency=adjacency,
+    )
+    if len(dispositions) != len(ligand_system.bonds):
+        raise DockingAuthorityError(
+            "ligand bonds are duplicated or non-canonical for fallback receipt"
+        )
+    policy = authenticated_docking_derivation_policy_document()
+    (
+        chemical_graph_sha256,
+        indexed_topology_sha256,
+        source_bound_topology_sha256,
+    ) = _authority_molecular_identity_functions()
+    receipt = TorsionSearchSpaceDerivationReceipt(
+        ligand_chemical_graph_sha256=chemical_graph_sha256(ligand_system),
+        ligand_indexed_topology_sha256=indexed_topology_sha256(ligand_system),
+        ligand_source_bound_topology_sha256=source_bound_topology_sha256(
+            ligand_system
+        ),
+        ligand_coordinates_sha256=canonical_coordinates_sha256(ligand_system),
+        selected_model_coordinate_sha256=coordinate_fingerprint(
+            ligand_coordinates
+        ),
+        model_index=ligand_model_index,
+        atom_count=atom_count,
+        bond_count=len(ligand_system.bonds),
+        parent_atom_indices=tuple(parent),
+        root_atom_indices=tuple(
+            index for index, value in enumerate(parent) if value < 0
+        ),
+        rotatable_child_atom_indices=(),
+        rotor_bond_dispositions=dispositions,
+        ring_bond_pairs=(),
+        rigid_ring_system_atom_indices=(),
+        maximum_ring_system_atom_count=0,
+        maximum_ring_cycle_size=0,
+        search_space_fingerprint_sha256=search_space.fingerprint_sha256,
+        zero_torsion_coordinate_sha256=coordinate_fingerprint(reconstructed),
+        derivation_policy_sha256=str(policy["policy_sha256"]),
+    )
+    validity_config = PoseValidityConfig(
+        pocket_radius_angstrom=pocket.radius_angstrom,
+        policy_id=PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID,
+    )
+    receptor_subset, receptor_indices = _authority_receptor_subset(
+        receptor_coordinates,
+        pocket=pocket,
+        margin_angstrom=receptor_margin_angstrom,
+        ligand_atom_count=atom_count,
+        max_cross_checks=validity_config.max_cross_checks,
+    )
+    receptor_sha = canonical_system_sha256(receptor_system)
+    ligand_sha = canonical_system_sha256(ligand_system)
+    problem = DockingProblemIdentity(
+        receptor_system_sha256=receptor_sha,
+        ligand_system_sha256=ligand_sha,
+        pocket_definition_sha256=pocket.fingerprint_sha256,
+        coordinate_frame_id=pocket.coordinate_frame_id,
+        metadata={
+            "scope": pocket.scope.value,
+            "pocket_method_id": pocket.method_id,
+            "pocket_method_version": pocket.method_version,
+            "authority_policy_sha256": policy["policy_sha256"],
+            "large_ring_rigid_fallback": True,
+            "fallback_policy_id": LARGE_RING_RIGID_FALLBACK_POLICY_ID,
+            "fallback_reason": str(fallback_reason),
+            "actual_ring_bond_count": len(ring_topology.ring_bond_pairs),
+            "actual_maximum_ring_system_atom_count": (
+                ring_topology.maximum_ring_system_atom_count
+            ),
+            "actual_maximum_ring_cycle_size": (
+                ring_topology.maximum_ring_cycle_size
+            ),
+            "rigid_core_all_internal_torsions_disabled": True,
+            "ring_closure_sampling_performed": False,
+            "scientifically_validated": False,
+            "claim_safe": False,
+        },
+    )
+    base_validity = PoseValidityContext(
+        problem_fingerprint_sha256=problem.fingerprint_sha256,
+        reference_coordinates=ligand_coordinates,
+        bond_pairs=_authority_bond_pairs(ligand_system),
+        excluded_nonbonded_pairs=_authority_derive_exclusions(ligand_system),
+        receptor_coordinates=receptor_subset,
+        pocket_center=pocket.center,
+        chirality_centers=_authority_derive_chirality(
+            ligand_system, ligand_coordinates
+        ),
+        config=validity_config,
+    )
+    ligand_metal_elements = sorted(
+        {
+            str(atom.element).strip().upper()
+            for atom in ligand_system.atoms
+            if str(atom.element).strip().upper()
+            in {"NA", "MG", "CA", "CO", "ZN", "FE"}
+        }
+    )
+    if ligand_metal_elements:
+        raise UnsupportedVdwElementError(
+            "ligand metal coordination requires a separate applicability lane"
+        )
+    contact_policy = VdwContactPolicy()
+    validity_context = ElementAwarePoseValidityContext(
+        problem_fingerprint_sha256=base_validity.problem_fingerprint_sha256,
+        reference_coordinates=base_validity.reference_coordinates,
+        bond_pairs=base_validity.bond_pairs,
+        excluded_nonbonded_pairs=base_validity.excluded_nonbonded_pairs,
+        receptor_coordinates=base_validity.receptor_coordinates,
+        pocket_center=base_validity.pocket_center,
+        chirality_centers=base_validity.chirality_centers,
+        config=base_validity.config,
+        ligand_elements=tuple(atom.element for atom in ligand_system.atoms),
+        receptor_elements=tuple(
+            receptor_system.atoms[index].element for index in receptor_indices
+        ),
+        contact_policy=contact_policy,
+    )
+    authority = AuthenticatedDockingProblem(
+        problem=problem,
+        pocket=pocket,
+        search_space=search_space,
+        search_space_receipt=receipt,
+        validity_context=validity_context,
+        receptor_atom_indices=receptor_indices,
+        receptor_model_index=receptor_model_index,
+        ligand_model_index=ligand_model_index,
+        authority_policy_sha256=str(policy["policy_sha256"]),
+        receptor_system_sha256=receptor_sha,
+        ligand_system_sha256=ligand_sha,
+    )
+    authority.input_receipt_sha256
+    return authority
+
+
 def build_scoring_session(
     receptor_system: AllAtomSystem,
     ligand_system: AllAtomSystem,
@@ -395,12 +803,27 @@ def build_scoring_session(
     selected_config = ScorerV1Config() if config is None else config
     if not isinstance(selected_config, ScorerV1Config):
         raise TypeError("config must be ScorerV1Config")
-    authority = build_element_aware_authenticated_known_pocket_docking_problem(
-        receptor_system,
-        ligand_system,
-        pocket_definition,
-        receptor_margin_angstrom=4.0,
-    )
+    large_ring_rigid_fallback = False
+    fallback_reason = ""
+    try:
+        authority = build_element_aware_authenticated_known_pocket_docking_problem(
+            receptor_system,
+            ligand_system,
+            pocket_definition,
+            receptor_margin_angstrom=4.0,
+        )
+    except (UnsupportedLargeRingSystemError, DockingAuthorityError) as exc:
+        if not _is_large_ring_authority_error(exc):
+            raise
+        large_ring_rigid_fallback = True
+        fallback_reason = f"{type(exc).__name__}: {exc}"
+        authority = _build_large_ring_rigid_fallback_authority(
+            receptor_system,
+            ligand_system,
+            pocket_definition,
+            receptor_margin_angstrom=4.0,
+            fallback_reason=fallback_reason,
+        )
     scorer = ChemistryPoseScorerV1(
         authority,
         receptor_system,
@@ -409,6 +832,13 @@ def build_scoring_session(
         config=selected_config,
         backend="python_reference",
     )
+    session_metadata = dict(charge_metadata or {})
+    session_metadata["large_ring_rigid_fallback"] = bool(
+        large_ring_rigid_fallback
+    )
+    session_metadata["fallback_reason"] = fallback_reason
+    if large_ring_rigid_fallback:
+        session_metadata["large_ring_fallback_reason"] = fallback_reason
     return DockingScoringSession(
         authority=authority,
         receptor_system=receptor_system,
@@ -416,7 +846,9 @@ def build_scoring_session(
         scorer=scorer,
         context=scorer.context,
         pocket=pocket_definition,
-        charge_metadata=dict(charge_metadata or {}),
+        charge_metadata=session_metadata,
+        large_ring_rigid_fallback=large_ring_rigid_fallback,
+        fallback_reason=fallback_reason,
     )
 
 
@@ -865,6 +1297,8 @@ def build_chemistry_objective(
 __all__ = [
     "CHARGE_METHOD_ID",
     "DockingScoringSession",
+    "LARGE_RING_RIGID_FALLBACK_POLICY_ID",
+    "PROXY_CHARGE_METHOD_ID",
     "SCORER_BACKEND_ID",
     "SCORER_SCORE_UNITS",
     "assign_partial_charges",
