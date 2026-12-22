@@ -66,6 +66,11 @@ COARSE_POLAR_WEIGHT = 0.35
 COARSE_POCKET_PRIOR_WEIGHT = 0.05
 COARSE_TRANSLATION_STRATA = ((0.35, 0.25), (0.70, 0.25), (1.00, 0.50))
 PRIOR_CONFORMER_TORSION_STRATUM_MODULUS = 4
+MULTI_CONFORMER_COARSE_CANDIDATE_MIN = 2048
+MULTI_CONFORMER_COARSE_CANDIDATE_MAX = 3072
+MULTI_CONFORMER_FINE_CANDIDATE_MIN = 96
+MULTI_CONFORMER_FINE_CANDIDATE_MAX = 128
+MAX_MULTI_CONFORMERS = 8
 
 _HYDROPHOBIC_ELEMENTS = frozenset({"C", "S", "F", "CL", "BR", "I"})
 _POLAR_ELEMENTS = frozenset({"N", "O", "S"})
@@ -116,6 +121,7 @@ class CoarseCandidate:
     coarse_score: float
     coarse_energy: float
     coarse_terms: Mapping[str, float] = field(default_factory=dict)
+    conformer_index: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +152,9 @@ class CoarseSearchResult:
     coarse_score_max: float
     coarse_score_median: float
     candidates: tuple[CoarseCandidate, ...]
+    conformer_count: int = 1
+    conformer_indices: tuple[int, ...] = (0,)
+    conformers_used: int = 1
 
     def __getitem__(self, key: str) -> Any:
         if not hasattr(self, key):
@@ -195,6 +204,12 @@ class CoarseSearchResult:
             "coarse_score_median": self.coarse_score_median,
             "candidate_count": len(self.candidates),
             "candidate_ids": [item.candidate_id for item in self.candidates],
+            "conformer_count": self.conformer_count,
+            "conformer_indices": list(self.conformer_indices),
+            "conformers_used": self.conformers_used,
+            "candidate_conformer_indices": [
+                item.conformer_index for item in self.candidates
+            ],
         }
 
 
@@ -324,6 +339,7 @@ def _radical_inverse(index: int, base: int) -> float:
     return value
 
 
+@lru_cache(maxsize=8192)
 def _seed_uniform(seed: int, domain: str, draw: int) -> float:
     material = (
         f"betelgeuze.docking_search.app_a1/1.0.0|{int(seed)}|{domain}|{int(draw)}"
@@ -501,6 +517,7 @@ def _scene_fingerprint_sha256(
     ligand_coordinates: torch.Tensor,
     ligand_elements: Sequence[str],
     rotors: Sequence[P0TorsionRotor],
+    conformer_coordinates: Sequence[torch.Tensor] | None = None,
 ) -> str:
     center, size, _ = _pocket_center_size_half(pocket)
     payload = {
@@ -526,6 +543,11 @@ def _scene_fingerprint_sha256(
             for rotor in rotors
         ],
     }
+    if conformer_coordinates is not None:
+        payload["conformer_count"] = int(len(conformer_coordinates))
+        payload["conformer_coordinates_sha256"] = [
+            _tensor_sha256(coordinate) for coordinate in conformer_coordinates
+        ]
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode("utf-8")
@@ -796,6 +818,353 @@ def _greedy_diverse_selection(
     return selected
 
 
+def _validate_conformer_coordinates(
+    conformer_coordinates: Sequence[torch.Tensor] | None,
+    ligand_atom_count: int,
+) -> tuple[torch.Tensor, ...] | None:
+    if conformer_coordinates is None:
+        return None
+    if isinstance(conformer_coordinates, torch.Tensor):
+        if conformer_coordinates.ndim == 2:
+            raw_items: Sequence[Any] = [conformer_coordinates]
+        elif conformer_coordinates.ndim == 3:
+            raw_items = [
+                conformer_coordinates[index]
+                for index in range(int(conformer_coordinates.shape[0]))
+            ]
+        else:
+            raise ValueError(
+                "conformer_coordinates tensor must have shape (N,3) or (C,N,3)"
+            )
+    else:
+        try:
+            raw_items = list(conformer_coordinates)
+        except TypeError as exc:
+            raise TypeError(
+                "conformer_coordinates must be a sequence of (N,3) tensors"
+            ) from exc
+    if not raw_items:
+        raise ValueError("conformer_coordinates must contain at least one conformer")
+    tensors: list[torch.Tensor] = []
+    for index, item in enumerate(raw_items):
+        tensor = _as_coordinates(item, f"conformer_coordinates[{index}]")
+        if int(tensor.shape[0]) != int(ligand_atom_count):
+            raise ValueError(
+                f"conformer_coordinates[{index}] atom count "
+                f"{int(tensor.shape[0])} does not match ligand atom count "
+                f"{int(ligand_atom_count)}"
+            )
+        tensors.append(tensor)
+    return tuple(tensors)
+
+
+def _multi_conformer_effective_counts(
+    coarse_candidate_count: int,
+    fine_candidate_count: int,
+) -> tuple[int, int]:
+    coarse_total = max(
+        MULTI_CONFORMER_COARSE_CANDIDATE_MIN,
+        min(int(coarse_candidate_count), MULTI_CONFORMER_COARSE_CANDIDATE_MAX),
+    )
+    fine_total = max(
+        MULTI_CONFORMER_FINE_CANDIDATE_MIN,
+        min(int(fine_candidate_count), MULTI_CONFORMER_FINE_CANDIDATE_MAX),
+    )
+    return int(coarse_total), int(fine_total)
+
+
+def _generate_multi_conformer_search(
+    *,
+    started: float,
+    receptor: torch.Tensor,
+    receptor_elements_norm: tuple[str, ...],
+    ligand: torch.Tensor,
+    ligand_elements_norm: tuple[str, ...],
+    pocket: Mapping[str, Any],
+    rotor_tuple: tuple[P0TorsionRotor, ...],
+    seed: int,
+    conformer_tensors: tuple[torch.Tensor, ...],
+    coarse_candidate_count: int,
+    fine_candidate_count: int,
+    top_pool_size: int,
+    diversity_rmsd_angstrom: float,
+    max_receptor_atoms: int,
+    receptor_crop_margin_angstrom: float,
+) -> CoarseSearchResult:
+    used_conformers = conformer_tensors[:MAX_MULTI_CONFORMERS]
+    conformer_count = len(used_conformers)
+    if conformer_count < 2:
+        raise ValueError("multi-conformer search requires at least two conformers")
+    center, size, half = _pocket_center_size_half(pocket)
+    fingerprint = _scene_fingerprint_sha256(
+        seed=seed,
+        coarse_candidate_count=int(coarse_candidate_count),
+        fine_candidate_count=int(fine_candidate_count),
+        diversity_rmsd_angstrom=float(diversity_rmsd_angstrom),
+        pocket=pocket,
+        receptor_coordinates=receptor,
+        receptor_elements=receptor_elements_norm,
+        ligand_coordinates=ligand,
+        ligand_elements=ligand_elements_norm,
+        rotors=rotor_tuple,
+        conformer_coordinates=conformer_tensors,
+    )
+
+    generation_start = time.perf_counter()
+    cropped_receptor, cropped_elements = _crop_receptor_atoms(
+        receptor,
+        receptor_elements_norm,
+        pocket,
+        margin_angstrom=float(receptor_crop_margin_angstrom),
+        max_atoms=int(max_receptor_atoms),
+    )
+    centered_conformers: list[torch.Tensor] = []
+    max_ligand_radius = 0.0
+    for conformer in used_conformers:
+        conformer_center = conformer.mean(dim=0)
+        centered = conformer - conformer_center
+        centered_conformers.append(centered)
+        radius = float(
+            torch.linalg.vector_norm(centered, dim=1).max().item()
+        )
+        max_ligand_radius = max(max_ligand_radius, radius)
+    safe_half = torch.clamp(
+        half
+        - torch.clamp(
+            torch.tensor(max_ligand_radius, dtype=torch.float64),
+            max=0.5 * half,
+        ),
+        min=0.15 * half,
+    )
+
+    base_count, remainder = divmod(
+        int(coarse_candidate_count), int(conformer_count)
+    )
+    per_conformer_counts = [
+        base_count + (1 if index < remainder else 0)
+        for index in range(conformer_count)
+    ]
+    translation_base_values = [2, 3, 5]
+    rotation_base_values = [7, 11, 13]
+    quaternions_python: list[tuple[float, float, float, float]] = []
+    translations_python: list[list[float]] = []
+    assignments_python: list[int] = []
+    for conformer_index, local_count in enumerate(per_conformer_counts):
+        translation_sequence_indices, translation_scales = (
+            _coarse_indices_for_translation(int(local_count))
+        )
+        for local_index in range(int(local_count)):
+            trans_sequence = translation_sequence_indices[local_index]
+            trans_scale = translation_scales[local_index]
+            translation_values = []
+            for axis_index, base in enumerate(translation_base_values):
+                u = _halton_value(
+                    trans_sequence,
+                    base,
+                    seed,
+                    f"conformer_{conformer_index}:translation_axis_{axis_index}",
+                )
+                position = (
+                    float(center[axis_index].item())
+                    + (2.0 * u - 1.0)
+                    * float(safe_half[axis_index].item())
+                    * trans_scale
+                )
+                translation_values.append(position)
+            translations_python.append(translation_values)
+            rotation_uniforms = [
+                _halton_value(
+                    local_index + 1,
+                    base,
+                    seed,
+                    f"conformer_{conformer_index}:rotation_axis_{axis_index}",
+                )
+                for axis_index, base in enumerate(rotation_base_values)
+            ]
+            quaternions_python.append(
+                _quaternion_from_uniforms(
+                    rotation_uniforms[0],
+                    rotation_uniforms[1],
+                    rotation_uniforms[2],
+                )
+            )
+            assignments_python.append(conformer_index)
+
+    quaternion_tensor = torch.tensor(quaternions_python, dtype=torch.float64)
+    rotation_tensor = _quaternion_to_matrix_batch(quaternion_tensor)
+    translation_tensor = torch.tensor(translations_python, dtype=torch.float64)
+    assignment_tensor = torch.tensor(assignments_python, dtype=torch.long)
+    if rotor_tuple:
+        torsion_tensor = torch.zeros(
+            (int(coarse_candidate_count), len(rotor_tuple)),
+            dtype=torch.float64,
+        )
+    else:
+        torsion_tensor = torch.empty(
+            (int(coarse_candidate_count), 0), dtype=torch.float64
+        )
+    centered_stack = torch.stack(centered_conformers, dim=0)
+    centered_batch = centered_stack[assignment_tensor]
+    rigid_coordinates = (
+        torch.einsum("bij,bnj->bni", rotation_tensor, centered_batch)
+        + translation_tensor.unsqueeze(1)
+    )
+    generation_elapsed = time.perf_counter() - generation_start
+
+    scoring_start = time.perf_counter()
+    try:
+        coarse_terms = score_coarse_poses(
+            rigid_coordinates,
+            cropped_receptor,
+            cropped_elements,
+            ligand_elements_norm,
+            pocket,
+        )
+    except Exception as exc:
+        raise ValueError(f"coarse scoring failed: {exc}") from exc
+    scoring_elapsed = time.perf_counter() - scoring_start
+    scores = coarse_terms["total_score"]
+    if not bool(torch.isfinite(scores).all().item()):
+        raise ValueError("coarse scoring returned non-finite scores")
+    coarse_scored_count = int(scores.shape[0])
+    coarse_failure_count = int(int(coarse_candidate_count) - coarse_scored_count)
+
+    diversity_start = time.perf_counter()
+    heavy_indices = [
+        index
+        for index, element in enumerate(ligand_elements_norm)
+        if element not in {"H", "D"}
+    ]
+    if not heavy_indices:
+        heavy_indices = list(range(len(ligand_elements_norm)))
+    order = sorted(
+        range(coarse_scored_count),
+        key=lambda index: (float(scores[index].item()), index),
+    )
+    pool_limit = min(
+        max(int(top_pool_size), int(fine_candidate_count)), coarse_scored_count
+    )
+    pool_order = order[:pool_limit]
+    target_count = min(int(fine_candidate_count), coarse_scored_count)
+    selected: list[int] = []
+    threshold_applied = float(diversity_rmsd_angstrom)
+    fallback_used = False
+    pool_expanded = False
+    fallback_steps: list[dict[str, Any]] = []
+    attempts: list[tuple[str, Sequence[int], float]] = [
+        ("top_pool", pool_order, float(diversity_rmsd_angstrom)),
+        ("expanded_full_pool", order, float(diversity_rmsd_angstrom)),
+    ]
+    for threshold in DIVERSITY_FALLBACK_THRESHOLDS:
+        attempts.append((f"relaxed_{threshold:.2f}", order, float(threshold)))
+    for stage_name, candidate_order, threshold in attempts:
+        selected = _greedy_diverse_selection(
+            candidate_order,
+            rigid_coordinates,
+            heavy_indices,
+            threshold=threshold,
+            count=target_count,
+        )
+        if stage_name == "expanded_full_pool" and len(selected) < target_count:
+            pool_expanded = True
+        if len(selected) >= target_count:
+            threshold_applied = threshold
+            if stage_name not in {"top_pool"}:
+                fallback_used = True
+                pool_expanded = True
+            break
+        fallback_steps.append(
+            {
+                "stage": stage_name,
+                "threshold_angstrom": threshold,
+                "selected_count": len(selected),
+            }
+        )
+    if len(selected) < target_count:
+        selected = list(order[:target_count])
+        threshold_applied = 0.0
+        fallback_used = True
+        pool_expanded = True
+        fallback_steps.append(
+            {
+                "stage": "fallback_truncate",
+                "threshold_angstrom": 0.0,
+                "selected_count": len(selected),
+            }
+        )
+    diversity_elapsed = time.perf_counter() - diversity_start
+
+    candidates: list[CoarseCandidate] = []
+    term_names = ("vdw", "electrostatics", "hydrophobic", "polar", "pocket_prior")
+    for index in selected:
+        conformer_index = int(assignment_tensor[index].item())
+        quaternion = tuple(
+            float(value) for value in quaternion_tensor[index].tolist()
+        )
+        candidate_id_material = (
+            f"{fingerprint}|{int(index)}|conformer_{conformer_index}|"
+            + "|".join(f"{float(value).hex()}" for value in quaternion)
+        ).encode("utf-8")
+        candidate_id = "p0ctf-" + hashlib.sha256(candidate_id_material).hexdigest()[:20]
+        score_value = float(scores[index].item())
+        terms_for_candidate = {
+            name: float(coarse_terms[name][index].item()) for name in term_names
+        }
+        candidates.append(
+            CoarseCandidate(
+                candidate_id=candidate_id,
+                proposal_index=int(index),
+                coordinates=rigid_coordinates[index].detach().clone(),
+                rotation=rotation_tensor[index].detach().clone(),
+                translation=translation_tensor[index].detach().clone(),
+                quaternion=quaternion,
+                torsion_angles=torsion_tensor[index].detach().clone(),
+                coarse_score=score_value,
+                coarse_energy=score_value,
+                coarse_terms=terms_for_candidate,
+                conformer_index=conformer_index,
+            )
+        )
+
+    sorted_scores = torch.sort(scores).values
+    elapsed_total = time.perf_counter() - started
+    timings = {
+        "coarse_generation": float(generation_elapsed),
+        "coarse_scoring": float(scoring_elapsed),
+        "diversity_filter": float(diversity_elapsed),
+        "coarse_total": float(elapsed_total),
+    }
+    return CoarseSearchResult(
+        backend=SEARCH_BACKEND_ID,
+        coarse_backend=COARSE_BACKEND_ID,
+        seed=int(seed),
+        coarse_candidate_count=int(coarse_candidate_count),
+        coarse_budget=int(coarse_candidate_count),
+        coarse_scored_count=coarse_scored_count,
+        coarse_failure_count=coarse_failure_count,
+        top_pool_size=int(pool_limit),
+        fine_candidate_count=int(len(candidates)),
+        diverse_candidate_count=int(len(candidates)),
+        diversity_rmsd_angstrom=float(diversity_rmsd_angstrom),
+        diversity_threshold_applied=float(threshold_applied),
+        diversity_fallback_used=bool(fallback_used),
+        diversity_pool_expanded=bool(pool_expanded),
+        diversity_fallback_steps=tuple(fallback_steps),
+        coarse_elapsed_sec=float(elapsed_total),
+        timings_sec=timings,
+        scene_fingerprint_sha256=fingerprint,
+        receptor_atom_count=int(receptor.shape[0]),
+        coarse_receptor_atom_count=int(cropped_receptor.shape[0]),
+        coarse_score_min=float(sorted_scores[0].item()),
+        coarse_score_max=float(sorted_scores[-1].item()),
+        coarse_score_median=float(torch.median(sorted_scores).item()),
+        candidates=tuple(candidates),
+        conformer_count=int(conformer_count),
+        conformer_indices=tuple(range(conformer_count)),
+        conformers_used=int(conformer_count),
+    )
+
+
 def generate_coarse_to_fine_candidates(
     receptor_coordinates: torch.Tensor | Sequence[Sequence[float]],
     receptor_elements: Sequence[str],
@@ -811,6 +1180,7 @@ def generate_coarse_to_fine_candidates(
     diversity_rmsd_angstrom: float = DIVERSITY_RMSD_ANGSTROM,
     max_receptor_atoms: int = MAX_COARSE_RECEPTOR_ATOMS,
     receptor_crop_margin_angstrom: float = COARSE_RECEPTOR_CROP_MARGIN_ANGSTROM,
+    conformer_coordinates: Sequence[torch.Tensor] | None = None,
 ) -> CoarseSearchResult:
     """Generate deterministic coarse poses, coarse-score, and diversify.
 
@@ -852,6 +1222,38 @@ def generate_coarse_to_fine_candidates(
     for index, rotor in enumerate(rotor_tuple):
         if not isinstance(rotor, P0TorsionRotor):
             raise TypeError(f"rotors[{index}] must be P0TorsionRotor")
+    conformer_tensors = _validate_conformer_coordinates(
+        conformer_coordinates, int(ligand.shape[0])
+    )
+    multi_conformer = (
+        conformer_tensors is not None and len(conformer_tensors) > 1
+    )
+    if multi_conformer:
+        effective_coarse_count, effective_fine_count = (
+            _multi_conformer_effective_counts(
+                coarse_candidate_count, fine_candidate_count
+            )
+        )
+        return _generate_multi_conformer_search(
+            started=started,
+            receptor=receptor,
+            receptor_elements_norm=receptor_elements_norm,
+            ligand=ligand,
+            ligand_elements_norm=ligand_elements_norm,
+            pocket=pocket,
+            rotor_tuple=rotor_tuple,
+            seed=seed,
+            conformer_tensors=conformer_tensors,
+            coarse_candidate_count=effective_coarse_count,
+            fine_candidate_count=effective_fine_count,
+            top_pool_size=int(top_pool_size),
+            diversity_rmsd_angstrom=float(diversity_rmsd_angstrom),
+            max_receptor_atoms=int(max_receptor_atoms),
+            receptor_crop_margin_angstrom=float(receptor_crop_margin_angstrom),
+        )
+    if conformer_tensors is not None:
+        # A single supplied conformer follows the exact single-conformer path.
+        ligand = conformer_tensors[0]
 
     fingerprint = _scene_fingerprint_sha256(
         seed=seed,
@@ -1071,6 +1473,7 @@ def generate_coarse_to_fine_candidates(
                 coarse_score=score_value,
                 coarse_energy=score_value,
                 coarse_terms=terms_for_candidate,
+                conformer_index=0,
             )
         )
 
@@ -1109,7 +1512,15 @@ def generate_coarse_to_fine_candidates(
             torch.median(sorted_scores).item()
         ),
         candidates=tuple(candidates),
+        conformer_count=1,
+        conformer_indices=(0,),
+        conformers_used=1,
     )
+
+
+generate_coarse_candidates = generate_coarse_to_fine_candidates
+
+
 def _feature_tensor(
     rows: Sequence[Sequence[int]], *, width: int
 ) -> tuple[torch.Tensor, ...]:
@@ -1501,9 +1912,15 @@ __all__ = [
     "DIVERSITY_FALLBACK_THRESHOLDS",
     "DIVERSITY_RMSD_ANGSTROM",
     "FINE_CANDIDATE_COUNT",
+    "MAX_MULTI_CONFORMERS",
+    "MULTI_CONFORMER_COARSE_CANDIDATE_MIN",
+    "MULTI_CONFORMER_COARSE_CANDIDATE_MAX",
+    "MULTI_CONFORMER_FINE_CANDIDATE_MIN",
+    "MULTI_CONFORMER_FINE_CANDIDATE_MAX",
     "SEARCH_BACKEND_ID",
     "SEARCH_SEED",
     "build_soft_core_chemistry_objective",
+    "generate_coarse_candidates",
     "generate_coarse_to_fine_candidates",
     "score_coarse_poses",
 ]
