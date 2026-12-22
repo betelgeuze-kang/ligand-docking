@@ -9,9 +9,27 @@ from typing import Any, Sequence
 
 from .contracts import FacadeError
 from .facade import FACADE_VERSION, UnifiedFacade
+from .packaging_manifest import packaging_manifest
 
 
 _PASS_THROUGH_COMMANDS = frozenset({"product", "engine-v2", "engine-v2-standalone"})
+_PREPARE_ALIASES = {
+    "receptor": "prepare-receptor",
+    "ligands": "prepare-ligands",
+    "pocket": "define-pocket",
+    "prepare-receptor": "prepare-receptor",
+    "prepare-ligands": "prepare-ligands",
+    "define-pocket": "define-pocket",
+}
+_PREPARE_HELP = """usage: betelgeuze prepare {receptor|ligands|pocket} [OPTIONS]
+
+Delegate prepared-input generation to the Engine v2 standalone CLI:
+  receptor  -> betelgeuze-engine-v2-standalone prepare-receptor
+  ligands   -> betelgeuze-engine-v2-standalone prepare-ligands
+  pocket    -> betelgeuze-engine-v2-standalone define-pocket
+
+Run `betelgeuze prepare <verb> --help` for the Engine v2 options.
+"""
 
 
 class _StrictArgumentParser(argparse.ArgumentParser):
@@ -38,10 +56,10 @@ def _print_error(error: FacadeError) -> None:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
-        prog="betelgeuze-app",
+        prog="betelgeuze",
         description=(
-            "Read-only-by-default unified facade over the Betelgeuze product and "
-            "Engine v2. Engine write/execution delegation requires --allow-execution."
+            "Betelgeuze commercial product CLI: diagnose the installation, prepare "
+            "inputs, dock ligands, report results, or serve the product API."
         ),
     )
     parser.add_argument("--version", action="version", version=FACADE_VERSION)
@@ -83,7 +101,114 @@ def _build_parser() -> argparse.ArgumentParser:
         add_help=False,
     )
     standalone.add_argument("args", nargs=argparse.REMAINDER)
+    dock = subparsers.add_parser(
+        "dock",
+        help="run the end-to-end docking pipeline",
+        add_help=False,
+    )
+    dock.add_argument("args", nargs=argparse.REMAINDER)
+    prepare = subparsers.add_parser(
+        "prepare",
+        help="prepare receptor, ligand, or pocket inputs via Engine v2 standalone",
+        add_help=False,
+    )
+    prepare.add_argument("args", nargs=argparse.REMAINDER)
+    report = subparsers.add_parser(
+        "report",
+        help="build a report via the Engine v2 standalone CLI",
+        add_help=False,
+    )
+    report.add_argument("args", nargs=argparse.REMAINDER)
+    serve = subparsers.add_parser(
+        "serve",
+        help="serve the commercial product API and viewer",
+    )
+    serve.add_argument("--host", default="127.0.0.1", help="bind address")
+    serve.add_argument("--port", type=int, default=8000, help="bind port")
     return parser
+
+
+def _dock_parser() -> argparse.ArgumentParser:
+    parser = _StrictArgumentParser(
+        prog="betelgeuze dock",
+        description="Run the end-to-end commercial docking pipeline.",
+    )
+    parser.add_argument(
+        "--receptor", "--receptor-path", dest="receptor_path", required=True
+    )
+    parser.add_argument("--ligand", "--ligand-path", dest="ligand_path", required=True)
+    parser.add_argument("--out-dir", "--output-dir", dest="out_dir", required=True)
+    parser.add_argument("--pocket", default=None)
+    parser.add_argument("--top-k", dest="top_k", type=int, default=5)
+    parser.add_argument(
+        "--refine", action=argparse.BooleanOptionalAction, default=True
+    )
+    return parser
+
+
+def _run_dock(argv: list[str]) -> int:
+    if not argv:
+        _dock_parser().print_help()
+        return 2
+    arguments = _dock_parser().parse_args(argv)
+    try:
+        from betelgeuze_app.docking_pipeline import run_docking_pipeline
+    except ImportError as exc:
+        raise FacadeError(
+            "docking_pipeline_unavailable",
+            f"unable to import betelgeuze_app.docking_pipeline: {exc}",
+            category="dependency_unavailable",
+        ) from exc
+    from pathlib import Path
+
+    result = run_docking_pipeline(
+        receptor_path=Path(arguments.receptor_path),
+        ligand_path=Path(arguments.ligand_path),
+        out_dir=Path(arguments.out_dir),
+        pocket=Path(arguments.pocket) if arguments.pocket else None,
+        top_k=arguments.top_k,
+        refine=arguments.refine,
+    )
+    sys.stdout.write(
+        json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2, default=str)
+    )
+    sys.stdout.write("\n")
+    return 0
+
+
+def _run_prepare(argv: list[str]) -> int:
+    if not argv or argv[0] in {"--help", "-h"}:
+        sys.stdout.write(_PREPARE_HELP)
+        return 0 if argv else 2
+    verb = _PREPARE_ALIASES.get(argv[0])
+    if verb is None:
+        raise FacadeError(
+            "invalid_prepare_target",
+            f"expected one of: {', '.join(sorted(_PREPARE_ALIASES))}; got {argv[0]!r}",
+            category="invalid_request",
+        )
+    return UnifiedFacade().engine_main(
+        [verb, *argv[1:]], mode="standalone", allow_execution=True
+    )
+
+
+def _run_report(argv: list[str]) -> int:
+    return UnifiedFacade().engine_main(
+        ["report", *argv], mode="standalone", allow_execution=True
+    )
+
+
+def _run_serve(host: str, port: int) -> int:
+    try:
+        from api.commercial_app import serve
+    except ImportError as exc:
+        raise FacadeError(
+            "commercial_api_unavailable",
+            f"unable to import api.commercial_app: {exc}",
+            category="dependency_unavailable",
+        ) from exc
+    result = serve(host=host, port=port)
+    return 0 if result is None else int(result)
 
 
 def _pass_through(
@@ -116,6 +241,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         if raw_arguments and raw_arguments[0] in _PASS_THROUGH_COMMANDS:
             return _pass_through(raw_arguments[0], raw_arguments[1:])
 
+        # New commercial commands own option-like argv (for example
+        # `dock --receptor ...`), so dispatch them before argparse consumes
+        # those tokens. Their help text is still listed by the root parser.
+        if raw_arguments and raw_arguments[0] in {"dock", "prepare", "report"}:
+            command, rest = raw_arguments[0], raw_arguments[1:]
+            if command == "dock":
+                return _run_dock(rest)
+            if command == "prepare":
+                return _run_prepare(rest)
+            return _run_report(rest)
+
         # argparse's REMAINDER does not accept receiver argv that starts with
         # an option when a root option precedes the pass-through subcommand
         # (for example, "--allow-execution product --root /tmp/root
@@ -145,6 +281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         if arguments.command == "doctor":
             result = facade.doctor()
+            result["packaging"] = packaging_manifest()
             if arguments.json:
                 _print_json(result)
             else:
@@ -160,6 +297,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.args,
                 allow_execution=arguments.allow_execution,
             )
+        if arguments.command == "dock":
+            return _run_dock(list(arguments.args))
+        if arguments.command == "prepare":
+            return _run_prepare(list(arguments.args))
+        if arguments.command == "report":
+            return _run_report(list(arguments.args))
+        if arguments.command == "serve":
+            return _run_serve(arguments.host, arguments.port)
         parser.error(f"unknown command: {arguments.command}")
         return 2
     except FacadeError as error:

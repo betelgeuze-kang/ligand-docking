@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "betelgeuze-md-product"
 version = "0.1.0"
-description = "Local molecular structure analysis, ligand-docking readiness, CAMEO validation, and cleanup operations surfaces."
+description = "Betelgeuze commercial product: single-package molecular modeling, preparation, docking, and reporting CLI."
 requires-python = ">=3.10"
 dynamic = ["dependencies"]
 
@@ -14,33 +14,34 @@ research = ["torch==2.6.0", "rdkit==2026.3.6"]
 assay-development = ["rdkit==2026.3.6", "scipy==1.15.3", "scikit-learn==1.7.2"]
 
 [project.scripts]
-betelgeuze-product = "betelgeuze_product.cli:main"
-betelgeuze-cameo = "betelgeuze_cameo.cli:main"
-betelgeuze-cleanup = "betelgeuze_cleanup.cli:main"
+betelgeuze = "betelgeuze_app.cli:main"
 betelgeuze-dock = "betelgeuze_product.docking_cli:main"
-betelgeuze-app = "betelgeuze_app.cli:main"
-
-betelgeuze-comparison-receipt = "betelgeuze_product.comparison_receipts:main"
-betelgeuze-comparison = "betelgeuze_product.installed_synthetic_comparison:main"
-betelgeuze-prepared-fourier = "betelgeuze_product.cpu_refinement_fourier_v1.workflow:main"
 
 [tool.setuptools.packages.find]
 include = [
   "api*",
-  "core*",
-  "betelgeuze_engine*",
-  "betelgeuze_ai_md*",
+  "betelgeuze_app*",
+  "betelgeuze_engine_v2*",
   "betelgeuze_product*",
+  "config*",
+  "viewer*",
+]
+exclude = [
+  "benchmarks*",
+  "casp17*",
+  "tools*",
+  "core*",
+  "betelgeuze_engine",
+  "betelgeuze_engine.*",
+  "betelgeuze_ai_md*",
   "betelgeuze_cameo*",
   "betelgeuze_cleanup*",
-  "betelgeuze_app*",
-  "config*",
 ]
-exclude = ["benchmarks*"]
 
 [tool.setuptools.package-data]
 "betelgeuze_engine_v2.docking" = ["synthetic_d0_fixture_admission.json"]
 config = ["product_capability_matrix.yaml"]
+viewer = ["index.html", "app.js", "style.css", "vendor/**/*"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements-package.txt"]}
