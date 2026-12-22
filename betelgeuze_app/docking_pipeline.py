@@ -740,6 +740,12 @@ def run_docking_pipeline(
             pocket_authenticated,
             charge_metadata=charge_metadata,
         )
+        large_ring_rigid_fallback = bool(
+            getattr(scoring_session, "large_ring_rigid_fallback", False)
+        )
+        large_ring_fallback_reason = str(
+            getattr(scoring_session, "fallback_reason", "") or ""
+        )
         hard_objective = (
             build_chemistry_objective(scoring_session) if refine else None
         )
@@ -996,6 +1002,8 @@ def run_docking_pipeline(
             "score_units": SCORER_SCORE_UNITS,
             "rotor_count": len(rotors),
             "rotors_detected": rotors_to_dicts(rotors),
+            "large_ring_rigid_fallback": large_ring_rigid_fallback,
+            "large_ring_fallback_reason": large_ring_fallback_reason,
             "backend": {
                 "search": coarse_search.backend,
                 "scoring": SCORER_BACKEND_ID,
@@ -1010,7 +1018,9 @@ def run_docking_pipeline(
                 "scorer_version": scoring_session.scorer.scorer_version,
                 "validated_for_docking_ranking": False,
                 "claim_safe": False,
-                "charge_assignment": charge_metadata,
+                "charge_assignment": dict(scoring_session.charge_metadata),
+                "large_ring_rigid_fallback": large_ring_rigid_fallback,
+                "fallback_reason": large_ring_fallback_reason,
                 "candidate_failure_count": len(scoring_failures),
                 "candidate_failures": scoring_failures,
             },
