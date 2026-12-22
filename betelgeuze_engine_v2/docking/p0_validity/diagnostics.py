@@ -1,0 +1,2309 @@
+"""Independent P0 pose-validity diagnostics.
+
+This module is a diagnostic-only supplement to the V7 validity and contact
+contracts.  It deliberately does not monkeypatch, wrap, or change the existing
+docking pipeline and it never claims PoseBusters equivalence.  Every metric is
+computed from caller-supplied coordinates, element symbols, and optional role
+labels; no element, topology, protonation, or water inference is performed.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import hashlib
+import json
+import math
+from types import MappingProxyType
+from typing import Any, Mapping, Sequence
+
+import torch
+
+
+P0_VALIDITY_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity/1.0.0"
+P0_CONFIG_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity_config/1.0.0"
+P0_COORDINATE_IDENTITY_SCHEMA_ID = "betelgeuze.docking.p0_coordinate_identity/1.0.0"
+P0_POSE_PAIR_IDENTITY_SCHEMA_ID = "betelgeuze.docking.p0_pose_pair_identity/1.0.0"
+P0_RADIUS_POLICY_ID = "p0.vdw.bondi_alvarez_common_bioelements_subset/1.0.0"
+P0_RADII_TABLE_ID = "p0.radii.bondi_alvarez_common_bioelements_subset/1.0.0"
+P0_SPARSE_ALGORITHM_ID = "p0.sparse_cell_map.chebyshev_neighborhood/1.0.0"
+P0_BRUTEFORCE_ALGORITHM_ID = "p0.bruteforce_full_pair/1.0.0"
+
+HARD_MAX_LIGAND_ATOMS = 512
+HARD_MAX_RECEPTOR_ATOMS = 100_000
+HARD_MAX_LIGAND_PAIR_CHECKS = 2_000_000
+HARD_MAX_RECEPTOR_CANDIDATE_PAIRS = 4_000_000
+HARD_MAX_REPORTED_PAIRS = 1024
+
+DEFAULT_SEVERE_OVERLAP_SCALE = 0.55
+DEFAULT_CONTACT_CUTOFF_ANGSTROM = 4.0
+DEFAULT_CELL_SIZE_ANGSTROM = 3.5
+
+DEFAULT_RADII_ANGSTROM: Mapping[str, float] = MappingProxyType(
+    {
+        "H": 1.20,
+        "C": 1.70,
+        "N": 1.55,
+        "O": 1.52,
+        "F": 1.47,
+        "P": 1.80,
+        "S": 1.80,
+        "CL": 1.75,
+        "BR": 1.85,
+        "I": 1.98,
+        "NA": 2.27,
+        "MG": 1.73,
+        "CA": 2.31,
+        "CO": 2.00,
+        "ZN": 2.01,
+        "FE": 2.00,
+    }
+)
+METAL_ELEMENTS = frozenset({"NA", "MG", "CA", "CO", "ZN", "FE"})
+HYDROGEN_ELEMENTS = frozenset({"H", "D"})
+ALLOWED_HYDROGEN_POLICIES = frozenset({"include", "exclude"})
+ALLOWED_WATER_POLICIES = frozenset({"vdw", "exclude"})
+ALLOWED_METAL_POLICIES = frozenset({"vdw", "exclude", "reject"})
+ALLOWED_COFACTOR_POLICIES = frozenset({"vdw", "exclude", "reject"})
+ALLOWED_MAPPING_POLICIES = frozenset({"strict", "skip_unknown"})
+ALLOWED_ALGORITHMS = frozenset({"sparse", "brute_force"})
+
+# V7 reference constants, recorded for comparison only.  This module does not
+# mutate the V7 defaults or reuse the V7 context as a mutable singleton.
+V7_REFERENCE_DEFAULTS: Mapping[str, Any] = MappingProxyType(
+    {
+        "ligand_self_clash_angstrom": 0.75,
+        "receptor_ligand_clash_angstrom": 0.80,
+        "severe_overlap_scale": 0.55,
+        "cell_size_angstrom": 3.5,
+        "max_ligand_pair_checks": 250_000,
+        "max_receptor_candidate_pairs": 1_000_000,
+        "ligand_metal_support": False,
+        "receptor_ion_proxy_elements": ("NA", "MG", "CA", "CO", "ZN", "FE"),
+    }
+)
+
+_ROLE_SEPARATOR = frozenset(".-_:/|,;()[]{} ")
+
+
+class ValidityDiagnosticError(ValueError):
+    """Typed, non-claiming diagnostic failure."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = str(code)
+        self.message = str(message)
+        super().__init__(f"{self.code}: {self.message}")
+
+
+class ValidityCapError(ValidityDiagnosticError):
+    """A documented compute or memory bound was exceeded."""
+
+    def __init__(self, cap_name: str, limit: int, observed: int) -> None:
+        self.cap_name = str(cap_name)
+        self.limit = int(limit)
+        self.observed = int(observed)
+        super().__init__(
+            "cap_exceeded",
+            f"{self.cap_name} exceeded: limit={self.limit}, observed={self.observed}",
+        )
+
+
+def _canonical_sha256(value: object) -> str:
+    try:
+        encoded = json.dumps(
+            value,
+            ensure_ascii=True,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("ascii")
+    except (TypeError, ValueError) as exc:
+        raise ValidityDiagnosticError(
+            "noncanonical_identity",
+            "diagnostic identity is not canonical JSON",
+        ) from exc
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _jsonable(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return value
+
+
+def _freeze(value: object) -> object:
+    if isinstance(value, Mapping):
+        return MappingProxyType(
+            {str(key): _freeze(item) for key, item in value.items()}
+        )
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _exact_int(
+    value: object,
+    *,
+    name: str,
+    minimum: int,
+    maximum: int,
+) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidityDiagnosticError(
+            "invalid_config",
+            f"{name} must be an integer",
+        )
+    if value < minimum or value > maximum:
+        raise ValidityDiagnosticError(
+            "invalid_config",
+            f"{name} must be in [{minimum}, {maximum}]",
+        )
+    return value
+
+
+def _coords(
+    value: object,
+    *,
+    name: str,
+    require_nonempty: bool,
+) -> torch.Tensor:
+    if isinstance(value, torch.Tensor):
+        tensor = value
+        if not tensor.is_floating_point():
+            raise ValidityDiagnosticError(
+                "invalid_coordinates",
+                f"{name} must be a floating-point tensor",
+            )
+    else:
+        try:
+            tensor = torch.as_tensor(value, dtype=torch.float64)
+        except (TypeError, ValueError, RuntimeError) as exc:
+            raise ValidityDiagnosticError(
+                "invalid_coordinates",
+                f"{name} is not convertible to coordinates",
+            ) from exc
+    if tensor.ndim != 2 or int(tensor.shape[-1]) != 3:
+        raise ValidityDiagnosticError(
+            "invalid_coordinates",
+            f"{name} must have shape [N,3]",
+        )
+    if require_nonempty and int(tensor.shape[0]) < 1:
+        raise ValidityDiagnosticError(
+            "empty_coordinates",
+            f"{name} must contain at least one coordinate",
+        )
+    if not bool(torch.isfinite(tensor).all().item()):
+        raise ValidityDiagnosticError(
+            "non_finite_coordinates",
+            f"{name} must contain finite coordinates",
+        )
+    return (
+        tensor.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+        .requires_grad_(False)
+    )
+
+
+def _normalize_element_text(value: object, *, name: str) -> str:
+    if not isinstance(value, str):
+        raise ValidityDiagnosticError(
+            "invalid_element",
+            f"{name} must be a string element symbol",
+        )
+    text = value.strip().upper()
+    if not text:
+        raise ValidityDiagnosticError(
+            "invalid_element",
+            f"{name} must be non-empty",
+        )
+    return text
+
+
+def _normalize_role(value: object, *, name: str) -> str:
+    if not isinstance(value, str):
+        raise ValidityDiagnosticError(
+            "invalid_role",
+            f"{name} must be a string role label",
+        )
+    text = value.strip().lower()
+    if not text:
+        raise ValidityDiagnosticError(
+            "invalid_role",
+            f"{name} must be non-empty",
+        )
+    return text
+
+
+def _role_tokens(role: str) -> frozenset[str]:
+    return frozenset(
+        token
+        for token in "".join(
+            character if character not in _ROLE_SEPARATOR else " "
+            for character in role.lower()
+        ).split()
+        if token
+    )
+
+
+def _contains_water_role(role: str) -> bool:
+    tokens = _role_tokens(role)
+    return "water" in tokens or "hoh" in tokens or "solvent" in tokens
+
+
+def _contains_cofactor_role(role: str) -> bool:
+    tokens = _role_tokens(role)
+    return "cofactor" in tokens or "cofactors" in tokens
+
+
+@dataclass(frozen=True)
+class CoordinateIdentity:
+    """Identity of exact float64 coordinate values in input order."""
+
+    schema_id: str
+    coordinates_sha256: str
+    shape: tuple[int, int]
+    finite: bool
+    dtype: str
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "schema_id": self.schema_id,
+            "coordinates_sha256": self.coordinates_sha256,
+            "shape": list(self.shape),
+            "finite": self.finite,
+            "dtype": self.dtype,
+        }
+
+
+@dataclass(frozen=True)
+class CoordinateIdentityDiagnostic:
+    """Coordinate identity diagnostic with an explicit pose-pair digest."""
+
+    schema_id: str
+    ligand: CoordinateIdentity
+    receptor: CoordinateIdentity | None
+    pose_pair_sha256: str
+    scope: str = "exact_float64_cpu_values_in_input_order"
+    claim_safe: bool = False
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "schema_id": self.schema_id,
+            "ligand": self.ligand.to_dict(),
+            "receptor": (
+                None if self.receptor is None else self.receptor.to_dict()
+            ),
+            "pose_pair_sha256": self.pose_pair_sha256,
+            "scope": self.scope,
+            "claim_safe": False,
+        }
+
+
+def _coordinate_identity_tensor(
+    tensor: torch.Tensor,
+    *,
+    schema_id: str,
+) -> CoordinateIdentity:
+    normalized = _coords(tensor, name="coordinates", require_nonempty=False)
+    digest = _canonical_sha256(
+        {
+            "schema_id": str(schema_id),
+            "shape": [int(size) for size in normalized.shape],
+            "values_hex": [
+                float(item).hex() for item in normalized.reshape(-1).tolist()
+            ],
+        }
+    )
+    return CoordinateIdentity(
+        schema_id=str(schema_id),
+        coordinates_sha256=digest,
+        shape=(int(normalized.shape[0]), 3),
+        finite=True,
+        dtype="float64",
+    )
+
+
+def coordinate_identity_sha256(
+    coordinates: object,
+    *,
+    schema_id: str = P0_COORDINATE_IDENTITY_SCHEMA_ID,
+) -> str:
+    """Return an order-sensitive digest of exact float64 coordinate values."""
+
+    tensor = _coords(coordinates, name="coordinates", require_nonempty=False)
+    return _coordinate_identity_tensor(tensor, schema_id=schema_id).coordinates_sha256
+
+
+def diagnose_coordinate_identity(
+    ligand_coordinates: object,
+    receptor_coordinates: object | None = None,
+    *,
+    schema_id: str = P0_COORDINATE_IDENTITY_SCHEMA_ID,
+) -> CoordinateIdentityDiagnostic:
+    """Build order-sensitive ligand/receptor identities without inference."""
+
+    ligand = _coordinate_identity_tensor(
+        _coords(ligand_coordinates, name="ligand_coordinates", require_nonempty=False),
+        schema_id=schema_id,
+    )
+    receptor: CoordinateIdentity | None = None
+    if receptor_coordinates is not None:
+        receptor = _coordinate_identity_tensor(
+            _coords(
+                receptor_coordinates,
+                name="receptor_coordinates",
+                require_nonempty=False,
+            ),
+            schema_id=schema_id,
+        )
+    pair_digest = _canonical_sha256(
+        {
+            "schema_id": P0_POSE_PAIR_IDENTITY_SCHEMA_ID,
+            "ligand": ligand.to_dict(),
+            "receptor": None if receptor is None else receptor.to_dict(),
+        }
+    )
+    return CoordinateIdentityDiagnostic(
+        schema_id=schema_id,
+        ligand=ligand,
+        receptor=receptor,
+        pose_pair_sha256=pair_digest,
+    )
+
+
+@dataclass(frozen=True)
+class RadiusPolicy:
+    """Explicit radius, unit, and atom-inclusion policy for diagnostics.
+
+    Defaults retain the V7 radii subset and severe-overlap scale, but this
+    object is independent and never mutates the V7 policy.  Water, cofactor,
+    hydrogen, and metal handling is explicit and must be selected by the
+    caller; it is not inferred from PDB residue names.
+    """
+
+    policy_id: str = P0_RADIUS_POLICY_ID
+    radii_table_id: str = P0_RADII_TABLE_ID
+    units: str = "angstrom"
+    radii_angstrom: Mapping[str, float] = field(
+        default_factory=lambda: dict(DEFAULT_RADII_ANGSTROM)
+    )
+    hydrogen_policy: str = "include"
+    water_policy: str = "vdw"
+    metal_policy: str = "vdw"
+    cofactor_policy: str = "vdw"
+    mapping_policy: str = "strict"
+    element_aliases: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.policy_id, str) or not self.policy_id.strip():
+            raise ValidityDiagnosticError(
+                "invalid_policy",
+                "policy_id must be non-empty",
+            )
+        if not isinstance(self.radii_table_id, str) or not self.radii_table_id.strip():
+            raise ValidityDiagnosticError(
+                "invalid_policy",
+                "radii_table_id must be non-empty",
+            )
+        if self.units != "angstrom":
+            raise ValidityDiagnosticError(
+                "unsupported_units",
+                "only angstrom is supported; implicit unit conversion is forbidden",
+            )
+        for name, value, allowed in (
+            ("hydrogen_policy", self.hydrogen_policy, ALLOWED_HYDROGEN_POLICIES),
+            ("water_policy", self.water_policy, ALLOWED_WATER_POLICIES),
+            ("metal_policy", self.metal_policy, ALLOWED_METAL_POLICIES),
+            ("cofactor_policy", self.cofactor_policy, ALLOWED_COFACTOR_POLICIES),
+            ("mapping_policy", self.mapping_policy, ALLOWED_MAPPING_POLICIES),
+        ):
+            if value not in allowed:
+                raise ValidityDiagnosticError(
+                    "invalid_policy",
+                    f"{name} must be one of {sorted(allowed)}",
+                )
+        radii: dict[str, float] = {}
+        for key, raw in dict(self.radii_angstrom).items():
+            symbol = _normalize_element_text(key, name="radii_angstrom key")
+            radius = float(raw)
+            if not math.isfinite(radius) or radius <= 0.0:
+                raise ValidityDiagnosticError(
+                    "invalid_policy",
+                    f"radius for {symbol} must be finite and positive",
+                )
+            if symbol in radii:
+                raise ValidityDiagnosticError(
+                    "invalid_policy",
+                    f"duplicate radius after normalization for {symbol}",
+                )
+            radii[symbol] = radius
+        if not radii:
+            raise ValidityDiagnosticError(
+                "invalid_policy",
+                "at least one radius is required",
+            )
+        aliases: dict[str, str] = {}
+        for raw_key, raw_value in dict(self.element_aliases).items():
+            key = _normalize_element_text(raw_key, name="element_aliases key")
+            value = _normalize_element_text(
+                raw_value,
+                name="element_aliases value",
+            )
+            if key in aliases:
+                raise ValidityDiagnosticError(
+                    "invalid_policy",
+                    f"duplicate element alias for {key}",
+                )
+            aliases[key] = value
+        object.__setattr__(self, "radii_angstrom", MappingProxyType(radii))
+        object.__setattr__(self, "element_aliases", MappingProxyType(aliases))
+
+    @property
+    def max_radius_angstrom(self) -> float:
+        return float(max(self.radii_angstrom.values()))
+
+    def canonical_symbol(self, value: object, *, name: str = "element") -> str:
+        symbol = _normalize_element_text(value, name=name)
+        return self.element_aliases.get(symbol, symbol)
+
+    def radius(self, element: str) -> float:
+        symbol = self.canonical_symbol(element, name="element")
+        try:
+            return float(self.radii_angstrom[symbol])
+        except KeyError as exc:
+            raise ValidityDiagnosticError(
+                "unsupported_element",
+                f"unsupported element {symbol!r}",
+            ) from exc
+
+    def _body(self) -> dict[str, object]:
+        return {
+            "schema_id": "betelgeuze.docking.p0_radius_policy/1.0.0",
+            "policy_id": self.policy_id,
+            "radii_table_id": self.radii_table_id,
+            "units": self.units,
+            "radii_angstrom": dict(self.radii_angstrom),
+            "radii_angstrom_binary64_hex": {
+                element: radius.hex()
+                for element, radius in sorted(self.radii_angstrom.items())
+            },
+            "hydrogen_policy": self.hydrogen_policy,
+            "water_policy": self.water_policy,
+            "metal_policy": self.metal_policy,
+            "cofactor_policy": self.cofactor_policy,
+            "mapping_policy": self.mapping_policy,
+            "element_aliases": dict(self.element_aliases),
+        }
+
+    @property
+    def fingerprint_sha256(self) -> str:
+        return _canonical_sha256(self._body())
+
+    def to_dict(self) -> dict[str, object]:
+        return {**self._body(), "fingerprint_sha256": self.fingerprint_sha256}
+
+
+@dataclass(frozen=True)
+class ValidityDiagnosticConfig:
+    """Bounded configuration for P0 validity diagnostics."""
+
+    radius_policy: RadiusPolicy = field(default_factory=RadiusPolicy)
+    severe_overlap_scale: float = DEFAULT_SEVERE_OVERLAP_SCALE
+    contact_cutoff_angstrom: float = DEFAULT_CONTACT_CUTOFF_ANGSTROM
+    cell_size_angstrom: float = DEFAULT_CELL_SIZE_ANGSTROM
+    max_ligand_atoms: int = HARD_MAX_LIGAND_ATOMS
+    max_receptor_atoms: int = HARD_MAX_RECEPTOR_ATOMS
+    max_ligand_pair_checks: int = 250_000
+    max_receptor_candidate_pairs: int = 1_000_000
+    max_reported_pairs: int = 128
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.radius_policy, RadiusPolicy):
+            raise ValidityDiagnosticError(
+                "invalid_config",
+                "radius_policy must be a RadiusPolicy",
+            )
+        scale = float(self.severe_overlap_scale)
+        if not math.isfinite(scale) or not 0.1 <= scale <= 1.0:
+            raise ValidityDiagnosticError(
+                "invalid_config",
+                "severe_overlap_scale must be finite and in [0.1,1.0]",
+            )
+        cutoff = float(self.contact_cutoff_angstrom)
+        if not math.isfinite(cutoff) or not 0.1 <= cutoff <= 10.0:
+            raise ValidityDiagnosticError(
+                "invalid_config",
+                "contact_cutoff_angstrom must be finite and in [0.1,10.0]",
+            )
+        cell_size = float(self.cell_size_angstrom)
+        if not math.isfinite(cell_size) or not 0.5 <= cell_size <= 10.0:
+            raise ValidityDiagnosticError(
+                "invalid_config",
+                "cell_size_angstrom must be finite and in [0.5,10.0]",
+            )
+        required_cell = (
+            2.0 * self.radius_policy.max_radius_angstrom * scale
+        )
+        if cell_size + 1.0e-12 < required_cell:
+            raise ValidityDiagnosticError(
+                "invalid_config",
+                "cell_size_angstrom must cover the maximum severe-overlap cutoff",
+            )
+        ligand_atoms = _exact_int(
+            self.max_ligand_atoms,
+            name="max_ligand_atoms",
+            minimum=1,
+            maximum=HARD_MAX_LIGAND_ATOMS,
+        )
+        receptor_atoms = _exact_int(
+            self.max_receptor_atoms,
+            name="max_receptor_atoms",
+            minimum=1,
+            maximum=HARD_MAX_RECEPTOR_ATOMS,
+        )
+        ligand_pairs = _exact_int(
+            self.max_ligand_pair_checks,
+            name="max_ligand_pair_checks",
+            minimum=0,
+            maximum=HARD_MAX_LIGAND_PAIR_CHECKS,
+        )
+        receptor_pairs = _exact_int(
+            self.max_receptor_candidate_pairs,
+            name="max_receptor_candidate_pairs",
+            minimum=0,
+            maximum=HARD_MAX_RECEPTOR_CANDIDATE_PAIRS,
+        )
+        reported = _exact_int(
+            self.max_reported_pairs,
+            name="max_reported_pairs",
+            minimum=0,
+            maximum=HARD_MAX_REPORTED_PAIRS,
+        )
+        object.__setattr__(self, "severe_overlap_scale", scale)
+        object.__setattr__(self, "contact_cutoff_angstrom", cutoff)
+        object.__setattr__(self, "cell_size_angstrom", cell_size)
+        object.__setattr__(self, "max_ligand_atoms", ligand_atoms)
+        object.__setattr__(self, "max_receptor_atoms", receptor_atoms)
+        object.__setattr__(self, "max_ligand_pair_checks", ligand_pairs)
+        object.__setattr__(
+            self,
+            "max_receptor_candidate_pairs",
+            receptor_pairs,
+        )
+        object.__setattr__(self, "max_reported_pairs", reported)
+
+    @property
+    def scan_radius_angstrom(self) -> float:
+        # Any pair with nonzero vdW overlap is closer than 2 * max_radius.
+        # Contact counting can extend farther.
+        return max(
+            2.0 * self.radius_policy.max_radius_angstrom,
+            self.contact_cutoff_angstrom,
+        )
+
+    @property
+    def neighbor_cell_radius(self) -> int:
+        return int(
+            math.floor(
+                self.scan_radius_angstrom / self.cell_size_angstrom
+            )
+        ) + 1
+
+    def _body(self) -> dict[str, object]:
+        return {
+            "schema_id": P0_CONFIG_SCHEMA_ID,
+            "radius_policy_sha256": self.radius_policy.fingerprint_sha256,
+            "severe_overlap_scale_binary64_hex": self.severe_overlap_scale.hex(),
+            "contact_cutoff_angstrom_binary64_hex": (
+                self.contact_cutoff_angstrom.hex()
+            ),
+            "cell_size_angstrom_binary64_hex": self.cell_size_angstrom.hex(),
+            "max_ligand_atoms": self.max_ligand_atoms,
+            "max_receptor_atoms": self.max_receptor_atoms,
+            "max_ligand_pair_checks": self.max_ligand_pair_checks,
+            "max_receptor_candidate_pairs": self.max_receptor_candidate_pairs,
+            "max_reported_pairs": self.max_reported_pairs,
+        }
+
+    @property
+    def fingerprint_sha256(self) -> str:
+        return _canonical_sha256(self._body())
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            **self._body(),
+            "radius_policy": self.radius_policy.to_dict(),
+            "fingerprint_sha256": self.fingerprint_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class ClashPair:
+    scope: str
+    first_index: int
+    second_index: int
+    first_element: str
+    second_element: str
+    first_role: str
+    second_role: str
+    distance_angstrom: float
+    vdw_distance_ratio: float
+    overlap_angstrom: float
+    severity: float
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "scope": self.scope,
+            "first_index": self.first_index,
+            "second_index": self.second_index,
+            "first_element": self.first_element,
+            "second_element": self.second_element,
+            "first_role": self.first_role,
+            "second_role": self.second_role,
+            "distance_angstrom": self.distance_angstrom,
+            "vdw_distance_ratio": self.vdw_distance_ratio,
+            "overlap_angstrom": self.overlap_angstrom,
+            "severity": self.severity,
+        }
+
+
+@dataclass(frozen=True)
+class _PreparedContext:
+    ligand_coordinates: torch.Tensor
+    ligand_elements: tuple[str, ...]
+    ligand_roles: tuple[str, ...]
+    ligand_original_indices: tuple[int, ...]
+    ligand_radii: torch.Tensor
+    ligand_excluded_matrix: torch.Tensor
+    ligand_excluded_pairs: frozenset[tuple[int, int]]
+    ligand_ligand_full_pair_count: int
+    ligand_role_ids: torch.Tensor
+    ligand_role_labels: tuple[str, ...]
+    receptor_coordinates: torch.Tensor | None
+    receptor_elements: tuple[str, ...]
+    receptor_roles: tuple[str, ...]
+    receptor_original_indices: tuple[int, ...]
+    receptor_radii: torch.Tensor | None
+    receptor_role_ids: torch.Tensor | None
+    receptor_role_labels: tuple[str, ...]
+    receptor_ligand_full_pair_count: int
+    skipped_atom_counts: Mapping[str, Mapping[str, int]]
+
+
+def _normalize_pairs(
+    values: Sequence[tuple[int, int]],
+    *,
+    atom_count: int,
+    name: str,
+) -> set[tuple[int, int]]:
+    normalized: set[tuple[int, int]] = set()
+    for row in values:
+        try:
+            first_raw, second_raw = row
+            first = int(first_raw)
+            second = int(second_raw)
+        except (TypeError, ValueError) as exc:
+            raise ValidityDiagnosticError(
+                "invalid_excluded_pairs",
+                f"{name} must contain integer index pairs",
+            ) from exc
+        if (
+            isinstance(first_raw, bool)
+            or isinstance(second_raw, bool)
+            or first < 0
+            or second < 0
+            or first >= atom_count
+            or second >= atom_count
+            or first == second
+        ):
+            raise ValidityDiagnosticError(
+                "invalid_excluded_pairs",
+                f"{name} references invalid atom indices",
+            )
+        normalized.add(tuple(sorted((first, second))))
+    return normalized
+
+
+def _collect_roles(
+    values: Sequence[str] | None,
+    *,
+    count: int,
+    default: str,
+    name: str,
+) -> tuple[str, ...]:
+    if values is None:
+        return tuple(default for _ in range(count))
+    if len(values) != count:
+        raise ValidityDiagnosticError(
+            "role_count_mismatch",
+            f"{name} must have the same length as coordinates",
+        )
+    return tuple(
+        _normalize_role(item, name=f"{name}[{index}]")
+        for index, item in enumerate(values)
+    )
+
+
+def _collect_elements(
+    values: Sequence[str] | None,
+    *,
+    count: int,
+    name: str,
+) -> tuple[object, ...]:
+    if values is None:
+        raise ValidityDiagnosticError(
+            "element_count_mismatch",
+            f"{name} is required",
+        )
+    if len(values) != count:
+        raise ValidityDiagnosticError(
+            "element_count_mismatch",
+            f"{name} must have the same length as coordinates",
+        )
+    return tuple(values)
+
+
+def _filter_atoms(
+    raw_elements: Sequence[object],
+    roles: Sequence[str],
+    *,
+    side: str,
+    policy: RadiusPolicy,
+) -> tuple[
+    tuple[int, ...],
+    tuple[str, ...],
+    tuple[str, ...],
+    dict[str, int],
+]:
+    active_indices: list[int] = []
+    active_elements: list[str] = []
+    active_roles: list[str] = []
+    skipped: dict[str, int] = {}
+    for index, (raw_element, role) in enumerate(zip(raw_elements, roles)):
+        symbol = policy.canonical_symbol(
+            raw_element,
+            name=f"{side}_elements[{index}]",
+        )
+        reason: str | None = None
+        if symbol in HYDROGEN_ELEMENTS and policy.hydrogen_policy == "exclude":
+            reason = "hydrogen_policy"
+        if reason is None and _contains_water_role(role) and policy.water_policy == "exclude":
+            reason = "water_policy"
+        if reason is None and _contains_cofactor_role(role):
+            if policy.cofactor_policy == "exclude":
+                reason = "cofactor_policy"
+            elif policy.cofactor_policy == "reject":
+                raise ValidityDiagnosticError(
+                    "cofactor_not_allowed",
+                    f"{side} atom {index} has role {role!r} "
+                    "and cofactor_policy is reject",
+                )
+        if reason is None and symbol in METAL_ELEMENTS:
+            if policy.metal_policy == "exclude":
+                reason = "metal_policy"
+            elif policy.metal_policy == "reject":
+                raise ValidityDiagnosticError(
+                    "metal_not_allowed",
+                    f"{side} atom {index} is metal {symbol} "
+                    "and metal_policy is reject",
+                )
+        if reason is None and symbol not in policy.radii_angstrom:
+            if policy.mapping_policy == "strict":
+                raise ValidityDiagnosticError(
+                    "unsupported_element",
+                    f"{side} atom {index} has unsupported element {symbol!r}",
+                )
+            reason = "unknown_element"
+        if reason is not None:
+            skipped[reason] = skipped.get(reason, 0) + 1
+            continue
+        if symbol not in policy.radii_angstrom:
+            raise ValidityDiagnosticError(
+                "unsupported_element",
+                f"{side} atom {index} has unsupported element {symbol!r}",
+            )
+        active_indices.append(index)
+        active_elements.append(symbol)
+        active_roles.append(role)
+    return (
+        tuple(active_indices),
+        tuple(active_elements),
+        tuple(active_roles),
+        skipped,
+    )
+
+
+def _role_ids(roles: Sequence[str]) -> tuple[torch.Tensor, tuple[str, ...]]:
+    labels = tuple(sorted(set(roles)))
+    index = {label: position for position, label in enumerate(labels)}
+    ids = torch.tensor(
+        [index[role] for role in roles],
+        dtype=torch.long,
+        device="cpu",
+    )
+    return ids, labels
+
+
+def _prepare_context(
+    ligand_coordinates: object,
+    ligand_elements: Sequence[str] | None,
+    ligand_roles: Sequence[str] | None,
+    receptor_coordinates: object | None,
+    receptor_elements: Sequence[str] | None,
+    receptor_roles: Sequence[str] | None,
+    excluded_nonbonded_pairs: Sequence[tuple[int, int]],
+    bond_pairs: Sequence[tuple[int, int]],
+    config: ValidityDiagnosticConfig,
+) -> _PreparedContext:
+    ligand_tensor = _coords(
+        ligand_coordinates,
+        name="ligand_coordinates",
+        require_nonempty=True,
+    )
+    ligand_count = int(ligand_tensor.shape[0])
+    if ligand_count > config.max_ligand_atoms:
+        raise ValidityCapError(
+            "max_ligand_atoms",
+            config.max_ligand_atoms,
+            ligand_count,
+        )
+    raw_ligand_elements = _collect_elements(
+        ligand_elements,
+        count=ligand_count,
+        name="ligand_elements",
+    )
+    ligand_roles_input = _collect_roles(
+        ligand_roles,
+        count=ligand_count,
+        default="ligand",
+        name="ligand_roles",
+    )
+    normalized_excluded = _normalize_pairs(
+        tuple(excluded_nonbonded_pairs) + tuple(bond_pairs),
+        atom_count=ligand_count,
+        name="ligand excluded_pairs",
+    )
+    (
+        ligand_active,
+        ligand_active_elements,
+        ligand_active_roles,
+        ligand_skipped,
+    ) = _filter_atoms(
+        raw_ligand_elements,
+        ligand_roles_input,
+        side="ligand",
+        policy=config.radius_policy,
+    )
+    if not ligand_active:
+        raise ValidityDiagnosticError(
+            "no_active_ligand_atoms",
+            "ligand atom policy removed every ligand atom",
+        )
+    active_position = {
+        original: position
+        for position, original in enumerate(ligand_active)
+    }
+    active_excluded_pairs = frozenset(
+        (min(active_position[first], active_position[second]),
+         max(active_position[first], active_position[second]))
+        for first, second in normalized_excluded
+        if first in active_position and second in active_position
+    )
+    active_ligand_count = len(ligand_active)
+    excluded_matrix = torch.zeros(
+        (active_ligand_count, active_ligand_count),
+        dtype=torch.bool,
+        device="cpu",
+    )
+    for first, second in active_excluded_pairs:
+        excluded_matrix[first, second] = True
+        excluded_matrix[second, first] = True
+    ligand_full_pairs = (
+        active_ligand_count * (active_ligand_count - 1) // 2
+        - len(active_excluded_pairs)
+    )
+    ligand_coordinates_active = ligand_tensor[
+        torch.tensor(ligand_active, dtype=torch.long)
+    ]
+    ligand_radii = torch.tensor(
+        [
+            config.radius_policy.radii_angstrom[element]
+            for element in ligand_active_elements
+        ],
+        dtype=torch.float64,
+        device="cpu",
+    )
+    ligand_role_ids, ligand_role_labels = _role_ids(ligand_active_roles)
+
+    skipped: dict[str, dict[str, int]] = {}
+    if ligand_skipped:
+        skipped["ligand"] = ligand_skipped
+
+    receptor_coordinates_active: torch.Tensor | None = None
+    receptor_active_elements: tuple[str, ...] = ()
+    receptor_active_roles: tuple[str, ...] = ()
+    receptor_active_indices: tuple[int, ...] = ()
+    receptor_radii: torch.Tensor | None = None
+    receptor_role_ids: torch.Tensor | None = None
+    receptor_role_labels: tuple[str, ...] = ()
+    receptor_full_pairs = 0
+
+    if receptor_coordinates is None:
+        if receptor_elements is not None and len(receptor_elements) > 0:
+            raise ValidityDiagnosticError(
+                "element_count_mismatch",
+                "receptor_elements must be empty when receptor_coordinates is None",
+            )
+        if receptor_roles is not None and len(receptor_roles) > 0:
+            raise ValidityDiagnosticError(
+                "role_count_mismatch",
+                "receptor_roles must be empty when receptor_coordinates is None",
+            )
+
+    if receptor_coordinates is not None:
+        receptor_tensor = _coords(
+            receptor_coordinates,
+            name="receptor_coordinates",
+            require_nonempty=True,
+        )
+        receptor_count = int(receptor_tensor.shape[0])
+        if receptor_count > config.max_receptor_atoms:
+            raise ValidityCapError(
+                "max_receptor_atoms",
+                config.max_receptor_atoms,
+                receptor_count,
+            )
+        raw_receptor_elements = _collect_elements(
+            receptor_elements,
+            count=receptor_count,
+            name="receptor_elements",
+        )
+        receptor_roles_input = _collect_roles(
+            receptor_roles,
+            count=receptor_count,
+            default="receptor",
+            name="receptor_roles",
+        )
+        (
+            receptor_active,
+            receptor_active_elements,
+            receptor_active_roles,
+            receptor_skipped,
+        ) = _filter_atoms(
+            raw_receptor_elements,
+            receptor_roles_input,
+            side="receptor",
+            policy=config.radius_policy,
+        )
+        if not receptor_active:
+            raise ValidityDiagnosticError(
+                "no_active_receptor_atoms",
+                "receptor atom policy removed every receptor atom",
+            )
+        if receptor_skipped:
+            skipped["receptor"] = receptor_skipped
+        receptor_active_indices = receptor_active
+        receptor_coordinates_active = receptor_tensor[
+            torch.tensor(receptor_active, dtype=torch.long)
+        ]
+        receptor_radii = torch.tensor(
+            [
+                config.radius_policy.radii_angstrom[element]
+                for element in receptor_active_elements
+            ],
+            dtype=torch.float64,
+            device="cpu",
+        )
+        receptor_role_ids, receptor_role_labels = _role_ids(
+            receptor_active_roles
+        )
+        receptor_full_pairs = (
+            active_ligand_count * len(receptor_active)
+        )
+
+    return _PreparedContext(
+        ligand_coordinates=ligand_coordinates_active,
+        ligand_elements=ligand_active_elements,
+        ligand_roles=ligand_active_roles,
+        ligand_original_indices=ligand_active,
+        ligand_radii=ligand_radii,
+        ligand_excluded_matrix=excluded_matrix,
+        ligand_excluded_pairs=active_excluded_pairs,
+        ligand_ligand_full_pair_count=ligand_full_pairs,
+        ligand_role_ids=ligand_role_ids,
+        ligand_role_labels=ligand_role_labels,
+        receptor_coordinates=receptor_coordinates_active,
+        receptor_elements=receptor_active_elements,
+        receptor_roles=receptor_active_roles,
+        receptor_original_indices=receptor_active_indices,
+        receptor_radii=receptor_radii,
+        receptor_role_ids=receptor_role_ids,
+        receptor_role_labels=receptor_role_labels,
+        receptor_ligand_full_pair_count=receptor_full_pairs,
+        skipped_atom_counts=skipped,
+    )
+
+
+class _MetricAccumulator:
+    def __init__(
+        self,
+        *,
+        scope: str,
+        severe_scale: float,
+        contact_cutoff: float,
+        max_reported: int,
+        first_elements: Sequence[str],
+        second_elements: Sequence[str],
+        first_roles: Sequence[str],
+        second_roles: Sequence[str],
+        first_original_indices: Sequence[int],
+        second_original_indices: Sequence[int],
+        role_labels_a: Sequence[str],
+        role_labels_b: Sequence[str],
+        unordered_role_pairs: bool,
+    ) -> None:
+        self.scope = scope
+        self.severe_scale = float(severe_scale)
+        self.contact_cutoff = float(contact_cutoff)
+        self.max_reported = int(max_reported)
+        self.first_elements = tuple(first_elements)
+        self.second_elements = tuple(second_elements)
+        self.first_roles = tuple(first_roles)
+        self.second_roles = tuple(second_roles)
+        self.first_original_indices = tuple(first_original_indices)
+        self.second_original_indices = tuple(second_original_indices)
+        self.role_labels_a = tuple(role_labels_a)
+        self.role_labels_b = tuple(role_labels_b)
+        self.unordered_role_pairs = bool(unordered_role_pairs)
+        self.evaluated_pair_count = 0
+        self.clash_pair_count = 0
+        self.contact_count = 0
+        self.min_distance = float("inf")
+        self.min_gap = float("inf")
+        self.min_ratio = float("inf")
+        self.max_overlap = 0.0
+        self.max_clash_severity = 0.0
+        self.role_counts: dict[int, int] = {}
+        self._reported: list[tuple[tuple[object, ...], ClashPair]] = []
+
+    def _record_pair(
+        self,
+        *,
+        position_one: int,
+        position_two: int,
+        distance: float,
+        ratio: float,
+        overlap: float,
+    ) -> None:
+        severity = max(0.0, 1.0 - ratio)
+        first_original = self.first_original_indices[position_one]
+        second_original = self.second_original_indices[position_two]
+        pair = ClashPair(
+            scope=self.scope,
+            first_index=int(first_original),
+            second_index=int(second_original),
+            first_element=self.first_elements[position_one],
+            second_element=self.second_elements[position_two],
+            first_role=self.first_roles[position_one],
+            second_role=self.second_roles[position_two],
+            distance_angstrom=float(distance),
+            vdw_distance_ratio=float(ratio),
+            overlap_angstrom=float(overlap),
+            severity=float(severity),
+        )
+        key = (
+            -float(severity),
+            self.scope,
+            int(first_original),
+            int(second_original),
+        )
+        self._reported.append((key, pair))
+
+    def add(
+        self,
+        distances: torch.Tensor,
+        radius_sums: torch.Tensor,
+        first_positions: torch.Tensor,
+        second_positions: torch.Tensor,
+        role_codes: torch.Tensor,
+    ) -> None:
+        if int(distances.numel()) == 0:
+            return
+        distances = distances.detach().to(dtype=torch.float64, device="cpu")
+        radius_sums = radius_sums.detach().to(dtype=torch.float64, device="cpu")
+        first_positions = first_positions.detach().to(
+            dtype=torch.long,
+            device="cpu",
+        )
+        second_positions = second_positions.detach().to(
+            dtype=torch.long,
+            device="cpu",
+        )
+        role_codes = role_codes.detach().to(dtype=torch.long, device="cpu")
+        if not (
+            int(distances.numel())
+            == int(radius_sums.numel())
+            == int(first_positions.numel())
+            == int(second_positions.numel())
+            == int(role_codes.numel())
+        ):
+            raise ValidityDiagnosticError(
+                "internal_inconsistent_batch",
+                "pair metric batch arrays have inconsistent lengths",
+            )
+        if not bool(torch.isfinite(distances).all().item()):
+            raise ValidityDiagnosticError(
+                "internal_nonfinite_distance",
+                "pair distance batch contains non-finite values",
+            )
+        ratios = distances / radius_sums
+        gaps = distances - radius_sums
+        overlaps = torch.clamp(radius_sums - distances, min=0.0)
+        severe = ratios < self.severe_scale
+        contacts = distances <= self.contact_cutoff
+        count = int(distances.numel())
+        severe_count = int(severe.sum().item())
+        self.evaluated_pair_count += count
+        self.clash_pair_count += severe_count
+        self.contact_count += int(contacts.sum().item())
+        self.min_distance = min(self.min_distance, float(distances.min().item()))
+        self.min_gap = min(self.min_gap, float(gaps.min().item()))
+        self.min_ratio = min(self.min_ratio, float(ratios.min().item()))
+        self.max_overlap = max(
+            self.max_overlap,
+            float(overlaps.max().item()),
+        )
+        if severe_count:
+            self.max_clash_severity = max(
+                self.max_clash_severity,
+                float((1.0 - ratios[severe].min()).item()),
+            )
+            codes = role_codes[severe]
+            unique, frequencies = torch.unique(
+                codes,
+                sorted=True,
+                return_counts=True,
+            )
+            for code, frequency in zip(
+                unique.tolist(),
+                frequencies.tolist(),
+            ):
+                self.role_counts[int(code)] = (
+                    self.role_counts.get(int(code), 0)
+                    + int(frequency)
+                )
+        if self.max_reported > 0 and severe_count:
+            severe_positions = torch.nonzero(
+                severe,
+                as_tuple=False,
+            ).flatten()
+            if severe_count > self.max_reported:
+                selected_local = torch.topk(
+                    1.0 - ratios[severe_positions],
+                    k=self.max_reported,
+                    largest=True,
+                ).indices
+                selected = severe_positions[selected_local]
+            else:
+                selected = severe_positions
+            selected_positions = selected.tolist()
+            distance_values = distances[selected].tolist()
+            ratio_values = ratios[selected].tolist()
+            overlap_values = overlaps[selected].tolist()
+            first_values = first_positions[selected].tolist()
+            second_values = second_positions[selected].tolist()
+            for (
+                position_one,
+                position_two,
+                distance,
+                ratio,
+                overlap,
+            ) in zip(
+                first_values,
+                second_values,
+                distance_values,
+                ratio_values,
+                overlap_values,
+            ):
+                self._record_pair(
+                    position_one=int(position_one),
+                    position_two=int(position_two),
+                    distance=float(distance),
+                    ratio=float(ratio),
+                    overlap=float(overlap),
+                )
+            if len(self._reported) > self.max_reported:
+                self._reported.sort(key=lambda item: item[0])
+                del self._reported[self.max_reported:]
+
+    def finalize(self) -> dict[str, object]:
+        role_failures: dict[str, dict[str, int]] = {}
+        size_b = len(self.role_labels_b)
+        if size_b:
+            for code, count in sorted(self.role_counts.items()):
+                first = code // size_b
+                second = code % size_b
+                if self.unordered_role_pairs and first > second:
+                    first, second = second, first
+                first_label = self.role_labels_a[first]
+                second_label = self.role_labels_b[second]
+                role_failures.setdefault(first_label, {})[
+                    second_label
+                ] = role_failures.setdefault(first_label, {}).get(
+                    second_label,
+                    0,
+                ) + int(count)
+        self._reported.sort(key=lambda item: item[0])
+        reported = tuple(pair for _, pair in self._reported)
+        has_pairs = self.evaluated_pair_count > 0
+        return {
+            "evaluated_pair_count": self.evaluated_pair_count,
+            "clash_pair_count": self.clash_pair_count,
+            "contact_count": self.contact_count,
+            "min_distance_angstrom": (
+                self.min_distance if has_pairs else None
+            ),
+            "min_surface_gap_angstrom": self.min_gap if has_pairs else None,
+            "min_vdw_distance_ratio": self.min_ratio if has_pairs else None,
+            "max_overlap_angstrom": self.max_overlap,
+            "max_clash_severity": self.max_clash_severity,
+            "role_failure_counts": role_failures,
+            "reported_clash_pairs": reported,
+        }
+
+
+def _internal_accumulator(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> _MetricAccumulator:
+    return _MetricAccumulator(
+        scope="ligand_ligand",
+        severe_scale=config.severe_overlap_scale,
+        contact_cutoff=config.contact_cutoff_angstrom,
+        max_reported=config.max_reported_pairs,
+        first_elements=context.ligand_elements,
+        second_elements=context.ligand_elements,
+        first_roles=context.ligand_roles,
+        second_roles=context.ligand_roles,
+        first_original_indices=context.ligand_original_indices,
+        second_original_indices=context.ligand_original_indices,
+        role_labels_a=context.ligand_role_labels,
+        role_labels_b=context.ligand_role_labels,
+        unordered_role_pairs=True,
+    )
+
+
+def _cross_accumulator(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> _MetricAccumulator:
+    return _MetricAccumulator(
+        scope="receptor_ligand",
+        severe_scale=config.severe_overlap_scale,
+        contact_cutoff=config.contact_cutoff_angstrom,
+        max_reported=config.max_reported_pairs,
+        first_elements=context.ligand_elements,
+        second_elements=context.receptor_elements,
+        first_roles=context.ligand_roles,
+        second_roles=context.receptor_roles,
+        first_original_indices=context.ligand_original_indices,
+        second_original_indices=context.receptor_original_indices,
+        role_labels_a=context.ligand_role_labels,
+        role_labels_b=context.receptor_role_labels,
+        unordered_role_pairs=False,
+    )
+
+
+def _internal_role_codes(
+    context: _PreparedContext,
+    first_positions: torch.Tensor,
+    second_positions: torch.Tensor,
+) -> torch.Tensor:
+    ids = context.ligand_role_ids
+    count = len(context.ligand_role_labels)
+    first = ids[first_positions]
+    second = ids[second_positions]
+    lower = torch.minimum(first, second)
+    upper = torch.maximum(first, second)
+    return lower * count + upper
+
+
+def _cross_role_codes(
+    context: _PreparedContext,
+    ligand_positions: torch.Tensor,
+    receptor_positions: torch.Tensor,
+) -> torch.Tensor:
+    assert context.receptor_role_ids is not None
+    count = len(context.receptor_role_labels)
+    return (
+        context.ligand_role_ids[ligand_positions] * count
+        + context.receptor_role_ids[receptor_positions]
+    )
+
+
+def _evaluate_internal_bruteforce(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> dict[str, object]:
+    if (
+        context.ligand_ligand_full_pair_count
+        > config.max_ligand_pair_checks
+    ):
+        raise ValidityCapError(
+            "max_ligand_pair_checks",
+            config.max_ligand_pair_checks,
+            context.ligand_ligand_full_pair_count,
+        )
+    accumulator = _internal_accumulator(context, config)
+    if context.ligand_ligand_full_pair_count > 0:
+        atom_count = int(context.ligand_coordinates.shape[0])
+        pairs = torch.triu_indices(atom_count, atom_count, offset=1)
+        keep = ~context.ligand_excluded_matrix[pairs[0], pairs[1]]
+        pair_first = pairs[0][keep]
+        pair_second = pairs[1][keep]
+        for start in range(0, int(pair_first.numel()), 131_072):
+            first = pair_first[start : start + 131_072]
+            second = pair_second[start : start + 131_072]
+            if int(first.numel()) == 0:
+                continue
+            distances = torch.linalg.vector_norm(
+                context.ligand_coordinates[first]
+                - context.ligand_coordinates[second],
+                dim=1,
+            )
+            radius_sums = (
+                context.ligand_radii[first]
+                + context.ligand_radii[second]
+            )
+            role_codes = _internal_role_codes(context, first, second)
+            accumulator.add(
+                distances,
+                radius_sums,
+                first,
+                second,
+                role_codes,
+            )
+    result = accumulator.finalize()
+    result["evaluated"] = context.ligand_ligand_full_pair_count > 0
+    result["conclusive"] = True
+    result["method"] = "bruteforce"
+    return result
+
+
+def _evaluate_cross_bruteforce(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> dict[str, object] | None:
+    if context.receptor_coordinates is None or context.receptor_radii is None:
+        return None
+    full_pairs = context.receptor_ligand_full_pair_count
+    if full_pairs > config.max_receptor_candidate_pairs:
+        raise ValidityCapError(
+            "max_receptor_candidate_pairs",
+            config.max_receptor_candidate_pairs,
+            full_pairs,
+        )
+    accumulator = _cross_accumulator(context, config)
+    receptor_count = int(context.receptor_coordinates.shape[0])
+    all_receptor = torch.arange(receptor_count, dtype=torch.long)
+    for ligand_position in range(int(context.ligand_coordinates.shape[0])):
+        distances = torch.linalg.vector_norm(
+            context.receptor_coordinates
+            - context.ligand_coordinates[ligand_position],
+            dim=1,
+        )
+        radius_sums = (
+            context.ligand_radii[ligand_position]
+            + context.receptor_radii
+        )
+        ligand_positions = torch.full(
+            (receptor_count,),
+            ligand_position,
+            dtype=torch.long,
+        )
+        role_codes = _cross_role_codes(
+            context,
+            ligand_positions,
+            all_receptor,
+        )
+        accumulator.add(
+            distances,
+            radius_sums,
+            ligand_positions,
+            all_receptor,
+            role_codes,
+        )
+    result = accumulator.finalize()
+    result["evaluated"] = full_pairs > 0
+    result["conclusive"] = True
+    result["method"] = "bruteforce"
+    result["occupied_receptor_cell_count"] = None
+    result["full_cartesian_pair_count"] = full_pairs
+    return result
+
+
+def _cell_key(coords: torch.Tensor, cell_size: float) -> tuple[int, int, int]:
+    return (
+        int(math.floor(float(coords[0].item()) / cell_size)),
+        int(math.floor(float(coords[1].item()) / cell_size)),
+        int(math.floor(float(coords[2].item()) / cell_size)),
+    )
+
+
+def _offset_list(reach: int) -> tuple[tuple[int, int, int], ...]:
+    return tuple(
+        (dx, dy, dz)
+        for dx in range(-reach, reach + 1)
+        for dy in range(-reach, reach + 1)
+        for dz in range(-reach, reach + 1)
+    )
+
+
+def _evaluate_internal_sparse(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> dict[str, object]:
+    if context.ligand_ligand_full_pair_count == 0:
+        accumulator = _internal_accumulator(context, config)
+        result = accumulator.finalize()
+        result["evaluated"] = False
+        result["conclusive"] = False
+        result["method"] = "sparse"
+        return result
+    cell_size = config.cell_size_angstrom
+    atom_count = int(context.ligand_coordinates.shape[0])
+    cells: dict[tuple[int, int, int], list[int]] = {}
+    for position in range(atom_count):
+        cells.setdefault(
+            _cell_key(context.ligand_coordinates[position], cell_size),
+            [],
+        ).append(position)
+    offsets = _offset_list(config.neighbor_cell_radius)
+    pair_first: list[int] = []
+    pair_second: list[int] = []
+    excluded = context.ligand_excluded_pairs
+    for first in range(atom_count):
+        center = _cell_key(context.ligand_coordinates[first], cell_size)
+        for dx, dy, dz in offsets:
+            for second in cells.get(
+                (center[0] + dx, center[1] + dy, center[2] + dz),
+                (),
+            ):
+                if second <= first or (first, second) in excluded:
+                    continue
+                pair_first.append(first)
+                pair_second.append(second)
+                if len(pair_first) > config.max_ligand_pair_checks:
+                    raise ValidityCapError(
+                        "max_ligand_pair_checks",
+                        config.max_ligand_pair_checks,
+                        len(pair_first),
+                    )
+    accumulator = _internal_accumulator(context, config)
+    if pair_first:
+        first_tensor = torch.tensor(pair_first, dtype=torch.long)
+        second_tensor = torch.tensor(pair_second, dtype=torch.long)
+        for start in range(0, len(pair_first), 131_072):
+            first = first_tensor[start : start + 131_072]
+            second = second_tensor[start : start + 131_072]
+            distances = torch.linalg.vector_norm(
+                context.ligand_coordinates[first]
+                - context.ligand_coordinates[second],
+                dim=1,
+            )
+            radius_sums = (
+                context.ligand_radii[first]
+                + context.ligand_radii[second]
+            )
+            role_codes = _internal_role_codes(context, first, second)
+            accumulator.add(
+                distances,
+                radius_sums,
+                first,
+                second,
+                role_codes,
+            )
+    result = accumulator.finalize()
+    result["evaluated"] = True
+    result["conclusive"] = (
+        result["min_surface_gap_angstrom"] is not None
+        and float(result["min_surface_gap_angstrom"]) <= 0.0
+    )
+    result["method"] = "sparse"
+    return result
+
+
+def _evaluate_cross_sparse(
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+) -> dict[str, object] | None:
+    if (
+        context.receptor_coordinates is None
+        or context.receptor_radii is None
+    ):
+        return None
+    cell_size = config.cell_size_angstrom
+    receptor_count = int(context.receptor_coordinates.shape[0])
+    cells: dict[tuple[int, int, int], list[int]] = {}
+    for position in range(receptor_count):
+        cells.setdefault(
+            _cell_key(context.receptor_coordinates[position], cell_size),
+            [],
+        ).append(position)
+    offsets = _offset_list(config.neighbor_cell_radius)
+    ligand_count = int(context.ligand_coordinates.shape[0])
+    total_candidates = 0
+    for ligand_position in range(ligand_count):
+        center = _cell_key(
+            context.ligand_coordinates[ligand_position],
+            cell_size,
+        )
+        for dx, dy, dz in offsets:
+            total_candidates += len(
+                cells.get(
+                    (center[0] + dx, center[1] + dy, center[2] + dz),
+                    (),
+                )
+            )
+        if total_candidates > config.max_receptor_candidate_pairs:
+            raise ValidityCapError(
+                "max_receptor_candidate_pairs",
+                config.max_receptor_candidate_pairs,
+                total_candidates,
+            )
+    accumulator = _cross_accumulator(context, config)
+    for ligand_position in range(ligand_count):
+        center = _cell_key(
+            context.ligand_coordinates[ligand_position],
+            cell_size,
+        )
+        receptor_indices: list[int] = []
+        for dx, dy, dz in offsets:
+            receptor_indices.extend(
+                cells.get(
+                    (center[0] + dx, center[1] + dy, center[2] + dz),
+                    (),
+                )
+            )
+        if not receptor_indices:
+            continue
+        receptor_positions = torch.tensor(
+            receptor_indices,
+            dtype=torch.long,
+        )
+        distances = torch.linalg.vector_norm(
+            context.receptor_coordinates[receptor_positions]
+            - context.ligand_coordinates[ligand_position],
+            dim=1,
+        )
+        radius_sums = (
+            context.ligand_radii[ligand_position]
+            + context.receptor_radii[receptor_positions]
+        )
+        ligand_positions = torch.full(
+            (len(receptor_indices),),
+            ligand_position,
+            dtype=torch.long,
+        )
+        role_codes = _cross_role_codes(
+            context,
+            ligand_positions,
+            receptor_positions,
+        )
+        accumulator.add(
+            distances,
+            radius_sums,
+            ligand_positions,
+            receptor_positions,
+            role_codes,
+        )
+    result = accumulator.finalize()
+    # A sparse scan of a present receptor is a complete severe-clash /
+    # contact evaluation even when the neighborhood contains no candidate:
+    # every severe-overlap or contact pair is inside the scanned radius.
+    result["evaluated"] = True
+    result["conclusive"] = (
+        result["min_surface_gap_angstrom"] is not None
+        and float(result["min_surface_gap_angstrom"]) <= 0.0
+    )
+    result["method"] = "sparse"
+    result["occupied_receptor_cell_count"] = len(cells)
+    result["full_cartesian_pair_count"] = (
+        context.receptor_ligand_full_pair_count
+    )
+    return result
+
+
+def _without_minimum_metrics(
+    result: dict[str, object],
+) -> dict[str, object]:
+    updated = dict(result)
+    updated["min_distance_angstrom"] = None
+    updated["min_surface_gap_angstrom"] = None
+    updated["min_vdw_distance_ratio"] = None
+    updated["conclusive"] = False
+    updated["method"] = "unresolved_above_cap"
+    return updated
+
+
+def _finish_scope(
+    sparse_result: dict[str, object],
+    *,
+    full_pair_count: int,
+    pair_cap: int,
+    brute_force: bool,
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+    scope: str,
+) -> dict[str, object]:
+    if full_pair_count == 0:
+        return sparse_result
+    if brute_force:
+        if scope == "ligand_ligand":
+            return _evaluate_internal_bruteforce(context, config)
+        cross = _evaluate_cross_bruteforce(context, config)
+        assert cross is not None
+        return cross
+    if bool(sparse_result.get("conclusive")):
+        return sparse_result
+    if full_pair_count <= pair_cap:
+        if scope == "ligand_ligand":
+            fallback = _evaluate_internal_bruteforce(context, config)
+        else:
+            fallback = _evaluate_cross_bruteforce(context, config)
+            assert fallback is not None
+        fallback["method"] = "bruteforce_fallback"
+        return fallback
+    return _without_minimum_metrics(sparse_result)
+
+
+@dataclass(frozen=True)
+class PoseValidityDiagnostic:
+    """Diagnostic-only pose validity result.
+
+    ``valid`` is always False unless every validity check was evaluated, no
+    severe clash was found, and the minimum distance/gap/ratio are globally
+    resolved.  An above-cap minimum with no overlap therefore remains not
+    valid.  ``claim_safe`` is always False: this is not a production gate, not
+    a PoseBusters substitute, and not an internal-energy or valence-geometry
+    evaluation.
+    """
+
+    schema_id: str
+    algorithm: str
+    config_fingerprint_sha256: str
+    radius_policy: Mapping[str, object]
+    ligand_coordinates_sha256: str | None
+    receptor_coordinates_sha256: str | None
+    ligand_atom_count: int
+    receptor_atom_count: int
+    active_ligand_atom_count: int
+    active_receptor_atom_count: int
+    skipped_atom_counts: Mapping[str, Mapping[str, int]]
+    ligand_ligand_evaluated_pair_count: int
+    receptor_ligand_evaluated_candidate_pair_count: int
+    receptor_ligand_full_cartesian_pair_count: int
+    occupied_receptor_cell_count: int | None
+    sparse_scan_radius_angstrom: float | None
+    sparse_neighbor_cell_radius: int | None
+    ligand_ligand_min_distance_angstrom: float | None
+    receptor_ligand_min_distance_angstrom: float | None
+    min_atom_distance_angstrom: float | None
+    ligand_ligand_min_surface_gap_angstrom: float | None
+    receptor_ligand_min_surface_gap_angstrom: float | None
+    min_surface_gap_angstrom: float | None
+    max_overlap_angstrom: float
+    min_vdw_distance_ratio: float | None
+    max_clash_severity: float
+    internal_clash_pair_count: int
+    receptor_ligand_clash_pair_count: int
+    clash_pair_count: int
+    ligand_ligand_contact_count: int
+    receptor_ligand_contact_count: int
+    checks: Mapping[str, bool]
+    evaluated_checks: Mapping[str, bool]
+    complete: bool
+    valid_within_evaluated_scope: bool
+    blockers: tuple[str, ...]
+    not_evaluated_reasons: Mapping[str, str]
+    role_failure_counts: Mapping[str, Mapping[str, Mapping[str, int]]]
+    reported_clash_pairs: tuple[ClashPair, ...]
+    clash_pairs_truncated: bool
+    minimum_distance_global: bool
+    minimum_distance_scope: str
+    observability_limits: tuple[str, ...]
+    posebusters_equivalence_claimed: bool = False
+    posebusters_version: str | None = None
+    claim_safe: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "radius_policy",
+            _freeze(dict(self.radius_policy)),
+        )
+        object.__setattr__(
+            self,
+            "skipped_atom_counts",
+            _freeze(dict(self.skipped_atom_counts)),
+        )
+        object.__setattr__(
+            self,
+            "role_failure_counts",
+            _freeze(dict(self.role_failure_counts)),
+        )
+        object.__setattr__(
+            self,
+            "checks",
+            MappingProxyType(dict(self.checks)),
+        )
+        object.__setattr__(
+            self,
+            "evaluated_checks",
+            MappingProxyType(dict(self.evaluated_checks)),
+        )
+        object.__setattr__(
+            self,
+            "not_evaluated_reasons",
+            MappingProxyType(dict(self.not_evaluated_reasons)),
+        )
+        object.__setattr__(self, "blockers", tuple(self.blockers))
+        object.__setattr__(
+            self,
+            "observability_limits",
+            tuple(self.observability_limits),
+        )
+        object.__setattr__(
+            self,
+            "reported_clash_pairs",
+            tuple(self.reported_clash_pairs),
+        )
+
+    @property
+    def valid(self) -> bool:
+        return bool(
+            self.complete
+            and self.valid_within_evaluated_scope
+            and not self.blockers
+            and self.minimum_distance_global
+        )
+
+    def _body(self) -> dict[str, object]:
+        return {
+            "schema_id": self.schema_id,
+            "algorithm": self.algorithm,
+            "config_fingerprint_sha256": self.config_fingerprint_sha256,
+            "radius_policy": _jsonable(self.radius_policy),
+            "ligand_coordinates_sha256": self.ligand_coordinates_sha256,
+            "receptor_coordinates_sha256": self.receptor_coordinates_sha256,
+            "ligand_atom_count": self.ligand_atom_count,
+            "receptor_atom_count": self.receptor_atom_count,
+            "active_ligand_atom_count": self.active_ligand_atom_count,
+            "active_receptor_atom_count": self.active_receptor_atom_count,
+            "skipped_atom_counts": _jsonable(self.skipped_atom_counts),
+            "ligand_ligand_evaluated_pair_count": (
+                self.ligand_ligand_evaluated_pair_count
+            ),
+            "receptor_ligand_evaluated_candidate_pair_count": (
+                self.receptor_ligand_evaluated_candidate_pair_count
+            ),
+            "receptor_ligand_full_cartesian_pair_count": (
+                self.receptor_ligand_full_cartesian_pair_count
+            ),
+            "occupied_receptor_cell_count": self.occupied_receptor_cell_count,
+            "sparse_scan_radius_angstrom": self.sparse_scan_radius_angstrom,
+            "sparse_neighbor_cell_radius": self.sparse_neighbor_cell_radius,
+            "ligand_ligand_min_distance_angstrom": (
+                self.ligand_ligand_min_distance_angstrom
+            ),
+            "receptor_ligand_min_distance_angstrom": (
+                self.receptor_ligand_min_distance_angstrom
+            ),
+            "min_atom_distance_angstrom": self.min_atom_distance_angstrom,
+            "ligand_ligand_min_surface_gap_angstrom": (
+                self.ligand_ligand_min_surface_gap_angstrom
+            ),
+            "receptor_ligand_min_surface_gap_angstrom": (
+                self.receptor_ligand_min_surface_gap_angstrom
+            ),
+            "min_surface_gap_angstrom": self.min_surface_gap_angstrom,
+            "max_overlap_angstrom": self.max_overlap_angstrom,
+            "min_vdw_distance_ratio": self.min_vdw_distance_ratio,
+            "max_clash_severity": self.max_clash_severity,
+            "internal_clash_pair_count": self.internal_clash_pair_count,
+            "receptor_ligand_clash_pair_count": (
+                self.receptor_ligand_clash_pair_count
+            ),
+            "clash_pair_count": self.clash_pair_count,
+            "ligand_ligand_contact_count": self.ligand_ligand_contact_count,
+            "receptor_ligand_contact_count": (
+                self.receptor_ligand_contact_count
+            ),
+            "checks": dict(self.checks),
+            "evaluated_checks": dict(self.evaluated_checks),
+            "complete": self.complete,
+            "valid": self.valid,
+            "valid_within_evaluated_scope": self.valid_within_evaluated_scope,
+            "blockers": list(self.blockers),
+            "not_evaluated_reasons": dict(self.not_evaluated_reasons),
+            "role_failure_counts": _jsonable(self.role_failure_counts),
+            "reported_clash_pairs": [
+                pair.to_dict() for pair in self.reported_clash_pairs
+            ],
+            "clash_pairs_truncated": self.clash_pairs_truncated,
+            "minimum_distance_global": self.minimum_distance_global,
+            "minimum_distance_scope": self.minimum_distance_scope,
+            "observability_limits": list(self.observability_limits),
+            "posebusters_equivalence_claimed": (
+                self.posebusters_equivalence_claimed
+            ),
+            "posebusters_version": self.posebusters_version,
+            "claim_safe": False,
+        }
+
+    @property
+    def fingerprint_sha256(self) -> str:
+        return _canonical_sha256(self._body())
+
+    def to_dict(self) -> dict[str, object]:
+        body = self._body()
+        body["fingerprint_sha256"] = self.fingerprint_sha256
+        return body
+
+
+def _overall_minimum(
+    scopes: Sequence[dict[str, object] | None],
+    *,
+    key: str,
+    required_scope_present: Sequence[bool],
+) -> float | None:
+    values: list[float] = []
+    for scope, required in zip(scopes, required_scope_present):
+        if scope is None:
+            if required:
+                return None
+            continue
+        if not bool(scope.get("evaluated")):
+            continue
+        value = scope.get(key)
+        if value is None:
+            return None
+        values.append(float(value))
+    return min(values) if values else None
+
+
+def diagnose_pose(
+    ligand_coordinates: object,
+    ligand_elements: Sequence[str] | None,
+    receptor_coordinates: object | None = None,
+    receptor_elements: Sequence[str] | None = None,
+    *,
+    ligand_roles: Sequence[str] | None = None,
+    receptor_roles: Sequence[str] | None = None,
+    excluded_nonbonded_pairs: Sequence[tuple[int, int]] = (),
+    bond_pairs: Sequence[tuple[int, int]] = (),
+    config: ValidityDiagnosticConfig | None = None,
+    algorithm: str = "sparse",
+) -> PoseValidityDiagnostic:
+    """Compute bounded P0 pose-validity diagnostics on caller-supplied data.
+
+    Existing V7 thresholds and pipeline state are untouched.  The default
+    sparse path scans a bounded Chebyshev neighborhood and falls back to a
+    capped brute-force `minimum`-metric evaluation when no overlapping pair is
+    present.  If that fallback would exceed the configured pair cap, the
+    minimum distance, surface gap, and ratio are reported as None with an
+    explicit ``minimum_distance_scope`` / ``observability_limits`` entry;
+    clash counts, contact counts, and max-overlap remain exact within the
+    scanned bound.
+    """
+
+    if algorithm not in ALLOWED_ALGORITHMS:
+        raise ValidityDiagnosticError(
+            "invalid_algorithm",
+            "algorithm must be 'sparse' or 'brute_force'",
+        )
+    active_config = config or ValidityDiagnosticConfig()
+    ligand_input = _coords(
+        ligand_coordinates,
+        name="ligand_coordinates",
+        require_nonempty=True,
+    )
+    receptor_input = (
+        None
+        if receptor_coordinates is None
+        else _coords(
+            receptor_coordinates,
+            name="receptor_coordinates",
+            require_nonempty=True,
+        )
+    )
+    context = _prepare_context(
+        ligand_coordinates,
+        ligand_elements,
+        ligand_roles,
+        receptor_coordinates,
+        receptor_elements,
+        receptor_roles,
+        excluded_nonbonded_pairs,
+        bond_pairs,
+        active_config,
+    )
+    brute_force = algorithm == "brute_force"
+    if brute_force:
+        internal = _evaluate_internal_bruteforce(context, active_config)
+        cross = _evaluate_cross_bruteforce(context, active_config)
+    else:
+        internal_sparse = _evaluate_internal_sparse(context, active_config)
+        cross_sparse = _evaluate_cross_sparse(context, active_config)
+        internal = _finish_scope(
+            internal_sparse,
+            full_pair_count=context.ligand_ligand_full_pair_count,
+            pair_cap=active_config.max_ligand_pair_checks,
+            brute_force=False,
+            context=context,
+            config=active_config,
+            scope="ligand_ligand",
+        )
+        if cross_sparse is None:
+            cross = None
+        else:
+            cross = _finish_scope(
+                cross_sparse,
+                full_pair_count=context.receptor_ligand_full_pair_count,
+                pair_cap=active_config.max_receptor_candidate_pairs,
+                brute_force=False,
+                context=context,
+                config=active_config,
+                scope="receptor_ligand",
+            )
+
+    receptor_present = context.receptor_coordinates is not None
+    scopes: list[dict[str, object] | None] = [internal, cross]
+    required = [True, receptor_present]
+    min_distance = _overall_minimum(
+        scopes,
+        key="min_distance_angstrom",
+        required_scope_present=required,
+    )
+    min_gap = _overall_minimum(
+        scopes,
+        key="min_surface_gap_angstrom",
+        required_scope_present=required,
+    )
+    min_ratio = _overall_minimum(
+        scopes,
+        key="min_vdw_distance_ratio",
+        required_scope_present=required,
+    )
+    unresolved = any(
+        scope is not None
+        and bool(scope.get("evaluated"))
+        and str(scope.get("method")) == "unresolved_above_cap"
+        for scope in scopes
+    )
+    any_fallback = any(
+        scope is not None and str(scope.get("method")) == "bruteforce_fallback"
+        for scope in scopes
+    )
+    if unresolved:
+        minimum_distance_scope = "unresolved_above_cap"
+    elif any_fallback:
+        minimum_distance_scope = "exact_bruteforce_fallback"
+    elif brute_force:
+        minimum_distance_scope = "exact_bruteforce"
+    else:
+        minimum_distance_scope = "exact_sparse"
+    minimum_distance_global = bool(
+        min_distance is not None
+        and min_gap is not None
+        and min_ratio is not None
+        and not unresolved
+        and receptor_present
+    )
+    observability_limits: list[str] = [
+        "no_posebusters_dependency_or_parity_claim",
+        "internal_energy_valence_and_protonation_not_evaluated",
+        "element_topology_water_and_role_metadata_are_caller_supplied",
+        "diagnostic_not_production_gate_or_claim_safe_verdict",
+    ]
+    if not receptor_present:
+        observability_limits.append("receptor_coordinates_not_provided")
+    if unresolved:
+        observability_limits.append(
+            "minimum_distance_and_gap_fallback_exceeded_pair_cap"
+        )
+    if any(
+        int(context.skipped_atom_counts.get(side, {}).get("unknown_element", 0))
+        for side in ("ligand", "receptor")
+    ):
+        observability_limits.append("unknown_elements_skipped_by_policy")
+
+    internal_evaluated = bool(internal.get("evaluated"))
+    cross_evaluated = bool(
+        cross is not None and cross.get("evaluated")
+    )
+    checks = {
+        "ligand_ligand_vdw_overlap_free": bool(
+            internal_evaluated and int(internal.get("clash_pair_count", 0)) == 0
+        ),
+        "receptor_ligand_vdw_overlap_free": bool(
+            cross_evaluated
+            and int((cross or {}).get("clash_pair_count", 0)) == 0
+        ),
+    }
+    evaluated_checks = {
+        "ligand_ligand_vdw_overlap_free": internal_evaluated,
+        "receptor_ligand_vdw_overlap_free": cross_evaluated,
+    }
+    not_evaluated_reasons: dict[str, str] = {}
+    if not internal_evaluated:
+        not_evaluated_reasons["ligand_ligand_vdw_overlap_free"] = (
+            "no_eligible_ligand_ligand_pairs"
+        )
+    if not cross_evaluated:
+        not_evaluated_reasons["receptor_ligand_vdw_overlap_free"] = (
+            "receptor_coordinates_not_provided"
+            if not receptor_present
+            else "no_eligible_receptor_ligand_pairs"
+        )
+    blockers: list[str] = []
+    if internal_evaluated and int(internal.get("clash_pair_count", 0)) > 0:
+        blockers.append("internal_steric_clash")
+    if (
+        cross_evaluated
+        and cross is not None
+        and int(cross.get("clash_pair_count", 0)) > 0
+    ):
+        blockers.append("receptor_ligand_clash")
+    valid_within_evaluated_scope = all(
+        checks[name]
+        for name, evaluated in evaluated_checks.items()
+        if evaluated
+    )
+    complete = bool(internal_evaluated and cross_evaluated)
+
+    reported_pairs = list(internal.get("reported_clash_pairs", ()))
+    if cross is not None:
+        reported_pairs.extend(cross.get("reported_clash_pairs", ()))
+    reported_pairs.sort(
+        key=lambda pair: (
+            -pair.severity,
+            pair.scope,
+            pair.first_index,
+            pair.second_index,
+            pair.first_element,
+            pair.second_element,
+        )
+    )
+    if len(reported_pairs) > active_config.max_reported_pairs:
+        reported_pairs = reported_pairs[: active_config.max_reported_pairs]
+    total_clashes = int(internal.get("clash_pair_count", 0)) + int(
+        (cross or {}).get("clash_pair_count", 0)
+    )
+    clash_pairs_truncated = total_clashes > len(reported_pairs)
+
+    internal_role_failures = dict(internal.get("role_failure_counts", {}))
+    cross_role_failures = (
+        dict(cross.get("role_failure_counts", {}))
+        if cross is not None
+        else {}
+    )
+    role_failure_counts = {
+        "ligand_ligand": internal_role_failures,
+        "receptor_ligand": cross_role_failures,
+    }
+
+    occupied_cell_count = None
+    if cross is not None:
+        occupied_cell_count = cross.get("occupied_receptor_cell_count")
+    sparse_scan_radius = (
+        None if brute_force else active_config.scan_radius_angstrom
+    )
+    sparse_neighbor_radius = (
+        None if brute_force else active_config.neighbor_cell_radius
+    )
+    ligand_identity = coordinate_identity_sha256(ligand_input)
+    receptor_identity = (
+        None
+        if receptor_input is None
+        else coordinate_identity_sha256(receptor_input)
+    )
+
+    return PoseValidityDiagnostic(
+        schema_id=P0_VALIDITY_SCHEMA_ID,
+        algorithm=algorithm,
+        config_fingerprint_sha256=active_config.fingerprint_sha256,
+        radius_policy=active_config.radius_policy.to_dict(),
+        ligand_coordinates_sha256=ligand_identity,
+        receptor_coordinates_sha256=receptor_identity,
+        ligand_atom_count=int(ligand_input.shape[0]),
+        receptor_atom_count=(
+            0 if receptor_input is None else int(receptor_input.shape[0])
+        ),
+        active_ligand_atom_count=int(context.ligand_coordinates.shape[0]),
+        active_receptor_atom_count=(
+            0
+            if context.receptor_coordinates is None
+            else int(context.receptor_coordinates.shape[0])
+        ),
+        skipped_atom_counts=context.skipped_atom_counts,
+        ligand_ligand_evaluated_pair_count=int(
+            internal.get("evaluated_pair_count", 0)
+        ),
+        receptor_ligand_evaluated_candidate_pair_count=int(
+            (cross or {}).get("evaluated_pair_count", 0)
+        ),
+        receptor_ligand_full_cartesian_pair_count=int(
+            (cross or {}).get(
+                "full_cartesian_pair_count",
+                context.receptor_ligand_full_pair_count
+                if receptor_present
+                else 0,
+            )
+        ),
+        occupied_receptor_cell_count=occupied_cell_count,
+        sparse_scan_radius_angstrom=sparse_scan_radius,
+        sparse_neighbor_cell_radius=sparse_neighbor_radius,
+        ligand_ligand_min_distance_angstrom=internal.get(
+            "min_distance_angstrom"
+        ),
+        receptor_ligand_min_distance_angstrom=(
+            None
+            if cross is None
+            else cross.get("min_distance_angstrom")
+        ),
+        min_atom_distance_angstrom=min_distance,
+        ligand_ligand_min_surface_gap_angstrom=internal.get(
+            "min_surface_gap_angstrom"
+        ),
+        receptor_ligand_min_surface_gap_angstrom=(
+            None
+            if cross is None
+            else cross.get("min_surface_gap_angstrom")
+        ),
+        min_surface_gap_angstrom=min_gap,
+        max_overlap_angstrom=max(
+            float(internal.get("max_overlap_angstrom", 0.0)),
+            float((cross or {}).get("max_overlap_angstrom", 0.0)),
+        ),
+        min_vdw_distance_ratio=min_ratio,
+        max_clash_severity=max(
+            float(internal.get("max_clash_severity", 0.0)),
+            float((cross or {}).get("max_clash_severity", 0.0)),
+        ),
+        internal_clash_pair_count=int(
+            internal.get("clash_pair_count", 0)
+        ),
+        receptor_ligand_clash_pair_count=int(
+            (cross or {}).get("clash_pair_count", 0)
+        ),
+        clash_pair_count=total_clashes,
+        ligand_ligand_contact_count=int(
+            internal.get("contact_count", 0)
+        ),
+        receptor_ligand_contact_count=int(
+            (cross or {}).get("contact_count", 0)
+        ),
+        checks=checks,
+        evaluated_checks=evaluated_checks,
+        complete=complete,
+        valid_within_evaluated_scope=valid_within_evaluated_scope,
+        blockers=tuple(blockers),
+        not_evaluated_reasons=not_evaluated_reasons,
+        role_failure_counts=role_failure_counts,
+        reported_clash_pairs=tuple(reported_pairs),
+        clash_pairs_truncated=clash_pairs_truncated,
+        minimum_distance_global=minimum_distance_global,
+        minimum_distance_scope=minimum_distance_scope,
+        observability_limits=tuple(observability_limits),
+    )
+
+
+_COMPARABLE_METRICS = (
+    "active_ligand_atom_count",
+    "active_receptor_atom_count",
+    "internal_clash_pair_count",
+    "receptor_ligand_clash_pair_count",
+    "clash_pair_count",
+    "ligand_ligand_contact_count",
+    "receptor_ligand_contact_count",
+    "min_atom_distance_angstrom",
+    "min_surface_gap_angstrom",
+    "max_overlap_angstrom",
+    "min_vdw_distance_ratio",
+    "max_clash_severity",
+    "role_failure_counts",
+)
+
+
+def verify_sparse_against_bruteforce(
+    ligand_coordinates: object,
+    ligand_elements: Sequence[str] | None,
+    receptor_coordinates: object | None = None,
+    receptor_elements: Sequence[str] | None = None,
+    *,
+    ligand_roles: Sequence[str] | None = None,
+    receptor_roles: Sequence[str] | None = None,
+    excluded_nonbonded_pairs: Sequence[tuple[int, int]] = (),
+    bond_pairs: Sequence[tuple[int, int]] = (),
+    config: ValidityDiagnosticConfig | None = None,
+) -> dict[str, object]:
+    """Compare sparse and independent brute-force diagnostics on identical input.
+
+    Algorithm-dependent work counters are intentionally excluded: a conclusive
+    sparse scan evaluates only neighborhood candidates while brute force
+    evaluates every pair.  The compared metrics cover the observable verdict
+    inputs, not how many pairs each algorithm had to inspect.
+    """
+
+    active_config = config or ValidityDiagnosticConfig()
+    sparse = diagnose_pose(
+        ligand_coordinates,
+        ligand_elements,
+        receptor_coordinates,
+        receptor_elements,
+        ligand_roles=ligand_roles,
+        receptor_roles=receptor_roles,
+        excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+        bond_pairs=bond_pairs,
+        config=active_config,
+        algorithm="sparse",
+    ).to_dict()
+    brute_force = diagnose_pose(
+        ligand_coordinates,
+        ligand_elements,
+        receptor_coordinates,
+        receptor_elements,
+        ligand_roles=ligand_roles,
+        receptor_roles=receptor_roles,
+        excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+        bond_pairs=bond_pairs,
+        config=active_config,
+        algorithm="brute_force",
+    ).to_dict()
+    mismatches: list[str] = []
+    for name in _COMPARABLE_METRICS:
+        left = sparse.get(name)
+        right = brute_force.get(name)
+        if isinstance(left, float) or isinstance(right, float):
+            if left is None or right is None:
+                if left != right:
+                    mismatches.append(name)
+            elif abs(float(left) - float(right)) > 1.0e-9:
+                mismatches.append(name)
+        elif left != right:
+            mismatches.append(name)
+    return {
+        "agrees": not mismatches,
+        "mismatches": mismatches,
+        "compared_metrics": list(_COMPARABLE_METRICS),
+        "sparse_fingerprint_sha256": sparse["fingerprint_sha256"],
+        "brute_force_fingerprint_sha256": brute_force["fingerprint_sha256"],
+        "sparse_minimum_distance_scope": sparse["minimum_distance_scope"],
+        "brute_force_minimum_distance_scope": brute_force[
+            "minimum_distance_scope"
+        ],
+    }
