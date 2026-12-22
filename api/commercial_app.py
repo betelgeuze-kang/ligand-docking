@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import hmac
+import inspect
 import json
 import math
 import os
@@ -17,8 +18,10 @@ import re
 import shutil
 import sqlite3
 import stat
+import sys
 import threading
 import uuid
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -29,7 +32,7 @@ from typing import Any, BinaryIO, Iterator, Protocol
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
 
 try:
@@ -43,6 +46,13 @@ from api.security import SECURITY_HEADERS
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEWER_DIR = ROOT / "viewer"
+VIEWER_REQUIRED_ASSETS = (
+    "index.html",
+    "app.js",
+    "commercial_bridge.js",
+    "vendor/molstar/4.5.0/molstar.js",
+    "vendor/manifest.json",
+)
 API_VERSION = "v1"
 DEFAULT_WORK_DIR = "./results/commercial_work"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -69,6 +79,23 @@ class DockingJobSubmission(BaseModel):
     receptor: StructureUpload
     ligand: StructureUpload
     pocket: Any = None
+    top_k: int = Field(default=5, ge=1, le=20)
+    refine: bool = True
+    max_conformers: int = Field(default=8, ge=1, le=16)
+
+    @field_validator("top_k", "max_conformers", mode="before")
+    @classmethod
+    def _reject_boolean_integer(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("must be an integer, not a boolean")
+        return value
+
+    @field_validator("refine", mode="before")
+    @classmethod
+    def _require_boolean(cls, value: Any) -> Any:
+        if not isinstance(value, bool):
+            raise ValueError("must be a boolean")
+        return value
 
 
 class DockingExecutor(Protocol):
@@ -88,6 +115,9 @@ def default_docking_executor(
     ligand_path: Path,
     out_dir: Path,
     pocket: dict[str, Any] | None,
+    top_k: int = 5,
+    refine: bool = True,
+    max_conformers: int = 8,
 ) -> dict[str, Any]:
     """Lazy production binding to the W2 end-to-end docking pipeline."""
 
@@ -95,11 +125,19 @@ def default_docking_executor(
         from betelgeuze_app.docking_pipeline import run_docking_pipeline
     except ImportError as exc:
         raise RuntimeError(f"docking pipeline is unavailable: {exc}") from exc
+    call_kwargs: dict[str, Any] = {"pocket": pocket}
+    for name, value in (
+        ("top_k", top_k),
+        ("refine", refine),
+        ("max_conformers", max_conformers),
+    ):
+        if _supports_keyword(run_docking_pipeline, name):
+            call_kwargs[name] = value
     return run_docking_pipeline(
         receptor_path,
         ligand_path,
         out_dir,
-        pocket=pocket,
+        **call_kwargs,
     )
 
 
@@ -210,6 +248,311 @@ def _package_version() -> str:
         return metadata.version("betelgeuze-md-product")
     except metadata.PackageNotFoundError:
         return "0.1.0"
+
+
+def _supports_keyword(func: Any, keyword: str) -> bool:
+    """Return whether ``func`` accepts ``keyword`` as a keyword argument."""
+
+    try:
+        parameters = inspect.signature(func).parameters
+    except (TypeError, ValueError):
+        return False
+    for parameter in parameters.values():
+        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == keyword and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
+def _load_optional_module(name: str) -> tuple[Any | None, str, str]:
+    """Import an optional module without raising capability-probe errors."""
+
+    try:
+        spec = importlib.util.find_spec(name)
+    except Exception as exc:  # noqa: BLE001 - fake or blocked sys.modules entry
+        module = sys.modules.get(name)
+        if module is not None:
+            return module, "", "available"
+        return None, f"{type(exc).__name__}: {exc}", "unavailable"
+    if spec is None:
+        return None, "module not found", "unavailable"
+    try:
+        return importlib.import_module(name), "", "available"
+    except Exception as exc:  # noqa: BLE001 - capability probe must be safe
+        return None, f"import failed: {type(exc).__name__}: {exc}", "error"
+
+
+def _native_rust_cpu_capability() -> dict[str, Any]:
+    module_name = "betelgeuze_engine_v2_native"
+    capability: dict[str, Any] = {
+        "module": module_name,
+        "available": False,
+        "status": "unavailable",
+        "detail": "",
+        "backend": "",
+        "version": "",
+    }
+    module, detail, status = _load_optional_module(module_name)
+    if module is None:
+        capability["status"] = status
+        capability["detail"] = detail
+        return capability
+    capability["available"] = True
+    capability["status"] = "available"
+    build_info = getattr(module, "build_info", None)
+    try:
+        info = build_info() if callable(build_info) else build_info
+    except Exception as exc:  # noqa: BLE001 - optional native metadata
+        info = None
+        capability["detail"] = f"build_info unavailable: {type(exc).__name__}: {exc}"
+    if isinstance(info, Mapping):
+        capability["backend"] = str(
+            info.get("backend_id") or info.get("backend") or ""
+        )
+        capability["version"] = str(
+            info.get("backend_version") or info.get("version") or ""
+        )
+    if not capability["version"]:
+        try:
+            capability["version"] = str(getattr(module, "__version__", "") or "")
+        except Exception:  # noqa: BLE001
+            capability["version"] = ""
+    return capability
+
+
+def _rdkit_capability() -> dict[str, Any]:
+    capability: dict[str, Any] = {
+        "module": "rdkit",
+        "available": False,
+        "status": "unavailable",
+        "detail": "",
+        "version": "",
+    }
+    module, detail, status = _load_optional_module("rdkit")
+    if module is None:
+        capability["status"] = status
+        capability["detail"] = detail
+        return capability
+    capability["available"] = True
+    capability["status"] = "available"
+    try:
+        rd_base = importlib.import_module("rdkit.rdBase")
+        capability["version"] = str(getattr(rd_base, "rdkitVersion", "") or "")
+    except Exception as exc:  # noqa: BLE001 - optional version probe
+        capability["detail"] = f"version unavailable: {type(exc).__name__}: {exc}"
+    return capability
+
+
+def _viewer_asset_status() -> dict[str, Any]:
+    assets = {
+        relative: (VIEWER_DIR / relative).is_file()
+        for relative in VIEWER_REQUIRED_ASSETS
+    }
+    missing = [relative for relative, present in assets.items() if not present]
+    return {
+        "viewer_ready": not missing,
+        "assets": assets,
+        "missing_assets": missing,
+    }
+
+
+def runtime_capabilities() -> dict[str, Any]:
+    """Return safe runtime readiness probes used by health and diagnostics."""
+
+    viewer = _viewer_asset_status()
+    return {
+        "native_rust_cpu": _native_rust_cpu_capability(),
+        "rdkit_conformer_engine": _rdkit_capability(),
+        "viewer": viewer,
+    }
+
+
+def _native_rust_cpu_available() -> bool:
+    return bool(_native_rust_cpu_capability()["available"])
+
+
+def _rdkit_available() -> bool:
+    return bool(_rdkit_capability()["available"])
+
+
+def _viewer_ready() -> bool:
+    return bool(_viewer_asset_status()["viewer_ready"])
+
+
+def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
+    normalized: dict[str, Any] = {
+        "top_k": 5,
+        "refine": True,
+        "max_conformers": 8,
+    }
+    if not isinstance(options, Mapping):
+        return normalized
+    top_k = options.get("top_k")
+    if isinstance(top_k, int) and not isinstance(top_k, bool) and 1 <= top_k <= 20:
+        normalized["top_k"] = top_k
+    refine = options.get("refine")
+    if isinstance(refine, bool):
+        normalized["refine"] = refine
+    max_conformers = options.get("max_conformers")
+    if (
+        isinstance(max_conformers, int)
+        and not isinstance(max_conformers, bool)
+        and 1 <= max_conformers <= 16
+    ):
+        normalized["max_conformers"] = max_conformers
+    return normalized
+
+
+def _job_options(record: Mapping[str, Any]) -> dict[str, Any]:
+    request = record.get("request")
+    options = request.get("options") if isinstance(request, Mapping) else None
+    return _normalize_options(options if isinstance(options, Mapping) else None)
+
+
+def _executor_kwargs(
+    executor: Any, options: Mapping[str, Any]
+) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {}
+    for name in ("top_k", "refine", "max_conformers"):
+        if _supports_keyword(executor, name):
+            kwargs[name] = options[name]
+    return kwargs
+
+
+def _invoke_executor(
+    executor: Any,
+    receptor_path: Path,
+    ligand_path: Path,
+    out_dir: Path,
+    pocket: dict[str, Any] | None,
+    options: Mapping[str, Any],
+) -> Any:
+    kwargs = _executor_kwargs(executor, options)
+    return executor(receptor_path, ligand_path, out_dir, pocket, **kwargs)
+
+
+def _coerce_nonnegative_int(value: Any, default: int = 0) -> int:
+    if isinstance(value, bool):
+        return default
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return number if number >= 0 else default
+
+
+def _hbond_summary_for_job(
+    job_id: str, summary: Mapping[str, Any] | None
+) -> dict[str, Any] | None:
+    """Build an evidence-only H-bond BackMap report from job summary contacts."""
+
+    if not isinstance(summary, Mapping):
+        return None
+    try:
+        from betelgeuze_product.hbond_backmap_report import (
+            build_hbond_backmap_report,
+        )
+    except Exception:  # noqa: BLE001 - optional product report helper
+        return None
+    ranking = summary.get("ranking")
+    top: Mapping[str, Any] = {}
+    if (
+        isinstance(ranking, list)
+        and ranking
+        and isinstance(ranking[0], Mapping)
+    ):
+        top = ranking[0]
+    interactions = top.get("interactions")
+    if not isinstance(interactions, Mapping):
+        interactions = (
+            summary.get("interactions")
+            if isinstance(summary.get("interactions"), Mapping)
+            else {}
+        )
+    score_terms = top.get("score_terms")
+    if not isinstance(score_terms, Mapping):
+        score_terms = {}
+    count_candidates: list[Any] = [
+        interactions.get("hbond_count"),
+        score_terms.get("hbond_count"),
+        top.get("hbond_count"),
+        summary.get("hbond_count"),
+    ]
+    if isinstance(interactions.get("counts"), Mapping):
+        count_candidates.append(interactions["counts"].get("hbond"))
+    hbond_count = 0
+    for candidate in count_candidates:
+        if candidate is not None:
+            hbond_count = _coerce_nonnegative_int(candidate, 0)
+            break
+    residues_value = interactions.get("key_residues")
+    if residues_value is None:
+        residues_value = top.get("key_residues")
+    if residues_value is None:
+        residues_value = summary.get("key_residues")
+    key_residues: list[str] = []
+    if isinstance(residues_value, (list, tuple)):
+        key_residues = [str(item) for item in residues_value if item is not None]
+    elif isinstance(residues_value, str) and residues_value.strip():
+        key_residues = [residues_value.strip()]
+    if not key_residues:
+        hbonds = interactions.get("hbonds")
+        if isinstance(hbonds, list):
+            seen: set[str] = set()
+            for contact in hbonds[:32]:
+                if not isinstance(contact, Mapping):
+                    continue
+                label = contact.get("receptor_residue") or contact.get("residue")
+                if isinstance(label, str) and label.strip() and label not in seen:
+                    seen.add(label)
+                    key_residues.append(label.strip())
+    donor_count = _coerce_nonnegative_int(
+        interactions.get("donor_count"), 0
+    )
+    acceptor_count = _coerce_nonnegative_int(
+        interactions.get("acceptor_count"), 0
+    )
+    elements_value = (
+        interactions.get("polar_site_elements")
+        or interactions.get("elements")
+        or summary.get("polar_site_elements")
+        or []
+    )
+    elements = (
+        [str(item) for item in elements_value]
+        if isinstance(elements_value, (list, tuple))
+        else []
+    )
+    roles = ["donor"] * donor_count + ["acceptor"] * acceptor_count
+    evidence = {
+        "claim_safe": False,
+        "mapped_site_count": 0,
+        "site_count": len(key_residues),
+        "roles": roles,
+        "role_counts": {
+            "donor": donor_count,
+            "acceptor": acceptor_count,
+            "none": 0,
+        },
+        "elements": elements,
+        "mapping_source": "commercial_geometric_contacts_only",
+        "backmap_status": "not_assessed",
+        "blocked_reason": (
+            "geometric_interaction_diagnostics_only_no_onsps_mapping"
+        ),
+    }
+    report = build_hbond_backmap_report(evidence, entry_id=str(job_id))
+    report["claim_safe"] = False
+    report["evidence_tier"] = "evidence_only"
+    report["hbond_count"] = hbond_count
+    report["key_residues"] = key_residues
+    report["source_pose_rank"] = 1
+    report["evidence_source"] = "commercial_geometric_contacts_only"
+    return report
 
 
 def _job_dir(runtime: _Runtime, job_id: str) -> Path:
@@ -355,6 +698,7 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
     if (job_dir / "summary.json").is_file():
         summary = _read_summary_json(job_dir)
     error = str(record.get("error") or "")
+    options = _job_options(record)
     return {
         "job_id": job_id,
         "status": status,
@@ -362,7 +706,12 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "error": error or None,
         "created_at_utc": record.get("created_at_utc"),
         "updated_at_utc": record.get("updated_at_utc"),
+        "options": options,
+        "top_k": options["top_k"],
+        "refine": options["refine"],
+        "max_conformers": options["max_conformers"],
         "summary": summary,
+        "hbond_summary": _hbond_summary_for_job(job_id, summary),
         "artifacts": _artifact_names(job_dir),
     }
 
@@ -433,15 +782,24 @@ def _run_job(
     receptor_path: Path,
     ligand_path: Path,
     pocket: dict[str, Any] | None,
+    options: Mapping[str, Any] | None = None,
 ) -> None:
     handle_dir = handle.job_dir
+    normalized_options = _normalize_options(options)
     with handle.lock:
         if handle.cancel_event.is_set():
             return
         runtime.store.update_job(handle.job_id, status="running")
 
     try:
-        result = runtime.executor(receptor_path, ligand_path, handle_dir, pocket)
+        result = _invoke_executor(
+            runtime.executor,
+            receptor_path,
+            ligand_path,
+            handle_dir,
+            pocket,
+            normalized_options,
+        )
     except Exception as exc:  # noqa: BLE001 - surface executor failures as job failure
         with handle.lock:
             if handle.cancel_event.is_set():
@@ -555,6 +913,9 @@ def create_app(
             "backend": os.environ.get("BETELGEUZE_DOCKING_BACKEND", "engine_v2"),
             "executor": "injected" if config["executor_injected"] else "betelgeuze_app.docking_pipeline",
             "executor_available": executor_available,
+            "native_rust_cpu": _native_rust_cpu_available(),
+            "rdkit_available": _rdkit_available(),
+            "viewer_ready": _viewer_ready(),
         }
 
     @app.post("/api/v1/docking/jobs", status_code=202)
@@ -568,6 +929,11 @@ def create_app(
         parsed_pocket = _parse_pocket(payload.pocket)
         receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
         ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
+        options = {
+            "top_k": int(payload.top_k),
+            "refine": bool(payload.refine),
+            "max_conformers": int(payload.max_conformers),
+        }
 
         runtime = _get_runtime(request.app)
         job_id = uuid.uuid4().hex
@@ -585,6 +951,7 @@ def create_app(
                     "receptor_filename": receptor_name,
                     "ligand_filename": ligand_name,
                     "pocket": parsed_pocket,
+                    "options": options,
                 },
                 status="queued",
             )
@@ -601,6 +968,7 @@ def create_app(
                 receptor_path,
                 ligand_path,
                 parsed_pocket,
+                options,
             )
         except Exception as exc:  # noqa: BLE001
             with handle.lock:

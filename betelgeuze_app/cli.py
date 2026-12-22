@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import inspect
 import json
 import sys
+from collections.abc import Mapping
 from typing import Any, Sequence
 
 from .contracts import FacadeError
@@ -13,6 +16,13 @@ from .packaging_manifest import packaging_manifest
 
 
 _PASS_THROUGH_COMMANDS = frozenset({"product", "engine-v2", "engine-v2-standalone"})
+_VIEWER_REQUIRED_ASSETS = (
+    "viewer/index.html",
+    "viewer/app.js",
+    "viewer/commercial_bridge.js",
+    "viewer/vendor/molstar/4.5.0/molstar.js",
+    "viewer/vendor/manifest.json",
+)
 _PREPARE_ALIASES = {
     "receptor": "prepare-receptor",
     "ligands": "prepare-ligands",
@@ -149,6 +159,13 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--refine", action=argparse.BooleanOptionalAction, default=True
     )
+    parser.add_argument(
+        "--conformers",
+        dest="conformers",
+        type=_conformers_int,
+        default=8,
+        help="maximum ligand conformers to evaluate (1-16, default: 8)",
+    )
     return parser
 
 
@@ -162,6 +179,15 @@ def _positive_int(value: str) -> int:
     if number < 1:
         raise argparse.ArgumentTypeError(
             f"must be a positive integer, got {value!r}"
+        )
+    return number
+
+
+def _conformers_int(value: str) -> int:
+    number = _positive_int(value)
+    if number > 16:
+        raise argparse.ArgumentTypeError(
+            f"must be an integer between 1 and 16, got {value!r}"
         )
     return number
 
@@ -203,7 +229,209 @@ def _benchmark_parser() -> argparse.ArgumentParser:
         default=True,
         help="disable local rigid refinement in the docking pipeline",
     )
+    parser.add_argument(
+        "--conformers",
+        dest="conformers",
+        type=_conformers_int,
+        default=8,
+        help="maximum ligand conformers to evaluate per case (1-16, default: 8)",
+    )
     return parser
+
+
+def _supports_keyword(func: Any, keyword: str) -> bool:
+    """Return whether ``func`` can accept ``keyword`` as a keyword argument."""
+
+    try:
+        parameters = inspect.signature(func).parameters
+    except (TypeError, ValueError):
+        return False
+    for parameter in parameters.values():
+        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == keyword and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
+def _load_optional_module(name: str) -> tuple[Any | None, str, str]:
+    """Import an optional module safely, returning ``(module, detail, status)``."""
+
+    try:
+        spec = importlib.util.find_spec(name)
+    except Exception as exc:  # noqa: BLE001 - e.g. sys.modules[name] is a fake module
+        module = sys.modules.get(name)
+        if module is not None:
+            return module, "", "available"
+        return None, f"{type(exc).__name__}: {exc}", "unavailable"
+    if spec is None:
+        return None, "module not found", "unavailable"
+    try:
+        return importlib.import_module(name), "", "available"
+    except Exception as exc:  # noqa: BLE001 - capability probing must not fail doctor
+        return None, f"import failed: {type(exc).__name__}: {exc}", "error"
+
+
+def _rust_native_capability() -> dict[str, Any]:
+    module_name = "betelgeuze_engine_v2_native"
+    capability: dict[str, Any] = {
+        "module": module_name,
+        "available": False,
+        "status": "unavailable",
+        "detail": "",
+        "backend": "",
+        "version": "",
+    }
+    module, detail, status = _load_optional_module(module_name)
+    if module is None:
+        capability["status"] = status
+        capability["detail"] = detail
+        return capability
+    capability["available"] = True
+    capability["status"] = "available"
+    build_info = getattr(module, "build_info", None)
+    info: Any = None
+    try:
+        if callable(build_info):
+            info = build_info()
+        elif isinstance(build_info, Mapping):
+            info = build_info
+    except Exception as exc:  # noqa: BLE001 - optional native metadata
+        capability["detail"] = f"build_info unavailable: {type(exc).__name__}: {exc}"
+    if isinstance(info, Mapping):
+        serializable = {
+            str(key): value
+            for key, value in info.items()
+            if isinstance(value, (str, int, float, bool)) or value is None
+        }
+        capability["build_info"] = serializable
+        capability["backend"] = str(
+            serializable.get("backend_id")
+            or serializable.get("backend")
+            or ""
+        )
+        capability["version"] = str(
+            serializable.get("backend_version")
+            or serializable.get("version")
+            or ""
+        )
+    if not capability["version"]:
+        try:
+            capability["version"] = str(getattr(module, "__version__", "") or "")
+        except Exception:  # noqa: BLE001
+            capability["version"] = ""
+    return capability
+
+
+def _rdkit_capability() -> dict[str, Any]:
+    capability: dict[str, Any] = {
+        "module": "rdkit",
+        "available": False,
+        "status": "unavailable",
+        "detail": "",
+        "version": "",
+    }
+    module, detail, status = _load_optional_module("rdkit")
+    if module is None:
+        capability["status"] = status
+        capability["detail"] = detail
+        return capability
+    capability["available"] = True
+    capability["status"] = "available"
+    try:
+        rd_base = importlib.import_module("rdkit.rdBase")
+        capability["version"] = str(getattr(rd_base, "rdkitVersion", "") or "")
+    except Exception as exc:  # noqa: BLE001 - version probe is optional
+        capability["detail"] = f"version unavailable: {type(exc).__name__}: {exc}"
+    return capability
+
+
+def _slim_api_capability() -> dict[str, Any]:
+    module_name = "api.commercial_app"
+    capability: dict[str, Any] = {
+        "module": module_name,
+        "available": False,
+        "status": "unavailable",
+        "detail": "",
+        "health_path": "/api/v1/health",
+        "create_app_available": False,
+        "routes": [],
+    }
+    module, detail, status = _load_optional_module(module_name)
+    if module is None:
+        capability["status"] = status
+        capability["detail"] = detail
+        return capability
+    create_app = getattr(module, "create_app", None)
+    capability["create_app_available"] = callable(create_app)
+    capability["health_path"] = str(
+        getattr(module, "HEALTH_PATH", "/api/v1/health")
+        or "/api/v1/health"
+    )
+    app = getattr(module, "app", None)
+    routes: list[str] = []
+    for route in getattr(app, "routes", []) or []:
+        path = getattr(route, "path", None)
+        if isinstance(path, str) and path not in routes:
+            routes.append(path)
+    capability["routes"] = sorted(routes)
+    if callable(create_app):
+        capability["available"] = True
+        capability["status"] = "available"
+    else:
+        capability["status"] = "incomplete"
+        capability["detail"] = "create_app is not available"
+    return capability
+
+
+def _molstar_viewer_capability() -> dict[str, Any]:
+    from .packaging_manifest import product_root
+
+    root = product_root()
+    manifest = packaging_manifest()
+    assets = {
+        relative: (root / relative).is_file()
+        for relative in _VIEWER_REQUIRED_ASSETS
+    }
+    missing = [relative for relative, present in assets.items() if not present]
+    ready = not missing
+    return {
+        "available": ready,
+        "viewer_ready": ready,
+        "status": "available" if ready else "incomplete",
+        "detail": (
+            "all required viewer assets present"
+            if ready
+            else f"missing viewer assets: {', '.join(missing)}"
+        ),
+        "root": str(root),
+        "assets": assets,
+        "missing_assets": missing,
+        "packaging_complete": bool(manifest.get("complete")),
+    }
+
+
+def runtime_capabilities() -> dict[str, Any]:
+    """Report safe readiness probes for the unified product components."""
+
+    rust = _rust_native_capability()
+    rdkit = _rdkit_capability()
+    slim_api = _slim_api_capability()
+    viewer = _molstar_viewer_capability()
+    return {
+        "rust_native_cpu": rust,
+        "native_rust_cpu": dict(rust),
+        "rdkit_conformer_engine": rdkit,
+        "slim_api": slim_api,
+        "molstar_viewer": viewer,
+        "rust_native_cpu_available": bool(rust["available"]),
+        "rdkit_available": bool(rdkit["available"]),
+        "slim_api_available": bool(slim_api["available"]),
+        "viewer_ready": bool(viewer["viewer_ready"]),
+    }
 
 
 def _parse_pocket(raw: str) -> dict[str, Any]:
@@ -271,13 +499,18 @@ def _run_dock(argv: list[str]) -> int:
     from pathlib import Path
 
     pocket = _parse_pocket(arguments.pocket) if arguments.pocket is not None else None
+    call_kwargs: dict[str, Any] = {
+        "receptor_path": Path(arguments.receptor_path),
+        "ligand_path": Path(arguments.ligand_path),
+        "out_dir": Path(arguments.out_dir),
+        "pocket": pocket,
+        "top_k": arguments.top_k,
+        "refine": arguments.refine,
+    }
+    if _supports_keyword(run_docking_pipeline, "max_conformers"):
+        call_kwargs["max_conformers"] = arguments.conformers
     result = run_docking_pipeline(
-        receptor_path=Path(arguments.receptor_path),
-        ligand_path=Path(arguments.ligand_path),
-        out_dir=Path(arguments.out_dir),
-        pocket=pocket,
-        top_k=arguments.top_k,
-        refine=arguments.refine,
+        **call_kwargs
     )
     sys.stdout.write(
         json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2, default=str)
@@ -301,13 +534,18 @@ def _run_benchmark(argv: list[str]) -> int:
         ) from exc
     from pathlib import Path
 
+    benchmark_kwargs: dict[str, Any] = {
+        "max_cases": arguments.max_cases,
+        "top_k": arguments.top_k,
+        "seed": arguments.seed,
+        "refine": arguments.refine,
+    }
+    if _supports_keyword(run_redocking_benchmark, "max_conformers"):
+        benchmark_kwargs["max_conformers"] = arguments.conformers
     result = run_redocking_benchmark(
         Path(arguments.dataset_dir),
         Path(arguments.out_dir),
-        max_cases=arguments.max_cases,
-        top_k=arguments.top_k,
-        seed=arguments.seed,
-        refine=arguments.refine,
+        **benchmark_kwargs,
     )
     _print_json(result)
     return 0
@@ -426,6 +664,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if arguments.command == "doctor":
             result = facade.doctor()
             result["packaging"] = packaging_manifest()
+            result["runtime_capabilities"] = runtime_capabilities()
             if arguments.json:
                 _print_json(result)
             else:
@@ -434,6 +673,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     sys.stdout.write(
                         f"{check['status']:4} {check['check']}: {check.get('detail', '')}\n"
                     )
+                capabilities = result["runtime_capabilities"]
+                sys.stdout.write(
+                    "runtime_capabilities: "
+                    f"rust_native_cpu={'on' if capabilities['rust_native_cpu']['available'] else 'off'} "
+                    f"rdkit_conformer_engine={'on' if capabilities['rdkit_conformer_engine']['available'] else 'off'} "
+                    f"slim_api={'on' if capabilities['slim_api']['available'] else 'off'} "
+                    f"molstar_viewer={'on' if capabilities['molstar_viewer']['available'] else 'off'}\n"
+                )
             return 0 if result["healthy"] else 1
         if arguments.command in _PASS_THROUGH_COMMANDS:
             return _pass_through(

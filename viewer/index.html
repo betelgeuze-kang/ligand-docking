@@ -191,6 +191,10 @@
           <label>Pocket size (선택, sx,sy,sz)</label>
           <input type="text" id="dockingPocketSize" class="search-input" placeholder="20,20,20"/>
         </div>
+        <div class="control-group">
+          <label for="dockingConformersInput">Conformers (1-16)</label>
+          <input type="number" id="dockingConformersInput" class="search-input" min="1" max="16" step="1" value="8"/>
+        </div>
         <div class="measure-tools">
           <button id="btnDockingSubmit" class="btn-small" type="button">🚀 도킹 실행</button>
           <button id="btnDockingCancel" class="btn-small ghost" type="button">취소</button>
