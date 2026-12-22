@@ -785,3 +785,28 @@ __all__ = [
     "prepare_ligand_chemistry",
     "rdkit_available",
 ]
+
+
+_OPTIONAL_PROTONATION_EXPORTS = frozenset(
+    {
+        "add_ligand_hydrogens",
+        "add_receptor_polar_hydrogens",
+        "assign_protonated_polar_charges",
+        "protonate_docking_systems",
+    }
+)
+
+
+def __getattr__(name: str) -> Any:
+    """Lazily expose the optional Stage 7 protonation helpers.
+
+    Existing ligand preparation defaults are intentionally unchanged; callers
+    that need explicit-H protonation may import it from this module or from
+    ``betelgeuze_app.docking_protonation`` directly.
+    """
+
+    if name in _OPTIONAL_PROTONATION_EXPORTS:
+        from . import docking_protonation
+
+        return getattr(docking_protonation, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
