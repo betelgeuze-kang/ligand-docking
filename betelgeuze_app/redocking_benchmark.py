@@ -17,6 +17,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import pickle
 import random
 import statistics
 import time
@@ -32,6 +33,22 @@ METRIC_DEFINITION = (
     "heavy-atom in-place RMSD in angstroms (no superposition/alignment): "
     "sqrt(mean_i ||pose_i - crystal_i||^2) over ligand atoms with element != H"
 )
+SYMMETRY_METRIC_DEFINITION = (
+    "minimum heavy-atom in-place RMSD over element- and connectivity-preserving "
+    "heavy-atom graph automorphisms (no superposition/alignment); identity is "
+    "always included, so symmetry RMSD <= strict RMSD; bond orders are ignored"
+)
+_CRYSTALLIZATION_ADDITIVES = frozenset(
+    """
+    BOG NAG GOL SO4 ACT IMD TRS DMS EDO PEG PG4 MPD PO4 CL NA K MG CA ZN
+    FMT CIT TAR MES HEP EPE BME DTT ACE NH4 BR IOD LI CS RB SR BA MN FE CO
+    NI CU CD HG PB AU AG PT AL SI PGE P6G 1PE 2PE PEO PE4 PE5 PE6 PE7 PE8
+    EOH MOH IPA ACN DMSO DMF SUL SCN NO3 AZI TLA MLI FLC UNX UNL HED
+    """.split()
+)
+_COMPANION_SDF_TOLERANCE_ANGSTROM = 0.5
+_MAX_SYMMETRY_SEARCH_STATES = 200_000
+_MAX_INITIAL_TORSION_ROTORS = 64
 
 _KNOWN_ELEMENTS = frozenset(
     """
@@ -106,6 +123,14 @@ class _Ligand:
     heavy_indices: tuple[int, ...]
     bonds: frozenset[tuple[int, int]]
     bond_source: str
+    selection_method: str
+
+
+@dataclass(frozen=True)
+class _InitialTorsionRotor:
+    axis_atom_a: int
+    axis_atom_b: int
+    moving_atoms: tuple[int, ...]
 
 
 def _canonical_element(symbol: str) -> str:
@@ -348,8 +373,79 @@ def _bond_components(
     return components
 
 
+def _find_companion_ligand_path(
+    complex_path: Path, case_id: str
+) -> Path | None:
+    base = complex_path.name
+    if base.endswith("_complex.pdb"):
+        base = base[: -len("_complex.pdb")]
+    else:
+        base = complex_path.stem
+    names = [f"{base}_ligand"]
+    if case_id != base:
+        names.append(f"{case_id}_ligand")
+    roots = [
+        complex_path.parent.parent / "data_5_sdf",
+        complex_path.parent / "data_5_sdf",
+    ]
+    for root in roots:
+        for name in names:
+            candidate = root / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def _load_companion_ligand_heavy_coordinates(
+    ligand_path: Path | None,
+) -> list[tuple[str, float, float, float]] | None:
+    """Load the first RDKit Mol from a companion CASF ligand pickle, if usable."""
+    if ligand_path is None:
+        return None
+    try:
+        payload = pickle.loads(ligand_path.read_bytes())
+        from rdkit import Chem  # optional dependency
+
+        mol = payload[0] if isinstance(payload, tuple) and payload else payload
+        if not isinstance(mol, Chem.Mol) or mol.GetNumConformers() < 1:
+            return None
+        conformer = mol.GetConformer()
+        coordinates: list[tuple[str, float, float, float]] = []
+        for atom in mol.GetAtoms():
+            if atom.GetAtomicNum() == 1:
+                continue
+            position = conformer.GetAtomPosition(atom.GetIdx())
+            coordinates.append(
+                (
+                    _canonical_element(atom.GetSymbol()),
+                    float(position.x),
+                    float(position.y),
+                    float(position.z),
+                )
+            )
+        return coordinates or None
+    except Exception:
+        # Companion SDF is an optional accuracy aid; failure falls back safely.
+        return None
+
+
+def _candidate_sort_key(
+    item: tuple[tuple[Any, ...], list[_PdbAtom], int],
+) -> tuple[Any, ...]:
+    return (
+        -item[2],
+        str(item[0][1]),
+        int(item[0][2]),
+        str(item[0][3]),
+        str(item[0][0]),
+    )
+
+
 def _select_ligand(
-    het_atoms: Sequence[_PdbAtom], conect_lines: Sequence[str]
+    het_atoms: Sequence[_PdbAtom],
+    conect_lines: Sequence[str],
+    *,
+    companion_ligand_path: Path | None = None,
 ) -> _Ligand:
     resolved = _select_altloc(het_atoms)
     grouped: dict[tuple[Any, ...], list[_PdbAtom]] = {}
@@ -370,15 +466,46 @@ def _select_ligand(
             "no candidate organic ligand HETATM residue found "
             "(excluded water and groups with <= 1 heavy atom)"
         )
-    candidates.sort(
-        key=lambda item: (
-            -item[2],
-            str(item[0][1]),
-            int(item[0][2]),
-            str(item[0][3]),
-            str(item[0][0]),
-        )
-    )
+    candidates.sort(key=_candidate_sort_key)
+
+    selection_method = "largest_non_additive_hetatm_group"
+    reference = _load_companion_ligand_heavy_coordinates(companion_ligand_path)
+    matched: list[tuple[tuple[Any, ...], list[_PdbAtom], int]] = []
+    if reference is not None:
+        reference_elements = sorted(element for element, *_ in reference)
+        for item in candidates:
+            key, group, heavy_count = item
+            if heavy_count != len(reference):
+                continue
+            heavy_group = [
+                atom for atom in group if atom.element.upper() != "H"
+            ]
+            if sorted(atom.element for atom in heavy_group) != reference_elements:
+                continue
+            if all(
+                min(
+                    math.dist(
+                        (atom.x, atom.y, atom.z),
+                        (ref_x, ref_y, ref_z),
+                    )
+                    for _element, ref_x, ref_y, ref_z in reference
+                )
+                <= _COMPANION_SDF_TOLERANCE_ANGSTROM
+                for atom in heavy_group
+            ):
+                matched.append(item)
+    if matched:
+        matched.sort(key=_candidate_sort_key)
+        candidates = matched
+        selection_method = "companion_sdf_coordinate_match"
+    else:
+        non_additives = [
+            item for item in candidates if str(item[0][0]) not in _CRYSTALLIZATION_ADDITIVES
+        ]
+        if non_additives:
+            candidates = non_additives
+        else:
+            selection_method = "fallback_largest_hetatm_group"
     key, chosen_atoms, _heavy_count = candidates[0]
     atoms = tuple(sorted(chosen_atoms, key=lambda atom: atom.line_index))
     heavy_indices = tuple(
@@ -430,6 +557,7 @@ def _select_ligand(
         heavy_indices=heavy_indices,
         bonds=bonds,
         bond_source=bond_source,
+        selection_method=selection_method,
     )
 
 
@@ -622,6 +750,150 @@ def _rotate(
     )
 
 
+class _SymmetryMatcher:
+    """Pure-Python heavy-atom graph automorphism matcher (no alignment)."""
+
+    def __init__(
+        self,
+        elements: Sequence[str],
+        bonds: Sequence[tuple[int, int]],
+    ) -> None:
+        self.elements = tuple(_canonical_element(element) for element in elements)
+        self.atom_count = len(self.elements)
+        if self.atom_count == 0:
+            raise ValueError("symmetry matcher requires at least one heavy atom")
+        adjacency: list[set[int]] = [set() for _ in range(self.atom_count)]
+        for i, j in bonds:
+            if not (0 <= i < self.atom_count and 0 <= j < self.atom_count) or i == j:
+                continue
+            adjacency[i].add(j)
+            adjacency[j].add(i)
+        self.adjacency = tuple(frozenset(row) for row in adjacency)
+        # Weisfeiler-Lehman color refinement gives invariant candidate classes.
+        colors: list[Any] = list(self.elements)
+        for _ in range(self.atom_count):
+            signatures = [
+                (
+                    colors[index],
+                    tuple(sorted(colors[neighbor] for neighbor in adjacency[index])),
+                )
+                for index in range(self.atom_count)
+            ]
+            rank = {
+                signature: position
+                for position, signature in enumerate(sorted(set(signatures)))
+            }
+            refined = [rank[signature] for signature in signatures]
+            if refined == colors:
+                break
+            colors = refined
+        classes: dict[Any, list[int]] = {}
+        for index, color in enumerate(colors):
+            classes.setdefault(color, []).append(index)
+        self.candidate_classes = tuple(
+            tuple(classes[colors[index]]) for index in range(self.atom_count)
+        )
+        self.order = tuple(
+            sorted(
+                range(self.atom_count),
+                key=lambda index: (
+                    len(self.candidate_classes[index]),
+                    -len(adjacency[index]),
+                    self.elements[index],
+                    index,
+                ),
+            )
+        )
+        self.trivial = all(
+            len(self.candidate_classes[index]) == 1
+            for index in range(self.atom_count)
+        )
+
+    def rmsd(
+        self,
+        coordinates: Sequence[Sequence[float]],
+        reference: Sequence[Sequence[float]],
+    ) -> float:
+        count = self.atom_count
+        if len(coordinates) != count or len(reference) != count:
+            raise ValueError(
+                f"symmetry RMSD atom count mismatch: {len(coordinates)} vs "
+                f"{len(reference)} (expected {count})"
+            )
+        best = 0.0
+        for pose_xyz, reference_xyz in zip(coordinates, reference):
+            best += sum(
+                (float(pose_xyz[axis]) - float(reference_xyz[axis])) ** 2
+                for axis in range(3)
+            )
+        if self.trivial or best == 0.0:
+            return math.sqrt(best / count)
+        mapping = [-1] * count
+        used = [False] * count
+        states = 0
+        stopped = False
+
+        def _search(depth: int, partial: float) -> None:
+            nonlocal best, states, stopped
+            if stopped or partial >= best:
+                return
+            if depth == count:
+                best = partial
+                return
+            node = self.order[depth]
+            pose_xyz = coordinates[node]
+            for target in self.candidate_classes[node]:
+                if stopped or states >= _MAX_SYMMETRY_SEARCH_STATES:
+                    stopped = True
+                    return
+                if used[target]:
+                    continue
+                states += 1
+                consistent = True
+                for neighbor in self.adjacency[node]:
+                    mapped_neighbor = mapping[neighbor]
+                    if mapped_neighbor != -1 and mapped_neighbor not in self.adjacency[target]:
+                        consistent = False
+                        break
+                if not consistent:
+                    continue
+                reference_xyz = reference[target]
+                squared = sum(
+                    (float(pose_xyz[axis]) - float(reference_xyz[axis])) ** 2
+                    for axis in range(3)
+                )
+                next_partial = partial + squared
+                if next_partial >= best:
+                    continue
+                mapping[node] = target
+                used[target] = True
+                _search(depth + 1, next_partial)
+                used[target] = False
+                mapping[node] = -1
+                if stopped:
+                    return
+
+        _search(0, 0.0)
+        return math.sqrt(best / count)
+
+
+def _symmetry_matcher_for_ligand(ligand: _Ligand) -> _SymmetryMatcher:
+    local_index = {
+        global_index: local
+        for local, global_index in enumerate(ligand.heavy_indices)
+    }
+    elements = [
+        _canonical_element(ligand.atoms[index].element)
+        for index in ligand.heavy_indices
+    ]
+    heavy_bonds = [
+        (local_index[i], local_index[j])
+        for i, j in ligand.bonds
+        if i in local_index and j in local_index
+    ]
+    return _SymmetryMatcher(elements, heavy_bonds)
+
+
 def _heavy_rmsd_inplace(
     coordinates: Sequence[Sequence[float]],
     reference: Sequence[Sequence[float]],
@@ -654,6 +926,182 @@ def _inside_box(
     return True
 
 
+def _rotor_path_exists_without_edge(
+    adjacency: Sequence[set[int]], first: int, second: int
+) -> bool:
+    if first == second:
+        return True
+    visited = {first}
+    stack = [first]
+    while stack:
+        node = stack.pop()
+        for neighbor in adjacency[node]:
+            if (node == first and neighbor == second) or (
+                node == second and neighbor == first
+            ):
+                continue
+            if neighbor == second:
+                return True
+            if neighbor not in visited:
+                visited.add(neighbor)
+                stack.append(neighbor)
+    return False
+
+
+def _rotor_component_without_edge(
+    adjacency: Sequence[set[int]], start: int, first: int, second: int
+) -> frozenset[int]:
+    visited = {start}
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        for neighbor in adjacency[node]:
+            if (node == first and neighbor == second) or (
+                node == second and neighbor == first
+            ):
+                continue
+            if neighbor not in visited:
+                visited.add(neighbor)
+                stack.append(neighbor)
+    return frozenset(visited)
+
+
+def _detect_initial_torsion_rotors(
+    ligand: _Ligand,
+) -> tuple[_InitialTorsionRotor, ...]:
+    """Locally detect P0-compatible acyclic heavy-atom rotatable bonds."""
+    atom_count = len(ligand.atoms)
+    adjacency: list[set[int]] = [set() for _ in range(atom_count)]
+    for first, second in ligand.bonds:
+        if 0 <= first < atom_count and 0 <= second < atom_count and first != second:
+            adjacency[first].add(second)
+            adjacency[second].add(first)
+    is_heavy = [atom.element.upper() != "H" for atom in ligand.atoms]
+    heavy_degree = [
+        sum(1 for neighbor in adjacency[index] if is_heavy[neighbor])
+        for index in range(atom_count)
+    ]
+    normalized_bonds = sorted(
+        {
+            (min(first, second), max(first, second))
+            for first, second in ligand.bonds
+            if first != second
+        }
+    )
+    candidates: list[_InitialTorsionRotor] = []
+    for first, second in normalized_bonds:
+        if not (is_heavy[first] and is_heavy[second]):
+            continue
+        if heavy_degree[first] < 2 or heavy_degree[second] < 2:
+            continue
+        if _rotor_path_exists_without_edge(adjacency, first, second):
+            continue
+        first_side = _rotor_component_without_edge(adjacency, first, first, second)
+        second_side = _rotor_component_without_edge(adjacency, second, first, second)
+        if len(first_side) < len(second_side):
+            moving_side, pivot, other = first_side, first, second
+        elif len(second_side) < len(first_side):
+            moving_side, pivot, other = second_side, second, first
+        elif tuple(sorted(first_side)) <= tuple(sorted(second_side)):
+            moving_side, pivot, other = first_side, first, second
+        else:
+            moving_side, pivot, other = second_side, second, first
+        moving_atoms = tuple(
+            sorted(index for index in moving_side if index != pivot)
+        )
+        if not moving_atoms:
+            continue
+        if pivot in moving_atoms or other in moving_atoms:
+            continue
+        candidates.append(
+            _InitialTorsionRotor(
+                axis_atom_a=other,
+                axis_atom_b=pivot,
+                moving_atoms=moving_atoms,
+            )
+        )
+    selected: list[_InitialTorsionRotor] = []
+    moving_union: set[int] = set()
+    axis_union: set[int] = set()
+    for candidate in candidates:
+        if len(selected) >= _MAX_INITIAL_TORSION_ROTORS:
+            break
+        moving_set = set(candidate.moving_atoms)
+        if not moving_set or moving_set & moving_union:
+            continue
+        if (
+            candidate.axis_atom_a in moving_union
+            or candidate.axis_atom_b in moving_union
+        ):
+            continue
+        if moving_set & axis_union:
+            continue
+        if (
+            candidate.axis_atom_a in moving_set
+            or candidate.axis_atom_b in moving_set
+        ):
+            continue
+        selected.append(candidate)
+        moving_union.update(moving_set)
+        axis_union.update((candidate.axis_atom_a, candidate.axis_atom_b))
+    return tuple(selected)
+
+
+def _rotate_point_around_axis(
+    point: Sequence[float],
+    axis_a: Sequence[float],
+    axis_b: Sequence[float],
+    angle_deg: float,
+) -> tuple[float, float, float]:
+    dx = float(axis_b[0]) - float(axis_a[0])
+    dy = float(axis_b[1]) - float(axis_a[1])
+    dz = float(axis_b[2]) - float(axis_a[2])
+    norm = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if norm < 1e-12:
+        return float(point[0]), float(point[1]), float(point[2])
+    ux, uy, uz = dx / norm, dy / norm, dz / norm
+    px = float(point[0]) - float(axis_a[0])
+    py = float(point[1]) - float(axis_a[1])
+    pz = float(point[2]) - float(axis_a[2])
+    radians = math.radians(angle_deg)
+    cosine, sine = math.cos(radians), math.sin(radians)
+    dot = px * ux + py * uy + pz * uz
+    cross_x = uy * pz - uz * py
+    cross_y = uz * px - ux * pz
+    cross_z = ux * py - uy * px
+    return (
+        float(axis_a[0]) + px * cosine + cross_x * sine + ux * dot * (1.0 - cosine),
+        float(axis_a[1]) + py * cosine + cross_y * sine + uy * dot * (1.0 - cosine),
+        float(axis_a[2]) + pz * cosine + cross_z * sine + uz * dot * (1.0 - cosine),
+    )
+
+
+def _apply_torsion_perturbations(
+    coordinates: Sequence[tuple[float, float, float]],
+    rotors: Sequence[_InitialTorsionRotor],
+    rng: random.Random,
+) -> tuple[list[tuple[float, float, float]], list[float]]:
+    if not rotors:
+        return list(coordinates), []
+    working = [(float(xyz[0]), float(xyz[1]), float(xyz[2])) for xyz in coordinates]
+    angles: list[float] = []
+    for rotor in rotors:
+        sign = -1.0 if rng.random() < 0.5 else 1.0
+        angle = round(sign * rng.uniform(60.0, 180.0), 3)
+        angles.append(angle)
+        axis_a = working[rotor.axis_atom_a]
+        axis_b = working[rotor.axis_atom_b]
+        for index in rotor.moving_atoms:
+            working[index] = _rotate_point_around_axis(
+                working[index], axis_a, axis_b, angle
+            )
+    rounded = [
+        (round(xyz[0], 3), round(xyz[1], 3), round(xyz[2], 3))
+        for xyz in working
+    ]
+    return rounded, angles
+
+
 def _perturb_ligand(
     all_coordinates: Sequence[tuple[float, float, float]],
     heavy_indices: Sequence[int],
@@ -662,13 +1110,25 @@ def _perturb_ligand(
     rng: random.Random,
     *,
     minimum_rmsd: float,
-) -> tuple[list[tuple[float, float, float]], float, bool]:
+    rotors: Sequence[_InitialTorsionRotor] = (),
+    torsion_rng: random.Random | None = None,
+) -> tuple[
+    list[tuple[float, float, float]],
+    float,
+    bool,
+    bool,
+    list[float],
+]:
+    if rotors and torsion_rng is None:
+        raise ValueError("torsion_rng is required when rotors are provided")
     heavy_coordinates = [all_coordinates[index] for index in heavy_indices]
     if not heavy_coordinates:
         raise ValueError("cannot perturb ligand without heavy atoms")
     pivot = (float(center[0]), float(center[1]), float(center[2]))
     target_rmsd = float(minimum_rmsd) + 0.05
-    fallback: tuple[list[tuple[float, float, float]], float] | None = None
+    fallback: (
+        tuple[list[tuple[float, float, float]], float, bool, list[float]] | None
+    ) = None
     for _attempt in range(128):
         rotation = _random_rotation(rng)
         residuals = []
@@ -716,6 +1176,14 @@ def _perturb_ligand(
                     round(rotated[2] + pivot[2] + translation[2], 3),
                 )
             )
+        torsion_applied = False
+        torsion_angles: list[float] = []
+        if rotors:
+            assert torsion_rng is not None
+            transformed, torsion_angles = _apply_torsion_perturbations(
+                transformed, rotors, torsion_rng
+            )
+            torsion_applied = True
         heavy_transformed = [transformed[index] for index in heavy_indices]
         initial_rmsd = _heavy_rmsd_inplace(
             heavy_transformed, heavy_coordinates
@@ -731,11 +1199,16 @@ def _perturb_ligand(
             continue
         all_inside = _inside_box(transformed, center, size)
         if all_inside:
-            return transformed, initial_rmsd, True
+            return transformed, initial_rmsd, True, torsion_applied, torsion_angles
         if fallback is None:
-            fallback = (transformed, initial_rmsd)
+            fallback = (
+                transformed,
+                initial_rmsd,
+                torsion_applied,
+                torsion_angles,
+            )
     if fallback is not None:
-        return fallback[0], fallback[1], False
+        return fallback[0], fallback[1], False, fallback[2], fallback[3]
     raise ValueError(
         "unable to generate anti-leakage ligand perturbation with "
         f"in-place heavy-atom RMSD >= {minimum_rmsd} A inside the pocket box"
@@ -846,8 +1319,10 @@ def _compute_pose_rmsds(
     if not heavy_indices:
         raise ValueError("crystal ligand has no heavy atoms for RMSD calculation")
     crystal_heavy = [crystal_coordinates[index] for index in heavy_indices]
+    symmetry_matcher = _symmetry_matcher_for_ligand(ligand)
     top1_rmsd: float | None = None
-    rmsd_by_pose: list[tuple[int, float]] = []
+    top1_symmetry_rmsd: float | None = None
+    rmsd_by_pose: list[tuple[int, float, float]] = []
     for position, pose in enumerate(poses):
         if not isinstance(pose, Mapping):
             raise ValueError(f"top_poses.json poses[{position}] is not an object")
@@ -869,17 +1344,26 @@ def _compute_pose_rmsds(
                 )
         heavy_pose = [coordinates[index] for index in heavy_indices]
         rmsd = _heavy_rmsd_inplace(heavy_pose, crystal_heavy)
+        symmetry_rmsd = symmetry_matcher.rmsd(heavy_pose, crystal_heavy)
         rank = pose.get("rank")
-        rmsd_by_pose.append((int(rank) if isinstance(rank, int) else position + 1, rmsd))
+        rmsd_by_pose.append(
+            (int(rank) if isinstance(rank, int) else position + 1, rmsd, symmetry_rmsd)
+        )
         if rank == 1 or (top1_rmsd is None and position == 0):
-            if rank == 1 or top1_rmsd is None:
-                top1_rmsd = rmsd
+            top1_rmsd = rmsd
+            top1_symmetry_rmsd = symmetry_rmsd
     if top1_rmsd is None:
         top1_rmsd = rmsd_by_pose[0][1]
-    best_rmsd = min(rmsd for _rank, rmsd in rmsd_by_pose)
+        top1_symmetry_rmsd = rmsd_by_pose[0][2]
+    best_rmsd = min(rmsd for _rank, rmsd, _sym in rmsd_by_pose)
+    best_symmetry_rmsd = min(sym for _rank, _rmsd, sym in rmsd_by_pose)
+    if top1_symmetry_rmsd is None:
+        top1_symmetry_rmsd = best_symmetry_rmsd
     return {
         "top1_rmsd_angstrom": top1_rmsd,
         "best_topk_rmsd_angstrom": best_rmsd,
+        "symmetry_top1_rmsd_angstrom": top1_symmetry_rmsd,
+        "symmetry_best_topk_rmsd_angstrom": best_symmetry_rmsd,
         "pose_count": len(poses),
     }
 
@@ -907,10 +1391,14 @@ def _run_case(
         "all_atoms_inside_pocket": None,
         "top1_rmsd_angstrom": None,
         "best_topk_rmsd_angstrom": None,
+        "symmetry_rmsd_angstrom": None,
+        "symmetry_top1_rmsd_angstrom": None,
+        "symmetry_best_topk_rmsd_angstrom": None,
         "pose_count": None,
         "top1_valid": None,
         "hbond_count": None,
         "key_residues": None,
+        "top1_search_score": None,
         "top1_score": None,
         "rotor_count": None,
         "pipeline_status": None,
@@ -922,6 +1410,10 @@ def _run_case(
         "ligand_heavy_atom_count": None,
         "ligand_bond_count": None,
         "ligand_bond_source": None,
+        "ligand_selection_method": None,
+        "initial_torsion_perturbation_applied": False,
+        "initial_torsion_rotor_count": 0,
+        "initial_torsion_angles_deg": [],
     }
     try:
         case_dir.mkdir(parents=True, exist_ok=True)
@@ -929,7 +1421,13 @@ def _run_case(
         receptor_atoms = _select_altloc(atom_atoms)
         if not receptor_atoms:
             raise ValueError("no protein ATOM records found in complex PDB")
-        ligand = _select_ligand(het_atoms, conect_lines)
+        ligand = _select_ligand(
+            het_atoms,
+            conect_lines,
+            companion_ligand_path=_find_companion_ligand_path(
+                complex_path, case_id
+            ),
+        )
         receptor_path = case_dir / "receptor.pdb"
         crystal_path = case_dir / "crystal_ligand.pdb"
         input_path = case_dir / "input_ligand.pdb"
@@ -944,13 +1442,23 @@ def _run_case(
             crystal_coordinates[index] for index in ligand.heavy_indices
         ]
         rng = _case_rng(seed, case_id)
-        transformed, initial_rmsd, all_inside = _perturb_ligand(
+        torsion_rng = _case_rng(seed, f"{case_id}:torsion")
+        rotors = _detect_initial_torsion_rotors(ligand)
+        (
+            transformed,
+            initial_rmsd,
+            all_inside,
+            torsion_applied,
+            torsion_angles,
+        ) = _perturb_ligand(
             crystal_coordinates,
             ligand.heavy_indices,
             pocket["center"],
             pocket["size"],
             rng,
             minimum_rmsd=INITIAL_RMSD_MIN_ANGSTROM,
+            rotors=rotors,
+            torsion_rng=torsion_rng,
         )
         _write_ligand_pdb(input_path, ligand, transformed)
         pocket_payload = {
@@ -980,6 +1488,10 @@ def _run_case(
                 "ligand_heavy_atom_count": len(ligand.heavy_indices),
                 "ligand_bond_count": len(ligand.bonds),
                 "ligand_bond_source": ligand.bond_source,
+                "ligand_selection_method": ligand.selection_method,
+                "initial_torsion_perturbation_applied": torsion_applied,
+                "initial_torsion_rotor_count": len(rotors),
+                "initial_torsion_angles_deg": torsion_angles,
             }
         )
         pipeline_result = pipeline_fn(
@@ -1045,10 +1557,22 @@ def _run_case(
             {
                 "top1_rmsd_angstrom": rmsd_metrics["top1_rmsd_angstrom"],
                 "best_topk_rmsd_angstrom": rmsd_metrics["best_topk_rmsd_angstrom"],
+                "symmetry_rmsd_angstrom": rmsd_metrics[
+                    "symmetry_top1_rmsd_angstrom"
+                ],
+                "symmetry_top1_rmsd_angstrom": rmsd_metrics[
+                    "symmetry_top1_rmsd_angstrom"
+                ],
+                "symmetry_best_topk_rmsd_angstrom": rmsd_metrics[
+                    "symmetry_best_topk_rmsd_angstrom"
+                ],
                 "pose_count": rmsd_metrics["pose_count"],
                 "top1_valid": _extract_validity(ranking_entry),
                 "hbond_count": hbond_count,
                 "key_residues": key_residues,
+                "top1_search_score": _finite_float(
+                    ranking_entry.get("search_score")
+                ),
                 "top1_score": _finite_float(ranking_entry.get("score")),
                 "rotor_count": _extract_rotor_count(ranking_entry, pipeline_result),
                 "status": "ok",
@@ -1076,6 +1600,16 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         for row in completed
         if row.get("best_topk_rmsd_angstrom") is not None
     ]
+    symmetry_top1_values = [
+        float(row["symmetry_top1_rmsd_angstrom"])
+        for row in completed
+        if row.get("symmetry_top1_rmsd_angstrom") is not None
+    ]
+    symmetry_best_values = [
+        float(row["symmetry_best_topk_rmsd_angstrom"])
+        for row in completed
+        if row.get("symmetry_best_topk_rmsd_angstrom") is not None
+    ]
     success_top1 = sum(
         1
         for row in completed
@@ -1087,6 +1621,18 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         for row in completed
         if row.get("best_topk_rmsd_angstrom") is not None
         and float(row["best_topk_rmsd_angstrom"]) <= 2.0
+    )
+    success_symmetry_top1 = sum(
+        1
+        for row in completed
+        if row.get("symmetry_top1_rmsd_angstrom") is not None
+        and float(row["symmetry_top1_rmsd_angstrom"]) <= 2.0
+    )
+    success_symmetry_topk = sum(
+        1
+        for row in completed
+        if row.get("symmetry_best_topk_rmsd_angstrom") is not None
+        and float(row["symmetry_best_topk_rmsd_angstrom"]) <= 2.0
     )
     completed_count = len(completed)
     valid_count = sum(1 for row in completed if row.get("top1_valid") is True)
@@ -1107,6 +1653,24 @@ def _aggregate_summary(cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         ),
         "median_best_topk_rmsd": (
             statistics.median(best_values) if best_values else None
+        ),
+        "success_cases_2a_top1_symmetry": success_symmetry_top1,
+        "success_rate_2a_top1_symmetry": (
+            success_symmetry_top1 / completed_count if completed_count else 0.0
+        ),
+        "success_cases_2a_topk_symmetry": success_symmetry_topk,
+        "success_rate_2a_topk_symmetry": (
+            success_symmetry_topk / completed_count if completed_count else 0.0
+        ),
+        "median_symmetry_top1_rmsd": (
+            statistics.median(symmetry_top1_values)
+            if symmetry_top1_values
+            else None
+        ),
+        "median_symmetry_best_topk_rmsd": (
+            statistics.median(symmetry_best_values)
+            if symmetry_best_values
+            else None
         ),
         "valid_rate": (valid_count / completed_count if completed_count else 0.0),
         "completed_definition": (
@@ -1136,6 +1700,14 @@ def _md_cell(value: Any) -> str:
     return text.replace("|", "\\|").replace("\r", " ").replace("\n", " ").strip()
 
 
+def _format_score_transition(row: Mapping[str, Any]) -> str:
+    search = _format_number(row.get("top1_search_score"), 4)
+    final = _format_number(row.get("top1_score"), 4)
+    if search == "n/a" and final == "n/a":
+        return "n/a"
+    return f"{search}→{final}"
+
+
 def _render_report(payload: Mapping[str, Any]) -> str:
     summary = payload["summary"]
     lines: list[str] = [
@@ -1158,6 +1730,9 @@ def _render_report(payload: Mapping[str, Any]) -> str:
         "",
         str(payload["metric_definition"]),
         "",
+        "Symmetry-aware secondary metric: "
+        + str(payload.get("symmetry_metric_definition", "")),
+        "",
         "## Anti-leakage",
         "",
         str(payload["anti_leakage"]["description"]),
@@ -1177,6 +1752,12 @@ def _render_report(payload: Mapping[str, Any]) -> str:
         "success_rate_2a_topk",
         "median_top1_rmsd",
         "median_best_topk_rmsd",
+        "success_cases_2a_top1_symmetry",
+        "success_rate_2a_top1_symmetry",
+        "success_cases_2a_topk_symmetry",
+        "success_rate_2a_topk_symmetry",
+        "median_symmetry_top1_rmsd",
+        "median_symmetry_best_topk_rmsd",
         "valid_rate",
     )
     for key in summary_keys:
@@ -1191,13 +1772,14 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "",
             "`completed_cases` counts cases with `status == \"ok\"` and a computed "
             "RMSD against the crystal ligand; success and validity rates use that "
-            "denominator.",
+            "denominator for both strict and symmetry-aware metrics.",
             "",
             "## Cases",
             "",
-            "| Case | Initial RMSD (A) | Top-1 RMSD (A) | Best-of-top-k RMSD (A) | "
-            "Top-1 valid | H-bonds | Elapsed (s) | Status | Error |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| Case | Initial RMSD (A) | Strict Top-1 (A) | Sym Top-1 (A) | "
+            "Best-of-5 (A/strict) | Score(search→final) | Valid | H-bonds | "
+            "Elapsed (s) | Status | Error |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
     )
     for row in payload["cases"]:
@@ -1208,7 +1790,9 @@ def _render_report(payload: Mapping[str, Any]) -> str:
                     _md_cell(row.get("case_id")),
                     _format_number(row.get("initial_rmsd_angstrom")),
                     _format_number(row.get("top1_rmsd_angstrom")),
+                    _format_number(row.get("symmetry_top1_rmsd_angstrom")),
                     _format_number(row.get("best_topk_rmsd_angstrom")),
+                    _format_score_transition(row),
                     _format_bool(row.get("top1_valid")),
                     (
                         "n/a"
@@ -1225,6 +1809,38 @@ def _render_report(payload: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
+            "## Ligand selection and initial torsion perturbation",
+            "",
+            "| Case | Ligand resname | Selection method | Rotors | "
+            "Torsion applied | Angles (deg) |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    for row in payload["cases"]:
+        angles = row.get("initial_torsion_angles_deg") or []
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    _md_cell(row.get("case_id")),
+                    _md_cell(row.get("ligand_resname") or "n/a"),
+                    _md_cell(row.get("ligand_selection_method") or "n/a"),
+                    str(row.get("initial_torsion_rotor_count", 0)),
+                    _format_bool(
+                        row.get("initial_torsion_perturbation_applied", False)
+                    ),
+                    (
+                        ", ".join(_format_number(angle, 3) for angle in angles)
+                        if angles
+                        else "n/a"
+                    ),
+                ]
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
             "## Honest notes and limitations",
             "",
             "- Failed cases are listed and counted above; they are never silently "
@@ -1234,13 +1850,23 @@ def _render_report(payload: Mapping[str, Any]) -> str:
             "pose-ordering score with unvalidated proxy partial charges, and "
             "validity is a geometric diagnostic, not a scientific validity or "
             "PoseBusters/production gate.",
-            "- RMSD is heavy-atom in-place (receptor frame) with no superposition and "
-            "no symmetry-aware atom matching; atom order is validated against the "
-            "crystal ligand.",
+            "- The strict RMSD metric remains primary: heavy-atom in-place "
+            "(receptor frame) with no superposition and no symmetry-aware atom "
+            "matching; atom order is validated against the crystal ligand.",
+            "- Symmetry-aware RMSD is a secondary graph-based metric: minimum "
+            "in-place heavy-atom RMSD over element/connectivity-preserving graph "
+            "automorphisms with no alignment, bond orders ignored, identity "
+            "always included, and a bounded deterministic backtracking search "
+            "(so highly symmetric ligands may not reach the global minimum).",
             "- The input ligand is generated deterministically from the crystal "
-            "ligand by a per-case random rotation and translation with initial "
-            "in-place heavy-atom RMSD >= 2.0 A; crystal coordinates are never passed "
-            "to the pipeline.",
+            "ligand by a per-case random rotation and translation plus nonzero "
+            "initial torsion perturbations on acyclic rotatable heavy-atom bonds "
+            "(when any exist), with initial in-place heavy-atom RMSD >= 2.0 A; "
+            "crystal coordinates are never passed to the pipeline.",
+            "- Ligand selection prefers the companion CASF `data_5_sdf/<case>_ligand` "
+            "coordinate match when available, otherwise excludes common "
+            "crystallization additives/detergents and falls back to the largest "
+            "non-water, non-monatomic HETATM group.",
             "- H-bond count and key residues are read from pipeline ranking "
             "interaction/score-term fields when present; `n/a` means the current "
             "pipeline version did not report them.",
@@ -1389,11 +2015,14 @@ def run_redocking_benchmark(
         "claim_safe": False,
         "scientific_validity_green": False,
         "metric_definition": METRIC_DEFINITION,
+        "symmetry_metric_definition": SYMMETRY_METRIC_DEFINITION,
         "initial_rmsd_min_angstrom": INITIAL_RMSD_MIN_ANGSTROM,
         "anti_leakage": {
             "description": (
                 "input_ligand.pdb is generated from crystal_ligand.pdb by a "
-                "deterministic per-case random 3D rotation and translation; "
+                "deterministic per-case random 3D rotation and translation, "
+                "followed (when acyclic rotatable heavy-atom bonds exist) by "
+                "deterministic nonzero torsion perturbations around those bonds; "
                 "crystal coordinates are never passed to the pipeline, and the "
                 "initial in-place heavy-atom RMSD must be >= 2.0 A"
             ),
@@ -1405,6 +2034,14 @@ def run_redocking_benchmark(
                 "adjusted until initial heavy-atom in-place RMSD >= 2.0 A and "
                 "at least the ligand heavy-atom centroid is inside the pocket "
                 "(all atoms inside when achievable)"
+            ),
+            "torsion_perturbation": (
+                "acyclic single non-terminal heavy-atom bonds (P0-style rotor "
+                "criteria, ring bonds excluded) are rotated by deterministic "
+                "nonzero per-case angles in +/-[60, 180] degrees after rigid "
+                "perturbation, with the same atom order/serials/CONECT; "
+                "initial in-place heavy-atom RMSD >= 2.0 A is enforced on the "
+                "final written 3-decimal coordinates"
             ),
         },
         "cases": cases,
