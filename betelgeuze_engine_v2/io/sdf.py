@@ -46,7 +46,14 @@ class SDFParserLimits:
 
 
 _CHARGE_CODE = {0: 0, 1: 3, 2: 2, 3: 1, 5: -1, 6: -2, 7: -3}
-_BOND_STEREO = {0: "none", 1: "up", 4: "either", 6: "down"}
+_BOND_STEREO = {
+    0: "none",
+    1: "up",
+    3: "either",
+    4: "either",
+    6: "down",
+}
+_ATOM_PARITY = {0: "none", 1: "odd", 2: "even", 3: "either"}
 
 
 def _source_bytes(source: str | bytes, limits: SDFParserLimits) -> tuple[bytes, list[str]]:
@@ -167,6 +174,11 @@ def parse_sdf_v2000(
         charge_code = _parse_int(line[36:39] or "0", name="charge code")
         if charge_code not in _CHARGE_CODE:
             raise SDFParseError(f"unsupported atom charge code {charge_code}")
+        parity_code = _parse_int(line[39:42] or "0", name="atom stereo parity")
+        if parity_code not in _ATOM_PARITY:
+            raise SDFParseError(
+                f"unsupported V2000 atom stereo parity code {parity_code}"
+            )
         atoms.append(
             Atom(
                 index=atom_index,
@@ -175,7 +187,11 @@ def parse_sdf_v2000(
                 atomic_number=atomic_number,
                 residue_index=0,
                 formal_charge=_CHARGE_CODE[charge_code],
-                metadata={"source_line": line_number},
+                metadata={
+                    "source_line": line_number,
+                    "molfile_atom_parity_code": parity_code,
+                    "molfile_atom_parity": _ATOM_PARITY[parity_code],
+                },
             )
         )
         coordinates.append((x, y, z))
@@ -210,6 +226,9 @@ def parse_sdf_v2000(
                 aromatic=bond_type == 4,
                 stereo=_BOND_STEREO[stereo_code],
                 source="sdf_v2000_bond_table",
+                metadata={
+                    "molfile_bond_stereo_code": stereo_code,
+                },
             )
         )
 

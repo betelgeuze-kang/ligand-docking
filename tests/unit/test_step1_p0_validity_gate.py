@@ -1,0 +1,138 @@
+"""Step 1 P0.3 regression tests: stereochemistry and PoseBusters min-distance gates."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import torch
+
+from betelgeuze_app.docking_pipeline import _evaluated_sort_key
+from betelgeuze_engine_v2.docking.p0_validity import diagnose_pose
+from betelgeuze_engine_v2.io import parse_sdf_v2000
+
+MANIFEST = Path("/tmp/betelgeuze_diag_casf50/manifest.json")
+
+
+def _case(case_id: str) -> dict:
+    if not MANIFEST.is_file():
+        pytest.skip("Step 1 diagnostic manifest unavailable")
+    cases = {c["pdb_id"]: c for c in json.loads(MANIFEST.read_text())["cases"]}
+    return cases[case_id]
+
+
+def _carbon_chain_sdf() -> str:
+    lines = [
+        "chain", "  test", "",
+        "  3  2  0  0  0  0            999 V2000",
+        "    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+        "    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+        "    2.5000    1.2000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+        "  1  2  1  0", "  2  3  1  0", "M  END", "$$$$", "",
+    ]
+    return "\n".join(lines)
+
+
+def test_stereochemistry_mismatch_marks_pose_invalid_with_explicit_reason() -> None:
+    case = _case("1nc3")
+    ligand = parse_sdf_v2000(Path(case["init_sdf"]).read_text(), source_id="1nc3")
+    coordinates = ligand.coordinates[0].to(torch.float64).clone()
+    receptor_coordinates = torch.tensor([[100.0, 100.0, 100.0]], dtype=torch.float64)
+    bond_pairs = tuple((bond.atom_i, bond.atom_j) for bond in ligand.bonds)
+    elements = [atom.element for atom in ligand.atoms]
+
+    valid = diagnose_pose(
+        coordinates,
+        elements,
+        receptor_coordinates,
+        ["C"],
+        bond_pairs=bond_pairs,
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=coordinates,
+    )
+    assert valid.stereochemistry_checked is True
+    assert valid.stereochemistry_matches is True
+    assert valid.checks["stereochemistry_preserved"] is True
+    assert valid.valid is True
+    assert "stereochemistry_mismatch" not in valid.blockers
+
+    mirrored = coordinates.clone()
+    mirrored[:, 0] *= -1.0
+    invalid = diagnose_pose(
+        mirrored,
+        elements,
+        receptor_coordinates,
+        ["C"],
+        bond_pairs=bond_pairs,
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=coordinates,
+    )
+    assert invalid.stereochemistry_checked is True
+    assert invalid.stereochemistry_matches is False
+    assert invalid.checks["stereochemistry_preserved"] is False
+    assert "stereochemistry_mismatch" in invalid.blockers
+    assert invalid.valid is False
+
+
+def test_posebusters_minimum_distance_to_protein_ratio_formula_and_cutoff() -> None:
+    ligand = parse_sdf_v2000(_carbon_chain_sdf(), source_id="chain")
+    coordinates = ligand.coordinates[0].to(torch.float64)
+    bond_pairs = ((0, 1), (1, 2))
+    elements = [atom.element for atom in ligand.atoms]
+    # PoseBusters redock config: vdw radii C=1.70; sum=3.40; cutoff ratio=0.75.
+    # Receptor atom placed 2.54/2.56 A from ligand atom 2 at index 2 gives ratios
+    # 0.74705... (<0.75) and 0.75294... (>=0.75).
+    for distance, expected_pass in ((2.54, False), (2.56, True)):
+        receptor = torch.tensor([[2.5 + distance, 1.2, 0.0]], dtype=torch.float64)
+        diagnostic = diagnose_pose(
+            coordinates,
+            elements,
+            receptor,
+            ["C"],
+            bond_pairs=bond_pairs,
+            reference_ligand_system=ligand,
+            reference_ligand_coordinates=coordinates,
+        )
+        assert diagnostic.posebusters_minimum_distance_checked is True
+        assert diagnostic.posebusters_minimum_distance_ratio == pytest.approx(
+            distance / 3.4, abs=1e-9
+        )
+        assert diagnostic.posebusters_minimum_distance_passed is expected_pass
+        assert diagnostic.checks["minimum_distance_to_protein"] is expected_pass
+        if expected_pass:
+            assert "minimum_distance_to_protein" not in diagnostic.blockers
+            assert diagnostic.valid is True
+        else:
+            assert "minimum_distance_to_protein" in diagnostic.blockers
+            assert diagnostic.valid is False
+
+
+def test_validity_first_sort_preserves_scorer_order_within_valid_group() -> None:
+    items = [
+        {"candidate_id": "invalid-best", "score": 0.0, "validity": {"valid": False}},
+        {"candidate_id": "valid-worse", "score": -2.0, "validity": {"valid": True}},
+        {"candidate_id": "valid-better", "score": -5.0, "validity": {"valid": True}},
+        {"candidate_id": "invalid-next", "score": 1.0, "validity": {"valid": False}},
+    ]
+    ordered = sorted(items, key=_evaluated_sort_key)
+    assert [item["candidate_id"] for item in ordered] == [
+        "valid-better",
+        "valid-worse",
+        "invalid-best",
+        "invalid-next",
+    ]
+
+def test_posebusters_unknown_element_radius_fails_closed() -> None:
+    ligand = parse_sdf_v2000(_carbon_chain_sdf(), source_id="chain")
+    coordinates = ligand.coordinates[0].to(torch.float64)
+    with pytest.raises(ValueError, match="unsupported element"):
+        diagnose_pose(
+            coordinates,
+            [atom.element for atom in ligand.atoms],
+            torch.tensor([[10.0, 0.0, 0.0]], dtype=torch.float64),
+            ["XX"],
+            bond_pairs=((0, 1), (1, 2)),
+            reference_ligand_system=ligand,
+            reference_ligand_coordinates=coordinates,
+        )

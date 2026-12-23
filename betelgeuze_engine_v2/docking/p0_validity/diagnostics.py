@@ -18,6 +18,11 @@ from typing import Any, Mapping, Sequence
 
 import torch
 
+from .stereochemistry import (
+    StereochemistryCheckError,
+    check_stereochemistry_3d,
+)
+
 
 P0_VALIDITY_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity/1.0.0"
 P0_CONFIG_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity_config/1.0.0"
@@ -56,6 +61,53 @@ DEFAULT_RADII_ANGSTROM: Mapping[str, float] = MappingProxyType(
         "CO": 2.00,
         "ZN": 2.01,
         "FE": 2.00,
+    }
+)
+# Exact RDKit/PoseBusters 0.3.1 periodic-table vdW radii used by
+# posebusters.modules.intermolecular_distance (radius_type="vdw",
+# radius_scale=1.0, clash_cutoff=0.75, redock config).  Kept separate from the
+# legacy P0 radii table so the legacy V7/P0 diagnostics are not silently
+# changed.
+POSEBUSTERS_VDW_RADII_ANGSTROM: Mapping[str, float] = MappingProxyType(
+    {
+        "H": 1.20,
+        "C": 1.70,
+        "N": 1.60,
+        "O": 1.55,
+        "F": 1.50,
+        "P": 1.95,
+        "S": 1.80,
+        "CL": 1.80,
+        "BR": 1.90,
+        "I": 2.10,
+        "NA": 2.40,
+        "MG": 2.20,
+        "CA": 2.40,
+        "CO": 2.00,
+        "ZN": 2.10,
+        "FE": 2.05,
+        "MN": 2.05,
+        "CU": 2.00,
+        "K": 2.80,
+        "SE": 1.90,
+        "B": 1.80,
+        "SI": 2.10,
+        "AS": 2.05,
+        "LI": 2.20,
+        "BE": 1.90,
+        "RB": 2.90,
+        "MO": 2.10,
+        "CD": 2.20,
+        "NI": 2.00,
+        "AL": 2.10,
+        "GA": 2.10,
+    }
+)
+POSEBUSTERS_CLASH_CUTOFF = 0.75
+POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS = frozenset(
+    {
+        "LI", "BE", "NA", "MG", "CL", "K", "CA", "MN", "FE",
+        "CO", "NI", "CU", "ZN", "BR", "RB", "MO", "CD",
     }
 )
 METAL_ELEMENTS = frozenset({"NA", "MG", "CA", "CO", "ZN", "FE"})
@@ -1738,6 +1790,24 @@ class PoseValidityDiagnostic:
     posebusters_equivalence_claimed: bool = False
     posebusters_version: str | None = None
     claim_safe: bool = False
+    posebusters_minimum_distance_checked: bool = False
+    posebusters_minimum_distance_angstrom: float | None = None
+    posebusters_minimum_distance_ratio: float | None = None
+    posebusters_minimum_distance_passed: bool | None = None
+    posebusters_clash_pair_count: int = 0
+    posebusters_ligand_atom_count: int = 0
+    posebusters_receptor_atom_count: int = 0
+    posebusters_minimum_distance_rule: str = (
+        "posebusters_redock_vdw_ratio_ge_0.75"
+    )
+    stereochemistry_checked: bool = False
+    stereochemistry_matches: bool | None = None
+    reference_isomeric_smiles: str | None = None
+    pose_isomeric_smiles: str | None = None
+    stereochemistry_error: str | None = None
+    stereochemistry_method: str = (
+        "rdkit_3d_reperceived_canonical_isomeric_smiles"
+    )
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -1789,6 +1859,17 @@ class PoseValidityDiagnostic:
             and self.valid_within_evaluated_scope
             and not self.blockers
             and self.minimum_distance_global
+            and (
+                not self.posebusters_minimum_distance_checked
+                or self.posebusters_minimum_distance_passed is True
+            )
+            and (
+                not self.stereochemistry_checked
+                or (
+                    self.stereochemistry_error is None
+                    and self.stereochemistry_matches is True
+                )
+            )
         )
 
     def _body(self) -> dict[str, object]:
@@ -1861,6 +1942,32 @@ class PoseValidityDiagnostic:
                 self.posebusters_equivalence_claimed
             ),
             "posebusters_version": self.posebusters_version,
+            "posebusters_minimum_distance_checked": (
+                self.posebusters_minimum_distance_checked
+            ),
+            "posebusters_minimum_distance_angstrom": (
+                self.posebusters_minimum_distance_angstrom
+            ),
+            "posebusters_minimum_distance_ratio": (
+                self.posebusters_minimum_distance_ratio
+            ),
+            "posebusters_minimum_distance_passed": (
+                self.posebusters_minimum_distance_passed
+            ),
+            "posebusters_clash_pair_count": self.posebusters_clash_pair_count,
+            "posebusters_ligand_atom_count": self.posebusters_ligand_atom_count,
+            "posebusters_receptor_atom_count": (
+                self.posebusters_receptor_atom_count
+            ),
+            "posebusters_minimum_distance_rule": (
+                self.posebusters_minimum_distance_rule
+            ),
+            "stereochemistry_checked": self.stereochemistry_checked,
+            "stereochemistry_matches": self.stereochemistry_matches,
+            "reference_isomeric_smiles": self.reference_isomeric_smiles,
+            "pose_isomeric_smiles": self.pose_isomeric_smiles,
+            "stereochemistry_error": self.stereochemistry_error,
+            "stereochemistry_method": self.stereochemistry_method,
             "claim_safe": False,
         }
 
@@ -1895,6 +2002,112 @@ def _overall_minimum(
     return min(values) if values else None
 
 
+def _pb_vdw_radius(element: str) -> float:
+    symbol = str(element).strip().upper()
+    try:
+        return float(POSEBUSTERS_VDW_RADII_ANGSTROM[symbol])
+    except KeyError as exc:
+        raise ValueError(
+            f"unsupported element for PoseBusters vdW radius: {element!r}"
+        ) from exc
+
+
+def _posebusters_minimum_distance_check(
+    ligand_coordinates: torch.Tensor,
+    ligand_elements: Sequence[str],
+    receptor_coordinates: torch.Tensor | None,
+    receptor_elements: Sequence[str] | None,
+    receptor_roles: Sequence[str] | None,
+) -> dict[str, object]:
+    """Reproduce PoseBusters 0.3.1 redock ``minimum_distance_to_protein``.
+
+    Inspected from posebusters/config/redock.yml and
+    posebusters/modules/intermolecular_distance.py:
+      radius_type="vdw" (RDKit periodic table), radius_scale=1.0,
+      clash_cutoff=0.75, ignore_types={"hydrogens","organic_cofactors",
+      "inorganic_cofactors","waters"}.  A pose passes iff every ligand heavy
+      atom / eligible protein atom pair has
+      distance / (r_lig + r_prot) >= 0.75.
+    """
+
+    if receptor_coordinates is None or not receptor_elements:
+        return {
+            "checked": False,
+            "passed": None,
+            "min_distance_angstrom": None,
+            "min_ratio": None,
+            "clash_pair_count": 0,
+            "ligand_atom_count": 0,
+            "receptor_atom_count": 0,
+            "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+        }
+    lig_keep = [
+        index
+        for index, element in enumerate(ligand_elements)
+        if str(element).strip().upper() not in {"H", "D"}
+    ]
+    rec_roles = tuple(receptor_roles or ())
+    rec_keep: list[int] = []
+    for index, element in enumerate(receptor_elements):
+        symbol = str(element).strip().upper()
+        if symbol in {"H", "D"}:
+            continue
+        if symbol in POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS:
+            continue
+        if rec_roles:
+            role = rec_roles[index] if index < len(rec_roles) else "receptor"
+            if _contains_water_role(role) or _contains_cofactor_role(role):
+                continue
+        rec_keep.append(index)
+    if not lig_keep or not rec_keep:
+        return {
+            "checked": False,
+            "passed": None,
+            "min_distance_angstrom": None,
+            "min_ratio": None,
+            "clash_pair_count": 0,
+            "ligand_atom_count": len(lig_keep),
+            "receptor_atom_count": len(rec_keep),
+            "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+        }
+    lig_idx = torch.tensor(lig_keep, dtype=torch.long)
+    rec_idx = torch.tensor(rec_keep, dtype=torch.long)
+    lig_coords = ligand_coordinates[lig_idx].to(torch.float64)
+    rec_coords = receptor_coordinates[rec_idx].to(torch.float64)
+    lig_radii = torch.tensor(
+        [_pb_vdw_radius(ligand_elements[i]) for i in lig_keep],
+        dtype=torch.float64,
+    )
+    rec_radii = torch.tensor(
+        [_pb_vdw_radius(receptor_elements[i]) for i in rec_keep],
+        dtype=torch.float64,
+    )
+    min_distance = float("inf")
+    min_ratio = float("inf")
+    clash_pair_count = 0
+    for start in range(0, int(rec_coords.shape[0]), 2048):
+        rec_chunk = rec_coords[start : start + 2048]
+        rad_chunk = rec_radii[start : start + 2048]
+        delta = lig_coords[:, None, :] - rec_chunk[None, :, :]
+        distances = torch.sqrt((delta * delta).sum(dim=-1) + 1.0e-18)
+        ratios = distances / (lig_radii[:, None] + rad_chunk[None, :])
+        min_distance = min(min_distance, float(distances.min().item()))
+        min_ratio = min(min_ratio, float(ratios.min().item()))
+        clash_pair_count += int(
+            (ratios < POSEBUSTERS_CLASH_CUTOFF).sum().item()
+        )
+    return {
+        "checked": True,
+        "passed": bool(min_ratio >= POSEBUSTERS_CLASH_CUTOFF - 1.0e-12),
+        "min_distance_angstrom": float(min_distance),
+        "min_ratio": float(min_ratio),
+        "clash_pair_count": int(clash_pair_count),
+        "ligand_atom_count": len(lig_keep),
+        "receptor_atom_count": len(rec_keep),
+        "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+    }
+
+
 def diagnose_pose(
     ligand_coordinates: object,
     ligand_elements: Sequence[str] | None,
@@ -1907,6 +2120,8 @@ def diagnose_pose(
     bond_pairs: Sequence[tuple[int, int]] = (),
     config: ValidityDiagnosticConfig | None = None,
     algorithm: str = "sparse",
+    reference_ligand_system: Any | None = None,
+    reference_ligand_coordinates: object | None = None,
 ) -> PoseValidityDiagnostic:
     """Compute bounded P0 pose-validity diagnostics on caller-supplied data.
 
@@ -2045,6 +2260,48 @@ def diagnose_pose(
     cross_evaluated = bool(
         cross is not None and cross.get("evaluated")
     )
+    posebusters_check = _posebusters_minimum_distance_check(
+        ligand_input,
+        ligand_elements or (),
+        receptor_input,
+        receptor_elements,
+        receptor_roles,
+    )
+    posebusters_checked = bool(posebusters_check.get("checked"))
+    posebusters_passed = (
+        None
+        if posebusters_check.get("passed") is None
+        else bool(posebusters_check.get("passed"))
+    )
+    stereo_checked = reference_ligand_system is not None
+    stereo_matches: bool | None = None
+    reference_smiles: str | None = None
+    pose_smiles: str | None = None
+    stereo_error: str | None = None
+    if stereo_checked:
+        try:
+            if int(getattr(reference_ligand_system, "atom_count", -1)) != int(
+                ligand_input.shape[0]
+            ):
+                raise StereochemistryCheckError(
+                    "reference ligand atom count does not match pose coordinates"
+                )
+            ref_coords = (
+                reference_ligand_coordinates
+                if reference_ligand_coordinates is not None
+                else getattr(reference_ligand_system, "coordinates")[0]
+            )
+            stereo_result = check_stereochemistry_3d(
+                reference_ligand_system,
+                ref_coords,
+                ligand_input,
+            )
+            stereo_matches = bool(stereo_result.get("matches"))
+            reference_smiles = stereo_result.get("reference_isomeric_smiles")
+            pose_smiles = stereo_result.get("pose_isomeric_smiles")
+        except Exception as exc:
+            stereo_error = f"{type(exc).__name__}: {exc}"
+            stereo_matches = False
     checks = {
         "ligand_ligand_vdw_overlap_free": bool(
             internal_evaluated and int(internal.get("clash_pair_count", 0)) == 0
@@ -2058,6 +2315,15 @@ def diagnose_pose(
         "ligand_ligand_vdw_overlap_free": internal_evaluated,
         "receptor_ligand_vdw_overlap_free": cross_evaluated,
     }
+    checks["minimum_distance_to_protein"] = bool(
+        posebusters_checked and posebusters_passed is True
+    )
+    evaluated_checks["minimum_distance_to_protein"] = posebusters_checked
+    if stereo_checked:
+        checks["stereochemistry_preserved"] = bool(
+            stereo_error is None and stereo_matches is True
+        )
+        evaluated_checks["stereochemistry_preserved"] = True
     not_evaluated_reasons: dict[str, str] = {}
     if not internal_evaluated:
         not_evaluated_reasons["ligand_ligand_vdw_overlap_free"] = (
@@ -2069,6 +2335,10 @@ def diagnose_pose(
             if not receptor_present
             else "no_eligible_receptor_ligand_pairs"
         )
+    if not posebusters_checked:
+        not_evaluated_reasons["minimum_distance_to_protein"] = (
+            "receptor_or_heavy_atoms_unavailable"
+        )
     blockers: list[str] = []
     if internal_evaluated and int(internal.get("clash_pair_count", 0)) > 0:
         blockers.append("internal_steric_clash")
@@ -2078,12 +2348,23 @@ def diagnose_pose(
         and int(cross.get("clash_pair_count", 0)) > 0
     ):
         blockers.append("receptor_ligand_clash")
+    if posebusters_checked and posebusters_passed is False:
+        blockers.append("minimum_distance_to_protein")
+    if stereo_checked:
+        if stereo_error is not None:
+            blockers.append("stereochemistry_check_failed")
+        elif stereo_matches is not True:
+            blockers.append("stereochemistry_mismatch")
     valid_within_evaluated_scope = all(
         checks[name]
         for name, evaluated in evaluated_checks.items()
         if evaluated
     )
-    complete = bool(internal_evaluated and cross_evaluated)
+    complete = bool(
+        internal_evaluated
+        and cross_evaluated
+        and (not stereo_checked or stereo_error is None)
+    )
 
     reported_pairs = list(internal.get("reported_clash_pairs", ()))
     if cross is not None:
@@ -2219,6 +2500,35 @@ def diagnose_pose(
         minimum_distance_global=minimum_distance_global,
         minimum_distance_scope=minimum_distance_scope,
         observability_limits=tuple(observability_limits),
+        posebusters_minimum_distance_checked=posebusters_checked,
+        posebusters_minimum_distance_angstrom=(
+            posebusters_check.get("min_distance_angstrom")
+            if posebusters_checked
+            else None
+        ),
+        posebusters_minimum_distance_ratio=(
+            posebusters_check.get("min_ratio") if posebusters_checked else None
+        ),
+        posebusters_minimum_distance_passed=posebusters_passed,
+        posebusters_clash_pair_count=int(
+            posebusters_check.get("clash_pair_count", 0)
+        ),
+        posebusters_ligand_atom_count=int(
+            posebusters_check.get("ligand_atom_count", 0)
+        ),
+        posebusters_receptor_atom_count=int(
+            posebusters_check.get("receptor_atom_count", 0)
+        ),
+        posebusters_minimum_distance_rule=str(
+            posebusters_check.get(
+                "rule", "posebusters_redock_vdw_ratio_ge_0.75"
+            )
+        ),
+        stereochemistry_checked=stereo_checked,
+        stereochemistry_matches=stereo_matches,
+        reference_isomeric_smiles=reference_smiles,
+        pose_isomeric_smiles=pose_smiles,
+        stereochemistry_error=stereo_error,
     )
 
 

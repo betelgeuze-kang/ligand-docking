@@ -138,12 +138,31 @@ def parse_pdb(
     unit_cell_policy: Literal["preserve_orthorhombic", "ignore"] = (
         "preserve_orthorhombic"
     ),
+    zero_occupancy_policy: Literal["preserve", "exclude", "reject"] = "preserve",
+    out_of_range_occupancy_policy: Literal["clamp", "exclude", "reject"] = "clamp",
 ) -> AllAtomSystem:
-    """Parse one explicit PDB coordinate model without chemistry inference."""
+    """Parse one explicit PDB coordinate model without chemistry inference.
+
+    Occupancy is an explicit, auditable ingestion policy:
+
+    * ``zero_occupancy_policy`` controls atoms with occupancy == 0.0:
+      ``"preserve"`` (default; matches smina and PoseBusters/RDKit PDB loading),
+      ``"exclude"`` (drop those atoms and their CONECT edges), or ``"reject"``.
+    * ``out_of_range_occupancy_policy`` controls malformed occupancies outside
+      [0, 1]: ``"clamp"`` (default; clamp to 1.0 while recording the original
+      value and indices), ``"exclude"``, or ``"reject"``.
+
+    Every affected atom count, final index, source ordinal, serial, and
+    original value is recorded in system.metadata["occupancy_audit"].
+    """
 
     parser_limits = limits or PDBParserLimits()
     if unit_cell_policy not in {"preserve_orthorhombic", "ignore"}:
         raise ValueError("unsupported PDB unit_cell_policy")
+    if zero_occupancy_policy not in {"preserve", "exclude", "reject"}:
+        raise ValueError("unsupported zero_occupancy_policy")
+    if out_of_range_occupancy_policy not in {"clamp", "exclude", "reject"}:
+        raise ValueError("unsupported out_of_range_occupancy_policy")
     raw, text = _source_bytes(source, parser_limits)
     lines = text.splitlines()
     if len(lines) > parser_limits.max_lines:
@@ -154,6 +173,18 @@ def parse_pdb(
     atoms: list[Atom] = []
     coordinates: list[tuple[float, float, float]] = []
     serial_to_index: dict[int, int] = {}
+    excluded_serials: set[int] = set()
+    excluded_atom_serials: list[int] = []
+    zero_occupancy_atom_indices: list[int] = []
+    zero_occupancy_source_ordinals: list[int] = []
+    zero_occupancy_serials: list[int] = []
+    out_of_range_atom_indices: list[int] = []
+    out_of_range_source_ordinals: list[int] = []
+    out_of_range_serials: list[int] = []
+    out_of_range_original_occupancies: list[float] = []
+    clamped_atom_indices: list[int] = []
+    clamped_serials: list[int] = []
+    source_atom_ordinal = 0
     chain_order: list[str] = []
     chain_residue_indices: dict[str, list[int]] = {}
     residue_keys: dict[tuple[str, int, str, str, str], int] = {}
@@ -210,6 +241,44 @@ def parse_pdb(
             occupancy = _float_field(line, 54, 60, name="occupancy", optional=True)
             b_factor = _float_field(line, 60, 66, name="B-factor", optional=True)
             assert x is not None and y is not None and z is not None
+            current_source_ordinal = source_atom_ordinal
+            source_atom_ordinal += 1
+            original_occupancy = occupancy
+            occupancy_policy_applied = "not_applicable"
+            if occupancy is not None and float(occupancy) == 0.0:
+                if zero_occupancy_policy == "reject":
+                    raise PDBParseError(
+                        f"zero occupancy atom rejected at source ordinal "
+                        f"{current_source_ordinal} (serial {serial})"
+                    )
+                if zero_occupancy_policy == "exclude":
+                    excluded_serials.add(serial)
+                    excluded_atom_serials.append(serial)
+                    continue
+                zero_occupancy_atom_indices.append(len(atoms))
+                zero_occupancy_source_ordinals.append(current_source_ordinal)
+                zero_occupancy_serials.append(serial)
+                occupancy_policy_applied = "zero_occupancy_preserved"
+            elif occupancy is not None and (
+                float(occupancy) < 0.0 or float(occupancy) > 1.0
+            ):
+                if out_of_range_occupancy_policy == "reject":
+                    raise PDBParseError(
+                        f"out-of-range occupancy {occupancy!r} rejected at "
+                        f"source ordinal {current_source_ordinal} (serial {serial})"
+                    )
+                if out_of_range_occupancy_policy == "exclude":
+                    excluded_serials.add(serial)
+                    excluded_atom_serials.append(serial)
+                    continue
+                out_of_range_atom_indices.append(len(atoms))
+                out_of_range_source_ordinals.append(current_source_ordinal)
+                out_of_range_serials.append(serial)
+                out_of_range_original_occupancies.append(float(occupancy))
+                clamped_atom_indices.append(len(atoms))
+                clamped_serials.append(serial)
+                occupancy = 1.0
+                occupancy_policy_applied = "out_of_range_clamped_to_1.0"
             entity_type = "polymer" if record == "ATOM" else "non_polymer"
             residue_key = (chain_id, sequence_number, insertion_code, residue_name, entity_type)
             if residue_key not in residue_keys:
@@ -246,7 +315,13 @@ def parse_pdb(
                     altloc="",
                     occupancy=occupancy,
                     b_factor=b_factor,
-                    metadata={"pdb_record": record, "source_line": line_number},
+                    metadata={
+                        "pdb_record": record,
+                        "source_line": line_number,
+                        "source_atom_ordinal": current_source_ordinal,
+                        "occupancy_policy_applied": occupancy_policy_applied,
+                        "occupancy_original": original_occupancy,
+                    },
                 )
             )
             coordinates.append((x, y, z))
@@ -261,9 +336,13 @@ def parse_pdb(
                 targets = [int(value) for value in fields[1:]]
             except ValueError as exc:
                 raise PDBParseError("CONECT records must contain integer serials") from exc
+            if center in excluded_serials:
+                continue
             for target in targets:
                 if center == target:
                     raise PDBParseError("self CONECT records are not supported")
+                if target in excluded_serials:
+                    continue
                 conect_serial_pairs.add(tuple(sorted((center, target))))
                 if len(conect_serial_pairs) > parser_limits.max_bonds:
                     raise PDBParseError("PDB bond count exceeds max_bonds")
@@ -369,7 +448,44 @@ def parse_pdb(
             },
         ),
         cell=cell,
-        metadata={"parser_claim_grade": "bounded_strict_ingest_only"},
+        metadata={
+            "parser_claim_grade": "bounded_strict_ingest_only",
+            "zero_occupancy_policy": zero_occupancy_policy,
+            "out_of_range_occupancy_policy": out_of_range_occupancy_policy,
+            "zero_occupancy_atom_count": len(zero_occupancy_atom_indices),
+            "zero_occupancy_atom_indices": tuple(zero_occupancy_atom_indices),
+            "zero_occupancy_source_ordinals": tuple(zero_occupancy_source_ordinals),
+            "zero_occupancy_serials": tuple(zero_occupancy_serials),
+            "out_of_range_occupancy_atom_count": len(out_of_range_atom_indices),
+            "out_of_range_occupancy_atom_indices": tuple(out_of_range_atom_indices),
+            "out_of_range_occupancy_source_ordinals": tuple(out_of_range_source_ordinals),
+            "out_of_range_occupancy_serials": tuple(out_of_range_serials),
+            "out_of_range_occupancy_original_occupancies": tuple(
+                out_of_range_original_occupancies
+            ),
+            "clamped_occupancy_atom_indices": tuple(clamped_atom_indices),
+            "excluded_occupancy_serials": tuple(excluded_atom_serials),
+            "occupancy_audit": {
+                "zero_occupancy_policy": zero_occupancy_policy,
+                "out_of_range_occupancy_policy": out_of_range_occupancy_policy,
+                "zero_occupancy_atom_count": len(zero_occupancy_atom_indices),
+                "zero_occupancy_atom_indices": zero_occupancy_atom_indices,
+                "zero_occupancy_source_ordinals": zero_occupancy_source_ordinals,
+                "zero_occupancy_serials": zero_occupancy_serials,
+                "out_of_range_occupancy_atom_count": len(out_of_range_atom_indices),
+                "out_of_range_occupancy_atom_indices": out_of_range_atom_indices,
+                "out_of_range_occupancy_source_ordinals": out_of_range_source_ordinals,
+                "out_of_range_occupancy_serials": out_of_range_serials,
+                "out_of_range_occupancy_original_occupancies": (
+                    out_of_range_original_occupancies
+                ),
+                "clamped_occupancy_atom_indices": clamped_atom_indices,
+                "excluded_atom_count": len(excluded_atom_serials),
+                "excluded_occupancy_serials": excluded_atom_serials,
+                "chemically_validated": False,
+                "claim_safe": False,
+            },
+        },
     )
     require_valid_all_atom_system(system)
     return system

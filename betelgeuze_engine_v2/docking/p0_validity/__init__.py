@@ -45,6 +45,13 @@ from .diagnostics import (
     diagnose_pose,
     verify_sparse_against_bruteforce,
 )
+from .stereochemistry import (
+    StereochemistryCheckError,
+    build_rdkit_molecule_from_system,
+    canonical_isomeric_smiles_from_mol_3d,
+    canonical_isomeric_smiles_from_system,
+    check_stereochemistry_3d,
+)
 from .historical import (
     HISTORICAL_SCHEMA_ID,
     V11_ARCHIVE_NAME,
@@ -85,6 +92,7 @@ __all__ = [
     "P0_SPARSE_ALGORITHM_ID",
     "P0_VALIDITY_SCHEMA_ID",
     "PoseValidityDiagnostic",
+    "StereochemistryCheckError",
     "RadiusPolicy",
     "TargetMethodSummary",
     "TargetSummary",
@@ -97,6 +105,10 @@ __all__ = [
     "ZERO_ELIGIBLE_FALLBACK_PROTOCOL",
     "ZeroEligibleFallback",
     "coordinate_identity_sha256",
+    "build_rdkit_molecule_from_system",
+    "canonical_isomeric_smiles_from_mol_3d",
+    "canonical_isomeric_smiles_from_system",
+    "check_stereochemistry_3d",
     "diagnose_coordinate_identity",
     "diagnose_pose",
     "reconcile_historical_cohort",

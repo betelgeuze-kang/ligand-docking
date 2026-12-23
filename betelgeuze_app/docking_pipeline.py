@@ -326,11 +326,30 @@ def _validity_payload(diagnostic: Any) -> dict[str, Any]:
         "minimum_distance_global",
         "blockers",
         "observability_limits",
+        "stereochemistry_checked",
+        "stereochemistry_matches",
+        "stereochemistry_error",
+        "posebusters_minimum_distance_checked",
+        "posebusters_minimum_distance_angstrom",
+        "posebusters_minimum_distance_ratio",
+        "posebusters_minimum_distance_passed",
+        "posebusters_clash_pair_count",
     )
     result = {key: payload.get(key) for key in keys}
     result["valid"] = bool(diagnostic.valid)
     result["claim_safe"] = False
     return result
+
+
+def _evaluated_sort_key(item: Mapping[str, Any]) -> tuple[int, float, str]:
+    """Rank valid poses before invalid poses while preserving scorer order."""
+    validity = item.get("validity")
+    is_valid = isinstance(validity, Mapping) and validity.get("valid") is True
+    return (
+        0 if is_valid else 1,
+        float(item.get("score", float("inf"))),
+        str(item.get("candidate_id", "")),
+    )
 
 
 def _pdb_atom_line(
@@ -1485,6 +1504,8 @@ def run_docking_pipeline(
                 receptor_elements,
                 bond_pairs=orig_ligand_bond_pairs,
                 algorithm="sparse",
+                reference_ligand_system=ligand_original,
+                reference_ligand_coordinates=orig_ligand_coordinates,
             )
             interactions = analyze_pose_interactions(
                 receptor,
@@ -1511,7 +1532,7 @@ def run_docking_pipeline(
             )
         timings["evaluate"] = time.perf_counter() - phase
 
-        evaluated.sort(key=lambda item: (item["score"], item["candidate_id"]))
+        evaluated.sort(key=_evaluated_sort_key)
         evaluated = evaluated[: min(top_k, len(evaluated))]
         ranking: list[dict[str, Any]] = []
         for rank, item in enumerate(evaluated, start=1):
@@ -1599,6 +1620,9 @@ def run_docking_pipeline(
             "large_ring_rigid_fallback": large_ring_rigid_fallback,
             "large_ring_fallback_reason": large_ring_fallback_reason,
             "orig_ligand_atom_count": orig_ligand_count,
+            "receptor_occupancy_audit": dict(
+                receptor_original.metadata.get("occupancy_audit", {})
+            ),
             "orig_receptor_atom_count": orig_receptor_count,
             "receptor_crop": dict(receptor_crop),
             "protonation": protonation_summary,

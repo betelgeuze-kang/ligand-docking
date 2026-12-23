@@ -31,6 +31,8 @@ def parse_pdb(
     device="cpu",
     connectivity_policy: PDBConnectivityPolicy = "reject_unrepresented",
     unit_cell_policy="preserve_orthorhombic",
+    zero_occupancy_policy: Literal["preserve", "exclude", "reject"] = "preserve",
+    out_of_range_occupancy_policy: Literal["clamp", "exclude", "reject"] = "clamp",
 ):
     """Parse a strict PDB subset under an explicit LINK/SSBOND policy.
 
@@ -61,6 +63,8 @@ def parse_pdb(
         "limits": limits,
         "device": device,
         "unit_cell_policy": unit_cell_policy,
+        "zero_occupancy_policy": zero_occupancy_policy,
+        "out_of_range_occupancy_policy": out_of_range_occupancy_policy,
     }
     if dtype is not None:
         kwargs["dtype"] = dtype

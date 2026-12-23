@@ -151,7 +151,13 @@ def pdb_string(
     )
 
 
-_SDF_STEREO_CODE = {"none": 0, "up": 1, "either": 4, "down": 6}
+_SDF_STEREO_CODE = {
+    "none": 0,
+    "up": 1,
+    "cis_trans_either": 3,
+    "either": 4,
+    "down": 6,
+}
 
 
 def _sdf_charge_code(formal_charge: int) -> int:
@@ -188,9 +194,16 @@ def sdf_v2000_string(
             charge_overrides.append((atom.index + 1, atom.formal_charge))
         if atom.isotope_mass_number is not None:
             isotope_overrides.append((atom.index + 1, atom.isotope_mass_number))
+        raw_parity = atom.metadata.get("molfile_atom_parity_code", 0)
+        try:
+            parity_code = int(raw_parity)
+        except (TypeError, ValueError):
+            parity_code = 0
+        if parity_code not in {0, 1, 2, 3}:
+            parity_code = 0
         lines.append(
             f"{x:10.4f}{y:10.4f}{z:10.4f} {atom.element:<3}{0:2d}{charge_code:3d}"
-            "  0  0  0  0  0  0  0  0  0  0  0  0"
+            f"{parity_code:3d}  0  0  0  0  0  0  0  0  0  0  0"
         )
     for bond in system.bonds:
         if bond.aromatic or abs(bond.order - 1.5) <= 1.0e-12:
@@ -199,7 +212,11 @@ def sdf_v2000_string(
             bond_type = int(round(bond.order))
         else:
             raise MolecularWriteError("SDF V2000 supports bond orders 1, 2, 3, or aromatic 1.5")
-        stereo_code = _SDF_STEREO_CODE.get(bond.stereo)
+        stored_code = bond.metadata.get("molfile_bond_stereo_code")
+        if type(stored_code) is int and stored_code in {0, 1, 3, 4, 6}:
+            stereo_code = stored_code
+        else:
+            stereo_code = _SDF_STEREO_CODE.get(bond.stereo)
         if stereo_code is None:
             raise MolecularWriteError(f"unsupported SDF bond stereo {bond.stereo!r}")
         lines.append(
