@@ -9,6 +9,7 @@ labels; no element, topology, protonation, or water inference is performed.
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -22,6 +23,16 @@ from .stereochemistry import (
     StereochemistryCheckError,
     check_stereochemistry_3d,
 )
+
+_RECEPTOR_PREP_CACHE: OrderedDict[tuple[object, ...], tuple[object, ...]] = OrderedDict()
+_RECEPTOR_CELL_CACHE: OrderedDict[tuple[str, float], dict[tuple[int, int, int], tuple[int, ...]]] = OrderedDict()
+_DIAGNOSTIC_CACHE_MAX = 8
+
+
+def _tensor_bytes_sha256(tensor: torch.Tensor) -> str:
+    return hashlib.sha256(
+        tensor.detach().to(device="cpu", dtype=torch.float64).contiguous().numpy().tobytes()
+    ).hexdigest()
 
 
 P0_VALIDITY_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity/1.0.0"
@@ -1028,50 +1039,95 @@ def _prepare_context(
                 config.max_receptor_atoms,
                 receptor_count,
             )
-        raw_receptor_elements = _collect_elements(
-            receptor_elements,
-            count=receptor_count,
-            name="receptor_elements",
+        rec_elements_key = (
+            tuple(receptor_elements) if receptor_elements is not None else None
         )
-        receptor_roles_input = _collect_roles(
-            receptor_roles,
-            count=receptor_count,
-            default="receptor",
-            name="receptor_roles",
+        rec_roles_key = (
+            tuple(receptor_roles) if receptor_roles is not None else None
         )
-        (
-            receptor_active,
-            receptor_active_elements,
-            receptor_active_roles,
-            receptor_skipped,
-        ) = _filter_atoms(
-            raw_receptor_elements,
-            receptor_roles_input,
-            side="receptor",
-            policy=config.radius_policy,
-        )
-        if not receptor_active:
-            raise ValidityDiagnosticError(
-                "no_active_receptor_atoms",
-                "receptor atom policy removed every receptor atom",
+        rec_cache_key: tuple[object, ...] | None = None
+        if rec_elements_key is not None and len(rec_elements_key) == receptor_count:
+            rec_cache_key = (
+                _tensor_bytes_sha256(receptor_tensor),
+                rec_elements_key,
+                rec_roles_key,
+                config.radius_policy.fingerprint_sha256,
             )
+        cached_rec = (
+            _RECEPTOR_PREP_CACHE.get(rec_cache_key)
+            if rec_cache_key is not None
+            else None
+        )
+        if cached_rec is not None:
+            _RECEPTOR_PREP_CACHE.move_to_end(rec_cache_key)  # type: ignore[arg-type]
+            (
+                receptor_active,
+                receptor_active_elements,
+                receptor_active_roles,
+                receptor_skipped,
+                receptor_coordinates_active,
+                receptor_radii,
+                receptor_role_ids,
+                receptor_role_labels,
+            ) = cached_rec  # type: ignore[misc]
+        else:
+            raw_receptor_elements = _collect_elements(
+                receptor_elements,
+                count=receptor_count,
+                name="receptor_elements",
+            )
+            receptor_roles_input = _collect_roles(
+                receptor_roles,
+                count=receptor_count,
+                default="receptor",
+                name="receptor_roles",
+            )
+            (
+                receptor_active,
+                receptor_active_elements,
+                receptor_active_roles,
+                receptor_skipped,
+            ) = _filter_atoms(
+                raw_receptor_elements,
+                receptor_roles_input,
+                side="receptor",
+                policy=config.radius_policy,
+            )
+            if not receptor_active:
+                raise ValidityDiagnosticError(
+                    "no_active_receptor_atoms",
+                    "receptor atom policy removed every receptor atom",
+                )
+            receptor_coordinates_active = receptor_tensor[
+                torch.tensor(receptor_active, dtype=torch.long)
+            ]
+            receptor_radii = torch.tensor(
+                [
+                    config.radius_policy.radii_angstrom[element]
+                    for element in receptor_active_elements
+                ],
+                dtype=torch.float64,
+                device="cpu",
+            )
+            receptor_role_ids, receptor_role_labels = _role_ids(
+                receptor_active_roles
+            )
+            if rec_cache_key is not None:
+                _RECEPTOR_PREP_CACHE[rec_cache_key] = (
+                    receptor_active,
+                    receptor_active_elements,
+                    receptor_active_roles,
+                    dict(receptor_skipped),
+                    receptor_coordinates_active,
+                    receptor_radii,
+                    receptor_role_ids,
+                    receptor_role_labels,
+                )
+                while len(_RECEPTOR_PREP_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+                    _RECEPTOR_PREP_CACHE.popitem(last=False)
         if receptor_skipped:
-            skipped["receptor"] = receptor_skipped
+            skipped["receptor"] = dict(receptor_skipped)
         receptor_active_indices = receptor_active
-        receptor_coordinates_active = receptor_tensor[
-            torch.tensor(receptor_active, dtype=torch.long)
-        ]
-        receptor_radii = torch.tensor(
-            [
-                config.radius_policy.radii_angstrom[element]
-                for element in receptor_active_elements
-            ],
-            dtype=torch.float64,
-            device="cpu",
-        )
-        receptor_role_ids, receptor_role_labels = _role_ids(
-            receptor_active_roles
-        )
         receptor_full_pairs = (
             active_ligand_count * len(receptor_active)
         )
@@ -1599,66 +1655,67 @@ def _evaluate_cross_sparse(
         return None
     cell_size = config.cell_size_angstrom
     receptor_count = int(context.receptor_coordinates.shape[0])
-    cells: dict[tuple[int, int, int], list[int]] = {}
-    for position in range(receptor_count):
-        cells.setdefault(
-            _cell_key(context.receptor_coordinates[position], cell_size),
-            [],
-        ).append(position)
+    cell_cache_key = (
+        _tensor_bytes_sha256(context.receptor_coordinates),
+        float(cell_size),
+    )
+    cells = _RECEPTOR_CELL_CACHE.get(cell_cache_key)
+    if cells is not None:
+        _RECEPTOR_CELL_CACHE.move_to_end(cell_cache_key)
+    else:
+        raw_cells: dict[tuple[int, int, int], list[int]] = {}
+        if receptor_count > 0:
+            rec_keys = (
+                torch.floor(context.receptor_coordinates / cell_size)
+                .to(dtype=torch.int64)
+                .tolist()
+            )
+            for position, (cx, cy, cz) in enumerate(rec_keys):
+                raw_cells.setdefault((cx, cy, cz), []).append(position)
+        cells = {key: tuple(value) for key, value in raw_cells.items()}
+        _RECEPTOR_CELL_CACHE[cell_cache_key] = cells
+        while len(_RECEPTOR_CELL_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+            _RECEPTOR_CELL_CACHE.popitem(last=False)
     offsets = _offset_list(config.neighbor_cell_radius)
     ligand_count = int(context.ligand_coordinates.shape[0])
+    lig_keys = (
+        torch.floor(context.ligand_coordinates / cell_size)
+        .to(dtype=torch.int64)
+        .tolist()
+        if ligand_count > 0
+        else []
+    )
     total_candidates = 0
-    for ligand_position in range(ligand_count):
-        center = _cell_key(
-            context.ligand_coordinates[ligand_position],
-            cell_size,
-        )
+    all_ligand_positions: list[int] = []
+    all_receptor_positions: list[int] = []
+    for ligand_position, (cx, cy, cz) in enumerate(lig_keys):
+        local_rec: list[int] = []
         for dx, dy, dz in offsets:
-            total_candidates += len(
-                cells.get(
-                    (center[0] + dx, center[1] + dy, center[2] + dz),
-                    (),
-                )
-            )
+            bucket = cells.get((cx + dx, cy + dy, cz + dz))
+            if bucket:
+                local_rec.extend(bucket)
+        total_candidates += len(local_rec)
         if total_candidates > config.max_receptor_candidate_pairs:
             raise ValidityCapError(
                 "max_receptor_candidate_pairs",
                 config.max_receptor_candidate_pairs,
                 total_candidates,
             )
+        if local_rec:
+            all_ligand_positions.extend([ligand_position] * len(local_rec))
+            all_receptor_positions.extend(local_rec)
     accumulator = _cross_accumulator(context, config)
-    for ligand_position in range(ligand_count):
-        center = _cell_key(
-            context.ligand_coordinates[ligand_position],
-            cell_size,
-        )
-        receptor_indices: list[int] = []
-        for dx, dy, dz in offsets:
-            receptor_indices.extend(
-                cells.get(
-                    (center[0] + dx, center[1] + dy, center[2] + dz),
-                    (),
-                )
-            )
-        if not receptor_indices:
-            continue
-        receptor_positions = torch.tensor(
-            receptor_indices,
-            dtype=torch.long,
-        )
+    if all_receptor_positions:
+        ligand_positions = torch.tensor(all_ligand_positions, dtype=torch.long)
+        receptor_positions = torch.tensor(all_receptor_positions, dtype=torch.long)
         distances = torch.linalg.vector_norm(
             context.receptor_coordinates[receptor_positions]
-            - context.ligand_coordinates[ligand_position],
+            - context.ligand_coordinates[ligand_positions],
             dim=1,
         )
         radius_sums = (
-            context.ligand_radii[ligand_position]
+            context.ligand_radii[ligand_positions]
             + context.receptor_radii[receptor_positions]
-        )
-        ligand_positions = torch.full(
-            (len(receptor_indices),),
-            ligand_position,
-            dtype=torch.long,
         )
         role_codes = _cross_role_codes(
             context,
@@ -2088,8 +2145,7 @@ def _posebusters_minimum_distance_check(
     for start in range(0, int(rec_coords.shape[0]), 2048):
         rec_chunk = rec_coords[start : start + 2048]
         rad_chunk = rec_radii[start : start + 2048]
-        delta = lig_coords[:, None, :] - rec_chunk[None, :, :]
-        distances = torch.sqrt((delta * delta).sum(dim=-1) + 1.0e-18)
+        distances = torch.cdist(lig_coords, rec_chunk, p=2.0)
         ratios = distances / (lig_radii[:, None] + rad_chunk[None, :])
         min_distance = min(min_distance, float(distances.min().item()))
         min_ratio = min(min_ratio, float(ratios.min().item()))

@@ -136,3 +136,75 @@ def test_posebusters_unknown_element_radius_fails_closed() -> None:
             reference_ligand_system=ligand,
             reference_ligand_coordinates=coordinates,
         )
+
+
+def test_posebusters_ignore_types_allows_metal_coordination_and_blocks_protein_clash() -> None:
+    # 3-atom ligand (O-C-C) so internal nonbonded pair (0,2) is evaluated cleanly.
+    sdf = "\n".join([
+        "co_lig", "  test", "",
+        "  3  2  0  0  0  0            999 V2000",
+        "    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0",
+        "    1.4000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+        "    2.4000    1.2000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0",
+        "  1  2  1  0", "  2  3  1  0", "M  END", "$$$$", "",
+    ])
+    ligand = parse_sdf_v2000(sdf, source_id="co_lig")
+    lig_coords = ligand.coordinates[0].to(torch.float64)
+    lig_elements = [atom.element for atom in ligand.atoms]
+
+    # Case 1: ZN metal ion at 2.0 A from ligand O (vdW ratio 2.0/(1.55+2.10)=0.548 < 0.75),
+    # plus water O at 2.0 A, cofactor O at 2.0 A, and protein C at 4.0 A.
+    # PoseBusters ignore_types=[hydrogens, organic_cofactors, inorganic_cofactors, waters]
+    # excludes ZN, water, and cofactor, so minimum_distance_to_protein and valid must PASS.
+    rec_coords_coord = torch.tensor(
+        [
+            [-2.0, 0.0, 0.0],   # ZN inorganic cofactor coordination bond
+            [0.0, 2.0, 0.0],    # water O
+            [0.0, -2.0, 0.0],   # organic cofactor O
+            [0.0, 0.0, 4.0],    # protein C (safe distance)
+        ],
+        dtype=torch.float64,
+    )
+    diag_metal = diagnose_pose(
+        lig_coords,
+        lig_elements,
+        rec_coords_coord,
+        ["ZN", "O", "O", "C"],
+        receptor_roles=["receptor", "water", "cofactor", "receptor"],
+        bond_pairs=((0, 1), (1, 2)),
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=lig_coords,
+    )
+    assert diag_metal.posebusters_minimum_distance_checked is True
+    assert diag_metal.posebusters_minimum_distance_passed is True
+    assert diag_metal.posebusters_receptor_atom_count == 1
+    assert diag_metal.checks["minimum_distance_to_protein"] is True
+    assert "minimum_distance_to_protein" not in diag_metal.blockers
+    assert diag_metal.valid is True
+
+    # Case 2: Protein heavy atom O at 2.0 A from ligand O (vdW ratio 2.0/3.10=0.645 < 0.75)
+    # must be rejected as a non-bonded steric clash.
+    rec_coords_clash = torch.tensor(
+        [
+            [-2.0, 0.0, 0.0],   # protein O clash (ratio < 0.75)
+            [0.0, 0.0, 4.0],    # protein C
+        ],
+        dtype=torch.float64,
+    )
+    diag_clash = diagnose_pose(
+        lig_coords,
+        lig_elements,
+        rec_coords_clash,
+        ["O", "C"],
+        receptor_roles=["receptor", "receptor"],
+        bond_pairs=((0, 1), (1, 2)),
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=lig_coords,
+    )
+    assert diag_clash.posebusters_minimum_distance_checked is True
+    assert diag_clash.posebusters_minimum_distance_passed is False
+    assert diag_clash.posebusters_minimum_distance_ratio < 0.75
+    assert diag_clash.checks["minimum_distance_to_protein"] is False
+    assert "minimum_distance_to_protein" in diag_clash.blockers
+    assert diag_clash.valid is False
+

@@ -341,6 +341,25 @@ def _validity_payload(diagnostic: Any) -> dict[str, Any]:
     return result
 
 
+_WATER_RESNAMES = frozenset({"HOH", "WAT", "DOD"})
+
+
+def _receptor_validity_roles(receptor: AllAtomSystem) -> tuple[str, ...]:
+    """Map receptor atoms to PoseBusters-aligned validity roles."""
+    residues = receptor.residues
+    roles: list[str] = []
+    for atom in receptor.atoms:
+        residue = residues[atom.residue_index]
+        resname = str(residue.name).strip().upper()
+        if resname in _WATER_RESNAMES:
+            roles.append("water")
+        elif str(residue.entity_type).strip().lower() != "polymer":
+            roles.append("cofactor")
+        else:
+            roles.append("receptor")
+    return tuple(roles)
+
+
 def _evaluated_sort_key(item: Mapping[str, Any]) -> tuple[int, float, str]:
     """Rank valid poses before invalid poses while preserving scorer order."""
     validity = item.get("validity")
@@ -1427,6 +1446,7 @@ def run_docking_pipeline(
             max_torsion_step_radians=REFINEMENT_MAX_TORSION_STEP,
         )
         evaluated: list[dict[str, Any]] = []
+        receptor_validity_roles = _receptor_validity_roles(receptor)
         for order, item in enumerate(selected, start=1):
             candidate = item["candidate"]
             coordinates = item["coordinates"].clone()
@@ -1502,6 +1522,7 @@ def run_docking_pipeline(
                 orig_ligand_elements,
                 receptor_coordinates,
                 receptor_elements,
+                receptor_roles=receptor_validity_roles,
                 bond_pairs=orig_ligand_bond_pairs,
                 algorithm="sparse",
                 reference_ligand_system=ligand_original,

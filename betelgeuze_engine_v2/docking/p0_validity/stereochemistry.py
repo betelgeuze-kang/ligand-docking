@@ -9,12 +9,17 @@ stereochemistry before canonical isomeric SMILES extraction.
 
 from __future__ import annotations
 
+from collections import OrderedDict
+import hashlib
 import math
 from typing import Any
 
 import torch
 
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2.molecular import AllAtomSystem, canonical_system_sha256
+
+_REFERENCE_PROFILE_CACHE: OrderedDict[tuple[str, str], dict[str, Any]] = OrderedDict()
+_REFERENCE_PROFILE_CACHE_MAX = 16
 
 
 class StereochemistryCheckError(ValueError):
@@ -254,6 +259,16 @@ def derive_stereochemistry_reference(
 
     Chem = _load_rdkit() if chem is None else chem
     ref_coords = _normalize_coordinates(reference_system, reference_coordinates)
+    cache_key: tuple[str, str] | None = None
+    if chem is None:
+        coord_digest = hashlib.sha256(
+            ref_coords.contiguous().numpy().tobytes()
+        ).hexdigest()
+        cache_key = (canonical_system_sha256(reference_system), coord_digest)
+        cached = _REFERENCE_PROFILE_CACHE.get(cache_key)
+        if cached is not None:
+            _REFERENCE_PROFILE_CACHE.move_to_end(cache_key)
+            return cached
     template = build_rdkit_molecule_from_system(
         reference_system,
         ref_coords,
@@ -274,7 +289,7 @@ def derive_stereochemistry_reference(
     reference_smiles = str(
         Chem.MolToSmiles(probe, isomericSmiles=True, canonical=True)
     )
-    return {
+    profile = {
         "template": template,
         "reference_isomeric_smiles": reference_smiles,
         "defined_chiral_atoms": defined_chiral,
@@ -282,6 +297,11 @@ def derive_stereochemistry_reference(
         "method": "rdkit_3d_reperceived_canonical_isomeric_smiles",
         "Chem": Chem,
     }
+    if cache_key is not None:
+        _REFERENCE_PROFILE_CACHE[cache_key] = profile
+        while len(_REFERENCE_PROFILE_CACHE) > _REFERENCE_PROFILE_CACHE_MAX:
+            _REFERENCE_PROFILE_CACHE.popitem(last=False)
+    return profile
 
 
 def validate_pose_against_reference(

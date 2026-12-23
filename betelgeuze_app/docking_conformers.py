@@ -295,27 +295,20 @@ def _rdkit_conformers(
         if int(rd_atom.GetAtomicNum()) != int(atom.atomic_number):
             raise ValueError("RDKit molecule changed atom order")
 
-    # Establish the input stereochemistry strictly from its 3D coordinates.
-    # Both templates are derived from the same sanitized topology so every
-    # generated conformer preserves atom order, charges, and aromaticity.
+    # Establish the input stereochemistry strictly from its 3D coordinates
+    # BEFORE ETKDGv3 embedding for every ligand (no unconstrained bypass).
+    # Both the embedding template and the post-embedding verification reference
+    # preserve exact atom order, formal charges, and aromaticity.
     base_molecule = Chem.Mol(molecule)
     reference_profile = derive_stereochemistry_reference(
         ligand, input_coordinates, chem=Chem
     )
     reference_smiles = str(reference_profile["reference_isomeric_smiles"])
-    stereo_units = len(reference_profile["defined_chiral_atoms"]) + len(
-        reference_profile["defined_bond_stereo"]
-    )
 
-    def _stereo_cleared_template() -> Any:
-        template = Chem.Mol(base_molecule)
-        Chem.RemoveStereochemistry(template)
-        for bond in template.GetBonds():
-            bond.SetBondDir(Chem.BondDir.NONE)
-        return template
-
-    unconstrained_template = _stereo_cleared_template()
-    constrained_template = _stereo_cleared_template()
+    constrained_template = Chem.Mol(base_molecule)
+    Chem.RemoveStereochemistry(constrained_template)
+    for bond in constrained_template.GetBonds():
+        bond.SetBondDir(Chem.BondDir.NONE)
     Chem.AssignStereochemistryFrom3D(constrained_template, replaceExistingTags=True)
     if hasattr(Chem, "DetectBondStereoChemistry"):
         Chem.DetectBondStereoChemistry(
@@ -324,7 +317,7 @@ def _rdkit_conformers(
     Chem.AssignStereochemistry(constrained_template, cleanIt=True, force=True)
 
     num_confs = max(int(max_conformers) * 3, 24)
-    max_phase_attempts = 4
+    max_attempts = 4
     valid_generated: list[torch.Tensor] = []
     valid_energies: list[float] = []
     total_generated = 0
@@ -333,99 +326,83 @@ def _rdkit_conformers(
     optimizer = "none"
     selected: list[torch.Tensor] = [input_coordinates.detach().clone()]
     selected_energies: list[float] = [0.0]
-    phases_used: list[str] = []
+    phases_used: list[str] = ["stereo_constrained"]
 
-    def _run_phase(template: Any, phase_name: str) -> None:
-        nonlocal total_generated, stereo_rejected, attempts_used
-        nonlocal optimizer, selected, selected_energies
-        phases_used.append(phase_name)
-        for attempt in range(max_phase_attempts):
-            attempts_used += 1
-            work = Chem.Mol(template)
-            work.RemoveAllConformers()
-            params = AllChem.ETKDGv3()
-            params.randomSeed = int(seed) + int(attempt) * 104729
-            params.pruneRmsThresh = float(rmsd_threshold)
-            if hasattr(params, "numThreads"):
-                params.numThreads = 1
-            try:
-                embedded_ids = AllChem.EmbedMultipleConfs(
-                    work, numConfs=int(num_confs), params=params
-                )
-            except Exception as exc:
-                raise RuntimeError(
-                    "RDKit EmbedMultipleConfs failed: "
-                    f"{type(exc).__name__}: {exc}"
-                ) from exc
-            conformer_ids = [int(value) for value in (embedded_ids or ())]
-            if not conformer_ids:
-                continue
-            energies, phase_optimizer = _optimize_rdkit_conformers(
-                Chem, AllChem, work
+    for attempt in range(max_attempts):
+        attempts_used += 1
+        attempt_rejected = 0
+        work = Chem.Mol(constrained_template)
+        work.RemoveAllConformers()
+        params = AllChem.ETKDGv3()
+        params.randomSeed = int(seed) + int(attempt) * 104729
+        params.pruneRmsThresh = float(rmsd_threshold)
+        if hasattr(params, "numThreads"):
+            params.numThreads = 1
+        try:
+            embedded_ids = AllChem.EmbedMultipleConfs(
+                work, numConfs=int(num_confs), params=params
             )
-            if phase_optimizer != "none":
-                optimizer = phase_optimizer
-            conformers_by_id = {
-                int(conformer.GetId()): conformer
-                for conformer in work.GetConformers()
-            }
-            for position, conformer_id in enumerate(conformer_ids):
-                conformer = conformers_by_id.get(conformer_id)
-                if conformer is None:
-                    continue
-                rows: list[tuple[float, float, float]] = []
-                for atom_index in range(ligand.atom_count):
-                    point = conformer.GetAtomPosition(atom_index)
-                    rows.append((float(point.x), float(point.y), float(point.z)))
-                tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
-                if tensor.shape != (ligand.atom_count, 3):
-                    continue
-                if not bool(torch.isfinite(tensor).all().item()):
-                    continue
-                total_generated += 1
-                try:
-                    validation = validate_pose_against_reference(
-                        reference_profile, tensor, chem=Chem
-                    )
-                except Exception:
-                    stereo_rejected += 1
-                    continue
-                if validation["matches"] is not True:
-                    stereo_rejected += 1
-                    continue
-                valid_generated.append(tensor)
-                energy = (
-                    float(energies[position])
-                    if position < len(energies)
-                    else float("nan")
+        except Exception as exc:
+            raise RuntimeError(
+                "RDKit EmbedMultipleConfs failed: "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
+        conformer_ids = [int(value) for value in (embedded_ids or ())]
+        if not conformer_ids:
+            continue
+        energies, phase_optimizer = _optimize_rdkit_conformers(
+            Chem, AllChem, work
+        )
+        if phase_optimizer != "none":
+            optimizer = phase_optimizer
+        conformers_by_id = {
+            int(conformer.GetId()): conformer
+            for conformer in work.GetConformers()
+        }
+        for position, conformer_id in enumerate(conformer_ids):
+            conformer = conformers_by_id.get(conformer_id)
+            if conformer is None:
+                continue
+            rows: list[tuple[float, float, float]] = []
+            for atom_index in range(ligand.atom_count):
+                point = conformer.GetAtomPosition(atom_index)
+                rows.append((float(point.x), float(point.y), float(point.z)))
+            tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
+            if tensor.shape != (ligand.atom_count, 3):
+                continue
+            if not bool(torch.isfinite(tensor).all().item()):
+                continue
+            total_generated += 1
+            try:
+                validation = validate_pose_against_reference(
+                    reference_profile, tensor, chem=Chem
                 )
-                valid_energies.append(energy)
-            if valid_generated:
-                selected, selected_energies = _select_diverse_rdkit(
-                    input_coordinates,
-                    valid_generated,
-                    valid_energies,
-                    heavy_indices,
-                    max_conformers=max_conformers,
-                    rmsd_threshold=rmsd_threshold,
-                )
-                if len(selected) >= int(max_conformers):
-                    break
-
-    if stereo_units <= 3:
-        # Preserve the baseline unconstrained ETKDG geometry distribution for
-        # ligands with modest stereo complexity, then retain only conformers
-        # whose 3D-reperceived stereochemistry matches the input reference.
-        _run_phase(unconstrained_template, "unconstrained_filtered")
-        if len(selected) < min(2, int(max_conformers)):
-            # High-selectivity stereochemistry can make unconstrained random
-            # sampling fail; establish the input stereochemistry and embed
-            # under explicit chiral constraints instead.
-            _run_phase(constrained_template, "stereo_constrained_fallback")
-    else:
-        # Unconstrained random embedding rarely matches ligands with many
-        # stereo centers; embed directly under input stereochemistry.
-        _run_phase(constrained_template, "stereo_constrained")
+            except Exception:
+                stereo_rejected += 1
+                attempt_rejected += 1
+                continue
+            if validation["matches"] is not True:
+                stereo_rejected += 1
+                attempt_rejected += 1
+                continue
+            valid_generated.append(tensor)
+            energy = (
+                float(energies[position])
+                if position < len(energies)
+                else float("nan")
+            )
+            valid_energies.append(energy)
+        if valid_generated:
+            selected, selected_energies = _select_diverse_rdkit(
+                input_coordinates,
+                valid_generated,
+                valid_energies,
+                heavy_indices,
+                max_conformers=max_conformers,
+                rmsd_threshold=rmsd_threshold,
+            )
+            if len(selected) >= int(max_conformers) or attempt_rejected == 0:
+                break
 
     fail_closed = not valid_generated
     if fail_closed:
@@ -434,7 +411,7 @@ def _rdkit_conformers(
     metadata: dict[str, Any] = {
         "method": _METHOD_RDKIT,
         "requested": int(max_conformers),
-        "generated": int(total_generated),
+        "generated": int(total_generated) + 1,
         "selected": int(len(selected)),
         "rdkit_used": True,
         "rdkit_version": rdkit_version,
@@ -460,7 +437,7 @@ def _rdkit_conformers(
             "accepted_count": int(len(valid_generated)),
             "rejected_count": int(stereo_rejected),
             "attempts": int(attempts_used),
-            "max_attempts": int(max_phase_attempts * 2),
+            "max_attempts": int(max_attempts),
             "phases": list(phases_used),
             "fail_closed": bool(fail_closed),
             "all_selected_match_reference": True,
