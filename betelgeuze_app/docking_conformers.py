@@ -458,16 +458,17 @@ def generate_lightweight_ring_conformers(
     max_conformers: int = 3,
     seed: int = 7,
     max_attempts: int = 2,
-    time_budget_sec: float = 0.45,
+    time_budget_sec: float | None = None,
     ring_rmsd_threshold: float = 0.35,
 ) -> tuple[list[torch.Tensor], dict[str, Any]]:
     """Lightweight bounded ring-puckering conformer generator for Rust ILS mode.
 
     Used ONLY when the ligand contains a flexible non-aromatic ring (>= 5 members).
     Generates at most ``max_conformers`` (including input #0), at most ``max_attempts``
-    small batches (4 embeddings/attempt), enforces strict ``time_budget_sec`` and full
-    3D-reperceived canonical isomeric SMILES fail-closed validation, and safely falls
-    back to ``[input_coordinates]`` on timeout or stereochemistry rejection.
+    small batches (2 embeddings/attempt), deterministic by default (``time_budget_sec=None``;
+    optional wall-clock cap only when explicitly requested), with full 3D-reperceived
+    canonical isomeric SMILES fail-closed validation, safely falling back to
+    ``[input_coordinates]`` on stereochemistry rejection.
     """
     import time
 
@@ -522,7 +523,10 @@ def generate_lightweight_ring_conformers(
     timed_out = False
 
     for attempt in range(max(1, min(int(max_attempts), 2))):
-        if time.perf_counter() - started >= float(time_budget_sec):
+        if (
+            time_budget_sec is not None
+            and time.perf_counter() - started >= float(time_budget_sec)
+        ):
             timed_out = True
             break
         attempts_used += 1
@@ -541,7 +545,10 @@ def generate_lightweight_ring_conformers(
         conformer_ids = [int(v) for v in (embedded_ids or ())]
         if not conformer_ids:
             continue
-        if time.perf_counter() - started < float(time_budget_sec):
+        if (
+            time_budget_sec is None
+            or time.perf_counter() - started < float(time_budget_sec)
+        ):
             energies, _opt = _optimize_rdkit_conformers(Chem, AllChem, work)
         else:
             energies = [0.0] * len(conformer_ids)
@@ -549,7 +556,10 @@ def generate_lightweight_ring_conformers(
         for pos, cid in enumerate(conformer_ids):
             if len(selected) >= cap:
                 break
-            if time.perf_counter() - started >= float(time_budget_sec):
+            if (
+                time_budget_sec is not None
+                and time.perf_counter() - started >= float(time_budget_sec)
+            ):
                 timed_out = True
                 break
             conf = confs_by_id.get(cid)

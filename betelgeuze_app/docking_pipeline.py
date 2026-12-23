@@ -1055,6 +1055,8 @@ def run_docking_pipeline(
     ils_n_polish: int = 32,
     ils_thread_count: int | None = None,
     ils_grid_spacing: float = 0.30,
+    rescorer_r2_enabled: bool = False,
+    rescorer_r2_model: Any | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1340,7 +1342,8 @@ def run_docking_pipeline(
 
             # Step 3 Core 3: Never run multi-conformer ETKDG for acyclic rotatable bonds.
             # Only optionally generate up to 2 lightweight ring-puckering conformers
-            # (<= 450 ms budget, <= 2 attempts) if a flexible non-aromatic ring exists.
+            # (strictly deterministic: <= 2 attempts, no wall-clock cutoff) if a
+            # flexible non-aromatic ring exists.
             flex_ring = (
                 int(max_conformers) > 1 and has_flexible_nonaromatic_ring(ligand)
             )
@@ -1357,7 +1360,7 @@ def run_docking_pipeline(
                             max_conformers=min(3, int(max_conformers)),
                             seed=SEARCH_SEED,
                             max_attempts=2,
-                            time_budget_sec=0.25,
+                            time_budget_sec=None,
                         )
                     )
                 except Exception as exc:
@@ -1491,6 +1494,7 @@ def run_docking_pipeline(
             phase = time.perf_counter()
             receptor_validity_roles = _receptor_validity_roles(receptor)
             evaluated = []
+            full_pose_coords: list[torch.Tensor] = []
             for order, pose in enumerate(selected_rust_poses, start=1):
                 coords_t = torch.as_tensor(
                     pose["coordinates"], dtype=torch.float64, device="cpu"
@@ -1498,6 +1502,7 @@ def run_docking_pipeline(
                 output_coordinates = (
                     coords_t[:orig_ligand_count].clone().contiguous()
                 )
+                full_pose_coords.append(coords_t.clone().contiguous())
                 diagnostic = diagnose_pose(
                     output_coordinates,
                     orig_ligand_elements,
@@ -1538,7 +1543,84 @@ def run_docking_pipeline(
             timings["p0_validity"] = time.perf_counter() - phase
             timings["evaluate"] = timings["p0_validity"]
 
-            evaluated.sort(key=_evaluated_sort_key)
+            if rescorer_r2_enabled:
+                phase = time.perf_counter()
+                from betelgeuze_engine_v2.docking.rescorer_r2 import (
+                    FEATURE_NAMES as _R2_FEATURE_NAMES,
+                    R2ComplexContext as _R2ComplexContext,
+                    compute_pose_raw_features as _compute_r2_raw_features,
+                    load_rescorer_r2_model as _load_r2_model,
+                    normalize_complex_features as _normalize_r2_features,
+                )
+
+                r2_ctx = _R2ComplexContext.from_prepared(
+                    receptor,
+                    ligand,
+                    scorer_v2_session,
+                    ligand_reference_coordinates=ligand.coordinates[0],
+                )
+                raw_feature_dicts = []
+                for item, full_coords in zip(evaluated, full_pose_coords):
+                    raw_feature_dicts.append(
+                        _compute_r2_raw_features(
+                            r2_ctx,
+                            full_coords.detach().cpu().numpy(),
+                            item["score_terms"],
+                        )
+                    )
+                valid_flags = [
+                    bool(item["validity"].get("valid")) for item in evaluated
+                ]
+                feature_matrix = _normalize_r2_features(
+                    raw_feature_dicts, valid_flags
+                )
+                r2_model = _load_r2_model(rescorer_r2_model)
+                delta_scores = (
+                    r2_model.predict(feature_matrix)
+                    if r2_model is not None
+                    else None
+                )
+                for index, item in enumerate(evaluated):
+                    raw = raw_feature_dicts[index]
+                    item["rescorer_r2_features"] = [
+                        float(v) for v in feature_matrix[index]
+                    ]
+                    item["e_internal_total"] = float(
+                        item["score_terms"].get("internal", 0.0) or 0.0
+                    )
+                    item["e_internal_repulsive_only"] = float(
+                        raw["E_int_repulsive_only"]
+                    )
+                    if delta_scores is not None:
+                        item["rescore_delta"] = float(delta_scores[index])
+                        item["rescore_score"] = float(
+                            item["score"] + delta_scores[index]
+                        )
+                timings["rescorer_r2"] = time.perf_counter() - phase
+                if delta_scores is not None:
+                    evaluated.sort(
+                        key=lambda item: (
+                            0
+                            if item.get("validity", {}).get("valid") is True
+                            else 1,
+                            float(item.get("rescore_score", float("inf"))),
+                            str(item.get("candidate_id", "")),
+                        )
+                    )
+                else:
+                    evaluated.sort(key=_evaluated_sort_key)
+                rescorer_r2_summary = {
+                    "enabled": True,
+                    "model_applied": r2_model is not None,
+                    "feature_dim": len(_R2_FEATURE_NAMES),
+                    "feature_names": list(_R2_FEATURE_NAMES),
+                    "overhead_sec": float(timings["rescorer_r2"]),
+                    "claim_safe": False,
+                    "normalization": "valid_pool_median_centered_except_mmff_pool_min",
+                }
+            else:
+                rescorer_r2_summary = {"enabled": False}
+                evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
             for item in evaluated_top:
@@ -1584,6 +1666,25 @@ def run_docking_pipeline(
                         "refined": item["refined"],
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
+                        **(
+                            {
+                                "rescorer_r2_features": item["rescorer_r2_features"],
+                                "e_internal_total": item["e_internal_total"],
+                                "e_internal_repulsive_only": item[
+                                    "e_internal_repulsive_only"
+                                ],
+                                **(
+                                    {
+                                        "rescore_delta": item["rescore_delta"],
+                                        "rescore_score": item["rescore_score"],
+                                    }
+                                    if "rescore_score" in item
+                                    else {}
+                                ),
+                            }
+                            if "rescorer_r2_features" in item
+                            else {}
+                        ),
                     }
                     for index, item in enumerate(evaluated_top)
                 ],
@@ -1594,6 +1695,25 @@ def run_docking_pipeline(
                         "score": item["score"],
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
+                        **(
+                            {
+                                "rescorer_r2_features": item["rescorer_r2_features"],
+                                "e_internal_total": item["e_internal_total"],
+                                "e_internal_repulsive_only": item[
+                                    "e_internal_repulsive_only"
+                                ],
+                                **(
+                                    {
+                                        "rescore_delta": item["rescore_delta"],
+                                        "rescore_score": item["rescore_score"],
+                                    }
+                                    if "rescore_score" in item
+                                    else {}
+                                ),
+                            }
+                            if "rescorer_r2_features" in item
+                            else {}
+                        ),
                     }
                     for index, item in enumerate(evaluated)
                 ],
@@ -1661,6 +1781,11 @@ def run_docking_pipeline(
                     "conformer_count": int(n_conf),
                     "polished_basin_count": int(all_evaluated_count),
                 },
+                **(
+                    {"rescorer_r2": rescorer_r2_summary}
+                    if rescorer_r2_enabled
+                    else {}
+                ),
                 "ranking": ranking,
                 "counts": {
                     "receptor_atoms": orig_receptor_count,
