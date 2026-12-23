@@ -334,6 +334,12 @@ def _validity_payload(diagnostic: Any) -> dict[str, Any]:
         "posebusters_minimum_distance_ratio",
         "posebusters_minimum_distance_passed",
         "posebusters_clash_pair_count",
+        "internal_dg_clash_checked",
+        "internal_dg_clash_passed",
+        "internal_dg_clash_pair_count",
+        "internal_dg_min_bound_percent_error",
+        "internal_dg_topology_sha256",
+        "internal_dg_clash_rule",
     )
     result = {key: payload.get(key) for key in keys}
     result["valid"] = bool(diagnostic.valid)
@@ -1322,12 +1328,14 @@ def run_docking_pipeline(
 
             phase = time.perf_counter()
             ref_smiles = ""
+            ref_profile = None
             try:
                 ref_profile = derive_stereochemistry_reference(
                     ligand_original, orig_ligand_coordinates
                 )
                 ref_smiles = str(ref_profile.get("reference_isomeric_smiles", ""))
             except Exception:
+                ref_profile = None
                 ref_smiles = ""
 
             # Step 3 Core 3: Never run multi-conformer ETKDG for acyclic rotatable bonds.
@@ -1500,6 +1508,7 @@ def run_docking_pipeline(
                     algorithm="sparse",
                     reference_ligand_system=ligand_original,
                     reference_ligand_coordinates=orig_ligand_coordinates,
+                    reference_stereochemistry_profile=ref_profile,
                 )
                 evaluated.append(
                     {
@@ -2035,6 +2044,16 @@ def run_docking_pipeline(
         )
         evaluated: list[dict[str, Any]] = []
         receptor_validity_roles = _receptor_validity_roles(receptor)
+        try:
+            from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
+                derive_stereochemistry_reference,
+            )
+
+            non_ils_ref_profile = derive_stereochemistry_reference(
+                ligand_original, orig_ligand_coordinates
+            )
+        except Exception:
+            non_ils_ref_profile = None
         for order, item in enumerate(selected, start=1):
             candidate = item["candidate"]
             coordinates = item["coordinates"].clone()
@@ -2121,6 +2140,7 @@ def run_docking_pipeline(
                 algorithm="sparse",
                 reference_ligand_system=ligand_original,
                 reference_ligand_coordinates=orig_ligand_coordinates,
+                reference_stereochemistry_profile=non_ils_ref_profile,
             )
             interactions = analyze_pose_interactions(
                 receptor,

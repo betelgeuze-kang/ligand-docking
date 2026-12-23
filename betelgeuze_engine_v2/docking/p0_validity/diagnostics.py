@@ -11,22 +11,48 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from functools import lru_cache
 import hashlib
 import json
 import math
+from threading import RLock
 from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
+import numpy as np
 import torch
 
 from .stereochemistry import (
     StereochemistryCheckError,
     check_stereochemistry_3d,
+    validate_pose_against_reference,
 )
 
 _RECEPTOR_PREP_CACHE: OrderedDict[tuple[object, ...], tuple[object, ...]] = OrderedDict()
 _RECEPTOR_CELL_CACHE: OrderedDict[tuple[str, float], dict[tuple[int, int, int], tuple[int, ...]]] = OrderedDict()
+_RECEPTOR_CELL_KEYS_CACHE: OrderedDict[tuple[object, ...], np.ndarray] = OrderedDict()
+_RECEPTOR_NEIGHBOR_CACHE: OrderedDict[tuple[object, ...], dict[tuple[int, int, int], np.ndarray]] = OrderedDict()
 _DIAGNOSTIC_CACHE_MAX = 8
+_DIAGNOSTIC_CACHE_LOCK = RLock()
+_COORDINATE_DIGEST_CACHE: OrderedDict[tuple[object, ...], str] = OrderedDict()
+_COORDINATE_DIGEST_CACHE_MAX = 1024
+_POSEBUSTERS_RECEPTOR_CACHE: OrderedDict[tuple[object, ...], tuple[np.ndarray, np.ndarray]] = OrderedDict()
+_POSEBUSTERS_RECEPTOR_CACHE_MAX = 32
+_INTERNAL_DG_TOPOLOGY_CACHE: OrderedDict[tuple[object, ...], dict[str, object]] = OrderedDict()
+_INTERNAL_DG_TOPOLOGY_CACHE_MAX = 256
+_INTERNAL_DG_BOUND_MATRIX_PARAMS: Mapping[str, object] = MappingProxyType(
+    {
+        "set15bounds": True,
+        "scaleVDW": True,
+        "doTriangleSmoothing": True,
+        "useMacrocycle14config": False,
+    }
+)
+INTERNAL_DG_CLASH_THRESHOLD = 0.30
+INTERNAL_DG_CLASH_RULE = (
+    "posebusters_redock_dg_lower_bound_bound_percent_error_lt_-0.30_"
+    "heavy_ignore_hydrogens_nonbonded_nonangle"
+)
 
 
 def _tensor_bytes_sha256(tensor: torch.Tensor) -> str:
@@ -300,6 +326,7 @@ def _normalize_role(value: object, *, name: str) -> str:
     return text
 
 
+@lru_cache(maxsize=4096)
 def _role_tokens(role: str) -> frozenset[str]:
     return frozenset(
         token
@@ -311,11 +338,13 @@ def _role_tokens(role: str) -> frozenset[str]:
     )
 
 
+@lru_cache(maxsize=4096)
 def _contains_water_role(role: str) -> bool:
     tokens = _role_tokens(role)
     return "water" in tokens or "hoh" in tokens or "solvent" in tokens
 
 
+@lru_cache(maxsize=4096)
 def _contains_cofactor_role(role: str) -> bool:
     tokens = _role_tokens(role)
     return "cofactor" in tokens or "cofactors" in tokens
@@ -371,15 +400,32 @@ def _coordinate_identity_tensor(
     schema_id: str,
 ) -> CoordinateIdentity:
     normalized = _coords(tensor, name="coordinates", require_nonempty=False)
-    digest = _canonical_sha256(
-        {
-            "schema_id": str(schema_id),
-            "shape": [int(size) for size in normalized.shape],
-            "values_hex": [
-                float(item).hex() for item in normalized.reshape(-1).tolist()
-            ],
-        }
+    # Exact float64 values are the identity input.  Cache the slow canonical
+    # JSON/hex digest by content hash (never by Python id()) so the static
+    # receptor digest is computed once per complex across a 32/64-pose loop.
+    cache_key = (
+        str(schema_id),
+        (int(normalized.shape[0]), 3),
+        _tensor_bytes_sha256(normalized),
     )
+    with _DIAGNOSTIC_CACHE_LOCK:
+        digest = _COORDINATE_DIGEST_CACHE.get(cache_key)
+        if digest is not None:
+            _COORDINATE_DIGEST_CACHE.move_to_end(cache_key)
+    if digest is None:
+        digest = _canonical_sha256(
+            {
+                "schema_id": str(schema_id),
+                "shape": [int(size) for size in normalized.shape],
+                "values_hex": [
+                    float(item).hex() for item in normalized.reshape(-1).tolist()
+                ],
+            }
+        )
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _COORDINATE_DIGEST_CACHE[cache_key] = digest
+            while len(_COORDINATE_DIGEST_CACHE) > _COORDINATE_DIGEST_CACHE_MAX:
+                _COORDINATE_DIGEST_CACHE.popitem(last=False)
     return CoordinateIdentity(
         schema_id=str(schema_id),
         coordinates_sha256=digest,
@@ -1053,13 +1099,13 @@ def _prepare_context(
                 rec_roles_key,
                 config.radius_policy.fingerprint_sha256,
             )
-        cached_rec = (
-            _RECEPTOR_PREP_CACHE.get(rec_cache_key)
-            if rec_cache_key is not None
-            else None
-        )
+        cached_rec = None
+        if rec_cache_key is not None:
+            with _DIAGNOSTIC_CACHE_LOCK:
+                cached_rec = _RECEPTOR_PREP_CACHE.get(rec_cache_key)
+                if cached_rec is not None:
+                    _RECEPTOR_PREP_CACHE.move_to_end(rec_cache_key)
         if cached_rec is not None:
-            _RECEPTOR_PREP_CACHE.move_to_end(rec_cache_key)  # type: ignore[arg-type]
             (
                 receptor_active,
                 receptor_active_elements,
@@ -1113,18 +1159,19 @@ def _prepare_context(
                 receptor_active_roles
             )
             if rec_cache_key is not None:
-                _RECEPTOR_PREP_CACHE[rec_cache_key] = (
-                    receptor_active,
-                    receptor_active_elements,
-                    receptor_active_roles,
-                    dict(receptor_skipped),
-                    receptor_coordinates_active,
-                    receptor_radii,
-                    receptor_role_ids,
-                    receptor_role_labels,
-                )
-                while len(_RECEPTOR_PREP_CACHE) > _DIAGNOSTIC_CACHE_MAX:
-                    _RECEPTOR_PREP_CACHE.popitem(last=False)
+                with _DIAGNOSTIC_CACHE_LOCK:
+                    _RECEPTOR_PREP_CACHE[rec_cache_key] = (
+                        receptor_active,
+                        receptor_active_elements,
+                        receptor_active_roles,
+                        dict(receptor_skipped),
+                        receptor_coordinates_active,
+                        receptor_radii,
+                        receptor_role_ids,
+                        receptor_role_labels,
+                    )
+                    while len(_RECEPTOR_PREP_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+                        _RECEPTOR_PREP_CACHE.popitem(last=False)
         if receptor_skipped:
             skipped["receptor"] = dict(receptor_skipped)
         receptor_active_indices = receptor_active
@@ -1583,38 +1630,46 @@ def _evaluate_internal_sparse(
         return result
     cell_size = config.cell_size_angstrom
     atom_count = int(context.ligand_coordinates.shape[0])
-    cells: dict[tuple[int, int, int], list[int]] = {}
-    for position in range(atom_count):
-        cells.setdefault(
-            _cell_key(context.ligand_coordinates[position], cell_size),
-            [],
-        ).append(position)
-    offsets = _offset_list(config.neighbor_cell_radius)
-    pair_first: list[int] = []
-    pair_second: list[int] = []
-    excluded = context.ligand_excluded_pairs
-    for first in range(atom_count):
-        center = _cell_key(context.ligand_coordinates[first], cell_size)
-        for dx, dy, dz in offsets:
-            for second in cells.get(
-                (center[0] + dx, center[1] + dy, center[2] + dz),
-                (),
-            ):
-                if second <= first or (first, second) in excluded:
-                    continue
-                pair_first.append(first)
-                pair_second.append(second)
-                if len(pair_first) > config.max_ligand_pair_checks:
-                    raise ValidityCapError(
-                        "max_ligand_pair_checks",
-                        config.max_ligand_pair_checks,
-                        len(pair_first),
-                    )
+    # Vectorized equivalent of the sparse Chebyshev cell-neighborhood scan:
+    # a pair is evaluated iff its cell coordinates differ by at most
+    # neighbor_cell_radius in every axis, is non-excluded, and second > first.
+    coords_np = (
+        context.ligand_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .numpy()
+    )
+    cell_keys = np.floor(coords_np / cell_size).astype(np.int64)
+    reach = int(config.neighbor_cell_radius)
+    pair_i_all, pair_j_all = np.triu_indices(atom_count, k=1)
+    excluded_np = (
+        context.ligand_excluded_matrix.detach()
+        .to(dtype=torch.bool, device="cpu")
+        .numpy()
+    )
+    keep = ~excluded_np[pair_i_all, pair_j_all]
+    if keep.any():
+        pair_i_all = pair_i_all[keep]
+        pair_j_all = pair_j_all[keep]
+        cell_delta = np.abs(
+            cell_keys[pair_i_all] - cell_keys[pair_j_all]
+        )
+        in_neighborhood = np.all(cell_delta <= reach, axis=1)
+        pair_first_np = pair_i_all[in_neighborhood]
+        pair_second_np = pair_j_all[in_neighborhood]
+    else:
+        pair_first_np = np.zeros((0,), dtype=np.int64)
+        pair_second_np = np.zeros((0,), dtype=np.int64)
+    if int(pair_first_np.size) > config.max_ligand_pair_checks:
+        raise ValidityCapError(
+            "max_ligand_pair_checks",
+            config.max_ligand_pair_checks,
+            int(pair_first_np.size),
+        )
     accumulator = _internal_accumulator(context, config)
-    if pair_first:
-        first_tensor = torch.tensor(pair_first, dtype=torch.long)
-        second_tensor = torch.tensor(pair_second, dtype=torch.long)
-        for start in range(0, len(pair_first), 131_072):
+    if int(pair_first_np.size) > 0:
+        first_tensor = torch.from_numpy(pair_first_np.astype(np.int64))
+        second_tensor = torch.from_numpy(pair_second_np.astype(np.int64))
+        for start in range(0, int(pair_first_np.size), 131_072):
             first = first_tensor[start : start + 131_072]
             second = second_tensor[start : start + 131_072]
             distances = torch.linalg.vector_norm(
@@ -1659,55 +1714,106 @@ def _evaluate_cross_sparse(
         _tensor_bytes_sha256(context.receptor_coordinates),
         float(cell_size),
     )
-    cells = _RECEPTOR_CELL_CACHE.get(cell_cache_key)
-    if cells is not None:
-        _RECEPTOR_CELL_CACHE.move_to_end(cell_cache_key)
-    else:
+    with _DIAGNOSTIC_CACHE_LOCK:
+        cells = _RECEPTOR_CELL_CACHE.get(cell_cache_key)
+        rec_cell_keys = _RECEPTOR_CELL_KEYS_CACHE.get(cell_cache_key)
+        if cells is not None:
+            _RECEPTOR_CELL_CACHE.move_to_end(cell_cache_key)
+        if rec_cell_keys is not None:
+            _RECEPTOR_CELL_KEYS_CACHE.move_to_end(cell_cache_key)
+    if cells is None:
         raw_cells: dict[tuple[int, int, int], list[int]] = {}
+        rec_keys_np = np.zeros((0, 3), dtype=np.int64)
         if receptor_count > 0:
-            rec_keys = (
-                torch.floor(context.receptor_coordinates / cell_size)
-                .to(dtype=torch.int64)
-                .tolist()
+            rec_coords_np = (
+                context.receptor_coordinates.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .numpy()
             )
+            rec_keys_np = np.floor(
+                rec_coords_np / cell_size
+            ).astype(np.int64)
+            rec_keys = rec_keys_np.tolist()
             for position, (cx, cy, cz) in enumerate(rec_keys):
                 raw_cells.setdefault((cx, cy, cz), []).append(position)
         cells = {key: tuple(value) for key, value in raw_cells.items()}
-        _RECEPTOR_CELL_CACHE[cell_cache_key] = cells
-        while len(_RECEPTOR_CELL_CACHE) > _DIAGNOSTIC_CACHE_MAX:
-            _RECEPTOR_CELL_CACHE.popitem(last=False)
-    offsets = _offset_list(config.neighbor_cell_radius)
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _RECEPTOR_CELL_CACHE[cell_cache_key] = cells
+            _RECEPTOR_CELL_KEYS_CACHE[cell_cache_key] = rec_keys_np
+            while len(_RECEPTOR_CELL_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+                _RECEPTOR_CELL_CACHE.popitem(last=False)
+            while len(_RECEPTOR_CELL_KEYS_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+                _RECEPTOR_CELL_KEYS_CACHE.popitem(last=False)
     ligand_count = int(context.ligand_coordinates.shape[0])
-    lig_keys = (
-        torch.floor(context.ligand_coordinates / cell_size)
-        .to(dtype=torch.int64)
-        .tolist()
+    if rec_cell_keys is None:
+        rec_cell_keys = np.zeros((receptor_count, 3), dtype=np.int64)
+    reach = int(config.neighbor_cell_radius)
+    # Vectorized Chebyshev cell-neighborhood candidate selection (identical
+    # pair set to the sparse cell lookup loop).
+    lig_keys_np = (
+        np.floor(
+            context.ligand_coordinates.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .numpy()
+            / cell_size
+        ).astype(np.int64)
         if ligand_count > 0
-        else []
+        else np.zeros((0, 3), dtype=np.int64)
     )
+    offsets = _offset_list(reach)
+    with _DIAGNOSTIC_CACHE_LOCK:
+        neighbor_map = _RECEPTOR_NEIGHBOR_CACHE.get(cell_cache_key)
+        if neighbor_map is not None:
+            _RECEPTOR_NEIGHBOR_CACHE.move_to_end(cell_cache_key)
+    if neighbor_map is None:
+        neighbor_map = {}
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _RECEPTOR_NEIGHBOR_CACHE[cell_cache_key] = neighbor_map
+            while len(_RECEPTOR_NEIGHBOR_CACHE) > _DIAGNOSTIC_CACHE_MAX:
+                _RECEPTOR_NEIGHBOR_CACHE.popitem(last=False)
+    lig_keys_list = lig_keys_np.tolist() if ligand_count > 0 else []
     total_candidates = 0
-    all_ligand_positions: list[int] = []
-    all_receptor_positions: list[int] = []
-    for ligand_position, (cx, cy, cz) in enumerate(lig_keys):
-        local_rec: list[int] = []
-        for dx, dy, dz in offsets:
-            bucket = cells.get((cx + dx, cy + dy, cz + dz))
-            if bucket:
-                local_rec.extend(bucket)
-        total_candidates += len(local_rec)
+    all_ligand_chunks: list[np.ndarray] = []
+    all_receptor_chunks: list[np.ndarray] = []
+    for ligand_position, (cx, cy, cz) in enumerate(lig_keys_list):
+        cell_key = (int(cx), int(cy), int(cz))
+        local = neighbor_map.get(cell_key)
+        if local is None:
+            pieces: list[tuple[int, ...]] = []
+            for dx, dy, dz in offsets:
+                bucket = cells.get(
+                    (cell_key[0] + dx, cell_key[1] + dy, cell_key[2] + dz)
+                )
+                if bucket:
+                    pieces.append(bucket)
+            if pieces:
+                local = np.fromiter(
+                    (idx for piece in pieces for idx in piece),
+                    dtype=np.int64,
+                )
+            else:
+                local = np.zeros((0,), dtype=np.int64)
+            neighbor_map[cell_key] = local
+        local_size = int(local.size)
+        if local_size == 0:
+            continue
+        total_candidates += local_size
         if total_candidates > config.max_receptor_candidate_pairs:
             raise ValidityCapError(
                 "max_receptor_candidate_pairs",
                 config.max_receptor_candidate_pairs,
                 total_candidates,
             )
-        if local_rec:
-            all_ligand_positions.extend([ligand_position] * len(local_rec))
-            all_receptor_positions.extend(local_rec)
+        all_receptor_chunks.append(local)
+        all_ligand_chunks.append(
+            np.full(local_size, ligand_position, dtype=np.int64)
+        )
     accumulator = _cross_accumulator(context, config)
-    if all_receptor_positions:
-        ligand_positions = torch.tensor(all_ligand_positions, dtype=torch.long)
-        receptor_positions = torch.tensor(all_receptor_positions, dtype=torch.long)
+    if all_receptor_chunks:
+        all_ligand_positions_np = np.concatenate(all_ligand_chunks)
+        all_receptor_positions_np = np.concatenate(all_receptor_chunks)
+        ligand_positions = torch.from_numpy(all_ligand_positions_np)
+        receptor_positions = torch.from_numpy(all_receptor_positions_np)
         distances = torch.linalg.vector_norm(
             context.receptor_coordinates[receptor_positions]
             - context.ligand_coordinates[ligand_positions],
@@ -1857,6 +1963,12 @@ class PoseValidityDiagnostic:
     posebusters_minimum_distance_rule: str = (
         "posebusters_redock_vdw_ratio_ge_0.75"
     )
+    internal_dg_clash_checked: bool = False
+    internal_dg_clash_passed: bool | None = None
+    internal_dg_clash_pair_count: int = 0
+    internal_dg_min_bound_percent_error: float | None = None
+    internal_dg_topology_sha256: str | None = None
+    internal_dg_clash_rule: str = INTERNAL_DG_CLASH_RULE
     stereochemistry_checked: bool = False
     stereochemistry_matches: bool | None = None
     reference_isomeric_smiles: str | None = None
@@ -2019,6 +2131,16 @@ class PoseValidityDiagnostic:
             "posebusters_minimum_distance_rule": (
                 self.posebusters_minimum_distance_rule
             ),
+            "internal_dg_clash_checked": self.internal_dg_clash_checked,
+            "internal_dg_clash_passed": self.internal_dg_clash_passed,
+            "internal_dg_clash_pair_count": (
+                self.internal_dg_clash_pair_count
+            ),
+            "internal_dg_min_bound_percent_error": (
+                self.internal_dg_min_bound_percent_error
+            ),
+            "internal_dg_topology_sha256": self.internal_dg_topology_sha256,
+            "internal_dg_clash_rule": self.internal_dg_clash_rule,
             "stereochemistry_checked": self.stereochemistry_checked,
             "stereochemistry_matches": self.stereochemistry_matches,
             "reference_isomeric_smiles": self.reference_isomeric_smiles,
@@ -2103,20 +2225,52 @@ def _posebusters_minimum_distance_check(
         for index, element in enumerate(ligand_elements)
         if str(element).strip().upper() not in {"H", "D"}
     ]
-    rec_roles = tuple(receptor_roles or ())
-    rec_keep: list[int] = []
-    for index, element in enumerate(receptor_elements):
-        symbol = str(element).strip().upper()
-        if symbol in {"H", "D"}:
-            continue
-        if symbol in POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS:
-            continue
-        if rec_roles:
-            role = rec_roles[index] if index < len(rec_roles) else "receptor"
-            if _contains_water_role(role) or _contains_cofactor_role(role):
+    rec_key = (
+        _tensor_bytes_sha256(receptor_coordinates),
+        tuple(receptor_elements),
+        tuple(receptor_roles or ()),
+    )
+    with _DIAGNOSTIC_CACHE_LOCK:
+        cached_receptor = _POSEBUSTERS_RECEPTOR_CACHE.get(rec_key)
+        if cached_receptor is not None:
+            _POSEBUSTERS_RECEPTOR_CACHE.move_to_end(rec_key)
+    if cached_receptor is None:
+        rec_roles = tuple(receptor_roles or ())
+        rec_keep: list[int] = []
+        for index, element in enumerate(receptor_elements):
+            symbol = str(element).strip().upper()
+            if symbol in {"H", "D"}:
                 continue
-        rec_keep.append(index)
-    if not lig_keep or not rec_keep:
+            if symbol in POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS:
+                continue
+            if rec_roles:
+                role = rec_roles[index] if index < len(rec_roles) else "receptor"
+                if _contains_water_role(role) or _contains_cofactor_role(role):
+                    continue
+            rec_keep.append(index)
+        rec_keep_arr = np.asarray(rec_keep, dtype=np.int64)
+        rec_coords_np = (
+            receptor_coordinates.detach()
+            .to(dtype=torch.float64, device="cpu")
+            .numpy()[rec_keep_arr]
+            .astype(np.float64, copy=True)
+            if rec_keep
+            else np.zeros((0, 3), dtype=np.float64)
+        )
+        rec_radii_np = np.asarray(
+            [_pb_vdw_radius(receptor_elements[i]) for i in rec_keep],
+            dtype=np.float64,
+        )
+        cached_receptor = (rec_coords_np, rec_radii_np)
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _POSEBUSTERS_RECEPTOR_CACHE[rec_key] = cached_receptor
+            while (
+                len(_POSEBUSTERS_RECEPTOR_CACHE)
+                > _POSEBUSTERS_RECEPTOR_CACHE_MAX
+            ):
+                _POSEBUSTERS_RECEPTOR_CACHE.popitem(last=False)
+    rec_coords_np, rec_radii_np = cached_receptor
+    if not lig_keep or int(rec_coords_np.shape[0]) == 0:
         return {
             "checked": False,
             "passed": None,
@@ -2124,33 +2278,33 @@ def _posebusters_minimum_distance_check(
             "min_ratio": None,
             "clash_pair_count": 0,
             "ligand_atom_count": len(lig_keep),
-            "receptor_atom_count": len(rec_keep),
+            "receptor_atom_count": int(rec_coords_np.shape[0]),
             "rule": "posebusters_redock_vdw_ratio_ge_0.75",
         }
-    lig_idx = torch.tensor(lig_keep, dtype=torch.long)
-    rec_idx = torch.tensor(rec_keep, dtype=torch.long)
-    lig_coords = ligand_coordinates[lig_idx].to(torch.float64)
-    rec_coords = receptor_coordinates[rec_idx].to(torch.float64)
-    lig_radii = torch.tensor(
-        [_pb_vdw_radius(ligand_elements[i]) for i in lig_keep],
-        dtype=torch.float64,
+    lig_idx = np.asarray(lig_keep, dtype=np.int64)
+    lig_coords = (
+        ligand_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .numpy()[lig_idx]
+        .astype(np.float64, copy=False)
     )
-    rec_radii = torch.tensor(
-        [_pb_vdw_radius(receptor_elements[i]) for i in rec_keep],
-        dtype=torch.float64,
+    lig_radii = np.asarray(
+        [_pb_vdw_radius(ligand_elements[i]) for i in lig_keep],
+        dtype=np.float64,
     )
     min_distance = float("inf")
     min_ratio = float("inf")
     clash_pair_count = 0
-    for start in range(0, int(rec_coords.shape[0]), 2048):
-        rec_chunk = rec_coords[start : start + 2048]
-        rad_chunk = rec_radii[start : start + 2048]
-        distances = torch.cdist(lig_coords, rec_chunk, p=2.0)
+    for start in range(0, int(rec_coords_np.shape[0]), 4096):
+        rec_chunk = rec_coords_np[start : start + 4096]
+        rad_chunk = rec_radii_np[start : start + 4096]
+        delta = lig_coords[:, None, :] - rec_chunk[None, :, :]
+        distances = np.sqrt(np.einsum("ijk,ijk->ij", delta, delta))
         ratios = distances / (lig_radii[:, None] + rad_chunk[None, :])
-        min_distance = min(min_distance, float(distances.min().item()))
-        min_ratio = min(min_ratio, float(ratios.min().item()))
+        min_distance = min(min_distance, float(float(np.min(distances))))
+        min_ratio = min(min_ratio, float(float(np.min(ratios))))
         clash_pair_count += int(
-            (ratios < POSEBUSTERS_CLASH_CUTOFF).sum().item()
+            np.count_nonzero(ratios < POSEBUSTERS_CLASH_CUTOFF)
         )
     return {
         "checked": True,
@@ -2159,8 +2313,273 @@ def _posebusters_minimum_distance_check(
         "min_ratio": float(min_ratio),
         "clash_pair_count": int(clash_pair_count),
         "ligand_atom_count": len(lig_keep),
-        "receptor_atom_count": len(rec_keep),
+        "receptor_atom_count": int(rec_coords_np.shape[0]),
         "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+    }
+
+
+def _internal_dg_topology_key(
+    ligand_elements: Sequence[str],
+    bond_pairs: Sequence[tuple[int, int]],
+    reference_ligand_system: Any | None,
+) -> tuple[object, ...] | None:
+    """Content key for the ligand topology used by RDKit DG bounds.
+
+    The key never depends on pose coordinates or Python object identity, so
+    the bounds matrix is computed once per unique ligand topology and reused
+    across all polished poses of a complex.
+    """
+
+    if (
+        reference_ligand_system is not None
+        and int(getattr(reference_ligand_system, "atom_count", -1))
+        == len(ligand_elements)
+    ):
+        atoms = tuple(
+            (
+                int(atom.atomic_number),
+                int(atom.formal_charge),
+                bool(getattr(atom, "aromatic", False)),
+            )
+            for atom in reference_ligand_system.atoms
+        )
+        bonds = tuple(
+            sorted(
+                (
+                    int(bond.atom_i),
+                    int(bond.atom_j),
+                    round(float(bond.order), 6),
+                    bool(getattr(bond, "aromatic", False)),
+                )
+                for bond in reference_ligand_system.bonds
+            )
+        )
+        payload: object = {
+            "source": "all_atom_system",
+            "atoms": atoms,
+            "bonds": bonds,
+        }
+    elif bond_pairs:
+        payload = {
+            "source": "elements_plus_single_bonds",
+            "elements": tuple(str(e).strip().upper() for e in ligand_elements),
+            "bonds": tuple(
+                sorted(
+                    (int(min(a, b)), int(max(a, b)))
+                    for a, b in bond_pairs
+                )
+            ),
+        }
+    else:
+        return None
+    return (
+        "dg_internal_clash_v1",
+        float(INTERNAL_DG_CLASH_THRESHOLD),
+        tuple(sorted(_INTERNAL_DG_BOUND_MATRIX_PARAMS.items())),
+        _canonical_sha256(payload),
+    )
+
+
+def _build_internal_dg_topology(
+    key: tuple[object, ...],
+    ligand_elements: Sequence[str],
+    bond_pairs: Sequence[tuple[int, int]],
+    reference_ligand_system: Any | None,
+) -> dict[str, object]:
+    Chem = __import__("rdkit.Chem", fromlist=["Chem"])
+    from rdkit.Chem.rdDistGeom import GetMoleculeBoundsMatrix
+
+    atom_count = len(ligand_elements)
+    if (
+        reference_ligand_system is not None
+        and int(getattr(reference_ligand_system, "atom_count", -1))
+        == atom_count
+    ):
+        from .stereochemistry import build_rdkit_molecule_from_system
+
+        zeros = torch.zeros((atom_count, 3), dtype=torch.float64)
+        mol = build_rdkit_molecule_from_system(
+            reference_ligand_system,
+            zeros,
+            chem=Chem,
+            include_stereo_dirs=False,
+        )
+    else:
+        periodic_table = Chem.GetPeriodicTable()
+        molecule = Chem.RWMol()
+        for element in ligand_elements:
+            symbol = str(element).strip().upper()
+            atomic_number = int(periodic_table.GetAtomicNumber(symbol))
+            if atomic_number <= 0:
+                return {"checked": False, "reason": "unsupported_element"}
+            molecule.AddAtom(Chem.Atom(atomic_number))
+        seen_bonds: set[tuple[int, int]] = set()
+        for first_raw, second_raw in bond_pairs:
+            first = int(first_raw)
+            second = int(second_raw)
+            if not (0 <= first < atom_count and 0 <= second < atom_count):
+                return {"checked": False, "reason": "invalid_bond_index"}
+            if first == second:
+                continue
+            pair = (min(first, second), max(first, second))
+            if pair in seen_bonds:
+                continue
+            seen_bonds.add(pair)
+            molecule.AddBond(pair[0], pair[1], Chem.BondType.SINGLE)
+        mol = molecule.GetMol()
+        try:
+            Chem.SanitizeMol(mol)
+        except Exception:
+            try:
+                Chem.SanitizeMol(
+                    mol,
+                    sanitizeOps=Chem.SanitizeFlags.SANITIZE_ALL
+                    ^ Chem.SanitizeFlags.SANITIZE_PROPERTIES,
+                )
+            except Exception:
+                return {"checked": False, "reason": "rdkit_sanitize_failed"}
+
+    bond_set = sorted(
+        (min(int(b.GetBeginAtomIdx()), int(b.GetEndAtomIdx())),
+         max(int(b.GetBeginAtomIdx()), int(b.GetEndAtomIdx())))
+        for b in mol.GetBonds()
+    )
+    adjacency: dict[int, list[int]] = {}
+    for first, second in bond_set:
+        adjacency.setdefault(first, []).append(second)
+        adjacency.setdefault(second, []).append(first)
+    angle_pairs: set[tuple[int, int]] = set()
+    for center, neighbors in adjacency.items():
+        ordered = sorted(neighbors)
+        for i in range(len(ordered)):
+            for j in range(i + 1, len(ordered)):
+                a, b = ordered[i], ordered[j]
+                angle_pairs.add((min(a, b), max(a, b)))
+    bond_lookup = set(bond_set)
+    bounds = np.asarray(
+        GetMoleculeBoundsMatrix(mol, **_INTERNAL_DG_BOUND_MATRIX_PARAMS),
+        dtype=np.float64,
+    )
+    heavy = [
+        int(atom.GetIdx())
+        for atom in mol.GetAtoms()
+        if int(atom.GetAtomicNum()) > 1
+    ]
+    pair_first: list[int] = []
+    pair_second: list[int] = []
+    lower: list[float] = []
+    for i_index in range(len(heavy)):
+        first = heavy[i_index]
+        for j_index in range(i_index + 1, len(heavy)):
+            second = heavy[j_index]
+            pair = (first, second) if first < second else (second, first)
+            if pair in bond_lookup or pair in angle_pairs:
+                continue
+            lb = float(bounds[pair[1], pair[0]])
+            if not math.isfinite(lb) or lb <= 0.0:
+                continue
+            pair_first.append(pair[0])
+            pair_second.append(pair[1])
+            lower.append(lb)
+    return {
+        "checked": True,
+        "pair_first": np.asarray(pair_first, dtype=np.int64),
+        "pair_second": np.asarray(pair_second, dtype=np.int64),
+        "lower_bounds": np.asarray(lower, dtype=np.float64),
+        "heavy_atom_count": len(heavy),
+        "bond_count": len(bond_set),
+        "angle_pair_count": len(angle_pairs),
+    }
+
+
+def _evaluate_internal_dg_steric_clash(
+    ligand_coordinates: torch.Tensor,
+    ligand_elements: Sequence[str],
+    bond_pairs: Sequence[tuple[int, int]],
+    reference_ligand_system: Any | None,
+    *,
+    topology_key: tuple[object, ...] | None = None,
+) -> dict[str, object]:
+    key = (
+        _internal_dg_topology_key(
+            ligand_elements, bond_pairs, reference_ligand_system
+        )
+        if topology_key is None
+        else topology_key
+    )
+    if key is None:
+        return {
+            "checked": False,
+            "passed": None,
+            "clash_pair_count": 0,
+            "min_bound_percent_error": None,
+            "topology_sha256": None,
+            "reason": "ligand_topology_unavailable",
+        }
+    with _DIAGNOSTIC_CACHE_LOCK:
+        topology = _INTERNAL_DG_TOPOLOGY_CACHE.get(key)
+        if topology is not None:
+            _INTERNAL_DG_TOPOLOGY_CACHE.move_to_end(key)
+    if topology is None:
+        topology = _build_internal_dg_topology(
+            key, ligand_elements, bond_pairs, reference_ligand_system
+        )
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _INTERNAL_DG_TOPOLOGY_CACHE[key] = topology
+            while (
+                len(_INTERNAL_DG_TOPOLOGY_CACHE)
+                > _INTERNAL_DG_TOPOLOGY_CACHE_MAX
+            ):
+                _INTERNAL_DG_TOPOLOGY_CACHE.popitem(last=False)
+    if not bool(topology.get("checked")):
+        return {
+            "checked": False,
+            "passed": None,
+            "clash_pair_count": 0,
+            "min_bound_percent_error": None,
+            "topology_sha256": str(key[-1]),
+            "reason": str(topology.get("reason", "topology_build_failed")),
+        }
+    pair_first = topology["pair_first"]
+    pair_second = topology["pair_second"]
+    lower_bounds = topology["lower_bounds"]
+    assert isinstance(pair_first, np.ndarray)
+    assert isinstance(pair_second, np.ndarray)
+    assert isinstance(lower_bounds, np.ndarray)
+    if int(pair_first.size) == 0:
+        return {
+            "checked": True,
+            "passed": True,
+            "clash_pair_count": 0,
+            "min_bound_percent_error": None,
+            "topology_sha256": str(key[-1]),
+            "heavy_atom_count": int(topology.get("heavy_atom_count", 0)),
+            "evaluated_pair_count": 0,
+        }
+    coords = (
+        ligand_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .contiguous()
+        .numpy()
+    )
+    delta = coords[pair_first] - coords[pair_second]
+    distances = np.sqrt(np.einsum("ij,ij->i", delta, delta))
+    bound_percent_error = np.where(
+        distances >= lower_bounds,
+        0.0,
+        (distances - lower_bounds) / lower_bounds,
+    )
+    clash_mask = bound_percent_error < -float(INTERNAL_DG_CLASH_THRESHOLD)
+    clash_count = int(np.count_nonzero(clash_mask))
+    min_bpe = float(np.min(bound_percent_error))
+    return {
+        "checked": True,
+        "passed": bool(clash_count == 0),
+        "clash_pair_count": clash_count,
+        "min_bound_percent_error": min_bpe,
+        "topology_sha256": str(key[-1]),
+        "heavy_atom_count": int(topology.get("heavy_atom_count", 0)),
+        "evaluated_pair_count": int(pair_first.size),
     }
 
 
@@ -2178,6 +2597,7 @@ def diagnose_pose(
     algorithm: str = "sparse",
     reference_ligand_system: Any | None = None,
     reference_ligand_coordinates: object | None = None,
+    reference_stereochemistry_profile: Mapping[str, Any] | None = None,
 ) -> PoseValidityDiagnostic:
     """Compute bounded P0 pose-validity diagnostics on caller-supplied data.
 
@@ -2329,29 +2749,54 @@ def diagnose_pose(
         if posebusters_check.get("passed") is None
         else bool(posebusters_check.get("passed"))
     )
-    stereo_checked = reference_ligand_system is not None
+    dg_internal = _evaluate_internal_dg_steric_clash(
+        ligand_input,
+        ligand_elements or (),
+        bond_pairs,
+        reference_ligand_system,
+    )
+    dg_clash_checked = bool(dg_internal.get("checked"))
+    dg_clash_passed = (
+        None
+        if dg_internal.get("passed") is None
+        else bool(dg_internal.get("passed"))
+    )
+    stereo_checked = (
+        reference_ligand_system is not None
+        or reference_stereochemistry_profile is not None
+    )
     stereo_matches: bool | None = None
     reference_smiles: str | None = None
     pose_smiles: str | None = None
     stereo_error: str | None = None
     if stereo_checked:
         try:
-            if int(getattr(reference_ligand_system, "atom_count", -1)) != int(
-                ligand_input.shape[0]
+            if (
+                reference_ligand_system is not None
+                and int(
+                    getattr(reference_ligand_system, "atom_count", -1)
+                )
+                != int(ligand_input.shape[0])
             ):
                 raise StereochemistryCheckError(
                     "reference ligand atom count does not match pose coordinates"
                 )
-            ref_coords = (
-                reference_ligand_coordinates
-                if reference_ligand_coordinates is not None
-                else getattr(reference_ligand_system, "coordinates")[0]
-            )
-            stereo_result = check_stereochemistry_3d(
-                reference_ligand_system,
-                ref_coords,
-                ligand_input,
-            )
+            if reference_stereochemistry_profile is not None:
+                stereo_result = validate_pose_against_reference(
+                    reference_stereochemistry_profile,
+                    ligand_input,
+                )
+            else:
+                ref_coords = (
+                    reference_ligand_coordinates
+                    if reference_ligand_coordinates is not None
+                    else getattr(reference_ligand_system, "coordinates")[0]
+                )
+                stereo_result = check_stereochemistry_3d(
+                    reference_ligand_system,
+                    ref_coords,
+                    ligand_input,
+                )
             stereo_matches = bool(stereo_result.get("matches"))
             reference_smiles = stereo_result.get("reference_isomeric_smiles")
             pose_smiles = stereo_result.get("pose_isomeric_smiles")
@@ -2375,6 +2820,10 @@ def diagnose_pose(
         posebusters_checked and posebusters_passed is True
     )
     evaluated_checks["minimum_distance_to_protein"] = posebusters_checked
+    checks["internal_dg_steric_clash_free"] = bool(
+        dg_clash_checked and dg_clash_passed is True
+    )
+    evaluated_checks["internal_dg_steric_clash_free"] = dg_clash_checked
     if stereo_checked:
         checks["stereochemistry_preserved"] = bool(
             stereo_error is None and stereo_matches is True
@@ -2406,6 +2855,9 @@ def diagnose_pose(
         blockers.append("receptor_ligand_clash")
     if posebusters_checked and posebusters_passed is False:
         blockers.append("minimum_distance_to_protein")
+    if dg_clash_checked and dg_clash_passed is False:
+        if "internal_steric_clash" not in blockers:
+            blockers.append("internal_steric_clash")
     if stereo_checked:
         if stereo_error is not None:
             blockers.append("stereochemistry_check_failed")
@@ -2579,6 +3031,21 @@ def diagnose_pose(
             posebusters_check.get(
                 "rule", "posebusters_redock_vdw_ratio_ge_0.75"
             )
+        ),
+        internal_dg_clash_checked=dg_clash_checked,
+        internal_dg_clash_passed=dg_clash_passed,
+        internal_dg_clash_pair_count=int(
+            dg_internal.get("clash_pair_count", 0)
+        ),
+        internal_dg_min_bound_percent_error=(
+            None
+            if dg_internal.get("min_bound_percent_error") is None
+            else float(dg_internal["min_bound_percent_error"])
+        ),
+        internal_dg_topology_sha256=(
+            None
+            if dg_internal.get("topology_sha256") is None
+            else str(dg_internal["topology_sha256"])
         ),
         stereochemistry_checked=stereo_checked,
         stereochemistry_matches=stereo_matches,

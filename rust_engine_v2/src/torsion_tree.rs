@@ -132,14 +132,6 @@ pub struct TorsionState {
 }
 
 impl TorsionState {
-    pub fn identity(origin: [f64; 3], n_rot: usize) -> Self {
-        Self {
-            translation: origin,
-            quaternion: [1.0, 0.0, 0.0, 0.0],
-            torsions: vec![0.0; n_rot],
-        }
-    }
-
     pub fn apply_tangent_step(&self, delta: &[f64], alpha: f64) -> Self {
         debug_assert_eq!(delta.len(), 6 + self.torsions.len());
         let translation = [
