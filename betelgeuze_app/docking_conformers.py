@@ -451,6 +451,163 @@ def _rdkit_conformers(
     return selected, metadata
 
 
+def generate_lightweight_ring_conformers(
+    ligand: AllAtomSystem,
+    input_coordinates: torch.Tensor,
+    *,
+    max_conformers: int = 3,
+    seed: int = 7,
+    max_attempts: int = 2,
+    time_budget_sec: float = 0.45,
+    ring_rmsd_threshold: float = 0.35,
+) -> tuple[list[torch.Tensor], dict[str, Any]]:
+    """Lightweight bounded ring-puckering conformer generator for Rust ILS mode.
+
+    Used ONLY when the ligand contains a flexible non-aromatic ring (>= 5 members).
+    Generates at most ``max_conformers`` (including input #0), at most ``max_attempts``
+    small batches (4 embeddings/attempt), enforces strict ``time_budget_sec`` and full
+    3D-reperceived canonical isomeric SMILES fail-closed validation, and safely falls
+    back to ``[input_coordinates]`` on timeout or stereochemistry rejection.
+    """
+    import time
+
+    started = time.perf_counter()
+    base = (
+        input_coordinates.detach()
+        .to(dtype=torch.float64, device="cpu")
+        .clone()
+        .contiguous()
+    )
+    cap = max(1, min(int(max_conformers), 3))
+    heavy_indices = [
+        index
+        for index, atom in enumerate(ligand.atoms)
+        if str(atom.element).upper() != "H"
+    ]
+    Chem, AllChem, rdkit_version = _load_rdkit()
+    reference_profile = derive_stereochemistry_reference(
+        ligand, base, chem=Chem
+    )
+    reference_smiles = str(reference_profile["reference_isomeric_smiles"])
+
+    raw_molecule = _build_rdkit_molecule(Chem, ligand, base)
+    molecule = _sanitize_rdkit_molecule(Chem, raw_molecule)
+    ring_atoms = sorted(
+        {
+            int(a)
+            for ring in molecule.GetRingInfo().AtomRings()
+            if len(ring) >= 5
+            and not all(molecule.GetAtomWithIdx(idx).GetIsAromatic() for idx in ring)
+            for a in ring
+        }
+    )
+    compare_indices = ring_atoms if len(ring_atoms) >= 5 else heavy_indices
+
+    constrained_template = Chem.Mol(molecule)
+    Chem.RemoveStereochemistry(constrained_template)
+    for bond in constrained_template.GetBonds():
+        bond.SetBondDir(Chem.BondDir.NONE)
+    Chem.AssignStereochemistryFrom3D(constrained_template, replaceExistingTags=True)
+    if hasattr(Chem, "DetectBondStereoChemistry"):
+        Chem.DetectBondStereoChemistry(
+            constrained_template, constrained_template.GetConformer(0)
+        )
+    Chem.AssignStereochemistry(constrained_template, cleanIt=True, force=True)
+
+    selected: list[torch.Tensor] = [base]
+    selected_energies: list[float] = [0.0]
+    total_generated = 0
+    stereo_rejected = 0
+    attempts_used = 0
+    timed_out = False
+
+    for attempt in range(max(1, min(int(max_attempts), 2))):
+        if time.perf_counter() - started >= float(time_budget_sec):
+            timed_out = True
+            break
+        attempts_used += 1
+        work = Chem.Mol(constrained_template)
+        work.RemoveAllConformers()
+        params = AllChem.ETKDGv3()
+        params.randomSeed = int(seed) + int(attempt) * 104729
+        params.maxIterations = 40
+        params.pruneRmsThresh = float(ring_rmsd_threshold)
+        if hasattr(params, "numThreads"):
+            params.numThreads = 1
+        try:
+            embedded_ids = AllChem.EmbedMultipleConfs(work, numConfs=2, params=params)
+        except Exception:
+            break
+        conformer_ids = [int(v) for v in (embedded_ids or ())]
+        if not conformer_ids:
+            continue
+        if time.perf_counter() - started < float(time_budget_sec):
+            energies, _opt = _optimize_rdkit_conformers(Chem, AllChem, work)
+        else:
+            energies = [0.0] * len(conformer_ids)
+        confs_by_id = {int(c.GetId()): c for c in work.GetConformers()}
+        for pos, cid in enumerate(conformer_ids):
+            if len(selected) >= cap:
+                break
+            if time.perf_counter() - started >= float(time_budget_sec):
+                timed_out = True
+                break
+            conf = confs_by_id.get(cid)
+            if conf is None:
+                continue
+            rows = [
+                (
+                    float(conf.GetAtomPosition(i).x),
+                    float(conf.GetAtomPosition(i).y),
+                    float(conf.GetAtomPosition(i).z),
+                )
+                for i in range(ligand.atom_count)
+            ]
+            tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
+            if not bool(torch.isfinite(tensor).all().item()):
+                continue
+            total_generated += 1
+            try:
+                val = validate_pose_against_reference(
+                    reference_profile, tensor, chem=Chem
+                )
+            except Exception:
+                stereo_rejected += 1
+                continue
+            if val["matches"] is not True:
+                stereo_rejected += 1
+                continue
+            if all(
+                _kabsch_aligned_rmsd(tensor, chosen, compare_indices)
+                >= float(ring_rmsd_threshold) - _DIVERSITY_EPSILON
+                for chosen in selected
+            ):
+                selected.append(tensor)
+                en = float(energies[pos]) if pos < len(energies) else 0.0
+                selected_energies.append(en if math.isfinite(en) else 0.0)
+        if len(selected) >= cap or timed_out:
+            break
+
+    return selected, {
+        "method": "lightweight_ring_puckering_etkdg",
+        "requested": int(cap),
+        "generated": int(total_generated) + 1,
+        "selected": int(len(selected)),
+        "rdkit_used": True,
+        "rdkit_version": rdkit_version,
+        "seed": int(seed),
+        "energies": selected_energies,
+        "timed_out": bool(timed_out),
+        "elapsed_sec": time.perf_counter() - started,
+        "stereochemistry_reference_smiles": reference_smiles,
+        "stereochemistry_checked_count": int(total_generated),
+        "stereochemistry_rejected_count": int(stereo_rejected),
+        "stereochemistry_attempts": int(attempts_used),
+        "scientifically_validated": False,
+        "claim_safe": False,
+    }
+
+
 def _adjacency(ligand: AllAtomSystem) -> tuple[tuple[int, ...], ...]:
     rows: list[set[int]] = [set() for _ in range(ligand.atom_count)]
     for bond in ligand.bonds:
@@ -749,4 +906,4 @@ def generate_ligand_conformers(
     )
 
 
-__all__ = ["generate_ligand_conformers"]
+__all__ = ["generate_ligand_conformers", "generate_lightweight_ring_conformers"]

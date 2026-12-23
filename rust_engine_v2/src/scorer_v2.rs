@@ -9,7 +9,7 @@ const COULOMB_CONST_DIV_4: f64 = 332.0637 / 4.0;
 const R_SAFE_EPS: f64 = 1.0e-12;
 
 #[inline]
-fn switch_and_deriv(r: f64, r_on: f64, r_cut: f64) -> (f64, f64) {
+pub(crate) fn switch_and_deriv(r: f64, r_on: f64, r_cut: f64) -> (f64, f64) {
     if r <= r_on {
         (1.0, 0.0)
     } else if r >= r_cut {
@@ -54,7 +54,7 @@ fn smoothstep_up(x: f64, lo: f64, hi: f64) -> (f64, f64) {
 }
 
 #[inline]
-fn pair_base_terms(
+pub(crate) fn pair_base_terms(
     d: f64,
     is_hyd: bool,
     is_hb_nd: bool,
@@ -139,81 +139,207 @@ impl SpatialGrid {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct ScoreBreakdown {
-    gauss1: f64,
-    gauss2: f64,
-    repulsion: f64,
-    hydrophobic: f64,
-    hbond: f64,
-    elec: f64,
-    internal: f64,
-    box_wall: f64,
-    total_score: f64,
-    hbond_count: usize,
-    hydrophobic_count: usize,
-    clash_count: usize,
+pub(crate) struct ScoreBreakdown {
+    pub(crate) gauss1: f64,
+    pub(crate) gauss2: f64,
+    pub(crate) repulsion: f64,
+    pub(crate) hydrophobic: f64,
+    pub(crate) hbond: f64,
+    pub(crate) elec: f64,
+    pub(crate) internal: f64,
+    pub(crate) box_wall: f64,
+    pub(crate) total_score: f64,
+    pub(crate) hbond_count: usize,
+    pub(crate) hydrophobic_count: usize,
+    pub(crate) clash_count: usize,
 }
 
 #[pyclass(frozen)]
 pub struct NativeScorerV2Context {
     // Full ligand atom count (includes H for directional H-bonds and optional elec)
-    n_lig_total: usize,
+    pub(crate) n_lig_total: usize,
     // Ligand heavy atom indices into full ligand coordinates
-    lig_heavy_indices: Vec<usize>,
-    lig_heavy_radii: Vec<f64>,
-    lig_heavy_vdw: Vec<f64>,
-    lig_heavy_hyd: Vec<bool>,
-    lig_heavy_donor: Vec<bool>,
-    lig_heavy_acceptor: Vec<bool>,
+    pub(crate) lig_heavy_indices: Vec<usize>,
+    pub(crate) lig_heavy_radii: Vec<f64>,
+    pub(crate) lig_heavy_vdw: Vec<f64>,
+    pub(crate) lig_heavy_hyd: Vec<bool>,
+    pub(crate) lig_heavy_donor: Vec<bool>,
+    pub(crate) lig_heavy_acceptor: Vec<bool>,
     // For each heavy atom index `hi` (0..n_lig_heavy), list of attached polar H indices in full ligand coords
-    lig_heavy_donor_hs: Vec<Vec<usize>>,
+    pub(crate) lig_heavy_donor_hs: Vec<Vec<usize>>,
 
     // Receptor heavy atom data
-    rec_heavy_coords: Vec<[f64; 3]>,
-    rec_heavy_radii: Vec<f64>,
-    rec_heavy_vdw: Vec<f64>,
-    rec_heavy_hyd: Vec<bool>,
-    rec_heavy_donor: Vec<bool>,
-    rec_heavy_acceptor: Vec<bool>,
-    rec_heavy_metal: Vec<bool>,
+    pub(crate) rec_heavy_coords: Vec<[f64; 3]>,
+    pub(crate) rec_heavy_radii: Vec<f64>,
+    pub(crate) rec_heavy_vdw: Vec<f64>,
+    pub(crate) rec_heavy_hyd: Vec<bool>,
+    pub(crate) rec_heavy_donor: Vec<bool>,
+    pub(crate) rec_heavy_acceptor: Vec<bool>,
+    pub(crate) rec_heavy_metal: Vec<bool>,
     // For each receptor heavy atom index `rj`, list of attached polar H coordinates
-    rec_heavy_donor_h_coords: Vec<Vec<[f64; 3]>>,
+    pub(crate) rec_heavy_donor_h_coords: Vec<Vec<[f64; 3]>>,
     rec_heavy_grid: SpatialGrid,
 
     // All-atom electrostatic data (only populated/used when w_elec != 0)
-    lig_charges: Vec<f64>,
-    rec_all_coords: Vec<[f64; 3]>,
-    rec_all_charges: Vec<f64>,
+    pub(crate) lig_charges: Vec<f64>,
+    pub(crate) rec_all_coords: Vec<[f64; 3]>,
+    pub(crate) rec_all_charges: Vec<f64>,
     rec_elec_grid: SpatialGrid,
 
     // Strictly upper-triangular ligand heavy internal pairs: (hi, hk) with hi < hk
-    internal_pairs: Vec<(usize, usize)>,
+    pub(crate) internal_pairs: Vec<(usize, usize)>,
     // Pure-repulsive Pauli core guard pairs in full ligand indices: (li, lk, r_core)
     // Covers heavy 1-4 pairs (graph_dist==3) and H-involving internal pairs (graph_dist>=4).
-    internal_rep_only_pairs: Vec<(usize, usize, f64)>,
+    pub(crate) internal_rep_only_pairs: Vec<(usize, usize, f64)>,
+    // Subset of internal_rep_only_pairs involving ONLY heavy atoms (for fast heavy-only MC loop).
+    pub(crate) internal_rep_heavy_only_pairs: Vec<(usize, usize, f64)>,
 
     // Pocket box center & half extents
-    box_center: [f64; 3],
-    box_half: [f64; 3],
+    pub(crate) box_center: [f64; 3],
+    pub(crate) box_half: [f64; 3],
 
     // Parameters
-    r_on: f64,
-    r_cut: f64,
-    w_g1: f64,
-    w_g2: f64,
-    w_rep: f64,
-    w_hyd: f64,
-    w_hb: f64,
-    w_elec: f64,
-    w_box: f64,
-    soft_rep_scale: f64,
-    core_vdw_ratio: f64,
-    w_core: f64,
-    directional_hbond: bool,
+    pub(crate) r_on: f64,
+    pub(crate) r_cut: f64,
+    pub(crate) w_g1: f64,
+    pub(crate) w_g2: f64,
+    pub(crate) w_rep: f64,
+    pub(crate) w_hyd: f64,
+    pub(crate) w_hb: f64,
+    pub(crate) w_elec: f64,
+    pub(crate) w_box: f64,
+    pub(crate) soft_rep_scale: f64,
+    pub(crate) core_vdw_ratio: f64,
+    pub(crate) w_core: f64,
+    pub(crate) directional_hbond: bool,
 }
 
 impl NativeScorerV2Context {
-    fn eval_core(
+    /// Evaluate ligand internal energy + pocket soft box wall into an existing gradient buffer
+    /// (adds to `grad`, does NOT zero it) for zero-allocation grid-accelerated ILS steps.
+    pub(crate) fn eval_internal_and_box_add(
+        &self,
+        lig_coords: &[[f64; 3]],
+        soft_core: bool,
+        compute_grad: bool,
+        heavy_only: bool,
+        grad: &mut [[f64; 3]],
+    ) -> (f64, f64) {
+        let r_cut_sq = self.r_cut * self.r_cut;
+        let w_g1 = self.w_g1;
+        let w_g2 = self.w_g2;
+        let w_rep = self.w_rep;
+        let w_hyd = self.w_hyd;
+        let w_hb = self.w_hb;
+        let r_on = self.r_on;
+        let r_cut = self.r_cut;
+        let soft_scale = self.soft_rep_scale;
+        let core_ratio = self.core_vdw_ratio;
+        let w_core_eff = if soft_core { 0.25 * self.w_core } else { self.w_core };
+
+        let mut e_internal = 0.0;
+        for &(hi, hk) in &self.internal_pairs {
+            let li = self.lig_heavy_indices[hi];
+            let lk = self.lig_heavy_indices[hk];
+            let pi = lig_coords[li];
+            let pk = lig_coords[lk];
+            let ux = pi[0] - pk[0];
+            let uy = pi[1] - pk[1];
+            let uz = pi[2] - pk[2];
+            let r2 = ux * ux + uy * uy + uz * uz;
+            if r2 >= r_cut_sq {
+                continue;
+            }
+            let r = r2.sqrt();
+            let inv_r = if r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
+            let d = r - (self.lig_heavy_radii[hi] + self.lig_heavy_radii[hk]);
+            let (s, ds) = switch_and_deriv(r, r_on, r_cut);
+            let is_hyd = self.lig_heavy_hyd[hi] && self.lig_heavy_hyd[hk];
+            let is_hb = (self.lig_heavy_donor[hi] && self.lig_heavy_acceptor[hk])
+                || (self.lig_heavy_acceptor[hi] && self.lig_heavy_donor[hk]);
+            let (mut f_tot, mut df_dd, _, _, _, _, _) = pair_base_terms(
+                d, is_hyd, is_hb, w_g1, w_g2, w_rep, w_hyd, w_hb, soft_core, soft_scale,
+            );
+            if w_core_eff > 0.0 {
+                let r_core = core_ratio * (self.lig_heavy_vdw[hi] + self.lig_heavy_vdw[hk]);
+                if r < r_core {
+                    let pen = r_core - r;
+                    let e_core = w_core_eff * pen * pen;
+                    f_tot += e_core;
+                    df_dd += -2.0 * w_core_eff * pen;
+                }
+            }
+            e_internal += s * f_tot;
+            if compute_grad && inv_r > 0.0 {
+                let coeff = (ds * f_tot + s * df_dd) * inv_r;
+                let gx = coeff * ux;
+                let gy = coeff * uy;
+                let gz = coeff * uz;
+                grad[li][0] += gx;
+                grad[li][1] += gy;
+                grad[li][2] += gz;
+                grad[lk][0] -= gx;
+                grad[lk][1] -= gy;
+                grad[lk][2] -= gz;
+            }
+        }
+
+        if w_core_eff > 0.0 {
+            let rep_pairs = if heavy_only {
+                &self.internal_rep_heavy_only_pairs
+            } else {
+                &self.internal_rep_only_pairs
+            };
+            for &(li, lk, r_core) in rep_pairs {
+                let pi = lig_coords[li];
+                let pk = lig_coords[lk];
+                let ux = pi[0] - pk[0];
+                let uy = pi[1] - pk[1];
+                let uz = pi[2] - pk[2];
+                let r2 = ux * ux + uy * uy + uz * uz;
+                if r2 >= r_core * r_core {
+                    continue;
+                }
+                let r = r2.sqrt();
+                let pen = r_core - r;
+                e_internal += w_core_eff * pen * pen;
+                if compute_grad && r > R_SAFE_EPS {
+                    let coeff = (-2.0 * w_core_eff * pen) / r;
+                    let gx = coeff * ux;
+                    let gy = coeff * uy;
+                    let gz = coeff * uz;
+                    grad[li][0] += gx;
+                    grad[li][1] += gy;
+                    grad[li][2] += gz;
+                    grad[lk][0] -= gx;
+                    grad[lk][1] -= gy;
+                    grad[lk][2] -= gz;
+                }
+            }
+        }
+
+        let mut e_box = 0.0;
+        if self.w_box != 0.0 {
+            let wb = self.w_box;
+            for &li in &self.lig_heavy_indices {
+                let p = lig_coords[li];
+                for axis in 0..3 {
+                    let delta = p[axis] - self.box_center[axis];
+                    let excess = delta.abs() - self.box_half[axis];
+                    if excess > 0.0 {
+                        e_box += wb * excess * excess;
+                        if compute_grad {
+                            let sign = if delta >= 0.0 { 1.0 } else { -1.0 };
+                            grad[li][axis] += 2.0 * wb * excess * sign;
+                        }
+                    }
+                }
+            }
+        }
+        (e_internal, e_box)
+    }
+
+    pub(crate) fn eval_core(
         &self,
         lig_coords: &[[f64; 3]],
         soft_core: bool,
@@ -641,11 +767,18 @@ impl NativeScorerV2Context {
         {
             return Err(PyValueError::new_err("ligand heavy array length mismatch"));
         }
+        let mut is_lig_heavy = vec![false; n_lig_total];
         for &idx in &lig_heavy_indices {
             if idx >= n_lig_total {
                 return Err(PyValueError::new_err("ligand heavy index out of bounds"));
             }
+            is_lig_heavy[idx] = true;
         }
+        let internal_rep_heavy_only_pairs: Vec<(usize, usize, f64)> = internal_rep_only_pairs
+            .iter()
+            .copied()
+            .filter(|&(a, b, _)| is_lig_heavy[a] && is_lig_heavy[b])
+            .collect();
         for hs in &lig_heavy_donor_hs {
             for &h in hs {
                 if h >= n_lig_total {
@@ -733,6 +866,7 @@ impl NativeScorerV2Context {
             rec_elec_grid,
             internal_pairs,
             internal_rep_only_pairs,
+            internal_rep_heavy_only_pairs,
             box_center,
             box_half,
             r_on,
