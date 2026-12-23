@@ -1057,6 +1057,8 @@ def crop_receptor_to_pocket(
         int(residue.index): new_index
         for new_index, residue in enumerate(selected_residues)
     }
+    from betelgeuze_engine_v2.molecular.models import Atom, Bond, Chain, Residue
+
     chain_by_index = {int(chain.index): chain for chain in receptor.chains}
     new_chains = []
     old_to_new_chain: dict[int, int] = {}
@@ -1071,7 +1073,13 @@ def crop_receptor_to_pocket(
         new_chain_index = len(new_chains)
         old_to_new_chain[int(chain.index)] = new_chain_index
         new_chains.append(
-            replace(chain, index=new_chain_index, residue_indices=tuple(kept))
+            Chain(
+                index=new_chain_index,
+                chain_id=chain.chain_id,
+                residue_indices=tuple(kept),
+                entity_id=chain.entity_id,
+                metadata=chain.metadata,
+            )
         )
     new_residues = []
     for new_index, residue in enumerate(selected_residues):
@@ -1091,21 +1099,39 @@ def crop_receptor_to_pocket(
                 for atom_index in residue_atom_indices[int(residue.index)]
             )
         new_residues.append(
-            replace(
-                residue,
+            Residue(
                 index=new_index,
+                name=residue.name,
                 chain_index=old_to_new_chain[old_chain_index],
+                sequence_number=residue.sequence_number,
                 atom_indices=tuple(members),
+                insertion_code=residue.insertion_code,
+                entity_type=residue.entity_type,
+                hetero=residue.hetero,
+                metadata=residue.metadata,
             )
         )
     new_atoms = []
     for old_index in selected_atom_indices:
         atom = receptor.atoms[old_index]
         new_atoms.append(
-            replace(
-                atom,
+            Atom(
                 index=old_to_new_atom[old_index],
+                name=atom.name,
+                element=atom.element,
+                atomic_number=atom.atomic_number,
                 residue_index=old_to_new_residue[int(atom.residue_index)],
+                formal_charge=atom.formal_charge,
+                partial_charge_e=atom.partial_charge_e,
+                mass_da=atom.mass_da,
+                isotope_mass_number=atom.isotope_mass_number,
+                serial=atom.serial,
+                altloc=atom.altloc,
+                occupancy=atom.occupancy,
+                b_factor=atom.b_factor,
+                aromatic=atom.aromatic,
+                stereo=atom.stereo,
+                metadata=atom.metadata,
             )
         )
     new_bonds = []
@@ -1119,11 +1145,15 @@ def crop_receptor_to_pocket(
         if new_first > new_second:
             new_first, new_second = new_second, new_first
         new_bonds.append(
-            replace(
-                bond,
+            Bond(
                 index=len(new_bonds),
                 atom_i=new_first,
                 atom_j=new_second,
+                order=bond.order,
+                aromatic=bond.aromatic,
+                stereo=bond.stereo,
+                source=bond.source,
+                metadata=bond.metadata,
             )
         )
     index_tensor = torch.tensor(
@@ -1945,9 +1975,28 @@ def _balance_receptor_charges_for_scorer(
         raise ValueError("receptor charge balancing produced non-finite charges")
     if not math.isclose(math.fsum(new_charges), target, rel_tol=0.0, abs_tol=1.0e-8):
         raise ValueError("receptor charge balancing did not conserve total charge")
+    from betelgeuze_engine_v2.molecular.models import Atom
+
     unprotected_set = set(unprotected)
     atoms = tuple(
-        replace(atom, partial_charge_e=float(new_charge))
+        Atom(
+            index=atom.index,
+            name=atom.name,
+            element=atom.element,
+            atomic_number=atom.atomic_number,
+            residue_index=atom.residue_index,
+            formal_charge=atom.formal_charge,
+            partial_charge_e=float(new_charge),
+            mass_da=atom.mass_da,
+            isotope_mass_number=atom.isotope_mass_number,
+            serial=atom.serial,
+            altloc=atom.altloc,
+            occupancy=atom.occupancy,
+            b_factor=atom.b_factor,
+            aromatic=atom.aromatic,
+            stereo=atom.stereo,
+            metadata=atom.metadata,
+        )
         if index in unprotected_set
         else atom
         for index, (atom, new_charge) in enumerate(

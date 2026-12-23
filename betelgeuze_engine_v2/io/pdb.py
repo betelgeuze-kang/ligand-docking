@@ -170,6 +170,11 @@ def parse_pdb(
     if dtype not in (torch.float32, torch.float64):
         raise TypeError("strict PDB parser supports float32 or float64 coordinates")
 
+    from betelgeuze_engine_v2.molecular.models import _ATOMIC_NUMBER_BY_SYMBOL
+    from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
+
+    atomic_num_get = _ATOMIC_NUMBER_BY_SYMBOL.get
+    isfinite = math.isfinite
     atoms: list[Atom] = []
     coordinates: list[tuple[float, float, float]] = []
     serial_to_index: dict[int, int] = {}
@@ -197,26 +202,30 @@ def parse_pdb(
     cell: UnitCell | None = None
 
     for line_number, raw_line in enumerate(lines, start=1):
-        line = raw_line.rstrip("\r\n").ljust(80)
-        record = line[0:6].strip().upper()
+        line = raw_line.rstrip("\r\n")
+        if len(line) < 80:
+            line = line.ljust(80)
+        rec_raw = line[0:6]
+        if rec_raw == "ATOM  ":
+            record = "ATOM"
+        elif rec_raw == "HETATM":
+            record = "HETATM"
+        else:
+            record = rec_raw.strip().upper()
 
-        if record == "MODEL":
-            model_count += 1
-            if model_count > 1:
-                raise PDBParseError("multiple PDB MODEL blocks are not supported")
-            if atom_records_started:
-                raise PDBParseError("MODEL record must precede coordinates")
-            continue
-        if record == "ENDMDL":
-            atom_records_ended = True
-            continue
-        if record in {"ATOM", "HETATM"}:
+        if record == "ATOM" or record == "HETATM":
             if atom_records_ended:
                 raise PDBParseError("coordinates after ENDMDL are not supported")
             atom_records_started = True
             if len(atoms) >= parser_limits.max_atoms:
                 raise PDBParseError("PDB atom count exceeds max_atoms")
-            serial = _int_field(line, 6, 11, name="atom serial")
+            serial_s = line[6:11].strip()
+            if not serial_s:
+                raise PDBParseError("missing required PDB integer field: atom serial")
+            try:
+                serial = int(serial_s)
+            except ValueError as exc:
+                raise PDBParseError(f"invalid PDB integer field atom serial: {serial_s!r}") from exc
             if serial < 1 or serial in serial_to_index:
                 raise PDBParseError("PDB atom serials must be unique positive integers")
             atom_name = line[12:16].strip()
@@ -225,27 +234,57 @@ def parse_pdb(
                 raise PDBParseError("alternate locations are not supported; resolve altloc before parsing")
             residue_name = line[17:20].strip().upper()
             chain_id = line[21:22].strip()
-            sequence_number = _int_field(line, 22, 26, name="residue sequence number")
+            seq_s = line[22:26].strip()
+            if not seq_s:
+                raise PDBParseError("missing required PDB integer field: residue sequence number")
+            try:
+                sequence_number = int(seq_s)
+            except ValueError as exc:
+                raise PDBParseError(f"invalid PDB integer field residue sequence number: {seq_s!r}") from exc
             insertion_code = line[26:27].strip()
             element = line[76:78].strip()
-            atomic_number = atomic_number_for_element(element)
+            atomic_number = atomic_num_get(element)
+            if atomic_number is None:
+                atomic_number = atomic_number_for_element(element)
             if not atom_name or not residue_name:
                 raise PDBParseError("atom and residue names are required")
             if atomic_number == 0:
                 raise PDBParseError(
                     "PDB element columns 77-78 must contain a supported explicit element"
                 )
-            x = _float_field(line, 30, 38, name="x coordinate")
-            y = _float_field(line, 38, 46, name="y coordinate")
-            z = _float_field(line, 46, 54, name="z coordinate")
-            occupancy = _float_field(line, 54, 60, name="occupancy", optional=True)
-            b_factor = _float_field(line, 60, 66, name="B-factor", optional=True)
-            assert x is not None and y is not None and z is not None
+            try:
+                x = float(line[30:38])
+                y = float(line[38:46])
+                z = float(line[46:54])
+            except ValueError as exc:
+                raise PDBParseError("invalid PDB float coordinate") from exc
+            if not (isfinite(x) and isfinite(y) and isfinite(z)):
+                raise PDBParseError("non-finite PDB float coordinate")
+            occ_s = line[54:60].strip()
+            if occ_s:
+                try:
+                    occupancy: float | None = float(occ_s)
+                except ValueError as exc:
+                    raise PDBParseError(f"invalid PDB float field occupancy: {occ_s!r}") from exc
+                if not isfinite(occupancy):
+                    raise PDBParseError("non-finite PDB float field: occupancy")
+            else:
+                occupancy = None
+            bf_s = line[60:66].strip()
+            if bf_s:
+                try:
+                    b_factor: float | None = float(bf_s)
+                except ValueError as exc:
+                    raise PDBParseError(f"invalid PDB float field B-factor: {bf_s!r}") from exc
+                if not isfinite(b_factor):
+                    raise PDBParseError("non-finite PDB float field: B-factor")
+            else:
+                b_factor = None
             current_source_ordinal = source_atom_ordinal
             source_atom_ordinal += 1
             original_occupancy = occupancy
             occupancy_policy_applied = "not_applicable"
-            if occupancy is not None and float(occupancy) == 0.0:
+            if occupancy is not None and occupancy == 0.0:
                 if zero_occupancy_policy == "reject":
                     raise PDBParseError(
                         f"zero occupancy atom rejected at source ordinal "
@@ -259,9 +298,7 @@ def parse_pdb(
                 zero_occupancy_source_ordinals.append(current_source_ordinal)
                 zero_occupancy_serials.append(serial)
                 occupancy_policy_applied = "zero_occupancy_preserved"
-            elif occupancy is not None and (
-                float(occupancy) < 0.0 or float(occupancy) > 1.0
-            ):
+            elif occupancy is not None and (occupancy < 0.0 or occupancy > 1.0):
                 if out_of_range_occupancy_policy == "reject":
                     raise PDBParseError(
                         f"out-of-range occupancy {occupancy!r} rejected at "
@@ -274,14 +311,15 @@ def parse_pdb(
                 out_of_range_atom_indices.append(len(atoms))
                 out_of_range_source_ordinals.append(current_source_ordinal)
                 out_of_range_serials.append(serial)
-                out_of_range_original_occupancies.append(float(occupancy))
+                out_of_range_original_occupancies.append(occupancy)
                 clamped_atom_indices.append(len(atoms))
                 clamped_serials.append(serial)
                 occupancy = 1.0
                 occupancy_policy_applied = "out_of_range_clamped_to_1.0"
             entity_type = "polymer" if record == "ATOM" else "non_polymer"
             residue_key = (chain_id, sequence_number, insertion_code, residue_name, entity_type)
-            if residue_key not in residue_keys:
+            residue_index = residue_keys.get(residue_key)
+            if residue_index is None:
                 residue_index = len(residue_rows)
                 residue_keys[residue_key] = residue_index
                 residue_rows.append(
@@ -299,10 +337,35 @@ def parse_pdb(
                     chain_order.append(chain_id)
                     chain_residue_indices[chain_id] = []
                 chain_residue_indices[chain_id].append(residue_index)
-            residue_index = residue_keys[residue_key]
             atom_index = len(atoms)
             residue_rows[residue_index]["atom_indices"].append(atom_index)
             serial_to_index[serial] = atom_index
+            atom_meta = FrozenDict(
+                {
+                    "occupancy_original": original_occupancy,
+                    "occupancy_policy_applied": occupancy_policy_applied,
+                    "pdb_record": record,
+                    "source_atom_ordinal": current_source_ordinal,
+                    "source_line": line_number,
+                }
+            )
+            orig_occ_json = "null" if original_occupancy is None else f'{{"$float_hex":"{original_occupancy.hex()}"}}'
+            orig_occ_int = "N" if original_occupancy is None else original_occupancy.hex()
+            object.__setattr__(atom_meta, "_bgz_immut", True)
+            object.__setattr__(
+                atom_meta,
+                "_bgz_canon_json",
+                f'{{"occupancy_original":{orig_occ_json},"occupancy_policy_applied":"{occupancy_policy_applied}",'
+                f'"pdb_record":"{record}","source_atom_ordinal":{current_source_ordinal},"source_line":{line_number}}}',
+            )
+            object.__setattr__(
+                atom_meta,
+                "_bgz_int_tok",
+                f"occupancy_original={orig_occ_int}|occupancy_policy_applied={occupancy_policy_applied}|"
+                f"pdb_record={record}|source_atom_ordinal={current_source_ordinal}|source_line={line_number}",
+            )
+            fc_raw = line[78:80]
+            fc = 0 if (fc_raw == "  " or not fc_raw.strip()) else _formal_charge(fc_raw)
             atoms.append(
                 Atom(
                     index=atom_index,
@@ -310,21 +373,26 @@ def parse_pdb(
                     element=element,
                     atomic_number=atomic_number,
                     residue_index=residue_index,
-                    formal_charge=_formal_charge(line[78:80]),
+                    formal_charge=fc,
                     serial=serial,
                     altloc="",
                     occupancy=occupancy,
                     b_factor=b_factor,
-                    metadata={
-                        "pdb_record": record,
-                        "source_line": line_number,
-                        "source_atom_ordinal": current_source_ordinal,
-                        "occupancy_policy_applied": occupancy_policy_applied,
-                        "occupancy_original": original_occupancy,
-                    },
+                    metadata=atom_meta,
                 )
             )
             coordinates.append((x, y, z))
+            continue
+
+        if record == "MODEL":
+            model_count += 1
+            if model_count > 1:
+                raise PDBParseError("multiple PDB MODEL blocks are not supported")
+            if atom_records_started:
+                raise PDBParseError("MODEL record must precede coordinates")
+            continue
+        if record == "ENDMDL":
+            atom_records_ended = True
             continue
 
         if record == "CONECT":

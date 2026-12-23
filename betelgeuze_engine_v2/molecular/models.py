@@ -84,29 +84,44 @@ class Atom:
     metadata: Mapping[str, Any] = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "index", int(self.index))
-        object.__setattr__(self, "atomic_number", int(self.atomic_number))
-        object.__setattr__(self, "residue_index", int(self.residue_index))
-        object.__setattr__(self, "formal_charge", int(self.formal_charge))
-        object.__setattr__(
-            self,
-            "partial_charge_e",
-            None if self.partial_charge_e is None else float(self.partial_charge_e),
-        )
-        object.__setattr__(self, "mass_da", None if self.mass_da is None else float(self.mass_da))
-        object.__setattr__(
-            self,
-            "isotope_mass_number",
-            None if self.isotope_mass_number is None else int(self.isotope_mass_number),
-        )
-        object.__setattr__(self, "serial", None if self.serial is None else int(self.serial))
-        object.__setattr__(self, "occupancy", None if self.occupancy is None else float(self.occupancy))
-        object.__setattr__(self, "b_factor", None if self.b_factor is None else float(self.b_factor))
-        object.__setattr__(self, "name", str(self.name).strip())
-        object.__setattr__(self, "element", canonical_element_symbol(self.element))
-        object.__setattr__(self, "altloc", str(self.altloc or "").strip())
-        object.__setattr__(self, "stereo", str(self.stereo or "unspecified"))
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if type(self.index) is not int:
+            object.__setattr__(self, "index", int(self.index))
+        if type(self.atomic_number) is not int:
+            object.__setattr__(self, "atomic_number", int(self.atomic_number))
+        if type(self.residue_index) is not int:
+            object.__setattr__(self, "residue_index", int(self.residue_index))
+        if type(self.formal_charge) is not int:
+            object.__setattr__(self, "formal_charge", int(self.formal_charge))
+        pc = self.partial_charge_e
+        if pc is not None and type(pc) is not float:
+            object.__setattr__(self, "partial_charge_e", float(pc))
+        md = self.mass_da
+        if md is not None and type(md) is not float:
+            object.__setattr__(self, "mass_da", float(md))
+        iso = self.isotope_mass_number
+        if iso is not None and type(iso) is not int:
+            object.__setattr__(self, "isotope_mass_number", int(iso))
+        ser = self.serial
+        if ser is not None and type(ser) is not int:
+            object.__setattr__(self, "serial", int(ser))
+        occ = self.occupancy
+        if occ is not None and type(occ) is not float:
+            object.__setattr__(self, "occupancy", float(occ))
+        bf = self.b_factor
+        if bf is not None and type(bf) is not float:
+            object.__setattr__(self, "b_factor", float(bf))
+        if type(self.name) is not str or (self.name and (self.name[0] == " " or self.name[-1] == " ")):
+            object.__setattr__(self, "name", str(self.name).strip())
+        if type(self.element) is not str or self.element not in _ATOMIC_NUMBER_BY_SYMBOL:
+            object.__setattr__(self, "element", canonical_element_symbol(self.element))
+        if self.altloc:
+            object.__setattr__(self, "altloc", str(self.altloc).strip())
+        elif self.altloc != "":
+            object.__setattr__(self, "altloc", "")
+        if self.stereo != "unspecified":
+            object.__setattr__(self, "stereo", str(self.stereo or "unspecified"))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -129,7 +144,8 @@ class Bond:
         object.__setattr__(self, "order", float(self.order))
         object.__setattr__(self, "stereo", str(self.stereo or "none"))
         object.__setattr__(self, "source", str(self.source or "unknown"))
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -152,7 +168,8 @@ class Residue:
         object.__setattr__(self, "atom_indices", tuple(int(value) for value in self.atom_indices))
         object.__setattr__(self, "insertion_code", str(self.insertion_code or "").strip())
         object.__setattr__(self, "entity_type", str(self.entity_type or "unknown"))
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -168,7 +185,8 @@ class Chain:
         object.__setattr__(self, "chain_id", str(self.chain_id))
         object.__setattr__(self, "residue_indices", tuple(int(value) for value in self.residue_indices))
         object.__setattr__(self, "entity_id", str(self.entity_id or ""))
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -248,7 +266,8 @@ class StructureProvenance:
             "parent_sha256",
             tuple(_digest_or_empty(value, field_name="parent_sha256") for value in self.parent_sha256),
         )
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
         if self.source_digest_verified and not self.source_sha256:
             raise ValueError("source_digest_verified requires source_sha256")
         if self.chemistry_validated and not self.provenance_verified:
@@ -310,7 +329,8 @@ class AllAtomSystem:
         object.__setattr__(self, "residues", tuple(self.residues))
         object.__setattr__(self, "chains", tuple(self.chains))
         object.__setattr__(self, "coordinate_unit", str(self.coordinate_unit).lower())
-        object.__setattr__(self, "metadata", dict(self.metadata))
+        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+            object.__setattr__(self, "metadata", dict(self.metadata))
 
     @property
     def atom_count(self) -> int:

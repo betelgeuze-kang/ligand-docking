@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from collections import OrderedDict
 import math
+import threading
 from typing import Iterable
 
 import torch
@@ -13,7 +15,7 @@ from betelgeuze_engine_v2.contracts import (
     ContractVersionError,
     require_compatible_schema,
 )
-from .models import AllAtomSystem, atomic_number_for_element
+from .models import _ATOMIC_NUMBER_BY_SYMBOL, AllAtomSystem, atomic_number_for_element
 from .serialization import CanonicalSerializationError, canonical_system_sha256
 
 
@@ -163,6 +165,11 @@ def _strictly_increasing(values: tuple[int, ...]) -> bool:
     return all(first < second for first, second in zip(values, values[1:]))
 
 
+_VALIDATION_CACHE_LOCK = threading.RLock()
+_VALIDATION_REPORT_CACHE: OrderedDict[str, ValidationReport] = OrderedDict()
+_VALIDATION_REPORT_CACHE_MAX = 32
+
+
 def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
     """Validate contract, topology, coordinates, provenance, and claim stages.
 
@@ -170,6 +177,15 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
     atom-pair matrix. Chemistry and scientific readiness are not inferred from
     structural bookkeeping alone.
     """
+
+    integrity_key: str | None = None
+    if hasattr(system, "assert_integrity") and hasattr(system, "integrity_sha256"):
+        integrity_key = str(system.integrity_sha256)
+        with _VALIDATION_CACHE_LOCK:
+            cached_report = _VALIDATION_REPORT_CACHE.get(integrity_key)
+            if cached_report is not None:
+                _VALIDATION_REPORT_CACHE.move_to_end(integrity_key)
+                return cached_report
 
     issues: list[ValidationIssue] = []
     schema_compatible = True
@@ -232,7 +248,6 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
         )
 
     for label, values in (
-        ("atom", (atom.index for atom in system.atoms)),
         ("bond", (bond.index for bond in system.bonds)),
         ("residue", (residue.index for residue in system.residues)),
         ("chain", (chain.index for chain in system.chains)),
@@ -246,60 +261,68 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
     residue_count = len(system.residues)
     chain_count = len(system.chains)
 
+    isfinite = math.isfinite
+    atomic_num_get = _ATOMIC_NUMBER_BY_SYMBOL.get
+    atom_index_bad = False
     for position, atom in enumerate(system.atoms):
-        location = f"atoms[{position}]"
+        if atom.index != position and not atom_index_bad:
+            atom_index_bad = True
+            topology_consistent = False
+            issues.extend(_index_issues((a.index for a in system.atoms), label="atom"))
         if not atom.name:
             topology_consistent = False
-            issues.append(ValidationIssue("error", "missing_atom_name", location, "atom name is empty"))
-        expected_number = atomic_number_for_element(atom.element)
+            issues.append(ValidationIssue("error", "missing_atom_name", f"atoms[{position}]", "atom name is empty"))
+        expected_number = atomic_num_get(atom.element)
+        if expected_number is None:
+            expected_number = atomic_number_for_element(atom.element)
         if expected_number == 0:
             topology_consistent = False
-            issues.append(ValidationIssue("error", "unknown_element", location, f"unknown element {atom.element!r}"))
+            issues.append(ValidationIssue("error", "unknown_element", f"atoms[{position}]", f"unknown element {atom.element!r}"))
         elif atom.atomic_number != expected_number:
             topology_consistent = False
             issues.append(
                 ValidationIssue(
                     "error",
                     "element_atomic_number_mismatch",
-                    location,
+                    f"atoms[{position}]",
                     f"element {atom.element} has atomic number {expected_number}, not {atom.atomic_number}",
                 )
             )
         if atom.residue_index < 0 or atom.residue_index >= residue_count:
             topology_consistent = False
             issues.append(
-                ValidationIssue("error", "invalid_atom_residue", location, "atom references an unknown residue")
+                ValidationIssue("error", "invalid_atom_residue", f"atoms[{position}]", "atom references an unknown residue")
             )
-        if atom.partial_charge_e is not None and not _finite_optional(atom.partial_charge_e):
+        pc = atom.partial_charge_e
+        if pc is not None and not isfinite(pc):
             issues.append(
-                ValidationIssue("error", "nonfinite_partial_charge", location, "partial charge must be finite")
+                ValidationIssue("error", "nonfinite_partial_charge", f"atoms[{position}]", "partial charge must be finite")
             )
-        if atom.mass_da is not None and (
-            not _finite_optional(atom.mass_da) or float(atom.mass_da) <= 0.0
-        ):
-            issues.append(ValidationIssue("error", "invalid_atom_mass", location, "mass must be finite and positive"))
-        if atom.occupancy is not None and (
-            not _finite_optional(atom.occupancy)
-            or not 0.0 <= float(atom.occupancy) <= 1.0
-        ):
-            issues.append(ValidationIssue("error", "invalid_occupancy", location, "occupancy must be in [0, 1]"))
-        atom_stereo = str(atom.stereo or "").strip().upper()
-        if atom_stereo not in _ATOM_STEREO_LABELS:
-            topology_consistent = False
-            issues.append(
-                ValidationIssue("error", "unsupported_atom_stereo", location, f"unsupported atom stereo label {atom.stereo!r}")
-            )
-        elif atom_stereo in {"R", "S"}:
-            stereochemistry_declared = True
-            stereochemistry_geometry_verified = False
-            issues.append(
-                ValidationIssue(
-                    "warning",
-                    "atom_stereo_geometry_unverified",
-                    location,
-                    "R/S label is typed but has not been checked against coordinates",
+        md = atom.mass_da
+        if md is not None and (not isfinite(md) or md <= 0.0):
+            issues.append(ValidationIssue("error", "invalid_atom_mass", f"atoms[{position}]", "mass must be finite and positive"))
+        occ = atom.occupancy
+        if occ is not None and (not isfinite(occ) or not 0.0 <= occ <= 1.0):
+            issues.append(ValidationIssue("error", "invalid_occupancy", f"atoms[{position}]", "occupancy must be in [0, 1]"))
+        stereo_raw = atom.stereo
+        if stereo_raw != "unspecified" and stereo_raw != "none":
+            atom_stereo = str(stereo_raw or "").strip().upper()
+            if atom_stereo not in _ATOM_STEREO_LABELS:
+                topology_consistent = False
+                issues.append(
+                    ValidationIssue("error", "unsupported_atom_stereo", f"atoms[{position}]", f"unsupported atom stereo label {atom.stereo!r}")
                 )
-            )
+            elif atom_stereo in {"R", "S"}:
+                stereochemistry_declared = True
+                stereochemistry_geometry_verified = False
+                issues.append(
+                    ValidationIssue(
+                        "warning",
+                        "atom_stereo_geometry_unverified",
+                        f"atoms[{position}]",
+                        "R/S label is typed but has not been checked against coordinates",
+                    )
+                )
 
     atom_membership = [0] * atom_count
     for position, residue in enumerate(system.residues):
@@ -495,7 +518,7 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
     )
     product_qualified = bool(provenance.product_qualified and scientific_claim_ready)
 
-    return ValidationReport(
+    report = ValidationReport(
         schema_id=system.schema_id,
         issues=tuple(issues),
         schema_compatible=schema_compatible,
@@ -510,6 +533,12 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
         product_qualified=product_qualified,
         system_sha256=system_digest,
     )
+    if integrity_key is not None:
+        with _VALIDATION_CACHE_LOCK:
+            _VALIDATION_REPORT_CACHE[integrity_key] = report
+            while len(_VALIDATION_REPORT_CACHE) > _VALIDATION_REPORT_CACHE_MAX:
+                _VALIDATION_REPORT_CACHE.popitem(last=False)
+    return report
 
 
 def require_valid_all_atom_system(

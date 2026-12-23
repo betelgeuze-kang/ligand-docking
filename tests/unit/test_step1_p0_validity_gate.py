@@ -208,3 +208,100 @@ def test_posebusters_ignore_types_allows_metal_coordination_and_blocks_protein_c
     assert "minimum_distance_to_protein" in diag_clash.blockers
     assert diag_clash.valid is False
 
+
+def test_p0_validity_caches_are_content_hashed_not_id_keyed() -> None:
+    import gc
+    from betelgeuze_engine_v2.docking.p0_validity import diagnostics, stereochemistry
+
+    ligand = parse_sdf_v2000(_carbon_chain_sdf(), source_id="chain")
+    lig_coords = ligand.coordinates[0].to(torch.float64)
+    lig_elems = [atom.element for atom in ligand.atoms]
+
+    # Clear caches, run one clashing receptor, drop it so Python can reuse its
+    # address, then allocate a non-clashing receptor and verify zero stale hits
+    # and strictly content-hash (SHA-256) keys.
+    diagnostics._RECEPTOR_PREP_CACHE.clear()
+    diagnostics._RECEPTOR_CELL_CACHE.clear()
+    stereochemistry._REFERENCE_PROFILE_CACHE.clear()
+
+    rec_clash = torch.tensor([[2.5 + 2.0, 1.2, 0.0]], dtype=torch.float64)
+    d1 = diagnose_pose(
+        lig_coords,
+        lig_elems,
+        rec_clash,
+        ["C"],
+        bond_pairs=((0, 1), (1, 2)),
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=lig_coords,
+    )
+    assert d1.valid is False
+    assert "minimum_distance_to_protein" in d1.blockers
+
+    # Verify cache keys are 64-char hex SHA-256 digests, never int object id()s.
+    for key in diagnostics._RECEPTOR_PREP_CACHE:
+        assert isinstance(key[0], str) and len(key[0]) == 64
+    for key in diagnostics._RECEPTOR_CELL_CACHE:
+        assert isinstance(key[0], str) and len(key[0]) == 64
+    for key in stereochemistry._REFERENCE_PROFILE_CACHE:
+        assert isinstance(key[0], str) and len(key[0]) == 64
+        assert isinstance(key[1], str) and len(key[1]) == 64
+
+    del rec_clash
+    gc.collect()
+
+    rec_safe = torch.tensor([[2.5 + 4.0, 1.2, 0.0]], dtype=torch.float64)
+    d2 = diagnose_pose(
+        lig_coords,
+        lig_elems,
+        rec_safe,
+        ["C"],
+        bond_pairs=((0, 1), (1, 2)),
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=lig_coords,
+    )
+    assert d2.valid is True
+    assert d2.posebusters_minimum_distance_passed is True
+    assert len(diagnostics._RECEPTOR_PREP_CACHE) >= 2
+
+
+def test_modified_amino_acid_hetatm_treated_as_receptor_not_cofactor() -> None:
+    from betelgeuze_app.docking_pipeline import _receptor_validity_roles
+    from betelgeuze_engine_v2.io import parse_pdb
+
+    # MSE (selenomethionine), SEP (phosphoserine), TPO (phosphothreonine),
+    # PTR (phosphotyrosine) appear as HETATM in RCSB PDB files but are polymer
+    # residues under PoseBusters protein.py (not cofactors), while HOH is water
+    # and ATP is an organic cofactor.
+    pdb_text = "\n".join([
+        "ATOM      1  CA  ALA A   1      10.000  10.000  10.000  1.00 20.00           C",
+        "HETATM    2  CA  MSE A   2       4.500   1.200   0.000  1.00 20.00           C",
+        "HETATM    3  P   SEP A   3      12.000  10.000  10.000  1.00 20.00           P",
+        "HETATM    4  OG1 TPO A   4      14.000  10.000  10.000  1.00 20.00           O",
+        "HETATM    5  OH  PTR A   5      16.000  10.000  10.000  1.00 20.00           O",
+        "HETATM    6  O   HOH A 101      18.000  10.000  10.000  1.00 20.00           O",
+        "HETATM    7  PG  ATP A 201      20.000  10.000  10.000  1.00 20.00           P",
+        "END",
+    ]) + "\n"
+    receptor = parse_pdb(pdb_text, source_id="mod_aa_test")
+    roles = _receptor_validity_roles(receptor)
+    assert roles == ("receptor", "receptor", "receptor", "receptor", "receptor", "water", "cofactor")
+
+    # Verify MSE HETATM atom at 2.0 A from ligand C (ratio 2.0/3.4 = 0.588 < 0.75)
+    # is caught as a real protein steric clash (NOT skipped as cofactor).
+    ligand = parse_sdf_v2000(_carbon_chain_sdf(), source_id="chain")
+    lig_coords = ligand.coordinates[0].to(torch.float64)
+    diag = diagnose_pose(
+        lig_coords,
+        [atom.element for atom in ligand.atoms],
+        receptor.coordinates[0].to(torch.float64),
+        [atom.element for atom in receptor.atoms],
+        receptor_roles=roles,
+        bond_pairs=((0, 1), (1, 2)),
+        reference_ligand_system=ligand,
+        reference_ligand_coordinates=lig_coords,
+    )
+    assert diag.posebusters_minimum_distance_passed is False
+    assert "minimum_distance_to_protein" in diag.blockers
+    assert diag.valid is False
+
+

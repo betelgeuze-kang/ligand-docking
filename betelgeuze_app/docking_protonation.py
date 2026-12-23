@@ -191,19 +191,10 @@ def _coordinates_array(system: AllAtomSystem) -> list[tuple[float, float, float]
         raise ValueError("system coordinates must have shape [M, N, 3]")
     if int(system.coordinates.shape[1]) != system.atom_count:
         raise ValueError("system coordinate atom count does not match topology")
-    rows = (
-        system.coordinates[0]
-        .detach()
-        .to(device="cpu", dtype=torch.float64)
-        .tolist()
-    )
-    result: list[tuple[float, float, float]] = []
-    for row in rows:
-        values = (float(row[0]), float(row[1]), float(row[2]))
-        if not all(math.isfinite(item) for item in values):
-            raise ValueError("system coordinates must be finite")
-        result.append(values)
-    return result
+    coords0 = system.coordinates[0].detach().to(device="cpu", dtype=torch.float64)
+    if not bool(torch.isfinite(coords0).all().item()):
+        raise ValueError("system coordinates must be finite")
+    return [tuple(row) for row in coords0.tolist()]
 
 
 def _coordinates_with_appended(
@@ -507,7 +498,21 @@ def _renumbered_bonds(bonds: Sequence[Bond]) -> list[Bond]:
             or int(bond.atom_i) < 0
         ):
             raise ValueError("bond endpoints must satisfy atom_i < atom_j")
-        renumbered.append(replace(bond, index=index))
+        if bond.index == index:
+            renumbered.append(bond)
+        else:
+            renumbered.append(
+                Bond(
+                    index=index,
+                    atom_i=bond.atom_i,
+                    atom_j=bond.atom_j,
+                    order=bond.order,
+                    aromatic=bond.aromatic,
+                    stereo=bond.stereo,
+                    source=bond.source,
+                    metadata=bond.metadata,
+                )
+            )
     return renumbered
 
 
@@ -886,28 +891,37 @@ def add_receptor_polar_hydrogens(
         added_indices = residue_new_indices.get(int(residue.index))
         if added_indices:
             residues.append(
-                replace(
-                    residue,
+                Residue(
+                    index=residue.index,
+                    name=residue.name,
+                    chain_index=residue.chain_index,
+                    sequence_number=residue.sequence_number,
                     atom_indices=tuple(residue.atom_indices)
                     + tuple(added_indices),
+                    insertion_code=residue.insertion_code,
+                    entity_type=residue.entity_type,
+                    hetero=residue.hetero,
+                    metadata=residue.metadata,
                 )
             )
         else:
             residues.append(residue)
+    from types import SimpleNamespace
+
     updated_coordinates = _coordinates_with_appended(receptor, new_xyz)
-    intermediate = replace(
-        receptor,
+    bonds_tuple = tuple(bonds)
+    residues_tuple = tuple(residues)
+    updated_coords_list = [tuple(row) for row in updated_coordinates[0].detach().to(device="cpu", dtype=torch.float64).tolist()]
+    pseudo_system = SimpleNamespace(
         atoms=atoms,
-        bonds=tuple(bonds),
-        residues=tuple(residues),
-        coordinates=updated_coordinates,
+        bonds=bonds_tuple,
+        residues=residues_tuple,
+        atom_count=len(atoms),
     )
-    pairs = _collect_donor_h_pairs(
-        intermediate, _coordinates_array(intermediate)
-    )
+    pairs = _collect_donor_h_pairs(pseudo_system, updated_coords_list)  # type: ignore[arg-type]
     total_h = sum(
         1
-        for atom in intermediate.atoms
+        for atom in atoms
         if atom.element in _HYDROGEN_ELEMENTS
     )
     metadata = {
@@ -2758,21 +2772,94 @@ def _build_charged_system(
             ],
         }
     )
+    from json.encoder import encode_basestring_ascii as _json_str
+    from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
+
+    method_id_json = _json_str(method_id)
+    sha_json = _json_str(assignment_sha256)
+    _PDB_KEYS = frozenset(
+        (
+            "occupancy_original",
+            "occupancy_policy_applied",
+            "pdb_record",
+            "source_atom_ordinal",
+            "source_line",
+        )
+    )
     atoms: list[Atom] = []
     for atom, charge in zip(system.atoms, charges, strict=True):
-        atom_metadata = {
-            **dict(atom.metadata),
-            "partial_charge_method_id": method_id,
-            "partial_charge_assignment_sha256": assignment_sha256,
-            "partial_charge_scientifically_validated": False,
-            "chemically_validated": False,
-            "scientifically_validated": False,
-            "claim_safe": False,
-        }
+        base_meta = atom.metadata
+        if base_meta and getattr(base_meta, "_bgz_immut", False):
+            fd = FrozenDict(
+                {
+                    **base_meta,
+                    "partial_charge_method_id": method_id,
+                    "partial_charge_assignment_sha256": assignment_sha256,
+                    "partial_charge_scientifically_validated": False,
+                    "chemically_validated": False,
+                    "scientifically_validated": False,
+                    "claim_safe": False,
+                }
+            )
+            object.__setattr__(fd, "_bgz_immut", True)
+            if len(base_meta) == 5 and base_meta.keys() == _PDB_KEYS:
+                oo = base_meta["occupancy_original"]
+                oo_j = "null" if oo is None else f'{{"$float_hex":"{oo.hex()}"}}'
+                oo_i = "N" if oo is None else oo.hex()
+                opa = base_meta["occupancy_policy_applied"]
+                pr = base_meta["pdb_record"]
+                sao = base_meta["source_atom_ordinal"]
+                sl = base_meta["source_line"]
+                object.__setattr__(
+                    fd,
+                    "_bgz_canon_json",
+                    f'{{"chemically_validated":false,"claim_safe":false,'
+                    f'"occupancy_original":{oo_j},"occupancy_policy_applied":"{opa}",'
+                    f'"partial_charge_assignment_sha256":{sha_json},'
+                    f'"partial_charge_method_id":{method_id_json},'
+                    f'"partial_charge_scientifically_validated":false,'
+                    f'"pdb_record":"{pr}","scientifically_validated":false,'
+                    f'"source_atom_ordinal":{sao},"source_line":{sl}}}',
+                )
+                object.__setattr__(
+                    fd,
+                    "_bgz_int_tok",
+                    f"chemically_validated=F|claim_safe=F|"
+                    f"occupancy_original={oo_i}|occupancy_policy_applied={opa}|"
+                    f"partial_charge_assignment_sha256={assignment_sha256}|"
+                    f"partial_charge_method_id={method_id}|"
+                    f"partial_charge_scientifically_validated=F|"
+                    f"pdb_record={pr}|scientifically_validated=F|"
+                    f"source_atom_ordinal={sao}|source_line={sl}",
+                )
+            atom_metadata: Any = fd
+        else:
+            atom_metadata = {
+                **dict(base_meta),
+                "partial_charge_method_id": method_id,
+                "partial_charge_assignment_sha256": assignment_sha256,
+                "partial_charge_scientifically_validated": False,
+                "chemically_validated": False,
+                "scientifically_validated": False,
+                "claim_safe": False,
+            }
         atoms.append(
-            replace(
-                atom,
+            Atom(
+                index=atom.index,
+                name=atom.name,
+                element=atom.element,
+                atomic_number=atom.atomic_number,
+                residue_index=atom.residue_index,
+                formal_charge=atom.formal_charge,
                 partial_charge_e=float(charge),
+                mass_da=atom.mass_da,
+                isotope_mass_number=atom.isotope_mass_number,
+                serial=atom.serial,
+                altloc=atom.altloc,
+                occupancy=atom.occupancy,
+                b_factor=atom.b_factor,
+                aromatic=atom.aromatic,
+                stereo=atom.stereo,
                 metadata=atom_metadata,
             )
         )

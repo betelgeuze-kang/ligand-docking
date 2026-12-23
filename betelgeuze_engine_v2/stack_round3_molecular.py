@@ -111,11 +111,12 @@ def _patch_molecular_models() -> None:
         def make_post_init(original):
             def post_init(self) -> None:
                 original(self)
-                object.__setattr__(
-                    self,
-                    "metadata",
-                    _deep_freeze(dict(self.metadata)),
-                )
+                if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+                    object.__setattr__(
+                        self,
+                        "metadata",
+                        _deep_freeze(dict(self.metadata)),
+                    )
 
             return post_init
 

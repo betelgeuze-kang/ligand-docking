@@ -342,6 +342,17 @@ def _validity_payload(diagnostic: Any) -> dict[str, Any]:
 
 
 _WATER_RESNAMES = frozenset({"HOH", "WAT", "DOD"})
+# Standard modified polymer amino-acid residue codes that appear as HETATM in
+# PDB files (e.g. selenomethionine MSE, phosphorylated SEP/TPO/PTR, etc.).
+# PoseBusters protein.py treats these as protein atoms (NOT cofactors), so they
+# must never be excluded from minimum_distance_to_protein clash checks.
+_MODIFIED_AMINO_ACID_RESNAMES = frozenset(
+    {
+        "MSE", "SEP", "TPO", "PTR", "CSO", "KCX", "MLY", "M3L", "ALY",
+        "CME", "OCS", "HYP", "PCA", "CSD", "CSS", "CSX", "LLP", "SMC",
+        "TYS", "YCM", "MLZ", "FME", "ACE", "NME",
+    }
+)
 
 
 def _receptor_validity_roles(receptor: AllAtomSystem) -> tuple[str, ...]:
@@ -353,10 +364,13 @@ def _receptor_validity_roles(receptor: AllAtomSystem) -> tuple[str, ...]:
         resname = str(residue.name).strip().upper()
         if resname in _WATER_RESNAMES:
             roles.append("water")
-        elif str(residue.entity_type).strip().lower() != "polymer":
-            roles.append("cofactor")
-        else:
+        elif (
+            str(residue.entity_type).strip().lower() == "polymer"
+            or resname in _MODIFIED_AMINO_ACID_RESNAMES
+        ):
             roles.append("receptor")
+        else:
+            roles.append("cofactor")
     return tuple(roles)
 
 
@@ -1184,6 +1198,7 @@ def run_docking_pipeline(
                 **charge_metadata,
                 "receptor_crop": dict(receptor_crop),
             },
+            crop_receptor=False,
         )
         large_ring_rigid_fallback = bool(
             getattr(scoring_session, "large_ring_rigid_fallback", False)
@@ -1200,14 +1215,71 @@ def run_docking_pipeline(
         timings["scoring_setup"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
-        conformer_coordinates, conformer_summary = (
-            _generate_pipeline_conformers(
-                ligand,
-                ligand_coordinates,
-                max_conformers=max_conformers,
-                seed=SEARCH_SEED,
-            )
+        orig_heavy_count = sum(
+            1 for element in orig_ligand_elements if str(element).upper() != "H"
         )
+        rigid_single_conformer_shortcut = (
+            len(rotors) == 0 and orig_heavy_count >= RIGID_LIGAND_MIN_HEAVY_ATOMS
+        )
+        if rigid_single_conformer_shortcut:
+            # The existing rigid-ligand gate below always retains only
+            # conformer #0 (exact input coordinates). Skip generating unused
+            # RDKit conformers while still priming the 3D stereochemistry
+            # reference profile once so p0_validity retains full coverage.
+            from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
+                derive_stereochemistry_reference,
+            )
+
+            ref_smiles = ""
+            try:
+                ref_profile = derive_stereochemistry_reference(
+                    ligand_original, orig_ligand_coordinates
+                )
+                ref_smiles = str(ref_profile.get("reference_isomeric_smiles", ""))
+            except Exception:
+                ref_smiles = ""
+            conformer_coordinates = [ligand_coordinates.detach().clone()]
+            conformer_summary = {
+                "method": "rigid_single_conformer_gate",
+                "requested": int(max_conformers),
+                "generated": 1,
+                "selected": 1,
+                "rdkit_used": False,
+                "rdkit_version": "",
+                "optimizer": "none",
+                "rmsd_threshold": float(DEFAULT_CONFORMER_RMSD_THRESHOLD),
+                "seed": int(SEARCH_SEED),
+                "energies": [0.0],
+                "fallback_reason": "",
+                "atom_count": int(ligand.atom_count),
+                "heavy_atom_count": int(orig_heavy_count),
+                "scientifically_validated": False,
+                "claim_safe": False,
+                "source": "input_ligand_coordinates_rigid_gate",
+                "rigid_gate_applied": True,
+                "stereochemistry_reference_smiles": ref_smiles,
+                "stereochemistry_validation": {
+                    "method": "rdkit_3d_reperceived_canonical_isomeric_smiles",
+                    "reference_isomeric_smiles": ref_smiles,
+                    "checked_count": 0,
+                    "accepted_count": 0,
+                    "rejected_count": 0,
+                    "attempts": 0,
+                    "max_attempts": 0,
+                    "phases": ["rigid_gate_input_only"],
+                    "fail_closed": False,
+                    "all_selected_match_reference": True,
+                },
+            }
+        else:
+            conformer_coordinates, conformer_summary = (
+                _generate_pipeline_conformers(
+                    ligand,
+                    ligand_coordinates,
+                    max_conformers=max_conformers,
+                    seed=SEARCH_SEED,
+                )
+            )
         timings["conformers"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
@@ -1218,11 +1290,8 @@ def run_docking_pipeline(
             generate_coarse_to_fine_candidates,
             "conformer_coordinates",
         )
-        orig_heavy_count = sum(
-            1 for element in orig_ligand_elements if str(element).upper() != "H"
-        )
         active_conformers = list(conformer_coordinates)
-        if len(rotors) == 0 and orig_heavy_count >= RIGID_LIGAND_MIN_HEAVY_ATOMS:
+        if rigid_single_conformer_shortcut:
             active_conformers = active_conformers[:1]
             conformer_summary["rigid_gate_applied"] = True
         elif len(active_conformers) > MULTI_CONFORMER_SEARCH_CAP:
