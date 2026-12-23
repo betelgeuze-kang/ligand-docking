@@ -39,6 +39,7 @@ STACK_ROUND3_INTEGRITY_COMPAT_SCHEMA_ID = (
 _INTEGRITY_LOCK = threading.RLock()
 # Maps id(system) -> (weakref, full_digest, coords_digest, cell_digest, topo_immutable, refs_tuple)
 _INTEGRITY_REGISTRY: dict[int, tuple[Any, ...]] = {}
+_CANONICAL_SHA_CACHE_LOCK = threading.RLock()
 _CANONICAL_SHA_CACHE: OrderedDict[tuple[str, str], str] = OrderedDict()
 _CANONICAL_SHA_CACHE_MAX = 128
 _FAST_META_JSON = json.JSONEncoder(
@@ -563,14 +564,14 @@ def install_stack_round3_integrity_compat() -> str:
         if hasattr(system, "assert_integrity"):
             system.assert_integrity()
             cache_key = (kind, _registered_integrity(system))
-            with _INTEGRITY_LOCK:
+            with _CANONICAL_SHA_CACHE_LOCK:
                 cached = _CANONICAL_SHA_CACHE.get(cache_key)
                 if cached is not None:
                     _CANONICAL_SHA_CACHE.move_to_end(cache_key)
                     return cached
         digest = digest_fn(system)
         if cache_key is not None:
-            with _INTEGRITY_LOCK:
+            with _CANONICAL_SHA_CACHE_LOCK:
                 _CANONICAL_SHA_CACHE[cache_key] = digest
                 while len(_CANONICAL_SHA_CACHE) > _CANONICAL_SHA_CACHE_MAX:
                     _CANONICAL_SHA_CACHE.popitem(last=False)

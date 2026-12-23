@@ -55,6 +55,8 @@ SCORER_V2_RADII_ANGSTROM: dict[str, float] = {
 # Standard RDKit van der Waals radii (A) used strictly for the C^1 Pauli core
 # exclusion boundary r_core = core_vdw_ratio * (r_vdw_i + r_vdw_j) on non-metal pairs.
 SCORER_V2_VDW_RADII_ANGSTROM: dict[str, float] = {
+    "H": 1.20,
+    "D": 1.20,
     "C": 1.70,
     "N": 1.60,
     "O": 1.55,
@@ -142,6 +144,7 @@ class ScorerV2Typing:
     rec_all_charges: tuple[float, ...]
 
     internal_pairs: tuple[tuple[int, int], ...]  # strictly upper-triangular heavy indices hi < hk
+    internal_rep_only_pairs: tuple[tuple[int, int, float], ...]  # (li, lk, r_core) pure repulsive guard
 
 
 def _build_bond_adjacency(system: AllAtomSystem) -> tuple[list[list[int]], dict[tuple[int, int], float]]:
@@ -359,13 +362,19 @@ def _classify_atom(
     return is_hyd, is_donor, is_acceptor, False, attached_h
 
 
-def _build_internal_heavy_pairs(
+def _build_internal_pairs(
     ligand: AllAtomSystem,
     lig_heavy_indices: Sequence[int],
     rotors: Sequence[P0TorsionRotor],
-) -> tuple[tuple[int, int], ...]:
-    """Build strictly upper-triangular internal heavy pairs:
-    {(hi, hk) : hi < hk, graph_dist(i, k) >= 4, not in same rigid group}.
+    *,
+    heavy_14_ratio: float = 0.77,
+    hydrogen_core_ratio: float = 0.62,
+) -> tuple[tuple[tuple[int, int], ...], tuple[tuple[int, int, float], ...]]:
+    """Build strictly upper-triangular internal pairs:
+    1. ``internal_pairs``: heavy pairs {(hi, hk) : hi < hk, graph_dist >= 4, not in same rigid group}.
+    2. ``internal_rep_only_pairs``: pure-repulsive Pauli Core guard pairs (li, lk, r_core) covering
+       heavy 1-4 pairs (graph_dist == 3, not in same rigid group) and H-involving pairs
+       (graph_dist >= 4, not in same rigid group) to prevent atomic fusion (e.g., 1eby 0.78 A H-H).
     """
     n_all = ligand.atom_count
     adj: list[list[int]] = [[] for _ in range(n_all)]
@@ -374,7 +383,6 @@ def _build_internal_heavy_pairs(
         adj[i].append(j)
         adj[j].append(i)
 
-    # Rigid groups: connected components after cutting rotatable bonds
     rot_edges: set[tuple[int, int]] = set()
     for rotor in rotors:
         a, b = int(rotor.axis_atom_a), int(rotor.axis_atom_b)
@@ -398,15 +406,19 @@ def _build_internal_heavy_pairs(
                 q.append(v)
         gid += 1
 
-    # Shortest path distances (BFS up to depth 3 to reject 1-2, 1-3, 1-4? Wait: graph_dist >= 4 includes 1-5+)
-    # Standard bond graph distance: 1-2 has dist=1, 1-3 has dist=2, 1-4 has dist=3, 1-5 has dist=4.
-    n_lh = len(lig_heavy_indices)
-    pairs: list[tuple[int, int]] = []
-    for hi in range(n_lh):
-        src = lig_heavy_indices[hi]
+    heavy_pos = {li: hi for hi, li in enumerate(lig_heavy_indices)}
+    vdw_all = [
+        float(SCORER_V2_VDW_RADII_ANGSTROM.get(str(a.element).upper(), 1.70))
+        for a in ligand.atoms
+    ]
+    is_h_all = [str(a.element).upper() in _HYDROGEN_ELEMENTS for a in ligand.atoms]
+
+    heavy_pairs: list[tuple[int, int]] = []
+    rep_only_pairs: list[tuple[int, int, float]] = []
+    for i in range(n_all):
         dist = [-1] * n_all
-        dist[src] = 0
-        q = deque([src])
+        dist[i] = 0
+        q = deque([i])
         while q:
             u = q.popleft()
             du = dist[u]
@@ -416,16 +428,23 @@ def _build_internal_heavy_pairs(
                 if dist[v] == -1:
                     dist[v] = du + 1
                     q.append(v)
-        g_src = rigid_group[src]
-        for hk in range(hi + 1, n_lh):
-            dst = lig_heavy_indices[hk]
-            if rigid_group[dst] == g_src:
+        gi = rigid_group[i]
+        for k in range(i + 1, n_all):
+            if rigid_group[k] == gi:
                 continue
-            d_graph = dist[dst]
-            # d_graph == -1 means distance >= 5 (or disconnected); d_graph == 4 means 1-5; reject 1,2,3
-            if d_graph == -1 or d_graph >= 4:
-                pairs.append((hi, hk))
-    return tuple(pairs)
+            dg = dist[k]
+            if dg in (1, 2):
+                continue
+            if not is_h_all[i] and not is_h_all[k]:
+                if dg == -1 or dg >= 4:
+                    heavy_pairs.append((heavy_pos[i], heavy_pos[k]))
+                elif dg == 3:
+                    rep_only_pairs.append((i, k, heavy_14_ratio * (vdw_all[i] + vdw_all[k])))
+            else:
+                if dg == -1 or dg >= 4:
+                    rep_only_pairs.append((i, k, hydrogen_core_ratio * (vdw_all[i] + vdw_all[k])))
+    heavy_pairs.sort()
+    return tuple(heavy_pairs), tuple(rep_only_pairs)
 
 
 def derive_scorer_v2_typing(
@@ -505,7 +524,9 @@ def derive_scorer_v2_typing(
     rec_heavy_coords = np.ascontiguousarray(rec_all_coords[rec_heavy_indices], dtype=np.float64)
     lig_charges = tuple(float(a.partial_charge_e or 0.0) for a in ligand.atoms)
     rec_all_charges = tuple(float(a.partial_charge_e or 0.0) for a in receptor.atoms)
-    internal_pairs = _build_internal_heavy_pairs(ligand, lig_heavy_indices, rotors)
+    internal_pairs, internal_rep_only_pairs = _build_internal_pairs(
+        ligand, lig_heavy_indices, rotors
+    )
 
     return ScorerV2Typing(
         n_lig_total=ligand.atom_count,
@@ -529,6 +550,7 @@ def derive_scorer_v2_typing(
         rec_all_coords=rec_all_coords,
         rec_all_charges=rec_all_charges,
         internal_pairs=internal_pairs,
+        internal_rep_only_pairs=internal_rep_only_pairs,
     )
 
 
@@ -763,11 +785,34 @@ def python_reference_score_and_grad(
             or (typing.lig_heavy_acceptor[hi] and typing.lig_heavy_donor[hk])
         )
         f_tot, df, _, _, _, _, _ = _base(d, is_hyd, is_hb)
+        w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
+        if w_core_eff > 0.0:
+            r_core = config.core_vdw_ratio * (typing.lig_heavy_vdw[hi] + typing.lig_heavy_vdw[hk])
+            if r < r_core:
+                pen = r_core - r
+                e_core = w_core_eff * pen * pen
+                f_tot += e_core
+                df += -2.0 * w_core_eff * pen
         bd["internal"] += s * f_tot
         if inv_r > 0.0:
             g_vec = ((ds * f_tot + s * df) * inv_r) * u
             grad[li] += g_vec
             grad[lk] -= g_vec
+
+    w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
+    if w_core_eff > 0.0:
+        for li, lk, r_core in typing.internal_rep_only_pairs:
+            u = pts[li] - pts[lk]
+            r2 = float(np.dot(u, u))
+            if r2 >= r_core * r_core:
+                continue
+            r = math.sqrt(r2)
+            pen = r_core - r
+            bd["internal"] += w_core_eff * pen * pen
+            if r > _R_SAFE_EPS:
+                g_vec = ((-2.0 * w_core_eff * pen) / r) * u
+                grad[li] += g_vec
+                grad[lk] -= g_vec
 
     if config.w_box != 0.0:
         for li in typing.lig_heavy_indices:
@@ -833,6 +878,7 @@ class ScorerV2Session:
             self.typing.rec_all_coords,
             list(self.typing.rec_all_charges),
             list(self.typing.internal_pairs),
+            list(self.typing.internal_rep_only_pairs),
             list(self.box_center),
             list(self.box_half),
             float(self.config.r_on),

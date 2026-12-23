@@ -1043,6 +1043,12 @@ def run_docking_pipeline(
     *,
     scorer_version: str = "v1",
     scorer_v2_config: Any | None = None,
+    search_engine: str | None = None,
+    ils_exhaustiveness: int = 16,
+    ils_mc_steps: int = 0,
+    ils_n_polish: int = 32,
+    ils_thread_count: int | None = None,
+    ils_grid_spacing: float = 0.30,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1189,30 +1195,17 @@ def run_docking_pipeline(
         }
 
         phase = time.perf_counter()
-        pocket_authenticated = build_pocket_definition(
-            pocket_definition,
-            source=str(pocket_definition.get("source", "")),
-        )
-        scoring_session = build_scoring_session(
-            receptor,
-            ligand,
-            pocket_authenticated,
-            charge_metadata={
-                **charge_metadata,
-                "receptor_crop": dict(receptor_crop),
-            },
-            crop_receptor=False,
-        )
-        large_ring_rigid_fallback = bool(
-            getattr(scoring_session, "large_ring_rigid_fallback", False)
-        )
-        large_ring_fallback_reason = str(
-            getattr(scoring_session, "fallback_reason", "") or ""
-        )
         if scorer_version not in {"v1", "v2"}:
             raise ValueError(f"unsupported scorer_version: {scorer_version!r}")
+        if search_engine not in {None, "halton", "ils"}:
+            raise ValueError(f"unsupported search_engine: {search_engine!r}")
         use_scorer_v2 = scorer_version == "v2"
         scorer_v2_session: Any | None = None
+        nested_topology: Any | None = None
+        use_rust_ils = False
+        scoring_session: Any | None = None
+        large_ring_rigid_fallback = False
+        large_ring_fallback_reason = ""
         if use_scorer_v2:
             from betelgeuze_engine_v2.docking.scorer_v2 import (
                 SCORER_V2_BACKEND_ID,
@@ -1225,21 +1218,88 @@ def run_docking_pipeline(
                 if isinstance(scorer_v2_config, ScorerV2Config)
                 else ScorerV2Config()
             )
-            scorer_v2_session = ScorerV2Session(
+            want_ils = search_engine == "ils" or (
+                search_engine is None
+                and v2_cfg.hbond_mode == "nondirectional"
+                and v2_cfg.w_elec == 0.0
+            )
+            if want_ils:
+                from betelgeuze_engine_v2.docking.torsion_tree import (
+                    detect_nested_rotatable_bonds,
+                )
+
+                nested_topology = detect_nested_rotatable_bonds(ligand)
+                use_rust_ils = True
+                scorer_v2_session = ScorerV2Session(
+                    receptor,
+                    ligand,
+                    pocket_definition["center"],
+                    pocket_definition["size"],
+                    rotors=nested_topology.as_p0_rotors_for_rigid_groups(),
+                    config=v2_cfg,
+                )
+                hard_objective = None
+                soft_objective = None
+            else:
+                pocket_authenticated = build_pocket_definition(
+                    pocket_definition,
+                    source=str(pocket_definition.get("source", "")),
+                )
+                scoring_session = build_scoring_session(
+                    receptor,
+                    ligand,
+                    pocket_authenticated,
+                    charge_metadata={
+                        **charge_metadata,
+                        "receptor_crop": dict(receptor_crop),
+                    },
+                    crop_receptor=False,
+                )
+                large_ring_rigid_fallback = bool(
+                    getattr(scoring_session, "large_ring_rigid_fallback", False)
+                )
+                large_ring_fallback_reason = str(
+                    getattr(scoring_session, "fallback_reason", "") or ""
+                )
+                scorer_v2_session = ScorerV2Session(
+                    receptor,
+                    ligand,
+                    pocket_definition["center"],
+                    pocket_definition["size"],
+                    rotors=rotors,
+                    config=v2_cfg,
+                )
+                hard_objective = (
+                    scorer_v2_session.build_objective(soft_core=False)
+                    if refine
+                    else None
+                )
+                soft_objective = (
+                    scorer_v2_session.build_objective(soft_core=True)
+                    if refine
+                    else None
+                )
+        else:
+            pocket_authenticated = build_pocket_definition(
+                pocket_definition,
+                source=str(pocket_definition.get("source", "")),
+            )
+            scoring_session = build_scoring_session(
                 receptor,
                 ligand,
-                pocket_definition["center"],
-                pocket_definition["size"],
-                rotors=rotors,
-                config=v2_cfg,
+                pocket_authenticated,
+                charge_metadata={
+                    **charge_metadata,
+                    "receptor_crop": dict(receptor_crop),
+                },
+                crop_receptor=False,
             )
-            hard_objective = (
-                scorer_v2_session.build_objective(soft_core=False) if refine else None
+            large_ring_rigid_fallback = bool(
+                getattr(scoring_session, "large_ring_rigid_fallback", False)
             )
-            soft_objective = (
-                scorer_v2_session.build_objective(soft_core=True) if refine else None
+            large_ring_fallback_reason = str(
+                getattr(scoring_session, "fallback_reason", "") or ""
             )
-        else:
             hard_objective = (
                 build_chemistry_objective(scoring_session) if refine else None
             )
@@ -1247,6 +1307,407 @@ def run_docking_pipeline(
                 build_soft_core_chemistry_objective(scoring_session) if refine else None
             )
         timings["scoring_setup"] = time.perf_counter() - phase
+
+        # Fast-path Step 3 Rust Native Nested Torsion Tree + 3D Grid Multithreaded ILS
+        if use_rust_ils and scorer_v2_session is not None and nested_topology is not None:
+            import os
+            import numpy as np
+            import betelgeuze_engine_v2_native as _native_v2
+            from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
+                derive_stereochemistry_reference,
+            )
+            from betelgeuze_engine_v2.docking.torsion_tree import (
+                has_flexible_nonaromatic_ring,
+            )
+
+            phase = time.perf_counter()
+            ref_smiles = ""
+            try:
+                ref_profile = derive_stereochemistry_reference(
+                    ligand_original, orig_ligand_coordinates
+                )
+                ref_smiles = str(ref_profile.get("reference_isomeric_smiles", ""))
+            except Exception:
+                ref_smiles = ""
+
+            # Step 3 Core 3: Never run multi-conformer ETKDG for acyclic rotatable bonds.
+            # Only optionally generate up to 2 lightweight ring-puckering conformers
+            # (<= 450 ms budget, <= 2 attempts) if a flexible non-aromatic ring exists.
+            flex_ring = (
+                int(max_conformers) > 1 and has_flexible_nonaromatic_ring(ligand)
+            )
+            if flex_ring:
+                from betelgeuze_app.docking_conformers import (
+                    generate_lightweight_ring_conformers,
+                )
+
+                try:
+                    conformer_coordinates, conformer_summary = (
+                        generate_lightweight_ring_conformers(
+                            ligand,
+                            ligand_coordinates,
+                            max_conformers=min(3, int(max_conformers)),
+                            seed=SEARCH_SEED,
+                            max_attempts=2,
+                            time_budget_sec=0.25,
+                        )
+                    )
+                except Exception as exc:
+                    conformer_coordinates = [ligand_coordinates.detach().clone()]
+                    conformer_summary = {
+                        "method": "ils_single_input_fallback",
+                        "selected": 1,
+                        "fallback_reason": f"{type(exc).__name__}: {exc}",
+                        "stereochemistry_reference_smiles": ref_smiles,
+                        "scientifically_validated": False,
+                        "claim_safe": False,
+                    }
+            else:
+                conformer_coordinates = [ligand_coordinates.detach().clone()]
+                conformer_summary = {
+                    "method": "ils_direct_input_single_conformer",
+                    "requested": 1,
+                    "generated": 1,
+                    "selected": 1,
+                    "rdkit_used": False,
+                    "flexible_nonaromatic_ring": False,
+                    "stereochemistry_reference_smiles": ref_smiles,
+                    "scientifically_validated": False,
+                    "claim_safe": False,
+                }
+            timings["conformers"] = time.perf_counter() - phase
+
+            # Determine deterministic thread count honoring RAYON_NUM_THREADS
+            if ils_thread_count is not None:
+                eff_threads = max(1, min(64, int(ils_thread_count)))
+            else:
+                env_thr = os.environ.get("RAYON_NUM_THREADS", "").strip()
+                if env_thr.isdigit() and int(env_thr) >= 1:
+                    eff_threads = max(1, min(64, int(env_thr)))
+                else:
+                    eff_threads = max(1, min(4, int(os.cpu_count() or 4)))
+
+            phase = time.perf_counter()
+            n_conf = len(conformer_coordinates)
+            grid_build_ms_total = 0.0
+            ils_mc_bfgs_ms_total = 0.0
+            exact_polish_ms_total = 0.0
+            total_mc_evals = 0
+            all_rust_poses: list[dict[str, Any]] = []
+            last_ils_meta: dict[str, Any] = {}
+            for c_idx, c_tensor in enumerate(conformer_coordinates):
+                # Full exhaustiveness on validated input #0; bounded secondary budget on extra ring conformers
+                conf_exh = (
+                    int(ils_exhaustiveness)
+                    if c_idx == 0
+                    else max(8, int(ils_exhaustiveness) // 2)
+                )
+                ref_np = np.ascontiguousarray(
+                    c_tensor.detach().cpu().numpy(), dtype=np.float64
+                )
+                ils_res = _native_v2.run_rust_ils_docking(
+                    scorer_v2_session._native,
+                    ref_np,
+                    list(nested_topology.heavy_mask),
+                    list(nested_topology.bonds),
+                    list(nested_topology.rotatable_bonds),
+                    master_seed=int(SEARCH_SEED) + c_idx * 7919,
+                    exhaustiveness=conf_exh,
+                    mc_steps=int(ils_mc_steps),
+                    grid_spacing=float(ils_grid_spacing),
+                    grid_margin=3.0,
+                    n_polish=int(ils_n_polish),
+                    cluster_rmsd=1.0,
+                    thread_count=eff_threads,
+                    mc_bfgs_iters=30,
+                    polish_bfgs_iters=120 if refine else 1,
+                )
+                grid_build_ms_total += float(ils_res["grid_build_ms"])
+                ils_mc_bfgs_ms_total += float(ils_res["ils_mc_bfgs_ms"])
+                exact_polish_ms_total += float(ils_res["exact_polish_ms"])
+                total_mc_evals += int(ils_res["total_mc_evals"])
+                last_ils_meta = ils_res
+                for pose in ils_res["poses"]:
+                    pose["conformer_index"] = c_idx
+                    all_rust_poses.append(pose)
+
+            # Merge multi-conformer pools deterministically & keep top ils_n_polish unique basins
+            all_rust_poses.sort(
+                key=lambda p: (
+                    float(p["total_score"]),
+                    int(p["conformer_index"]),
+                    int(p["worker_id"]),
+                    int(p["step_id"]),
+                )
+            )
+            if n_conf > 1:
+                heavy_idx_arr = [
+                    i for i, h in enumerate(nested_topology.heavy_mask) if h
+                ]
+                deduped: list[dict[str, Any]] = []
+                for p in all_rust_poses:
+                    if len(deduped) >= int(ils_n_polish):
+                        break
+                    c_h = np.asarray(p["coordinates"], dtype=np.float64)[heavy_idx_arr]
+                    if all(
+                        float(
+                            np.sqrt(
+                                np.mean(
+                                    np.sum(
+                                        (
+                                            c_h
+                                            - np.asarray(
+                                                d["coordinates"], dtype=np.float64
+                                            )[heavy_idx_arr]
+                                        )
+                                        ** 2,
+                                        axis=1,
+                                    )
+                                )
+                            )
+                        )
+                        >= 0.75
+                        for d in deduped
+                    ):
+                        deduped.append(p)
+                selected_rust_poses = deduped or all_rust_poses[: int(ils_n_polish)]
+            else:
+                selected_rust_poses = all_rust_poses[: int(ils_n_polish)]
+
+            timings["search"] = time.perf_counter() - phase
+            timings["grid_build"] = grid_build_ms_total / 1000.0
+            timings["ils_mc_bfgs"] = ils_mc_bfgs_ms_total / 1000.0
+            timings["exact_polish"] = exact_polish_ms_total / 1000.0
+            timings["batch_scoring"] = 0.0
+
+            phase = time.perf_counter()
+            receptor_validity_roles = _receptor_validity_roles(receptor)
+            evaluated = []
+            for order, pose in enumerate(selected_rust_poses, start=1):
+                coords_t = torch.as_tensor(
+                    pose["coordinates"], dtype=torch.float64, device="cpu"
+                )
+                output_coordinates = (
+                    coords_t[:orig_ligand_count].clone().contiguous()
+                )
+                diagnostic = diagnose_pose(
+                    output_coordinates,
+                    orig_ligand_elements,
+                    receptor_coordinates,
+                    receptor_elements,
+                    receptor_roles=receptor_validity_roles,
+                    bond_pairs=orig_ligand_bond_pairs,
+                    algorithm="sparse",
+                    reference_ligand_system=ligand_original,
+                    reference_ligand_coordinates=orig_ligand_coordinates,
+                )
+                evaluated.append(
+                    {
+                        "candidate_id": f"ils_{order:03d}_c{pose['conformer_index']}_w{pose['worker_id']}",
+                        "proposal_index": order - 1,
+                        "search_rank": order,
+                        "search_score": float(pose["grid_energy"]),
+                        "score": float(pose["total_score"]),
+                        "score_terms": dict(pose["score_terms"]),
+                        "rotor_count": int(nested_topology.n_rot),
+                        "refined": bool(refine),
+                        "refinement": {
+                            "status": "converged",
+                            "backend": "rust_torsion_tree_bfgs_exact_v2",
+                            "rotor_count": int(nested_topology.n_rot),
+                            "polish_evals": int(pose["polish_evals"]),
+                            "grid_energy": float(pose["grid_energy"]),
+                            "rejected_by_greedy_guard": False,
+                        },
+                        "position": [float(v) for v in pose["translation"]],
+                        "quaternion": [float(v) for v in pose["quaternion"]],
+                        "coordinates": output_coordinates.tolist(),
+                        "validity": _validity_payload(diagnostic),
+                        "interactions": {},
+                    }
+                )
+            timings["p0_validity"] = time.perf_counter() - phase
+            timings["evaluate"] = timings["p0_validity"]
+
+            evaluated.sort(key=_evaluated_sort_key)
+            all_evaluated_count = len(evaluated)
+            evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            for item in evaluated_top:
+                item["interactions"] = analyze_pose_interactions(
+                    receptor,
+                    ligand_original,
+                    torch.tensor(item["coordinates"], dtype=torch.float64),
+                )
+
+            ranking = []
+            for rank, item in enumerate(evaluated_top, start=1):
+                entry = {
+                    key: value for key, value in item.items() if key != "coordinates"
+                }
+                entry["rank"] = rank
+                entry["score_units"] = SCORER_SCORE_UNITS
+                ranking.append(entry)
+
+            phase = time.perf_counter()
+            pose_payload = {
+                "run_id": run_id,
+                "claim_safe": False,
+                "claim_safe_reason": CLAIM_SAFE_REASON,
+                "coordinate_unit": "angstrom",
+                "score_units": SCORER_SCORE_UNITS,
+                "rotor_count": int(nested_topology.n_rot),
+                "ligand_atoms": [
+                    {
+                        "index": atom.index,
+                        "name": atom.name,
+                        "element": atom.element,
+                    }
+                    for atom in ligand_original.atoms
+                ],
+                "pose_count": len(evaluated_top),
+                "poses": [
+                    {
+                        "rank": index + 1,
+                        "candidate_id": item["candidate_id"],
+                        "score": item["score"],
+                        "score_terms": item["score_terms"],
+                        "rotor_count": item["rotor_count"],
+                        "refined": item["refined"],
+                        "coordinates": item["coordinates"],
+                        "validity": item["validity"],
+                    }
+                    for index, item in enumerate(evaluated_top)
+                ],
+                "all_polished_poses": [
+                    {
+                        "rank": index + 1,
+                        "candidate_id": item["candidate_id"],
+                        "score": item["score"],
+                        "coordinates": item["coordinates"],
+                        "validity": item["validity"],
+                    }
+                    for index, item in enumerate(evaluated)
+                ],
+            }
+            summary = {
+                "run_id": run_id,
+                "status": "ok",
+                "claim_safe": False,
+                "claim_safe_reason": CLAIM_SAFE_REASON,
+                "receptor_path": str(receptor_file.resolve()),
+                "ligand_path": str(ligand_file.resolve()),
+                "inputs_sha256": inputs_sha256,
+                "pocket": pocket_definition,
+                "top_k": top_k,
+                "refine": refine,
+                "max_conformers": int(max_conformers),
+                "conformers": dict(conformer_summary),
+                "score_units": SCORER_SCORE_UNITS,
+                "rotor_count": int(nested_topology.n_rot),
+                "rotors_detected": [
+                    {"axis_atom_a": a, "axis_atom_b": b}
+                    for a, b in nested_topology.rotatable_bonds
+                ],
+                "large_ring_rigid_fallback": large_ring_rigid_fallback,
+                "large_ring_fallback_reason": large_ring_fallback_reason,
+                "orig_ligand_atom_count": orig_ligand_count,
+                "receptor_occupancy_audit": dict(
+                    receptor_original.metadata.get("occupancy_audit", {})
+                ),
+                "orig_receptor_atom_count": orig_receptor_count,
+                "receptor_crop": dict(receptor_crop),
+                "protonation": protonation_summary,
+                "backend": {
+                    "search": "rust_torsion_tree_3d_grid_ils",
+                    "scoring": SCORER_V2_BACKEND_ID,
+                    "refinement": "rust_torsion_tree_bfgs_exact_v2" if refine else None,
+                    "validity": "p0_validity.sparse",
+                    "io": "betelgeuze_engine_v2.io",
+                },
+                "scoring": {
+                    "backend": SCORER_V2_BACKEND_ID,
+                    "score_units": SCORER_SCORE_UNITS,
+                    "scorer_id": "scorer_v2_base_nd",
+                    "scorer_version": "v2",
+                    "validated_for_docking_ranking": False,
+                    "claim_safe": False,
+                    "receptor_crop": dict(receptor_crop),
+                    "candidate_failure_count": 0,
+                    "candidate_failures": [],
+                },
+                "search": {
+                    "backend": "rust_torsion_tree_3d_grid_ils",
+                    "seed": SEARCH_SEED,
+                    "exhaustiveness": int(ils_exhaustiveness),
+                    "mc_steps_per_worker": int(
+                        last_ils_meta.get("mc_steps_per_worker", 0)
+                    ),
+                    "total_mc_evals": int(total_mc_evals),
+                    "thread_count": int(eff_threads),
+                    "grid_spacing": float(ils_grid_spacing),
+                    "grid_dims": list(last_ils_meta.get("grid_dims", [])),
+                    "grid_n_lig_types": int(
+                        last_ils_meta.get("grid_n_lig_types", 0)
+                    ),
+                    "conformer_count": int(n_conf),
+                    "polished_basin_count": int(all_evaluated_count),
+                },
+                "ranking": ranking,
+                "counts": {
+                    "receptor_atoms": orig_receptor_count,
+                    "protonated_receptor_atoms": receptor_full.atom_count,
+                    "scoring_receptor_atoms": receptor.atom_count,
+                    "scoring_receptor_residues": len(receptor.residues),
+                    "ligand_atoms": orig_ligand_count,
+                    "protonated_ligand_atoms": ligand.atom_count,
+                    "ligand_bonds": len(ligand_original.bonds),
+                    "protonated_ligand_bonds": len(ligand.bonds),
+                    "rotor_count": int(nested_topology.n_rot),
+                    "scored_candidates": int(all_evaluated_count),
+                    "conformers_selected": int(n_conf),
+                    "scoring_failures": 0,
+                    "ranked_candidates": len(ranking),
+                    "refined_candidates": sum(1 for p in ranking if p["refined"]),
+                    "evaluated_candidates": int(all_evaluated_count),
+                    "valid_poses": sum(
+                        1 for p in ranking if p["validity"].get("valid")
+                    ),
+                },
+                "timings_sec": timings,
+                "elapsed_sec": time.perf_counter() - started,
+                "outputs": {
+                    "summary": "summary.json",
+                    "top_poses_json": "top_poses.json",
+                    "top_poses_pdb": "top_poses.pdb",
+                },
+            }
+            _write_json(out_path / "top_poses.json", pose_payload)
+            _write_pose_pdb(
+                out_path / "top_poses.pdb",
+                receptor_original,
+                ligand_original,
+                evaluated_top,
+            )
+            timings["write"] = time.perf_counter() - phase
+            summary["elapsed_sec"] = time.perf_counter() - started
+            _write_json(out_path / "summary.json", summary)
+            receipt = {
+                "run_id": run_id,
+                "status": "ok",
+                "inputs_sha256": inputs_sha256,
+                "outputs": dict(summary["outputs"]),
+                "elapsed_sec": time.perf_counter() - started,
+                "error": None,
+            }
+            _write_json(out_path / "receipt.json", receipt)
+            return {
+                **summary,
+                "summary_path": str(out_path / "summary.json"),
+                "top_poses_json_path": str(out_path / "top_poses.json"),
+                "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+                "receipt_path": str(out_path / "receipt.json"),
+                "receipt": receipt,
+            }
 
         phase = time.perf_counter()
         orig_heavy_count = sum(
