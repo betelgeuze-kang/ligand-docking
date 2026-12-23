@@ -461,3 +461,111 @@ def test_pipeline_integration_with_frozen_linear_model() -> None:
                 seen_invalid = True
             elif seen_invalid:
                 raise AssertionError("valid pose ranked after an invalid pose")
+
+
+def test_bundled_v040_default_linear_model_and_pipeline_default_keyword() -> None:
+    from betelgeuze_engine_v2.docking.rescorer_r2 import (
+        DEFAULT_RESCORER_R2_MODEL_PATH,
+        load_default_rescorer_r2_model,
+    )
+
+    assert DEFAULT_RESCORER_R2_MODEL_PATH.is_file()
+    raw = json.loads(DEFAULT_RESCORER_R2_MODEL_PATH.read_text(encoding="utf-8"))
+    assert raw["claim_safe"] is False
+    assert raw["calibrated"] is False
+    assert raw["scientifically_validated"] is False
+    assert raw["scientific_validity_green"] is False
+    assert raw["product_qualified"] is False
+    assert raw["physical_sign_violations"] == 0
+    model = load_default_rescorer_r2_model()
+    assert isinstance(model, LinearRescorerR2)
+    assert model.weights.shape == (N_FEATURES,)
+    validate_sign_constraints(model.weights, SIGN_CONSTRAINTS)
+    loaded_kw = load_rescorer_r2_model("default")
+    assert isinstance(loaded_kw, LinearRescorerR2)
+    assert np.array_equal(loaded_kw.weights, model.weights)
+
+    with tempfile.TemporaryDirectory(prefix="step4_r2_bundled_") as td:
+        td_path = Path(td)
+        comp = _build_synthetic_complex(td_path)
+        result = run_docking_pipeline(
+            comp["receptor_pdb"],
+            comp["ligand_sdf"],
+            td_path / "run",
+            pocket=comp["pocket"],
+            top_k=3,
+            refine=False,
+            scorer_version="v2",
+            scorer_v2_config=ScorerV2Config(),
+            search_engine="ils",
+            ils_exhaustiveness=4,
+            ils_mc_steps=0,
+            ils_n_polish=4,
+            ils_thread_count=1,
+            ils_grid_spacing=0.30,
+            rescorer_r2_enabled=True,
+            rescorer_r2_model="default",
+        )
+        assert result.get("status") == "ok"
+        assert result["rescorer_r2"]["model_applied"] is True
+        assert result["rescorer_r2"]["claim_safe"] is False
+
+
+def test_fast_feature_extraction_matches_bruteforce_reference() -> None:
+    from betelgeuze_engine_v2.docking.rescorer_r2 import _mmff_single_point
+
+    with tempfile.TemporaryDirectory(prefix="step4_r2_parity_") as td:
+        comp = _build_synthetic_complex(Path(td))
+        ctx = comp["ctx"]
+        pose = comp["pose"]
+        raw = compute_pose_raw_features(ctx, pose, comp["terms"])
+        # Compare cached ForceField vs fresh ForceField rebuild
+        ctx_no_ff = dataclasses.replace(ctx, rdkit_ff=None)
+        mmff_ref = _mmff_single_point(ctx_no_ff, pose)
+        assert abs(raw["mmff_sp_energy"] - mmff_ref) < 1.0e-12
+        # Compare bounding-box cropped electrostatics vs full brute-force pairs
+        ql, qr = ctx.lig_charges, ctx.rec_all_charges
+        sl, sr = np.nonzero(ql != 0.0)[0], np.nonzero(qr != 0.0)[0]
+        if sl.size and sr.size:
+            lp, rp = pose[sl], ctx.rec_all_coords[sr]
+            d2 = np.sum((lp[:, None, :] - rp[None, :, :]) ** 2, axis=-1)
+            msk = d2 < 64.0
+            elec_ref = float(
+                np.sum(
+                    (332.0637 / 4.0)
+                    * (ql[sl][:, None] * qr[sr][None, :])[msk]
+                    / (d2[msk] + 1.0)
+                )
+            )
+            elec_ref = max(-15.0, min(15.0, elec_ref))
+        else:
+            elec_ref = 0.0
+        assert abs(raw["elec_4r_clipped"] - elec_ref) < 1.0e-11
+
+
+def test_lightweight_ring_conformers_deterministic_without_wallclock_cutoff() -> None:
+    from betelgeuze_app.docking_conformers import (
+        generate_lightweight_ring_conformers,
+    )
+
+    mol = Chem.AddHs(Chem.MolFromSmiles("C1CCCCC1NCC(=O)O"))
+    AllChem.EmbedMolecule(mol, randomSeed=7)
+    AllChem.UFFOptimizeMolecule(mol)
+    with tempfile.TemporaryDirectory(prefix="step4_r2_ring_det_") as td:
+        sdf = Path(td) / "ring.sdf"
+        w = Chem.SDWriter(str(sdf))
+        w.write(mol)
+        w.close()
+        lig = _load_structure(sdf, "ligand")
+        coords = lig.coordinates[0].to(torch.float64)
+        c1, m1 = generate_lightweight_ring_conformers(
+            lig, coords, max_conformers=3, seed=7, max_attempts=2
+        )
+        c2, m2 = generate_lightweight_ring_conformers(
+            lig, coords, max_conformers=3, seed=7, max_attempts=2
+        )
+        assert m1["timed_out"] is False
+        assert m2["timed_out"] is False
+        assert len(c1) == len(c2) >= 1
+        for a, b in zip(c1, c2):
+            assert torch.equal(a, b)

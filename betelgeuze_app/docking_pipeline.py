@@ -1342,7 +1342,8 @@ def run_docking_pipeline(
 
             # Step 3 Core 3: Never run multi-conformer ETKDG for acyclic rotatable bonds.
             # Only optionally generate up to 2 lightweight ring-puckering conformers
-            # (<= 450 ms budget, <= 2 attempts) if a flexible non-aromatic ring exists.
+            # (strictly deterministic: <= 2 attempts, no wall-clock cutoff) if a
+            # flexible non-aromatic ring exists.
             flex_ring = (
                 int(max_conformers) > 1 and has_flexible_nonaromatic_ring(ligand)
             )
@@ -1359,7 +1360,7 @@ def run_docking_pipeline(
                             max_conformers=min(3, int(max_conformers)),
                             seed=SEARCH_SEED,
                             max_attempts=2,
-                            time_budget_sec=0.25,
+                            time_budget_sec=None,
                         )
                     )
                 except Exception as exc:

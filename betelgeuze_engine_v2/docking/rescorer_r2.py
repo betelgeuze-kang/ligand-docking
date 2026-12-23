@@ -13,13 +13,22 @@ E_final(X) = E_base(X) + delta_E_theta(f_phys(X, R))
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+
+try:
+    from scipy.spatial import cKDTree as _cKDTree
+except Exception:  # pragma: no cover
+    _cKDTree = None
+
+DEFAULT_RESCORER_R2_MODEL_PATH: Path = Path(__file__).with_name(
+    "rescorer_r2_linear_v040.json"
+)
 
 # ---------------------------------------------------------------------------
 # Feature contract
@@ -243,6 +252,82 @@ class R2ComplexContext:
     r_cut: float
     w_rep: float
     w_core: float
+    # Precomputed SE(3)-invariant index/force-field helpers for fast exact scoring
+    rdkit_ff: Any = None
+    lig_elec_idx: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    lig_elec_q: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.float64)
+    )
+    rec_elec_idx: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    rec_elec_q: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.float64)
+    )
+    rec_acc_idx: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    rec_don_idx: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    rec_polar_idx: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    lig_formal_nonzero_local: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    lig_polar_local: np.ndarray = field(
+        default_factory=lambda: np.zeros((0,), dtype=np.int64)
+    )
+    _cached_rec_all_ref: Any = field(default=None, repr=False, compare=False)
+    _cached_rec_elec_xyz: np.ndarray | None = field(
+        default=None, repr=False, compare=False
+    )
+    _cached_rec_elec_r2: np.ndarray | None = field(
+        default=None, repr=False, compare=False
+    )
+    _cached_rec_heavy_ref: Any = field(default=None, repr=False, compare=False)
+    _cached_rec_heavy_r2: np.ndarray | None = field(
+        default=None, repr=False, compare=False
+    )
+    _cached_rec_polar_xyz: np.ndarray | None = field(
+        default=None, repr=False, compare=False
+    )
+
+    def _get_rec_elec_arrays(self) -> tuple[np.ndarray, np.ndarray]:
+        if (
+            self._cached_rec_all_ref is not self.rec_all_coords
+            or self._cached_rec_elec_xyz is None
+            or self._cached_rec_elec_r2 is None
+        ):
+            rpts = np.ascontiguousarray(
+                self.rec_all_coords[self.rec_elec_idx], dtype=np.float64
+            )
+            self._cached_rec_elec_xyz = rpts
+            self._cached_rec_elec_r2 = np.einsum("ij,ij->i", rpts, rpts)
+            self._cached_rec_all_ref = self.rec_all_coords
+        return self._cached_rec_elec_xyz, self._cached_rec_elec_r2
+
+    def _get_rec_heavy_arrays(self) -> tuple[np.ndarray, np.ndarray]:
+        if (
+            self._cached_rec_heavy_ref is not self.rec_heavy_coords
+            or self._cached_rec_heavy_r2 is None
+            or self._cached_rec_polar_xyz is None
+        ):
+            self._cached_rec_heavy_r2 = np.einsum(
+                "ij,ij->i", self.rec_heavy_coords, self.rec_heavy_coords
+            )
+            self._cached_rec_polar_xyz = (
+                np.ascontiguousarray(
+                    self.rec_heavy_coords[self.rec_polar_idx], dtype=np.float64
+                )
+                if self.rec_polar_idx.size
+                else np.zeros((0, 3), dtype=np.float64)
+            )
+            self._cached_rec_heavy_ref = self.rec_heavy_coords
+        return self._cached_rec_heavy_r2, self._cached_rec_polar_xyz
 
     @classmethod
     def from_prepared(
@@ -282,6 +367,7 @@ class R2ComplexContext:
         rdkit_template = None
         mmff_available = False
         mmff_props = None
+        rdkit_ff = None
         try:
             raw = _build_rdkit_molecule(
                 Chem, ligand, torch.as_tensor(ref_coords, dtype=torch.float64)
@@ -290,10 +376,17 @@ class R2ComplexContext:
             mmff_available = bool(AllChem.MMFFHasAllMoleculeParams(rdkit_template))
             if mmff_available:
                 mmff_props = AllChem.MMFFGetMoleculeProperties(rdkit_template)
+                if mmff_props is not None:
+                    rdkit_ff = AllChem.MMFFGetMoleculeForceField(
+                        rdkit_template, mmff_props
+                    )
+            else:
+                rdkit_ff = AllChem.UFFGetMoleculeForceField(rdkit_template)
         except Exception:
             rdkit_template = None
             mmff_available = False
             mmff_props = None
+            rdkit_ff = None
         lig_rings: list[tuple[int, ...]] = []
         if rdkit_template is not None:
             try:
@@ -454,26 +547,45 @@ class R2ComplexContext:
             rec_charged_xyz = np.zeros((0, 3), dtype=np.float64)
             rec_charged_sign = np.zeros((0,), dtype=np.int64)
         rec_donor_dirs = np.zeros((n_rec_heavy, 3), dtype=np.float64)
-        try:
-            for rj in range(n_rec_heavy):
-                if not bool(typing.rec_heavy_donor[rj]):
-                    continue
-                center = rec_heavy_coords[rj]
-                d = rec_heavy_coords - center
-                dist = np.sqrt(np.einsum("ij,ij->i", d, d))
-                nbs = np.nonzero((dist > 1.0e-9) & (dist <= 1.9))[0]
-                if nbs.size == 0:
-                    continue
-                vec = np.zeros(3, dtype=np.float64)
-                for nb in nbs.tolist():
-                    vec -= d[nb] / dist[nb]
-                norm = float(np.linalg.norm(vec))
-                if norm > 1e-6:
-                    rec_donor_dirs[rj] = vec / norm
-        except Exception:
-            rec_donor_dirs[:] = 0.0
         rec_donor_mask = np.asarray(typing.rec_heavy_donor, dtype=bool)
         rec_acceptor_mask = np.asarray(typing.rec_heavy_acceptor, dtype=bool)
+        rec_don_idx = np.nonzero(rec_donor_mask)[0]
+        rec_acc_idx = np.nonzero(rec_acceptor_mask)[0]
+        try:
+            if rec_don_idx.size and n_rec_heavy > 1:
+                if _cKDTree is not None:
+                    tree = _cKDTree(rec_heavy_coords)
+                    nb_lists = tree.query_ball_point(
+                        rec_heavy_coords[rec_don_idx], r=1.9 + 1.0e-12
+                    )
+                    for rj, nbs in zip(rec_don_idx.tolist(), nb_lists):
+                        if len(nbs) <= 1:
+                            continue
+                        center = rec_heavy_coords[rj]
+                        nb_arr = np.asarray(nbs, dtype=np.int64)
+                        d = rec_heavy_coords[nb_arr] - center
+                        dist = np.sqrt(np.einsum("ij,ij->i", d, d))
+                        keep = (dist > 1.0e-9) & (dist <= 1.9)
+                        if not np.any(keep):
+                            continue
+                        vec = -np.sum(d[keep] / dist[keep, None], axis=0)
+                        norm = float(np.linalg.norm(vec))
+                        if norm > 1e-6:
+                            rec_donor_dirs[rj] = vec / norm
+                else:
+                    for rj in rec_don_idx.tolist():
+                        center = rec_heavy_coords[rj]
+                        d = rec_heavy_coords - center
+                        dist = np.sqrt(np.einsum("ij,ij->i", d, d))
+                        nbs = np.nonzero((dist > 1.0e-9) & (dist <= 1.9))[0]
+                        if nbs.size == 0:
+                            continue
+                        vec = -np.sum(d[nbs] / dist[nbs, None], axis=0)
+                        norm = float(np.linalg.norm(vec))
+                        if norm > 1e-6:
+                            rec_donor_dirs[rj] = vec / norm
+        except Exception:
+            rec_donor_dirs[:] = 0.0
         ligand_elements = tuple(str(a.element).upper() for a in ligand.atoms)
         lig_formal = [int(a.formal_charge) for a in ligand.atoms]
         lig_halogen_carbon: list[tuple[int, int]] = []
@@ -537,6 +649,22 @@ class R2ComplexContext:
         rop_li = np.asarray([int(x[0]) for x in rop], dtype=np.int64)
         rop_lk = np.asarray([int(x[1]) for x in rop], dtype=np.int64)
         rop_rc = np.asarray([float(x[2]) for x in rop], dtype=np.float64)
+        lig_charges_arr = np.asarray(typing.lig_charges, dtype=np.float64)
+        lig_elec_idx = np.nonzero(lig_charges_arr != 0.0)[0]
+        lig_elec_q = np.ascontiguousarray(
+            lig_charges_arr[lig_elec_idx], dtype=np.float64
+        )
+        rec_elec_idx = np.nonzero(rec_all_charges != 0.0)[0]
+        rec_elec_q = np.ascontiguousarray(
+            rec_all_charges[rec_elec_idx], dtype=np.float64
+        )
+        rec_polar_idx = np.nonzero(rec_heavy_polar_mask)[0]
+        lig_heavy_formal_arr = np.asarray(ligand_heavy_formal, dtype=np.int64)
+        lig_formal_nonzero_local = np.nonzero(lig_heavy_formal_arr != 0)[0]
+        lig_polar_local = np.nonzero(
+            np.asarray(typing.lig_heavy_donor, dtype=bool)
+            | np.asarray(typing.lig_heavy_acceptor, dtype=bool)
+        )[0]
         return cls(
             receptor=receptor,
             ligand=ligand,
@@ -550,7 +678,7 @@ class R2ComplexContext:
             lig_heavy_vdw=lig_heavy_vdw,
             lig_shell_radii=lig_shell_radii,
             lig_heavy_flags=lig_heavy_flags,
-            lig_heavy_formal=np.asarray(ligand_heavy_formal, dtype=np.int64),
+            lig_heavy_formal=lig_heavy_formal_arr,
             rec_heavy_coords=rec_heavy_coords,
             rec_heavy_radii=rec_shell_radii,
             rec_shell_radii=rec_shell_radii,
@@ -564,7 +692,7 @@ class R2ComplexContext:
             rec_acceptor_mask=rec_acceptor_mask,
             rec_all_coords=rec_all_coords,
             rec_all_charges=rec_all_charges,
-            lig_charges=np.asarray(typing.lig_charges, dtype=np.float64),
+            lig_charges=lig_charges_arr,
             lig_formal_charges=np.asarray(lig_formal, dtype=np.int64),
             rdkit_template=rdkit_template,
             mmff_available=mmff_available,
@@ -590,6 +718,16 @@ class R2ComplexContext:
             r_cut=float(config.r_cut),
             w_rep=float(config.w_rep),
             w_core=float(config.w_core),
+            rdkit_ff=rdkit_ff,
+            lig_elec_idx=lig_elec_idx,
+            lig_elec_q=lig_elec_q,
+            rec_elec_idx=rec_elec_idx,
+            rec_elec_q=rec_elec_q,
+            rec_acc_idx=rec_acc_idx,
+            rec_don_idx=rec_don_idx,
+            rec_polar_idx=rec_polar_idx,
+            lig_formal_nonzero_local=lig_formal_nonzero_local,
+            lig_polar_local=lig_polar_local,
         )
 
     @classmethod
@@ -658,6 +796,11 @@ def _ligand_donor_dirs(ctx: R2ComplexContext, coords: np.ndarray) -> np.ndarray:
 
 
 def _mmff_single_point(ctx: R2ComplexContext, coords: np.ndarray) -> float:
+    if ctx.rdkit_ff is not None:
+        try:
+            return float(ctx.rdkit_ff.CalcEnergy(coords.ravel().tolist()))
+        except Exception:
+            pass
     if ctx.rdkit_template is None:
         return float("nan")
     try:
@@ -692,21 +835,32 @@ def _mmff_single_point(ctx: R2ComplexContext, coords: np.ndarray) -> float:
 
 
 def _electrostatics_4r(ctx: R2ComplexContext, coords: np.ndarray) -> float:
-    ql = ctx.lig_charges
-    qr = ctx.rec_all_charges
-    sel_l = np.nonzero(ql != 0.0)[0]
-    sel_r = np.nonzero(qr != 0.0)[0]
-    if sel_l.size == 0 or sel_r.size == 0:
+    if ctx.lig_elec_idx.size == 0 or ctx.rec_elec_idx.size == 0:
         return 0.0
-    rpts = ctx.rec_all_coords[sel_r]
-    q_r = qr[sel_r]
+    lpts_all = coords[ctx.lig_elec_idx]
+    q_l_all = ctx.lig_elec_q
+    rpts_all, r2_all = ctx._get_rec_elec_arrays()
+    lo = lpts_all.min(axis=0) - 8.0
+    hi = lpts_all.max(axis=0) + 8.0
+    in_box = (
+        (rpts_all[:, 0] >= lo[0])
+        & (rpts_all[:, 0] <= hi[0])
+        & (rpts_all[:, 1] >= lo[1])
+        & (rpts_all[:, 1] <= hi[1])
+        & (rpts_all[:, 2] >= lo[2])
+        & (rpts_all[:, 2] <= hi[2])
+    )
+    if not np.any(in_box):
+        return 0.0
+    rpts = rpts_all[in_box]
+    r2_self = r2_all[in_box]
+    q_r = ctx.rec_elec_q[in_box]
     cut2 = 64.0
     total = 0.0
-    r2_self = np.einsum("ij,ij->i", rpts, rpts)
-    for start in range(0, int(sel_l.size), 64):
-        idx = sel_l[start : start + 64]
-        lpts = coords[idx]
-        q_l = ql[idx]
+    n_l = int(lpts_all.shape[0])
+    for start in range(0, n_l, 64):
+        lpts = lpts_all[start : start + 64]
+        q_l = q_l_all[start : start + 64]
         l2 = np.einsum("ij,ij->i", lpts, lpts)
         r2 = l2[:, None] + r2_self[None, :] - 2.0 * (lpts @ rpts.T)
         r2 = np.maximum(r2, 0.0)
@@ -756,26 +910,41 @@ def _directional_hbond_and_buried(
     coords: np.ndarray,
     lig_heavy_coords: np.ndarray,
     contact5_counts: np.ndarray,
+    *,
+    crop_rec_idx: np.ndarray | None = None,
+    crop_r2_lr: np.ndarray | None = None,
 ) -> tuple[float, int]:
-    rec_don = ctx.rec_donor_mask
-    rec_acc = ctx.rec_acceptor_mask
     rec_heavy = ctx.rec_heavy_coords
     lig_don_local = ctx.lig_donor_local
     lig_acc_local = ctx.lig_acceptor_local
     satisfied: set[int] = set()
     directed_cos2: dict[tuple[int, int], float] = {}
+    hb_cut2 = 3.5 * 3.5
     # ligand donor -> receptor acceptor
-    if lig_don_local.size and int(np.count_nonzero(rec_acc)):
-        lig_d_xyz = lig_heavy_coords[lig_don_local]
-        rec_acc_idx = np.nonzero(rec_acc)[0]
-        rec_acc_xyz = rec_heavy[rec_acc_idx]
-        diff = lig_d_xyz[:, None, :] - rec_acc_xyz[None, :, :]
-        dmat = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
-        di, ai = np.nonzero(dmat <= 3.5)
-        for a, b in zip(di.tolist(), ai.tolist()):
-            local = int(lig_don_local[a])
+    if lig_don_local.size and ctx.rec_acc_idx.size:
+        if crop_rec_idx is not None and crop_r2_lr is not None:
+            acc_local_pos = np.nonzero(ctx.rec_acceptor_mask[crop_rec_idx])[0]
+            if acc_local_pos.size:
+                sub_r2 = crop_r2_lr[np.ix_(lig_don_local, acc_local_pos)]
+                di, ai = np.nonzero(sub_r2 <= hb_cut2)
+                pair_iter = (
+                    (int(lig_don_local[a]), int(crop_rec_idx[acc_local_pos[b]]))
+                    for a, b in zip(di.tolist(), ai.tolist())
+                )
+            else:
+                pair_iter = ()
+        else:
+            lig_d_xyz = lig_heavy_coords[lig_don_local]
+            rec_acc_xyz = rec_heavy[ctx.rec_acc_idx]
+            diff = lig_d_xyz[:, None, :] - rec_acc_xyz[None, :, :]
+            dmat = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
+            di, ai = np.nonzero(dmat <= 3.5)
+            pair_iter = (
+                (int(lig_don_local[a]), int(ctx.rec_acc_idx[b]))
+                for a, b in zip(di.tolist(), ai.tolist())
+            )
+        for local, rj in pair_iter:
             li = int(ctx.lig_heavy_indices[local])
-            rj = int(rec_acc_idx[b])
             dpos = coords[li]
             apos = rec_heavy[rj]
             best_lin = 0.0
@@ -806,16 +975,29 @@ def _directional_hbond_and_buried(
                     satisfied.add(local)
                 directed_cos2[key] = max(directed_cos2.get(key, 0.0), best_cos2)
     # receptor donor -> ligand acceptor (virtual D-H proxy)
-    if lig_acc_local.size and int(np.count_nonzero(rec_don)):
-        lig_a_xyz = lig_heavy_coords[lig_acc_local]
-        rec_don_idx = np.nonzero(rec_don)[0]
-        rec_don_xyz = rec_heavy[rec_don_idx]
-        diff = rec_don_xyz[:, None, :] - lig_a_xyz[None, :, :]
-        dmat = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
-        ri, ai = np.nonzero(dmat <= 3.5)
-        for a, b in zip(ri.tolist(), ai.tolist()):
-            rj = int(rec_don_idx[a])
-            local = int(lig_acc_local[b])
+    if lig_acc_local.size and ctx.rec_don_idx.size:
+        if crop_rec_idx is not None and crop_r2_lr is not None:
+            don_local_pos = np.nonzero(ctx.rec_donor_mask[crop_rec_idx])[0]
+            if don_local_pos.size:
+                sub_r2 = crop_r2_lr[np.ix_(lig_acc_local, don_local_pos)]
+                ai, ri = np.nonzero(sub_r2 <= hb_cut2)
+                pair_iter_r = (
+                    (int(crop_rec_idx[don_local_pos[a]]), int(lig_acc_local[b]))
+                    for b, a in zip(ai.tolist(), ri.tolist())
+                )
+            else:
+                pair_iter_r = ()
+        else:
+            lig_a_xyz = lig_heavy_coords[lig_acc_local]
+            rec_don_xyz = rec_heavy[ctx.rec_don_idx]
+            diff = rec_don_xyz[:, None, :] - lig_a_xyz[None, :, :]
+            dmat = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
+            ri, ai = np.nonzero(dmat <= 3.5)
+            pair_iter_r = (
+                (int(ctx.rec_don_idx[a]), int(lig_acc_local[b]))
+                for a, b in zip(ri.tolist(), ai.tolist())
+            )
+        for rj, local in pair_iter_r:
             li = int(ctx.lig_heavy_indices[local])
             apos = coords[li]
             dpos = rec_heavy[rj]
@@ -839,11 +1021,7 @@ def _directional_hbond_and_buried(
             directed_cos2[key] = max(directed_cos2.get(key, 0.0), w_cos2)
     directional_strength = float(sum(max(0.0, v) for v in directed_cos2.values()))
     buried_unsat = 0
-    for local in range(ctx.n_lig_heavy):
-        is_don = bool(ctx.typing.lig_heavy_donor[local])
-        is_acc = bool(ctx.typing.lig_heavy_acceptor[local])
-        if not (is_don or is_acc):
-            continue
+    for local in ctx.lig_polar_local.tolist():
         if int(contact5_counts[local]) >= 8 and local not in satisfied:
             buried_unsat += 1
     return directional_strength, buried_unsat
@@ -897,8 +1075,8 @@ def compute_pose_raw_features(
     feats["elec_4r_clipped"] = float(max(-15.0, min(15.0, elec_total)))
     # salt bridges
     salt_count = 0
-    if ctx.rec_charged_xyz.shape[0] and np.any(ctx.lig_heavy_formal != 0):
-        lig_charged_local = np.nonzero(ctx.lig_heavy_formal != 0)[0]
+    if ctx.rec_charged_xyz.shape[0] and ctx.lig_formal_nonzero_local.size:
+        lig_charged_local = ctx.lig_formal_nonzero_local
         lig_xyz = lig_heavy_coords[lig_charged_local]
         diff = lig_xyz[:, None, :] - ctx.rec_charged_xyz[None, :, :]
         dmat = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
@@ -909,23 +1087,42 @@ def compute_pose_raw_features(
         )
         salt_count = int(np.count_nonzero(close & (sign_product < 0)))
     feats["salt_bridge_count"] = float(salt_count)
-    # pairwise ligand heavy x receptor heavy distances
-    l2 = np.einsum("ij,ij->i", lig_heavy_coords, lig_heavy_coords)
-    r2_all = np.einsum("ij,ij->i", ctx.rec_heavy_coords, ctx.rec_heavy_coords)
-    r2_lr = (
-        l2[:, None]
-        + r2_all[None, :]
-        - 2.0 * (lig_heavy_coords @ ctx.rec_heavy_coords.T)
+    # pairwise ligand heavy x receptor heavy distances (exact +/-5.0 A bbox crop)
+    r2_rec_all, _rec_polar_all = ctx._get_rec_heavy_arrays()
+    lo5 = lig_heavy_coords.min(axis=0) - 5.0
+    hi5 = lig_heavy_coords.max(axis=0) + 5.0
+    rec_box_mask = (
+        (ctx.rec_heavy_coords[:, 0] >= lo5[0])
+        & (ctx.rec_heavy_coords[:, 0] <= hi5[0])
+        & (ctx.rec_heavy_coords[:, 1] >= lo5[1])
+        & (ctx.rec_heavy_coords[:, 1] <= hi5[1])
+        & (ctx.rec_heavy_coords[:, 2] >= lo5[2])
+        & (ctx.rec_heavy_coords[:, 2] <= hi5[2])
     )
-    r2_lr = np.maximum(r2_lr, 0.0)
-    contact45_per_atom = np.sum(r2_lr <= 4.5 * 4.5, axis=1)
-    contact5_counts = np.sum(r2_lr <= 5.0 * 5.0, axis=1)
+    crop_rec_idx = np.nonzero(rec_box_mask)[0]
+    if crop_rec_idx.size:
+        rec_crop_xyz = ctx.rec_heavy_coords[crop_rec_idx]
+        l2 = np.einsum("ij,ij->i", lig_heavy_coords, lig_heavy_coords)
+        r2_crop = r2_rec_all[crop_rec_idx]
+        r2_lr = l2[:, None] + r2_crop[None, :] - 2.0 * (lig_heavy_coords @ rec_crop_xyz.T)
+        r2_lr = np.maximum(r2_lr, 0.0)
+        contact45_per_atom = np.sum(r2_lr <= 4.5 * 4.5, axis=1)
+        contact5_counts = np.sum(r2_lr <= 5.0 * 5.0, axis=1)
+    else:
+        r2_lr = np.zeros((ctx.n_lig_heavy, 0), dtype=np.float64)
+        contact45_per_atom = np.zeros((ctx.n_lig_heavy,), dtype=np.int64)
+        contact5_counts = np.zeros((ctx.n_lig_heavy,), dtype=np.int64)
     feats["buried_lig_heavy_fraction"] = float(
         np.count_nonzero(contact45_per_atom >= 1)
     ) / n_heavy
     # directional H-bond strength + buried unsatisfied polar fraction
     hb_strength, buried_unsat = _directional_hbond_and_buried(
-        ctx, coords, lig_heavy_coords, contact5_counts
+        ctx,
+        coords,
+        lig_heavy_coords,
+        contact5_counts,
+        crop_rec_idx=crop_rec_idx,
+        crop_r2_lr=r2_lr,
     )
     feats["directional_hbond_strength"] = hb_strength
     feats["buried_unsatisfied_polar_frac"] = float(buried_unsat) / float(
@@ -949,35 +1146,35 @@ def compute_pose_raw_features(
             if ang >= 60.0:
                 pi_tshape += 1
     feats["pi_pi_tshape_count"] = float(pi_tshape)
-    # halogen bonds
+    # halogen bonds (exact subset of +/-5.0 A bbox crop since halogen cutoff is 3.5 A)
     halogen_count = 0
-    if ctx.lig_halogen_carbon and int(np.count_nonzero(ctx.rec_heavy_polar_mask)):
-        rec_polar_idx = np.nonzero(ctx.rec_heavy_polar_mask)[0]
-        rec_polar_xyz = ctx.rec_heavy_coords[rec_polar_idx]
-        for hal_idx, c_idx in ctx.lig_halogen_carbon:
-            xpos = coords[hal_idx]
-            cpos = coords[c_idx]
-            v_xa = rec_polar_xyz - xpos
-            dist = np.linalg.norm(v_xa, axis=1)
-            close = dist <= 3.5
-            if not np.any(close):
-                continue
-            v1 = cpos - xpos
-            n1 = float(np.linalg.norm(v1))
-            if n1 < 1e-9:
-                continue
-            sel = np.nonzero(close)[0]
-            for k in sel.tolist():
-                v2 = v_xa[k]
-                n2 = float(dist[k])
-                if n2 < 1e-9:
+    if ctx.lig_halogen_carbon and crop_rec_idx.size:
+        crop_polar_idx = crop_rec_idx[ctx.rec_heavy_polar_mask[crop_rec_idx]]
+        if crop_polar_idx.size:
+            rec_polar_xyz = ctx.rec_heavy_coords[crop_polar_idx]
+            for hal_idx, c_idx in ctx.lig_halogen_carbon:
+                xpos = coords[hal_idx]
+                cpos = coords[c_idx]
+                v_xa = rec_polar_xyz - xpos
+                dist2 = np.einsum("ij,ij->i", v_xa, v_xa)
+                sel = np.nonzero(dist2 <= 3.5 * 3.5)[0]
+                if not sel.size:
                     continue
-                cos_ang = max(
-                    -1.0, min(1.0, float(np.dot(v1, v2) / (n1 * n2)))
-                )
-                ang = math.degrees(math.acos(cos_ang))
-                if ang >= 140.0:
-                    halogen_count += 1
+                v1 = cpos - xpos
+                n1 = float(np.linalg.norm(v1))
+                if n1 < 1e-9:
+                    continue
+                for k in sel.tolist():
+                    v2 = v_xa[k]
+                    n2 = math.sqrt(float(dist2[k]))
+                    if n2 < 1e-9:
+                        continue
+                    cos_ang = max(
+                        -1.0, min(1.0, float(np.dot(v1, v2) / (n1 * n2)))
+                    )
+                    ang = math.degrees(math.acos(cos_ang))
+                    if ang >= 140.0:
+                        halogen_count += 1
     feats["halogen_bond_count"] = float(halogen_count)
     # internal repulsive-only energy
     feats["E_int_repulsive_only"] = _internal_repulsive_only(ctx, coords)
@@ -1245,10 +1442,17 @@ class GBDTRescorerR2:
         return cls(payload)
 
 
+def load_default_rescorer_r2_model() -> LinearRescorerR2:
+    """Load the officially bundled v0.4.0-alpha 23-parameter 4R-Linear model."""
+    return LinearRescorerR2.from_json(DEFAULT_RESCORER_R2_MODEL_PATH)
+
+
 def load_rescorer_r2_model(model: Any) -> Any | None:
-    """Load a frozen linear or GBDT R2 model from path/payload/object."""
+    """Load a frozen linear or GBDT R2 model from path/payload/object or 'default'."""
     if model is None:
         return None
+    if isinstance(model, str) and model in {"default", "bundled", "4R-Linear", "v0.4.0-alpha"}:
+        return load_default_rescorer_r2_model()
     if isinstance(model, (str, Path)):
         payload = json.loads(Path(model).read_text(encoding="utf-8"))
     elif isinstance(model, Mapping):
@@ -1266,6 +1470,7 @@ def load_rescorer_r2_model(model: Any) -> Any | None:
 
 
 __all__ = [
+    "DEFAULT_RESCORER_R2_MODEL_PATH",
     "FEATURE_NAMES",
     "FEATURE_INDEX",
     "N_FEATURES",
@@ -1281,5 +1486,6 @@ __all__ = [
     "LinearRescorerR2",
     "GBDTRescorerR2",
     "validate_sign_constraints",
+    "load_default_rescorer_r2_model",
     "load_rescorer_r2_model",
 ]
