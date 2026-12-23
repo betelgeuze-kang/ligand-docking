@@ -3,6 +3,7 @@
 mod complete_fixed64_pipeline;
 mod docking_v2;
 mod fixed64_pipeline;
+mod scorer_v2;
 
 use betelgeuze_docking_search::{
     NativeScorerV1Atom, NativeScorerV1Backend, NativeScorerV1Config, NativeScorerV1Context,
@@ -991,6 +992,7 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     docking_v2::register(module)?;
     fixed64_pipeline::register(module)?;
     complete_fixed64_pipeline::register(module)?;
+    scorer_v2::register(module)?;
     Ok(())
 }
 

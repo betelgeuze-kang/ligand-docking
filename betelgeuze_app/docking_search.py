@@ -890,6 +890,7 @@ def _generate_multi_conformer_search(
     diversity_rmsd_angstrom: float,
     max_receptor_atoms: int,
     receptor_crop_margin_angstrom: float,
+    coarse_scorer_fn: Any | None = None,
 ) -> CoarseSearchResult:
     used_conformers = conformer_tensors[:MAX_MULTI_CONFORMERS]
     conformer_count = len(used_conformers)
@@ -1013,13 +1014,30 @@ def _generate_multi_conformer_search(
 
     scoring_start = time.perf_counter()
     try:
-        coarse_terms = score_coarse_poses(
-            rigid_coordinates,
-            cropped_receptor,
-            cropped_elements,
-            ligand_elements_norm,
-            pocket,
-        )
+        if coarse_scorer_fn is not None:
+            raw_scores = coarse_scorer_fn(rigid_coordinates)
+            scores_t = (
+                raw_scores.detach().to(dtype=torch.float64, device="cpu")
+                if isinstance(raw_scores, torch.Tensor)
+                else torch.as_tensor(raw_scores, dtype=torch.float64)
+            )
+            zeros = torch.zeros_like(scores_t)
+            coarse_terms = {
+                "vdw": zeros,
+                "electrostatics": zeros,
+                "hydrophobic": zeros,
+                "polar": zeros,
+                "pocket_prior": zeros,
+                "total_score": scores_t,
+            }
+        else:
+            coarse_terms = score_coarse_poses(
+                rigid_coordinates,
+                cropped_receptor,
+                cropped_elements,
+                ligand_elements_norm,
+                pocket,
+            )
     except Exception as exc:
         raise ValueError(f"coarse scoring failed: {exc}") from exc
     scoring_elapsed = time.perf_counter() - scoring_start
@@ -1181,6 +1199,7 @@ def generate_coarse_to_fine_candidates(
     max_receptor_atoms: int = MAX_COARSE_RECEPTOR_ATOMS,
     receptor_crop_margin_angstrom: float = COARSE_RECEPTOR_CROP_MARGIN_ANGSTROM,
     conformer_coordinates: Sequence[torch.Tensor] | None = None,
+    coarse_scorer_fn: Any | None = None,
 ) -> CoarseSearchResult:
     """Generate deterministic coarse poses, coarse-score, and diversify.
 
@@ -1250,6 +1269,7 @@ def generate_coarse_to_fine_candidates(
             diversity_rmsd_angstrom=float(diversity_rmsd_angstrom),
             max_receptor_atoms=int(max_receptor_atoms),
             receptor_crop_margin_angstrom=float(receptor_crop_margin_angstrom),
+            coarse_scorer_fn=coarse_scorer_fn,
         )
     if conformer_tensors is not None:
         # A single supplied conformer follows the exact single-conformer path.
@@ -1364,13 +1384,30 @@ def generate_coarse_to_fine_candidates(
 
     scoring_start = time.perf_counter()
     try:
-        coarse_terms = score_coarse_poses(
-            rigid_coordinates,
-            cropped_receptor,
-            cropped_elements,
-            ligand_elements_norm,
-            pocket,
-        )
+        if coarse_scorer_fn is not None:
+            raw_scores = coarse_scorer_fn(rigid_coordinates)
+            scores_t = (
+                raw_scores.detach().to(dtype=torch.float64, device="cpu")
+                if isinstance(raw_scores, torch.Tensor)
+                else torch.as_tensor(raw_scores, dtype=torch.float64)
+            )
+            zeros = torch.zeros_like(scores_t)
+            coarse_terms = {
+                "vdw": zeros,
+                "electrostatics": zeros,
+                "hydrophobic": zeros,
+                "polar": zeros,
+                "pocket_prior": zeros,
+                "total_score": scores_t,
+            }
+        else:
+            coarse_terms = score_coarse_poses(
+                rigid_coordinates,
+                cropped_receptor,
+                cropped_elements,
+                ligand_elements_norm,
+                pocket,
+            )
     except Exception as exc:
         raise ValueError(f"coarse scoring failed: {exc}") from exc
     scoring_elapsed = time.perf_counter() - scoring_start

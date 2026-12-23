@@ -1040,6 +1040,9 @@ def run_docking_pipeline(
     top_k: int = 5,
     refine: bool = True,
     max_conformers: int = DEFAULT_MAX_CONFORMERS,
+    *,
+    scorer_version: str = "v1",
+    scorer_v2_config: Any | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1206,12 +1209,43 @@ def run_docking_pipeline(
         large_ring_fallback_reason = str(
             getattr(scoring_session, "fallback_reason", "") or ""
         )
-        hard_objective = (
-            build_chemistry_objective(scoring_session) if refine else None
-        )
-        soft_objective = (
-            build_soft_core_chemistry_objective(scoring_session) if refine else None
-        )
+        if scorer_version not in {"v1", "v2"}:
+            raise ValueError(f"unsupported scorer_version: {scorer_version!r}")
+        use_scorer_v2 = scorer_version == "v2"
+        scorer_v2_session: Any | None = None
+        if use_scorer_v2:
+            from betelgeuze_engine_v2.docking.scorer_v2 import (
+                SCORER_V2_BACKEND_ID,
+                ScorerV2Config,
+                ScorerV2Session,
+            )
+
+            v2_cfg = (
+                scorer_v2_config
+                if isinstance(scorer_v2_config, ScorerV2Config)
+                else ScorerV2Config()
+            )
+            scorer_v2_session = ScorerV2Session(
+                receptor,
+                ligand,
+                pocket_definition["center"],
+                pocket_definition["size"],
+                rotors=rotors,
+                config=v2_cfg,
+            )
+            hard_objective = (
+                scorer_v2_session.build_objective(soft_core=False) if refine else None
+            )
+            soft_objective = (
+                scorer_v2_session.build_objective(soft_core=True) if refine else None
+            )
+        else:
+            hard_objective = (
+                build_chemistry_objective(scoring_session) if refine else None
+            )
+            soft_objective = (
+                build_soft_core_chemistry_objective(scoring_session) if refine else None
+            )
         timings["scoring_setup"] = time.perf_counter() - phase
 
         phase = time.perf_counter()
@@ -1332,6 +1366,15 @@ def run_docking_pipeline(
                 if len(active_conformers) > 1
                 else ""
             )
+        if use_scorer_v2 and scorer_v2_session is not None and _callable_accepts_keyword(
+            generate_coarse_to_fine_candidates,
+            "coarse_scorer_fn",
+        ):
+            search_kwargs["coarse_scorer_fn"] = (
+                lambda coords_batch: scorer_v2_session.score_batch(
+                    coords_batch, soft_core=False
+                )
+            )
         coarse_search = generate_coarse_to_fine_candidates(
             receptor_coordinates,
             receptor_elements,
@@ -1391,7 +1434,14 @@ def run_docking_pipeline(
         single_pose_scorer_overridden = (
             score_pose_coordinates is not _ORIGINAL_SCORE_POSE_COORDINATES
         )
-        if single_pose_scorer_overridden:
+        if use_scorer_v2 and scorer_v2_session is not None:
+            batch_terms = [
+                scorer_v2_session.score_terms(payload["coordinates"], soft_core=False)
+                for payload in batch_candidates
+            ]
+            batch_failures = []
+            batch_scoring_used = True
+        elif single_pose_scorer_overridden:
             # Preserve explicit single-pose scorer overrides (e.g. tests that
             # wrap ``pipeline.score_pose_coordinates`` to count calls or inject
             # failures) instead of bypassing them through the batch path.
@@ -1507,8 +1557,16 @@ def run_docking_pipeline(
             max_torsion_step_radians=SOFT_CORE_MAX_TORSION_STEP,
         )
         hard_refinement_config = P0RefinementConfig(
-            max_iterations=REFINEMENT_MAX_ITERATIONS,
-            max_evaluations=REFINEMENT_MAX_EVALUATIONS,
+            max_iterations=(
+                max(REFINEMENT_MAX_ITERATIONS, 120)
+                if use_scorer_v2
+                else REFINEMENT_MAX_ITERATIONS
+            ),
+            max_evaluations=(
+                max(REFINEMENT_MAX_EVALUATIONS, 600)
+                if use_scorer_v2
+                else REFINEMENT_MAX_EVALUATIONS
+            ),
             gradient_tolerance=REFINEMENT_GRADIENT_TOLERANCE,
             max_translation_step_angstrom=REFINEMENT_MAX_TRANSLATION_STEP,
             max_rotation_step_radians=REFINEMENT_MAX_ROTATION_STEP,
@@ -1540,14 +1598,20 @@ def run_docking_pipeline(
                     )
                     if not bool(torch.isfinite(refined_coordinates).all().item()):
                         raise ValueError("refinement produced non-finite coordinates")
-                    final_terms = score_pose_coordinates(
-                        scoring_session,
-                        refined_coordinates,
-                        proposal_index=int(candidate.proposal_index),
-                        seed=SEARCH_SEED,
-                        rotation=rotation,
-                        translation=translation,
-                    )
+                    if use_scorer_v2 and scorer_v2_session is not None:
+                        final_terms = scorer_v2_session.score_terms(
+                            refined_coordinates,
+                            soft_core=False,
+                        )
+                    else:
+                        final_terms = score_pose_coordinates(
+                            scoring_session,
+                            refined_coordinates,
+                            proposal_index=int(candidate.proposal_index),
+                            seed=SEARCH_SEED,
+                            rotation=rotation,
+                            translation=translation,
+                        )
                     refined = True
                     final_score = float(final_terms["total_score"])
                     if final_score > initial_score:
