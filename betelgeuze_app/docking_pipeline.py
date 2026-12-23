@@ -79,6 +79,10 @@ from betelgeuze_app.docking_torsions import detect_ligand_rotors, rotors_to_dict
 SEARCH_BUDGET = FINE_CANDIDATE_COUNT
 SEARCH_SEED = 7
 MULTI_CONFORMER_FINE_CANDIDATE_COUNT = 96
+MULTI_CONFORMER_SEARCH_CAP = 4
+MIN_COARSE_POSES_PER_CONFORMER = 1024
+MAX_MULTI_CONFORMER_COARSE_CANDIDATES = 4096
+RIGID_LIGAND_MIN_HEAVY_ATOMS = 6
 DEFAULT_MAX_CONFORMERS = 8
 MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
@@ -1176,26 +1180,49 @@ def run_docking_pipeline(
             generate_coarse_to_fine_candidates,
             "conformer_coordinates",
         )
+        orig_heavy_count = sum(
+            1 for element in orig_ligand_elements if str(element).upper() != "H"
+        )
+        active_conformers = list(conformer_coordinates)
+        if len(rotors) == 0 and orig_heavy_count >= RIGID_LIGAND_MIN_HEAVY_ATOMS:
+            active_conformers = active_conformers[:1]
+            conformer_summary["rigid_gate_applied"] = True
+        elif len(active_conformers) > MULTI_CONFORMER_SEARCH_CAP:
+            active_conformers = active_conformers[:MULTI_CONFORMER_SEARCH_CAP]
+            conformer_summary["search_conformer_capped"] = True
         use_multi_conformer_search = (
-            len(conformer_coordinates) > 1 and search_supports_conformers
+            len(active_conformers) > 1 and search_supports_conformers
         )
         if use_multi_conformer_search:
             search_budget = MULTI_CONFORMER_FINE_CANDIDATE_COUNT
+            effective_coarse_count = min(
+                MAX_MULTI_CONFORMER_COARSE_CANDIDATES,
+                max(
+                    COARSE_CANDIDATE_COUNT,
+                    MIN_COARSE_POSES_PER_CONFORMER * len(active_conformers),
+                ),
+            )
+            effective_top_pool = min(
+                1024,
+                max(COARSE_TOP_POOL_SIZE, 256 * len(active_conformers)),
+            )
             search_kwargs: dict[str, Any] = {
-                "conformer_coordinates": list(conformer_coordinates),
+                "conformer_coordinates": active_conformers,
             }
             conformer_summary["search_conformer_count"] = int(
-                len(conformer_coordinates)
+                len(active_conformers)
             )
             conformer_summary["search_conformer_fallback_reason"] = ""
         else:
             search_budget = FINE_CANDIDATE_COUNT
+            effective_coarse_count = COARSE_CANDIDATE_COUNT
+            effective_top_pool = COARSE_TOP_POOL_SIZE
             search_kwargs = {}
             conformer_summary["search_conformer_count"] = 1
             conformer_summary["search_conformer_fallback_reason"] = (
                 "generate_coarse_to_fine_candidates lacks conformer_coordinates "
                 "support"
-                if len(conformer_coordinates) > 1
+                if len(active_conformers) > 1
                 else ""
             )
         coarse_search = generate_coarse_to_fine_candidates(
@@ -1206,8 +1233,8 @@ def run_docking_pipeline(
             pocket_definition,
             rotors=rotors,
             seed=SEARCH_SEED,
-            coarse_candidate_count=COARSE_CANDIDATE_COUNT,
-            top_pool_size=COARSE_TOP_POOL_SIZE,
+            coarse_candidate_count=effective_coarse_count,
+            top_pool_size=effective_top_pool,
             fine_candidate_count=search_budget,
             diversity_rmsd_angstrom=DIVERSITY_RMSD_ANGSTROM,
             **search_kwargs,
