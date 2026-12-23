@@ -188,6 +188,9 @@ pub struct NativeScorerV2Context {
 
     // Strictly upper-triangular ligand heavy internal pairs: (hi, hk) with hi < hk
     internal_pairs: Vec<(usize, usize)>,
+    // Pure-repulsive Pauli core guard pairs in full ligand indices: (li, lk, r_core)
+    // Covers heavy 1-4 pairs (graph_dist==3) and H-involving internal pairs (graph_dist>=4).
+    internal_rep_only_pairs: Vec<(usize, usize, f64)>,
 
     // Pocket box center & half extents
     box_center: [f64; 3],
@@ -502,9 +505,19 @@ impl NativeScorerV2Context {
             let is_hyd = self.lig_heavy_hyd[hi] && self.lig_heavy_hyd[hk];
             let is_hb = (self.lig_heavy_donor[hi] && self.lig_heavy_acceptor[hk])
                 || (self.lig_heavy_acceptor[hi] && self.lig_heavy_donor[hk]);
-            let (f_tot, df_dd, _, _, _, _, _) = pair_base_terms(
+            let (mut f_tot, mut df_dd, _, _, _, _, _) = pair_base_terms(
                 d, is_hyd, is_hb, w_g1, w_g2, w_rep, w_hyd, w_hb, soft_core, soft_scale,
             );
+            // Hotfix 3.0b: Apply identical C^1 Pauli Core exclusion wall to internal heavy pairs
+            if w_core_eff > 0.0 {
+                let r_core = core_ratio * (self.lig_heavy_vdw[hi] + self.lig_heavy_vdw[hk]);
+                if r < r_core {
+                    let pen = r_core - r;
+                    let e_core = w_core_eff * pen * pen;
+                    f_tot += e_core;
+                    df_dd += -2.0 * w_core_eff * pen;
+                }
+            }
             bd.internal += s * f_tot;
             if compute_grad && inv_r > 0.0 {
                 let coeff = (ds * f_tot + s * df_dd) * inv_r;
@@ -517,6 +530,37 @@ impl NativeScorerV2Context {
                 grad[lk][0] -= gx;
                 grad[lk][1] -= gy;
                 grad[lk][2] -= gz;
+            }
+        }
+
+        // 3b. Pure-repulsive Pauli Core guard for heavy 1-4 and H-involving internal pairs
+        if w_core_eff > 0.0 {
+            for &(li, lk, r_core) in &self.internal_rep_only_pairs {
+                let pi = lig_coords[li];
+                let pk = lig_coords[lk];
+                let ux = pi[0] - pk[0];
+                let uy = pi[1] - pk[1];
+                let uz = pi[2] - pk[2];
+                let r2 = ux * ux + uy * uy + uz * uz;
+                if r2 >= r_core * r_core {
+                    continue;
+                }
+                let r = r2.sqrt();
+                let pen = r_core - r;
+                let e_core = w_core_eff * pen * pen;
+                bd.internal += e_core;
+                if compute_grad && r > R_SAFE_EPS {
+                    let coeff = (-2.0 * w_core_eff * pen) / r;
+                    let gx = coeff * ux;
+                    let gy = coeff * uy;
+                    let gz = coeff * uz;
+                    grad[li][0] += gx;
+                    grad[li][1] += gy;
+                    grad[li][2] += gz;
+                    grad[lk][0] -= gx;
+                    grad[lk][1] -= gy;
+                    grad[lk][2] -= gz;
+                }
             }
         }
 
@@ -570,6 +614,7 @@ impl NativeScorerV2Context {
         rec_all_coords: PyReadonlyArray2<f64>,
         rec_all_charges: Vec<f64>,
         internal_pairs: Vec<(usize, usize)>,
+        internal_rep_only_pairs: Vec<(usize, usize, f64)>,
         box_center: [f64; 3],
         box_half: [f64; 3],
         r_on: f64,
@@ -612,6 +657,13 @@ impl NativeScorerV2Context {
             if a >= b || b >= n_lh {
                 return Err(PyValueError::new_err(
                     "internal_pairs must be strictly upper-triangular (i < k < n_lig_heavy)",
+                ));
+            }
+        }
+        for &(a, b, rc) in &internal_rep_only_pairs {
+            if a >= b || b >= n_lig_total || !rc.is_finite() || rc <= 0.0 {
+                return Err(PyValueError::new_err(
+                    "internal_rep_only_pairs must have a < b < n_lig_total and positive finite r_core",
                 ));
             }
         }
@@ -680,6 +732,7 @@ impl NativeScorerV2Context {
             rec_all_charges,
             rec_elec_grid,
             internal_pairs,
+            internal_rep_only_pairs,
             box_center,
             box_half,
             r_on,
