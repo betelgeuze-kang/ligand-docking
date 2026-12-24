@@ -591,25 +591,44 @@ def install_stack_round3_integrity_compat() -> str:
 
     from betelgeuze_engine_v2._numpy_molecular import serialization as fast_serialization
 
+    def _run_fast_sha(fn, s) -> str:
+        try:
+            return fn(s)
+        except fast_serialization.CanonicalSerializationError as exc:
+            raise serialization.CanonicalSerializationError(str(exc)) from exc
+
     def canonical_system_sha256(system) -> str:
         return _cached_canonical_sha(
             "system",
             system,
-            lambda s: hashlib.sha256(fast_serialization._fast_system_json_bytes(s)).hexdigest(),
+            lambda s: _run_fast_sha(
+                lambda x: hashlib.sha256(fast_serialization._fast_system_json_bytes(x)).hexdigest(),
+                s,
+            ),
         )
 
     def canonical_topology_sha256(system) -> str:
         return _cached_canonical_sha(
             "topology",
             system,
-            lambda s: hashlib.sha256(fast_serialization._fast_topology_json_str(s).encode("utf-8")).hexdigest(),
+            lambda s: _run_fast_sha(
+                lambda x: hashlib.sha256(
+                    fast_serialization._fast_topology_json_str(x).encode("utf-8")
+                ).hexdigest(),
+                s,
+            ),
         )
 
     def canonical_coordinates_sha256(system) -> str:
         return _cached_canonical_sha(
             "coordinates",
             system,
-            lambda s: hashlib.sha256(fast_serialization._fast_coordinates_json_str(s).encode("utf-8")).hexdigest(),
+            lambda s: _run_fast_sha(
+                lambda x: hashlib.sha256(
+                    fast_serialization._fast_coordinates_json_str(x).encode("utf-8")
+                ).hexdigest(),
+                s,
+            ),
         )
 
     from betelgeuze_engine_v2._array_backend import to_numpy as _to_numpy_coords
