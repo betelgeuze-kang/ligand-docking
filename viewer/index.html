@@ -177,6 +177,11 @@
         <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.5.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
         <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
         <div class="control-group">
+          <label for="dockingApiToken">API Token (선택, Bearer)</label>
+          <input type="password" id="dockingApiToken" class="search-input" placeholder="PRODUCT_API_TOKEN (선택 · 현재 탭 세션에만 보관)" autocomplete="off" spellcheck="false"/>
+          <div id="dockingApiTokenHint" class="status-banner muted">토큰은 현재 브라우저 탭의 sessionStorage에만 보관되며 영구 저장소나 디스크에 기록하지 않습니다. API 인증이 꺼져 있으면 비워 두세요.</div>
+        </div>
+        <div class="control-group">
           <label>Receptor (PDB only)</label>
           <input type="file" id="dockingReceptorInput" accept=".pdb"/>
         </div>
@@ -211,8 +216,9 @@
         <div id="dockingJobId" class="status-banner muted">job: -</div>
         <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
         <div id="dockingSummary" class="docking-summary"></div>
+        <div id="dockingPoseDetail" class="docking-pose-detail" aria-live="polite"></div>
         <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
-        <div id="dockingArtifactList" class="docking-artifact-list"></div>
+        <div id="dockingArtifactList" class="docking-artifact-list" data-primary-sdf="top_poses.sdf" data-primary-sdf-label="SDF 다운로드 (결합차수·점수 포함)"></div>
       </div>
 
       <!-- Confidence Legend -->

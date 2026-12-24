@@ -11,16 +11,84 @@
   const API_BASE = String(window.COMMERCIAL_API_BASE || FILE_BASE).replace(/\/+$/, '');
   const POLL_MS = 1500;
   const DEFAULT_ENGINE_PROFILE = 'v2+ils+r35';
+  const API_TOKEN_STORAGE_KEY = 'betelgeuze.commercial.apiToken';
+  const PRIMARY_SDF_ARTIFACT = 'top_poses.sdf';
+  const PRIMARY_SDF_DOWNLOAD_LABEL = 'SDF 다운로드 (결합차수·점수 포함)';
 
   const state = {
     jobId: null,
     lastJob: null,
     timer: null,
     health: null,
+    apiToken: '',
+    selectedPoseRank: 1,
+    selectedPoseJobId: null,
   };
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function readSessionToken() {
+    try {
+      if (typeof window.sessionStorage === 'undefined' || !window.sessionStorage) return '';
+      const value = window.sessionStorage.getItem(API_TOKEN_STORAGE_KEY);
+      return typeof value === 'string' ? value.trim() : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function persistSessionToken(token) {
+    try {
+      if (typeof window.sessionStorage === 'undefined' || !window.sessionStorage) return;
+      const normalized = String(token || '').trim();
+      if (normalized) {
+        window.sessionStorage.setItem(API_TOKEN_STORAGE_KEY, normalized);
+      } else {
+        window.sessionStorage.removeItem(API_TOKEN_STORAGE_KEY);
+      }
+    } catch (error) {
+      // Tab storage can be unavailable (private mode / restricted file origin); keep memory only.
+    }
+  }
+
+  function getApiToken() {
+    const input = byId('dockingApiToken');
+    if (input && typeof input.value === 'string') {
+      return input.value.trim();
+    }
+    return String(state.apiToken || '').trim();
+  }
+
+  function authHeaders(extraHeaders = undefined) {
+    const headers = new Headers(extraHeaders || {});
+    const token = getApiToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    return headers;
+  }
+
+  function artifactUrl(jobId, name) {
+    return `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(name)}`;
+  }
+
+  function responseErrorDetail(response, payload) {
+    if (payload && payload.detail != null) {
+      return typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
+    }
+    return response.statusText || 'request failed';
+  }
+
+  async function parseErrorResponse(response) {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      payload = null;
+    }
+    return responseErrorDetail(response, payload);
   }
 
   function setStatus(message, tone = 'info') {
@@ -46,7 +114,8 @@
   }
 
   async function api(path, options = {}) {
-    const response = await fetch(`${API_BASE}${path}`, options);
+    const requestOptions = { ...options, headers: authHeaders(options.headers) };
+    const response = await fetch(`${API_BASE}${path}`, requestOptions);
     let payload = null;
     try {
       payload = await response.json();
@@ -54,10 +123,7 @@
       payload = null;
     }
     if (!response.ok) {
-      let detail = response.statusText || 'request failed';
-      if (payload && payload.detail != null) {
-        detail = typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
-      }
+      const detail = responseErrorDetail(response, payload);
       throw new Error(`${response.status} ${detail}`);
     }
     return payload;
@@ -221,21 +287,67 @@
     return 0;
   }
 
-  function appendTopPoseDetails(summary, container) {
+  function poseForRank(summary, rank) {
     const ranking = Array.isArray(summary?.ranking) ? summary.ranking : [];
-    const top = ranking[0];
+    if (!ranking.length) return null;
+    const target = ranking.find((pose) => String(pose?.rank ?? '') === String(rank));
+    return target || ranking[0];
+  }
+
+  function rescoreValue(pose, keys) {
+    for (const key of keys) {
+      const numeric = finiteNumber(pose?.[key]);
+      if (numeric !== null) return numeric;
+    }
+    return null;
+  }
+
+  function appendTopPoseDetails(summary, container, poseOverride = null) {
+    const ranking = Array.isArray(summary?.ranking) ? summary.ranking : [];
+    const top = poseOverride && typeof poseOverride === 'object' ? poseOverride : ranking[0];
     if (!top || typeof top !== 'object') return;
+    const rankLabel = top.rank ?? 1;
     const termEntries = scoreTermEntries(top.score_terms);
     const interactions = top.interactions && typeof top.interactions === 'object'
       && !Array.isArray(top.interactions)
       ? top.interactions
       : null;
-    if (!termEntries.length && !interactions) return;
+    const validityLabel = top.validity && typeof top.validity === 'object'
+      ? (top.validity.valid === false ? 'invalid' : 'valid')
+      : '-';
+    const refinedLabel = top.refined === true ? 'yes' : (top.refined === false ? 'no' : '-');
+    const scoreValue = finiteNumber(top.score);
+    const r3Score = rescoreValue(top, ['rescorer_r3_score', 'rescore_r3_score', 'r3_score']);
+    const r3Delta = rescoreValue(top, ['rescorer_r3_delta', 'rescore_r3_delta']);
+    const r2Score = rescoreValue(top, ['rescore_score', 'rescorer_r2_score', 'rescore_r2_score']);
+    const r2Delta = rescoreValue(top, ['rescore_delta', 'rescorer_r2_delta']);
+
+    const poseHeading = document.createElement('div');
+    poseHeading.className = 'status-banner pose-detail-heading';
+    poseHeading.textContent = `selected pose rank ${rankLabel} · score: ${scoreValue !== null ? scoreValue.toFixed(3) : '-'} · validity: ${validityLabel} · refined: ${refinedLabel}`;
+    container.appendChild(poseHeading);
+
+    const rescore = document.createElement('div');
+    rescore.className = 'docking-pose-rescore';
+    let rescoreText = `rescorer_r3_score: ${r3Score !== null ? r3Score.toFixed(3) : '-'}`;
+    if (r3Delta !== null) rescoreText += ` (R3 delta: ${r3Delta.toFixed(3)})`;
+    if (r2Score !== null) rescoreText += ` · R2 rescore_score: ${r2Score.toFixed(3)}`;
+    if (r2Delta !== null) rescoreText += ` (R2 delta: ${r2Delta.toFixed(3)})`;
+    rescore.textContent = rescoreText;
+    container.appendChild(rescore);
+
+    if (!termEntries.length && !interactions) {
+      const empty = document.createElement('div');
+      empty.className = 'status-banner muted';
+      empty.textContent = `pose rank ${rankLabel}: score_terms/interactions 세부 정보가 없습니다.`;
+      container.appendChild(empty);
+      return;
+    }
 
     if (termEntries.length) {
       const heading = document.createElement('div');
       heading.className = 'status-banner';
-      heading.textContent = `top pose score_terms (rank ${top.rank ?? 1})`;
+      heading.textContent = `pose score_terms (rank ${rankLabel})`;
       container.appendChild(heading);
 
       const table = document.createElement('table');
@@ -269,7 +381,10 @@
     const tier = typeof interactions.evidence_tier === 'string'
       ? ` · ${interactions.evidence_tier}`
       : '';
-    heading.textContent = `top pose interactions${tier}`;
+    const interactionLabel = String(rankLabel) === '1'
+      ? 'top pose interactions'
+      : `pose rank ${rankLabel} interactions`;
+    heading.textContent = `${interactionLabel}${tier}`;
     container.appendChild(heading);
 
     const hbondCount = interactionCount(interactions, ['hbond_count'], ['hbonds', 'hbond_candidates']);
@@ -408,6 +523,8 @@
     const container = byId('dockingSummary');
     if (!container) return;
     container.replaceChildren();
+    const existingDetail = byId('dockingPoseDetail');
+    if (existingDetail) existingDetail.replaceChildren();
     const summary = job?.summary;
     if (!summary) {
       const empty = document.createElement('div');
@@ -443,8 +560,9 @@
     honesty.textContent = `Betelgeuze ${release} · ${summary.product_status || job?.product_status || 'public_beta'} · Public Beta · claim_safe=${claimSafe} · geometric/research output only; not a validated binding-affinity claim.`;
     container.appendChild(honesty);
 
+    const selectedRank = resolveSelectedPoseRank(job, rows);
     const table = document.createElement('table');
-    table.className = 'docking-score-table';
+    table.className = 'docking-score-table pose-ranking-table';
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
     ['rank', 'score', 'validity', 'refined'].forEach((label) => {
@@ -455,20 +573,88 @@
     thead.appendChild(headRow);
     table.appendChild(thead);
     const tbody = document.createElement('tbody');
+    tbody.id = 'dockingRankBody';
     rows.forEach((row) => {
       const tr = document.createElement('tr');
+      const isSelected = selectedRank !== null && String(row.rank) === String(selectedRank);
+      tr.className = isSelected ? 'pose-rank-row selected' : 'pose-rank-row';
+      tr.dataset.rank = String(row.rank);
+      tr.tabIndex = 0;
+      tr.setAttribute('role', 'button');
+      tr.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      tr.title = `Pose rank ${row.rank} 상세 보기`;
       [row.rank, Number.isFinite(row.score) ? row.score.toFixed(3) : '-', row.validity, row.refined]
         .forEach((value) => {
           const td = document.createElement('td');
           td.textContent = String(value);
           tr.appendChild(td);
         });
+      const activate = () => {
+        selectPoseRank(job, summary, row.rank);
+      };
+      tr.addEventListener('click', activate);
+      tr.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+          event.preventDefault();
+          activate();
+        }
+      });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
     container.appendChild(table);
-    appendTopPoseDetails(summary, container);
+    const detail = ensurePoseDetailContainer(container);
+    renderPoseDetail(job, summary, selectedRank, detail);
     appendHbondSummary(job, container);
+  }
+
+  function ensurePoseDetailContainer(summaryContainer) {
+    let detail = byId('dockingPoseDetail');
+    if (detail) return detail;
+    detail = document.createElement('div');
+    detail.id = 'dockingPoseDetail';
+    detail.className = 'docking-pose-detail';
+    detail.setAttribute('aria-live', 'polite');
+    if (summaryContainer) summaryContainer.appendChild(detail);
+    return detail;
+  }
+
+  function resolveSelectedPoseRank(job, rows) {
+    if (!rows.length) return null;
+    const jobId = job?.job_id || null;
+    if (state.selectedPoseJobId !== jobId) {
+      state.selectedPoseJobId = jobId;
+      state.selectedPoseRank = rows[0].rank;
+    }
+    const exists = rows.some((row) => String(row.rank) === String(state.selectedPoseRank));
+    if (!exists) state.selectedPoseRank = rows[0].rank;
+    return state.selectedPoseRank;
+  }
+
+  function renderPoseDetail(job, summary, rank, detailOverride = null) {
+    const detail = detailOverride || byId('dockingPoseDetail');
+    if (!detail) return;
+    detail.replaceChildren();
+    const pose = poseForRank(summary, rank);
+    if (!pose) return;
+    appendTopPoseDetails(summary, detail, pose);
+  }
+
+  function selectPoseRank(job, summary, rank) {
+    const pose = poseForRank(summary, rank);
+    if (!pose) return;
+    const resolvedRank = pose.rank ?? rank;
+    state.selectedPoseRank = resolvedRank;
+    state.selectedPoseJobId = job?.job_id || null;
+    const tbody = byId('dockingRankBody');
+    if (tbody) {
+      Array.from(tbody.querySelectorAll('tr')).forEach((tr) => {
+        const selected = String(tr.dataset.rank) === String(resolvedRank);
+        tr.classList.toggle('selected', selected);
+        tr.setAttribute('aria-selected', selected ? 'true' : 'false');
+      });
+    }
+    renderPoseDetail(job, summary, resolvedRank);
   }
 
   function renderScoreChart(job) {
@@ -503,10 +689,39 @@
     }
   }
 
+  async function downloadArtifact(jobId, name) {
+    const response = await fetch(artifactUrl(jobId, name), { headers: authHeaders() });
+    if (!response.ok) {
+      throw new Error(`${response.status} ${await parseErrorResponse(response)}`);
+    }
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = String(name || 'artifact');
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+          // Object URL revocation is best-effort cleanup.
+        }
+      }, 1000);
+    }
+    return true;
+  }
+
   function renderArtifacts(job) {
     const container = byId('dockingArtifactList');
     if (!container) return;
     container.replaceChildren();
+    const primarySdfLabel = container.dataset?.primarySdfLabel || PRIMARY_SDF_DOWNLOAD_LABEL;
     const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
     if (!artifacts.length) {
       const empty = document.createElement('div');
@@ -516,15 +731,17 @@
       return;
     }
     artifacts.forEach((name) => {
+      const isPrimarySdf = String(name).toLowerCase() === PRIMARY_SDF_ARTIFACT;
       const row = document.createElement('div');
-      row.className = 'docking-artifact-row';
+      row.className = isPrimarySdf ? 'docking-artifact-row primary' : 'docking-artifact-row';
       const label = document.createElement('span');
+      label.className = 'docking-artifact-label';
       label.textContent = name;
       row.appendChild(label);
       if (/\.(pdb|ent|cif|mmcif|sdf|sd|mol|mol2)$/i.test(name)) {
         const loadButton = document.createElement('button');
         loadButton.type = 'button';
-        loadButton.className = 'btn-small';
+        loadButton.className = 'btn-small docking-artifact-load';
         loadButton.textContent = '뷰어로 로드';
         loadButton.addEventListener('click', () => {
           loadArtifactIntoViewer(job.job_id, name).catch((error) => {
@@ -533,11 +750,34 @@
         });
         row.appendChild(loadButton);
       }
+      if (isPrimarySdf) {
+        const sdfButton = document.createElement('button');
+        sdfButton.type = 'button';
+        sdfButton.className = 'btn-small primary artifact-sdf-download';
+        sdfButton.dataset.artifact = name;
+        sdfButton.textContent = primarySdfLabel;
+        sdfButton.title = 'top_poses.sdf (결합차수·점수 SD 태그 포함) 다운로드';
+        sdfButton.addEventListener('click', () => {
+          downloadArtifact(job.job_id, name).catch((error) => {
+            setStatus(`SDF 다운로드 실패: ${error.message}`, 'error');
+          });
+        });
+        row.appendChild(sdfButton);
+      }
       const link = document.createElement('a');
-      link.href = `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(job.job_id)}/artifacts/${encodeURIComponent(name)}`;
+      link.className = 'docking-artifact-link';
+      link.href = artifactUrl(job.job_id, name);
       link.textContent = '다운로드';
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      link.download = String(name || 'artifact');
+      link.addEventListener('click', (event) => {
+        if (!getApiToken()) return;
+        event.preventDefault();
+        downloadArtifact(job.job_id, name).catch((error) => {
+          setStatus(`다운로드 실패: ${error.message}`, 'error');
+        });
+      });
       row.appendChild(link);
       container.appendChild(row);
     });
@@ -546,6 +786,11 @@
   function renderJob(job) {
     state.lastJob = job;
     state.jobId = job?.job_id || null;
+    const incomingJobId = job?.job_id || null;
+    if (incomingJobId !== state.selectedPoseJobId) {
+      state.selectedPoseJobId = incomingJobId;
+      state.selectedPoseRank = 1;
+    }
     const jobNode = byId('dockingJobId');
     if (jobNode) jobNode.textContent = job?.job_id ? `job: ${job.job_id}` : 'job: -';
     const statusNode = byId('dockingJobStatus');
@@ -563,9 +808,10 @@
   }
 
   async function loadArtifactIntoViewer(jobId, name) {
-    const url = `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(name)}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const response = await fetch(artifactUrl(jobId, name), { headers: authHeaders() });
+    if (!response.ok) {
+      throw new Error(`${response.status} ${await parseErrorResponse(response)}`);
+    }
     const text = await response.text();
     const lower = String(name).toLowerCase();
     const format = /\.(cif|mmcif)$/.test(lower)
@@ -578,13 +824,37 @@
     }
     await loader(text, format);
     setStatus(`뷰어에 ${name} 로드를 완료했습니다.`, 'ok');
+    triggerBindingFocus();
+  }
+
+  function triggerBindingFocus() {
+    try {
+      const button = byId('btnFocusBinding');
+      if (!button || button.disabled) return false;
+      if (typeof button.click === 'function') {
+        button.click();
+        return true;
+      }
+      if (typeof button.dispatchEvent === 'function') {
+        const event = typeof MouseEvent === 'function'
+          ? new MouseEvent('click', { bubbles: true, cancelable: true })
+          : new Event('click', { bubbles: true, cancelable: true });
+        button.dispatchEvent(event);
+        return true;
+      }
+    } catch (error) {
+      console.warn('commercial bridge binding focus trigger failed', error);
+    }
+    return false;
   }
 
   async function loadResult(job) {
     if (!job || !job.job_id) return;
     const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
-    const poseName = artifacts.find((name) => /^top_poses\.(pdb|sdf)$/i.test(name))
-      || artifacts.find((name) => /\.(pdb|sdf)$/i.test(name));
+    const poseName = artifacts.find((name) => /^top_poses\.pdb$/i.test(name))
+      || artifacts.find((name) => /^top_poses\.sdf$/i.test(name))
+      || artifacts.find((name) => /\.pdb$/i.test(name))
+      || artifacts.find((name) => /\.sdf$/i.test(name));
     if (!poseName) {
       setStatus('결과에 로드할 포즈 구조 파일(top_poses.pdb 등)이 없습니다.', 'warn');
       return;
@@ -695,7 +965,24 @@
     }
   }
 
+  function initApiToken() {
+    const input = byId('dockingApiToken');
+    const stored = state.apiToken || readSessionToken();
+    state.apiToken = stored;
+    if (!input) return;
+    if (stored && !input.value) input.value = stored;
+    const sync = () => {
+      const token = String(input.value || '').trim();
+      state.apiToken = token;
+      persistSessionToken(token);
+    };
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
+  }
+
   function init() {
+    initApiToken();
     const submit = byId('btnDockingSubmit');
     if (!submit) return;
     submit.addEventListener('click', submitJob);
@@ -716,6 +1003,12 @@
     submitJob,
     cancelJob,
     loadResult,
+    loadArtifactIntoViewer,
+    downloadArtifact,
+    authHeaders,
+    getApiToken,
+    triggerBindingFocus,
+    selectPoseRank,
     getLastJob: () => state.lastJob,
   };
 
