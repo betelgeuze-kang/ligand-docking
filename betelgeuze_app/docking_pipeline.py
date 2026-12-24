@@ -1057,6 +1057,7 @@ def run_docking_pipeline(
     ils_grid_spacing: float = 0.30,
     rescorer_r2_enabled: bool = False,
     rescorer_r2_model: Any | None = None,
+    rescorer_r3_model: Any | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1618,8 +1619,100 @@ def run_docking_pipeline(
                     "claim_safe": False,
                     "normalization": "valid_pool_median_centered_except_mmff_pool_min",
                 }
+                rescorer_r3_summary = {"enabled": False}
+                if rescorer_r3_model is not None:
+                    phase_r3 = time.perf_counter()
+                    from betelgeuze_engine_v2.docking.rescorer_r3_pair_nn import (
+                        build_pair_context as _build_r3_pair_context,
+                        extract_pair_geometry as _extract_r3_pair_geometry,
+                        load_rescorer_r3_model as _load_r3_model,
+                    )
+
+                    r3_model = _load_r3_model(rescorer_r3_model)
+                    phase_ctx = time.perf_counter()
+                    r3_pctx = _build_r3_pair_context(r2_ctx)
+                    phase_feat = time.perf_counter()
+                    r3_geoms = [
+                        _extract_r3_pair_geometry(
+                            r2_ctx,
+                            r3_pctx,
+                            full_pose_coords[int(item["proposal_index"])]
+                            .detach()
+                            .cpu()
+                            .numpy(),
+                        )
+                        for item in evaluated
+                    ]
+                    phase_extract = time.perf_counter()
+                    r3_r2_feats = np.asarray(
+                        [
+                            feature_matrix[int(item["proposal_index"])]
+                            for item in evaluated
+                        ],
+                        dtype=np.float32,
+                    )
+                    r3_deltas = (
+                        r3_model.predict_geometry(
+                            r3_geoms, r2_features=r3_r2_feats
+                        )
+                        if r3_model is not None
+                        else None
+                    )
+                    phase_infer = time.perf_counter()
+                    if r3_deltas is not None:
+                        r3_anchor = str(getattr(r3_model, "anchor", "e_v040"))
+                        for item, r3_delta in zip(evaluated, r3_deltas):
+                            if r3_anchor == "b0":
+                                anchor_score = float(item.get("score", 0.0))
+                            else:
+                                anchor_score = float(
+                                    item.get("rescore_score", item.get("score", 0.0))
+                                )
+                            item["rescorer_r3_delta"] = float(r3_delta)
+                            item["rescorer_r3_score"] = anchor_score + float(r3_delta)
+                        evaluated.sort(
+                            key=lambda item: (
+                                0
+                                if item.get("validity", {}).get("valid") is True
+                                else 1,
+                                float(
+                                    item.get(
+                                        "rescorer_r3_score", float("inf")
+                                    )
+                                ),
+                                str(item.get("candidate_id", "")),
+                            )
+                        )
+                    timings["rescorer_r3_context"] = phase_ctx - phase_r3
+                    timings["rescorer_r3_extract"] = phase_extract - phase_ctx
+                    timings["rescorer_r3_infer"] = phase_infer - phase_extract
+                    timings["rescorer_r3_pair_nn"] = phase_infer - phase_r3
+                    timings["rescorer_total"] = float(
+                        timings["rescorer_r2"] + timings["rescorer_r3_pair_nn"]
+                    )
+                    rescorer_r3_summary = {
+                        "enabled": True,
+                        "model_applied": r3_model is not None,
+                        "claim_safe": False,
+                        "alpha_max": float(getattr(r3_model, "alpha_max", 5.0)),
+                        "normalization": str(
+                            getattr(r3_model, "normalization", "sqrt_n_heavy")
+                        ),
+                        "n_members": int(getattr(r3_model, "n_members", 0)),
+                        "params_per_member": list(
+                            getattr(r3_model, "member_param_counts", [])
+                        ),
+                        "timings_sec": {
+                            "context": float(timings["rescorer_r3_context"]),
+                            "extract": float(timings["rescorer_r3_extract"]),
+                            "infer": float(timings["rescorer_r3_infer"]),
+                            "total": float(timings["rescorer_r3_pair_nn"]),
+                            "total_rescoring": float(timings["rescorer_total"]),
+                        },
+                    }
             else:
                 rescorer_r2_summary = {"enabled": False}
+                rescorer_r3_summary = {"enabled": False}
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
@@ -1685,6 +1778,14 @@ def run_docking_pipeline(
                             if "rescorer_r2_features" in item
                             else {}
                         ),
+                        **(
+                            {
+                                "rescorer_r3_delta": item["rescorer_r3_delta"],
+                                "rescorer_r3_score": item["rescorer_r3_score"],
+                            }
+                            if "rescorer_r3_score" in item
+                            else {}
+                        ),
                     }
                     for index, item in enumerate(evaluated_top)
                 ],
@@ -1712,6 +1813,14 @@ def run_docking_pipeline(
                                 ),
                             }
                             if "rescorer_r2_features" in item
+                            else {}
+                        ),
+                        **(
+                            {
+                                "rescorer_r3_delta": item["rescorer_r3_delta"],
+                                "rescorer_r3_score": item["rescorer_r3_score"],
+                            }
+                            if "rescorer_r3_score" in item
                             else {}
                         ),
                     }
@@ -1784,6 +1893,11 @@ def run_docking_pipeline(
                 **(
                     {"rescorer_r2": rescorer_r2_summary}
                     if rescorer_r2_enabled
+                    else {}
+                ),
+                **(
+                    {"rescorer_r3": rescorer_r3_summary}
+                    if rescorer_r3_model is not None
                     else {}
                 ),
                 "ranking": ranking,
