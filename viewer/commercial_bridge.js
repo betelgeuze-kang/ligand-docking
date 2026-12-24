@@ -1044,6 +1044,223 @@
     return { ok: true, mode: 'single' };
   }
 
+  function preparationForJob(job) {
+    const candidates = [
+      job?.preparation,
+      job?.summary?.preparation,
+      job?.result?.preparation,
+      job?.options?.preparation,
+      job?.preparation_metadata,
+    ];
+    for (const candidate of candidates) {
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  function preparationTextList(value) {
+    if (value == null || value === '') return '';
+    if (Array.isArray(value)) {
+      return value
+        .map((item) => (item && typeof item === 'object' ? JSON.stringify(item) : String(item)))
+        .filter((item) => String(item).trim())
+        .join(', ');
+    }
+    if (typeof value === 'object') {
+      try {
+        return JSON.stringify(value);
+      } catch (error) {
+        return String(value);
+      }
+    }
+    return String(value);
+  }
+
+  function preparationWarningsText(prep) {
+    const parts = [];
+    const keys = [
+      'salt_warnings',
+      'salt_warning',
+      'desalt_warnings',
+      'tautomer_warnings',
+      'tautomer_warning',
+      'stereo_warnings',
+      'stereo_warning',
+      'warnings',
+      'warning',
+      'warnings_list',
+    ];
+    for (const key of keys) {
+      if (prep[key] == null) continue;
+      const text = preparationTextList(prep[key]);
+      if (text) parts.push(`${key.replace(/_/g, ' ')}: ${text}`);
+    }
+    return parts.length ? parts.join(' · ') : 'none';
+  }
+
+  function appendPreparationLine(parent, text, className = '') {
+    const line = document.createElement('div');
+    if (className) line.className = className;
+    line.textContent = text;
+    parent.appendChild(line);
+    return line;
+  }
+
+  function renderPreparation2D(container, prep, preparedSmiles, formalCharge, formula) {
+    if (!container) return;
+    container.replaceChildren();
+    const ns = 'http://www.w3.org/2000/svg';
+    let svg = null;
+    try {
+      svg = document.createElementNS(ns, 'svg');
+    } catch (error) {
+      svg = null;
+    }
+    if (svg) {
+      svg.setAttribute('viewBox', '0 0 320 104');
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '104');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'prepared ligand schematic');
+      const box = document.createElementNS(ns, 'rect');
+      box.setAttribute('x', '2');
+      box.setAttribute('y', '2');
+      box.setAttribute('width', '316');
+      box.setAttribute('height', '100');
+      box.setAttribute('rx', '12');
+      box.setAttribute('class', 'smiles-2d-box');
+      svg.appendChild(box);
+      const ring = document.createElementNS(ns, 'polygon');
+      ring.setAttribute('points', '46,32 68,20 90,32 90,58 68,70 46,58');
+      ring.setAttribute('class', 'smiles-2d-ring');
+      svg.appendChild(ring);
+      const inner = document.createElementNS(ns, 'polygon');
+      inner.setAttribute('points', '52,36 68,27 84,36 84,54 68,63 52,54');
+      inner.setAttribute('class', 'smiles-2d-ring-inner');
+      svg.appendChild(inner);
+      const chain = document.createElementNS(ns, 'polyline');
+      chain.setAttribute('points', '90,45 122,45 140,28 170,28');
+      chain.setAttribute('class', 'smiles-2d-chain');
+      svg.appendChild(chain);
+      const label = document.createElementNS(ns, 'text');
+      label.setAttribute('x', '184');
+      label.setAttribute('y', '33');
+      label.setAttribute('class', 'smiles-2d-label');
+      const shortSmiles = preparedSmiles.length > 22
+        ? `${preparedSmiles.slice(0, 21)}…`
+        : (preparedSmiles || '-');
+      label.textContent = shortSmiles;
+      svg.appendChild(label);
+      const badge = document.createElementNS(ns, 'text');
+      badge.setAttribute('x', '110');
+      badge.setAttribute('y', '82');
+      badge.setAttribute('class', 'smiles-2d-badge');
+      badge.textContent = `formula ${formula || '-'} · charge ${formalCharge}`;
+      svg.appendChild(badge);
+      container.appendChild(svg);
+    }
+    const schematic = document.createElement('div');
+    schematic.className = 'docking-smiles-2d-note';
+    schematic.textContent = '내장 2D 스키매틱 미리보기 (RDKit JS 미사용; 정확한 화학 구조도 아님) · prepared_smiles 표시';
+    container.appendChild(schematic);
+  }
+
+  function renderPreparation(job) {
+    const statusNode = byId('dockingSmilesPrepStatus');
+    const canvasNode = byId('dockingSmiles2D');
+    if (!statusNode && !canvasNode) return null;
+    const prep = preparationForJob(job);
+    if (!prep) {
+      if (statusNode) {
+        statusNode.className = 'status-banner muted';
+        statusNode.textContent = job
+          ? '이 잡에는 SMILES 준비 메타데이터가 없습니다 (파일 ligand 입력 또는 준비 전).'
+          : 'SMILES를 입력하면 파일 업로드 대신 pH 7.4 휴리스틱으로 준비합니다.';
+      }
+      if (canvasNode) canvasNode.replaceChildren();
+      return null;
+    }
+    const statusValue = prep.status ?? prep.preparation_status ?? prep.status_code ?? 'reported';
+    const preparedSmiles = String(prep.prepared_smiles ?? prep.canonical_smiles ?? prep.smiles ?? '');
+    const formalCharge = prep.formal_charge ?? prep.net_formal_charge ?? prep.charge ?? '-';
+    const ph = prep.ph ?? prep.prepare_ph ?? prep.requested_ph ?? 7.4;
+    const policy = prep.protonation_policy ?? prep.policy ?? 'unknown';
+    const rules = preparationTextList(prep.rules_applied ?? prep.applied_rules ?? prep.rules);
+    const warningsText = preparationWarningsText(prep);
+    const formula = String(prep.formula ?? prep.molecular_formula ?? prep.formula_hill ?? '');
+    const claimSafe = prep.claim_safe === true ? 'true' : 'false';
+    const calibrated = prep.calibrated === true ? 'true' : 'false';
+    const scientificallyValidated = prep.scientifically_validated === true ? 'true' : 'false';
+    if (statusNode) {
+      statusNode.className = 'status-banner docking-smiles-prep-details';
+      statusNode.replaceChildren();
+      appendPreparationLine(statusNode, `SMILES 준비: ${statusValue} · pH ${ph} · policy ${policy}`);
+      appendPreparationLine(statusNode, `prepared_smiles: ${preparedSmiles || '-'}`);
+      appendPreparationLine(statusNode, `formal_charge: ${formalCharge}`);
+      appendPreparationLine(statusNode, `rules_applied: ${rules || 'none'}`);
+      appendPreparationLine(statusNode, `warnings: ${warningsText}`);
+      appendPreparationLine(
+        statusNode,
+        `claim_safe=${claimSafe} · calibrated=${calibrated} · scientifically_validated=${scientificallyValidated} · 비보정 연구용 준비(검증된 결합 친화력 주장 아님)`,
+        'muted',
+      );
+      const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
+      const preparedArtifact = artifacts.find((name) => /^prepared_ligand\.sdf$/i.test(String(name))) || 'prepared_ligand.sdf';
+      if (job?.job_id) {
+        const linkLine = document.createElement('div');
+        linkLine.className = 'docking-preparation-artifact';
+        const link = document.createElement('a');
+        link.href = artifactUrl(job.job_id, preparedArtifact);
+        link.textContent = `prepared_ligand.sdf 다운로드 (${preparedArtifact})`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.download = preparedArtifact;
+        link.addEventListener('click', (event) => {
+          if (!getApiToken()) return;
+          event.preventDefault();
+          downloadArtifact(job.job_id, preparedArtifact).catch((error) => {
+            setStatus(`prepared_ligand.sdf 다운로드 실패: ${error.message}`, 'error');
+          });
+        });
+        linkLine.appendChild(link);
+        statusNode.appendChild(linkLine);
+      }
+    }
+    if (canvasNode) {
+      renderPreparation2D(canvasNode, prep, preparedSmiles, formalCharge, formula);
+      const preparedBadge = document.createElement('div');
+      preparedBadge.className = 'docking-smiles-badge';
+      preparedBadge.textContent = `formula: ${formula || '-'} · formal_charge: ${formalCharge} · policy: ${policy}`;
+      canvasNode.appendChild(preparedBadge);
+    }
+    return prep;
+  }
+
+  function resetPreparationUi() {
+    const statusNode = byId('dockingSmilesPrepStatus');
+    const canvasNode = byId('dockingSmiles2D');
+    if (statusNode) {
+      statusNode.className = 'status-banner muted';
+      statusNode.textContent = '새 도킹 잡: SMILES 준비 정보 없음 (파일 ligand 또는 준비 대기).';
+    }
+    if (canvasNode) canvasNode.replaceChildren();
+  }
+
+  function updateSmilesModeHint() {
+    const smilesInput = byId('dockingLigandSmiles');
+    const statusNode = byId('dockingSmilesPrepStatus');
+    if (!smilesInput || !statusNode) return;
+    if (preparationForJob(state.lastJob)) return;
+    const active = String(smilesInput.value || '').trim().length > 0;
+    const policy = byId('dockingPreparePh74')?.checked ? 'ph74_heuristic' : 'off';
+    statusNode.className = 'status-banner muted';
+    statusNode.textContent = active
+      ? `SMILES 모드 활성화: prepare_ph 7.4 · protonation_policy=${policy} (비보정 연구용)`
+      : 'SMILES를 입력하면 파일 업로드 대신 pH 7.4 휴리스틱으로 준비합니다.';
+  }
+
   function renderJob(job) {
     state.lastJob = job;
     state.jobId = job?.job_id || null;
@@ -1053,6 +1270,7 @@
       state.selectedPoseJobId = incomingJobId;
       state.selectedPoseRank = 1;
       resetViewerForNewJob(job);
+      resetPreparationUi();
     }
     const jobNode = byId('dockingJobId');
     if (jobNode) jobNode.textContent = job?.job_id ? `job: ${job.job_id}` : 'job: -';
@@ -1067,6 +1285,7 @@
     renderSummary(job);
     renderScoreChart(job);
     renderArtifacts(job);
+    renderPreparation(job);
     updateDockingCompareControls(job);
     if (job?.status === 'succeeded') {
       syncDockingInteractionsForPose(job, job.summary, state.selectedPoseRank).catch((error) => {
@@ -1199,11 +1418,20 @@
     const receptorInput = byId('dockingReceptorInput');
     const receptorCifInput = byId('dockingReceptorCifInput');
     const ligandInput = byId('dockingLigandInput');
+    const smilesInput = byId('dockingLigandSmiles');
+    const phToggle = byId('dockingPreparePh74');
     const receptorCif = receptorCifInput?.files?.[0] || null;
     const receptor = receptorCif || receptorInput?.files?.[0] || null;
     const ligand = ligandInput?.files?.[0];
-    if (!receptor || !ligand) {
-      setStatus('receptor와 ligand 파일을 모두 선택하세요.', 'warn');
+    const smilesText = String(smilesInput?.value || '').trim();
+    const useSmiles = smilesText.length > 0;
+    if (!receptor || (!useSmiles && !ligand)) {
+      setStatus(
+        useSmiles
+          ? 'receptor 파일을 선택하세요 (SMILES 모드는 ligand 파일이 필요하지 않습니다).'
+          : 'receptor와 ligand 파일을 모두 선택하세요.',
+        'warn',
+      );
       return;
     }
     let pocket;
@@ -1216,15 +1444,28 @@
     let receptorContent;
     let ligandContent;
     try {
-      [receptorContent, ligandContent] = await Promise.all([receptor.text(), ligand.text()]);
+      receptorContent = await receptor.text();
+      if (!useSmiles) {
+        ligandContent = await ligand.text();
+      }
     } catch (error) {
       setStatus(`파일 읽기 실패: ${error.message}`, 'error');
       return;
     }
     const payload = {
       receptor: { filename: receptor.name, content: receptorContent },
-      ligand: { filename: ligand.name, content: ligandContent },
     };
+    if (useSmiles) {
+      payload.ligand_smiles = smilesText;
+      payload.prepare_ph = 7.4;
+      payload.protonation_policy = phToggle && phToggle.checked ? 'ph74_heuristic' : 'off';
+      setStatus(
+        `SMILES 준비 요청: pH 7.4 · policy=${payload.protonation_policy} (비보정 연구용)`,
+        'info',
+      );
+    } else {
+      payload.ligand = { filename: ligand.name, content: ligandContent };
+    }
     if (pocket) payload.pocket = pocket;
     payload.max_conformers = readConformerCount();
     payload.engine_profile = readEngineProfile();
@@ -1283,6 +1524,8 @@
 
   function init() {
     initApiToken();
+    byId('dockingLigandSmiles')?.addEventListener('input', updateSmilesModeHint);
+    byId('dockingPreparePh74')?.addEventListener('change', updateSmilesModeHint);
     const submit = byId('btnDockingSubmit');
     if (!submit) return;
     submit.addEventListener('click', submitJob);
@@ -1324,6 +1567,8 @@
     splitPdbModels,
     selectCompareModels,
     syncDockingInteractionsForPose,
+    renderPreparation,
+    resetPreparationUi,
     getLastJob: () => state.lastJob,
   };
 

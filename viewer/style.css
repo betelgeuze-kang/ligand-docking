@@ -3037,3 +3037,92 @@ input[type="range"]::-moz-range-track {
   margin-top: 0.65rem;
   flex-wrap: wrap;
 }
+
+.docking-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.docking-checkbox-label input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
+.docking-smiles-prep-details {
+  display: grid;
+  gap: 0.2rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.docking-smiles-2d {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.docking-smiles-2d svg {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  background: rgba(var(--design-color-evidence-info-rgb), 0.08);
+}
+
+.smiles-2d-box {
+  fill: rgba(255, 252, 245, 0.04);
+  stroke: rgba(var(--design-color-evidence-info-rgb), 0.38);
+  stroke-width: 1.4;
+}
+
+.smiles-2d-ring {
+  fill: none;
+  stroke: var(--evidence-info);
+  stroke-width: 2.2;
+}
+
+.smiles-2d-ring-inner {
+  fill: none;
+  stroke: rgba(var(--design-color-evidence-info-rgb), 0.55);
+  stroke-width: 1.4;
+}
+
+.smiles-2d-chain {
+  fill: none;
+  stroke: var(--evidence-warning);
+  stroke-width: 2.0;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.smiles-2d-label,
+.smiles-2d-badge {
+  fill: var(--text-main);
+  font-family: var(--design-font-body);
+  font-size: 10px;
+}
+
+.smiles-2d-badge {
+  fill: var(--text-muted);
+  font-size: 9px;
+}
+
+.docking-smiles-2d-note,
+.docking-smiles-badge {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.docking-preparation-artifact a {
+  color: var(--evidence-info);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -6,6 +6,8 @@ import argparse
 import importlib.util
 import inspect
 import json
+import math
+from pathlib import Path
 import sys
 from collections.abc import Mapping
 from typing import Any, Sequence
@@ -171,7 +173,36 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--receptor", "--receptor-path", dest="receptor_path", required=True
     )
-    parser.add_argument("--ligand", "--ligand-path", dest="ligand_path", required=True)
+    ligand_source = parser.add_mutually_exclusive_group(required=True)
+    ligand_source.add_argument(
+        "--ligand", "--ligand-path", dest="ligand_path", default=None
+    )
+    ligand_source.add_argument(
+        "--smiles",
+        dest="smiles",
+        default=None,
+        help=(
+            "ligand SMILES string prepared through the bounded pH 7.4 heuristic "
+            "(uncalibrated research preparation; writes prepared_ligand.sdf)"
+        ),
+    )
+    parser.add_argument(
+        "--ph",
+        dest="ph",
+        type=_ph_float,
+        default=7.4,
+        help="pH for --smiles heuristic preparation in [0, 14] (default: 7.4)",
+    )
+    parser.add_argument(
+        "--protonation-policy",
+        dest="protonation_policy",
+        choices=("off", "ph74_heuristic"),
+        default="ph74_heuristic",
+        help=(
+            "protonation policy for --smiles preparation: ph74_heuristic "
+            "(default) or off"
+        ),
+    )
     parser.add_argument("--out-dir", "--output-dir", dest="out_dir", required=True)
     parser.add_argument("--pocket", default=None)
     parser.add_argument("--top-k", dest="top_k", type=int, default=5)
@@ -276,6 +307,20 @@ def _positive_int(value: str) -> int:
     if number < 1:
         raise argparse.ArgumentTypeError(
             f"must be a positive integer, got {value!r}"
+        )
+    return number
+
+
+def _ph_float(value: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(
+            f"must be a finite pH value in [0, 14], got {value!r}"
+        ) from exc
+    if not math.isfinite(number) or number < 0.0 or number > 14.0:
+        raise argparse.ArgumentTypeError(
+            f"must be a finite pH value in [0, 14], got {value!r}"
         )
     return number
 
@@ -677,6 +722,206 @@ def _parse_pocket(raw: str) -> dict[str, Any]:
     return payload
 
 
+_SMILES_SDF_TEXT_KEYS = (
+    "sdf_text",
+    "prepared_sdf",
+    "prepared_sdf_text",
+    "sdf_v2000",
+    "sdf_record",
+    "sdf",
+    "sdf_content",
+    "molblock",
+    "molblock_v2000",
+    "mol_block",
+    "content",
+    "text",
+)
+
+
+def _json_safe_preparation_value(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else str(value)
+    if isinstance(value, Mapping):
+        return {
+            str(key): _json_safe_preparation_value(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_json_safe_preparation_value(item) for item in value]
+    return str(value)
+
+
+def _extract_smiles_preparation_result(result: Any) -> tuple[str, dict[str, Any]]:
+    """Normalize the frozen W1 SMILES-preparation result defensively."""
+
+    metadata: dict[str, Any] = {}
+    sdf_value: Any = None
+    if isinstance(result, tuple) and len(result) == 2:
+        left, right = result
+        if isinstance(right, Mapping):
+            metadata.update(right)
+        sdf_value = left
+    elif isinstance(result, Path):
+        if result.is_file():
+            sdf_value = result.read_text(encoding="utf-8")
+            metadata["source_path"] = str(result)
+    elif isinstance(result, (str, bytes, bytearray)):
+        if (
+            isinstance(result, str)
+            and "\n" not in result
+            and Path(result).is_file()
+        ):
+            sdf_value = Path(result).read_text(encoding="utf-8")
+            metadata["source_path"] = result
+        else:
+            sdf_value = result
+    elif isinstance(result, Mapping):
+        for key in _SMILES_SDF_TEXT_KEYS:
+            if key in result and isinstance(result[key], (str, bytes, bytearray)):
+                sdf_value = result[key]
+                break
+        if sdf_value is None:
+            for key in ("sdf_path", "path", "prepared_path"):
+                candidate = result.get(key)
+                if isinstance(candidate, (str, Path)) and Path(candidate).is_file():
+                    sdf_value = Path(candidate).read_text(encoding="utf-8")
+                    metadata["source_path"] = str(candidate)
+                    break
+        nested = result.get("preparation")
+        if not isinstance(nested, Mapping):
+            nested = result.get("metadata")
+        if not isinstance(nested, Mapping):
+            nested = result.get("preparation_metadata")
+        if isinstance(nested, Mapping):
+            metadata.update(nested)
+        for key, value in result.items():
+            if str(key) in _SMILES_SDF_TEXT_KEYS or str(key) in {
+                "preparation",
+                "metadata",
+                "preparation_metadata",
+                "sdf_path",
+                "path",
+                "prepared_path",
+            }:
+                continue
+            metadata.setdefault(str(key), value)
+    else:
+        if hasattr(result, "to_dict") and callable(result.to_dict):
+            converted = result.to_dict()
+            if isinstance(converted, Mapping):
+                return _extract_smiles_preparation_result(converted)
+        if hasattr(result, "as_dict") and callable(result.as_dict):
+            converted = result.as_dict()
+            if isinstance(converted, Mapping):
+                return _extract_smiles_preparation_result(converted)
+        for key in _SMILES_SDF_TEXT_KEYS:
+            candidate = getattr(result, key, None)
+            if isinstance(candidate, (str, bytes, bytearray)):
+                sdf_value = candidate
+                break
+        if sdf_value is None:
+            for key in ("sdf_path", "path", "prepared_path"):
+                candidate = getattr(result, key, None)
+                if isinstance(candidate, (str, Path)) and Path(candidate).is_file():
+                    sdf_value = Path(candidate).read_text(encoding="utf-8")
+                    metadata["source_path"] = str(candidate)
+                    break
+        for nested_attr in ("preparation", "metadata", "preparation_metadata"):
+            nested = getattr(result, nested_attr, None)
+            if isinstance(nested, Mapping):
+                metadata.update(nested)
+                break
+            if nested is not None and hasattr(nested, "__dict__"):
+                metadata.update(vars(nested))
+                break
+        if hasattr(result, "__dict__"):
+            for key, value in vars(result).items():
+                if str(key) in _SMILES_SDF_TEXT_KEYS or str(key) in {
+                    "preparation",
+                    "metadata",
+                    "preparation_metadata",
+                    "sdf_path",
+                    "path",
+                    "prepared_path",
+                }:
+                    continue
+                metadata.setdefault(str(key), value)
+    if isinstance(sdf_value, (bytes, bytearray)):
+        sdf_text = bytes(sdf_value).decode("utf-8")
+    elif isinstance(sdf_value, str):
+        sdf_text = sdf_value
+    else:
+        sdf_text = ""
+    if not sdf_text.strip():
+        raise ValueError(
+            "prepare_ligand_from_smiles must return non-empty SDF text "
+            "(or a mapping/object exposing sdf_text/sdf/content)"
+        )
+    return sdf_text, metadata
+
+
+def _prepare_smiles_ligand(
+    smiles: str,
+    *,
+    ph: float,
+    protonation_policy: str,
+    out_dir: Path,
+) -> tuple[Path, dict[str, Any]]:
+    try:
+        from betelgeuze_engine_v2.io.smiles_prep import (
+            prepare_ligand_from_smiles,
+        )
+    except ImportError as exc:
+        raise FacadeError(
+            "smiles_prep_unavailable",
+            f"unable to import betelgeuze_engine_v2.io.smiles_prep: {exc}",
+            category="dependency_unavailable",
+        ) from exc
+    try:
+        result = prepare_ligand_from_smiles(
+            smiles,
+            ph=float(ph),
+            protonation_policy=protonation_policy,
+        )
+        sdf_text, metadata = _extract_smiles_preparation_result(result)
+    except FacadeError:
+        raise
+    except Exception as exc:
+        raise FacadeError(
+            "smiles_preparation_failed",
+            f"SMILES ligand preparation failed: {type(exc).__name__}: {exc}",
+            category="dependency_unavailable",
+        ) from exc
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        prepared_path = out_dir / "prepared_ligand.sdf"
+        prepared_path.write_text(sdf_text, encoding="utf-8")
+    except OSError as exc:
+        raise FacadeError(
+            "smiles_preparation_write_failed",
+            f"unable to write prepared_ligand.sdf: {exc}",
+            category="io_error",
+        ) from exc
+    safe_metadata = _json_safe_preparation_value(metadata)
+    assert isinstance(safe_metadata, dict)
+    safe_metadata["input_smiles"] = smiles
+    safe_metadata.setdefault("ph", float(ph))
+    safe_metadata.setdefault("protonation_policy", protonation_policy)
+    safe_metadata["requested_ph"] = float(ph)
+    safe_metadata["requested_protonation_policy"] = protonation_policy
+    safe_metadata["prepared_ligand_path"] = str(prepared_path)
+    safe_metadata["claim_safe"] = False
+    safe_metadata["calibrated"] = False
+    safe_metadata["scientifically_validated"] = False
+    safe_metadata["note"] = (
+        "SMILES pH heuristic preparation only; uncalibrated research input, "
+        "not a validated binding-affinity claim"
+    )
+    return prepared_path, safe_metadata
+
+
 def _run_dock(argv: list[str]) -> int:
     if not argv:
         _dock_parser().print_help()
@@ -690,12 +935,27 @@ def _run_dock(argv: list[str]) -> int:
             f"unable to import betelgeuze_app.docking_pipeline: {exc}",
             category="dependency_unavailable",
         ) from exc
-    from pathlib import Path
-
     pocket = _parse_pocket(arguments.pocket) if arguments.pocket is not None else None
+    preparation_metadata: dict[str, Any] | None = None
+    if arguments.smiles is not None:
+        smiles = str(arguments.smiles).strip()
+        if not smiles:
+            raise FacadeError(
+                "invalid_smiles",
+                "--smiles must be a non-empty SMILES string",
+                category="invalid_input",
+            )
+        ligand_path, preparation_metadata = _prepare_smiles_ligand(
+            smiles,
+            ph=float(arguments.ph),
+            protonation_policy=str(arguments.protonation_policy),
+            out_dir=Path(arguments.out_dir),
+        )
+    else:
+        ligand_path = Path(arguments.ligand_path)
     call_kwargs: dict[str, Any] = {
         "receptor_path": Path(arguments.receptor_path),
-        "ligand_path": Path(arguments.ligand_path),
+        "ligand_path": ligand_path,
         "out_dir": Path(arguments.out_dir),
         "pocket": pocket,
         "top_k": arguments.top_k,
@@ -773,6 +1033,9 @@ def _run_dock(argv: list[str]) -> int:
     result = run_docking_pipeline(
         **call_kwargs
     )
+    if preparation_metadata is not None and isinstance(result, Mapping):
+        result = dict(result)
+        result["preparation"] = preparation_metadata
     sys.stdout.write(
         json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2, default=str)
     )

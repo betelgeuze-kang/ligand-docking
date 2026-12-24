@@ -189,6 +189,16 @@
           <label>Ligand (SDF/MOL/PDB)</label>
           <input type="file" id="dockingLigandInput" accept=".sdf,.mol,.pdb"/>
         </div>
+        <div class="control-group" id="dockingSmilesGroup">
+          <label for="dockingLigandSmiles">Ligand SMILES (pH 7.4 준비, 선택)</label>
+          <input type="text" id="dockingLigandSmiles" class="search-input" placeholder="예: CC(=O)Oc1ccccc1C(=O)O" autocomplete="off" spellcheck="false"/>
+          <label class="docking-checkbox-label" for="dockingPreparePh74">
+            <input type="checkbox" id="dockingPreparePh74" checked/>
+            pH 7.4 휴리스틱 프로토네이션 준비 (비보정 연구용)
+          </label>
+          <div id="dockingSmilesPrepStatus" class="status-banner muted">SMILES를 입력하면 파일 업로드 대신 pH 7.4 휴리스틱으로 준비합니다.</div>
+          <div id="dockingSmiles2D" class="docking-smiles-2d" aria-live="polite"></div>
+        </div>
         <div class="control-group">
           <label>Pocket center (선택, x,y,z)</label>
           <input type="text" id="dockingPocketCenter" class="search-input" placeholder="-10,-10,-10"/>

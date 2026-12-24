@@ -33,7 +33,7 @@ constexpr size_t kAffinityV2MaxInternalPairs =
     static_cast<size_t>(BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_INTERNAL_PAIRS);
 constexpr double kAffinityV2MaxCoordinate = 100000.0;
 constexpr double kAffinityV2RadiusSafeEps = 1.0e-12;
-constexpr double kAffinityV2CoulombDiv4 = 83.01592832475;
+constexpr double kAffinityV2CoulombDiv4 = 332.0637 / 4.0;
 constexpr int32_t kAffinityV2RowOk = 0;
 constexpr int32_t kAffinityV2RowNonFinite = 1;
 
@@ -304,6 +304,10 @@ __device__ void affinity_v2_score_one(
     const size_t *pair_offsets,
     const size_t *pair_i,
     const size_t *pair_j,
+    const size_t *rep_pair_offsets,
+    const size_t *rep_pair_i,
+    const size_t *rep_pair_j,
+    const double *rep_pair_r_core,
     bg_hip_scorer_v2_affinity_grid_row_v1 *rows) noexcept {
     const size_t begin = query_offsets[query_index];
     const size_t end = query_offsets[query_index + 1];
@@ -352,7 +356,6 @@ __device__ void affinity_v2_score_one(
                 if (r < r_core) {
                     const double pen = r_core - r;
                     core = context.w_core * pen * pen;
-                    rep += core;
                 }
             }
             const double hyd = is_hyd
@@ -362,7 +365,7 @@ __device__ void affinity_v2_score_one(
                 is_hb ? affinity_v2_smooth_down(d, -0.7, 0.0) : 0.0;
             terms[0] += s * (context.w_g1 * g1);
             terms[1] += s * (context.w_g2 * g2);
-            terms[2] += s * (context.w_rep * rep);
+            terms[2] += s * (context.w_rep * rep + core);
             terms[3] += s * (context.w_hyd * hyd);
             terms[4] += s * (context.w_hb * hb);
         }
@@ -432,6 +435,27 @@ __device__ void affinity_v2_score_one(
         terms[6] += s * f_tot;
     }
 
+    // Pure-repulsive Pauli core guard pairs (no switch factor).
+    const size_t rep_begin = rep_pair_offsets[query_index];
+    const size_t rep_end = rep_pair_offsets[query_index + 1];
+    if (context.w_core > 0.0) {
+        for (size_t pi = rep_begin; pi < rep_end; ++pi) {
+            const size_t li = begin + rep_pair_i[pi];
+            const size_t lj = begin + rep_pair_j[pi];
+            const double r_core = rep_pair_r_core[pi];
+            const double dx = qx[li] - qx[lj];
+            const double dy = qy[li] - qy[lj];
+            const double dz = qz[li] - qz[lj];
+            const double r2 = dx * dx + dy * dy + dz * dz;
+            if (r2 >= r_core * r_core) {
+                continue;
+            }
+            const double r = sqrt(r2);
+            const double pen = r_core - r;
+            terms[6] += context.w_core * pen * pen;
+        }
+    }
+
     // Zero-inside soft pocket box wall.
     if (context.w_box != 0.0) {
         for (size_t li = begin; li < end; ++li) {
@@ -488,6 +512,10 @@ __global__ void affinity_v2_affinity_grid_kernel(
     const size_t *pair_offsets,
     const size_t *pair_i,
     const size_t *pair_j,
+    const size_t *rep_pair_offsets,
+    const size_t *rep_pair_i,
+    const size_t *rep_pair_j,
+    const double *rep_pair_r_core,
     bg_hip_scorer_v2_affinity_grid_row_v1 *rows) {
 #if BG_SCORER_V2_AFFINITY_FAST_BATCH
     const size_t query_index =
@@ -515,6 +543,10 @@ __global__ void affinity_v2_affinity_grid_kernel(
         pair_offsets,
         pair_i,
         pair_j,
+        rep_pair_offsets,
+        rep_pair_i,
+        rep_pair_j,
+        rep_pair_r_core,
         rows);
 }
 
@@ -800,6 +832,7 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
     const size_t query_count = batch->query_count;
     size_t total_atoms = 0;
     size_t total_pairs = 0;
+    size_t total_rep_pairs = 0;
     for (size_t query_index = 0; query_index < query_count; ++query_index) {
         const bg_hip_scorer_v2_affinity_grid_ligand_query_v1 &query =
             batch->queries[query_index];
@@ -808,6 +841,7 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
             query.atom_count == 0 ||
             query.atom_count > kAffinityV2MaxLigandAtoms ||
             query.internal_pair_count > kAffinityV2MaxInternalPairs ||
+            query.internal_rep_only_pair_count > kAffinityV2MaxInternalPairs ||
             !affinity_v2_finite_array(
                 query.position_x, query.atom_count, kAffinityV2MaxCoordinate) ||
             !affinity_v2_finite_array(
@@ -824,7 +858,16 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
             !affinity_v2_pointer_valid(
                 query.internal_pair_i, query.internal_pair_count) ||
             !affinity_v2_pointer_valid(
-                query.internal_pair_j, query.internal_pair_count)) {
+                query.internal_pair_j, query.internal_pair_count) ||
+            !affinity_v2_pointer_valid(
+                query.internal_rep_only_pair_i,
+                query.internal_rep_only_pair_count) ||
+            !affinity_v2_pointer_valid(
+                query.internal_rep_only_pair_j,
+                query.internal_rep_only_pair_count) ||
+            !affinity_v2_pointer_valid(
+                query.internal_rep_only_pair_r_core,
+                query.internal_rep_only_pair_count)) {
             return affinity_v2_fail(
                 BG_STATUS_INVALID_ARGUMENT,
                 error_message,
@@ -842,8 +885,25 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
                     "scorer_v2 affinity-grid ligand internal pair indices are invalid");
             }
         }
+        for (size_t p = 0; p < query.internal_rep_only_pair_count; ++p) {
+            const double r_core = query.internal_rep_only_pair_r_core[p];
+            if (query.internal_rep_only_pair_i[p] >= query.atom_count ||
+                query.internal_rep_only_pair_j[p] >= query.atom_count ||
+                query.internal_rep_only_pair_i[p] ==
+                    query.internal_rep_only_pair_j[p] ||
+                !std::isfinite(r_core) || r_core <= 0.0 ||
+                r_core > kAffinityV2MaxCoordinate) {
+                return affinity_v2_fail(
+                    BG_STATUS_INVALID_ARGUMENT,
+                    error_message,
+                    error_capacity,
+                    "scorer_v2 affinity-grid ligand rep-only pair descriptors are invalid");
+            }
+        }
         if (total_atoms > std::numeric_limits<size_t>::max() - query.atom_count ||
-            total_pairs > std::numeric_limits<size_t>::max() - query.internal_pair_count) {
+            total_pairs > std::numeric_limits<size_t>::max() - query.internal_pair_count ||
+            total_rep_pairs >
+                std::numeric_limits<size_t>::max() - query.internal_rep_only_pair_count) {
             return affinity_v2_fail(
                 BG_STATUS_CAPACITY_OVERFLOW,
                 error_message,
@@ -852,6 +912,7 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
         }
         total_atoms += query.atom_count;
         total_pairs += query.internal_pair_count;
+        total_rep_pairs += query.internal_rep_only_pair_count;
     }
     const auto *state = static_cast<const AffinityV2State *>(state_pointer);
     AffinityV2DeviceGuard guard;
@@ -874,10 +935,15 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
     std::unique_ptr<size_t[]> host_poffsets(new (std::nothrow) size_t[query_count + 1]);
     std::unique_ptr<size_t[]> host_pi(new (std::nothrow) size_t[total_pairs]);
     std::unique_ptr<size_t[]> host_pj(new (std::nothrow) size_t[total_pairs]);
+    std::unique_ptr<size_t[]> host_rpoffsets(new (std::nothrow) size_t[query_count + 1]);
+    std::unique_ptr<size_t[]> host_rpi(new (std::nothrow) size_t[total_rep_pairs]);
+    std::unique_ptr<size_t[]> host_rpj(new (std::nothrow) size_t[total_rep_pairs]);
+    std::unique_ptr<double[]> host_rpr(new (std::nothrow) double[total_rep_pairs]);
     if (!host_qx || !host_qy || !host_qz || !host_qradius || !host_qvdw ||
         !host_qcharge || !host_qhyd || !host_qdon || !host_qacc ||
-        !host_qoffsets || !host_poffsets ||
-        (total_pairs > 0 && (!host_pi || !host_pj))) {
+        !host_qoffsets || !host_poffsets || !host_rpoffsets ||
+        (total_pairs > 0 && (!host_pi || !host_pj)) ||
+        (total_rep_pairs > 0 && (!host_rpi || !host_rpj || !host_rpr))) {
         return affinity_v2_fail(
             BG_STATUS_OUT_OF_MEMORY,
             error_message,
@@ -886,8 +952,10 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
     }
     size_t atom_cursor = 0;
     size_t pair_cursor = 0;
+    size_t rep_pair_cursor = 0;
     host_qoffsets[0] = 0;
     host_poffsets[0] = 0;
+    host_rpoffsets[0] = 0;
     for (size_t query_index = 0; query_index < query_count; ++query_index) {
         const bg_hip_scorer_v2_affinity_grid_ligand_query_v1 &query =
             batch->queries[query_index];
@@ -910,11 +978,20 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
             ++pair_cursor;
         }
         host_poffsets[query_index + 1] = pair_cursor;
+        for (size_t pair = 0; pair < query.internal_rep_only_pair_count; ++pair) {
+            host_rpi[rep_pair_cursor] = query.internal_rep_only_pair_i[pair];
+            host_rpj[rep_pair_cursor] = query.internal_rep_only_pair_j[pair];
+            host_rpr[rep_pair_cursor] = query.internal_rep_only_pair_r_core[pair];
+            ++rep_pair_cursor;
+        }
+        host_rpoffsets[query_index + 1] = rep_pair_cursor;
     }
 
     AffinityV2DeviceBuffer<double> dqx, dqy, dqz, dqradius, dqvdw, dqcharge;
+    AffinityV2DeviceBuffer<double> drpr;
     AffinityV2DeviceBuffer<uint8_t> dqhyd, dqdon, dqacc;
     AffinityV2DeviceBuffer<size_t> dqoffsets, dpoffsets, dpi, dpj;
+    AffinityV2DeviceBuffer<size_t> drpoffsets, drpi, drpj;
     AffinityV2DeviceBuffer<bg_hip_scorer_v2_affinity_grid_row_v1> drows;
     hipError_t copy_status = dqx.copy_from(host_qx.get(), total_atoms);
     if (copy_status == hipSuccess) copy_status = dqy.copy_from(host_qy.get(), total_atoms);
@@ -927,8 +1004,12 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
     if (copy_status == hipSuccess) copy_status = dqacc.copy_from(host_qacc.get(), total_atoms);
     if (copy_status == hipSuccess) copy_status = dqoffsets.copy_from(host_qoffsets.get(), query_count + 1);
     if (copy_status == hipSuccess) copy_status = dpoffsets.copy_from(host_poffsets.get(), query_count + 1);
+    if (copy_status == hipSuccess) copy_status = drpoffsets.copy_from(host_rpoffsets.get(), query_count + 1);
     if (copy_status == hipSuccess && total_pairs > 0) copy_status = dpi.copy_from(host_pi.get(), total_pairs);
     if (copy_status == hipSuccess && total_pairs > 0) copy_status = dpj.copy_from(host_pj.get(), total_pairs);
+    if (copy_status == hipSuccess && total_rep_pairs > 0) copy_status = drpi.copy_from(host_rpi.get(), total_rep_pairs);
+    if (copy_status == hipSuccess && total_rep_pairs > 0) copy_status = drpj.copy_from(host_rpj.get(), total_rep_pairs);
+    if (copy_status == hipSuccess && total_rep_pairs > 0) copy_status = drpr.copy_from(host_rpr.get(), total_rep_pairs);
     if (copy_status == hipSuccess) copy_status = drows.allocate(query_count);
     if (copy_status != hipSuccess) {
         return affinity_v2_fail_hip(
@@ -962,6 +1043,10 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
         dpoffsets.get(),
         dpi.get(),
         dpj.get(),
+        drpoffsets.get(),
+        drpi.get(),
+        drpj.get(),
+        drpr.get(),
         drows.get());
 #else
     hipLaunchKernelGGL(
@@ -985,6 +1070,10 @@ extern "C" int32_t BG_SCORER_V2_AFFINITY_SCORE_BATCH(
         dpoffsets.get(),
         dpi.get(),
         dpj.get(),
+        drpoffsets.get(),
+        drpi.get(),
+        drpj.get(),
+        drpr.get(),
         drows.get());
 #endif
     hipError_t execution_status = hipGetLastError();

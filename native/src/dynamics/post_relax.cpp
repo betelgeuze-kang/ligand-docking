@@ -35,16 +35,6 @@ double vector_norm(const std::vector<double> &values) noexcept {
     return std::sqrt(sum);
 }
 
-double atom_norm(
-    const std::vector<double> &values,
-    std::size_t atom) noexcept {
-    const std::size_t base = atom * 3U;
-    const double dx = values[base];
-    const double dy = values[base + 1U];
-    const double dz = values[base + 2U];
-    return std::sqrt(dx * dx + dy * dy + dz * dz);
-}
-
 bg_status validate_request_header(
     const bg_post_relax_step_request_v1 *request) noexcept {
     if (request == nullptr) {
