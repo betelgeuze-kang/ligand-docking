@@ -1,6 +1,6 @@
-# Betelgeuze v0.5.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.7.0-beta (Wave 4 readiness) — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.5.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.7.0-beta` (Wave 4 readiness) is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
 
 ## 1. Public benchmark summary (primary evidence)
 
@@ -46,9 +46,19 @@ Phase 1 gate report (`phase1_v050_gate_report.md`): **Gate 1A PASS (with caveat)
 ## 3. Speed, compute, and Zero-PyTorch runtime
 
 - Sealed-R3 `N=180`, single sequential 4-thread: R3.5 pipeline mean/median wall `1.606 s / 0.919 s` vs smina `5.997 s / 2.754 s` (**3.73× faster**); MLP inference `20.3 ms` mean (pure NumPy CPU; GPU-vs-CPU max abs diff `7.51e-07`); total rescoring (`r2+r3`) `75.4 ms` mean, max `151.6 ms`.
-- v0.5.0-beta production inference is **Zero-PyTorch**: `scorer_v2` + Rust ILS + `R3.5-MC-B0` run using NumPy + Rust CPU and do not import `torch`. `torch==2.6.0` remains pinned in `requirements-package.txt` for packaging compatibility; optional `train`/`gpu` extras are for training only.
+- Production inference is **Zero-PyTorch**: `scorer_v2` + Rust ILS + `R3.5-MC-B0` run using NumPy + Rust CPU and do not import `torch`. The CPU-Slim product image installs `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt` with torch removed; `torch==2.6.0` is isolated in optional `requirements-torch.txt` and the `train`/`gpu` extras for training/GPU experiments only, never installed in the CPU-Slim image.
 - Cold-start (fresh subprocess wall, 5-run median, 4-thread): `betelgeuze-dock --help` new `25.73 ms` vs alpha `1497.34 ms` (**58.2× faster**, Zero-PyTorch); `betelgeuze-dock doctor --json` new `417.61 ms` (alpha `betelgeuze-dock doctor` unsupported, rc=2; equivalent `betelgeuze doctor --json` `424.77 ms` vs alpha `1767.93 ms`, **4.16× faster**); `1gpk` single docking cold-start new `1149.78 ms` vs alpha `2633.03 ms` (**2.29× faster**).
 - Numeric parity vs `v0.5.0-alpha` (`0b1fd3559`) on `1gpk`, `1h23`, `3ag9` (reduced ILS e=4/p=8/grid=0.40, 8 polished poses each): `max |ΔTop-1 score| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |ΔTop-1 coordinates| = 0.0` (bit-exact in all compared poses).
+
+## 3b. Wave 4 opt-in features (v0.7.0-beta readiness; uncalibrated research controls)
+
+These features are opt-in (default off) and do not change any sealed benchmark table, numeric result, or scientific claim status above. All remain `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`, `scientific_validity_green=False`, and `product_qualified=False`.
+
+- **`guided_seeds`** (CLI `--guided-seeds`; API/batch option `guided_seeds=false` default): deterministically injects guided anchor seeds into the flagship Rust ILS search (`betelgeuze_engine_v2.docking.guided_anchors`). Availability is probed in `/api/v1/health` and `betelgeuze doctor --json` (`features.guided_seeds`). It is an opt-in search aid, not a new affinity model or validated claim.
+- **`post_relax`** (CLI `--post-relax`; API/batch option `post_relax=false` default): optional GBSA-proxy post-relaxation using `betelgeuze_engine_v2.physics.gb_numpy`. The score is an **uncalibrated GBSA proxy** — not a binding free energy, affinity prediction, or calibrated energetic claim — and requests are rejected fail-closed when the pipeline/module support is unavailable.
+- **`hip_batch`** (API/batch option `hip_batch=false` default): opt-in HIP batch provider (`betelgeuze_engine_v2.docking.hip_affinity_provider`) covering `hip_safe` binary64 and `hip_fast` multi-ligand batch execution built with `BG_ENABLE_HIP=ON`. CPU-only environments expose the fail-closed stub (`available=false`, `fail_closed=true`, `backend_status="fail_closed_stub"`); there is **no CPU fallback** for HIP batch, and `hip_batch=true` requests return HTTP 400 when unavailable. Availability and fail-closed status are exposed in `features.hip_batch`.
+- Feature probes are defensive and zero-torch (no torch or heavy-module imports), and `/api/v1/health` plus `betelgeuze doctor --json` expose structured `features` (`guided_seeds`, `post_relax`, `hip_batch`) with top-level booleans next to the existing health/doctor fields.
+- No new validated affinity claims are added. The `CASF-85` regression (`-2.4%p`), Source C (`2024–26 RCSB`/PanDDA-XChem) fragment-regime limitation (`~23%`), explicit metal/water/cofactor proxy constraints, and all disclosures in §5 remain unchanged.
 
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
@@ -67,4 +77,4 @@ Phase 1 gate report (`phase1_v050_gate_report.md`): **Gate 1A PASS (with caveat)
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.5.0-beta` Public Beta, `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.7.0-beta` (Wave 4 readiness), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
