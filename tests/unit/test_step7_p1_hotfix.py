@@ -134,6 +134,8 @@ def test_claim_safe_reason_wording_and_all_summary_paths(tmp_path: Path) -> None
         tmp_path / "failed_out",
         top_k=1,
         refine=False,
+        scorer_version="v2",
+        search_engine="ils",
     )
     assert failed["status"] == "failed"
     assert failed["claim_safe"] is False

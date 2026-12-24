@@ -166,7 +166,7 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
         prog="betelgeuze dock",
         description=(
-            f"Run the end-to-end v0.7.1-beta Public Beta docking pipeline "
+            f"Run the end-to-end v0.8.0-beta Public Beta docking pipeline "
             f"(claim_safe={CLAIM_SAFE}; default profile v2 + Rust ILS + R3.5-MC-B0)."
         ),
     )
