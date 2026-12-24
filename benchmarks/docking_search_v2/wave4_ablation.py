@@ -389,6 +389,86 @@ def _cohort_case_ids(
     return cohorts
 
 
+COHORT_SELECTOR_ALIASES = {
+    "casf85": "casf85",
+    "casf-85": "casf85",
+    "pb120": "posebusters120",
+    "posebusters120": "posebusters120",
+    "posebusters_120": "posebusters120",
+    "pb_unseen": "pb_unseen",
+    "pb-unseen-100": "pb_unseen",
+    "pb_unseen_100": "pb_unseen",
+    "pb100": "pb_unseen",
+    "sealed_r3": "sealed_r3",
+    "sealed-r3": "sealed_r3",
+    "source_c_87": "source_c_87",
+    "source-c-87": "source_c_87",
+    "source_c": "source_c_87",
+    "drug_like_398": "drug_like_398",
+    "drug-like-398": "drug_like_398",
+    "all": "all_485",
+    "all_485": "all_485",
+    "all-485": "all_485",
+}
+
+
+def select_cases(
+    cases: Sequence[Mapping[str, Any]],
+    cohort_selectors: Sequence[str] | str | None,
+) -> list[dict[str, Any]]:
+    """Deterministically select a union of documented cohort subsets."""
+
+    if cohort_selectors is None:
+        tokens = ["all"]
+    elif isinstance(cohort_selectors, str):
+        tokens = [
+            token.strip()
+            for token in cohort_selectors.split(",")
+            if token.strip()
+        ]
+    else:
+        tokens = []
+        for item in cohort_selectors:
+            tokens.extend(
+                token.strip() for token in str(item).split(",") if token.strip()
+            )
+    if not tokens:
+        tokens = ["all"]
+    canonical: set[str] = set()
+    for token in tokens:
+        key = token.strip().lower()
+        if key not in COHORT_SELECTOR_ALIASES:
+            raise ValueError(
+                f"unknown cohort selector {token!r}; expected one of "
+                f"{sorted(COHORT_SELECTOR_ALIASES)}"
+            )
+        canonical.add(COHORT_SELECTOR_ALIASES[key])
+    if "all_485" in canonical:
+        return [dict(case) for case in cases]
+    selected_ids: set[str] = set()
+    for case in cases:
+        cid = str(case["case_id"])
+        cohort = case["cohort"]
+        source_group = str(case.get("source_group") or "")
+        if "casf85" in canonical and cohort == "casf85":
+            selected_ids.add(cid)
+        if "posebusters120" in canonical and cohort == "posebusters120":
+            selected_ids.add(cid)
+        if "pb_unseen" in canonical and cohort == "pb_unseen":
+            selected_ids.add(cid)
+        if "sealed_r3" in canonical and cohort == "sealed_r3":
+            selected_ids.add(cid)
+        if (
+            "source_c_87" in canonical
+            and cohort == "sealed_r3"
+            and source_group == SOURCE_C_GROUP
+        ):
+            selected_ids.add(cid)
+        if "drug_like_398" in canonical and source_group != SOURCE_C_GROUP:
+            selected_ids.add(cid)
+    return [dict(case) for case in cases if str(case["case_id"]) in selected_ids]
+
+
 def _compact_post_relax(summary: Mapping[str, Any]) -> dict[str, Any]:
     poses_raw = summary.get("poses")
     poses: list[dict[str, Any]] = []
@@ -474,6 +554,10 @@ def aggregate_outcomes(
     cases: Sequence[Mapping[str, Any]],
     outcomes_by_case: Mapping[str, Mapping[str, Any]],
     *,
+    all_cases: Sequence[Mapping[str, Any]] | None = None,
+    eval_config: Mapping[str, Any] | None = None,
+    budget_label: str | None = None,
+    cohort_selectors: Sequence[str] | None = None,
     manifest_provenance: Sequence[Mapping[str, Any]] | None = None,
     smina_by_case: Mapping[str, Mapping[str, Any]] | None = None,
     smina_provenance: Mapping[str, Any] | None = None,
@@ -486,11 +570,25 @@ def aggregate_outcomes(
     """Aggregate per-case/config outcomes into the report JSON payload."""
 
     cases_list = list(cases)
+    full_cases_list = list(all_cases) if all_cases is not None else cases_list
     ids_in_order = [str(case["case_id"]) for case in cases_list]
-    cohorts = _cohort_case_ids(cases_list)
+    selected_ids_set = set(ids_in_order)
+    cohorts = _cohort_case_ids(full_cases_list)
     smina = dict(smina_by_case or {})
     prior = dict(prior_r35_by_case or {})
     failure_rows = list(failures or [])
+    actual_eval_config = dict(eval_config or EVAL_CONFIG)
+    fast_budget = (
+        int(actual_eval_config.get("ils_exhaustiveness", 16)) != 16
+        or int(actual_eval_config.get("ils_n_polish", 32)) != 32
+        or int(actual_eval_config.get("ils_thread_count", 4)) != 4
+        or float(actual_eval_config.get("ils_grid_spacing", 0.30)) != 0.30
+    )
+    effective_budget_label = (
+        str(budget_label)
+        if budget_label is not None
+        else ("fast_reduced_search_budget" if fast_budget else "frozen_e16_p32")
+    )
 
     report: dict[str, Any] = {
         "schema_id": SCHEMA_ID,
@@ -511,7 +609,7 @@ def aggregate_outcomes(
             "does not alter product scores or product rankings."
         ),
         "protocol": {
-            "pipeline_eval_config": dict(EVAL_CONFIG),
+            "pipeline_eval_config": actual_eval_config,
             "configs": {
                 name: {
                     "description": CONFIG_DESCRIPTIONS[name],
@@ -548,9 +646,33 @@ def aggregate_outcomes(
             },
             "timing_note": (
                 "wall_sec is measured around run_docking_pipeline under the "
-                "parallel worker configuration (6 workers x 4 threads nominal); "
+                "parallel worker configuration (nominal 4 threads per worker); "
                 "absolute wall times are not directly comparable to sequential "
                 "1x4-thread published timings. PB evaluation time recorded separately."
+            ),
+            "pb_audit_policy": (
+                "Top-1 pose is always audited once with PoseBusters 0.3.1 "
+                "redock. Additional top-3/top-5 candidate poses are audited "
+                "only when RMSD <= 2.0 A and a lower tier has not already "
+                "succeeded; each pose is audited at most once and the "
+                "GBSA-rerank-selected pose reuses audited results (at most "
+                "one extra single-pose audit if the selected pose was not "
+                "already audited and has RMSD <= 2.0 A). PB Chem-Valid top-1 "
+                "failure categories are over always-audited top-1 poses."
+            ),
+            "cohort_selectors": list(cohort_selectors or ["all_485"]),
+        },
+        "budget": {
+            "label": effective_budget_label,
+            "pipeline_eval_config": actual_eval_config,
+            "fast_reduced_budget": bool(fast_budget),
+            "not_comparable_to_sealed_e16_p32_tables": bool(fast_budget),
+            "note": (
+                "Reduced search budget is an explicitly labeled diagnostic "
+                "ablation; it does not alter or replace sealed e16/p32 "
+                "benchmark tables in BENCHMARK_CARD.md."
+                if fast_budget
+                else "Frozen e16/p32 evaluation configuration."
             ),
         },
         **CLAIM_FLAGS,
@@ -562,13 +684,20 @@ def aggregate_outcomes(
             ),
             "input_data_committed": False,
             "case_count": len(cases_list),
+            "manifest_case_count_total": len(full_cases_list),
+            "not_evaluated_case_count": max(
+                0, len(full_cases_list) - len(cases_list)
+            ),
             "case_ids_sha256": sha256_json(ids_in_order),
+            "cohort_selectors": list(cohort_selectors or ["all_485"]),
         },
         "baseline_provenance": {
             "cached_smina": dict(smina_provenance or {}),
             "prior_cached_r35_crosscheck": dict(prior_r35_provenance or {}),
         },
         "cohorts": {},
+        "cohorts_evaluated": [],
+        "not_evaluated": {},
         "mcnemar": {},
         "failures": failure_rows,
         "completed_case_count": sum(
@@ -586,9 +715,36 @@ def aggregate_outcomes(
     }
 
     for cohort_label, _ in COHORT_LABELS:
-        case_ids = cohorts[cohort_label]
-        n = len(case_ids)
+        full_case_ids = cohorts[cohort_label]
+        case_ids = [cid for cid in full_case_ids if cid in selected_ids_set]
+        n = len(full_case_ids)
+        if not full_case_ids or len(case_ids) != len(full_case_ids):
+            report["cohorts"][cohort_label] = {
+                "evaluated": False,
+                "n_cases": len(full_case_ids),
+                "n_selected": len(case_ids),
+                "not_evaluated_reason": (
+                    "cohort_not_fully_covered_by_requested_subset"
+                    if case_ids
+                    else "cohort_not_in_requested_subset"
+                ),
+                "configs": {},
+                "cached_smina": None,
+                "mcnemar": {},
+            }
+            report["not_evaluated"][cohort_label] = {
+                "n_required": len(full_case_ids),
+                "n_selected": len(case_ids),
+                "reason": (
+                    "partially_selected_not_reported_as_full_cohort_rate"
+                    if case_ids
+                    else "not_run_in_diagnostic_subset"
+                ),
+            }
+            continue
+        report["cohorts_evaluated"].append(cohort_label)
         cohort_section: dict[str, Any] = {
+            "evaluated": True,
             "n_cases": n,
             "configs": {},
             "cached_smina": None,
@@ -949,7 +1105,7 @@ def aggregate_outcomes(
     if prior:
         cross: dict[str, Any] = {}
         for cohort_label, _ in COHORT_LABELS:
-            if cohort_label not in {"CASF-85", "PB-120", "PB-Unseen-100", "Sealed-R3", "Source C-87", "Drug-like-398", "All-485"}:
+            if cohort_label not in report["cohorts_evaluated"]:
                 continue
             ids = cohorts[cohort_label]
             prior_success = 0
@@ -993,6 +1149,25 @@ def _markdown_for_report(report: Mapping[str, Any]) -> str:
         + json.dumps(report["protocol"]["pipeline_eval_config"], sort_keys=True)
         + "`.",
         "",
+        f"- **budget**: `{report.get('budget', {}).get('label')}`; "
+        f"fast reduced budget: {report.get('budget', {}).get('fast_reduced_budget')} "
+        f"(not comparable to sealed e16/p32 tables: "
+        f"{report.get('budget', {}).get('not_comparable_to_sealed_e16_p32_tables')})",
+        f"- **cohorts evaluated**: "
+        + ", ".join(
+            f"`{label}` ({report['cohorts'][label]['n_cases']})"
+            for label in report.get("cohorts_evaluated", [])
+        ),
+        f"- **cohorts not evaluated**: "
+        + (
+            ", ".join(
+                f"`{label}` (selected {entry.get('n_selected')}/"
+                f"{entry.get('n_required')})"
+                for label, entry in report.get("not_evaluated", {}).items()
+            )
+            or "none"
+        ),
+        "",
         "| Config | Description |",
         "|---|---|",
     ]
@@ -1024,6 +1199,8 @@ def _markdown_for_report(report: Mapping[str, Any]) -> str:
             return "n/a"
         return f"{block['success']}/{block['n']} ({block.get('pct', 0.0):.1f}%)"
     for cohort_label, _ in COHORT_LABELS:
+        if cohort_label not in report.get("cohorts_evaluated", []):
+            continue
         cohort = report["cohorts"][cohort_label]
         for cfg in CONFIG_NAMES:
             c = cohort["configs"][cfg]
@@ -1049,6 +1226,8 @@ def _markdown_for_report(report: Mapping[str, Any]) -> str:
         ]
     )
     for cohort_label, _ in COHORT_LABELS:
+        if cohort_label not in report.get("cohorts_evaluated", []):
+            continue
         for comparison, entry in report["cohorts"][cohort_label][
             "mcnemar"
         ].items():
@@ -1068,6 +1247,8 @@ def _markdown_for_report(report: Mapping[str, Any]) -> str:
         ]
     )
     for cohort_label, _ in COHORT_LABELS:
+        if cohort_label not in report.get("cohorts_evaluated", []):
+            continue
         cohort = report["cohorts"][cohort_label]
         for cfg in CONFIG_NAMES:
             c = cohort["configs"][cfg]
@@ -1524,11 +1705,61 @@ def _failed_config_result(
     }
 
 
+def _audit_pose_indices(
+    *,
+    context: Mapping[str, Any],
+    case: Mapping[str, Any],
+    indices: Sequence[int],
+    coordinates_list: Sequence[Sequence[Sequence[float]]],
+    out_dir: Path,
+    config_name: str,
+    tag: str,
+) -> tuple[dict[int, tuple[bool, list[str]]], float]:
+    indices = [int(index) for index in indices]
+    if not indices:
+        return {}, 0.0
+    out_sdf = out_dir / f"wave4_pb_{tag}.sdf"
+    _write_multi_pose_sdf(
+        context["template_raw"],
+        [coordinates_list[index] for index in indices],
+        out_sdf,
+        [
+            f"{case['case_id']}_{config_name}_{tag}_rank{index + 1}"
+            for index in indices
+        ],
+    )
+    started = time.perf_counter()
+    try:
+        frame = _get_posebusters().bust(
+            [str(out_sdf)],
+            case["crystal_sdf"],
+            case["receptor_pdb"],
+        )
+        audited: dict[int, tuple[bool, list[str]]] = {}
+        for row_index, pose_index in enumerate(indices):
+            row = frame.iloc[row_index]
+            fails = [
+                str(column)
+                for column in frame.columns
+                if column not in {"rmsd_≤_2å", "rmsd_<=_2å"}
+                and not _as_bool(row[column])
+            ]
+            audited[pose_index] = (len(fails) == 0, fails)
+        return audited, time.perf_counter() - started
+    except Exception as exc:
+        error_name = f"pb_error:{type(exc).__name__}"
+        return (
+            {index: (False, [error_name]) for index in indices},
+            time.perf_counter() - started,
+        )
+
+
 def _run_one_config(
     case: Mapping[str, Any],
     config_name: str,
     context: Mapping[str, Any],
     work_root: Path,
+    eval_config: Mapping[str, Any],
 ) -> dict[str, Any]:
     import numpy as np
     from betelgeuze_app.docking_pipeline import run_docking_pipeline
@@ -1548,7 +1779,7 @@ def _run_one_config(
             out_dir,
             pocket=case["pocket"],
             scorer_v2_config=ScorerV2Config(),
-            **EVAL_CONFIG,
+            **dict(eval_config),
             **overrides,
         )
     except Exception as exc:
@@ -1593,58 +1824,92 @@ def _run_one_config(
         )
         template_raw = context["template_raw"]
         rmsd_fn = context["rmsd_fn"]
-        pb_eval_start = time.perf_counter()
-        pb_fails_by_index: list[list[str]] = []
-        pb_valid_by_index: list[bool] = []
         coordinates_list = [
             np.asarray(pose["coordinates"], dtype=np.float64).tolist()
             for pose in raw_poses
         ]
-        if raw_poses:
-            multi_sdf = out_dir / "wave4_top_poses.sdf"
-            _write_multi_pose_sdf(
-                template_raw,
-                coordinates_list,
-                multi_sdf,
-                [f"{case['case_id']}_{config_name}_rank{i + 1}" for i in range(len(coordinates_list))],
-            )
-            try:
-                frame = _get_posebusters().bust(
-                    [str(multi_sdf)],
-                    case["crystal_sdf"],
-                    case["receptor_pdb"],
-                )
-                for row_index in range(len(raw_poses)):
-                    row = frame.iloc[row_index]
-                    fails = [
-                        str(column)
-                        for column in frame.columns
-                        if column not in {"rmsd_≤_2å", "rmsd_<=_2å"}
-                        and not _as_bool(row[column])
-                    ]
-                    pb_fails_by_index.append(fails)
-                    pb_valid_by_index.append(len(fails) == 0)
-            except Exception as exc:
-                error_name = f"pb_error:{type(exc).__name__}"
-                pb_fails_by_index = [
-                    [error_name] for _ in raw_poses
-                ]
-                pb_valid_by_index = [False for _ in raw_poses]
-        eval_sec = time.perf_counter() - pb_eval_start
+        rmsds = [rmsd_fn(coordinates) for coordinates in coordinates_list]
         poses_for_eval: list[dict[str, Any]] = []
         for index, pose in enumerate(raw_poses):
-            rmsd = rmsd_fn(coordinates_list[index])
-            poses_for_eval.append(
-                pose_result(
+            entry = pose_result(
+                rank=int(pose.get("rank", index + 1)),
+                candidate_id=str(pose.get("candidate_id", "")),
+                score=float(pose.get("score", 0.0)),
+                rmsd=rmsds[index],
+                pb_chem_valid=False,
+                pb_fails=[],
+            )
+            entry["pb_audited"] = False
+            poses_for_eval.append(entry)
+        audited: dict[int, tuple[bool, list[str]]] = {}
+        eval_sec = 0.0
+
+        def audit(indices: Sequence[int], tag: str) -> None:
+            nonlocal eval_sec
+            new_indices = sorted(
+                {
+                    int(index)
+                    for index in indices
+                    if 0 <= int(index) < len(poses_for_eval)
+                    and int(index) not in audited
+                }
+            )
+            if not new_indices:
+                return
+            results, elapsed = _audit_pose_indices(
+                context=context,
+                case=case,
+                indices=new_indices,
+                coordinates_list=coordinates_list,
+                out_dir=out_dir,
+                config_name=config_name,
+                tag=tag,
+            )
+            eval_sec += elapsed
+            for index, (chem_valid, fails) in results.items():
+                audited[index] = (chem_valid, fails)
+                pose = raw_poses[index]
+                replacement = pose_result(
                     rank=int(pose.get("rank", index + 1)),
                     candidate_id=str(pose.get("candidate_id", "")),
                     score=float(pose.get("score", 0.0)),
-                    rmsd=rmsd,
-                    pb_chem_valid=bool(pb_valid_by_index[index]),
-                    pb_fails=pb_fails_by_index[index],
+                    rmsd=rmsds[index],
+                    pb_chem_valid=chem_valid,
+                    pb_fails=fails,
                 )
+                replacement["pb_audited"] = True
+                poses_for_eval[index] = replacement
+
+        def qualifies(index: int) -> bool:
+            return bool(
+                index in audited
+                and audited[index][0]
+                and rmsds[index] is not None
+                and float(rmsds[index]) <= PB_RMSD_SUCCESS_ANGSTROM
             )
-        summary = summarize_pose_results(poses_for_eval)
+
+        # Audit top-1 always; then only RMSD<=2 candidates for top-3/top-5
+        # tiers when a lower tier has not already succeeded (short-circuit).
+        if poses_for_eval:
+            audit([0], "top1")
+            if not qualifies(0) and len(poses_for_eval) > 1:
+                top3_candidates = [
+                    index
+                    for index in range(1, min(3, len(poses_for_eval)))
+                    if rmsds[index] is not None
+                    and float(rmsds[index]) <= PB_RMSD_SUCCESS_ANGSTROM
+                ]
+                audit(top3_candidates, "top3")
+            if not any(
+                qualifies(index) for index in range(0, min(3, len(poses_for_eval)))
+            ):
+                top5_candidates = [
+                    index
+                    for index in range(3, min(5, len(poses_for_eval)))
+                    if rmsds[index] is not None
+                    and float(rmsds[index]) <= PB_RMSD_SUCCESS_ANGSTROM
+                ]
+                audit(top5_candidates, "top5")
         # Offline post-hoc GB-polar fixed-radius re-rank of product top-k.
         charges = context["gb_charges"]
         radii = context["gb_radii"]
@@ -1668,6 +1933,7 @@ def _run_one_config(
                     max_atoms=512,
                 )
                 gb_energies.append(float(evaluated_gb["energy"]))
+        rerank: dict[str, Any]
         if len(gb_energies) == len(poses_for_eval):
             for pose, energy in zip(poses_for_eval, gb_energies):
                 pose["gb_energy"] = float(energy)
@@ -1675,8 +1941,22 @@ def _run_one_config(
             rerank = select_gbsa_rerank(
                 poses_for_eval, gb_energies, gb_weight=GBSA_WEIGHT
             )
+            selected_index = rerank.get("selected_index")
+            if (
+                isinstance(selected_index, int)
+                and selected_index not in audited
+                and rmsds[selected_index] is not None
+                and float(rmsds[selected_index]) <= PB_RMSD_SUCCESS_ANGSTROM
+            ):
+                audit([selected_index], "rerank_selected")
+                rerank = select_gbsa_rerank(
+                    poses_for_eval, gb_energies, gb_weight=GBSA_WEIGHT
+                )
         else:
-            rerank = select_gbsa_rerank(poses_for_eval, [], gb_weight=GBSA_WEIGHT)
+            rerank = select_gbsa_rerank(
+                poses_for_eval, [], gb_weight=GBSA_WEIGHT
+            )
+        summary = summarize_pose_results(poses_for_eval)
         post_relax_summary = None
         if enabled_post and isinstance(result.get("post_relax"), Mapping):
             post_relax_summary = _compact_post_relax(result["post_relax"])
@@ -1723,6 +2003,7 @@ def _run_one_config(
             "pb_failure_categories_top5_poses": summary[
                 "pb_failure_categories_top5_poses"
             ],
+            "pb_audited_pose_indices": sorted(audited),
             "pose_results": poses_for_eval,
             "top_pose_scores": top_pose_scores,
             "post_relax": post_relax_summary,
@@ -1743,6 +2024,7 @@ def process_case_entry(task: Mapping[str, Any]) -> dict[str, Any]:
 
     case = task["case"]
     work_root = Path(task["work_root"])
+    eval_config = dict(task.get("eval_config", EVAL_CONFIG))
     work_root.mkdir(parents=True, exist_ok=True)
     config_results: dict[str, dict[str, Any]] = {}
     try:
@@ -1769,7 +2051,7 @@ def process_case_entry(task: Mapping[str, Any]) -> dict[str, Any]:
         }
     for config_name in CONFIG_NAMES:
         config_results[config_name] = _run_one_config(
-            case, config_name, context, work_root
+            case, config_name, context, work_root, eval_config
         )
     return {
         "case_id": case["case_id"],
@@ -1938,6 +2220,7 @@ def run_benchmark(
     workers: int,
     threads_per_worker: int,
     resume: bool,
+    eval_config: Mapping[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     if resume:
         outcomes = _load_outcomes_jsonl(outcomes_path)
@@ -1958,7 +2241,8 @@ def run_benchmark(
         return outcomes
     print(
         f"wave4_ablation: total_cases={len(cases)} done={len(outcomes)} "
-        f"pending={len(pending)} workers={workers} threads/worker={threads_per_worker}",
+        f"pending={len(pending)} workers={workers} threads/worker={threads_per_worker} "
+        f"eval_config={dict(eval_config or EVAL_CONFIG)}",
         flush=True,
     )
     context = mp.get_context("spawn")
@@ -1976,6 +2260,7 @@ def run_benchmark(
                 {
                     "case": dict(case),
                     "work_root": str(work_root),
+                    "eval_config": dict(eval_config or EVAL_CONFIG),
                 },
             ): case
             for case in pending
@@ -2048,8 +2333,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--report-out", default=DEFAULT_REPORT_PATH)
     parser.add_argument("--markdown-out", default=DEFAULT_MARKDOWN_PATH)
     parser.add_argument("--compact-out", default=DEFAULT_COMPACT_PATH)
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--threads-per-worker", type=int, default=4)
+    parser.add_argument(
+        "--cohorts",
+        default="all_485",
+        help=(
+            "comma-separated cohort selectors: casf85, posebusters120/"
+            "pb120, pb_unseen, sealed_r3, source_c_87, drug_like_398, all_485"
+        ),
+    )
+    parser.add_argument("--ils-exhaustiveness", type=int, default=16)
+    parser.add_argument("--ils-n-polish", type=int, default=32)
+    parser.add_argument("--ils-thread-count", type=int, default=4)
+    parser.add_argument("--ils-grid-spacing", type=float, default=0.30)
+    parser.add_argument("--budget-label", default=None)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--aggregate-only", action="store_true")
     parser.add_argument("--max-cases", type=int, default=0)
@@ -2076,9 +2374,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise SystemExit("--workers must be >= 1")
     if args.threads_per_worker < 1:
         raise SystemExit("--threads-per-worker must be >= 1")
+    if args.ils_exhaustiveness < 1:
+        raise SystemExit("--ils-exhaustiveness must be >= 1")
+    if args.ils_n_polish < 1:
+        raise SystemExit("--ils-n-polish must be >= 1")
+    if args.ils_thread_count < 1:
+        raise SystemExit("--ils-thread-count must be >= 1")
+    if not math.isfinite(args.ils_grid_spacing) or args.ils_grid_spacing <= 0:
+        raise SystemExit("--ils-grid-spacing must be a finite positive number")
+    eval_config = {
+        **EVAL_CONFIG,
+        "ils_exhaustiveness": int(args.ils_exhaustiveness),
+        "ils_n_polish": int(args.ils_n_polish),
+        "ils_thread_count": int(args.ils_thread_count),
+        "ils_grid_spacing": float(args.ils_grid_spacing),
+    }
     manifest_paths = _default_manifest_map(args.manifest)
-    cases, manifest_provenance = load_cases(
-        manifest_paths, max_cases=args.max_cases
+    all_cases, manifest_provenance = load_cases(manifest_paths)
+    cohort_selectors = [
+        token.strip() for token in args.cohorts.split(",") if token.strip()
+    ] or ["all_485"]
+    cases = select_cases(all_cases, cohort_selectors)
+    if args.max_cases > 0:
+        cases = cases[: args.max_cases]
+    print(
+        f"wave4_ablation: selected_cases={len(cases)}/{len(all_cases)} "
+        f"cohorts={','.join(cohort_selectors)} budget={args.budget_label or 'auto'} "
+        f"eval_config={eval_config}",
+        flush=True,
     )
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2101,6 +2424,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             workers=args.workers,
             threads_per_worker=args.threads_per_worker,
             resume=bool(args.resume),
+            eval_config=eval_config,
         )
     if not args.keep_work_dir:
         # Remove per-case work dirs after successful run (keep JSONL).
@@ -2150,6 +2474,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     report = aggregate_outcomes(
         cases,
         outcomes,
+        all_cases=all_cases,
+        eval_config=eval_config,
+        budget_label=args.budget_label,
+        cohort_selectors=cohort_selectors,
         manifest_provenance=manifest_provenance,
         smina_by_case=smina_rows,
         smina_provenance=smina_provenance,
