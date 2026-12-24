@@ -1,2 +1,3 @@
+# CPU-Slim default product profile: Zero-PyTorch inference only.
+# Optional training/GPU experiments install requirements-torch.txt separately.
 -r requirements-base.txt
-torch==2.6.0

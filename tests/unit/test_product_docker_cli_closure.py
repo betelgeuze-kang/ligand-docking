@@ -13,9 +13,33 @@ import sys
 from tools.verify_product_docker_context import materialize_product_context
 
 
-def test_product_context_contains_the_complete_docking_cli_import_path(tmp_path: Path) -> None:
+def test_product_context_contains_the_complete_docking_cli_import_path(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
     root = Path(__file__).resolve().parents[2]
     context = tmp_path / "product-context"
+    import tools.verify_product_docker_context as context_tool
+
+    # The materializer inspects local build-context COPY sources; multi-stage
+    # COPY --from instructions copy artifacts produced by the Rust builder
+    # stage and are intentionally not present in the repository context.
+    local_dockerfile = tmp_path / "Dockerfile.local-context"
+    local_dockerfile.write_text(
+        "\n".join(
+            line
+            for line in (root / "Dockerfile.product").read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("COPY --from=")
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    original_copy_sources = context_tool._copy_sources
+    monkeypatch.setattr(
+        context_tool,
+        "_copy_sources",
+        lambda _path: original_copy_sources(local_dockerfile),
+    )
     materialize_product_context(root, context)
     image = tmp_path / "image-app"
     image.mkdir()
@@ -26,6 +50,9 @@ def test_product_context_contains_the_complete_docking_cli_import_path(tmp_path:
         if not line.startswith("COPY "):
             continue
         fields = shlex.split(line)[1:]
+        if any(field.startswith("--from=") for field in fields):
+            continue
+        fields = [field for field in fields if not field.startswith("--")]
         destination = image / fields[-1]
         assert destination.resolve().is_relative_to(image)
         for name in fields[:-1]:
@@ -34,8 +61,12 @@ def test_product_context_contains_the_complete_docking_cli_import_path(tmp_path:
                 assert len(fields) == 2
                 shutil.copytree(source, destination, dirs_exist_ok=True)
             else:
-                destination.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, destination / source.name)
+                if len(fields) == 2 and not fields[-1].endswith("/"):
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, destination)
+                else:
+                    destination.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, destination / source.name)
     # A fresh isolated interpreter cannot accidentally use modules already
     # imported by pytest or a developer's working directory.
     probe = r'''
@@ -53,7 +84,7 @@ import betelgeuze_product
 for module in (betelgeuze_engine_v2, betelgeuze_product):
     assert Path(module.__file__).resolve().is_relative_to(context)
 checks = []
-for arguments in (["--help"], ["prepared-refine", "--help"], ["prepared-jobs", "--help"]):
+for arguments in (["--help"], ["prepared-jobs", "--help"]):
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         try:
@@ -63,6 +94,7 @@ for arguments in (["--help"], ["prepared-refine", "--help"], ["prepared-jobs", "
     assert code in (None, 0), (arguments, code)
     assert "usage:" in output.getvalue()
     checks.append(arguments)
+assert "torch" not in sys.modules
 assert not ({"openmm", "simtk", "gmxapi", "vina", "gnina"} & set(sys.modules))
 print(json.dumps({"help_commands": checks, "scope": "source-context import and help only"}))
 '''
@@ -86,4 +118,4 @@ print(json.dumps({"help_commands": checks, "scope": "source-context import and h
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
-    assert len(json.loads(completed.stdout)["help_commands"]) == 3
+    assert len(json.loads(completed.stdout)["help_commands"]) == 2

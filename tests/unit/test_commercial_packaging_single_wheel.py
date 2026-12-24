@@ -195,9 +195,15 @@ def test_requirements_package_declares_runtime_dependencies() -> None:
         "fastapi==0.136.3",
         "uvicorn==0.48.0",
         "cryptography==46.0.5",
-        "torch==2.6.0",
     ):
         assert dep in lines
+    assert not any(line.startswith("torch") for line in lines)
+    torch_lines = [
+        line.strip()
+        for line in (ROOT / "requirements-torch.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    assert "torch==2.6.0" in torch_lines
     meta = _pyproject()
     dynamic = meta["tool"]["setuptools"]["dynamic"]["dependencies"]
     assert dynamic["file"] == ["requirements-package.txt"]
@@ -255,29 +261,51 @@ def test_prepare_and_report_delegate_to_engine_standalone(monkeypatch) -> None:
 
 def test_dockerfile_excludes_legacy_trees() -> None:
     text = (ROOT / "Dockerfile.product").read_text(encoding="utf-8")
+    lines = {line.strip() for line in text.splitlines()}
     for line in ("COPY core", "COPY betelgeuze_engine ", "COPY betelgeuze_cameo",
                  "COPY betelgeuze_cleanup", "COPY betelgeuze_ai_md", "COPY tools",
-                 "COPY rust_engine"):
-        assert line not in text
-    for line in ("COPY betelgeuze_app", "COPY betelgeuze_engine_v2",
-                 "COPY betelgeuze_product", "COPY api", "COPY config", "COPY viewer"):
-        assert line in text
+                 "COPY rust_engine ", "COPY benchmarks", "COPY third_party"):
+        assert not any(candidate.startswith(line) for candidate in lines), line
+    for line in ("COPY betelgeuze_app ./betelgeuze_app",
+                 "COPY betelgeuze_engine_v2 ./betelgeuze_engine_v2",
+                 "COPY betelgeuze_product ./betelgeuze_product",
+                 "COPY api ./api",
+                 "COPY config ./config",
+                 "COPY viewer ./viewer",
+                 "COPY rust ./rust",
+                 "COPY rust_engine_v2 ./rust_engine_v2"):
+        assert line in lines, line
     assert "tools/check_external_oracle_architecture.py" not in text
     assert "tools/build_rust_hip_engine.py" not in text
 
 
 def test_dockerfile_removes_rust_and_fixture_leftovers_and_defaults_auth_off() -> None:
     text = (ROOT / "Dockerfile.product").read_text(encoding="utf-8")
+    assert "FROM python:3.10-slim-bookworm AS rust-builder" in text
+    assert "FROM python:3.10-slim-bookworm AS runtime" in text
+    assert "FROM rust:1.93" in text
+    assert "COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup" in text
+    assert "COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo" in text
+    assert "maturin build" in text
+    assert "rust_engine_v2" in text
+    runtime_stage = text.split("FROM python:3.10-slim-bookworm AS runtime", 1)[1]
     for token in (
         "rustup", "cargo", "rustc", "RUSTUP_HOME", "CARGO_HOME",
         "FORCE_RUST_HIP", "RUST_HIP_USE_GPU_NBLIST_BUILDER",
+        "rocm/pytorch", "torch.version.hip", "torch==",
+        "requirements-rocm.txt", "requirements-product-rocm.txt",
+        "requirements-torch.txt",
         "product_image_build_time_fixture",
         "independent_engine_roadmap_status_current.json",
     ):
-        assert token not in text
+        assert token not in runtime_stage, token
     assert "PRODUCT_API_AUTH_REQUIRED=0" in text
     assert "PRODUCT_API_TOKEN=" not in text
-    assert "torch.version.hip" in text
+    assert "PRODUCT_API_METRICS_ENABLED=1" in text
+    assert "api.commercial_app:app" in text
+    assert "api.main:app" not in text
+    assert "test ! -e /app/benchmarks" in text
+    assert "assert 'torch' not in sys.modules" in text
 
 
 def test_quarantine_document_lists_excluded_trees() -> None:

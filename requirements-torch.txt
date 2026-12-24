@@ -1,0 +1,4 @@
+# Optional training / GPU experiment profile only.
+# The CPU-Slim commercial product image (Dockerfile.product) never installs
+# this file and never downloads or imports torch.
+torch==2.6.0

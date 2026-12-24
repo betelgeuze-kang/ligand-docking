@@ -1,55 +1,112 @@
 # check=skip=SecretsUsedInArgOrEnv
-# PRODUCT_API_AUTH_REQUIRED is a non-secret boolean defaulting to 0 so a fresh
-# image does not fail closed with HTTP 503 when no token is present. Tokens are
-# never baked into images; operators may set PRODUCT_API_AUTH_REQUIRED=1 together
-# with a runtime PRODUCT_API_TOKEN to enable auth.
-ARG PRODUCT_ROCM_BASE=rocm/pytorch:rocm7.1_ubuntu22.04_py3.10_pytorch_release_2.6.0
-FROM ${PRODUCT_ROCM_BASE}
+# CPU-Slim + Rust multi-stage product image (Zero-PyTorch inference runtime).
+#
+# Defaults stay safe for a fresh container:
+# - PRODUCT_API_AUTH_REQUIRED=0 means no token is baked into the image; operators
+#   enable auth together with a runtime PRODUCT_API_TOKEN.
+# - PRODUCT_API_METRICS_ENABLED=1 exposes Prometheus metrics (protected by the
+#   API auth check when PRODUCT_API_AUTH_REQUIRED=1).
+# - No secrets, Torch, ROCm/HIP runtime, or Rust toolchain are copied into the
+#   final runtime stage.
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    BETELGEUZE_REPO_ROOT=/app \
-    ROCM_PATH=/opt/rocm \
-    HIP_PATH=/opt/rocm \
-    LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib64:${LD_LIBRARY_PATH} \
-    PATH=/opt/rocm/bin:${PATH} \
-    PRODUCT_API_AUTH_REQUIRED=0 \
-    API_VALIDATED_RUNNER_ENABLED=0 \
-    TORCH_BLAS_PREFER_HIPBLASLT=0 \
-    PRODUCT_API_MAX_PAYLOAD_BYTES=10485760 \
-    PRODUCT_API_RATE_LIMIT_PER_MINUTE=120
+# Pinned to the frozen Rust 1.93.0 toolchain identity checked by
+# rust_engine_v2/build.rs; rust:1.93-slim-bookworm currently resolves to 1.93.1.
+FROM rust:1.93.0-slim-bookworm AS rust-toolchain
 
-WORKDIR /app
+FROM python:3.10-slim-bookworm AS rust-builder
+COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
+COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:${PATH} \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
-        curl \
+        patchelf \
         pkg-config \
-        python3-dev \
-        rocm-device-libs \
     && rm -rf /var/lib/apt/lists/*
-COPY requirements-package.txt requirements-api.txt requirements-deploy.txt requirements-base.txt requirements.txt requirements-rocm.txt requirements-product-rocm.txt pyproject.toml ./
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir maturin==1.11.5 \
+    && rustc -vV \
+    && cargo --version
+
+WORKDIR /build
+COPY LICENSE ./LICENSE
+COPY rust ./rust
+COPY rust_engine_v2 ./rust_engine_v2
+COPY include ./include
+COPY native/src ./native/src
+COPY config/engine_v2_native_fixed64_cpu_profile_v7_sources.json ./config/
+COPY config/engine_v2_native_fixed64_cpu_profile_v7.json ./config/
+RUN BETELGEUZE_V7_NON_AUTHORITATIVE_PACKAGE_BUILD=1 \
+    BETELGEUZE_V7_SOURCE_ROOT=/build \
+    maturin build \
+        --manifest-path rust_engine_v2/Cargo.toml \
+        --release \
+        --locked \
+        --no-default-features \
+        --features extension-module \
+        --target x86_64-unknown-linux-gnu \
+        --compatibility linux \
+        --out /wheels \
+    && ls -l /wheels
+
+FROM python:3.10-slim-bookworm AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    BETELGEUZE_REPO_ROOT=/app \
+    PRODUCT_API_AUTH_REQUIRED=0 \
+    PRODUCT_API_METRICS_ENABLED=1 \
+    PRODUCT_API_MAX_PAYLOAD_BYTES=20971520 \
+    PRODUCT_API_RATE_LIMIT_PER_MINUTE=120 \
+    PRODUCT_API_TENANT_DAILY_QUOTA=5000 \
+    API_VALIDATED_RUNNER_ENABLED=0
+
+WORKDIR /app
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY LICENSE ./LICENSE
+COPY pyproject.toml requirements-base.txt requirements-api.txt requirements-package.txt ./
+COPY --from=rust-builder /wheels /wheels
 COPY api ./api
 COPY betelgeuze_app ./betelgeuze_app
 COPY betelgeuze_engine_v2 ./betelgeuze_engine_v2
 COPY betelgeuze_product ./betelgeuze_product
 COPY config ./config
 COPY viewer ./viewer
-COPY third_party ./third_party
-RUN test ! -e /app/benchmarks \
-    && python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir . \
-    && python -m pip install --no-cache-dir -r requirements-api.txt -r requirements-deploy.txt -r requirements-product-rocm.txt \
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        -r requirements-base.txt \
+        -r requirements-package.txt \
+        -r requirements-api.txt \
+    && python -m pip install --no-cache-dir --no-deps /wheels/*.whl \
+    && python -m pip install --no-cache-dir --no-deps . \
+    && rm -rf /wheels \
+    && test ! -e /app/benchmarks \
+    && test ! -e /app/tools \
+    && test ! -e /app/core \
+    && test ! -e /app/betelgeuze_ai_md \
+    && test ! -e /app/betelgeuze_engine \
+    && test ! -e /app/betelgeuze_cameo \
+    && test ! -e /app/betelgeuze_cleanup \
     && betelgeuze --help > /dev/null \
-    && betelgeuze doctor --json > /dev/null \
     && betelgeuze-dock --help > /dev/null \
-    && betelgeuze-dock prepared-refine --help > /dev/null \
-    && betelgeuze-dock prepared-jobs --help > /dev/null \
-    && python -c "import torch; assert torch.version.hip, 'Product image must use a PyTorch ROCm/HIP build'; print('product rocm hip runtime ok')"
+    && betelgeuze doctor --json > /tmp/doctor.json \
+    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == 'v0.6.0-beta'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
+    && python -c "import sys, api.commercial_app, betelgeuze_engine_v2_native; assert 'torch' not in sys.modules" \
+    && rm -f /tmp/doctor.json
 
 RUN mkdir -p logs runs \
     && chmod -R a+rwX logs runs
 
 EXPOSE 8000
-CMD ["betelgeuze", "serve", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api.commercial_app:app", "--host", "0.0.0.0", "--port", "8000"]
