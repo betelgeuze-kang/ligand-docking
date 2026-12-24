@@ -123,7 +123,7 @@ def test_dockerfile_is_cpu_slim_multistage_rust_builder_and_zero_torch_runtime()
     assert "betelgeuze doctor --json" in runtime
     assert "d['healthy'] is True" in runtime
     assert "d['claim_safe'] is False" in runtime
-    assert "d['release_label'] == 'v0.7.0-beta'" in runtime
+    assert "d['release_label'] == 'v0.7.1-beta'" in runtime
     assert "d['runtime_capabilities']['rust_native_cpu']['available'] is True" in runtime
     assert "import sys, api.commercial_app, betelgeuze_engine_v2_native" in runtime
     assert "assert 'torch' not in sys.modules" in runtime
@@ -418,7 +418,7 @@ def test_conditional_clean_docker_build_and_container_smoke() -> None:
     payload = json.loads(doctor.stdout)
     assert payload["healthy"] is True
     assert payload["claim_safe"] is False
-    assert payload["release_label"] == "v0.7.0-beta"
+    assert payload["release_label"] == "v0.7.1-beta"
     assert payload["runtime_capabilities"]["rust_native_cpu"]["available"] is True
 
     probe = (
