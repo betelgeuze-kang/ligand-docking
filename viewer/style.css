@@ -3032,3 +3032,8 @@ input[type="range"]::-moz-range-track {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.docking-compare-tools {
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}

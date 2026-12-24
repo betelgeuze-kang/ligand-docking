@@ -1,3 +1,9 @@
+/* Wave 2 commercial viewer cleanup:
+ * Legacy Wetlab/commercialization ops badges (#opsSurfaceStrip,
+ * #wetlabExecutionBadge) and the blocker panel (#blockerSurfacePanel) are no
+ * longer part of the commercial viewer shell. The former hooks below stay
+ * null-safe so app.js still boots when those DOM nodes are absent.
+ */
 const DEFAULT_BUNDLE_PATH = '/runs/selected_allatom_visual_bundle_current.json';
 const DEFAULT_BUNDLE_CATALOG_PATH = '/runs/selected_allatom_visual_bundle_catalog_current.json';
 const DEFAULT_GALLERY_PATH = '/runs/selected_allatom_visual_gallery_current.html';
@@ -100,6 +106,8 @@ const state = {
     measurementBusy: false,
     interactionOverlayFrame: 0,
     autoInteractionSegments: [],
+    dockingInteractions: null,
+    dockingOverlaySegments: [],
     overlayInteractionSegments: new Map(),
     residueHighlightRef: '',
     residueHighlightTimer: 0,
@@ -173,10 +181,6 @@ function cacheDom() {
         'btnRestoreSession',
         'sessionStateBadge',
         'smokeStateBadge',
-        'opsSurfaceStrip',
-        'engineQueueBadge',
-        'viewerUsabilityBadge',
-        'wetlabExecutionBadge',
         'btnSnapshot',
         'btnThemeToggle',
         'bundleInput',
@@ -266,10 +270,6 @@ function cacheDom() {
         'snapshotRes',
         'snapshotFormat',
         'snapshotTransparent',
-        'blockerSurfacePanel',
-        'blockerSurfaceStatus',
-        'blockerSurfaceSummary',
-        'blockerSurfaceGrid',
         'quickStats',
         'kpiMiniGrid',
         'snapshotModal',
@@ -753,7 +753,7 @@ function buildViewerCreateOptions() {
         viewportShowExpand: false,
         viewportShowSelectionMode: false,
         viewportShowAnimation: false,
-        backgroundColor: parseHexColor(dom.bgSelect.value),
+        backgroundColor: parseHexColor(dom.bgSelect?.value || '#ffffff'),
     };
 }
 
@@ -2766,14 +2766,14 @@ function renderViewerAnnotations(candidate) {
 }
 
 function hideViewerAnnotations() {
-    dom.viewerAnnotationLayer.style.display = 'none';
-    dom.annotationPanel.style.display = 'none';
-    dom.annotationStrip.innerHTML = '';
-    dom.annotationHero.innerHTML = '';
-    dom.annotationContact.innerHTML = '';
-    dom.annotationTranslation.innerHTML = '';
-    dom.annotationDetailGrid.innerHTML = '';
-    dom.annotationBlockers.innerHTML = '';
+    if (dom.viewerAnnotationLayer) dom.viewerAnnotationLayer.style.display = 'none';
+    if (dom.annotationPanel) dom.annotationPanel.style.display = 'none';
+    if (dom.annotationStrip) dom.annotationStrip.innerHTML = '';
+    if (dom.annotationHero) dom.annotationHero.innerHTML = '';
+    if (dom.annotationContact) dom.annotationContact.innerHTML = '';
+    if (dom.annotationTranslation) dom.annotationTranslation.innerHTML = '';
+    if (dom.annotationDetailGrid) dom.annotationDetailGrid.innerHTML = '';
+    if (dom.annotationBlockers) dom.annotationBlockers.innerHTML = '';
 }
 
 function updateViewerAnnotationUi() {
@@ -3869,60 +3869,16 @@ async function fetchWithFallback(pathLike) {
 }
 
 async function loadCurrentBlockerSurface() {
-    renderCurrentBlockerSurface();
-
-    let queue = null;
-    let viewerSmoke = null;
-    let wetlabDashboard = null;
-    let wetlabReadiness = null;
-    const errors = [];
-
-    try {
-        queue = await fetchJson(DEFAULT_ENGINE_BLOCKER_QUEUE_PATH);
-    } catch (error) {
-        errors.push(`queue=${error.message}`);
-    }
-
-    const viewerArtifactPath = firstTruthy(queue?.summary?.viewer_artifact, DEFAULT_VIEWER_SMOKE_REFRESH_PATH);
-    const wetlabArtifactPath = firstTruthy(queue?.summary?.wetlab_artifact, DEFAULT_WETLAB_MASTER_HANDOFF_PATH);
-    const wetlabQueueRow = getBlockerSurfaceRowFromQueue(queue, 'wetlab_execution_readiness');
-    const wetlabReadinessArtifactPath = firstTruthy(
-        wetlabQueueRow?.source_artifact,
-        queue?.summary?.wetlab_readiness_artifact,
-        DEFAULT_WETLAB_READINESS_QUEUE_PATH,
-    );
-
-    try {
-        viewerSmoke = await fetchJson(viewerArtifactPath);
-    } catch (error) {
-        errors.push(`viewer=${error.message}`);
-    }
-
-    try {
-        wetlabDashboard = await fetchJson(wetlabArtifactPath);
-    } catch (error) {
-        errors.push(`wetlab=${error.message}`);
-    }
-
-    try {
-        wetlabReadiness = await fetchJson(wetlabReadinessArtifactPath);
-    } catch (error) {
-        errors.push(`wetlab_readiness=${error.message}`);
-    }
-
-    state.blockerSurface.queue = queue;
-    state.blockerSurface.viewerSmoke = viewerSmoke;
-    state.blockerSurface.wetlabDashboard = wetlabDashboard;
-    state.blockerSurface.wetlabReadiness = wetlabReadiness;
-    state.blockerSurface.loadError = errors.join(' | ');
-
+    // Wave 2: legacy Wetlab/commercialization blocker artifacts are no longer
+    // fetched or displayed by the commercial viewer. Keep the entry point as a
+    // null-safe no-op for old call sites and tests.
     renderCurrentBlockerSurface();
     renderQuickStats(getSelectedCandidate());
 }
 
 function renderCurrentBlockerSurface() {
-    renderCurrentBlockerBadges();
     if (!dom.blockerSurfaceStatus || !dom.blockerSurfaceSummary || !dom.blockerSurfaceGrid) return;
+    renderCurrentBlockerBadges();
 
     const queue = state.blockerSurface.queue;
     const viewerRow = getBlockerSurfaceRow('viewer_usability');
@@ -6886,19 +6842,25 @@ async function clearCompareViewers() {
 }
 
 function showSingleViewerLayout() {
-    dom.compareSplitLayout.style.display = 'none';
-    dom.molstarViewer.style.display = 'block';
-    dom.viewerOverlay.style.display = dom.viewerOverlay.innerHTML ? dom.viewerOverlay.style.display : 'none';
-    dom.interactionOverlay.style.display = dom.interactionOverlay.innerHTML ? dom.interactionOverlay.style.display : 'none';
-    dom.viewerAnnotationLayer.style.display = dom.viewerMode === 'single' ? 'flex' : 'none';
+    if (dom.compareSplitLayout) dom.compareSplitLayout.style.display = 'none';
+    if (dom.molstarViewer) dom.molstarViewer.style.display = 'block';
+    if (dom.viewerOverlay) {
+        dom.viewerOverlay.style.display = dom.viewerOverlay.innerHTML ? dom.viewerOverlay.style.display : 'none';
+    }
+    if (dom.interactionOverlay) {
+        dom.interactionOverlay.style.display = dom.interactionOverlay.innerHTML ? dom.interactionOverlay.style.display : 'none';
+    }
+    if (dom.viewerAnnotationLayer) {
+        dom.viewerAnnotationLayer.style.display = dom.viewerMode === 'single' ? 'flex' : 'none';
+    }
 }
 
 function showCompareSplitLayout() {
-    dom.compareSplitLayout.style.display = 'grid';
-    dom.molstarViewer.style.display = 'none';
-    dom.viewerOverlay.style.display = 'none';
-    dom.interactionOverlay.style.display = 'none';
-    dom.viewerAnnotationLayer.style.display = 'none';
+    if (dom.compareSplitLayout) dom.compareSplitLayout.style.display = 'grid';
+    if (dom.molstarViewer) dom.molstarViewer.style.display = 'none';
+    if (dom.viewerOverlay) dom.viewerOverlay.style.display = 'none';
+    if (dom.interactionOverlay) dom.interactionOverlay.style.display = 'none';
+    if (dom.viewerAnnotationLayer) dom.viewerAnnotationLayer.style.display = 'none';
 }
 
 async function loadStructureTextIntoViewer(text, format = 'pdb') {
@@ -6906,9 +6868,102 @@ async function loadStructureTextIntoViewer(text, format = 'pdb') {
     showSingleViewerLayout();
     await clearViewer();
     if (ticket !== state.viewerRenderTicket) return;
+    if (!state.viewer?.loadStructureFromData) {
+        clearViewerOverlay(true);
+        return;
+    }
     await state.viewer.loadStructureFromData(text, format, buildLoadOptions());
     applyViewerRenderSettings();
+    clearViewerOverlay(false);
     requestViewerCameraReset();
+}
+
+async function loadCompareSplit(payload = {}) {
+    const textA = String(payload?.textA ?? payload?.a ?? '');
+    const textB = String(payload?.textB ?? payload?.b ?? textA);
+    const titleA = String(payload?.titleA ?? payload?.aTitle ?? 'Top-1');
+    const titleB = String(payload?.titleB ?? payload?.bTitle ?? 'Top-K');
+    const formatA = String(payload?.formatA || payload?.format || 'pdb');
+    const formatB = String(payload?.formatB || payload?.format || 'pdb');
+    if (!textA.trim() || !textB.trim()) {
+        return { ok: false, mode: state.viewerMode, reason: 'missing_structure_text' };
+    }
+    const previousMode = state.viewerMode;
+    try {
+        state.viewerMode = 'compare';
+        state.cameraUserLocked = false;
+        try { cancelMeasurementMode({ clearHighlights: true }); } catch (_error) {}
+        clearInteractionOverlay();
+        if (dom.sceneGuidePanel) {
+            dom.sceneGuidePanel.style.display = 'none';
+            dom.sceneGuidePanel.innerHTML = '';
+        }
+        let viewerReady = false;
+        const canUseMolstar = Boolean(window.molstar?.Viewer?.create && dom.compareViewerA && dom.compareViewerB);
+        if (canUseMolstar) {
+            try {
+                await ensureCompareViewers();
+                viewerReady = Boolean(state.compareViewers?.A?.plugin && state.compareViewers?.B?.plugin);
+            } catch (error) {
+                console.warn('compare viewers init failed', error);
+                viewerReady = false;
+            }
+        }
+        showCompareSplitLayout();
+        if (viewerReady) {
+            await clearViewer();
+            await clearCompareViewers();
+            await Promise.all([
+                loadStructureIntoNamedViewer(state.compareViewers.A, textA, formatA),
+                loadStructureIntoNamedViewer(state.compareViewers.B, textB, formatB),
+            ]);
+            try { applyViewerRenderSettings(); } catch (_error) {}
+        }
+        if (dom.compareViewerATitle) dom.compareViewerATitle.textContent = titleA;
+        if (dom.compareViewerBTitle) dom.compareViewerBTitle.textContent = titleB;
+        clearViewerOverlay(false);
+        return {
+            ok: true,
+            mode: 'compare',
+            viewerReady,
+            degraded: !viewerReady,
+            titleA,
+            titleB,
+        };
+    } catch (error) {
+        console.warn('compare split load failed', error);
+        state.viewerMode = 'single';
+        state.cameraUserLocked = false;
+        try { showSingleViewerLayout(); } catch (_error) {}
+        return {
+            ok: false,
+            mode: state.viewerMode,
+            viewerReady: false,
+            reason: String(error?.message || error),
+            previousMode,
+        };
+    }
+}
+
+async function clearCompareSplit(options = {}) {
+    try {
+        await clearCompareViewers();
+        state.viewerMode = 'single';
+        state.cameraUserLocked = false;
+        showSingleViewerLayout();
+        clearInteractionOverlay();
+        const restoreText = String(options?.restoreText ?? options?.text ?? '');
+        const restoreFormat = String(options?.format || 'pdb');
+        if (restoreText.trim() && state.viewer?.loadStructureFromData) {
+            await loadStructureTextIntoViewer(restoreText, restoreFormat);
+        }
+        return { ok: true, mode: 'single' };
+    } catch (error) {
+        console.warn('compare split clear failed', error);
+        state.viewerMode = 'single';
+        try { showSingleViewerLayout(); } catch (_error) {}
+        return { ok: false, mode: 'single', reason: String(error?.message || error) };
+    }
 }
 
 async function loadSceneIntoViewer(text, format = 'pdb', candidate = null, { frameIndex = null } = {}) {
@@ -7463,8 +7518,8 @@ function applyViewerRenderSettings() {
     const viewers = [state.viewer, state.compareViewers.A, state.compareViewers.B].filter(Boolean);
     if (!viewers.length) return;
     const props = {
-        renderer: { backgroundColor: parseHexColor(dom.bgSelect.value) },
-        trackball: { spin: Boolean(dom.toggleSpin.checked) },
+        renderer: { backgroundColor: parseHexColor(dom.bgSelect?.value || '#ffffff') },
+        trackball: { spin: Boolean(dom.toggleSpin?.checked) },
         postprocessing: buildPostprocessingPreset(dom.aoPresetSelect?.value || 'analysis', Boolean(dom.toggleFog?.checked)),
     };
     for (const viewer of viewers) {
@@ -7960,17 +8015,347 @@ function updateMeasurementUi() {
         : '';
 }
 
+// Wave 2 docking interaction overlay: pure helpers (Node-testable) that map
+// top_poses.pdb model coordinates + summary pose interactions to overlay segments.
+function splitPdbModelBlocks(text) {
+    const source = String(text || '');
+    const lines = source.split(/\r?\n/);
+    const blocks = [];
+    let current = null;
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (/^MODEL\b/i.test(trimmed)) {
+            if (current && current.length) blocks.push(current);
+            current = [line];
+            continue;
+        }
+        if (/^ENDMDL\b/i.test(trimmed)) {
+            if (current && current.length) {
+                current.push(line);
+                blocks.push(current);
+                current = null;
+            }
+            continue;
+        }
+        if (current) current.push(line);
+    }
+    if (current && current.length) blocks.push(current);
+    if (!blocks.length) {
+        const trimmed = source.trim();
+        return trimmed ? [trimmed] : [];
+    }
+    return blocks.map((blockLines) => blockLines.join('\n').trim()).filter(Boolean);
+}
+
+function isDockingLigandAtom(atom) {
+    if (!atom) return false;
+    const residueName = String(atom.residueName || '').trim().toUpperCase();
+    const chainId = String(atom.chainId || '').trim().toUpperCase();
+    return chainId === 'L' || residueName === 'LIG';
+}
+
+function parseDockingPoseModels(pdbText) {
+    const blocks = splitPdbModelBlocks(pdbText);
+    return blocks.map((block, index) => {
+        const parsed = parsePdbStructure(block);
+        const atoms = Array.isArray(parsed.atoms) ? parsed.atoms : [];
+        let ligandAtoms = atoms.filter((atom) => isDockingLigandAtom(atom));
+        if (!ligandAtoms.length) {
+            ligandAtoms = atoms.filter((atom) => (
+                String(atom.record || '').toUpperCase() === 'HETATM'
+                && !['HOH', 'WAT', 'DOD'].includes(String(atom.residueName || '').toUpperCase())
+            ));
+        }
+        const ligandSet = new Set(ligandAtoms);
+        const receptorAtoms = atoms.filter((atom) => !ligandSet.has(atom));
+        const rankMatch = block.match(/REMARK[^\n]*\bRANK\s*[:=]?\s*(\d+)/i);
+        const parsedRank = rankMatch ? Number.parseInt(rankMatch[1], 10) : index + 1;
+        const rank = Number.isFinite(parsedRank) && parsedRank > 0 ? parsedRank : index + 1;
+        return {
+            index,
+            rank,
+            text: block,
+            atoms,
+            ligandAtoms,
+            receptorAtoms,
+        };
+    });
+}
+
+function selectDockingPoseModel(models, poseRank) {
+    if (!Array.isArray(models) || !models.length) return null;
+    const numericRank = Number(poseRank);
+    if (Number.isFinite(numericRank) && numericRank > 0) {
+        const byRemark = models.find((model) => model.rank === Math.trunc(numericRank));
+        if (byRemark) return byRemark;
+        const index = Math.trunc(numericRank) - 1;
+        if (index >= 0 && index < models.length) return models[index];
+    }
+    return models[0];
+}
+
+function normalizeDockingResidueKey(value) {
+    return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function parseDockingResidueLabel(label) {
+    const raw = String(label || '').trim();
+    const match = raw.match(/^([^:]+):\s*([A-Za-z]{1,3})\s*(-?\d+)/);
+    if (!match) return null;
+    return {
+        chainId: match[1].trim(),
+        residueName: match[2].toUpperCase(),
+        residueNumber: match[3],
+    };
+}
+
+function matchDockingReceptorAtoms(receptorAtoms, contact) {
+    const parsed = parseDockingResidueLabel(contact?.receptor_residue);
+    const chain = String(firstTruthy(contact?.chain_id, contact?.chain, parsed?.chainId)).trim();
+    const residueName = String(firstTruthy(contact?.residue_name, parsed?.residueName)).trim().toUpperCase();
+    const residueNumber = String(firstTruthy(contact?.residue_number, parsed?.residueNumber)).trim();
+    const atomName = String(firstTruthy(contact?.receptor_atom_name, contact?.atom_name)).trim().toUpperCase();
+    let matches = receptorAtoms;
+    if (chain) {
+        matches = matches.filter((atom) => String(atom.chainId || '') === chain);
+        if (!matches.length) return [];
+    }
+    if (residueName) {
+        matches = matches.filter((atom) => String(atom.residueName || '').toUpperCase() === residueName);
+        if (!matches.length) return [];
+    }
+    if (residueNumber) {
+        matches = matches.filter((atom) => String(atom.residueSeq || '') === residueNumber);
+        if (!matches.length) return [];
+    }
+    if (atomName) {
+        matches = matches.filter((atom) => String(atom.atomName || '').toUpperCase() === atomName);
+        if (!matches.length) return [];
+    }
+    return matches;
+}
+
+function findNearestDockingAtom(atoms, point) {
+    let best = null;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const atom of atoms || []) {
+        const atomPoint = atomToPoint(atom);
+        const distance = distanceBetween(atomPoint, point);
+        if (Number.isFinite(distance) && distance < bestDistance) {
+            best = atom;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+function resolveDockingLigandAtom(ligandAtoms, contact) {
+    const rawIndex = Number(contact?.ligand_atom_index);
+    const atomName = String(firstTruthy(contact?.ligand_atom_name, contact?.atom_name)).trim().toUpperCase();
+    if (Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < ligandAtoms.length) {
+        const byIndex = ligandAtoms[rawIndex];
+        if (!atomName || String(byIndex.atomName || '').toUpperCase() === atomName) return byIndex;
+    }
+    if (atomName) {
+        const byName = ligandAtoms.find((atom) => String(atom.atomName || '').toUpperCase() === atomName);
+        if (byName) return byName;
+    }
+    const element = String(firstTruthy(contact?.ligand_atom_element, contact?.element)).trim().toUpperCase();
+    if (element) {
+        const byElement = ligandAtoms.find((atom) => String(atom.element || '').toUpperCase() === element);
+        if (byElement) return byElement;
+    }
+    return null;
+}
+
+function buildDockingOverlaySegments(pdbText, interactions, options = {}) {
+    const models = parseDockingPoseModels(pdbText);
+    if (!models.length) return [];
+    const poseRank = options?.poseRank ?? options?.rank ?? 1;
+    const model = selectDockingPoseModel(models, poseRank) || models[0];
+    const receptorAtoms = model.receptorAtoms || [];
+    const ligandAtoms = model.ligandAtoms || [];
+    if (!receptorAtoms.length || !ligandAtoms.length) return [];
+    const ligandPoints = ligandAtoms.map((atom) => atomToPoint(atom)).filter((point) => isVec3Like(point));
+    if (!ligandPoints.length) return [];
+    const ligandCentroid = computeCentroid(ligandPoints);
+    const segments = [];
+    const seen = new Set();
+    const categories = [
+        { key: 'hbonds', alt: 'hbond_candidates', kind: 'hbond', tone: 'good', label: 'H-bond' },
+        { key: 'hydrophobic_contacts', alt: 'hydrophobic', kind: 'hydrophobic', tone: 'warn', label: 'Hydrophobic' },
+        { key: 'polar_electrostatic_contacts', alt: 'polar_electrostatic', kind: 'contact', tone: 'info', label: 'Polar/electrostatic' },
+        { key: 'steric_clashes', alt: 'clashes', kind: 'contact', tone: 'bad', label: 'Clash' },
+    ];
+    for (const category of categories) {
+        const contacts = Array.isArray(interactions?.[category.key])
+            ? interactions[category.key]
+            : (Array.isArray(interactions?.[category.alt]) ? interactions[category.alt] : []);
+        for (const contact of contacts) {
+            if (!contact || typeof contact !== 'object') continue;
+            if (segments.length >= 24) break;
+            const ligandAtom = resolveDockingLigandAtom(ligandAtoms, contact);
+            const end = ligandAtom ? atomToPoint(ligandAtom) : ligandCentroid;
+            if (!isVec3Like(end)) continue;
+            const receptorMatches = matchDockingReceptorAtoms(receptorAtoms, contact);
+            const receptorAtom = receptorMatches.length
+                ? findNearestDockingAtom(receptorMatches, end)
+                : findNearestDockingAtom(receptorAtoms, end);
+            if (!receptorAtom) continue;
+            const start = atomToPoint(receptorAtom);
+            let distanceA = Number(contact.distance_angstrom);
+            if (!Number.isFinite(distanceA)) distanceA = distanceBetween(start, end);
+            const residueLabel = firstTruthy(
+                contact.receptor_residue,
+                `${receptorAtom.chainId || ''}:${receptorAtom.residueName || ''}${receptorAtom.residueSeq || ''}`,
+            );
+            const signature = [
+                category.kind,
+                normalizeDockingResidueKey(residueLabel),
+                normalizeDockingResidueKey(contact.ligand_atom_name || ''),
+            ].join('|');
+            if (seen.has(signature)) continue;
+            seen.add(signature);
+            segments.push({
+                kind: category.kind,
+                tone: category.tone,
+                label: `${category.label} · ${residueLabel} · ${formatNumber(distanceA, 2)}A`,
+                residueLabel,
+                entryLabel: residueLabel,
+                start,
+                end,
+                distanceA,
+                poseRank: model.rank,
+                modelIndex: model.index,
+                showLabel: category.kind === 'hbond' || segments.length < 2,
+                residueAtoms: receptorMatches.length ? receptorMatches : [receptorAtom],
+                docking: true,
+            });
+        }
+    }
+    const keyResidues = Array.isArray(interactions?.key_residues) ? interactions.key_residues : [];
+    for (const keyResidue of keyResidues) {
+        if (segments.length >= 24) break;
+        if (typeof keyResidue !== 'string' || !keyResidue.trim()) continue;
+        const label = keyResidue.trim();
+        const key = normalizeDockingResidueKey(label);
+        if (segments.some((segment) => normalizeDockingResidueKey(segment.residueLabel) === key)) continue;
+        const matches = matchDockingReceptorAtoms(receptorAtoms, { receptor_residue: label });
+        if (!matches.length) continue;
+        const receptorAtom = findNearestDockingAtom(matches, ligandCentroid);
+        if (!receptorAtom) continue;
+        const start = atomToPoint(receptorAtom);
+        const distanceA = distanceBetween(start, ligandCentroid);
+        segments.push({
+            kind: 'contact',
+            tone: 'info',
+            label: `Contact · ${label} · ${formatNumber(distanceA, 2)}A`,
+            residueLabel: label,
+            entryLabel: label,
+            start,
+            end: ligandCentroid,
+            distanceA,
+            poseRank: model.rank,
+            modelIndex: model.index,
+            showLabel: false,
+            residueAtoms: matches,
+            docking: true,
+        });
+    }
+    return segments;
+}
+
+function hasDockingOverlaySegments() {
+    return Array.isArray(state.dockingOverlaySegments) && state.dockingOverlaySegments.length > 0;
+}
+
+function clearDockingInteractions() {
+    const hadDocking = Boolean(state.dockingInteractions || hasDockingOverlaySegments());
+    state.dockingInteractions = null;
+    state.dockingOverlaySegments = [];
+    if (!dom.interactionOverlay) return { ok: true, cleared: hadDocking };
+    const candidate = getSelectedCandidate();
+    const frameIndex = candidate?.trajectoryData?.frameCount && state.trajectorySceneMode === 'trajectory'
+        ? state.trajectoryFrameIndex
+        : null;
+    const keepOtherOverlay = state.viewerMode === 'single' && Boolean(
+        state.autoInteractionSegments.length
+        || getManualMeasurementOverlaySegments(candidate, frameIndex).length
+        || hasLigandFocusOverlay(candidate, frameIndex)
+    );
+    if (keepOtherOverlay) {
+        renderInteractionOverlay();
+    } else {
+        if (state.interactionOverlayFrame && typeof window.cancelAnimationFrame === 'function') {
+            window.cancelAnimationFrame(state.interactionOverlayFrame);
+            state.interactionOverlayFrame = 0;
+        }
+        state.overlayInteractionSegments.clear();
+        dom.interactionOverlay.innerHTML = '';
+        dom.interactionOverlay.style.display = 'none';
+    }
+    return { ok: true, cleared: hadDocking };
+}
+
+function setDockingInteractions(payload = {}) {
+    try {
+        const pdbText = String(payload?.pdbText ?? payload?.structureText ?? payload?.pdb ?? '');
+        const interactions = payload?.interactions && typeof payload.interactions === 'object'
+            ? payload.interactions
+            : {};
+        const poseRank = payload?.poseRank ?? payload?.rank ?? 1;
+        if (state.viewerMode !== 'single') {
+            state.dockingInteractions = null;
+            state.dockingOverlaySegments = [];
+            return { ok: false, mode: state.viewerMode, segmentCount: 0, reason: 'not_single_view' };
+        }
+        if (!pdbText.trim()) {
+            clearDockingInteractions();
+            return { ok: false, segmentCount: 0, reason: 'missing_pdb_text' };
+        }
+        const models = parseDockingPoseModels(pdbText);
+        const selectedModel = selectDockingPoseModel(models, poseRank);
+        const segments = buildDockingOverlaySegments(pdbText, interactions, { poseRank });
+        state.dockingInteractions = {
+            jobId: payload?.jobId || '',
+            poseRank: Number(selectedModel?.rank ?? poseRank) || 1,
+            modelCount: models.length,
+            interactions,
+            segmentCount: segments.length,
+        };
+        state.dockingOverlaySegments = segments;
+        if (dom.interactionOverlay) {
+            if (segments.length) {
+                dom.interactionOverlay.style.display = 'block';
+                ensureInteractionOverlayLoop();
+                renderInteractionOverlay();
+            } else {
+                clearDockingInteractions();
+            }
+        }
+        return {
+            ok: true,
+            segmentCount: segments.length,
+            poseRank: state.dockingInteractions.poseRank,
+            modelCount: models.length,
+        };
+    } catch (error) {
+        console.warn('docking interaction overlay update failed', error);
+        return { ok: false, segmentCount: 0, reason: String(error?.message || error) };
+    }
+}
+
 function refreshInteractionOverlayData(candidate, frameIndex = null) {
     if (!candidate || state.viewerMode !== 'single') {
-        clearInteractionOverlay();
+        if (!hasDockingOverlaySegments()) clearInteractionOverlay();
         return;
     }
     const overlayFrameIndex = frameIndex ?? (state.trajectorySceneMode === 'trajectory' ? state.trajectoryFrameIndex : null);
     const pocketContext = buildPocketContext(candidate, overlayFrameIndex);
     state.autoInteractionSegments = pocketContext.autoInteractions;
     const manualSegments = getManualMeasurementOverlaySegments(candidate, overlayFrameIndex);
-    if (state.autoInteractionSegments.length || manualSegments.length || hasLigandFocusOverlay(candidate, overlayFrameIndex)) {
-        dom.interactionOverlay.style.display = 'block';
+    if (state.autoInteractionSegments.length || manualSegments.length || hasLigandFocusOverlay(candidate, overlayFrameIndex) || hasDockingOverlaySegments()) {
+        if (dom.interactionOverlay) dom.interactionOverlay.style.display = 'block';
         ensureInteractionOverlayLoop();
     } else {
         clearInteractionOverlay();
@@ -7979,6 +8364,7 @@ function refreshInteractionOverlayData(candidate, frameIndex = null) {
 
 function ensureInteractionOverlayLoop() {
     if (state.interactionOverlayFrame) return;
+    if (typeof window.requestAnimationFrame !== 'function') return;
     const tick = () => {
         state.interactionOverlayFrame = 0;
         renderInteractionOverlay();
@@ -7990,7 +8376,7 @@ function ensureInteractionOverlayLoop() {
             candidate,
             overlayFrameIndex,
         ).length;
-        if ((state.autoInteractionSegments.length || manualCount || hasLigandFocusOverlay(candidate, overlayFrameIndex)) && state.viewerMode === 'single') {
+        if ((state.autoInteractionSegments.length || manualCount || hasLigandFocusOverlay(candidate, overlayFrameIndex) || hasDockingOverlaySegments()) && state.viewerMode === 'single') {
             state.interactionOverlayFrame = window.requestAnimationFrame(tick);
         }
     };
@@ -7998,11 +8384,13 @@ function ensureInteractionOverlayLoop() {
 }
 
 function clearInteractionOverlay() {
-    if (state.interactionOverlayFrame) {
+    if (state.interactionOverlayFrame && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(state.interactionOverlayFrame);
         state.interactionOverlayFrame = 0;
     }
     state.autoInteractionSegments = [];
+    state.dockingInteractions = null;
+    state.dockingOverlaySegments = [];
     state.overlayInteractionSegments.clear();
     if (dom.interactionOverlay) {
         dom.interactionOverlay.innerHTML = '';
@@ -8188,7 +8576,7 @@ function cloneVec3(value) {
 }
 
 function renderInteractionOverlay() {
-    if (!dom.interactionOverlay || state.viewerMode !== 'single') {
+    if (!dom.interactionOverlay || !dom.viewerContainer || state.viewerMode !== 'single') {
         return;
     }
     const bounds = dom.viewerContainer.getBoundingClientRect();
@@ -8227,6 +8615,20 @@ function renderInteractionOverlay() {
     for (const segment of autoSegments) {
         fragments.push(renderOverlayLineSegment(segment, width, height));
     }
+    const dockingSegments = Array.isArray(state.dockingOverlaySegments)
+        ? state.dockingOverlaySegments
+        : [];
+    dockingSegments.forEach((segment, index) => {
+        const segmentId = `docking-${index}`;
+        const nextSegment = {
+            ...segment,
+            segmentId,
+            overlayLabel: buildCompactOverlayLabel(segment),
+            showLabel: segment.showLabel !== false && index < 4,
+        };
+        state.overlayInteractionSegments.set(segmentId, nextSegment);
+        fragments.push(renderOverlayLineSegment(nextSegment, width, height));
+    });
     for (const segment of getManualMeasurementOverlaySegments(candidate, currentFrameIndex)) {
         if (segment.type === 'angle') {
             fragments.push(renderOverlayAngleSegment(segment, width, height));
@@ -8500,6 +8902,7 @@ function buildTrajectoryFramePdb(candidate, frameIndex) {
 }
 
 function clearViewerOverlay(show = true, message = 'PDB 파일을 로드하면 3D 뷰어가 여기에 표시됩니다') {
+    if (!dom.viewerOverlay) return;
     dom.viewerOverlay.style.display = show ? 'block' : 'none';
     if (show) {
         hideViewerAnnotations();
@@ -9260,3 +9663,20 @@ function toast(message, type = 'info') {
         window.setTimeout(() => node.remove(), 180);
     }, 2600);
 }
+
+window.loadStructureTextIntoViewer = loadStructureTextIntoViewer;
+window.BetelgeuzeViewer = {
+    loadCompareSplit,
+    clearCompareSplit,
+    setDockingInteractions,
+    clearDockingInteractions,
+    splitPdbModelBlocks,
+    parseDockingPoseModels,
+    selectDockingPoseModel,
+    buildDockingOverlaySegments,
+    getDockingOverlayState: () => ({
+        viewerMode: state.viewerMode,
+        dockingInteractions: state.dockingInteractions,
+        segmentCount: Array.isArray(state.dockingOverlaySegments) ? state.dockingOverlaySegments.length : 0,
+    }),
+};

@@ -14,7 +14,7 @@
   <script src="vendor/plotly/2.35.2/plotly-2.35.2.min.js"></script>
   <script src="vendor/jszip/3.10.1/jszip.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=20260421-blockersurfacing2"/>
+  <link rel="stylesheet" href="style.css?v=20261222-wave2-ux"/>
 </head>
 <body>
   <!-- Top Bar -->
@@ -56,13 +56,8 @@
         <button id="btnRestoreSession" class="btn-glass" title="저장된 viewer 세션 복원">
           <span class="btn-icon">↺</span> 세션 복원
         </button>
-        <div id="sessionStateBadge" class="session-state-badge">session: idle</div>
-        <div id="smokeStateBadge" class="session-state-badge" style="display:none;">smoke: idle</div>
-      </div>
-      <div id="opsSurfaceStrip" class="ops-surface-strip" style="display:none;">
-        <div id="engineQueueBadge" class="session-state-badge">engine: loading</div>
-        <div id="viewerUsabilityBadge" class="session-state-badge">viewer: loading</div>
-        <div id="wetlabExecutionBadge" class="session-state-badge">wetlab: loading</div>
+      <div id="sessionStateBadge" class="session-state-badge">session: idle</div>
+      <div id="smokeStateBadge" class="session-state-badge" style="display:none;">smoke: idle</div>
       </div>
       <button id="btnSnapshot" class="btn-glass primary" title="고해상도 스냅샷">
         <span class="btn-icon">📸</span> 스냅샷
@@ -186,6 +181,11 @@
           <input type="file" id="dockingReceptorInput" accept=".pdb"/>
         </div>
         <div class="control-group">
+          <label for="dockingReceptorCifInput">Receptor (CIF/mmCIF, 선택)</label>
+          <input type="file" id="dockingReceptorCifInput" accept=".cif,.mmcif"/>
+          <div class="status-banner muted">CIF/mmCIF receptor가 선택되면 PDB receptor보다 우선 사용됩니다.</div>
+        </div>
+        <div class="control-group">
           <label>Ligand (SDF/MOL/PDB)</label>
           <input type="file" id="dockingLigandInput" accept=".sdf,.mol,.pdb"/>
         </div>
@@ -219,6 +219,10 @@
         <div id="dockingPoseDetail" class="docking-pose-detail" aria-live="polite"></div>
         <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
         <div id="dockingArtifactList" class="docking-artifact-list" data-primary-sdf="top_poses.sdf" data-primary-sdf-label="SDF 다운로드 (결합차수·점수 포함)"></div>
+        <div class="measure-tools docking-compare-tools">
+          <button id="btnDockingCompare" class="btn-small" type="button" disabled>Top-1 vs Top-K 분할 비교</button>
+          <button id="btnDockingSingleView" class="btn-small ghost" type="button" disabled>단일 뷰어 복원</button>
+        </div>
       </div>
 
       <!-- Confidence Legend -->
@@ -413,13 +417,6 @@
         </div>
       </div>
 
-      <div class="panel-section" id="blockerSurfacePanel">
-        <h3 class="panel-title">운영 / 상용화 Blockers</h3>
-        <div id="blockerSurfaceStatus" class="status-banner muted">current artifact를 읽는 중...</div>
-        <div id="blockerSurfaceSummary" class="blocker-surface-summary"></div>
-        <div id="blockerSurfaceGrid" class="blocker-surface-grid"></div>
-      </div>
-
       <div class="panel-section" id="bindingSection" style="display:none;">
         <h3 class="panel-title">결합 분석</h3>
         <div id="bindingInfo" class="binding-info"></div>
@@ -546,7 +543,7 @@
   <!-- Toast Notifications -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=20260421-blockersurfacing2"></script>
-  <script src="commercial_bridge.js?v=20261222-commercial1"></script>
+  <script src="app.js?v=20261222-wave2-ux"></script>
+  <script src="commercial_bridge.js?v=20261222-wave2-ux"></script>
 </body>
 </html>
