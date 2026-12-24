@@ -1,4 +1,4 @@
-"""Step 5 v0.5.0-beta tests: Zero-PyTorch runtime, engine profiles, CLI/API, and parity."""
+"""Step 5 v0.6.0-beta tests: Zero-PyTorch runtime, engine profiles, CLI/API, and parity."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_zero_torch_import_and_doctor() -> None:
     assert proc.returncode == 0, proc.stderr
     payload = json.loads(proc.stdout)
     assert payload["healthy"] is True
-    assert payload.get("release_label") == "v0.5.0-beta"
+    assert payload.get("release_label") == "v0.6.0-beta"
     assert payload.get("claim_safe") is False
 
     probe = _run_probe(
@@ -59,7 +59,7 @@ def test_zero_torch_import_and_doctor() -> None:
             help_rc = docking_cli.main(["--help"])
         assert help_rc == 0, help_rc
         assert "usage: betelgeuze-dock" in help_buf.getvalue()
-        assert "v0.5.0-beta" in help_buf.getvalue()
+        assert "v0.6.0-beta" in help_buf.getvalue()
         assert "torch" not in sys.modules, "torch imported by betelgeuze-dock --help"
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -68,7 +68,7 @@ def test_zero_torch_import_and_doctor() -> None:
         assert "torch" not in sys.modules, "torch imported by doctor"
         payload = json.loads(buf.getvalue())
         assert payload["healthy"] is True
-        assert payload.get("release_label") == "v0.5.0-beta"
+        assert payload.get("release_label") == "v0.6.0-beta"
         assert payload.get("product_status") == "public_beta"
         assert payload.get("claim_safe") is False
         print(json.dumps({"torch_in_sys_modules": "torch" in sys.modules, "healthy": True}))
@@ -135,7 +135,7 @@ def test_engine_profile_resolution_and_cli_default(monkeypatch, capsys) -> None:
     from betelgeuze_app import engine_profiles as ep
 
     assert ep.CLAIM_SAFE is False
-    assert ep.RELEASE_LABEL == "v0.5.0-beta"
+    assert ep.RELEASE_LABEL == "v0.6.0-beta"
     flagship = ep.resolve_engine_profile(None)
     assert flagship["profile_id"] == "v2+ils+r35"
     assert flagship["claim_safe"] is False
@@ -188,7 +188,7 @@ def test_cli_and_api_beta_metadata(monkeypatch, capsys, tmp_path: Path) -> None:
     assert app_cli.main(["doctor", "--json"]) == 0
     doctor = json.loads(capsys.readouterr().out)
     assert doctor["healthy"] is True
-    assert doctor["release_label"] == "v0.5.0-beta"
+    assert doctor["release_label"] == "v0.6.0-beta"
     assert doctor["product_status"] == "public_beta"
     assert doctor["claim_safe"] is False
     assert doctor["engine_profile"] == "v2+ils+r35"
@@ -205,7 +205,7 @@ def test_cli_and_api_beta_metadata(monkeypatch, capsys, tmp_path: Path) -> None:
     with TestClient(commercial_app.create_app(work_dir=tmp_path / "api", executor=executor)) as client:
         health = client.get("/api/v1/health").json()
         assert health["status"] == "ok"
-        assert health["release_label"] == "v0.5.0-beta"
+        assert health["release_label"] == "v0.6.0-beta"
         assert health["product_status"] == "public_beta"
         assert health["claim_safe"] is False
         assert health["engine_profile"] == "v2+ils+r35"
@@ -222,7 +222,7 @@ def test_cli_and_api_beta_metadata(monkeypatch, capsys, tmp_path: Path) -> None:
         assert submitted.status_code == 202, submitted.text
         payload = submitted.json()
         assert payload["claim_safe"] is False
-        assert payload["release_label"] == "v0.5.0-beta"
+        assert payload["release_label"] == "v0.6.0-beta"
         assert payload["options"]["engine_profile"] == "legacy-v1"
         assert payload["engine_profile"] == "v1+halton"
         assert payload["rescorer"] == "off"
