@@ -13,8 +13,8 @@
 `≤1e-12` / `<= 1e-12`) and clean `RUNPATH` resolution without `LD_LIBRARY_PATH`. However,
 the current provider uploads query data and copies results on every call,
 uses a naive per-ligand batch kernel, and is **slower than Rust CPU** on the
-Phase 1 N=10/50/200 microbenchmark (CPU/HIP median ratios `0.0218`, `0.0443`,
-`0.0627`; `hip_fast` 3.82/6.53/15.91 ms vs CPU 0.083/0.289/0.998 ms). This ADR
+Phase 1 N=10/50/200 microbenchmark (CPU/HIP median ratios `0.0252`, `0.0581`,
+`0.0703`; `hip_fast` 3.77/6.58/17.74 ms vs CPU 0.095/0.382/1.247 ms). This ADR
 proposes an opt-in **persistent `HipReceptorGridSession`** that uploads the
 receptor arrays and a 3D affinity/surface grid once per receptor, keeps
 1,000–10,000 ligand poses resident in VRAM, computes the eight ScorerV2 terms
@@ -31,7 +31,7 @@ and no scientific/affinity claim is promoted.
 provider를 완성했고 `LD_LIBRARY_PATH` 없이 `RUNPATH`로 `libamdhip64.so.6`을
 해석한다. 다만 현재 provider는 호출마다 H2D/D2H 복사와 단순 per-ligand
 batch 커널을 사용하므로 Phase 1의 N=10/50/200 소규모 벤치마크에서 Rust
-CPU보다 느리다(CPU/HIP 중앙값 비율 `0.0218`, `0.0443`, `0.0627`). 본 ADR은
+CPU보다 느리다(CPU/HIP 중앙값 비율 `0.0252`, `0.0581`, `0.0703`). 본 ADR은
 receptor별로 **persistent `HipReceptorGridSession`**을 한 번 생성해 receptor
 배열과 3D affinity/surface grid를 한 번만 업로드하고, 1,000–10,000개 pose를
 VRAM에 상주시켜 per-pose host 왕복 없이 ScorerV2 8개 항과
@@ -78,13 +78,14 @@ device libraries `ocml.bc`/`ockl.bc` (SHA-256
   serial thread per ligand; it does not amortize device residency or use a
   fast tiled/parallel pose layout.
 - **Phase 1 throughput (synthetic 256-receptor / 12-ligand-heavy fixture,
-  `RAYON_NUM_THREADS=4` Rust CPU reference, current report values):**
+  `RAYON_NUM_THREADS=4` Rust CPU reference, representative committed report
+  run; timings vary slightly run-to-run and exact values are in the report):**
 
 | Batch N | `hip_fast` median ms | Rust CPU 4-thread median ms | `speed_ratio_cpu_over_hip` | `hip_speedup_vs_cpu_if_gt_1` (CPU/HIP) |
 |---:|---:|---:|---:|---:|
-| 10 | 3.8176 | 0.0832 | 0.02179 | 0.02179 |
-| 50 | 6.5280 | 0.2892 | 0.04430 | 0.04430 |
-| 200 | 15.9091 | 0.9977 | 0.06271 | 0.06271 |
+| 10 | 3.7685 | 0.0951 | 0.02524 | 0.02524 |
+| 50 | 6.5790 | 0.3820 | 0.05806 | 0.05806 |
+| 200 | 17.7380 | 1.2468 | 0.07029 | 0.07029 |
 
 The historical field `hip_speedup_vs_cpu_if_gt_1` is defined as the honest
 **CPU-over-HIP** ratio (`cpu_median / hip_median`), identical to
@@ -390,8 +391,8 @@ device copy.
 
 On the 16GB RX 6900 XT, the measured Phase 1 baseline (host-wide `rocm-smi --showmeminfo vram`, shared
 GPU): total `17,163,091,968` bytes (~16 GiB reported), used before HIP
-workload `1,062,236,160` bytes (~1.06 GB), final used `1,267,625,984` bytes;
-delta `205,389,824` bytes (~195.9 MiB) for first provider/context work.
+workload `1,068,683,264` bytes (~1.07 GB), final used `1,274,077,184` bytes;
+delta `205,393,920` bytes (~195.9 MiB) for first provider/context work.
 Reserve at least **2 GiB** free for driver/other processes/fragmentation and
 cap session allocations at `min(0.75 * free, 12 GiB)` unless an explicit
 override is supplied; allocations failing the cap are rejected or streamed.
