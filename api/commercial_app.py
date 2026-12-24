@@ -1568,8 +1568,11 @@ def _shutdown_runtime(runtime: _Runtime) -> None:
         if runtime.shutdown_done:
             return
         runtime.shutdown_done = True
-    runtime.stop_event.set()
     with runtime.jobs_lock:
+        # Set the stop flag under the same lock used by worker acquisition so
+        # a lingering worker cannot pass the loop guard, claim a job released
+        # below, and burn an extra attempt during graceful shutdown.
+        runtime.stop_event.set()
         claims = list(runtime.active_claims.items())
         runtime.active_claims.clear()
     needs_recovery_fallback = False
@@ -2038,20 +2041,39 @@ def _run_claimed_job(
     runtime: _Runtime,
     acquired: Mapping[str, Any],
     worker_id: str,
+    *,
+    handle: _JobHandle | None = None,
+    claim: dict[str, Any] | None = None,
 ) -> None:
     job_id = str(acquired.get("job_id") or "")
     attempt_token = str(acquired.get("attempt_token") or "")
     if not job_id or not attempt_token:
         return
-    handle = _handle_for(runtime, job_id)
-    heartbeat_stop = threading.Event()
-    claim = {
-        "worker_id": worker_id,
-        "attempt_token": attempt_token,
-        "stop_heartbeat": heartbeat_stop,
-    }
-    with runtime.jobs_lock:
-        runtime.active_claims[job_id] = claim
+    if handle is None:
+        handle = _handle_for(runtime, job_id)
+    if claim is None:
+        heartbeat_stop = threading.Event()
+        claim = {
+            "worker_id": worker_id,
+            "attempt_token": attempt_token,
+            "stop_heartbeat": heartbeat_stop,
+        }
+        with runtime.jobs_lock:
+            # Never register a claim after shutdown has begun; release it
+            # immediately via the worker acquisition path instead.
+            if runtime.stop_event.is_set():
+                try:
+                    runtime.store.release_job_for_retry(
+                        job_id,
+                        worker_id,
+                        attempt_token=attempt_token,
+                        error="server shutting down",
+                    )
+                except Exception:
+                    pass
+                return
+            runtime.active_claims[job_id] = claim
+    heartbeat_stop = claim["stop_heartbeat"]
     heartbeat_thread = threading.Thread(
         target=_heartbeat_loop,
         args=(runtime, job_id, worker_id, attempt_token, heartbeat_stop),
@@ -2094,18 +2116,56 @@ def _run_claimed_job(
 
 def _worker_task(runtime: _Runtime) -> None:
     try:
-        while not runtime.stop_event.is_set():
-            worker_id = f"commercial-worker-{uuid.uuid4().hex[:16]}"
-            try:
-                acquired = runtime.store.acquire_next_job(
-                    worker_id,
-                    lease_seconds=runtime.lease_seconds,
-                )
-            except Exception:
-                break
-            if acquired is None:
-                break
-            _run_claimed_job(runtime, acquired, worker_id)
+        while True:
+            with runtime.jobs_lock:
+                if runtime.stop_event.is_set():
+                    break
+                worker_id = f"commercial-worker-{uuid.uuid4().hex[:16]}"
+                try:
+                    acquired = runtime.store.acquire_next_job(
+                        worker_id,
+                        lease_seconds=runtime.lease_seconds,
+                    )
+                except Exception:
+                    break
+                if acquired is None:
+                    break
+                job_id = str(acquired.get("job_id") or "")
+                attempt_token = str(acquired.get("attempt_token") or "")
+                if not job_id or not attempt_token:
+                    break
+                if runtime.stop_event.is_set():
+                    try:
+                        runtime.store.release_job_for_retry(
+                            job_id,
+                            worker_id,
+                            attempt_token=attempt_token,
+                            error="server shutting down",
+                        )
+                    except Exception:
+                        pass
+                    break
+                handle = runtime.jobs.get(job_id)
+                if handle is None:
+                    handle = _JobHandle(
+                        job_id=job_id,
+                        job_dir=_job_dir(runtime, job_id),
+                    )
+                    runtime.jobs[job_id] = handle
+                heartbeat_stop = threading.Event()
+                claim = {
+                    "worker_id": worker_id,
+                    "attempt_token": attempt_token,
+                    "stop_heartbeat": heartbeat_stop,
+                }
+                runtime.active_claims[job_id] = claim
+            _run_claimed_job(
+                runtime,
+                acquired,
+                worker_id,
+                handle=handle,
+                claim=claim,
+            )
     finally:
         with runtime.jobs_lock:
             runtime.active_workers = max(0, runtime.active_workers - 1)

@@ -195,6 +195,7 @@ def test_requirements_package_declares_runtime_dependencies() -> None:
         "fastapi==0.136.3",
         "uvicorn==0.48.0",
         "cryptography==46.0.5",
+        "rdkit==2022.9.5",
     ):
         assert dep in lines
     assert not any(line.startswith("torch") for line in lines)
