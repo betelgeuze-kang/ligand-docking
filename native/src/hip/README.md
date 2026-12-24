@@ -97,3 +97,36 @@ the native ABI or the Python provider; unavailable calls raise
 All outputs remain research/geometric diagnostics only:
 `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False`.
 No binding-affinity, docking-accuracy, or product-claim authority is asserted.
+
+## ROCm RPATH and clean-environment verification
+
+Qualified HIP builds resolve the ROCm runtime without relying on
+`LD_LIBRARY_PATH`. `native/CMakeLists.txt` sets explicit `BUILD_RPATH` and
+`INSTALL_RPATH` target properties for `betelgeuze_engine` to the discovered
+`${BG_HIP_ROCM_ROOT}/lib` directory (with `BUILD_WITH_INSTALL_RPATH` avoiding
+an empty RUNPATH component from CMake 3.22 install rewrites), and the
+standalone `libbetelgeuze_hip_provider.so` custom link passes the same ROCm
+lib directory via `-Wl,-rpath`. Both `libbetelgeuze_engine.so` and
+`libbetelgeuze_hip_provider.so` must resolve `libamdhip64.so.6` under
+`env -u LD_LIBRARY_PATH` as checked by `readelf -d` and `ldd`.
+
+`tests/unit/test_step7_hip_rocm.py` and its report generator discover the
+provider library only from an explicit `BETELGEUZE_HIP_PROVIDER_LIBRARY` path
+or an explicit report CLI `--library` path. They never guess `/tmp` build
+directories: without an explicit library, real-device cases skip with a clear
+reason while checked-in report validation and fail-closed stub tests still
+run with zero failures. The checked-in
+`benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json` remains
+claim-blocked evidence (`claim_safe=False`, `calibrated=False`,
+`scientifically_validated=False`).
+
+## Phase 2 design direction
+
+The Phase 1 per-call batch lane is parity-qualified but slower than Rust CPU
+on small N=10/50/200 workloads. The proposed opt-in Phase 2 design for
+persistent receptor/grid residency and 1,000–10,000 VRAM-resident poses is
+documented in
+[`docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md`](../../../docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md).
+It remains a design proposal only: default off, CPU-only fail-closed with no
+CPU fallback, zero-torch product runtime, and all scientific claim flags
+false.

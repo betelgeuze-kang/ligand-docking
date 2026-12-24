@@ -1,10 +1,12 @@
 """Step 7 Track C tests and harness: real ROCm gfx1030 HIP provider parity/throughput.
 
-Run as a script to regenerate the checked-in evidence report:
+Run as a script to regenerate the checked-in evidence report (explicit paths
+only; the harness never guesses a /tmp build location):
 
-    RAYON_NUM_THREADS=4 BETELGEUZE_HIP_PROVIDER_LIBRARY=/path/to/libbetelgeuze_hip_provider.so \
-      python3 tests/unit/test_step7_hip_rocm.py --report \
-      benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json
+    BG_HIP_DEVICE_LIB_PATH=/path/to/amdgcn/bitcode \
+    RAYON_NUM_THREADS=4 python3 tests/unit/test_step7_hip_rocm.py \
+      --library /path/to/libbetelgeuze_hip_provider.so \
+      --report benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json
 
 This module never imports PyTorch and keeps every scientific claim flag false.
 """
@@ -38,11 +40,7 @@ PROVIDER_LIBRARY_ENV_VARS = (
     "BG_HIP_PROVIDER_LIBRARY",
     "BETELGEUZE_ENGINE_NATIVE_LIBRARY",
 )
-BUILT_PROVIDER_LIBRARY = Path("/tmp/w3-hip-build/native/libbetelgeuze_hip_provider.so")
-DEVICE_LIB_PATH = Path(
-    "/tmp/rocm-device-libs-6.0.2/extracted/opt/rocm-6.0.2/lib/llvm/lib/clang/"
-    "17.0.0/lib/amdgcn/bitcode"
-)
+DEVICE_LIB_PATH_ENV = "BG_HIP_DEVICE_LIB_PATH"
 EXPECTED_DEVICE_DEB_SHA256 = (
     "02feb9e107c7b3c567e73bab6671c3c67c94376cb1e93dd598f069e961f6ea81"
 )
@@ -78,11 +76,26 @@ def _git_head() -> str | None:
 
 def _discover_provider_library() -> Path | None:
     configured = os.environ.get(PROVIDER_LIBRARY_ENV, "").strip()
-    if configured and Path(configured).is_file():
+    if not configured:
+        return None
+    candidate = Path(configured)
+    return candidate if candidate.is_file() else None
+
+
+def _device_lib_path() -> Path:
+    configured = os.environ.get(DEVICE_LIB_PATH_ENV, "").strip()
+    if configured:
         return Path(configured)
-    if BUILT_PROVIDER_LIBRARY.is_file():
-        return BUILT_PROVIDER_LIBRARY
-    return None
+    return Path(
+        "/opt/rocm-6.0.2/lib/llvm/lib/clang/17.0.0/lib/amdgcn/bitcode"
+    )
+
+
+def _provider_build_root(provider_library: Path) -> Path:
+    """Derive the CMake build root from an explicit provider library path."""
+    if provider_library.parent.name == "native":
+        return provider_library.parent.parent
+    return provider_library.parent
 
 
 def _make_system(
@@ -557,6 +570,76 @@ def _vram_snapshot() -> dict:
     }
 
 
+def _throughput_batch_record(
+    *,
+    count: int,
+    iterations: int,
+    hip_ms: list[float],
+    cpu_ms: list[float],
+    hip_scores: np.ndarray,
+    cpu_scores: np.ndarray,
+    statuses: list[int],
+) -> dict:
+    hip_median = float(np.median(hip_ms))
+    cpu_median = float(np.median(cpu_ms))
+    diff = np.abs(
+        np.asarray(hip_scores, dtype=np.float64)
+        - np.asarray(cpu_scores, dtype=np.float64)
+    )
+    cpu_over_hip = cpu_median / hip_median
+    return {
+        "ligand_count": count,
+        "iterations": iterations,
+        "hip_fast_median_ms": hip_median,
+        "hip_fast_min_ms": float(np.min(hip_ms)),
+        "hip_fast_max_ms": float(np.max(hip_ms)),
+        "cpu_rust_scorer_v2_4thread_median_ms": cpu_median,
+        "cpu_rust_scorer_v2_4thread_min_ms": float(np.min(cpu_ms)),
+        "cpu_rust_scorer_v2_4thread_max_ms": float(np.max(cpu_ms)),
+        "hip_ligands_per_second": count / (hip_median / 1000.0),
+        "cpu_ligands_per_second": count / (cpu_median / 1000.0),
+        "speed_ratio_cpu_over_hip": cpu_over_hip,
+        # Historical field name kept for report compatibility; its value is
+        # the honest CPU-over-HIP ratio (never the inverted HIP/CPU ratio).
+        "hip_speedup_vs_cpu_if_gt_1": cpu_over_hip,
+        "max_score_abs_diff_vs_cpu": float(diff.max()),
+        "parity_pass": bool(
+            diff.max() <= PARITY_TOLERANCE
+            and all(int(status) == 0 for status in statuses)
+        ),
+        "hip_statuses": [int(status) for status in statuses],
+    }
+
+
+def _assert_throughput_batch_arithmetic(batch: dict) -> None:
+    expected_ratio = (
+        batch["cpu_rust_scorer_v2_4thread_median_ms"]
+        / batch["hip_fast_median_ms"]
+    )
+    assert batch["speed_ratio_cpu_over_hip"] == pytest.approx(
+        expected_ratio, rel=1.0e-12, abs=1.0e-15
+    )
+    assert batch["hip_speedup_vs_cpu_if_gt_1"] == pytest.approx(
+        expected_ratio, rel=1.0e-12, abs=1.0e-15
+    )
+    assert batch["speed_ratio_cpu_over_hip"] == pytest.approx(
+        batch["hip_speedup_vs_cpu_if_gt_1"], rel=1.0e-12, abs=1.0e-15
+    )
+    assert batch["hip_ligands_per_second"] == pytest.approx(
+        batch["ligand_count"] / (batch["hip_fast_median_ms"] / 1000.0),
+        rel=1.0e-12,
+    )
+    assert batch["cpu_ligands_per_second"] == pytest.approx(
+        batch["ligand_count"]
+        / (batch["cpu_rust_scorer_v2_4thread_median_ms"] / 1000.0),
+        rel=1.0e-12,
+    )
+    assert 0.0 <= batch["max_score_abs_diff_vs_cpu"] <= PARITY_TOLERANCE
+    assert batch["hip_statuses"]
+    assert all(int(status) == 0 for status in batch["hip_statuses"])
+    assert batch["parity_pass"] is True
+
+
 def run_throughput_measurements() -> tuple[dict, dict]:
     session, base_coords = _throughput_case()
     vram_before = _vram_snapshot()
@@ -578,28 +661,19 @@ def run_throughput_measurements() -> tuple[dict, dict]:
             start = time.perf_counter()
             cpu_scores = session.score_batch(coords_batch, soft_core=False)
             cpu_ms.append((time.perf_counter() - start) * 1000.0)
-        hip_scores = np.asarray([row["total_score"] for row in hip_rows], dtype=np.float64)
+        hip_scores = np.asarray(
+            [row["total_score"] for row in hip_rows], dtype=np.float64
+        )
         cpu_scores = np.asarray(cpu_scores, dtype=np.float64)
-        diff = np.abs(hip_scores - cpu_scores)
-        hip_median = float(np.median(hip_ms))
-        cpu_median = float(np.median(cpu_ms))
-        batches[str(count)] = {
-            "ligand_count": count,
-            "iterations": iterations,
-            "hip_fast_median_ms": hip_median,
-            "hip_fast_min_ms": float(np.min(hip_ms)),
-            "hip_fast_max_ms": float(np.max(hip_ms)),
-            "cpu_rust_scorer_v2_4thread_median_ms": cpu_median,
-            "cpu_rust_scorer_v2_4thread_min_ms": float(np.min(cpu_ms)),
-            "cpu_rust_scorer_v2_4thread_max_ms": float(np.max(cpu_ms)),
-            "hip_ligands_per_second": count / (hip_median / 1000.0),
-            "cpu_ligands_per_second": count / (cpu_median / 1000.0),
-            "speed_ratio_cpu_over_hip": cpu_median / hip_median,
-            "hip_speedup_vs_cpu_if_gt_1": hip_median / cpu_median,
-            "max_score_abs_diff_vs_cpu": float(diff.max()),
-            "parity_pass": bool(diff.max() <= PARITY_TOLERANCE),
-            "hip_statuses": [int(row["status"]) for row in hip_rows],
-        }
+        batches[str(count)] = _throughput_batch_record(
+            count=count,
+            iterations=iterations,
+            hip_ms=hip_ms,
+            cpu_ms=cpu_ms,
+            hip_scores=hip_scores,
+            cpu_scores=cpu_scores,
+            statuses=[int(row["status"]) for row in hip_rows],
+        )
     vram_after = _vram_snapshot()
     throughput = {
         "fixture": {
@@ -757,7 +831,7 @@ def _cpu_only_provider_status() -> dict:
     return output
 
 
-def _hardware_info() -> dict:
+def _hardware_info(provider_library: Path | None = None) -> dict:
     rocminfo = subprocess.run(
         ["rocminfo"], capture_output=True, text=True, check=False, timeout=120
     )
@@ -775,16 +849,38 @@ def _hardware_info() -> dict:
         timeout=60,
     )
     version_file = Path("/opt/rocm-6.0.2/.info/version")
+    device_lib_path = _device_lib_path()
     device_lib_files = {}
     for filename in ("ocml.bc", "ockl.bc"):
-        path = DEVICE_LIB_PATH / filename
+        path = device_lib_path / filename
         device_lib_files[filename] = {
             "path": str(path),
             "exists": path.is_file(),
             "size_bytes": path.stat().st_size if path.is_file() else None,
             "sha256": _sha256(path) if path.is_file() else None,
         }
-    provider_library = _discover_provider_library()
+    provider_library = provider_library or _discover_provider_library()
+    build_root = (
+        _provider_build_root(provider_library) if provider_library is not None else None
+    )
+    engine_library = (
+        provider_library.parent / "libbetelgeuze_engine.so"
+        if provider_library is not None
+        else None
+    )
+    configure_command = (
+        "env -u LD_LIBRARY_PATH PATH=/opt/rocm-6.0.2/bin:$PATH cmake -S . -B "
+        f"{build_root if build_root is not None else '<build-dir>'} "
+        "-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DBG_ENABLE_HIP=ON "
+        "-DBG_ENABLE_HIP_SAFE=ON -DCMAKE_HIP_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ "
+        "-DCMAKE_HIP_ARCHITECTURES=gfx1030 -DBG_HIP_SAFE_ARCHITECTURES=gfx1030 "
+        f"-DBG_HIP_DEVICE_LIB_PATH={device_lib_path}"
+    )
+    build_command = (
+        "env -u LD_LIBRARY_PATH PATH=/opt/rocm-6.0.2/bin:$PATH cmake --build "
+        f"{build_root if build_root is not None else '<build-dir>'} "
+        "--target betelgeuze_engine betelgeuze_hip_provider_build -j24"
+    )
     build_files = {
         "native/src/hip/provider.h": ROOT / "native" / "src" / "hip" / "provider.h",
         "native/src/hip/docking_scorer_v2_affinity.hip": ROOT / "native" / "src" / "hip" / "docking_scorer_v2_affinity.hip",
@@ -812,39 +908,28 @@ def _hardware_info() -> dict:
             "hipcc_returncode": hipcc_version.returncode,
         },
         "device_libraries": {
-            "path": str(DEVICE_LIB_PATH),
+            "path": str(device_lib_path),
             "files": device_lib_files,
             "expected_deb_sha256": EXPECTED_DEVICE_DEB_SHA256,
             "matching_rocm_release": "6.0.2-115",
         },
         "build": {
-            "configure_command": (
-                "PATH=/opt/rocm-6.0.2/bin:$PATH cmake -S . -B /tmp/w3-hip-build "
-                "-DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DBG_ENABLE_HIP=ON "
-                "-DBG_ENABLE_HIP_SAFE=ON -DCMAKE_HIP_COMPILER=/opt/rocm-6.0.2/llvm/bin/clang++ "
-                "-DCMAKE_HIP_ARCHITECTURES=gfx1030 -DBG_HIP_SAFE_ARCHITECTURES=gfx1030 "
-                f"-DBG_HIP_DEVICE_LIB_PATH={DEVICE_LIB_PATH}"
-            ),
-            "build_command": (
-                "PATH=/opt/rocm-6.0.2/bin:$PATH cmake --build /tmp/w3-hip-build "
-                "--target betelgeuze_engine betelgeuze_hip_provider_build -j24"
-            ),
+            "configure_command": configure_command,
+            "build_command": build_command,
             "provider_library": str(provider_library) if provider_library else None,
             "provider_library_sha256": _sha256(provider_library)
             if provider_library is not None and provider_library.is_file()
             else None,
-            "engine_library": "/tmp/w3-hip-build/native/libbetelgeuze_engine.so",
-            "engine_library_sha256": _sha256(
-                Path("/tmp/w3-hip-build/native/libbetelgeuze_engine.so")
-            )
-            if Path("/tmp/w3-hip-build/native/libbetelgeuze_engine.so").is_file()
+            "engine_library": str(engine_library) if engine_library else None,
+            "engine_library_sha256": _sha256(engine_library)
+            if engine_library is not None and engine_library.is_file()
             else None,
             "source_sha256": {
                 name: _sha256(path) if path.is_file() else None
                 for name, path in build_files.items()
             },
             "code_commit": _git_head(),
-            "base_git_commit": "594872c21403900a6b495eaa99309e22751ef597",
+            "base_git_commit": "bd5c7bf56e020dc1dd021db6ccc94671ec280cd9",
         },
     }
 
@@ -862,7 +947,7 @@ def collect_report(provider_library: Path | None = None) -> dict:
     status = hip_provider.hip_provider_status(0)
     provider = hip_provider.HipScorerV2AffinityGridBatchProvider("hip_fast")
     provider_status = provider.status()
-    hardware = _hardware_info()
+    hardware = _hardware_info(discovered)
     parity = run_parity_measurements()
     throughput, _vram_before = run_throughput_measurements()
     vram_final = _vram_snapshot()
@@ -969,7 +1054,10 @@ def test_rocm_gfx1030_hardware_is_visible():
 def test_real_hip_provider_parity_determinism_and_doctor(monkeypatch):
     library = _discover_provider_library()
     if library is None:
-        pytest.skip("real HIP provider library not built/configured on this host")
+        pytest.skip(
+            "BETELGEUZE_HIP_PROVIDER_LIBRARY is not set or does not name "
+            "an existing HIP provider library; real-device tests skipped"
+        )
     for variable in PROVIDER_LIBRARY_ENV_VARS:
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv(PROVIDER_LIBRARY_ENV, str(library))
@@ -1012,7 +1100,10 @@ def test_real_hip_provider_parity_determinism_and_doctor(monkeypatch):
 def test_exact_score_batch_supports_200_ligands(monkeypatch):
     library = _discover_provider_library()
     if library is None:
-        pytest.skip("real HIP provider library not built/configured on this host")
+        pytest.skip(
+            "BETELGEUZE_HIP_PROVIDER_LIBRARY is not set or does not name "
+            "an existing HIP provider library; real-device batch test skipped"
+        )
     monkeypatch.setenv(PROVIDER_LIBRARY_ENV, str(library))
     session, base_coords = _throughput_case()
     large_batch = _batch_coords(base_coords, 200)
@@ -1024,6 +1115,41 @@ def test_exact_score_batch_supports_200_ligands(monkeypatch):
     reference = np.asarray(session.score_batch(large_batch, soft_core=False), dtype=np.float64)
     scores = np.asarray([row["total_score"] for row in rows], dtype=np.float64)
     assert float(np.max(np.abs(scores - reference))) <= PARITY_TOLERANCE
+
+
+def test_provider_discovery_requires_explicit_existing_library(
+    monkeypatch, tmp_path
+):
+    monkeypatch.delenv(PROVIDER_LIBRARY_ENV, raising=False)
+    assert _discover_provider_library() is None
+    missing = tmp_path / "missing-provider.so"
+    monkeypatch.setenv(PROVIDER_LIBRARY_ENV, str(missing))
+    assert _discover_provider_library() is None
+    present = tmp_path / "libbetelgeuze_hip_provider.so"
+    present.write_bytes(b"explicit-test-provider")
+    monkeypatch.setenv(PROVIDER_LIBRARY_ENV, str(present))
+    assert _discover_provider_library() == present
+
+
+def test_throughput_metric_arithmetic_helper_and_no_false_speedup():
+    record = _throughput_batch_record(
+        count=50,
+        iterations=3,
+        hip_ms=[6.0, 6.5, 7.0],
+        cpu_ms=[0.25, 0.27, 0.30],
+        hip_scores=np.asarray([1.0, 2.0], dtype=np.float64),
+        cpu_scores=np.asarray([1.0 + 1.0e-16, 2.0 - 1.0e-16], dtype=np.float64),
+        statuses=[0, 0],
+    )
+    _assert_throughput_batch_arithmetic(record)
+    assert record["hip_speedup_vs_cpu_if_gt_1"] == pytest.approx(
+        0.27 / 6.5, rel=1.0e-12
+    )
+    assert record["speed_ratio_cpu_over_hip"] == pytest.approx(
+        0.27 / 6.5, rel=1.0e-12
+    )
+    assert record["hip_speedup_vs_cpu_if_gt_1"] < 1.0
+    assert record["speed_ratio_cpu_over_hip"] < 1.0
 
 
 def test_checked_in_rocm_report_is_honest_and_complete():
@@ -1070,6 +1196,9 @@ def test_checked_in_rocm_report_is_honest_and_complete():
         assert math.isfinite(batch["speed_ratio_cpu_over_hip"])
         assert batch["max_score_abs_diff_vs_cpu"] <= PARITY_TOLERANCE
         assert batch["parity_pass"] is True
+        _assert_throughput_batch_arithmetic(batch)
+        assert batch["hip_speedup_vs_cpu_if_gt_1"] < 1.0
+        assert batch["speed_ratio_cpu_over_hip"] < 1.0
     assert throughput["vram_after"]["vram_total_bytes"] > 0
     assert throughput["vram_after"]["vram_used_bytes"] > 0
     vram_usage = report["vram_usage"]
@@ -1104,7 +1233,9 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", default=str(REPORT_PATH))
-    parser.add_argument("--provider-library", default=None)
+    parser.add_argument(
+        "--provider-library", "--library", dest="provider_library", default=None
+    )
     args = parser.parse_args(argv)
     library = Path(args.provider_library) if args.provider_library else _discover_provider_library()
     report = collect_report(library)
