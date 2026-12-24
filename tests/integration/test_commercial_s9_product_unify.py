@@ -139,7 +139,10 @@ def test_api_health_options_and_hbond_summary(tmp_path) -> None:
         assert submitted.status_code == 202, submitted.text
         submitted_payload = submitted.json()
         assert submitted_payload["options"] == {"top_k": 4, "refine": False,
-                                                "max_conformers": 6}
+                                                "max_conformers": 6,
+                                                "guided_seeds": False,
+                                                "post_relax": False,
+                                                "hip_batch": False}
         job = _wait_terminal(client, submitted_payload["job_id"])
         assert job["status"] == "succeeded"
         assert job["max_conformers"] == 6
@@ -160,7 +163,10 @@ def test_api_health_options_and_hbond_summary(tmp_path) -> None:
         assert defaulted.status_code == 202
         defaulted_job = _wait_terminal(client, defaulted.json()["job_id"])
         assert defaulted_job["options"] == {"top_k": 5, "refine": True,
-                                            "max_conformers": 8}
+                                            "max_conformers": 8,
+                                            "guided_seeds": False,
+                                            "post_relax": False,
+                                            "hip_batch": False}
         assert seen[-1] == {"top_k": 5, "refine": True, "max_conformers": 8}
         for bad in ({"top_k": 0}, {"top_k": 21}, {"max_conformers": 0},
                     {"max_conformers": 17}, {"max_conformers": True},

@@ -253,6 +253,16 @@ def _dock_parser() -> argparse.ArgumentParser:
             "ILS search (default: off)"
         ),
     )
+    parser.add_argument(
+        "--post-relax",
+        dest="post_relax",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to uncalibrated GBSA-proxy post-relaxation "
+            "(not a calibrated binding free energy; default: off)"
+        ),
+    )
     return parser
 
 
@@ -501,19 +511,116 @@ def _molstar_viewer_capability() -> dict[str, Any]:
     }
 
 
-def runtime_capabilities() -> dict[str, Any]:
+def _fallback_runtime_features(detail: str) -> dict[str, Any]:
+    claim_flags = {
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
+    }
+    guided = {
+        "available": False,
+        "status": "unavailable",
+        "module": "betelgeuze_engine_v2.docking.guided_anchors",
+        "module_importable": False,
+        "pipeline_keyword": False,
+        "pipeline_parameter": False,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": detail,
+        **claim_flags,
+    }
+    post_relax = {
+        "available": False,
+        "status": "unavailable",
+        "module": "betelgeuze_engine_v2.physics.gb_numpy",
+        "module_importable": False,
+        "pipeline_keyword": False,
+        "pipeline_parameter": False,
+        "proxy": "gbsa_proxy_uncalibrated",
+        "uncalibrated": True,
+        "binding_free_energy_claim": False,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": detail,
+        **claim_flags,
+    }
+    hip_batch = {
+        "available": False,
+        "status": "fail_closed",
+        "module": "betelgeuze_engine_v2.docking.hip_affinity_provider",
+        "module_importable": False,
+        "backend_status": "fail_closed_stub",
+        "fail_closed": True,
+        "hip_batch_available": False,
+        "provider_status": {},
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": f"{detail}; fail-closed; no CPU fallback",
+        **claim_flags,
+    }
+    return {
+        "guided_seeds": guided,
+        "post_relax": post_relax,
+        "hip_batch": hip_batch,
+    }
+
+
+def _runtime_feature_capabilities() -> dict[str, Any]:
+    detail = "feature probe unavailable"
+    try:
+        from api import commercial_app
+    except Exception as exc:  # noqa: BLE001 - doctor must stay available
+        detail = f"feature probe import failed: {type(exc).__name__}: {exc}"
+    else:
+        probe = getattr(commercial_app, "_runtime_feature_capabilities", None)
+        if callable(probe):
+            try:
+                features = probe()
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                detail = f"feature probe failed: {type(exc).__name__}: {exc}"
+            else:
+                if isinstance(features, Mapping):
+                    return dict(features)
+                detail = "feature probe returned non-mapping data"
+        else:
+            detail = "feature probe helper missing"
+    return _fallback_runtime_features(detail)
+
+
+def _runtime_feature_booleans(features: Mapping[str, Any]) -> dict[str, bool]:
+    result: dict[str, bool] = {}
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        feature = features.get(name)
+        result[name] = bool(
+            isinstance(feature, Mapping) and feature.get("available") is True
+        )
+    return result
+
+
+def runtime_capabilities(
+    features: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """Report safe readiness probes for the unified product components."""
 
     rust = _rust_native_capability()
     rdkit = _rdkit_capability()
     slim_api = _slim_api_capability()
     viewer = _molstar_viewer_capability()
+    feature_payload = (
+        dict(features)
+        if isinstance(features, Mapping)
+        else _runtime_feature_capabilities()
+    )
     return {
         "rust_native_cpu": rust,
         "native_rust_cpu": dict(rust),
         "rdkit_conformer_engine": rdkit,
         "slim_api": slim_api,
         "molstar_viewer": viewer,
+        "features": feature_payload,
+        **_runtime_feature_booleans(feature_payload),
         "rust_native_cpu_available": bool(rust["available"]),
         "rdkit_available": bool(rdkit["available"]),
         "slim_api_available": bool(slim_api["available"]),
@@ -621,6 +728,14 @@ def _run_dock(argv: list[str]) -> int:
         call_kwargs["guided_seeds"] = bool(
             getattr(arguments, "guided_seeds", False)
         )
+    if getattr(arguments, "post_relax", False):
+        if not _supports_keyword(run_docking_pipeline, "post_relax"):
+            raise FacadeError(
+                "post_relax_unavailable",
+                "docking pipeline does not support post_relax; fail closed",
+                category="dependency_unavailable",
+            )
+        call_kwargs["post_relax"] = True
     engine_kwargs: dict[str, Any] = {}
     if (
         arguments.preset in FLAGSHIP_PROFILE_ALIASES
@@ -802,18 +917,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         arguments = parser.parse_args(raw_arguments)
         facade = UnifiedFacade()
         if arguments.command == "capabilities":
-            _print_json(facade.capabilities())
+            payload = dict(facade.capabilities())
+            features = _runtime_feature_capabilities()
+            payload["features"] = features
+            payload.update(_runtime_feature_booleans(features))
+            payload.setdefault("claim_safe", False)
+            payload.setdefault("calibrated", False)
+            payload.setdefault("scientifically_validated", False)
+            payload.setdefault("scientific_validity_green", False)
+            payload.setdefault("product_qualified", False)
+            _print_json(payload)
             return 0
         if arguments.command == "status":
             _print_json(facade.status())
             return 0
         if arguments.command == "doctor":
             result = facade.doctor()
+            features = _runtime_feature_capabilities()
             result["packaging"] = packaging_manifest()
-            result["runtime_capabilities"] = runtime_capabilities()
+            result["runtime_capabilities"] = runtime_capabilities(features)
+            result["features"] = features
+            result.update(_runtime_feature_booleans(features))
             result["release_label"] = RELEASE_LABEL
             result["product_status"] = PRODUCT_STATUS
             result["claim_safe"] = CLAIM_SAFE
+            result["calibrated"] = False
+            result["scientifically_validated"] = False
+            result["scientific_validity_green"] = False
+            result["product_qualified"] = False
             result["engine_profile"] = "v2+ils+r35"
             if arguments.json:
                 _print_json(result)
@@ -830,6 +961,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"rdkit_conformer_engine={'on' if capabilities['rdkit_conformer_engine']['available'] else 'off'} "
                     f"slim_api={'on' if capabilities['slim_api']['available'] else 'off'} "
                     f"molstar_viewer={'on' if capabilities['molstar_viewer']['available'] else 'off'}\n"
+                    "runtime_features: "
+                    f"guided_seeds={'on' if capabilities.get('guided_seeds') else 'off'} "
+                    f"post_relax={'on' if capabilities.get('post_relax') else 'off'} "
+                    f"hip_batch={'on' if capabilities.get('hip_batch') else 'off'}\n"
                 )
             return 0 if result["healthy"] else 1
         if arguments.command in _PASS_THROUGH_COMMANDS:

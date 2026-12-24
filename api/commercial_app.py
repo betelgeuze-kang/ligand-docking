@@ -9,6 +9,7 @@ imported or mounted.
 from __future__ import annotations
 
 import importlib.util
+import importlib.machinery
 import hashlib
 import hmac
 import inspect
@@ -21,6 +22,7 @@ import sqlite3
 import stat
 import sys
 import threading
+import types
 import uuid
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -124,6 +126,16 @@ MEDIA_TYPES = {
     ".mmcif": "chemical/x-mmcif",
 }
 HEALTH_PATH = "/api/v1/health"
+GUIDED_ANCHORS_MODULE = "betelgeuze_engine_v2.docking.guided_anchors"
+GB_NUMPY_MODULE = "betelgeuze_engine_v2.physics.gb_numpy"
+HIP_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_affinity_provider"
+FEATURE_CLAIM_FIELDS = {
+    "claim_safe": False,
+    "calibrated": False,
+    "scientifically_validated": False,
+    "scientific_validity_green": False,
+    "product_qualified": False,
+}
 
 
 DOCKING_JOBS = None
@@ -277,6 +289,9 @@ class _DockingOptionsBase(BaseModel):
     scorer_version: str | None = None
     search_engine: str | None = None
     rescorer: str | None = None
+    guided_seeds: bool = False
+    post_relax: bool = False
+    hip_batch: bool = False
 
     @field_validator("top_k", "max_conformers", mode="before")
     @classmethod
@@ -285,7 +300,7 @@ class _DockingOptionsBase(BaseModel):
             raise ValueError("must be an integer, not a boolean")
         return value
 
-    @field_validator("refine", mode="before")
+    @field_validator("refine", "guided_seeds", "post_relax", "hip_batch", mode="before")
     @classmethod
     def _require_boolean(cls, value: Any) -> Any:
         if not isinstance(value, bool):
@@ -377,6 +392,9 @@ def default_docking_executor(
     scorer_version: str | None = None,
     search_engine: str | None = None,
     rescorer: str | None = None,
+    guided_seeds: bool = False,
+    post_relax: bool = False,
+    hip_batch: bool = False,
 ) -> dict[str, Any]:
     """Lazy production binding to the v0.6.5-beta docking pipeline.
 
@@ -402,6 +420,19 @@ def default_docking_executor(
         engine_kwargs["search_engine"] = search_engine
     if rescorer is not None:
         engine_kwargs.update(_rescorer_kwargs(rescorer))
+    for name, enabled in (
+        ("guided_seeds", guided_seeds),
+        ("post_relax", post_relax),
+        ("hip_batch", hip_batch),
+    ):
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{name} must be a bool")
+        if enabled:
+            if not _supports_keyword(run_docking_pipeline, name):
+                raise ValueError(
+                    f"docking pipeline does not support {name}; fail closed"
+                )
+            engine_kwargs[name] = True
     call_kwargs: dict[str, Any] = {"pocket": pocket}
     for name, value in (
         ("top_k", top_k),
@@ -792,6 +823,339 @@ def _supports_keyword(func: Any, keyword: str) -> bool:
     return False
 
 
+def _feature_claim_fields() -> dict[str, bool]:
+    return dict(FEATURE_CLAIM_FIELDS)
+
+
+def _locate_module_spec_without_import(module_name: str) -> tuple[Any | None, str]:
+    """Locate a module spec without executing any parent package __init__."""
+
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing, "loaded"
+    parts = module_name.split(".")
+    spec: Any | None = None
+    for index, part in enumerate(parts):
+        current = ".".join(parts[: index + 1])
+        try:
+            if index == 0:
+                spec = importlib.util.find_spec(current)
+                if spec is None:
+                    spec = importlib.machinery.PathFinder.find_spec(current, None)
+            else:
+                if spec is None or not spec.submodule_search_locations:
+                    return None, f"not a package: {'.'.join(parts[:index])}"
+                spec = importlib.machinery.PathFinder.find_spec(
+                    current,
+                    list(spec.submodule_search_locations),
+                )
+        except Exception as exc:  # noqa: BLE001 - defensive spec discovery
+            return None, f"{type(exc).__name__}: {exc}"
+        if spec is None:
+            return None, "module not found"
+    return spec, ""
+
+
+def _probe_pure_module(module_name: str) -> tuple[Any | None, bool, str]:
+    """Safely import a pure optional module without importing heavy parents."""
+
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing, True, ""
+    spec, detail = _locate_module_spec_without_import(module_name)
+    if spec is None:
+        return None, False, detail or "module not found"
+    parts = module_name.split(".")
+    placeholders: list[str] = []
+    try:
+        for index in range(len(parts) - 1):
+            parent_name = ".".join(parts[: index + 1])
+            if parent_name in sys.modules:
+                continue
+            parent_spec, parent_detail = _locate_module_spec_without_import(parent_name)
+            if parent_spec is None or not getattr(
+                parent_spec, "submodule_search_locations", None
+            ):
+                return None, False, f"parent {parent_name} unavailable: {parent_detail}"
+            placeholder = types.ModuleType(parent_name)
+            placeholder.__package__ = parent_name
+            placeholder.__path__ = list(parent_spec.submodule_search_locations)
+            placeholder.__spec__ = parent_spec
+            sys.modules[parent_name] = placeholder
+            placeholders.append(parent_name)
+        module = importlib.import_module(module_name)
+        return module, True, ""
+    except Exception as exc:  # noqa: BLE001 - fail closed on probe errors
+        return None, False, f"import failed: {type(exc).__name__}: {exc}"
+    finally:
+        for name in list(sys.modules):
+            if any(
+                name == placeholder
+                or name.startswith(f"{placeholder}.")
+                for placeholder in placeholders
+            ):
+                sys.modules.pop(name, None)
+
+
+def _sanitize_feature_value(value: Any, *, depth: int = 0) -> Any:
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, Mapping) and depth < 3:
+        return {
+            str(key)[:128]: _sanitize_feature_value(item, depth=depth + 1)
+            for key, item in list(value.items())[:64]
+        }
+    if isinstance(value, (list, tuple)) and depth < 3:
+        return [
+            _sanitize_feature_value(item, depth=depth + 1)
+            for item in list(value)[:64]
+        ]
+    return str(value)[:256]
+
+
+def _pipeline_feature_support() -> dict[str, Any]:
+    module, detail, status = _load_optional_module("betelgeuze_app.docking_pipeline")
+    run_pipeline = getattr(module, "run_docking_pipeline", None) if module is not None else None
+    support: dict[str, Any] = {
+        "pipeline_importable": module is not None,
+        "pipeline_detail": detail,
+        "guided_seeds": False,
+        "post_relax": False,
+    }
+    if callable(run_pipeline):
+        try:
+            parameters = inspect.signature(run_pipeline).parameters
+        except (TypeError, ValueError):
+            parameters = {}
+        for keyword in ("guided_seeds", "post_relax"):
+            for parameter in parameters.values():
+                if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+                    support[keyword] = True
+                    break
+                if parameter.name == keyword and parameter.kind in (
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                    inspect.Parameter.KEYWORD_ONLY,
+                ):
+                    support[keyword] = True
+                    break
+    return support
+
+
+def _call_hip_feature_callable(func: Any) -> Any:
+    try:
+        return func(device_ordinal=0)
+    except TypeError:
+        try:
+            return func(0)
+        except TypeError:
+            return func()
+
+
+def _hip_batch_feature() -> dict[str, Any]:
+    module, module_importable, module_detail = _probe_pure_module(HIP_PROVIDER_MODULE)
+    errors: list[str] = []
+    provider_status: dict[str, Any] = {}
+    backend_status = "fail_closed_stub"
+    status_available = False
+    status_fail_closed = True
+    batch_available = False
+    if module is None or not module_importable:
+        errors.append(module_detail or "module not found")
+    else:
+        status_func = getattr(module, "hip_provider_status", None)
+        batch_func = getattr(module, "hip_batch_available", None)
+        status_obj: Any = None
+        if callable(status_func):
+            try:
+                status_obj = _call_hip_feature_callable(status_func)
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                errors.append(
+                    f"hip_provider_status failed: {type(exc).__name__}: {exc}"
+                )
+        else:
+            errors.append("hip_provider_status missing")
+        if isinstance(status_obj, Mapping):
+            sanitized = _sanitize_feature_value(status_obj)
+            if isinstance(sanitized, dict):
+                provider_status = sanitized
+                for flag in FEATURE_CLAIM_FIELDS:
+                    provider_status[flag] = False
+            status_available = status_obj.get("available") is True
+            status_fail_closed = bool(
+                status_obj.get("fail_closed", not status_available)
+            )
+            raw_backend_status = status_obj.get("backend_status")
+            if isinstance(raw_backend_status, str) and raw_backend_status.strip():
+                backend_status = raw_backend_status.strip()[:128]
+            elif status_available:
+                backend_status = "available"
+        elif status_obj is not None and callable(status_func):
+            errors.append("hip_provider_status returned a non-mapping value")
+        if callable(batch_func):
+            try:
+                batch_available = bool(_call_hip_feature_callable(batch_func))
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                errors.append(
+                    f"hip_batch_available failed: {type(exc).__name__}: {exc}"
+                )
+                batch_available = False
+        else:
+            errors.append("hip_batch_available missing")
+    available = bool(
+        status_available and batch_available and not status_fail_closed
+    )
+    if available:
+        fail_closed = False
+        if not backend_status or backend_status in {"fail_closed_stub", "unavailable"}:
+            backend_status = "available"
+        detail = ""
+    else:
+        fail_closed = True
+        if backend_status in {"", "available"}:
+            backend_status = "fail_closed_stub"
+        detail = "; ".join(errors).strip()
+        suffix = (
+            f"HIP batch provider unavailable (backend_status={backend_status}); "
+            "fail-closed; no CPU fallback"
+        )
+        detail = f"{detail}; {suffix}" if detail else suffix
+    feature = {
+        "available": available,
+        "status": "available" if available else "fail_closed",
+        "module": HIP_PROVIDER_MODULE,
+        "module_importable": module_importable,
+        "backend_status": backend_status,
+        "fail_closed": fail_closed,
+        "hip_batch_available": batch_available,
+        "provider_status": provider_status,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": detail,
+    }
+    feature.update(_feature_claim_fields())
+    return feature
+
+
+def _runtime_feature_capabilities() -> dict[str, Any]:
+    """Probe opt-in Wave 4 features without importing torch or heavy modules."""
+
+    pipeline = _pipeline_feature_support()
+    guided_module, guided_importable, guided_detail = _probe_pure_module(
+        GUIDED_ANCHORS_MODULE
+    )
+    gb_module, gb_importable, gb_detail = _probe_pure_module(GB_NUMPY_MODULE)
+    guided_pipeline = bool(pipeline.get("guided_seeds"))
+    post_pipeline = bool(pipeline.get("post_relax"))
+    guided_available = bool(guided_pipeline and guided_importable)
+    post_available = bool(post_pipeline and gb_importable)
+
+    guided_detail_parts: list[str] = []
+    if not guided_pipeline:
+        guided_detail_parts.append(
+            "pipeline run_docking_pipeline lacks guided_seeds keyword"
+            + (f" ({pipeline.get('pipeline_detail')})" if pipeline.get("pipeline_detail") else "")
+        )
+    if not guided_importable:
+        guided_detail_parts.append(
+            f"{GUIDED_ANCHORS_MODULE}: {guided_detail or 'module not found'}"
+        )
+    post_detail_parts: list[str] = []
+    if not post_pipeline:
+        post_detail_parts.append(
+            "pipeline run_docking_pipeline lacks post_relax keyword"
+            + (f" ({pipeline.get('pipeline_detail')})" if pipeline.get("pipeline_detail") else "")
+        )
+    if not gb_importable:
+        post_detail_parts.append(
+            f"{GB_NUMPY_MODULE}: {gb_detail or 'module not found'}"
+        )
+
+    guided_feature: dict[str, Any] = {
+        "available": guided_available,
+        "status": "available" if guided_available else "unavailable",
+        "module": GUIDED_ANCHORS_MODULE,
+        "module_importable": guided_importable,
+        "pipeline_keyword": guided_pipeline,
+        "pipeline_parameter": guided_pipeline,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": "; ".join(guided_detail_parts),
+    }
+    guided_feature.update(_feature_claim_fields())
+    post_feature: dict[str, Any] = {
+        "available": post_available,
+        "status": "available" if post_available else "unavailable",
+        "module": GB_NUMPY_MODULE,
+        "module_importable": gb_importable,
+        "pipeline_keyword": post_pipeline,
+        "pipeline_parameter": post_pipeline,
+        "proxy": "gbsa_proxy_uncalibrated",
+        "uncalibrated": True,
+        "binding_free_energy_claim": False,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": "; ".join(post_detail_parts),
+    }
+    post_feature.update(_feature_claim_fields())
+    return {
+        "guided_seeds": guided_feature,
+        "post_relax": post_feature,
+        "hip_batch": _hip_batch_feature(),
+    }
+
+
+def _feature_available(features: Mapping[str, Any], name: str) -> bool:
+    feature = features.get(name)
+    return bool(isinstance(feature, Mapping) and feature.get("available") is True)
+
+
+def _validate_job_feature_options(
+    runtime: "_Runtime",
+    options: Mapping[str, Any],
+) -> None:
+    features = _runtime_feature_capabilities()
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        if options.get(name) is not True:
+            continue
+        feature = features.get(name)
+        if name == "hip_batch":
+            if not _feature_available(features, name) or bool(
+                isinstance(feature, Mapping) and feature.get("fail_closed")
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "hip_batch requested but HIP batch provider is unavailable "
+                        "(fail-closed, no CPU fallback)"
+                    ),
+                )
+        elif not _feature_available(features, name):
+            if name == "post_relax":
+                detail = (
+                    "post_relax requested but GBSA-proxy post-relaxation feature "
+                    "is unavailable (requires pipeline post_relax support and "
+                    f"{GB_NUMPY_MODULE}; fail-closed)"
+                )
+            else:
+                detail = (
+                    "guided_seeds requested but guided-seed feature is unavailable "
+                    f"(requires pipeline guided_seeds support and {GUIDED_ANCHORS_MODULE}; fail-closed)"
+                )
+            raise HTTPException(status_code=400, detail=detail)
+        if not _supports_keyword(runtime.executor, name):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"{name} requested but the configured docking executor "
+                    f"does not support the {name} option (fail-closed)"
+                ),
+            )
+
+
 def _load_optional_module(name: str) -> tuple[Any | None, str, str]:
     """Import an optional module without raising capability-probe errors."""
 
@@ -912,6 +1276,9 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         "top_k": 5,
         "refine": True,
         "max_conformers": 8,
+        "guided_seeds": False,
+        "post_relax": False,
+        "hip_batch": False,
     }
     if not isinstance(options, Mapping):
         return normalized
@@ -940,6 +1307,10 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
     rescorer = options.get("rescorer")
     if rescorer in {"r35", "r3", "r2", "off"}:
         normalized["rescorer"] = rescorer
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        value = options.get(name)
+        if isinstance(value, bool):
+            normalized[name] = value
     return normalized
 
 
@@ -959,6 +1330,9 @@ def _executor_kwargs(
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         if name in options and _supports_keyword(executor, name):
             kwargs[name] = options[name]
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        if name in options and _supports_keyword(executor, name):
+            kwargs[name] = bool(options[name])
     return kwargs
 
 
@@ -1357,9 +1731,16 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "top_k": options["top_k"],
         "refine": options["refine"],
         "max_conformers": options["max_conformers"],
+        "guided_seeds": bool(options.get("guided_seeds", False)),
+        "post_relax": bool(options.get("post_relax", False)),
+        "hip_batch": bool(options.get("hip_batch", False)),
         "release_label": RELEASE_LABEL,
         "product_status": PRODUCT_STATUS,
         "claim_safe": CLAIM_SAFE,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
         "engine_profile": FLAGSHIP_PROFILE_ID if is_flagship else LEGACY_PROFILE_ID,
         "scorer_version": options.get("scorer_version", "v2" if is_flagship else "v1"),
         "search_engine": options.get("search_engine", "ils" if is_flagship else "halton"),
@@ -1437,6 +1818,9 @@ def _submission_options(payload: Any) -> dict[str, Any]:
         "top_k": int(payload.top_k),
         "refine": bool(payload.refine),
         "max_conformers": int(payload.max_conformers),
+        "guided_seeds": bool(payload.guided_seeds),
+        "post_relax": bool(payload.post_relax),
+        "hip_batch": bool(payload.hip_batch),
     }
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         value = getattr(payload, name)
@@ -1947,6 +2331,7 @@ def create_app(
         executor_available = bool(config["executor_injected"])
         if not executor_available:
             executor_available = importlib.util.find_spec("betelgeuze_app.docking_pipeline") is not None
+        features = _runtime_feature_capabilities()
         return {
             "status": "ok",
             "api_version": API_VERSION,
@@ -1954,6 +2339,10 @@ def create_app(
             "release_label": RELEASE_LABEL,
             "product_status": PRODUCT_STATUS,
             "claim_safe": CLAIM_SAFE,
+            "calibrated": False,
+            "scientifically_validated": False,
+            "scientific_validity_green": False,
+            "product_qualified": False,
             "engine_profile": FLAGSHIP_PROFILE_ID,
             "scorer_version": "v2",
             "search_engine": "ils",
@@ -1965,6 +2354,10 @@ def create_app(
             "native_rust_cpu": _native_rust_cpu_available(),
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
+            "guided_seeds": _feature_available(features, "guided_seeds"),
+            "post_relax": _feature_available(features, "post_relax"),
+            "hip_batch": _feature_available(features, "hip_batch"),
+            "features": features,
         }
 
     @app.get("/metrics", include_in_schema=False)
@@ -1987,6 +2380,7 @@ def create_app(
         options = _submission_options(payload)
 
         runtime = _get_runtime(request.app)
+        _validate_job_feature_options(runtime, options)
         job_id, _ = _create_job_record(
             runtime,
             receptor_name=receptor_name,
@@ -2030,6 +2424,7 @@ def create_app(
             ligand_specs.append((ligand_name, ligand_suffix, ligand_bytes))
 
         runtime = _get_runtime(request.app)
+        _validate_job_feature_options(runtime, options)
         batch_id = uuid.uuid4().hex
         created_job_ids: list[str] = []
         created_job_dirs: list[Path] = []

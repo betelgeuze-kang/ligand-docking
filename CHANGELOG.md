@@ -6,6 +6,26 @@ scientific claim from a package version.
 
 ## Unreleased
 
+- **Product waves and Wave 4 / v0.7.0-beta readiness:** consolidated the
+  Zero-PyTorch v2 + Rust ILS + R3.5-MC-B0 product surface across Waves 1–4:
+  mmCIF receptor ingest, batch docking API with lease-based worker recovery,
+  viewer auth/pose UX/SDF download, and the CPU-Slim multi-stage Rust product
+  image (`Dockerfile.product`). The CPU-Slim image installs
+  `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt`
+  with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt`
+  and optional `train`/`gpu` extras and is never installed or imported in the
+  product image.
+- Added opt-in Wave 4 feature controls (default off, all claim flags remain
+  false): `guided_seeds` (`--guided-seeds`, deterministic guided anchors for
+  Rust ILS), `post_relax` (`--post-relax`, uncalibrated GBSA-proxy
+  post-relaxation via `betelgeuze_engine_v2.physics.gb_numpy`, not a binding
+  free-energy or affinity claim), and `hip_batch` (opt-in HIP batch provider
+  `hip_safe` binary64 / `hip_fast` multi-ligand batch with `BG_ENABLE_HIP=ON`;
+  CPU-only environments expose a fail-closed stub with no CPU fallback and
+  reject `hip_batch=true` with HTTP 400). `/api/v1/health` and
+  `betelgeuze doctor --json` expose zero-torch feature probes and booleans.
+  Sealed benchmark tables, `CASF-85` regression, Source C limitations, and all
+  scientific validity/claim flags are unchanged.
 - Froze a non-consuming native fixed64 CPU qualification-v4 profile for the
   complete 64-slot proposal, geometric-admission, rigid/V7-refinement,
   eight-term Scorer-v1, validity, stable-Top-K, and direct-RMSD-clustering

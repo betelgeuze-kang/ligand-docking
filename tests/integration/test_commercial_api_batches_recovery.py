@@ -328,6 +328,9 @@ def test_batch_submission_jobs_artifacts_aggregation_and_persistence(
             "refine": False,
             "max_conformers": 6,
             "engine_profile": "legacy-v1",
+            "guided_seeds": False,
+            "post_relax": False,
+            "hip_batch": False,
         }
         assert {job["job_id"] for job in batch["jobs"]} == set(batch["job_ids"])
         assert {job["ligand_filename"] for job in batch["jobs"]} == {
