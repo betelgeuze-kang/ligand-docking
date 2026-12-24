@@ -9,6 +9,7 @@ imported or mounted.
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import hmac
 import inspect
 import json
@@ -30,10 +31,11 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, Protocol
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
+from starlette.requests import ClientDisconnect
 
 try:
     from api.artifact_access import open_confined_regular_file, read_confined_json_object
@@ -41,7 +43,28 @@ except ImportError:  # slim commercial wheel excludes core / betelgeuze_ai_md
     open_confined_regular_file = None
     read_confined_json_object = None
 from api.job_store import SQLiteJobStore
-from api.security import SECURITY_HEADERS
+try:
+    from api.security import (
+        BLOCKED_REQUESTS,
+        HTTP_REQUESTS,
+        METRICS_REGISTRY,
+        SECURITY_HEADERS,
+        security_metrics_text as _security_metrics_text,
+    )
+except Exception:  # pragma: no cover - slim installs without prometheus_client
+    METRICS_REGISTRY = None
+    HTTP_REQUESTS = None
+    BLOCKED_REQUESTS = None
+    SECURITY_HEADERS = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+    }
+
+    def _security_metrics_text() -> str:
+        return "# prometheus_client unavailable; product metrics disabled\n"
+
+from api.security_ledger import SQLiteSecurityLedger
 from betelgeuze_app.engine_profiles import (
     CLAIM_SAFE,
     FLAGSHIP_PIPELINE_KWARGS,
@@ -66,6 +89,9 @@ VIEWER_REQUIRED_ASSETS = (
 API_VERSION = "v1"
 DEFAULT_WORK_DIR = "./results/commercial_work"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+DEFAULT_RATE_LIMIT_PER_MINUTE = 120
+DEFAULT_TENANT_DAILY_QUOTA = 5000
+DEFAULT_MAX_PAYLOAD_BYTES = 20 * 1024 * 1024
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
 SAFE_JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 SAFE_ARTIFACT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -78,6 +104,120 @@ MEDIA_TYPES = {
     ".mol": "chemical/x-mdl-molfile",
 }
 HEALTH_PATH = "/api/v1/health"
+
+
+DOCKING_JOBS = None
+if METRICS_REGISTRY is not None:
+    try:
+        from prometheus_client import Counter as _PrometheusCounter
+    except Exception:  # pragma: no cover - optional prometheus_client
+        _PrometheusCounter = None
+    if _PrometheusCounter is not None:
+        try:
+            DOCKING_JOBS = _PrometheusCounter(
+                "betelgeuze_commercial_docking_jobs_total",
+                "Commercial docking jobs by terminal status.",
+                ("status",),
+                registry=METRICS_REGISTRY,
+            )
+        except Exception:  # pragma: no cover - duplicate collector on module reload
+            DOCKING_JOBS = None
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        return int(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _metric_path(path: str) -> str:
+    if not path.startswith("/api/v1/docking/jobs/"):
+        return path
+    normalized = re.sub(
+        r"^/api/v1/docking/jobs/[^/]+",
+        "/api/v1/docking/jobs/{job_id}",
+        path,
+    )
+    return re.sub(r"(/artifacts/)[^/]+$", r"\1{filename}", normalized)
+
+
+def _record_http_request(
+    method: str,
+    path: str,
+    status_code: int,
+    blocked_code: str = "",
+) -> None:
+    if HTTP_REQUESTS is None:
+        return
+    try:
+        HTTP_REQUESTS.labels(
+            method=method,
+            path=path,
+            status_code=str(status_code),
+            blocked_code=blocked_code,
+        ).inc()
+        if blocked_code and BLOCKED_REQUESTS is not None:
+            BLOCKED_REQUESTS.labels(code=blocked_code).inc()
+    except Exception:  # pragma: no cover - metrics must never break requests
+        pass
+
+
+def _record_docking_job(status: str) -> None:
+    if DOCKING_JOBS is None:
+        return
+    try:
+        DOCKING_JOBS.labels(status=status).inc()
+    except Exception:  # pragma: no cover - metrics must never break jobs
+        pass
+
+
+def _scope_headers(scope: Mapping[str, Any]) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    for raw_key, raw_value in scope.get("headers", []) or []:
+        try:
+            key = bytes(raw_key).decode("latin-1").lower()
+            value = bytes(raw_value).decode("latin-1")
+        except Exception:  # pragma: no cover - defensive against odd ASGI servers
+            continue
+        headers[key] = value
+    return headers
+
+
+def _credential_for_rate_key(headers: Mapping[str, str]) -> str:
+    authorization = headers.get("authorization", "").strip()
+    if authorization:
+        if authorization.lower().startswith("bearer "):
+            token = authorization[7:].strip()
+            if token:
+                return token
+        return authorization
+    return headers.get("x-api-key", "").strip()
+
+
+def _attach_security_headers(response: Any) -> None:
+    for key, value in SECURITY_HEADERS.items():
+        if key not in response.headers:
+            response.headers[key] = value
+
+
+def _headers_with_security_defaults(
+    headers: list[tuple[bytes, bytes]],
+) -> list[tuple[bytes, bytes]]:
+    present = {bytes(key).lower() for key, _ in headers}
+    for key, value in SECURITY_HEADERS.items():
+        encoded_key = key.lower().encode("latin-1")
+        if encoded_key not in present:
+            headers.append((encoded_key, value.encode("latin-1")))
+            present.add(encoded_key)
+    return headers
+
+
+class _PayloadLimitExceeded(RuntimeError):
+    pass
 
 
 class StructureUpload(BaseModel):
@@ -257,61 +397,296 @@ class _SecurityHeadersMiddleware:
 
 
 class _ProductAuthMiddleware:
-    """Enforce PRODUCT_API_AUTH_REQUIRED for ``/api/v1/*`` except liveness.
+    """Pure-ASGI commercial product security middleware.
 
-    ``/api/v1/health`` is intentionally exempt as a liveness probe so load
-    balancers and the viewer can check availability without credentials.
-    All other ``/api/v1/*`` routes require either ``Authorization: Bearer
-    <token>`` or ``X-API-Key: <token>`` matching ``PRODUCT_API_TOKEN``.  When
-    auth is required but no token is configured, protected requests fail
-    closed with HTTP 503.
+    Enforces optional bearer/X-API-Key authentication for ``/api/v1/*``
+    (except the liveness probe) and for ``/metrics`` when auth is active,
+    persistent per-tenant rate limits and daily quotas, a streaming request
+    payload byte limit, and Prometheus request/blocked counters.
     """
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, *, work_dir: str | Path | None = None) -> None:
         self.app = app
+        self.work_dir = (
+            Path(work_dir)
+            if work_dir is not None
+            else Path(os.environ.get("BETELGEUZE_WORK_DIR", DEFAULT_WORK_DIR))
+        ).expanduser()
+        self._ledger: SQLiteSecurityLedger | None = None
+        self._ledger_lock = threading.Lock()
+
+    def _get_ledger(self) -> SQLiteSecurityLedger:
+        if self._ledger is None:
+            with self._ledger_lock:
+                if self._ledger is None:
+                    self._ledger = SQLiteSecurityLedger(
+                        self.work_dir / "security.sqlite3"
+                    )
+        return self._ledger
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        path = scope.get("path", "")
-        protected = (path == "/api/v1" or path.startswith("/api/v1/")) and path != HEALTH_PATH
-        if not protected or os.environ.get("PRODUCT_API_AUTH_REQUIRED", "0") != "1":
-            await self.app(scope, receive, send)
+
+        path = str(scope.get("path", "") or "")
+        method = str(scope.get("method", "GET") or "GET")
+        headers = _scope_headers(scope)
+        is_api = path == "/api/v1" or path.startswith("/api/v1/")
+        is_health = path == HEALTH_PATH and method == "GET"
+        is_metrics = path == "/metrics"
+        auth_required = os.environ.get("PRODUCT_API_AUTH_REQUIRED", "0") == "1"
+        metrics_enabled = os.environ.get("PRODUCT_API_METRICS_ENABLED", "1") != "0"
+        protected = (is_api and not is_health) or (is_metrics and auth_required)
+        metric_path = _metric_path(path)
+        recorded = False
+
+        def finalize(status_code: int, blocked_code: str = "") -> None:
+            nonlocal recorded
+            if recorded:
+                return
+            recorded = True
+            _record_http_request(method, metric_path, status_code, blocked_code)
+
+        async def send_blocked(
+            response: JSONResponse,
+            blocked_code: str = "",
+        ) -> None:
+            _attach_security_headers(response)
+            finalize(response.status_code, blocked_code)
+            await response(scope, receive, send)
+
+        # 1. Authentication boundary.  /api/v1/health remains an
+        # unauthenticated liveness probe; /metrics shares the auth check when
+        # auth is active so scrapes cannot leak runtime metadata.
+        if protected and auth_required:
+            expected = os.environ.get("PRODUCT_API_TOKEN", "")
+            if not expected:
+                response = JSONResponse(
+                    status_code=503,
+                    content={
+                        "detail": (
+                            "API authentication is required but "
+                            "PRODUCT_API_TOKEN is not configured"
+                        )
+                    },
+                )
+                await send_blocked(response, "auth_not_configured")
+                return
+
+            candidates: list[str] = []
+            authorization = headers.get("authorization", "")
+            if authorization.lower().startswith("bearer "):
+                token = authorization[7:].strip()
+                if token:
+                    candidates.append(token)
+            api_key = headers.get("x-api-key", "").strip()
+            if api_key:
+                candidates.append(api_key)
+            expected_bytes = expected.encode("utf-8")
+            if not any(
+                hmac.compare_digest(candidate.encode("utf-8"), expected_bytes)
+                for candidate in candidates
+            ):
+                response = JSONResponse(
+                    status_code=401,
+                    content={"detail": "invalid or missing API credentials"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                await send_blocked(response, "auth_required")
+                return
+
+        # 2. Metrics visibility (authentication above already ran).
+        if is_metrics and not metrics_enabled:
+            response = JSONResponse(
+                status_code=404,
+                content={"detail": "not found"},
+            )
+            await send_blocked(response)
             return
 
-        expected = os.environ.get("PRODUCT_API_TOKEN", "")
-        if not expected:
-            response = JSONResponse(
-                status_code=503,
-                content={"detail": "API authentication is required but PRODUCT_API_TOKEN is not configured"},
+        # 3. Persistent rate limit and tenant daily quota for API calls only.
+        if is_api and not is_health:
+            rate_limit = _env_int(
+                "PRODUCT_API_RATE_LIMIT_PER_MINUTE",
+                DEFAULT_RATE_LIMIT_PER_MINUTE,
             )
-            await response(scope, receive, send)
+            daily_quota = _env_int(
+                "PRODUCT_API_TENANT_DAILY_QUOTA",
+                DEFAULT_TENANT_DAILY_QUOTA,
+            )
+            if rate_limit > 0 or daily_quota > 0:
+                credential = _credential_for_rate_key(headers)
+                client_host = "unknown"
+                client = scope.get("client")
+                if isinstance(client, (list, tuple)) and client:
+                    client_host = str(client[0] or "unknown")
+                if credential:
+                    digest = hashlib.sha256(
+                        credential.encode("utf-8")
+                    ).hexdigest()[:48]
+                    tenant_id = f"token:{digest}"
+                    rate_key = f"token:{digest}"
+                else:
+                    digest = hashlib.sha256(
+                        client_host.encode("utf-8")
+                    ).hexdigest()[:48]
+                    tenant_id = f"ip:{digest}"
+                    rate_key = f"ip:{digest}"
+                try:
+                    block_code = self._get_ledger().consume(
+                        rate_key=rate_key,
+                        tenant_id=tenant_id,
+                        rate_limit_per_minute=max(0, rate_limit),
+                        tenant_daily_quota=max(0, daily_quota),
+                    )
+                except Exception:  # noqa: BLE001 - fail closed on ledger errors
+                    response = JSONResponse(
+                        status_code=503,
+                        content={"detail": "security ledger unavailable"},
+                    )
+                    await send_blocked(response, "security_ledger_unavailable")
+                    return
+                if block_code:
+                    detail = (
+                        "daily tenant quota exceeded"
+                        if block_code == "tenant_quota_exceeded"
+                        else "rate limit exceeded"
+                    )
+                    response = JSONResponse(
+                        status_code=429,
+                        content={"detail": detail, "blocked_code": block_code},
+                    )
+                    await send_blocked(response, block_code)
+                    return
+
+        # 4. Streaming request payload limit with buffered replay for the app.
+        max_payload = _env_int(
+            "PRODUCT_API_MAX_PAYLOAD_BYTES",
+            DEFAULT_MAX_PAYLOAD_BYTES,
+        )
+        if max_payload < 0:
+            max_payload = 0
+        raw_headers = list(scope.get("headers", []) or [])
+        content_lengths = [
+            value
+            for key, value in raw_headers
+            if bytes(key).lower() == b"content-length"
+        ]
+        transfer_encodings = [
+            value
+            for key, value in raw_headers
+            if bytes(key).lower() == b"transfer-encoding"
+        ]
+        if transfer_encodings:
+            if (
+                content_lengths
+                or len(transfer_encodings) != 1
+                or transfer_encodings[0].strip().lower() != b"chunked"
+            ):
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "invalid transfer encoding"},
+                )
+                await send_blocked(response, "invalid_transfer_encoding")
+                return
+        if len(content_lengths) > 1:
+            response = JSONResponse(
+                status_code=400,
+                content={"detail": "invalid content length"},
+            )
+            await send_blocked(response, "invalid_content_length")
+            return
+        if content_lengths:
+            raw_length = content_lengths[0].strip()
+            if not raw_length or not raw_length.isdigit():
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "invalid content length"},
+                )
+                await send_blocked(response, "invalid_content_length")
+                return
+            if int(raw_length) > max_payload:
+                response = JSONResponse(
+                    status_code=413,
+                    content={
+                        "detail": f"request payload exceeds {max_payload} bytes",
+                        "blocked_code": "payload_too_large",
+                    },
+                )
+                await send_blocked(response, "payload_too_large")
+                return
+
+        buffered_request: list[dict[str, Any]] = []
+        consumed = 0
+
+        async def limited_receive() -> dict[str, Any]:
+            nonlocal consumed
+            message = await receive()
+            if message.get("type") == "http.request":
+                chunk = message.get("body", b"") or b""
+                consumed += len(chunk)
+                if consumed > max_payload:
+                    raise _PayloadLimitExceeded()
+            return message
+
+        try:
+            while True:
+                message = await limited_receive()
+                if message.get("type") == "http.disconnect":
+                    finalize(499)
+                    return
+                buffered_request.append(message)
+                if message.get("type") == "http.request" and not bool(
+                    message.get("more_body", False)
+                ):
+                    break
+        except _PayloadLimitExceeded:
+            buffered_request.clear()
+            response = JSONResponse(
+                status_code=413,
+                content={
+                    "detail": f"request payload exceeds {max_payload} bytes",
+                    "blocked_code": "payload_too_large",
+                },
+            )
+            await send_blocked(response, "payload_too_large")
+            return
+        except ClientDisconnect:
+            buffered_request.clear()
+            finalize(499)
             return
 
-        headers: dict[str, str] = {}
-        for raw_key, raw_value in scope.get("headers", []):
-            headers[raw_key.decode("latin-1").lower()] = raw_value.decode("latin-1")
-        candidates: list[str] = []
-        authorization = headers.get("authorization", "")
-        if authorization.lower().startswith("bearer "):
-            candidates.append(authorization[7:].strip())
-        api_key = headers.get("x-api-key", "").strip()
-        if api_key:
-            candidates.append(api_key)
-        expected_bytes = expected.encode("utf-8")
-        if not any(
-            hmac.compare_digest(candidate.encode("utf-8"), expected_bytes)
-            for candidate in candidates
-        ):
-            response = JSONResponse(
-                status_code=401,
-                content={"detail": "invalid or missing API credentials"},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-            await response(scope, receive, send)
-            return
-        await self.app(scope, receive, send)
+        replay_index = 0
+
+        async def replay_receive() -> dict[str, Any]:
+            nonlocal replay_index
+            if replay_index < len(buffered_request):
+                message = buffered_request[replay_index]
+                replay_index += 1
+                return message
+            return await limited_receive()
+
+        response_started = False
+        response_status = 500
+
+        async def send_with_security_headers(message: dict[str, Any]) -> None:
+            nonlocal response_started, response_status
+            if message.get("type") == "http.response.start":
+                response_status = int(message.get("status", 500))
+                response_started = True
+                message = dict(message)
+                message["headers"] = _headers_with_security_defaults(
+                    list(message.get("headers", []))
+                )
+            await send(message)
+
+        try:
+            await self.app(scope, replay_receive, send_with_security_headers)
+        except Exception:
+            finalize(response_status if response_started else 500)
+            raise
+        finalize(response_status if response_started else 500)
 
 
 @dataclass
@@ -914,10 +1289,17 @@ def _run_job(
             normalized_options,
         )
     except Exception as exc:  # noqa: BLE001 - surface executor failures as job failure
+        failed = False
         with handle.lock:
-            if handle.cancel_event.is_set():
-                return
-            runtime.store.update_job(handle.job_id, status="failed", error=_sanitize_error(exc))
+            if not handle.cancel_event.is_set():
+                runtime.store.update_job(
+                    handle.job_id,
+                    status="failed",
+                    error=_sanitize_error(exc),
+                )
+                failed = True
+        if failed:
+            _record_docking_job("failed")
         return
 
     summary_path = handle_dir / "summary.json"
@@ -929,21 +1311,33 @@ def _run_job(
                 encoding="utf-8",
             )
         except (OSError, TypeError, ValueError) as exc:
+            failed = False
             with handle.lock:
-                if handle.cancel_event.is_set():
-                    return
-                runtime.store.update_job(handle.job_id, status="failed", error=_sanitize_error(exc))
+                if not handle.cancel_event.is_set():
+                    runtime.store.update_job(
+                        handle.job_id,
+                        status="failed",
+                        error=_sanitize_error(exc),
+                    )
+                    failed = True
+            if failed:
+                _record_docking_job("failed")
             return
 
     pipeline_failed = str(summary.get("status", "")).lower() == "failed"
+    terminal_status: str | None = None
     with handle.lock:
         if handle.cancel_event.is_set():
             return
         if pipeline_failed:
             error = str(summary.get("error") or "docking pipeline reported failure")
             runtime.store.update_job(handle.job_id, status="failed", error=error[:1000])
+            terminal_status = "failed"
         else:
             runtime.store.update_job(handle.job_id, status="succeeded", result_file="summary.json")
+            terminal_status = "succeeded"
+    if terminal_status is not None:
+        _record_docking_job(terminal_status)
 
 
 def _iter_handle(handle: BinaryIO, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
@@ -1005,7 +1399,10 @@ def create_app(
         ),
     }
     # Add auth first so the outer security-headers middleware wraps its replies.
-    app.add_middleware(_ProductAuthMiddleware)
+    app.add_middleware(
+        _ProductAuthMiddleware,
+        work_dir=configured_work_dir,
+    )
     app.add_middleware(_SecurityHeadersMiddleware)
 
     @app.get("/")
@@ -1037,6 +1434,12 @@ def create_app(
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
         }
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics() -> PlainTextResponse:
+        if os.environ.get("PRODUCT_API_METRICS_ENABLED", "1") == "0":
+            raise HTTPException(status_code=404, detail="not found")
+        return PlainTextResponse(_security_metrics_text())
 
     @app.post("/api/v1/docking/jobs", status_code=202)
     async def submit_job(payload: DockingJobSubmission, request: Request) -> JSONResponse:
@@ -1097,6 +1500,7 @@ def create_app(
         except Exception as exc:  # noqa: BLE001
             with handle.lock:
                 runtime.store.update_job(job_id, status="failed", error=_sanitize_error(exc))
+            _record_docking_job("failed")
         record = runtime.store.get_job(job_id) or {"job_id": job_id, "status": "queued"}
         return JSONResponse(status_code=202, content=_job_response(runtime, record))
 
@@ -1152,12 +1556,16 @@ def create_app(
         if record is None:
             raise HTTPException(status_code=404, detail="job not found")
         handle = _handle_for(runtime, job_id)
+        cancelled = False
         with handle.lock:
             current = runtime.store.get_job(job_id) or record
             if str(current.get("status")) in TERMINAL_STATUSES:
                 return _job_response(runtime, current)
             handle.cancel_event.set()
             updated = runtime.store.update_job(job_id, status="cancelled", error="") or current
+            cancelled = True
+        if cancelled:
+            _record_docking_job("cancelled")
         return _job_response(runtime, updated)
 
     app.mount("/static", StaticFiles(directory=str(VIEWER_DIR)), name="viewer-static")

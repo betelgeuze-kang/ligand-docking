@@ -27,6 +27,9 @@ scrape_configs:
       - targets: ['gpu-exporter:9835'] # rocm_smi_exporter 또는 dcgm_exporter 포트
 
   - job_name: 'micf-api'
+    # The slim commercial product API (api.commercial_app) serves Prometheus
+    # text metrics at GET /metrics (PRODUCT_API_METRICS_ENABLED=1 by default)
+    # and protects /metrics with the product auth check when auth is active.
     static_configs:
       - targets: ['api-server:8000'] # FastAPI 앱이 메트릭을 노출하는 경로
     metrics_path: '/metrics' # FastAPI에서 prometheus_client를 통해 노출하는 경로
