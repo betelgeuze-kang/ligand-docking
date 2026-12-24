@@ -570,10 +570,11 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io____init__.py.txt",
       "path": "betelgeuze_engine_v2/io/__init__.py",
       "sha256": "9c7fdad3a555e61e65b5617e11db762d5edae3296ab0e59c9f3ec38f91d2c777",
       "size_bytes": 858,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "archive_name": "betelgeuze_engine_v2__io__pdb.py.txt",
@@ -810,10 +811,11 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__physics____init__.py.txt",
       "path": "betelgeuze_engine_v2/physics/__init__.py",
       "sha256": "93110d6581e5b132c30b56f313670d94149de7167565a21c6f00fa365ae37687",
       "size_bytes": 53622,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/physics/composition.py",

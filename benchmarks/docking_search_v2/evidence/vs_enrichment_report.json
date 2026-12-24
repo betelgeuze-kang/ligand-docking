@@ -1,0 +1,617 @@
+{
+  "calibrated": false,
+  "claim_boundary": "Bounded virtual-screening enrichment diagnostic only. It is not a full LIT-PCBA benchmark, not a prospective validation, and not evidence of calibrated affinity or product qualification. All claim flags remain False.",
+  "claim_safe": false,
+  "data_provenance": {
+    "decoys_per_target": 100,
+    "prevalence_inflation_warning": "Decoys are capped on the coordinator-provided bounded subset, so active prevalence is inflated relative to full LIT-PCBA; absolute EF values are conditional on this bounded subset and are not comparable to full-library LIT-PCBA metrics.",
+    "selected_actives_total": 316,
+    "selected_compounds_total": 816,
+    "selected_decoys_total": 500,
+    "selection_rule": "all detected actives retained; deterministic first 100 decoys per target in provided ligands.tsv order",
+    "source_archive": "data/public_benchmarks/lit_pcba/LIT_PCBA_AVE_docked_released.tar.xz",
+    "source_labels": "data/public_benchmarks/lit_pcba/lit_pcba_source_labels.csv",
+    "subset_root": "/tmp/lit_pcba_subset_400",
+    "targets": {
+      "ESR1_ago": {
+        "all_actives_in_file": 13,
+        "all_decoys_in_file": 400,
+        "decoy_selection_rule": "first 100 decoys in provided deterministic ligands.tsv order (actives all retained)",
+        "ligands_tsv": "/tmp/lit_pcba_subset_400/ESR1_ago/ligands.tsv",
+        "ligands_tsv_sha256": "3a34c9b79863d5ebf9c9b7a71e9399a141bab460929b8c1d7bdf97ed63c94001",
+        "pocket": {
+          "center": [
+            5.6272,
+            -0.1011,
+            -5.3974
+          ],
+          "pdb_id": "1l2i",
+          "size": [
+            18.8597,
+            14.1202,
+            14.1812
+          ],
+          "source": "hetatm:ETC:A:600"
+        },
+        "pocket_json": "/tmp/lit_pcba_subset_400/ESR1_ago/pocket.json",
+        "pocket_json_sha256": "5d5a0ccf068769c53d13ddf432db01c11f361b29dd513f24962c4c568bfc459a",
+        "receptor_pdb": "/tmp/lit_pcba_subset_400/ESR1_ago/receptor.pdb",
+        "receptor_pdb_sha256": "87b9306e4a0ad2917a2d3cdb575679f58dd896eeacc799f9fb1dda1aa657f192",
+        "selected_actives": 13,
+        "selected_decoys": 100,
+        "total_selected": 113
+      },
+      "ESR1_ant": {
+        "all_actives_in_file": 100,
+        "all_decoys_in_file": 400,
+        "decoy_selection_rule": "first 100 decoys in provided deterministic ligands.tsv order (actives all retained)",
+        "ligands_tsv": "/tmp/lit_pcba_subset_400/ESR1_ant/ligands.tsv",
+        "ligands_tsv_sha256": "2b37e1e8caa4671529a1b53917ebea38d70a5f98e30e12c760c63771a68f5015",
+        "pocket": {
+          "center": [
+            31.2776,
+            -1.4996,
+            25.2133
+          ],
+          "pdb_id": "1xp1",
+          "size": [
+            20.5353,
+            15.6153,
+            25.1346
+          ],
+          "source": "hetatm:AIH:A:600"
+        },
+        "pocket_json": "/tmp/lit_pcba_subset_400/ESR1_ant/pocket.json",
+        "pocket_json_sha256": "4e25903c489fee3dd372fc1821a22e86d736c1ee66c6b05c49741422fed6b7e9",
+        "receptor_pdb": "/tmp/lit_pcba_subset_400/ESR1_ant/receptor.pdb",
+        "receptor_pdb_sha256": "0d5d2aafe72eb53e4aa3c0ffb5b9fef9ff9249dbe9f7478eab878a7f33918338",
+        "selected_actives": 100,
+        "selected_decoys": 100,
+        "total_selected": 200
+      },
+      "MTORC1": {
+        "all_actives_in_file": 97,
+        "all_decoys_in_file": 400,
+        "decoy_selection_rule": "first 100 decoys in provided deterministic ligands.tsv order (actives all retained)",
+        "ligands_tsv": "/tmp/lit_pcba_subset_400/MTORC1/ligands.tsv",
+        "ligands_tsv_sha256": "4bcda7048c2773d7eca0b5845202526129c0d0b19e04b1896943d363a331547f",
+        "pocket": {
+          "center": [
+            -8.6887,
+            26.8569,
+            36.8179
+          ],
+          "pdb_id": "1fap",
+          "size": [
+            23.0434,
+            16.3141,
+            24.7178
+          ],
+          "source": "hetatm:RAP:A:108"
+        },
+        "pocket_json": "/tmp/lit_pcba_subset_400/MTORC1/pocket.json",
+        "pocket_json_sha256": "38a8d18b6b1b921c06f07b2d71b0f8d45981777a8dba821246474916c596e1f6",
+        "receptor_pdb": "/tmp/lit_pcba_subset_400/MTORC1/receptor.pdb",
+        "receptor_pdb_sha256": "9e03ea1be98f48760962fdcff6f41811175f6e2eecc4c43000822dc4e6774b54",
+        "selected_actives": 97,
+        "selected_decoys": 100,
+        "total_selected": 197
+      },
+      "PPARG": {
+        "all_actives_in_file": 27,
+        "all_decoys_in_file": 400,
+        "decoy_selection_rule": "first 100 decoys in provided deterministic ligands.tsv order (actives all retained)",
+        "ligands_tsv": "/tmp/lit_pcba_subset_400/PPARG/ligands.tsv",
+        "ligands_tsv_sha256": "734eecf8b8a505f5a74e4063d2c73361fa769b614dfb6b62b2ad037573736271",
+        "pocket": {
+          "center": [
+            30.5896,
+            0.9174,
+            27.1927
+          ],
+          "pdb_id": "1zgy",
+          "size": [
+            17.7433,
+            19.5909,
+            16.0846
+          ],
+          "source": "hetatm:BRL:A:503"
+        },
+        "pocket_json": "/tmp/lit_pcba_subset_400/PPARG/pocket.json",
+        "pocket_json_sha256": "475559d3e33281e3cf77eb2597d0e1f638d6c540682291b8caedfddc7af9a26f",
+        "receptor_pdb": "/tmp/lit_pcba_subset_400/PPARG/receptor.pdb",
+        "receptor_pdb_sha256": "21768bacfae26aeca10eaee41999bcc9832126f883af1fe8acc6ffaa35978424",
+        "selected_actives": 27,
+        "selected_decoys": 100,
+        "total_selected": 127
+      },
+      "TP53": {
+        "all_actives_in_file": 79,
+        "all_decoys_in_file": 400,
+        "decoy_selection_rule": "first 100 decoys in provided deterministic ligands.tsv order (actives all retained)",
+        "ligands_tsv": "/tmp/lit_pcba_subset_400/TP53/ligands.tsv",
+        "ligands_tsv_sha256": "b82c0dc39453d2f9abae6055b4b009a33434d8f96a01ef08ec68e7fe980636c1",
+        "pocket": {
+          "center": [
+            124.6843,
+            105.0728,
+            -43.1216
+          ],
+          "pdb_id": "2vuk",
+          "size": [
+            12.5013,
+            19.3564,
+            15.2448
+          ],
+          "source": "hetatm:P83:B:1291"
+        },
+        "pocket_json": "/tmp/lit_pcba_subset_400/TP53/pocket.json",
+        "pocket_json_sha256": "edaa5461314bc9ce3b3e75e481454026037ae3e1e772da75a0b19abb1fbd6c49",
+        "receptor_pdb": "/tmp/lit_pcba_subset_400/TP53/receptor.pdb",
+        "receptor_pdb_sha256": "82b3841d98511384a4764186ef2393514ccaa37fa66720e0b3a2237d7bc94f2c",
+        "selected_actives": 79,
+        "selected_decoys": 100,
+        "total_selected": 179
+      }
+    }
+  },
+  "engines": {
+    "betelgeuze": {
+      "name": "betelgeuze_v2_ils_r35",
+      "pipeline_config": {
+        "ils_exhaustiveness": 4,
+        "ils_grid_spacing": 0.3,
+        "ils_mc_steps": 0,
+        "ils_n_polish": 8,
+        "ils_thread_count": 1,
+        "max_conformers": 1,
+        "refine": false,
+        "rescorer_r2_enabled": true,
+        "rescorer_r2_model": "default",
+        "rescorer_r3_model": "r35",
+        "scorer_version": "v2",
+        "search_engine": "ils",
+        "top_k": 1
+      },
+      "score_definition": "top-1 ranked pose rescorer_r3_score (fallback raw score); lower is better",
+      "score_source": "top-1 product ranking (flagship v2+ils+r35)",
+      "scorer_v2_config": "ScorerV2Config() defaults",
+      "threads_per_worker": 1,
+      "workers": 20
+    },
+    "smina": {
+      "argv_protocol": "smina.static -r receptor.pdb -l prepared.sdf --center_x/y/z pocket.center --size_x/y/z pocket.size --scoring vina --exhaustiveness 4 --num_modes 1 --seed 7 --cpu 4 -o out.sdf",
+      "binary_path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/smina.static",
+      "binary_sha256": "ffe5e1e78c947f76b0df8805e2c54383d0bbaf2e827a633b643a708cf682a958",
+      "cpu_per_worker": 4,
+      "exhaustiveness": 4,
+      "name": "smina_static_vina",
+      "num_modes": 1,
+      "score_definition": "top-1 smina Vina affinity (kcal/mol); lower is better",
+      "seed": 7,
+      "workers": 6
+    }
+  },
+  "generated_at_utc": "2026-12-24T16:50:30Z",
+  "honest_limitations": [
+    "Bounded subset only: decoys are deterministically capped on the coordinator-provided subset_400 files; all detected actives retained; prevalence is inflated relative to full LIT-PCBA, so absolute EF values are conditional and not comparable to full-library LIT-PCBA results.",
+    "Fast screening budget for both engines: Betelgeuze uses e=4/p=8, refine=False, top_k=1, max_conformers=1, single thread per worker, R2/R3 enabled; smina uses exhaustiveness=4/num_modes=1/seed=7/cpu=4. These are not the sealed e16/p32 or smina exh8/modes9 configurations used in published redocking tables.",
+    "Only 5 deterministic targets (ESR1_ago, ESR1_ant, MTORC1, PPARG, TP53) from the bounded local subset; not the full LIT-PCBA 15-target benchmark.",
+    "Identical prepared SDFs (same pH 7.4 heuristic, deterministic ETKDGv3/MMFF94s) and identical receptor/pocket boxes are used by both engines; preparation failures (if any) count as unscored ranked-last rows.",
+    "Pooled metrics concatenate raw top-1 scores across targets; raw scores may not be calibrated across targets, so per-target tables are the primary diagnostic. Uncalibrated research prototype; claim_safe/calibrated/scientifically_validated all false.",
+    "PR-AUC is reported as average precision (step integral); ties are broken deterministically by ligand_id; EF uses ceil(N*1%)/ceil(N*5%) with a minimum of one compound."
+  ],
+  "pooled": {
+    "betelgeuze": {
+      "active_prevalence": 0.3872549019607843,
+      "bedroc_80_5": 0.5999098293291087,
+      "ef1": 1.4345991561181435,
+      "ef5": 1.5115776474220437,
+      "failures": [],
+      "mean_wall_sec": 2.107448628231583,
+      "n_active": 316,
+      "n_failed_or_unscored": 0,
+      "n_inactive": 500,
+      "n_scored": 816,
+      "n_total": 816,
+      "pr_auc": 0.49193941197931057,
+      "roc_auc": 0.6030253164556962,
+      "status_counts": {
+        "ok": 816
+      },
+      "top1_is_binder": false,
+      "top1_ligand_id": "24414557",
+      "top1_score": -15.338165853762678,
+      "wall_sec": {
+        "max": 9.506797596000979,
+        "mean": 2.107448628231583,
+        "median": 1.7583375970007182,
+        "n": 816,
+        "sum": 1719.6780806369716
+      }
+    },
+    "comparison": {
+      "bedroc_80_5": {
+        "betelgeuze": 0.5999098293291087,
+        "delta_betelgeuze_minus_smina": 0.1111248419645659,
+        "smina": 0.48878498736454284
+      },
+      "ef1": {
+        "betelgeuze": 1.4345991561181435,
+        "delta_betelgeuze_minus_smina": -0.2869198312236285,
+        "smina": 1.721518987341772
+      },
+      "ef5": {
+        "betelgeuze": 1.5115776474220437,
+        "delta_betelgeuze_minus_smina": 0.37789441185551076,
+        "smina": 1.133683235566533
+      },
+      "pr_auc": {
+        "betelgeuze": 0.49193941197931057,
+        "delta_betelgeuze_minus_smina": 0.03479818722676575,
+        "smina": 0.4571412247525448
+      },
+      "roc_auc": {
+        "betelgeuze": 0.6030253164556962,
+        "delta_betelgeuze_minus_smina": 0.006708860759493729,
+        "smina": 0.5963164556962025
+      }
+    },
+    "n_actives": 316,
+    "n_decoys": 500,
+    "n_selected": 816,
+    "smina": {
+      "active_prevalence": 0.3872549019607843,
+      "bedroc_80_5": 0.48878498736454284,
+      "ef1": 1.721518987341772,
+      "ef5": 1.133683235566533,
+      "failures": [],
+      "mean_wall_sec": 5.185505452874993,
+      "n_active": 316,
+      "n_failed_or_unscored": 0,
+      "n_inactive": 500,
+      "n_scored": 816,
+      "n_total": 816,
+      "pr_auc": 0.4571412247525448,
+      "roc_auc": 0.5963164556962025,
+      "status_counts": {
+        "ok": 816
+      },
+      "top1_is_binder": false,
+      "top1_ligand_id": "24412487",
+      "top1_score": -11.2,
+      "wall_sec": {
+        "max": 47.689274717000444,
+        "mean": 5.185505452874993,
+        "median": 3.8906279420007195,
+        "n": 816,
+        "sum": 4231.372449545994
+      }
+    }
+  },
+  "preparation": {
+    "failures": [],
+    "function": "betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles",
+    "ph": 7.4,
+    "pka_approximation_note": "uncalibrated heuristic SMARTS approximation, not validated pKa/free-energy prediction",
+    "prep_cache_dir": "/tmp/lit_pcba_subset_400/_prepared",
+    "prepared_failed": 0,
+    "prepared_ok": 816,
+    "prepared_total": 816,
+    "protonation_policy": "ph74_heuristic",
+    "sdf_format": "pure V2000 molfile ending M  END + $$$$ (no SD fields)",
+    "seed": 2026
+  },
+  "product_qualified": false,
+  "protocol_id": "step7-track-a-lit-pcba-bounded-vs/1.0.0",
+  "schema_id": "betelgeuze.step7_vs_enrichment_report/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "targets": {
+    "ESR1_ago": {
+      "betelgeuze": {
+        "active_prevalence": 0.11504424778761062,
+        "bedroc_80_5": 0.2503434858862136,
+        "ef1": 4.346153846153846,
+        "ef5": 1.4487179487179487,
+        "failures": [],
+        "mean_wall_sec": 1.817448325849507,
+        "n_active": 13,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 113,
+        "n_total": 113,
+        "pr_auc": 0.14907749090632774,
+        "roc_auc": 0.45384615384615384,
+        "status_counts": {
+          "ok": 113
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "144205777",
+        "top1_score": -12.133202415460174,
+        "wall_sec": {
+          "max": 9.506797596000979,
+          "mean": 1.817448325849507,
+          "median": 1.4346403749987076,
+          "n": 113,
+          "sum": 205.3716608209943
+        }
+      },
+      "n_actives": 13,
+      "n_decoys": 100,
+      "n_selected": 113,
+      "smina": {
+        "active_prevalence": 0.11504424778761062,
+        "bedroc_80_5": 0.00010176210381000773,
+        "ef1": 0.0,
+        "ef5": 0.0,
+        "failures": [],
+        "mean_wall_sec": 3.4349403719823433,
+        "n_active": 13,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 113,
+        "n_total": 113,
+        "pr_auc": 0.11615727178171273,
+        "roc_auc": 0.4346153846153846,
+        "status_counts": {
+          "ok": 113
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "144205245",
+        "top1_score": -9.4,
+        "wall_sec": {
+          "max": 47.689274717000444,
+          "mean": 3.4349403719823433,
+          "median": 2.1279712100003962,
+          "n": 113,
+          "sum": 388.1482620340048
+        }
+      }
+    },
+    "ESR1_ant": {
+      "betelgeuze": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.46530419609633517,
+        "ef1": 1.0,
+        "ef5": 0.8,
+        "failures": [],
+        "mean_wall_sec": 1.9632093245449596,
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.5669478054729996,
+        "roc_auc": 0.5919,
+        "status_counts": {
+          "ok": 200
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "144206828",
+        "top1_score": -14.388441169577538,
+        "wall_sec": {
+          "max": 5.687999022999065,
+          "mean": 1.9632093245449596,
+          "median": 1.6140010339986475,
+          "n": 200,
+          "sum": 392.6418649089919
+        }
+      },
+      "n_actives": 100,
+      "n_decoys": 100,
+      "n_selected": 200,
+      "smina": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.8543297203208794,
+        "ef1": 2.0,
+        "ef5": 1.4,
+        "failures": [],
+        "mean_wall_sec": 4.059748591954994,
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6235356898545832,
+        "roc_auc": 0.613,
+        "status_counts": {
+          "ok": 200
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144206814",
+        "top1_score": -11.2,
+        "wall_sec": {
+          "max": 23.59966754800007,
+          "mean": 4.059748591954994,
+          "median": 2.878709743999025,
+          "n": 200,
+          "sum": 811.9497183909989
+        }
+      }
+    },
+    "MTORC1": {
+      "betelgeuze": {
+        "active_prevalence": 0.49238578680203043,
+        "bedroc_80_5": 0.5937023649532636,
+        "ef1": 1.0154639175257731,
+        "ef5": 1.4216494845360825,
+        "failures": [],
+        "mean_wall_sec": 3.1877154329034743,
+        "n_active": 97,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 197,
+        "n_total": 197,
+        "pr_auc": 0.5636625042117462,
+        "roc_auc": 0.56,
+        "status_counts": {
+          "ok": 197
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "24414557",
+        "top1_score": -15.338165853762678,
+        "wall_sec": {
+          "max": 6.371415196999806,
+          "mean": 3.1877154329034743,
+          "median": 3.1183757959988725,
+          "n": 197,
+          "sum": 627.9799402819845
+        }
+      },
+      "n_actives": 97,
+      "n_decoys": 100,
+      "n_selected": 197,
+      "smina": {
+        "active_prevalence": 0.49238578680203043,
+        "bedroc_80_5": 0.24499435566737102,
+        "ef1": 0.0,
+        "ef5": 0.8123711340206187,
+        "failures": [],
+        "mean_wall_sec": 7.856844245715785,
+        "n_active": 97,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 197,
+        "n_total": 197,
+        "pr_auc": 0.4563497744217205,
+        "roc_auc": 0.4345360824742268,
+        "status_counts": {
+          "ok": 197
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "24412487",
+        "top1_score": -11.2,
+        "wall_sec": {
+          "max": 21.023423930000718,
+          "mean": 7.856844245715785,
+          "median": 7.330604274999132,
+          "n": 197,
+          "sum": 1547.7983164060097
+        }
+      }
+    },
+    "PPARG": {
+      "betelgeuze": {
+        "active_prevalence": 0.2125984251968504,
+        "bedroc_80_5": 0.9834929064975053,
+        "ef1": 4.703703703703703,
+        "ef5": 4.031746031746032,
+        "failures": [],
+        "mean_wall_sec": 2.042509773125972,
+        "n_active": 27,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 127,
+        "n_total": 127,
+        "pr_auc": 0.5591945399042125,
+        "roc_auc": 0.7807407407407407,
+        "status_counts": {
+          "ok": 127
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144212730",
+        "top1_score": -13.865768769808529,
+        "wall_sec": {
+          "max": 5.091980895000233,
+          "mean": 2.042509773125972,
+          "median": 1.7062795880010526,
+          "n": 127,
+          "sum": 259.39874118699845
+        }
+      },
+      "n_actives": 27,
+      "n_decoys": 100,
+      "n_selected": 127,
+      "smina": {
+        "active_prevalence": 0.2125984251968504,
+        "bedroc_80_5": 0.07354852728456308,
+        "ef1": 0.0,
+        "ef5": 0.6719576719576719,
+        "failures": [],
+        "mean_wall_sec": 5.7303259038346415,
+        "n_active": 27,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 127,
+        "n_total": 127,
+        "pr_auc": 0.3245988874497155,
+        "roc_auc": 0.7077777777777777,
+        "status_counts": {
+          "ok": 127
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "144207158",
+        "top1_score": -10.8,
+        "wall_sec": {
+          "max": 20.15512754500014,
+          "mean": 5.7303259038346415,
+          "median": 4.056489872999009,
+          "n": 127,
+          "sum": 727.7513897869994
+        }
+      }
+    },
+    "TP53": {
+      "betelgeuze": {
+        "active_prevalence": 0.441340782122905,
+        "bedroc_80_5": 0.36194014352388515,
+        "ef1": 0.0,
+        "ef5": 1.258790436005626,
+        "failures": [],
+        "mean_wall_sec": 1.3088596281452651,
+        "n_active": 79,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 179,
+        "n_total": 179,
+        "pr_auc": 0.48623231836318104,
+        "roc_auc": 0.5439240506329114,
+        "status_counts": {
+          "ok": 179
+        },
+        "top1_is_binder": false,
+        "top1_ligand_id": "144205427",
+        "top1_score": -9.351382667279868,
+        "wall_sec": {
+          "max": 5.515668451998863,
+          "mean": 1.3088596281452651,
+          "median": 0.9925997269983782,
+          "n": 179,
+          "sum": 234.28587343800245
+        }
+      },
+      "n_actives": 79,
+      "n_decoys": 100,
+      "n_selected": 179,
+      "smina": {
+        "active_prevalence": 0.441340782122905,
+        "bedroc_80_5": 0.8881725587898402,
+        "ef1": 2.2658227848101267,
+        "ef5": 1.7623066104078764,
+        "failures": [],
+        "mean_wall_sec": 4.221926049876989,
+        "n_active": 79,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 179,
+        "n_total": 179,
+        "pr_auc": 0.5813613715234588,
+        "roc_auc": 0.6035443037974684,
+        "status_counts": {
+          "ok": 179
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144208296",
+        "top1_score": -8.1,
+        "wall_sec": {
+          "max": 34.79958538399842,
+          "mean": 4.221926049876989,
+          "median": 2.4824316249996627,
+          "n": 179,
+          "sum": 755.7247629279809
+        }
+      }
+    }
+  }
+}

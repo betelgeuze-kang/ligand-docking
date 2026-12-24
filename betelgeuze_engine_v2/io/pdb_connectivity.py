@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Literal
 
-from .pdb import PDBParseError, PDBParserLimits, parse_pdb as _parse_pdb_subset
+from .pdb import (
+    PDBAltlocPolicy,
+    PDBParseError,
+    PDBParserLimits,
+    parse_pdb as _parse_pdb_subset,
+)
 
 PDBConnectivityPolicy = Literal["reject_unrepresented", "record_unrepresented"]
 _UNREPRESENTED_CONNECTIVITY_RECORDS = {"LINK", "SSBOND"}
@@ -34,6 +39,7 @@ def parse_pdb(
     unit_cell_policy="preserve_orthorhombic",
     zero_occupancy_policy: Literal["preserve", "exclude", "reject"] = "preserve",
     out_of_range_occupancy_policy: Literal["clamp", "exclude", "reject"] = "clamp",
+    altloc_policy: PDBAltlocPolicy = "reject",
 ):
     """Parse a strict PDB subset under an explicit LINK/SSBOND policy.
 
@@ -46,6 +52,8 @@ def parse_pdb(
 
     if connectivity_policy not in {"reject_unrepresented", "record_unrepresented"}:
         raise ValueError("unsupported PDB connectivity_policy")
+    if altloc_policy not in {"reject", "first", "highest_occupancy"}:
+        raise ValueError("unsupported PDB altloc_policy")
     text = _source_text(source)
     record_counts: dict[str, int] = {}
     for line in text.splitlines():
@@ -67,6 +75,7 @@ def parse_pdb(
         "unit_cell_policy": unit_cell_policy,
         "zero_occupancy_policy": zero_occupancy_policy,
         "out_of_range_occupancy_policy": out_of_range_occupancy_policy,
+        "altloc_policy": altloc_policy,
     }
     if dtype is not None:
         kwargs["dtype"] = dtype

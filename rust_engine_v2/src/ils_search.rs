@@ -6,7 +6,7 @@ use crate::torsion_tree::{
 use numpy::{PyArray1, PyArray2, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
+use pyo3::types::{PyAny, PyDict, PyList};
 use rayon::prelude::*;
 use rayon::ThreadPoolBuilder;
 use std::collections::HashMap;
@@ -15,6 +15,100 @@ use std::time::Instant;
 
 const KB_T_KCAL: f64 = 1.2;
 const INT_TABLE_DR: f64 = 0.005;
+const MAX_GUIDED_SEEDS: usize = 64;
+const MAX_GUIDED_SEED_TRANSLATION_ANGSTROM: f64 = 100_000.0;
+const MIN_GUIDED_SEED_QUATERNION_NORM: f64 = 1.0e-12;
+
+#[derive(Clone, Debug, PartialEq)]
+struct GuidedSeed {
+    translation: [f64; 3],
+    quaternion: [f64; 4],
+}
+
+fn validate_guided_seed(values: &[f64; 7], index: usize) -> Result<GuidedSeed, String> {
+    if values.iter().any(|value| !value.is_finite()) {
+        return Err(format!("guided_seeds[{index}] values must be finite"));
+    }
+    let translation = [values[0], values[1], values[2]];
+    if translation
+        .iter()
+        .any(|value| value.abs() > MAX_GUIDED_SEED_TRANSLATION_ANGSTROM)
+    {
+        return Err(format!(
+            "guided_seeds[{index}] translation must satisfy |t| <= {MAX_GUIDED_SEED_TRANSLATION_ANGSTROM}"
+        ));
+    }
+    let raw_q = [values[3], values[4], values[5], values[6]];
+    let norm_sq = raw_q[0] * raw_q[0]
+        + raw_q[1] * raw_q[1]
+        + raw_q[2] * raw_q[2]
+        + raw_q[3] * raw_q[3];
+    let norm = norm_sq.sqrt();
+    if !norm.is_finite() || norm <= MIN_GUIDED_SEED_QUATERNION_NORM {
+        return Err(format!(
+            "guided_seeds[{index}] quaternion must have finite non-zero norm"
+        ));
+    }
+    let inv = 1.0 / norm;
+    let quaternion = [
+        raw_q[0] * inv,
+        raw_q[1] * inv,
+        raw_q[2] * inv,
+        raw_q[3] * inv,
+    ];
+    if quaternion.iter().any(|value| !value.is_finite()) {
+        return Err(format!(
+            "guided_seeds[{index}] quaternion normalization failed"
+        ));
+    }
+    Ok(GuidedSeed {
+        translation,
+        quaternion,
+    })
+}
+
+fn parse_guided_seeds(guided_seeds: Option<&PyAny>) -> PyResult<Vec<GuidedSeed>> {
+    let Some(seeds_obj) = guided_seeds else {
+        return Ok(Vec::new());
+    };
+    if seeds_obj.is_none() {
+        return Ok(Vec::new());
+    }
+    let py = seeds_obj.py();
+    let raw_seeds = seeds_obj
+        .extract::<Vec<PyObject>>()
+        .map_err(|_| PyValueError::new_err("guided_seeds must be a sequence of 7-number seeds"))?;
+    if raw_seeds.len() > MAX_GUIDED_SEEDS {
+        return Err(PyValueError::new_err(format!(
+            "guided_seeds length must be <= {MAX_GUIDED_SEEDS}"
+        )));
+    }
+    let mut seeds = Vec::with_capacity(raw_seeds.len());
+    for (index, raw) in raw_seeds.iter().enumerate() {
+        let item = raw.as_ref(py);
+        let components = item.extract::<Vec<f64>>().map_err(|_| {
+            PyValueError::new_err(format!(
+                "guided_seeds[{index}] must be a sequence of 7 numbers"
+            ))
+        })?;
+        if components.len() != 7 {
+            return Err(PyValueError::new_err(format!(
+                "guided_seeds[{index}] must contain exactly 7 numbers (tx, ty, tz, qw, qx, qy, qz)"
+            )));
+        }
+        let values = [
+            components[0], components[1], components[2], components[3], components[4],
+            components[5], components[6],
+        ];
+        let seed = validate_guided_seed(&values, index).map_err(PyValueError::new_err)?;
+        seeds.push(seed);
+    }
+    Ok(seeds)
+}
+
+fn applied_guided_seed_count(seed_count: usize, exhaustiveness: usize) -> usize {
+    seed_count.min(exhaustiveness)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct IntPairTypeKey {
@@ -647,7 +741,8 @@ struct PolishedPose {
     cluster_rmsd=1.0,
     thread_count=4,
     mc_bfgs_iters=30,
-    polish_bfgs_iters=120
+    polish_bfgs_iters=120,
+    guided_seeds=None
 ))]
 #[allow(clippy::too_many_arguments)]
 fn run_rust_ils_docking<'py>(
@@ -667,6 +762,7 @@ fn run_rust_ils_docking<'py>(
     thread_count: usize,
     mc_bfgs_iters: usize,
     polish_bfgs_iters: usize,
+    guided_seeds: Option<&PyAny>,
 ) -> PyResult<&'py PyDict> {
     let arr = ref_coords.as_array();
     if arr.ndim() != 2 || arr.shape()[0] != scorer_ctx.n_lig_total || arr.shape()[1] != 3 {
@@ -681,6 +777,7 @@ fn run_rust_ils_docking<'py>(
             "exhaustiveness must be >= 1 and thread_count in [1, 64]",
         ));
     }
+    let guided_seed_specs = parse_guided_seeds(guided_seeds)?;
 
     let tree = TorsionTree::build(&ref_pts, &heavy_mask, &bonds, &rotatable_bonds)
         .map_err(PyValueError::new_err)?;
@@ -712,6 +809,17 @@ fn run_rust_ils_docking<'py>(
     let effective_n_polish = n_polish.max(1);
     let local_archive_cap = 20usize;
     let fast_internal = FastInternalTable::build(scorer_ctx);
+    let guided_seed_states: Vec<TorsionState> = guided_seed_specs
+        .iter()
+        .map(|seed| TorsionState {
+            translation: seed.translation,
+            quaternion: seed.quaternion,
+            torsions: vec![0.0; n_rot],
+        })
+        .collect();
+    let guided_seed_count =
+        applied_guided_seed_count(guided_seed_states.len(), effective_exhaustiveness);
+    let guided_seed_worker_ids: Vec<usize> = (0..guided_seed_count).collect();
 
     let (
         grid_build_ms,
@@ -762,12 +870,16 @@ fn run_rust_ils_docking<'py>(
                             e_inter + e_int + e_box
                         };
 
-                    let init_state = random_initial_state(
-                        &mut rng,
-                        scorer_ctx.box_center,
-                        scorer_ctx.box_half,
-                        n_rot,
-                    );
+                    let init_state = if wid < guided_seed_count {
+                        guided_seed_states[wid].clone()
+                    } else {
+                        random_initial_state(
+                            &mut rng,
+                            scorer_ctx.box_center,
+                            scorer_ctx.box_half,
+                            n_rot,
+                        )
+                    };
                     let (mut curr_state, mut curr_e, ev0) = bfgs_minimize(
                         &init_state,
                         &tree,
@@ -971,6 +1083,10 @@ fn run_rust_ils_docking<'py>(
     out.set_item("mc_steps_per_worker", effective_mc_steps)?;
     out.set_item("total_mc_evals", total_mc_evals)?;
     out.set_item("thread_count", thread_count)?;
+    if guided_seed_count > 0 {
+        out.set_item("guided_seed_count", guided_seed_count)?;
+        out.set_item("guided_seed_worker_ids", guided_seed_worker_ids)?;
+    }
 
     let py_poses = PyList::empty(py);
     for (idx, pose) in polished_poses.into_iter().enumerate() {
@@ -1018,4 +1134,41 @@ fn run_rust_ils_docking<'py>(
 pub fn register(module: &PyModule) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_rust_ils_docking, module)?)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guided_seed_validation_normalizes_quaternion() {
+        let seed = validate_guided_seed(&[1.0, -2.0, 3.5, 2.0, 0.0, 0.0, 0.0], 0).unwrap();
+        assert_eq!(seed.translation, [1.0, -2.0, 3.5]);
+        assert_eq!(seed.quaternion, [1.0, 0.0, 0.0, 0.0]);
+        let seed = validate_guided_seed(&[0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0], 2).unwrap();
+        let norm = (seed.quaternion.iter().map(|v| v * v).sum::<f64>()).sqrt();
+        assert!((norm - 1.0).abs() < 1.0e-15);
+        assert!((seed.quaternion[0] - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-15);
+    }
+
+    #[test]
+    fn guided_seed_validation_rejects_invalid_values() {
+        assert!(validate_guided_seed(&[f64::NAN, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], 0).is_err());
+        assert!(validate_guided_seed(&[0.0, f64::INFINITY, 0.0, 1.0, 0.0, 0.0, 0.0], 0).is_err());
+        assert!(validate_guided_seed(&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 1).is_err());
+        assert!(validate_guided_seed(
+            &[MAX_GUIDED_SEED_TRANSLATION_ANGSTROM + 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+            0
+        )
+        .is_err());
+        assert!(validate_guided_seed(&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], 0).is_ok());
+    }
+
+    #[test]
+    fn guided_seed_worker_count_is_bounded_by_exhaustiveness() {
+        assert_eq!(applied_guided_seed_count(0, 8), 0);
+        assert_eq!(applied_guided_seed_count(1, 8), 1);
+        assert_eq!(applied_guided_seed_count(3, 2), 2);
+        assert_eq!(applied_guided_seed_count(8, 8), 8);
+    }
 }

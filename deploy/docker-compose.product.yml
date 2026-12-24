@@ -1,3 +1,9 @@
+# CPU-Slim commercial product stack (Zero-PyTorch, single API process).
+#
+# The commercial_app server owns the persistent SQLite job store, lease worker
+# pool, batch API, security ledger, and Prometheus /metrics endpoint in-process.
+# Legacy ROCm/Torch worker and docking-dispatch services are intentionally not
+# part of this CPU-Slim deployment profile.
 services:
   api-server:
     build:
@@ -8,9 +14,10 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
-      PRODUCT_API_AUTH_REQUIRED: "1"
+      PRODUCT_API_AUTH_REQUIRED: "${PRODUCT_API_AUTH_REQUIRED:-1}"
       PRODUCT_API_TOKEN: "${PRODUCT_API_TOKEN:?set PRODUCT_API_TOKEN}"
-      PRODUCT_API_MAX_PAYLOAD_BYTES: "${PRODUCT_API_MAX_PAYLOAD_BYTES:-10485760}"
+      PRODUCT_API_METRICS_ENABLED: "${PRODUCT_API_METRICS_ENABLED:-1}"
+      PRODUCT_API_MAX_PAYLOAD_BYTES: "${PRODUCT_API_MAX_PAYLOAD_BYTES:-20971520}"
       PRODUCT_API_RATE_LIMIT_PER_MINUTE: "${PRODUCT_API_RATE_LIMIT_PER_MINUTE:-120}"
       PRODUCT_API_TENANT_DAILY_QUOTA: "${PRODUCT_API_TENANT_DAILY_QUOTA:-5000}"
       PRODUCT_API_AUDIT_RETENTION_DAYS: "${PRODUCT_API_AUDIT_RETENTION_DAYS:-90}"
@@ -20,101 +27,21 @@ services:
       PRODUCT_API_TLS_TERMINATION_OPERATOR_VERIFIED: "${PRODUCT_API_TLS_TERMINATION_OPERATOR_VERIFIED:-0}"
       PRODUCT_API_AUDIT_LOG_PATH: "/data/results/product_audit_log.jsonl"
       PRODUCT_API_SECURITY_LEDGER_PATH: "/data/results/product_security.sqlite3"
-      DOCKING_PRIVATE_PAYLOAD_KEYS: "${DOCKING_PRIVATE_PAYLOAD_KEYS:?set DOCKING_PRIVATE_PAYLOAD_KEYS}"
+      DOCKING_PRIVATE_PAYLOAD_KEYS: "${DOCKING_PRIVATE_PAYLOAD_KEYS:-}"
       DOCKING_PRIVATE_PAYLOAD_DIR: "/data/private_payloads"
-      API_INLINE_WORKER_ENABLED: "0"
-      # Standard Docker is not PID-namespace-qualified for validated execution.
+      # Standard Docker/Compose is not validated-runner namespace-qualified.
       API_VALIDATED_RUNNER_ENABLED: "0"
-      FORCE_RUST_HIP: "${FORCE_RUST_HIP:-1}"
-      RUST_HIP_USE_GPU_NBLIST_BUILDER: "${RUST_HIP_USE_GPU_NBLIST_BUILDER:-1}"
-      ROCM_PATH: "${ROCM_PATH:-/opt/rocm}"
-      HIP_PATH: "${HIP_PATH:-/opt/rocm}"
-      HIP_VISIBLE_DEVICES: "${HIP_VISIBLE_DEVICES:-0}"
-      TORCH_BLAS_PREFER_HIPBLASLT: "${TORCH_BLAS_PREFER_HIPBLASLT:-0}"
-      API_VALIDATED_RUNNER_PROFILES_PATH: "${API_VALIDATED_RUNNER_PROFILES_PATH:-/app/config/api_validated_runner_profiles}"
-      API_VALIDATED_RUNNER_TIMEOUT_SECONDS: "${API_VALIDATED_RUNNER_TIMEOUT_SECONDS:-3600}"
       API_JOB_STORE_PATH: "/data/api_jobs.sqlite3"
       RESULTS_STORAGE_PATH: "/data/results"
-      API_WORKER_LEASE_SECONDS: "${API_WORKER_LEASE_SECONDS:-300}"
-      API_WORKER_HEARTBEAT_INTERVAL_SECONDS: "${API_WORKER_HEARTBEAT_INTERVAL_SECONDS:-30}"
-      API_RESULT_MANIFEST_SIGNING_KEY: "${API_RESULT_MANIFEST_SIGNING_KEY:?set API_RESULT_MANIFEST_SIGNING_KEY}"
+      BETELGEUZE_WORK_DIR: "/data/results/commercial_work"
+      BETELGEUZE_MAX_CONCURRENT_JOBS: "${BETELGEUZE_MAX_CONCURRENT_JOBS:-2}"
+      BETELGEUZE_WORKER_LEASE_SECONDS: "${BETELGEUZE_WORKER_LEASE_SECONDS:-300}"
+      BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS: "${BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS:-30}"
+      API_RESULT_MANIFEST_SIGNING_KEY: "${API_RESULT_MANIFEST_SIGNING_KEY:-}"
       API_RESULT_MANIFEST_KEY_ID: "${API_RESULT_MANIFEST_KEY_ID:-product-local}"
     volumes:
       - micf-product-results:/data
-    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
-
-  api-worker:
-    image: micf-api:product
-    build:
-      context: ..
-      dockerfile: Dockerfile.product
-    restart: unless-stopped
-    depends_on:
-      - api-server
-    environment:
-      API_INLINE_WORKER_ENABLED: "0"
-      # Use a separately qualified host runtime before enabling validated execution.
-      API_VALIDATED_RUNNER_ENABLED: "0"
-      API_VALIDATED_RUNNER_PROFILES_PATH: "${API_VALIDATED_RUNNER_PROFILES_PATH:-/app/config/api_validated_runner_profiles}"
-      API_VALIDATED_RUNNER_TIMEOUT_SECONDS: "${API_VALIDATED_RUNNER_TIMEOUT_SECONDS:-3600}"
-      API_JOB_STORE_PATH: "/data/api_jobs.sqlite3"
-      RESULTS_STORAGE_PATH: "/data/results"
-      API_WORKER_LEASE_SECONDS: "${API_WORKER_LEASE_SECONDS:-300}"
-      API_WORKER_HEARTBEAT_INTERVAL_SECONDS: "${API_WORKER_HEARTBEAT_INTERVAL_SECONDS:-30}"
-      API_RESULT_MANIFEST_SIGNING_KEY: "${API_RESULT_MANIFEST_SIGNING_KEY:?set API_RESULT_MANIFEST_SIGNING_KEY}"
-      API_RESULT_MANIFEST_KEY_ID: "${API_RESULT_MANIFEST_KEY_ID:-product-local}"
-    volumes:
-      - micf-product-results:/data
-    devices:
-      - "/dev/kfd:/dev/kfd"
-      - "/dev/dri:/dev/dri"
-    group_add:
-      - "video"
-      - "render"
-    ipc: host
-    command:
-      - "sh"
-      - "-c"
-      - >
-        python3 tools/run_api_simulation_worker.py
-        --worker-id api-worker-$${HOSTNAME}
-        --lease-seconds $${API_WORKER_LEASE_SECONDS}
-        --heartbeat-interval-seconds $${API_WORKER_HEARTBEAT_INTERVAL_SECONDS}
-
-  api-docking-dispatch:
-    image: micf-api:product
-    build:
-      context: ..
-      dockerfile: Dockerfile.product
-    restart: unless-stopped
-    depends_on:
-      - api-server
-      - api-worker
-    environment:
-      API_INLINE_WORKER_ENABLED: "0"
-      # Standard Docker is a fail-closed wiring surface only.
-      API_VALIDATED_RUNNER_ENABLED: "0"
-      FORCE_RUST_HIP: "${FORCE_RUST_HIP:-1}"
-      RUST_HIP_USE_GPU_NBLIST_BUILDER: "${RUST_HIP_USE_GPU_NBLIST_BUILDER:-1}"
-      ROCM_PATH: "${ROCM_PATH:-/opt/rocm}"
-      HIP_PATH: "${HIP_PATH:-/opt/rocm}"
-      HIP_VISIBLE_DEVICES: "${HIP_VISIBLE_DEVICES:-0}"
-      TORCH_BLAS_PREFER_HIPBLASLT: "${TORCH_BLAS_PREFER_HIPBLASLT:-0}"
-      API_VALIDATED_RUNNER_PROFILES_PATH: "${API_VALIDATED_RUNNER_PROFILES_PATH:-/app/config/api_validated_runner_profiles}"
-      API_JOB_STORE_PATH: "/data/api_jobs.sqlite3"
-      API_DOCKING_DISPATCH_POLL_INTERVAL_SECONDS: "${API_DOCKING_DISPATCH_POLL_INTERVAL_SECONDS:-2}"
-      API_DOCKING_DISPATCH_LIMIT: "${API_DOCKING_DISPATCH_LIMIT:-1}"
-      RESULTS_STORAGE_PATH: "/data/results"
-      API_RESULT_MANIFEST_KEY_ID: "${API_RESULT_MANIFEST_KEY_ID:-product-local}"
-    volumes:
-      - micf-product-results:/data
-    command:
-      - "sh"
-      - "-c"
-      - >
-        python3 tools/run_api_docking_dispatch_worker.py
-        --poll-interval-seconds $${API_DOCKING_DISPATCH_POLL_INTERVAL_SECONDS}
-        --limit $${API_DOCKING_DISPATCH_LIMIT}
+    command: ["uvicorn", "api.commercial_app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 volumes:
   micf-product-results:

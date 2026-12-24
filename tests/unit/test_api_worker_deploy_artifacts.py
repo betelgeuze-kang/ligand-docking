@@ -151,37 +151,47 @@ def _run_attempt_bound_tier_alpha_smoke(
     return packet, workspace
 
 
-def test_product_compose_runs_api_and_worker_with_shared_queue() -> None:
+def test_product_compose_runs_cpu_slim_commercial_app() -> None:
     compose = Path("deploy/docker-compose.product.yml").read_text(encoding="utf-8")
 
     assert "api-server:" in compose
-    assert "api-worker:" in compose
-    assert "api-docking-dispatch:" in compose
-    assert "tools/run_api_docking_dispatch_worker.py" in compose
-    assert "API_DOCKING_DISPATCH_POLL_INTERVAL_SECONDS" in compose
-    assert 'API_INLINE_WORKER_ENABLED: "0"' in compose
-    assert compose.count('API_VALIDATED_RUNNER_ENABLED: "0"') == 3
+    assert "api-worker:" not in compose
+    assert "api-docking-dispatch:" not in compose
+    assert "dockerfile: Dockerfile.product" in compose
+    assert "uvicorn" in compose
+    assert "api.commercial_app:app" in compose
+    assert "api.main:app" not in compose
+    assert "PRODUCT_API_AUTH_REQUIRED" in compose
+    assert 'PRODUCT_API_TOKEN: "${PRODUCT_API_TOKEN:?set PRODUCT_API_TOKEN}"' in compose
+    assert "PRODUCT_API_METRICS_ENABLED" in compose
+    assert "PRODUCT_API_RATE_LIMIT_PER_MINUTE" in compose
+    assert "PRODUCT_API_TENANT_DAILY_QUOTA" in compose
+    assert "PRODUCT_API_MAX_PAYLOAD_BYTES" in compose
+    assert 'BETELGEUZE_WORK_DIR: "/data/results/commercial_work"' in compose
+    assert 'API_VALIDATED_RUNNER_ENABLED: "0"' in compose
+    assert compose.count('API_VALIDATED_RUNNER_ENABLED: "0"') == 1
     assert "${API_VALIDATED_RUNNER_ENABLED" not in compose
-    assert "API_VALIDATED_RUNNER_PROFILES_PATH" in compose
     assert 'API_JOB_STORE_PATH: "/data/api_jobs.sqlite3"' in compose
-    assert compose.count('RESULTS_STORAGE_PATH: "/data/results"') == 3
+    assert compose.count('RESULTS_STORAGE_PATH: "/data/results"') == 1
     assert 'DOCKING_PRIVATE_PAYLOAD_DIR: "/data/private_payloads"' in compose
     assert 'PRODUCT_API_AUDIT_LOG_PATH: "/data/results/product_audit_log.jsonl"' in compose
     assert 'PRODUCT_API_SECURITY_LEDGER_PATH: "/data/results/product_security.sqlite3"' in compose
     assert "micf-product-results:/data" in compose
-    assert "tools/run_api_simulation_worker.py" in compose
-    assert "--worker-id api-worker-$${HOSTNAME}" in compose
-    assert "FORCE_RUST_HIP" in compose
-    assert "RUST_HIP_USE_GPU_NBLIST_BUILDER" in compose
-    assert "TORCH_BLAS_PREFER_HIPBLASLT" in compose
-    assert "/dev/kfd:/dev/kfd" in compose
-    assert "/dev/dri:/dev/dri" in compose
-    assert "API_RESULT_MANIFEST_SIGNING_KEY: \"${API_RESULT_MANIFEST_SIGNING_KEY:?set API_RESULT_MANIFEST_SIGNING_KEY}\"" in compose
-    assert "PRODUCT_API_TOKEN: \"${PRODUCT_API_TOKEN:?set PRODUCT_API_TOKEN}\"" in compose
-    assert compose.count(
-        'DOCKING_PRIVATE_PAYLOAD_KEYS: "${DOCKING_PRIVATE_PAYLOAD_KEYS:?set DOCKING_PRIVATE_PAYLOAD_KEYS}"'
-    ) == 1
     assert 'PRODUCT_API_TLS_TERMINATION_OPERATOR_VERIFIED: "${PRODUCT_API_TLS_TERMINATION_OPERATOR_VERIFIED:-0}"' in compose
+    for forbidden in (
+        "tools/run_api_simulation_worker.py",
+        "tools/run_api_docking_dispatch_worker.py",
+        "FORCE_RUST_HIP",
+        "RUST_HIP_USE_GPU_NBLIST_BUILDER",
+        "TORCH_BLAS_PREFER_HIPBLASLT",
+        "ROCM_PATH",
+        "HIP_PATH",
+        "/dev/kfd:/dev/kfd",
+        "/dev/dri:/dev/dri",
+        "API_DOCKING_DISPATCH_POLL_INTERVAL_SECONDS",
+        "API_INLINE_WORKER_ENABLED",
+    ):
+        assert forbidden not in compose, forbidden
 
 
 def test_standard_container_route_keeps_validated_execution_unqualified() -> None:
@@ -202,7 +212,7 @@ def test_standard_container_route_keeps_validated_execution_unqualified() -> Non
         "api/validated_runner_runtime_qualification.py"
     ).read_text(encoding="utf-8")
     kubernetes_config = Path("deploy/k8s/configmap.yaml").read_text(encoding="utf-8")
-    assert compose.count('API_VALIDATED_RUNNER_ENABLED: "0"') == 3
+    assert compose.count('API_VALIDATED_RUNNER_ENABLED: "0"') == 1
     assert 'API_VALIDATED_RUNNER_ENABLED: "0"' in kubernetes_config
     assert "API_VALIDATED_RUNNER_ENABLED=0" in env_example
     assert "namespace-capable" in env_example
@@ -500,16 +510,40 @@ def test_systemd_api_server_unit_is_fail_closed_and_matches_product_env_contract
 def test_product_dockerfile_contains_worker_entrypoint_assets() -> None:
     dockerfile = Path("Dockerfile.product").read_text(encoding="utf-8")
 
+    assert "FROM python:3.10-slim-bookworm AS rust-builder" in dockerfile
+    assert "FROM python:3.10-slim-bookworm AS runtime" in dockerfile
+    assert "maturin build" in dockerfile
+    assert "COPY rust ./rust" in dockerfile
+    assert "COPY rust_engine_v2 ./rust_engine_v2" in dockerfile
     assert "COPY api ./api" in dockerfile
-    assert "COPY tools ./tools" in dockerfile
+    assert "COPY betelgeuze_app ./betelgeuze_app" in dockerfile
+    assert "COPY betelgeuze_engine_v2 ./betelgeuze_engine_v2" in dockerfile
+    assert "COPY betelgeuze_product ./betelgeuze_product" in dockerfile
     assert "COPY config ./config" in dockerfile
-    assert "COPY rust_engine ./rust_engine" in dockerfile
-    assert "requirements-product-rocm.txt" in dockerfile
-    assert "tools/build_rust_hip_engine.py --output /app" in dockerfile
+    assert "COPY viewer ./viewer" in dockerfile
+    assert "requirements-base.txt" in dockerfile
+    assert "requirements-api.txt" in dockerfile
+    assert "requirements-package.txt" in dockerfile
+    assert "--no-deps" in dockerfile
+    assert "test ! -e /app/benchmarks" in dockerfile
     assert "chmod -R a+rwX logs runs" in dockerfile
-    assert "FORCE_RUST_HIP=1" in dockerfile
-    assert "API_VALIDATED_RUNNER_ENABLED=0" in dockerfile
-    assert 'CMD ["uvicorn", "api.main:app"' in dockerfile
+    assert "PRODUCT_API_AUTH_REQUIRED=0" in dockerfile
+    assert "PRODUCT_API_METRICS_ENABLED=1" in dockerfile
+    assert "assert 'torch' not in sys.modules" in dockerfile
+    assert 'CMD ["uvicorn", "api.commercial_app:app"' in dockerfile
+    assert "api.main:app" not in dockerfile
+    assert "COPY tools ./tools" not in dockerfile
+    for forbidden in (
+        "rocm/pytorch",
+        "requirements-rocm.txt",
+        "requirements-product-rocm.txt",
+        "requirements-torch.txt",
+        "FORCE_RUST_HIP",
+        "TORCH_BLAS_PREFER_HIPBLASLT",
+        "torch.version.hip",
+        "torch==",
+    ):
+        assert forbidden not in dockerfile, forbidden
 
 
 def test_model_registry_scripts_are_signed_artifact_based() -> None:
@@ -565,7 +599,6 @@ def test_k8s_manifests_define_api_worker_shared_queue_rollout() -> None:
     kustomization = (k8s_dir / "kustomization.yaml").read_text(encoding="utf-8")
     configmap = (k8s_dir / "configmap.yaml").read_text(encoding="utf-8")
     api_deployment = (k8s_dir / "api-deployment.yaml").read_text(encoding="utf-8")
-    worker_deployment = (k8s_dir / "worker-deployment.yaml").read_text(encoding="utf-8")
     pvc = (k8s_dir / "pvc.yaml").read_text(encoding="utf-8")
     secret_example = (k8s_dir / "secret.example.yaml").read_text(encoding="utf-8")
 
@@ -574,10 +607,11 @@ def test_k8s_manifests_define_api_worker_shared_queue_rollout() -> None:
         "pvc.yaml",
         "configmap.yaml",
         "api-deployment.yaml",
-        "worker-deployment.yaml",
         "service.yaml",
     ):
         assert f"- {resource}" in kustomization
+    assert "worker-deployment.yaml" not in kustomization
+    assert "dispatch-deployment.yaml" not in kustomization
     assert "- secret.example.yaml" not in kustomization
     assert "secret.example.yaml is a template" in kustomization
 
@@ -597,20 +631,12 @@ def test_k8s_manifests_define_api_worker_shared_queue_rollout() -> None:
 
     assert "name: micf-api-server" in api_deployment
     assert "uvicorn" in api_deployment
+    assert "api.commercial_app:app" in api_deployment
+    assert "api.main:app" not in api_deployment
+    assert api_deployment.count("path: /api/v1/health") == 2
+    assert "path: /metrics" not in api_deployment
     assert "mountPath: /data" in api_deployment
     assert "claimName: micf-product-results" in api_deployment
-    assert "path: /metrics" in api_deployment
-
-    dispatch_deployment = (k8s_dir / "dispatch-deployment.yaml").read_text(encoding="utf-8")
-
-    assert "name: micf-api-worker" in worker_deployment
-    assert "python3 tools/run_api_simulation_worker.py" in worker_deployment
-    assert "name: micf-api-docking-dispatch" in dispatch_deployment
-    assert "run_api_docking_dispatch_worker.py" in dispatch_deployment
-    assert "dispatch-deployment.yaml" in kustomization
-    assert "--heartbeat-interval-seconds ${API_WORKER_HEARTBEAT_INTERVAL_SECONDS}" in worker_deployment
-    assert "mountPath: /data" in worker_deployment
-    assert "claimName: micf-product-results" in worker_deployment
 
     assert "ReadWriteOnce" in pvc
     assert "storage: 20Gi" in pvc

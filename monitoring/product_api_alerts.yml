@@ -55,3 +55,13 @@ groups:
     annotations:
       summary: "MICF product API rate limiting increased"
       description: "Rate-limit blocks are arriving at more than 1 request per second for 5 minutes."
+
+  - alert: MicfApiDockingJobFailures
+    expr: increase(betelgeuze_commercial_docking_jobs_total{job="micf-api",status="failed"}[15m]) > 0
+    for: 5m
+    labels:
+      severity: warning
+      service: micf-api
+    annotations:
+      summary: "MICF product API docking jobs are failing"
+      description: "At least one commercial docking job reached a failed terminal state in the last 15 minutes."

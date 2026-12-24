@@ -20,7 +20,7 @@ spec:
         - name: api-server
           image: micf-api:product
           imagePullPolicy: IfNotPresent
-          command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          command: ["uvicorn", "api.commercial_app:app", "--host", "0.0.0.0", "--port", "8000"]
           ports:
             - containerPort: 8000
               name: http
@@ -47,6 +47,10 @@ spec:
             # standard Kubernetes route fail-closed even if a Secret repeats it.
             - name: API_VALIDATED_RUNNER_ENABLED
               value: "0"
+            - name: PRODUCT_API_AUTH_REQUIRED
+              value: "1"
+            - name: PRODUCT_API_METRICS_ENABLED
+              value: "1"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -56,13 +60,13 @@ spec:
               mountPath: /data
           readinessProbe:
             httpGet:
-              path: /metrics
+              path: /api/v1/health
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /metrics
+              path: /api/v1/health
               port: http
             initialDelaySeconds: 15
             periodSeconds: 20

@@ -56,3 +56,77 @@ report the backend unavailable. A compiled provider still reports unavailable
 unless the requested device ordinal is visible to the HIP runtime. Synthetic
 device parity does not authorize molecular execution, benchmark publication,
 Stage 0 admission, or product claims.
+
+## ScorerV2 + 3D affinity-grid batch provider (ABI v1)
+
+`native/src/hip/provider.h` defines
+`BG_HIP_SCORER_V2_AFFINITY_GRID_PROVIDER_ABI_VERSION` (v1) together with
+versioned descriptors for the ScorerV2 receptor context, ligand query, batch
+request, per-row score terms, and batch output. The provider API is available
+for two explicit lanes:
+
+* `hip_safe` — `bg_hip_safe_scorer_v2_affinity_grid_{create,destroy,score_batch}`
+  and `bg_hip_safe_scorer_v2_affinity_grid_provider_is_available_v1`. This is
+  the deterministic binary64 parity lane: per-ligand accumulation follows a
+  fixed canonical receptor/ligand/internal-pair/box order, uses no fast-math or
+  fused multiply-add contraction, explicitly synchronizes after the kernel,
+  and reports availability only for a qualified ROCm device. Its numerical
+  parity basis is `rust_cpu` (binary64).
+* `hip_fast` — `bg_hip_fast_scorer_v2_affinity_grid_{create,destroy,score_batch}`
+  and `bg_hip_fast_scorer_v2_affinity_grid_provider_is_available_v1`. This is
+  the multi-ligand batch dispatch lane: one kernel launch processes up to 256
+  ligand queries in parallel, while each ligand keeps the same deterministic
+  accumulation order for repeatability. It remains non-authoritative until
+  per-architecture parity with `hip_safe`/`rust_cpu` is qualified.
+
+The scoring terms match the ScorerV2 term vector
+`[gauss1, gauss2, repulsion, hydrophobic, hbond, elec, internal, box_wall]`
+with `total_score` as their ordered sum; descriptors are zero-reserved,
+bounded, finite-validated, and fail closed on invalid input. The
+`betelgeuze_engine_v2.docking.hip_affinity_provider` Python module exposes the
+fail-closed status probe and ctypes batch wrapper.
+
+Building the real HIP provider is opt-in with `BG_ENABLE_HIP=ON` (and the
+reviewed ROCm 6.0.2 toolchain for `hip_safe`). In CPU-only or uncompiled
+environments the provider is replaced by the fail-closed stub
+`scorer_v2_affinity_stub.cpp`: probes report unavailable and create/score
+return `BG_STATUS_BACKEND_UNAVAILABLE`. There is no CPU fallback in either
+the native ABI or the Python provider; unavailable calls raise
+`HipBackendUnavailableError`.
+
+All outputs remain research/geometric diagnostics only:
+`claim_safe=False`, `calibrated=False`, and `scientifically_validated=False`.
+No binding-affinity, docking-accuracy, or product-claim authority is asserted.
+
+## ROCm RPATH and clean-environment verification
+
+Qualified HIP builds resolve the ROCm runtime without relying on
+`LD_LIBRARY_PATH`. `native/CMakeLists.txt` sets explicit `BUILD_RPATH` and
+`INSTALL_RPATH` target properties for `betelgeuze_engine` to the discovered
+`${BG_HIP_ROCM_ROOT}/lib` directory (with `BUILD_WITH_INSTALL_RPATH` avoiding
+an empty RUNPATH component from CMake 3.22 install rewrites), and the
+standalone `libbetelgeuze_hip_provider.so` custom link passes the same ROCm
+lib directory via `-Wl,-rpath`. Both `libbetelgeuze_engine.so` and
+`libbetelgeuze_hip_provider.so` must resolve `libamdhip64.so.6` under
+`env -u LD_LIBRARY_PATH` as checked by `readelf -d` and `ldd`.
+
+`tests/unit/test_step7_hip_rocm.py` and its report generator discover the
+provider library only from an explicit `BETELGEUZE_HIP_PROVIDER_LIBRARY` path
+or an explicit report CLI `--library` path. They never guess `/tmp` build
+directories: without an explicit library, real-device cases skip with a clear
+reason while checked-in report validation and fail-closed stub tests still
+run with zero failures. The checked-in
+`benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json` remains
+claim-blocked evidence (`claim_safe=False`, `calibrated=False`,
+`scientifically_validated=False`).
+
+## Phase 2 design direction
+
+The Phase 1 per-call batch lane is parity-qualified but slower than Rust CPU
+on small N=10/50/200 workloads. The proposed opt-in Phase 2 design for
+persistent receptor/grid residency and 1,000–10,000 VRAM-resident poses is
+documented in
+[`docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md`](../../../docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md).
+It remains a design proposal only: default off, CPU-only fail-closed with no
+CPU fallback, zero-torch product runtime, and all scientific claim flags
+false.

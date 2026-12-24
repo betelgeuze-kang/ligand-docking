@@ -8,6 +8,6 @@ resources:
   # Provision micf-api-secrets separately from an operator-managed secret store.
   # secret.example.yaml is a template and must never be applied by kustomize.
   - api-deployment.yaml
-  - worker-deployment.yaml
-  - dispatch-deployment.yaml
+  # Legacy ROCm-era worker/dispatch manifests are intentionally excluded from
+  # this CPU-Slim commercial_app path: API lease workers run in-process.
   - service.yaml

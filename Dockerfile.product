@@ -1,55 +1,119 @@
 # check=skip=SecretsUsedInArgOrEnv
-# PRODUCT_API_AUTH_REQUIRED is a non-secret boolean defaulting to 0 so a fresh
-# image does not fail closed with HTTP 503 when no token is present. Tokens are
-# never baked into images; operators may set PRODUCT_API_AUTH_REQUIRED=1 together
-# with a runtime PRODUCT_API_TOKEN to enable auth.
-ARG PRODUCT_ROCM_BASE=rocm/pytorch:rocm7.1_ubuntu22.04_py3.10_pytorch_release_2.6.0
-FROM ${PRODUCT_ROCM_BASE}
+# CPU-Slim + Rust multi-stage product image (Zero-PyTorch inference runtime).
+#
+# Defaults stay safe for a fresh container:
+# - PRODUCT_API_AUTH_REQUIRED=0 means no token is baked into the image; operators
+#   enable auth together with a runtime PRODUCT_API_TOKEN.
+# - PRODUCT_API_METRICS_ENABLED=1 exposes Prometheus metrics (protected by the
+#   API auth check when PRODUCT_API_AUTH_REQUIRED=1).
+# - No secrets, Torch, ROCm/HIP runtime, or Rust toolchain are copied into the
+#   final runtime stage.
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    BETELGEUZE_REPO_ROOT=/app \
-    ROCM_PATH=/opt/rocm \
-    HIP_PATH=/opt/rocm \
-    LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib64:${LD_LIBRARY_PATH} \
-    PATH=/opt/rocm/bin:${PATH} \
-    PRODUCT_API_AUTH_REQUIRED=0 \
-    API_VALIDATED_RUNNER_ENABLED=0 \
-    TORCH_BLAS_PREFER_HIPBLASLT=0 \
-    PRODUCT_API_MAX_PAYLOAD_BYTES=10485760 \
-    PRODUCT_API_RATE_LIMIT_PER_MINUTE=120
+# Pinned to the frozen Rust 1.93.0 toolchain identity checked by
+# rust_engine_v2/build.rs; rust:1.93-slim-bookworm currently resolves to 1.93.1.
+FROM rust:1.93.0-slim-bookworm AS rust-toolchain
 
-WORKDIR /app
+FROM python:3.10-slim-bookworm AS rust-builder
+COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
+COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:${PATH} \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
-        curl \
+        patchelf \
         pkg-config \
-        python3-dev \
-        rocm-device-libs \
     && rm -rf /var/lib/apt/lists/*
-COPY requirements-package.txt requirements-api.txt requirements-deploy.txt requirements-base.txt requirements.txt requirements-rocm.txt requirements-product-rocm.txt pyproject.toml ./
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir maturin==1.11.5 \
+    && rustc -vV \
+    && cargo --version
+
+WORKDIR /build
+COPY LICENSE ./LICENSE
+COPY rust ./rust
+COPY rust_engine_v2 ./rust_engine_v2
+COPY include ./include
+COPY native/src ./native/src
+COPY config/engine_v2_native_fixed64_cpu_profile_v7_sources.json ./config/
+COPY config/engine_v2_native_fixed64_cpu_profile_v7.json ./config/
+RUN BETELGEUZE_V7_NON_AUTHORITATIVE_PACKAGE_BUILD=1 \
+    BETELGEUZE_V7_SOURCE_ROOT=/build \
+    maturin build \
+        --manifest-path rust_engine_v2/Cargo.toml \
+        --release \
+        --locked \
+        --no-default-features \
+        --features extension-module \
+        --target x86_64-unknown-linux-gnu \
+        --compatibility linux \
+        --out /wheels \
+    && ls -l /wheels
+
+FROM python:3.10-slim-bookworm AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    BETELGEUZE_REPO_ROOT=/app \
+    PRODUCT_API_AUTH_REQUIRED=0 \
+    PRODUCT_API_METRICS_ENABLED=1 \
+    PRODUCT_API_MAX_PAYLOAD_BYTES=20971520 \
+    PRODUCT_API_RATE_LIMIT_PER_MINUTE=120 \
+    PRODUCT_API_TENANT_DAILY_QUOTA=5000 \
+    API_VALIDATED_RUNNER_ENABLED=0
+
+WORKDIR /app
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY LICENSE ./LICENSE
+COPY pyproject.toml requirements-base.txt requirements-api.txt requirements-package.txt ./
+COPY --from=rust-builder /wheels /wheels
 COPY api ./api
 COPY betelgeuze_app ./betelgeuze_app
 COPY betelgeuze_engine_v2 ./betelgeuze_engine_v2
 COPY betelgeuze_product ./betelgeuze_product
 COPY config ./config
 COPY viewer ./viewer
-COPY third_party ./third_party
-RUN test ! -e /app/benchmarks \
-    && python -m pip install --no-cache-dir --upgrade pip \
-    && python -m pip install --no-cache-dir . \
-    && python -m pip install --no-cache-dir -r requirements-api.txt -r requirements-deploy.txt -r requirements-product-rocm.txt \
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        -r requirements-base.txt \
+        -r requirements-package.txt \
+        -r requirements-api.txt \
+    && python -m pip install --no-cache-dir --no-deps /wheels/*.whl \
+    && python -m pip install --no-cache-dir --no-deps . \
+    && rm -rf /wheels \
+    && test ! -e /app/benchmarks \
+    && test ! -e /app/tools \
+    && test ! -e /app/core \
+    && test ! -e /app/betelgeuze_ai_md \
+    && test ! -e /app/betelgeuze_engine \
+    && test ! -e /app/betelgeuze_cameo \
+    && test ! -e /app/betelgeuze_cleanup \
     && betelgeuze --help > /dev/null \
-    && betelgeuze doctor --json > /dev/null \
     && betelgeuze-dock --help > /dev/null \
-    && betelgeuze-dock prepared-refine --help > /dev/null \
-    && betelgeuze-dock prepared-jobs --help > /dev/null \
-    && python -c "import torch; assert torch.version.hip, 'Product image must use a PyTorch ROCm/HIP build'; print('product rocm hip runtime ok')"
+    && betelgeuze doctor --json > /tmp/doctor.json \
+    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == 'v0.8.1-beta'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
+    && python -c "import sys, api.commercial_app, betelgeuze_engine_v2_native; assert 'torch' not in sys.modules" \
+    && rm -f /tmp/doctor.json
+
+RUN mkdir -p /tmp/smoke \
+    && python -c "import base64, pathlib; pathlib.Path('/tmp/smoke/receptor.pdb').write_bytes(base64.b64decode('QVRPTSAgICAgIDEgIE4gICBBTEEgQSAgIDEgICAgICAtMy44ODQgICAxLjE0MiAgIDAuMDkyICAxLjAwICAwLjAwICAgICAgICAgICBOCkFUT00gICAgICAyICBDQSAgQUxBIEEgICAxICAgICAgLTIuODA4ICAgMC41NzUgIC0wLjczOCAgMS4wMCAgMC4wMCAgICAgICAgICAgQwpBVE9NICAgICAgMyAgQyAgIEFMQSBBICAgMSAgICAgIC0xLjg0NSAgIDAuMDA5ICAgMC4yMjQgIDEuMDAgIDAuMDAgICAgICAgICAgIEMKQVRPTSAgICAgIDQgIE8gICBBTEEgQSAgIDEgICAgICAtMi4xMTYgICAwLjExNyAgIDEuNDY5ICAxLjAwICAwLjAwICAgICAgICAgICBPCkFUT00gICAgICA1ICBDQiAgQUxBIEEgICAxICAgICAgLTIuMjQ3ICAgMS43MDYgIC0xLjU2NiAgMS4wMCAgMC4wMCAgICAgICAgICAgQwpBVE9NICAgICAgNiAgTiAgIFNFUiBBICAgMiAgICAgIC0wLjY0NyAgLTAuNjM5ICAtMC4xODYgIDEuMDAgIDAuMDAgICAgICAgICAgIE4KQVRPTSAgICAgIDcgIENBICBTRVIgQSAgIDIgICAgICAgMC4yNTggIC0xLjE3NCAgIDAuODM0ICAxLjAwICAwLjAwICAgICAgICAgICBDCkFUT00gICAgICA4ICBDICAgU0VSIEEgICAyICAgICAgIDEuNjI4ICAtMC42MzcgICAwLjcyNCAgMS4wMCAgMC4wMCAgICAgICAgICAgQwpBVE9NICAgICAgOSAgTyAgIFNFUiBBICAgMiAgICAgICAyLjQ3MCAgLTEuMDYzICAgMS41ODUgIDEuMDAgIDAuMDAgICAgICAgICAgIE8KQVRPTSAgICAgMTAgIENCICBTRVIgQSAgIDIgICAgICAgMC4yNjcgIC0yLjY4NiAgIDAuNTY1ICAxLjAwICAwLjAwICAgICAgICAgICBDCkFUT00gICAgIDExICBPRyAgU0VSIEEgICAyICAgICAgLTAuOTk4ICAtMy4yMTEgICAwLjY4NSAgMS4wMCAgMC4wMCAgICAgICAgICAgTwpBVE9NICAgICAxMiAgTiAgIEdMWSBBICAgMyAgICAgICAyLjAxNyAgIDAuMzA0ICAtMC4yNzUgIDEuMDAgIDAuMDAgICAgICAgICAgIE4KQVRPTSAgICAgMTMgIENBICBHTFkgQSAgIDMgICAgICAgMy4zNzQgICAwLjgxMyAgLTAuMzU1ICAxLjAwICAwLjAwICAgICAgICAgICBDCkFUT00gICAgIDE0ICBDICAgR0xZIEEgICAzICAgICAgIDMuNjkyICAgMS40OTMgICAwLjkwNSAgMS4wMCAgMC4wMCAgICAgICAgICAgQwpBVE9NICAgICAxNSAgTyAgIEdMWSBBICAgMyAgICAgICA0LjgyNCAgIDIuMDQxICAgMS4xMjAgIDEuMDAgIDAuMDAgICAgICAgICAgIE8KQVRPTSAgICAgMTYgIE9YVCBHTFkgQSAgIDMgICAgICAgMi43ODYgICAxLjU5OCAgIDEuOTczICAxLjAwICAwLjAwICAgICAgICAgICBPCkVORAo=')); pathlib.Path('/tmp/smoke/ligand.sdf').write_bytes(base64.b64decode('CiAgICAgUkRLaXQgICAgICAgICAgM0QKCiAgOSAgOCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMDk5OSBWMjAwMAogICAtMC45MTE2ICAgIDAuMjQ1OSAgIC0wLjExMzggQyAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAKICAgIDAuNDQwMSAgIC0wLjQwOTIgICAtMC4yNjU1IEMgICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwCiAgICAxLjM2ODYgICAgMC41MjE4ICAgIDAuMjI1MyBPICAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMAogICAtMC45ODE0ICAgIDEuMjAxNSAgIC0wLjY2NDAgSCAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAKICAgLTAuOTkyOCAgICAwLjUwMzEgICAgMC45NjkzIEggICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwCiAgIC0xLjc1OTQgICAtMC40MDY5ICAgLTAuMzQyMyBIICAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMAogICAgMC40MTEzICAgLTEuMzI3MyAgICAwLjM3MTYgSCAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAKICAgIDAuNzIzNiAgIC0wLjYyMzIgICAtMS4zMDI4IEggICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwCiAgICAxLjcwMTYgICAgMC4yOTQzICAgIDEuMTIyMSBIICAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMAogIDEgIDIgIDEgIDAKICAyICAzICAxICAwCiAgMSAgNCAgMSAgMAogIDEgIDUgIDEgIDAKICAxICA2ICAxICAwCiAgMiAgNyAgMSAgMAogIDIgIDggIDEgIDAKICAzICA5ICAxICAwCk0gIEVORAoKJCQkJAo='))" \
+    && betelgeuze dock --receptor /tmp/smoke/receptor.pdb --ligand /tmp/smoke/ligand.sdf --out-dir /tmp/smoke/out --top-k 2 --conformers 2 --ils-exhaustiveness 1 --ils-n-polish 2 --ils-thread-count 1 > /tmp/smoke/dock.json \
+    && python -c "import json, pathlib; d=json.load(open('/tmp/smoke/dock.json')); assert d['status'] == 'ok'; assert d['claim_safe'] is False; assert d['outputs']['top_poses_sdf'] == 'top_poses.sdf'; p=pathlib.Path('/tmp/smoke/out/top_poses.sdf'); assert p.is_file() and p.stat().st_size > 0; t=p.read_text(encoding='utf-8'); assert 'V2000' in t and 'M  END' in t and t.rstrip().endswith(chr(36)*4)" \
+    && python -c "import io, json, pathlib, sys; from betelgeuze_app.cli import _run_dock; buf=io.StringIO(); old=sys.stdout; sys.stdout=buf; rc=_run_dock(['--receptor','/tmp/smoke/receptor.pdb','--ligand','/tmp/smoke/ligand.sdf','--out-dir','/tmp/smoke/out-py','--top-k','2','--conformers','2','--ils-exhaustiveness','1','--ils-n-polish','2','--ils-thread-count','1']); sys.stdout=old; d=json.loads(buf.getvalue()); assert rc == 0 and d['status'] == 'ok' and d['claim_safe'] is False; assert 'torch' not in sys.modules; p=pathlib.Path('/tmp/smoke/out-py/top_poses.sdf'); assert p.is_file() and p.stat().st_size > 0; t=p.read_text(encoding='utf-8'); assert 'V2000' in t and 'M  END' in t and t.rstrip().endswith(chr(36)*4); print('dock smoke ok')" \
+    && rm -rf /tmp/smoke
 
 RUN mkdir -p logs runs \
     && chmod -R a+rwX logs runs
 
 EXPOSE 8000
-CMD ["betelgeuze", "serve", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api.commercial_app:app", "--host", "0.0.0.0", "--port", "8000"]

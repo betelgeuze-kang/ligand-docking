@@ -15,7 +15,8 @@ Composes the ported P0 modules into one deterministic execution path:
 6. rescore refined coordinates with ``scorer_v1``,
 7. diagnose pose validity with ``p0_validity``,
 
-and writes ``summary.json``, ``top_poses.json``, ``top_poses.pdb`` and a
+and writes ``summary.json``, ``top_poses.json``, ``top_poses.pdb``,
+``top_poses.sdf`` (when V2000 export succeeds; fail-closed otherwise) and a
 minimal ``receipt.json``.  This module deliberately makes no scientific
 validity claim: ``claim_safe`` is always ``False`` and the score is an
 uncalibrated chemistry-aware pose-ordering score with unvalidated proxy partial
@@ -51,7 +52,12 @@ from betelgeuze_engine_v2.docking.p0_validity import (
     DEFAULT_RADII_ANGSTROM,
     diagnose_pose,
 )
-from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
+from betelgeuze_engine_v2.io import (
+    parse_mmcif_receptor,
+    parse_pdb,
+    parse_sdf_v2000,
+)
+from betelgeuze_engine_v2.io.writers import write_multi_pose_sdf
 from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
@@ -79,7 +85,8 @@ RIGID_LIGAND_MIN_HEAVY_ATOMS = 6
 DEFAULT_MAX_CONFORMERS = 8
 MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
-ENGINE_VERSION = "v0.5.0-beta"
+ENGINE_VERSION = "v0.8.1-beta"
+SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
 _LEGACY_STATE: dict[str, object] = {}
 
@@ -133,11 +140,13 @@ SOFT_CORE_MAX_TORSION_STEP = 0.5
 REFINEMENT_SET_MAX = 16
 REFINEMENT_SET_MIN = 12
 CLAIM_SAFE_REASON = (
-    "research prototype: pose score is an uncalibrated chemistry-aware "
-    "scorer_v1 ordering score with unvalidated deterministic proxy partial "
-    "charges, not a calibrated or validated binding affinity; p0_validity is "
-    "a diagnostic, not a PoseBusters or production gate; no scientific "
-    "validity, calibrated free-energy, or affinity claim is made"
+    "research prototype: the active flagship pose score is the uncalibrated "
+    "chemistry-aware scorer_v2 (v2+ils+r35) ordering score with unvalidated "
+    "deterministic proxy partial charges; legacy v1 mode uses the historical "
+    "scorer_v1 with the same unvalidated proxy charges; these scores are not "
+    "a calibrated or validated binding affinity; p0_validity is a diagnostic, "
+    "not a PoseBusters or production gate; no scientific validity, "
+    "calibrated free-energy, or affinity claim is made"
 )
 DEFAULT_RADIUS_ANGSTROM = 1.70
 
@@ -178,20 +187,121 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
     )
 
 
+def _resolve_receptor_cleaning(
+    receptor_cleaning: str | bool | None,
+    receptor_altloc_policy: str | None,
+    receptor_connectivity_policy: str | None,
+) -> tuple[str, str, str]:
+    if receptor_cleaning is None:
+        cleaning_mode = "strict"
+    elif isinstance(receptor_cleaning, bool):
+        cleaning_mode = "rcsb_opt_in" if receptor_cleaning else "strict"
+    elif isinstance(receptor_cleaning, str):
+        normalized = receptor_cleaning.strip().lower()
+        if normalized in {"strict", "none", "off", "default", "false"}:
+            cleaning_mode = "strict"
+        elif normalized in {"rcsb_opt_in", "rcsb", "clean", "true", "on"}:
+            cleaning_mode = "rcsb_opt_in"
+        else:
+            raise ValueError(
+                f"unsupported receptor_cleaning: {receptor_cleaning!r}"
+            )
+    else:
+        raise ValueError("receptor_cleaning must be a bool or string")
+
+    if receptor_altloc_policy is None:
+        altloc_policy = (
+            "highest_occupancy"
+            if cleaning_mode == "rcsb_opt_in"
+            else "reject"
+        )
+    else:
+        altloc_policy = str(receptor_altloc_policy).strip().lower()
+        if altloc_policy not in {"reject", "first", "highest_occupancy"}:
+            raise ValueError(
+                f"unsupported receptor_altloc_policy: {receptor_altloc_policy!r}"
+            )
+    if receptor_connectivity_policy is None:
+        connectivity_policy = (
+            "record_unrepresented"
+            if cleaning_mode == "rcsb_opt_in"
+            else "reject_unrepresented"
+        )
+    else:
+        connectivity_policy = str(receptor_connectivity_policy).strip().lower()
+        if connectivity_policy not in {
+            "reject_unrepresented",
+            "record_unrepresented",
+        }:
+            raise ValueError(
+                "unsupported receptor_connectivity_policy: "
+                f"{receptor_connectivity_policy!r}"
+            )
+    return cleaning_mode, altloc_policy, connectivity_policy
+
+
+def _receptor_cleaning_summary(
+    cleaning_mode: str,
+    altloc_policy: str,
+    connectivity_policy: str,
+) -> dict[str, Any]:
+    if (
+        cleaning_mode == "strict"
+        and altloc_policy == "reject"
+        and connectivity_policy == "reject_unrepresented"
+    ):
+        return {}
+    return {
+        "receptor_cleaning": cleaning_mode,
+        "receptor_altloc_policy": altloc_policy,
+        "receptor_connectivity_policy": connectivity_policy,
+    }
+
+
 def _load_structure(
-    path: Path, kind: str, *, backend: str = "torch"
+    path: Path,
+    kind: str,
+    *,
+    backend: str = "torch",
+    altloc_policy: str = "reject",
+    connectivity_policy: str = "reject_unrepresented",
 ) -> AllAtomSystem:
     if not path.is_file():
         raise FileNotFoundError(f"{kind} file not found: {path}")
     suffix = path.suffix.lower()
-    text = path.read_text(encoding="utf-8")
-    if suffix == ".pdb":
-        system = parse_pdb(text, source_id=str(path), backend=backend)
+    if suffix in {".cif", ".mmcif"}:
+        if kind != "receptor":
+            raise ValueError(
+                f"unsupported {kind} extension {suffix!r}; expected .pdb, .sdf or .mol"
+            )
+        text = path.read_text(encoding="utf-8")
+        system = parse_mmcif_receptor(
+            text,
+            source_id=str(path),
+            backend=backend,
+            altloc_policy=altloc_policy,
+            connectivity_policy=connectivity_policy,
+        )
+    elif suffix == ".pdb":
+        text = path.read_text(encoding="utf-8")
+        system = parse_pdb(
+            text,
+            source_id=str(path),
+            backend=backend,
+            altloc_policy=altloc_policy,
+            connectivity_policy=connectivity_policy,
+        )
     elif suffix in {".sdf", ".mol"}:
+        text = path.read_text(encoding="utf-8")
         system = parse_sdf_v2000(text, source_id=str(path), backend=backend)
     else:
+        expected = (
+            ".pdb, .cif, .mmcif, .sdf or .mol"
+            if kind == "receptor"
+            else ".pdb, .sdf or .mol"
+        )
         raise ValueError(
-            f"unsupported {kind} extension {suffix!r}; expected .pdb, .sdf or .mol"
+            f"unsupported {kind} extension {suffix!r}; expected {expected}"
         )
     if system.model_count != 1:
         raise ValueError(
@@ -511,6 +621,76 @@ def _write_pose_pdb(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _sdf_pose_properties(
+    item: Mapping[str, Any], *, rank: int
+) -> dict[str, str]:
+    """Build the frozen eight-tag SDF property table for one ranked pose."""
+    score = float(item["score"])
+    if not math.isfinite(score):
+        raise ValueError("non-finite pose score cannot be exported to SDF")
+    validity = item.get("validity")
+    valid = bool(
+        isinstance(validity, Mapping) and validity.get("valid") is True
+    )
+
+    def rescore_value(key: str) -> str:
+        if key not in item or item[key] is None:
+            return SDF_MISSING_RESCORE_VALUE
+        value = float(item[key])
+        if not math.isfinite(value):
+            raise ValueError(f"non-finite {key} cannot be exported to SDF")
+        return repr(value)
+
+    return {
+        "BETELGEUZE_RANK": str(int(rank)),
+        "BETELGEUZE_CANDIDATE_ID": str(item.get("candidate_id", "")),
+        "BETELGEUZE_SCORE_V2": repr(score),
+        "BETELGEUZE_RESCORE_R2": rescore_value("rescore_score"),
+        "BETELGEUZE_RESCORE_R35": rescore_value("rescorer_r3_score"),
+        "BETELGEUZE_PB_VALID": "true" if valid else "false",
+        "BETELGEUZE_ENGINE_VERSION": ENGINE_VERSION,
+        "BETELGEUZE_CLAIM_SAFE": "false",
+    }
+
+
+def _write_top_poses_sdf(
+    path: Path,
+    ligand: AllAtomSystem,
+    ranked_poses: Sequence[Mapping[str, Any]],
+) -> tuple[str | None, str | None]:
+    """Write ranked poses to one multi-record SDF, fail-closed on any error."""
+    try:
+        coordinates = [
+            np.asarray(item["coordinates"], dtype=np.float64)
+            for item in ranked_poses
+        ]
+        properties = [
+            _sdf_pose_properties(item, rank=rank)
+            for rank, item in enumerate(ranked_poses, start=1)
+        ]
+        titles = []
+        for rank, item in enumerate(ranked_poses, start=1):
+            title = (
+                f"Betelgeuze {ENGINE_VERSION} rank {rank} "
+                f"{item.get('candidate_id', '')}"
+            )
+            titles.append(" ".join(title.split())[:80])
+        write_multi_pose_sdf(
+            path,
+            ligand,
+            coordinates,
+            titles=titles,
+            properties=properties,
+        )
+        return str(path), None
+    except Exception as exc:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None, f"{type(exc).__name__}: {exc}"
+
+
 def _objective_value(objective: Any, coordinates: torch.Tensor) -> float:
     _ensure_legacy_loaded()
     sample = objective(coordinates.detach().clone())
@@ -778,6 +958,7 @@ def _failed_result(
             "status": "failed",
             "error": f"{error}; receipt write failed: {type(exc).__name__}: {exc}",
             "receipt_path": None,
+            "top_poses_sdf_path": None,
         }
     return {
         **summary,
@@ -785,6 +966,7 @@ def _failed_result(
         "error": error,
         "summary_path": str(out_dir / "summary.json"),
         "receipt_path": str(out_dir / "receipt.json"),
+        "top_poses_sdf_path": None,
     }
 
 
@@ -1099,6 +1281,22 @@ def _resolve_coordinate_backend(
     return "numpy" if want_ils else "torch"
 
 
+def _native_binding_supports_guided_seeds(function: Any) -> bool:
+    try:
+        parameters = inspect.signature(function).parameters
+    except (TypeError, ValueError):
+        return False
+    for parameter in parameters.values():
+        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == "guided_seeds" and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
 def run_docking_pipeline(
     receptor_path: str | Path,
     ligand_path: str | Path,
@@ -1119,6 +1317,11 @@ def run_docking_pipeline(
     rescorer_r2_enabled: bool = False,
     rescorer_r2_model: Any | None = None,
     rescorer_r3_model: Any | None = None,
+    receptor_cleaning: str | bool | None = "strict",
+    receptor_altloc_policy: str | None = None,
+    receptor_connectivity_policy: str | None = None,
+    guided_seeds: bool = False,
+    post_relax: bool = False,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1157,12 +1360,39 @@ def run_docking_pipeline(
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config
         )
+        (
+            receptor_cleaning_mode,
+            resolved_altloc_policy,
+            resolved_connectivity_policy,
+        ) = _resolve_receptor_cleaning(
+            receptor_cleaning,
+            receptor_altloc_policy,
+            receptor_connectivity_policy,
+        )
+        if not isinstance(guided_seeds, bool):
+            raise ValueError("guided_seeds must be a bool")
+        if guided_seeds and backend != "numpy":
+            raise ValueError(
+                "guided_seeds=True requires the flagship v2 Rust ILS path "
+                "(scorer_version='v2', search_engine='ils')"
+            )
+        if not isinstance(post_relax, bool):
+            raise ValueError("post_relax must be a bool")
+        if post_relax and backend != "numpy":
+            raise ValueError(
+                "post_relax=True requires the flagship v2 Rust ILS path "
+                "(scorer_version='v2', search_engine='ils')"
+            )
         if backend == "torch":
             _ensure_legacy_loaded()
         timings: dict[str, float] = {}
         phase = time.perf_counter()
         receptor_original = _load_structure(
-            receptor_file, "receptor", backend=backend
+            receptor_file,
+            "receptor",
+            backend=backend,
+            altloc_policy=resolved_altloc_policy,
+            connectivity_policy=resolved_connectivity_policy,
         )
         ligand_original = _load_structure(
             ligand_file, "ligand", backend=backend
@@ -1290,6 +1520,10 @@ def run_docking_pipeline(
         scorer_v2_session: Any | None = None
         nested_topology: Any | None = None
         use_rust_ils = False
+        guided_payload: dict[str, Any] | None = None
+        guided_native_seed_count = 0
+        guided_seed_summary: dict[str, Any] | None = None
+        post_relax_summary: dict[str, Any] | None = None
         scoring_session: Any | None = None
         large_ring_rigid_fallback = False
         large_ring_fallback_reason = ""
@@ -1485,6 +1719,32 @@ def run_docking_pipeline(
                 else:
                     eff_threads = max(1, min(4, int(os.cpu_count() or 4)))
 
+            if guided_seeds:
+                if not _native_binding_supports_guided_seeds(
+                    _native_v2.run_rust_ils_docking
+                ):
+                    raise RuntimeError(
+                        "installed betelgeuze_engine_v2_native.run_rust_ils_docking "
+                        "does not support guided_seeds; rebuild the Wave 3 native "
+                        "binding or disable guided_seeds"
+                    )
+                from betelgeuze_engine_v2.docking.guided_anchors import (
+                    extract_guided_anchors,
+                    guided_seed_tuples,
+                )
+
+                guided_phase = time.perf_counter()
+                guided_payload = extract_guided_anchors(
+                    ligand,
+                    receptor,
+                    ligand_coordinates=ligand_coordinates,
+                    receptor_coordinates=receptor_coordinates,
+                    pocket_center=pocket_definition["center"],
+                    pocket_size=pocket_definition["size"],
+                )
+                guided_seed_tuples(guided_payload)
+                timings["guided_seeds"] = time.perf_counter() - guided_phase
+
             phase = time.perf_counter()
             n_conf = len(conformer_coordinates)
             grid_build_ms_total = 0.0
@@ -1503,27 +1763,63 @@ def run_docking_pipeline(
                 ref_np = np.ascontiguousarray(
                     to_numpy(c_tensor, dtype=np.float64), dtype=np.float64
                 )
-                ils_res = _native_v2.run_rust_ils_docking(
-                    scorer_v2_session._native,
-                    ref_np,
-                    list(nested_topology.heavy_mask),
-                    list(nested_topology.bonds),
-                    list(nested_topology.rotatable_bonds),
-                    master_seed=int(SEARCH_SEED) + c_idx * 7919,
-                    exhaustiveness=conf_exh,
-                    mc_steps=int(ils_mc_steps),
-                    grid_spacing=float(ils_grid_spacing),
-                    grid_margin=3.0,
-                    n_polish=int(ils_n_polish),
-                    cluster_rmsd=1.0,
-                    thread_count=eff_threads,
-                    mc_bfgs_iters=30,
-                    polish_bfgs_iters=120 if refine else 1,
-                )
+                if guided_seeds:
+                    assert guided_payload is not None
+                    ils_res = _native_v2.run_rust_ils_docking(
+                        scorer_v2_session._native,
+                        ref_np,
+                        list(nested_topology.heavy_mask),
+                        list(nested_topology.bonds),
+                        list(nested_topology.rotatable_bonds),
+                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
+                        exhaustiveness=conf_exh,
+                        mc_steps=int(ils_mc_steps),
+                        grid_spacing=float(ils_grid_spacing),
+                        grid_margin=3.0,
+                        n_polish=int(ils_n_polish),
+                        cluster_rmsd=1.0,
+                        thread_count=eff_threads,
+                        mc_bfgs_iters=30,
+                        polish_bfgs_iters=120 if refine else 1,
+                        guided_seeds=[
+                            [float(value) for value in seed]
+                            for seed in guided_payload["seeds"]
+                        ],
+                    )
+                else:
+                    ils_res = _native_v2.run_rust_ils_docking(
+                        scorer_v2_session._native,
+                        ref_np,
+                        list(nested_topology.heavy_mask),
+                        list(nested_topology.bonds),
+                        list(nested_topology.rotatable_bonds),
+                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
+                        exhaustiveness=conf_exh,
+                        mc_steps=int(ils_mc_steps),
+                        grid_spacing=float(ils_grid_spacing),
+                        grid_margin=3.0,
+                        n_polish=int(ils_n_polish),
+                        cluster_rmsd=1.0,
+                        thread_count=eff_threads,
+                        mc_bfgs_iters=30,
+                        polish_bfgs_iters=120 if refine else 1,
+                    )
                 grid_build_ms_total += float(ils_res["grid_build_ms"])
                 ils_mc_bfgs_ms_total += float(ils_res["ils_mc_bfgs_ms"])
                 exact_polish_ms_total += float(ils_res["exact_polish_ms"])
                 total_mc_evals += int(ils_res["total_mc_evals"])
+                if guided_seeds:
+                    guided_native_seed_count = max(
+                        guided_native_seed_count,
+                        int(
+                            ils_res.get(
+                                "guided_seed_count",
+                                len(guided_payload["seeds"])
+                                if guided_payload is not None
+                                else 0,
+                            )
+                        ),
+                    )
                 last_ils_meta = ils_res
                 for pose in ils_res["poses"]:
                     pose["conformer_index"] = c_idx
@@ -1577,6 +1873,16 @@ def run_docking_pipeline(
             timings["ils_mc_bfgs"] = ils_mc_bfgs_ms_total / 1000.0
             timings["exact_polish"] = exact_polish_ms_total / 1000.0
             timings["batch_scoring"] = 0.0
+            if guided_seeds and guided_payload is not None:
+                guided_seed_summary = {
+                    **guided_payload,
+                    "enabled": True,
+                    "native_guided_seed_count": int(guided_native_seed_count),
+                    "timings_sec": float(timings.get("guided_seeds", 0.0)),
+                    "claim_safe": False,
+                    "calibrated": False,
+                    "scientifically_validated": False,
+                }
 
             phase = time.perf_counter()
             receptor_validity_roles = _receptor_validity_roles(receptor)
@@ -1802,6 +2108,95 @@ def run_docking_pipeline(
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            if post_relax:
+                from betelgeuze_engine_v2.docking.post_relax import (
+                    run_post_relax_top_k,
+                )
+
+                post_phase = time.perf_counter()
+                if (
+                    ligand.atom_count == orig_ligand_count
+                    and ligand_original.atom_count == orig_ligand_count
+                ):
+                    post_charge_atoms = ligand.atoms
+                else:
+                    post_charge_atoms = ligand_original.atoms
+                post_charges = [
+                    float(atom.partial_charge_e)
+                    if getattr(atom, "partial_charge_e", None) is not None
+                    else float(getattr(atom, "formal_charge", 0))
+                    for atom in post_charge_atoms
+                ]
+                if len(post_charges) != orig_ligand_count:
+                    post_charges = [
+                        float(getattr(atom, "formal_charge", 0))
+                        for atom in ligand_original.atoms
+                    ]
+                post_scorer_and_grad = None
+                if (
+                    scorer_v2_session is not None
+                    and ligand.atom_count == orig_ligand_count
+                ):
+                    def _post_relax_scorer_and_grad(
+                        coordinates: Any,
+                        _session: Any = scorer_v2_session,
+                    ) -> tuple[float, np.ndarray]:
+                        return _session.score_and_grad(
+                            np.asarray(coordinates, dtype=np.float64),
+                            soft_core=False,
+                        )
+
+                    post_scorer_and_grad = _post_relax_scorer_and_grad
+
+                def _post_relax_validity(
+                    coordinates: np.ndarray,
+                ) -> dict[str, Any]:
+                    diagnostic = diagnose_pose(
+                        coordinates,
+                        orig_ligand_elements,
+                        receptor_coordinates,
+                        receptor_elements,
+                        receptor_roles=receptor_validity_roles,
+                        bond_pairs=orig_ligand_bond_pairs,
+                        algorithm="sparse",
+                        reference_ligand_system=ligand_original,
+                        reference_ligand_coordinates=orig_ligand_coordinates,
+                        reference_stereochemistry_profile=ref_profile,
+                    )
+                    return _validity_payload(diagnostic)
+
+                post_ligand_bonds = [
+                    {
+                        "atom_i": int(bond.atom_i),
+                        "atom_j": int(bond.atom_j),
+                        "order": float(bond.order),
+                        "aromatic": bool(bond.aromatic),
+                    }
+                    for bond in ligand_original.bonds
+                ]
+                post_formal_charges = [
+                    int(atom.formal_charge) for atom in ligand_original.atoms
+                ]
+                post_payload = run_post_relax_top_k(
+                    evaluated_top,
+                    ligand_atom_count=orig_ligand_count,
+                    ligand_elements=orig_ligand_elements,
+                    ligand_charges=post_charges,
+                    receptor_coordinates=receptor_coordinates,
+                    receptor_elements=receptor_elements,
+                    validity_evaluator=_post_relax_validity,
+                    scorer_and_grad=post_scorer_and_grad,
+                    # Covalent topology/orders + formal charges for chemistry-
+                    # preserving relaxation and the strict geometry gate;
+                    # rings/chirality are derived deterministically from this
+                    # topology and the reference pose coordinates.
+                    ligand_bonds=post_ligand_bonds,
+                    ligand_bond_pairs=orig_ligand_bond_pairs,
+                    ligand_formal_charges=post_formal_charges,
+                )
+                timings["post_relax"] = time.perf_counter() - post_phase
+                post_payload["timings_sec"] = float(timings["post_relax"])
+                post_relax_summary = post_payload
             for item in evaluated_top:
                 item["interactions"] = analyze_pose_interactions(
                     receptor,
@@ -1926,6 +2321,11 @@ def run_docking_pipeline(
                 "top_k": top_k,
                 "refine": refine,
                 "max_conformers": int(max_conformers),
+                **_receptor_cleaning_summary(
+                    receptor_cleaning_mode,
+                    resolved_altloc_policy,
+                    resolved_connectivity_policy,
+                ),
                 "conformers": dict(conformer_summary),
                 "score_units": SCORER_SCORE_UNITS,
                 "rotor_count": int(nested_topology.n_rot),
@@ -1976,7 +2376,55 @@ def run_docking_pipeline(
                     ),
                     "conformer_count": int(n_conf),
                     "polished_basin_count": int(all_evaluated_count),
+                    **(
+                        {
+                            "guided_seeds": {
+                                "enabled": True,
+                                "seed_count": int(
+                                    guided_seed_summary["seed_count"]
+                                ),
+                                "native_guided_seed_count": int(
+                                    guided_seed_summary[
+                                        "native_guided_seed_count"
+                                    ]
+                                ),
+                                "mode": str(guided_seed_summary["mode"]),
+                                "anchor_count": int(
+                                    guided_seed_summary["anchor_count"]
+                                ),
+                                "fingerprint_sha256": str(
+                                    guided_seed_summary[
+                                        "fingerprint_sha256"
+                                    ]
+                                ),
+                                "timings_sec": float(
+                                    guided_seed_summary["timings_sec"]
+                                ),
+                                "claim_safe": False,
+                                "calibrated": False,
+                                "scientifically_validated": False,
+                            },
+                            "guided_seed_count": int(
+                                guided_seed_summary["native_guided_seed_count"]
+                            ),
+                            "guided_seed_requested_count": int(
+                                guided_seed_summary["seed_count"]
+                            ),
+                        }
+                        if guided_seed_summary is not None
+                        else {}
+                    ),
                 },
+                **(
+                    {"guided_seeds": guided_seed_summary}
+                    if guided_seed_summary is not None
+                    else {}
+                ),
+                **(
+                    {"post_relax": post_relax_summary}
+                    if post_relax_summary is not None
+                    else {}
+                ),
                 **(
                     {"rescorer_r2": rescorer_r2_summary}
                     if rescorer_r2_enabled
@@ -2014,6 +2462,7 @@ def run_docking_pipeline(
                     "summary": "summary.json",
                     "top_poses_json": "top_poses.json",
                     "top_poses_pdb": "top_poses.pdb",
+                    "top_poses_sdf": "top_poses.sdf",
                 },
             }
             _write_json(out_path / "top_poses.json", pose_payload)
@@ -2023,6 +2472,14 @@ def run_docking_pipeline(
                 ligand_original,
                 evaluated_top,
             )
+            sdf_path, sdf_error = _write_top_poses_sdf(
+                out_path / "top_poses.sdf",
+                ligand_original,
+                evaluated_top,
+            )
+            if sdf_path is None:
+                summary["outputs"]["top_poses_sdf"] = None
+                summary["sdf_export_error"] = sdf_error or "SDF export failed"
             timings["write"] = time.perf_counter() - phase
             summary["elapsed_sec"] = time.perf_counter() - started
             _write_json(out_path / "summary.json", summary)
@@ -2030,7 +2487,11 @@ def run_docking_pipeline(
                 "run_id": run_id,
                 "status": "ok",
                 "inputs_sha256": inputs_sha256,
-                "outputs": dict(summary["outputs"]),
+                "outputs": {
+                    key: value
+                    for key, value in summary["outputs"].items()
+                    if isinstance(value, str)
+                },
                 "elapsed_sec": time.perf_counter() - started,
                 "error": None,
             }
@@ -2040,6 +2501,7 @@ def run_docking_pipeline(
                 "summary_path": str(out_path / "summary.json"),
                 "top_poses_json_path": str(out_path / "top_poses.json"),
                 "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+                "top_poses_sdf_path": sdf_path,
                 "receipt_path": str(out_path / "receipt.json"),
                 "receipt": receipt,
             }
@@ -2576,6 +3038,11 @@ def run_docking_pipeline(
             "top_k": top_k,
             "refine": refine,
             "max_conformers": int(max_conformers),
+            **_receptor_cleaning_summary(
+                receptor_cleaning_mode,
+                resolved_altloc_policy,
+                resolved_connectivity_policy,
+            ),
             "conformers": dict(conformer_summary),
             "score_units": SCORER_SCORE_UNITS,
             "rotor_count": len(rotors),
@@ -2720,6 +3187,7 @@ def run_docking_pipeline(
                 "summary": "summary.json",
                 "top_poses_json": "top_poses.json",
                 "top_poses_pdb": "top_poses.pdb",
+                "top_poses_sdf": "top_poses.sdf",
             },
         }
         _write_json(out_path / "top_poses.json", pose_payload)
@@ -2729,13 +3197,25 @@ def run_docking_pipeline(
             ligand_original,
             evaluated,
         )
+        sdf_path, sdf_error = _write_top_poses_sdf(
+            out_path / "top_poses.sdf",
+            ligand_original,
+            evaluated,
+        )
+        if sdf_path is None:
+            summary["outputs"]["top_poses_sdf"] = None
+            summary["sdf_export_error"] = sdf_error or "SDF export failed"
         timings["write"] = time.perf_counter() - phase
         _write_json(out_path / "summary.json", summary)
         receipt = {
             "run_id": run_id,
             "status": "ok",
             "inputs_sha256": inputs_sha256,
-            "outputs": dict(summary["outputs"]),
+            "outputs": {
+                key: value
+                for key, value in summary["outputs"].items()
+                if isinstance(value, str)
+            },
             "elapsed_sec": time.perf_counter() - started,
             "error": None,
         }
@@ -2745,6 +3225,7 @@ def run_docking_pipeline(
             "summary_path": str(out_path / "summary.json"),
             "top_poses_json_path": str(out_path / "top_poses.json"),
             "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+            "top_poses_sdf_path": sdf_path,
             "receipt_path": str(out_path / "receipt.json"),
             "receipt": receipt,
         }

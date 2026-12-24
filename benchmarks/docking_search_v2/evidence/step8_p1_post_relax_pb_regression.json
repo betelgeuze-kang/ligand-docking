@@ -1,0 +1,483 @@
+{
+  "base_commit": "bd5c7bf56e020dc1dd021db6ccc94671ec280cd9",
+  "budget": {
+    "label": "fast_reduced_e4_p8_thread4_diagnostic",
+    "not_comparable_to_sealed_e16_p32_tables": true,
+    "pipeline_config": {
+      "ils_exhaustiveness": 4,
+      "ils_grid_spacing": 0.3,
+      "ils_mc_steps": 0,
+      "ils_n_polish": 8,
+      "ils_thread_count": 4,
+      "refine": true,
+      "rescorer_r2_enabled": true,
+      "rescorer_r2_model": "default",
+      "rescorer_r3_model": "r35",
+      "scorer_version": "v2",
+      "search_engine": "ils",
+      "top_k": 5
+    }
+  },
+  "calibrated": false,
+  "chemistry_gate": {
+    "checks": [
+      "covalent bond lengths",
+      "bond angles",
+      "tetrahedral chirality signed volumes",
+      "planar center out-of-plane volumes",
+      "nonbonded VDW steric clash",
+      "RDKit topology/sanitization/isomeric-SMILES stereochemistry",
+      "validity callback preservation"
+    ],
+    "enabled_in_pipeline": true,
+    "restraints": {
+      "angle_k_kcal_mol_rad2": 1000.0,
+      "angle_tolerance_degrees": 1.0,
+      "bond_k_kcal_mol_a2": 2000.0,
+      "bond_tolerance_angstrom": 0.02,
+      "steric_clash_vdw_scale": 0.65
+    },
+    "schema_id": "betelgeuze.engine_v2_post_relax_chemistry_gate/1.0.0"
+  },
+  "claim_boundary": "Uncalibrated research-prototype empirical chemistry-preservation proof on bounded samples of public redocking cohorts. No scientific validity, calibrated affinity, or product qualification claim. PB Chem-Valid is a geometric/chemistry diagnostic.",
+  "claim_safe": false,
+  "cohorts": {
+    "CASF-85": {
+      "after_pb_chem_valid": 30,
+      "after_pb_failure_categories": {},
+      "after_rmsd": {
+        "max": 9.900547463669072,
+        "mean": 3.8366500090999556,
+        "median": 3.0693635832236414,
+        "n": 30,
+        "sum": 115.09950027299865
+      },
+      "after_top1_success": 11,
+      "after_wall_sec": {
+        "max": 17.33026831799907,
+        "mean": 3.6856980227999885,
+        "median": 2.2269991839993963,
+        "n": 30,
+        "sum": 110.57094068399965
+      },
+      "baseline_pb_chem_valid": 30,
+      "baseline_pb_failure_categories": {},
+      "baseline_rmsd": {
+        "max": 9.900547463669072,
+        "mean": 3.8366610318734278,
+        "median": 3.0693778355603394,
+        "n": 30,
+        "sum": 115.09983095620284
+      },
+      "baseline_top1_success": 11,
+      "baseline_wall_sec": {
+        "max": 13.824689349999971,
+        "mean": 2.6765329806999945,
+        "median": 1.6144460675004666,
+        "n": 30,
+        "sum": 80.29598942099983
+      },
+      "both_pb_chem_valid": 30,
+      "cohort": "CASF-85",
+      "deterministic_repeat_cases": 30,
+      "failures": [],
+      "n_cases": 30,
+      "n_failed": 0,
+      "n_ok": 30,
+      "pb_chem_valid_improvements": 0,
+      "pb_chem_valid_regressions": 0,
+      "pb_eval_wall_sec": {
+        "max": 12.81503853600043,
+        "mean": 1.7197173800002323,
+        "median": 1.0267712944996674,
+        "n": 30,
+        "sum": 51.59152140000697
+      },
+      "post_relax": {
+        "accepted_count": 120,
+        "accepted_pose_energy_delta": {
+          "max": -0.0005892822013979782,
+          "mean": -0.004092928722671085,
+          "median": -0.0037899469752975534,
+          "n": 120,
+          "sum": -0.49115144672053024
+        },
+        "accepted_pose_gb_energy_delta": {
+          "max": 0.0004313366505144245,
+          "mean": -0.011707743443667103,
+          "median": -0.006160137520559772,
+          "n": 120,
+          "sum": -1.4049292132400524
+        },
+        "accepted_rate": 0.8,
+        "all_reject_reasons": {
+          "steric_clash_violation": 30
+        },
+        "chemistry_gate_enabled_cases": 30,
+        "poses_total": 150,
+        "rejected_chemistry_count": 30,
+        "rejected_count": 30,
+        "rollback_count": 30,
+        "top1_accepted_cases": 24,
+        "top1_reject_reasons": {
+          "steric_clash_violation": 6
+        },
+        "top1_rejected_cases": 6,
+        "top1_rollback_cases": 6
+      },
+      "post_relax_ms": {
+        "max": 4248.176559000058,
+        "mean": 1045.0071336332865,
+        "median": 753.0069355007072,
+        "n": 30,
+        "sum": 31350.21400899859
+      },
+      "ranking_top1_unchanged_cases": 30,
+      "rmsd_delta_after_minus_baseline": {
+        "max": 3.900895410868799e-05,
+        "mean": -1.1022773472261587e-05,
+        "median": 0.0,
+        "n": 30,
+        "sum": -0.0003306832041678476
+      },
+      "wall_overhead_sec": {
+        "max": 5.0182719719996385,
+        "mean": 1.009165042099994,
+        "median": 0.544763488001081,
+        "n": 30,
+        "sum": 30.27495126299982
+      },
+      "zero_torch_cases": 30
+    },
+    "PB-Unseen-100": {
+      "after_pb_chem_valid": 30,
+      "after_pb_failure_categories": {},
+      "after_rmsd": {
+        "max": 14.751202587489749,
+        "mean": 4.059513085938553,
+        "median": 2.8876524362095384,
+        "n": 30,
+        "sum": 121.78539257815657
+      },
+      "after_top1_success": 11,
+      "after_wall_sec": {
+        "max": 22.153980805000174,
+        "mean": 4.852155018833522,
+        "median": 2.712267605999841,
+        "n": 30,
+        "sum": 145.56465056500565
+      },
+      "baseline_pb_chem_valid": 30,
+      "baseline_pb_failure_categories": {},
+      "baseline_rmsd": {
+        "max": 14.751205785068723,
+        "mean": 4.0595379322784195,
+        "median": 2.887657549589706,
+        "n": 30,
+        "sum": 121.78613796835256
+      },
+      "baseline_top1_success": 11,
+      "baseline_wall_sec": {
+        "max": 18.83938066399969,
+        "mean": 3.886722366933403,
+        "median": 2.4188127504994554,
+        "n": 30,
+        "sum": 116.60167100800209
+      },
+      "both_pb_chem_valid": 30,
+      "cohort": "PB-Unseen-100",
+      "deterministic_repeat_cases": 30,
+      "failures": [],
+      "n_cases": 30,
+      "n_failed": 0,
+      "n_ok": 30,
+      "pb_chem_valid_improvements": 0,
+      "pb_chem_valid_regressions": 0,
+      "pb_eval_wall_sec": {
+        "max": 3.656493616001171,
+        "mean": 1.1711514529328269,
+        "median": 1.0515349479992437,
+        "n": 30,
+        "sum": 35.13454358798481
+      },
+      "post_relax": {
+        "accepted_count": 117,
+        "accepted_pose_energy_delta": {
+          "max": -0.00011874222171703863,
+          "mean": -0.004807184462284017,
+          "median": -0.00302303783320923,
+          "n": 117,
+          "sum": -0.56244058208723
+        },
+        "accepted_pose_gb_energy_delta": {
+          "max": 0.002836824594993459,
+          "mean": -0.0017725626163691878,
+          "median": -0.0011524061416139375,
+          "n": 117,
+          "sum": -0.20738982611519496
+        },
+        "accepted_rate": 0.78,
+        "all_reject_reasons": {
+          "steric_clash_violation": 33
+        },
+        "chemistry_gate_enabled_cases": 30,
+        "poses_total": 150,
+        "rejected_chemistry_count": 33,
+        "rejected_count": 33,
+        "rollback_count": 33,
+        "top1_accepted_cases": 25,
+        "top1_reject_reasons": {
+          "steric_clash_violation": 5
+        },
+        "top1_rejected_cases": 5,
+        "top1_rollback_cases": 5
+      },
+      "post_relax_ms": {
+        "max": 1994.6205579999514,
+        "mean": 897.143522200046,
+        "median": 813.6856440005431,
+        "n": 30,
+        "sum": 26914.305666001383
+      },
+      "ranking_top1_unchanged_cases": 30,
+      "rmsd_delta_after_minus_baseline": {
+        "max": 3.802042857925514e-05,
+        "mean": -2.4846339866476293e-05,
+        "median": -6.231324372052427e-06,
+        "n": 30,
+        "sum": -0.0007453901959942888
+      },
+      "wall_overhead_sec": {
+        "max": 4.89462934400035,
+        "mean": 0.9654326519001188,
+        "median": 0.5620585365004445,
+        "n": 30,
+        "sum": 28.962979557003564
+      },
+      "zero_torch_cases": 30
+    }
+  },
+  "determinism": {
+    "all_ok_cases_deterministic": true,
+    "deterministic_repeat_cases": 60,
+    "total_ok_cases": 60
+  },
+  "external_evaluator": {
+    "mode": "redock full_report",
+    "posebusters": "0.3.1",
+    "rmsd_method": "RDKit rdMolAlign.CalcRMS symmetry-corrected heavy atoms (maxMatches=1000); GetBestRMS fallback",
+    "rmsd_success_threshold_angstrom": 2.0
+  },
+  "generated_at_utc": "2026-12-24T17:54:05Z",
+  "honest_limitations": [
+    "Fixed deterministic samples (first 30 sorted case_id per cohort), not full cohorts; no outcome-based cherry-picking.",
+    "Fast diagnostic budget e=4/p=8/thread=4 differ from sealed e16/p32 published card tables.",
+    "Top-1 external PoseBusters audit only for this proof; internal post_relax chemistry gate validates all top-k poses.",
+    "All claim flags false; geometric/chemical validity is not affinity prediction or prospective validation."
+  ],
+  "pooled": {
+    "after_pb_chem_valid": 60,
+    "after_pb_failure_categories": {},
+    "after_rmsd": {
+      "max": 14.751202587489749,
+      "mean": 3.948081547519254,
+      "median": 2.8876524362095384,
+      "n": 60,
+      "sum": 236.8848928511553
+    },
+    "after_top1_success": 22,
+    "after_wall_sec": {
+      "max": 22.153980805000174,
+      "mean": 4.268926520816755,
+      "median": 2.565298386500217,
+      "n": 60,
+      "sum": 256.1355912490053
+    },
+    "baseline_pb_chem_valid": 60,
+    "baseline_pb_failure_categories": {},
+    "baseline_rmsd": {
+      "max": 14.751205785068723,
+      "mean": 3.9480994820759236,
+      "median": 2.887657549589706,
+      "n": 60,
+      "sum": 236.88596892455544
+    },
+    "baseline_top1_success": 22,
+    "baseline_wall_sec": {
+      "max": 18.83938066399969,
+      "mean": 3.2816276738166987,
+      "median": 1.6508962320003775,
+      "n": 60,
+      "sum": 196.89766042900192
+    },
+    "both_pb_chem_valid": 60,
+    "cohort": "CASF-85",
+    "deterministic_repeat_cases": 60,
+    "failures": [],
+    "n_cases": 60,
+    "n_failed": 0,
+    "n_ok": 60,
+    "pb_chem_valid_improvements": 0,
+    "pb_chem_valid_regressions": 0,
+    "pb_eval_wall_sec": {
+      "max": 12.81503853600043,
+      "mean": 1.4454344164665296,
+      "median": 1.0267712944996674,
+      "n": 60,
+      "sum": 86.72606498799178
+    },
+    "post_relax": {
+      "accepted_count": 237,
+      "accepted_pose_energy_delta": {
+        "max": -0.00011874222171703863,
+        "mean": -0.004445535986530634,
+        "median": -0.0034684817569043958,
+        "n": 237,
+        "sum": -1.0535920288077603
+      },
+      "accepted_pose_gb_energy_delta": {
+        "max": 0.002836824594993459,
+        "mean": -0.006803033921330157,
+        "median": -0.0029649411416698968,
+        "n": 237,
+        "sum": -1.6123190393552473
+      },
+      "accepted_rate": 0.79,
+      "all_reject_reasons": {
+        "steric_clash_violation": 63
+      },
+      "chemistry_gate_enabled_cases": 60,
+      "poses_total": 300,
+      "rejected_chemistry_count": 63,
+      "rejected_count": 63,
+      "rollback_count": 63,
+      "top1_accepted_cases": 49,
+      "top1_reject_reasons": {
+        "steric_clash_violation": 11
+      },
+      "top1_rejected_cases": 11,
+      "top1_rollback_cases": 11
+    },
+    "post_relax_ms": {
+      "max": 4248.176559000058,
+      "mean": 971.0753279166662,
+      "median": 810.322917501253,
+      "n": 60,
+      "sum": 58264.519674999974
+    },
+    "ranking_top1_unchanged_cases": 60,
+    "rmsd_delta_after_minus_baseline": {
+      "max": 3.900895410868799e-05,
+      "mean": -1.793455666936894e-05,
+      "median": -3.390293358496166e-06,
+      "n": 60,
+      "sum": -0.0010760734001621364
+    },
+    "wall_overhead_sec": {
+      "max": 5.0182719719996385,
+      "mean": 0.9872988470000564,
+      "median": 0.544763488001081,
+      "n": 60,
+      "sum": 59.237930820003385
+    },
+    "zero_torch_cases": 60
+  },
+  "product_qualified": false,
+  "protocol_id": "step8-p1-chemistry-preserving-post-relax-30-30/1.0.0",
+  "sample": {
+    "cases_per_cohort": 30,
+    "manifests": [
+      {
+        "cohort": "casf85",
+        "manifest_path": "/tmp/betelgeuze_casf85/manifest.json",
+        "manifest_sha256": "bbb8f578d1088377a0b956ec264791acbebd22525e9b79a1112e317c5afe89a2",
+        "manifest_total": 85,
+        "sample_case_ids": [
+          "1a30",
+          "3ag9",
+          "3bv9",
+          "3up2",
+          "3uri",
+          "3utu",
+          "3uuo",
+          "3wtj",
+          "3wz8",
+          "3zdg",
+          "3zso",
+          "3zsx",
+          "3zt2",
+          "4abg",
+          "4agn",
+          "4agp",
+          "4agq",
+          "4bkt",
+          "4cig",
+          "4ciw",
+          "4cr9",
+          "4cra",
+          "4crc",
+          "4ddh",
+          "4ddk",
+          "4de2",
+          "4de3",
+          "4djv",
+          "4dld",
+          "4dli"
+        ],
+        "sample_case_ids_sha256": "fc543423aa371e9169d61709e75eec43447541c34e11aa5446f323705afd7411",
+        "sample_count": 30,
+        "sample_rule": "first 30 cases after deterministic case_id ascending sort (no outcome-based selection)"
+      },
+      {
+        "cohort": "pb_unseen",
+        "manifest_path": "/tmp/betelgeuze_pb_unseen/manifest.json",
+        "manifest_sha256": "f7ac6c5f74d35f7eec09f2771c674859edef2a0bc146805e9917ec9982f80a53",
+        "manifest_total": 100,
+        "sample_case_ids": [
+          "6T88_MWQ",
+          "6YJA_2BA",
+          "7BJJ_TVW",
+          "7CUO_PHB",
+          "7EPV_FDA",
+          "7F51_BA7",
+          "7LOE_Y84",
+          "7LOU_IFM",
+          "7MFP_Z7P",
+          "7OMX_CNA",
+          "7P4C_5OV",
+          "7P5T_5YG",
+          "7PIH_7QW",
+          "7PJQ_OWH",
+          "7PL1_SFG",
+          "7POM_7VZ",
+          "7PRI_7TI",
+          "7PRM_81I",
+          "7PUV_84Z",
+          "7Q25_8J9",
+          "7Q27_8KC",
+          "7Q2B_M6H",
+          "7Q5I_I0F",
+          "7QF4_RBF",
+          "7QFM_AY3",
+          "7QGP_DJ8",
+          "7QHG_T3B",
+          "7QHL_D5P",
+          "7QPP_VDX",
+          "7QTA_URI"
+        ],
+        "sample_case_ids_sha256": "5922df44a39dcbbe93f8540e68684bc7a7b37f1df7798788efe3bcd1c8cbdcb5",
+        "sample_count": 30,
+        "sample_rule": "first 30 cases after deterministic case_id ascending sort (no outcome-based selection)"
+      }
+    ],
+    "sample_case_ids_sha256": "ab9bc3cb1386d7f8d9272cb0b9bdebdbd2bc26e85bf952a32101ea8e743d24d0",
+    "total_cases": 60
+  },
+  "schema_id": "betelgeuze.step8_p1_post_relax_pb_regression/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "zero_torch": {
+    "cases_with_torch_not_imported": 60,
+    "total_ok_cases": 60
+  }
+}

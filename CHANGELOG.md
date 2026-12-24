@@ -4,8 +4,173 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.8.1-beta — Step8-P1 adversarial fixes (sealed evidence unchanged)
+
+- **`post_relax` chemistry-preserving gate:** added covalent bond-length/angle/
+  ring/chirality harmonic restraints, strict pure-geometry + RDKit topology/
+  sanitization/isomeric-stereo + steric-clash post-step/final reject gate with
+  atomic rollback, and pipeline bond-topology wiring. Deterministic 30
+  CASF-85 + 30 PB-Unseen-100 external PoseBusters proof: **60/60 → 60/60
+  PB Chem-Valid, 0 regressions**, accepted 237 / rejected 63
+  (`rejected_chemistry_count=63`), rankings/scores unchanged, deterministic
+  60/60, zero-torch 60/60; ~1 s/case overhead honestly reported. Evidence:
+  `benchmarks/docking_search_v2/evidence/step8_p1_post_relax_pb_regression.json`
+  + `.md` (fast `e=4/p=8` diagnostic budget, not comparable to sealed
+  `e=16/p=32` tables).
+- **pH-aware approximate-pKa SMILES preparation:** `smiles_prep` now branches
+  deterministic uncalibrated pKa heuristic rules at requested `ph` in `[0,14]`
+  instead of silently hardcoding pH 7.4; `off` and legacy policy id
+  `ph74_heuristic` accepted values unchanged. Regression: aspirin pH 2.0/7.4/
+  12.0 → charge 0/−1/−1; ethylamine → +1/+1/0; CLI `--ph` help/tests and API
+  OpenAPI/health/error metadata aligned; pH preparation remains uncalibrated
+  research input only.
+- **Packaging/API/Docker honesty:** unified `rdkit==2022.9.5` across
+  `requirements-package.txt` and all `pyproject.toml` optional extras
+  (`research`, `assay-development`, `train`); isolated clean-venv `pip check`
+  reports `No broken requirements found` with torch absent. API OpenAPI/health/
+  errors document grid-scoring-only `hip_batch` scope and the pH-aware
+  contract. Added `scripts/verify_product_docker_e2e.sh`: clean Docker build
+  plus live `/api/v1/docking/jobs` SMILES → `prepared_ligand.sdf`/
+  `preparation.json`/`top_poses.sdf` download verification.
+- **HIP RPATH/tests/inverse metric:** `native/CMakeLists.txt` sets ROCm
+  `BUILD_RPATH`/`INSTALL_RPATH` (engine + standalone provider verified with
+  `env -u LD_LIBRARY_PATH`); HIP test harness no longer guesses `/tmp` builds
+  and discovers only via explicit `BETELGEUZE_HIP_PROVIDER_LIBRARY`/`--library`
+  (plain `pytest tests/unit/test_step7_hip_rocm.py` 0 failed; explicit library
+  real parity 7 passed). Fixed `hip_speedup_vs_cpu_if_gt_1` to
+  `cpu_median / hip_median` (N=10/50/200: 0.0252/0.0581/0.0703, all <1 —
+  slower-than-CPU honest note retained; parity `max |Δ|=1.78e-15` unchanged)
+  with arithmetic-invariant unit tests and regenerated evidence report.
+- **Phase 2 design ADR:** added `docs/adr/ADR-0001-persistent-receptor-grid-
+  gpu-batch.md` for persistent receptor-grid GPU session + 1,000–10,000
+  VRAM-resident pose batch (grid-scoring scope only, opt-in/default off,
+  fail-closed, zero-torch, claim flags false); design only, not shipped code.
+- **Boundary:** sealed benchmark tables/numbers, VS enrichment diagnostics,
+  `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False`
+  remain unchanged.
+
+## v0.8.0-beta — Step7 SMILES/pH UX and real HIP gfx1030 validation
+
+- **CLI SMILES + pH heuristic:** added `betelgeuze dock --smiles <SMILES>`
+  (exactly one of `--ligand`/`--smiles`), `--ph` in `[0, 14]` (default `7.4`),
+  and `--protonation-policy off|ph74_heuristic` (default `ph74_heuristic`).
+  The CLI lazily calls `betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles`,
+  writes `prepared_ligand.sdf` into the output directory, passes that path to
+  the docking pipeline, and reports `"preparation"` metadata (status,
+  prepared SMILES, formal charge, applied rules, salt/tautomer/stereo
+  warnings, claim flags `False`). `betelgeuze-dock dock` inherits this path.
+  pH heuristic preparation is uncalibrated input preparation only, not a
+  validated protonation state or binding-affinity claim.
+- **Viewer SMILES UX:** added ligand SMILES input, pH 7.4 heuristic toggle
+  (default checked), preparation status/rules/warnings display, an in-browser
+  schematic 2D preview (no RDKit JS dependency), and a `prepared_ligand.sdf`
+  artifact link while preserving file-upload ligand mode and every earlier
+  viewer control/auth/pose UX.
+- **API SMILES fields:** API requests can send `ligand_smiles`, `prepare_ph`,
+  and `protonation_policy` instead of a ligand upload, with `preparation`
+  metadata returned in job payloads; all claim flags remain false.
+- **Real ROCm 6.0.2 / gfx1030 HIP provider:** built the native engine and
+  standalone `libbetelgeuze_hip_provider.so` with `BG_ENABLE_HIP=ON`,
+  `BG_ENABLE_HIP_SAFE=ON`, gfx1030 (RX 6900 XT), and pinned ROCm 6.0.2
+  device libraries; fixed HIP link/PIC/device-lib wiring and completed the
+  ScorerV2 affinity-grid ABI (rep-only core pairs, electrostatic constant,
+  256-ligand batch support, vendor sync, and Python provider discovery via
+  `BETELGEUZE_HIP_PROVIDER_LIBRARY`). Measured `hip_safe`/`hip_fast` vs Rust
+  CPU `scorer_v2` parity is within `max |Δ| = 1.78e-15` and relative
+  `2.57e-16` (all eight terms, deterministic repeats exact, `<=1e-12`).
+  On the synthetic N=10/50/200 throughput fixture, `hip_fast` measured
+  representative medians of ~4–17 ms vs Rust CPU 4-thread ~0.1–1.0 ms — slower
+  than optimized Rust CPU on this small workload, with no speedup claimed
+  (exact values in the evidence report).
+  `BETELGEUZE_HIP_PROVIDER_LIBRARY` makes `betelgeuze doctor --json` report
+  `features.hip_batch.available=true` on visible gfx1030; CPU-only/default
+  environments remain fail-closed stub (`available=false`,
+  `backend_status="fail_closed_stub"`, no CPU fallback). Full run evidence:
+  `benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json` (all
+  claim flags false).
+- **P2 reduced-budget 4-way ablation (§3c):** added the honest diagnostic
+  summary (`e=4/p=8`, 272 cases, `wave4_ablation_report.json`/`.md`) to
+  `BENCHMARK_CARD.md` §3c: no option met `p<0.05` + PB Chem-Valid
+  non-regression + reasonable benefit; `post_relax` degraded PB Chem-Valid
+  top-1 (`64/85`, `74/100`, `82/87`) and `guided_seeds` was mixed/neutral.
+  Both remain opt-in defaults off, not promoted to default; reduced-budget
+  numbers are not comparable to sealed e16/p32 tables.
+- **Bounded LIT-PCBA VS enrichment diagnostic (§3d):** deterministic
+  5-target subset (ESR1_ago 13/100, ESR1_ant 100/100, MTORC1 97/100,
+  PPARG 27/100, TP53 79/100; pooled `N=816` = 316 actives + 500 decoys; all
+  actives retained, deterministic first 100 decoys/target, inflated 38.7%
+  prevalence). Fast screening budget (`e=4/p=8`, single thread,
+  `refine=False`, `top_k=1`, `max_conformers=1`, `v2+ils+r35`) vs `smina`
+  Vina (`exhaustiveness=4`, `num_modes=1`, `seed=7`, `cpu=4`) on identical
+  pH 7.4-heuristic prepared SDFs/receptors/pockets, 0 failures. Pooled
+  Betelgeuze EF1% `1.435` vs smina `1.722` (**worse**), EF5% `1.512` vs
+  `1.134`, BEDROC(80.5) `0.600` vs `0.489`, ROC-AUC `0.603` vs `0.596`,
+  PR-AUC `0.492` vs `0.457`, mean wall `2.107` vs `5.186 s/ligand`
+  (~2.46× faster); per-target mixed (EF1% Betelgeuze/smina: ESR1_ago
+  `4.346/0`, ESR1_ant `1.000/2.000`, MTORC1 `1.015/0`, PPARG `4.704/0`,
+  TP53 `0.000/2.266`; BEDROC: `0.250/0.000`, `0.465/0.854`, `0.594/0.245`,
+  `0.983/0.074`, `0.362/0.888`). Pooled concatenation is diagnostic only and
+  uncalibrated; conditional bounded subset, not comparable to full-library
+  LIT-PCBA or sealed e16/p32 tables; no default/affinity/claim promotion.
+  Reports: `benchmarks/docking_search_v2/evidence/vs_enrichment_report.json`
+  + `.md` (`claim_safe=False`, `calibrated=False`,
+  `scientifically_validated=False`).
+- **Integrated SMILES E2E and batch coverage:** committed integrated CLI/API
+  SMILES→pH 7.4→dock E2E (`tests/integration/test_step7_integrated_smiles_e2e.py`)
+  and 100-ligand batch failure-isolation/artifacts/metrics/stale-recovery
+  coverage (`tests/integration/test_step7_api_smiles_batch.py`), plus
+  zero-torch preparation tests (`tests/unit/test_step7_smiles_prep.py`).
+- **Sealed benchmark boundary unchanged:** no benchmark table/number,
+  `CASF-85` disclosure, Source C limitation, or claim caveat is altered; the
+  `v0.7.1-beta` and `v0.7.0-beta` notes below remain historical context.
+
+## v0.7.1-beta — Public Beta hotfix
+
+- **Runtime `rdkit` dependency:** declared/installed `rdkit` as a product
+  runtime dependency for chemistry and preparation paths instead of relying on
+  an absent optional package. Zero-Torch CPU-Slim remains: `torch` is never
+  installed or imported in the CPU-Slim image or default runtime, and
+  `torch==2.6.0` remains isolated in `requirements-torch.txt` and the
+  optional `train`/`gpu` extras, never in `requirements-package.txt`.
+- **Fixed `httpx` API requirement:** corrected the API server dependency
+  declaration so the API runtime installs a valid `httpx` requirement.
+- **Deterministic worker shutdown/recovery race fix:** ordered worker
+  shutdown, lease release, and stale-lease recovery so concurrent
+  shutdown/recovery cannot race or strand a job in `running`; terminal state,
+  lease cleanup, and recovery outcomes are deterministic.
+- **`claim_safe_reason` scorer_v2 wording:** updated the pipeline
+  `claim_safe_reason` description to name the uncalibrated `scorer_v2`
+  chemistry-aware pose-ordering proxy score and state explicitly that it is
+  not a calibrated or validated binding affinity. `claim_safe` remains
+  `False`; no scientific validity, calibrated free-energy, or affinity claim
+  is added.
+- **Unchanged boundaries:** all sealed benchmark tables and numbers, the
+  `CASF-85` regression disclosure, Source C limitations, claim caveats, and
+  the fail-closed HIP batch behavior (no CPU fallback) remain unchanged. The
+  `v0.7.0-beta` release notes below are preserved as historical context.
+
 ## Unreleased
 
+- **Product waves and v0.7.0-beta release:** consolidated the
+  Zero-PyTorch v2 + Rust ILS + R3.5-MC-B0 product surface across Waves 1–4:
+  mmCIF receptor ingest, batch docking API with lease-based worker recovery,
+  viewer auth/pose UX/SDF download, and the CPU-Slim multi-stage Rust product
+  image (`Dockerfile.product`). The CPU-Slim image installs
+  `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt`
+  with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt`
+  and optional `train`/`gpu` extras and is never installed or imported in the
+  product image.
+- Added opt-in Wave 4 feature controls (default off, all claim flags remain
+  false): `guided_seeds` (`--guided-seeds`, deterministic guided anchors for
+  Rust ILS), `post_relax` (`--post-relax`, uncalibrated GBSA-proxy
+  post-relaxation via `betelgeuze_engine_v2.physics.gb_numpy`, not a binding
+  free-energy or affinity claim), and `hip_batch` (opt-in HIP batch provider
+  `hip_safe` binary64 / `hip_fast` multi-ligand batch with `BG_ENABLE_HIP=ON`;
+  CPU-only environments expose a fail-closed stub with no CPU fallback and
+  reject `hip_batch=true` with HTTP 400). `/api/v1/health` and
+  `betelgeuze doctor --json` expose zero-torch feature probes and booleans.
+  Sealed benchmark tables, `CASF-85` regression, Source C limitations, and all
+  scientific validity/claim flags are unchanged.
 - Froze a non-consuming native fixed64 CPU qualification-v4 profile for the
   complete 64-slot proposal, geometric-admission, rigid/V7-refinement,
   eight-term Scorer-v1, validity, stable-Top-K, and direct-RMSD-clustering

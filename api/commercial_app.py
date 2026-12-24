@@ -8,7 +8,10 @@ imported or mounted.
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
+import importlib.machinery
+import hashlib
 import hmac
 import inspect
 import json
@@ -20,20 +23,23 @@ import sqlite3
 import stat
 import sys
 import threading
+import types
 import uuid
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from importlib import metadata
 from pathlib import Path
-from typing import Any, BinaryIO, Iterator, Protocol
+from typing import Any, BinaryIO, Iterator, Literal, Protocol
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from starlette.background import BackgroundTask
+from starlette.requests import ClientDisconnect
 
 try:
     from api.artifact_access import open_confined_regular_file, read_confined_json_object
@@ -41,7 +47,28 @@ except ImportError:  # slim commercial wheel excludes core / betelgeuze_ai_md
     open_confined_regular_file = None
     read_confined_json_object = None
 from api.job_store import SQLiteJobStore
-from api.security import SECURITY_HEADERS
+try:
+    from api.security import (
+        BLOCKED_REQUESTS,
+        HTTP_REQUESTS,
+        METRICS_REGISTRY,
+        SECURITY_HEADERS,
+        security_metrics_text as _security_metrics_text,
+    )
+except Exception:  # pragma: no cover - slim installs without prometheus_client
+    METRICS_REGISTRY = None
+    HTTP_REQUESTS = None
+    BLOCKED_REQUESTS = None
+    SECURITY_HEADERS = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+    }
+
+    def _security_metrics_text() -> str:
+        return "# prometheus_client unavailable; product metrics disabled\n"
+
+from api.security_ledger import SQLiteSecurityLedger
 from betelgeuze_app.engine_profiles import (
     CLAIM_SAFE,
     FLAGSHIP_PIPELINE_KWARGS,
@@ -66,18 +93,297 @@ VIEWER_REQUIRED_ASSETS = (
 API_VERSION = "v1"
 DEFAULT_WORK_DIR = "./results/commercial_work"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+DEFAULT_RATE_LIMIT_PER_MINUTE = 120
+DEFAULT_TENANT_DAILY_QUOTA = 5000
+DEFAULT_MAX_PAYLOAD_BYTES = 20 * 1024 * 1024
+DEFAULT_WORKER_LEASE_SECONDS = 300
+DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS = 30.0
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+STORE_TERMINAL_STATUSES = frozenset(
+    {"completed", "succeeded", "failed", "cancelled"}
+)
+PUBLIC_STATUS_BY_STORE_STATUS = {
+    "submitted": "queued",
+    "retry_ready": "queued",
+    "queued": "queued",
+    "running": "running",
+    "completed": "succeeded",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "cancelled": "cancelled",
+}
 SAFE_JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 SAFE_ARTIFACT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-RECEPTOR_EXTENSIONS = frozenset({".pdb"})
+SAFE_BATCH_ID_RE = SAFE_JOB_ID_RE
+BATCH_DIR_NAME = "batches"
+RECEPTOR_EXTENSIONS = frozenset({".pdb", ".cif", ".mmcif"})
 LIGAND_EXTENSIONS = frozenset({".sdf", ".mol", ".pdb"})
 MEDIA_TYPES = {
     ".json": "application/json",
     ".pdb": "chemical/x-pdb",
     ".sdf": "chemical/x-mdl-sdfile",
     ".mol": "chemical/x-mdl-molfile",
+    ".cif": "chemical/x-cif",
+    ".mmcif": "chemical/x-mmcif",
 }
 HEALTH_PATH = "/api/v1/health"
+BATCH_MAX_LIGANDS = 100
+SMILES_PREP_MODULE = "betelgeuze_engine_v2.io.smiles_prep"
+PREPARATION_POLICY_OFF = "off"
+# Legacy wire-compatible policy id: now means deterministic pH-aware
+# approximate-pKa heuristic at the requested prepare_ph (not fixed pH 7.4).
+PREPARATION_POLICY_PH74 = "ph74_heuristic"
+PREPARATION_SDF_FILENAME = "prepared_ligand.sdf"
+PREPARATION_JSON_FILENAME = "preparation.json"
+PREPARATION_MAX_METADATA_BYTES = 2 * 1024 * 1024
+GUIDED_ANCHORS_MODULE = "betelgeuze_engine_v2.docking.guided_anchors"
+GB_NUMPY_MODULE = "betelgeuze_engine_v2.physics.gb_numpy"
+HIP_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_affinity_provider"
+HIP_BATCH_SCOPE = "grid_scoring_only"
+PREPARE_PH_DESCRIPTION = (
+    "Requested preparation pH: any finite float in [0, 14] (default 7.4; no "
+    "|pH-7.4| restriction, not fixed pH 7.4). With "
+    "protonation_policy='ph74_heuristic' (legacy policy id), runs a "
+    "deterministic pH-aware approximate-pKa heuristic (SMARTS/rule; approximate "
+    "pKa rules) at this requested prepare_ph; the heuristic is uncalibrated and "
+    "not scientifically validated, not a pKa/free-energy/binding-affinity "
+    "prediction, and all claim flags remain false."
+)
+PROTONATION_POLICY_DESCRIPTION = (
+    "Protonation policy enum: 'off' preserves input protonation; "
+    "'ph74_heuristic' is a legacy wire id meaning a deterministic pH-aware "
+    "approximate-pKa heuristic (SMARTS/rule; approximate pKa rules) at the "
+    "requested prepare_ph in [0, 14] (not fixed pH 7.4). The heuristic is "
+    "uncalibrated and not scientifically validated; claim flags remain false."
+)
+LIGAND_UPLOAD_DESCRIPTION = (
+    "Ligand file upload (SDF/PDB/mol2), mutually exclusive with "
+    "ligand_smiles; exactly one ligand source is required."
+)
+LIGAND_SMILES_JOB_DESCRIPTION = (
+    "Single ligand SMILES string, mutually exclusive with ligand upload "
+    "(exactly one ligand source required). Prepared lazily through "
+    "betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles using "
+    "prepare_ph and protonation_policy (legacy id 'ph74_heuristic' means the "
+    "pH-aware approximate-pKa heuristic at the requested prepare_ph, "
+    "uncalibrated/not validated); writes prepared_ligand.sdf and "
+    "preparation.json artifacts and returns preparation metadata. Molecular "
+    "preparation failures return HTTP 400 with the propagated error_code and "
+    "create no partial jobs; all claim flags remain false."
+)
+LIGAND_UPLOADS_BATCH_DESCRIPTION = (
+    "Batch ligand file uploads (up to 100), mutually exclusive with "
+    "ligand_smiles; exactly one batch ligand source is required."
+)
+LIGAND_SMILES_BATCH_DESCRIPTION = (
+    "Batch ligand SMILES, mutually exclusive with ligands upload (exactly one "
+    "batch ligand source required): up to 100 trimmed non-empty SMILES strings "
+    "as a list, or a newline/comma-separated .smi string. Each ligand is "
+    "prepared lazily with prepare_ph and protonation_policy (legacy id "
+    "'ph74_heuristic' means the pH-aware approximate-pKa heuristic at the "
+    "requested prepare_ph, uncalibrated/not validated) into "
+    "prepared_ligand.sdf and preparation.json artifacts; molecular "
+    "preparation failures return HTTP 400 error_code with no partial "
+    "jobs/batches; all claim flags remain false."
+)
+HIP_BATCH_SCOPE_DESCRIPTION = (
+    "ScorerV2 3D affinity-grid batch provider only "
+    "(grid-scoring-only scope); does not accelerate docking search, ILS "
+    "search, or conformer generation."
+)
+HIP_BATCH_OPTION_DESCRIPTION = (
+    "Opt-in ScorerV2 3D affinity-grid batch provider "
+    "(grid-scoring-only scope). Provides batch 3D affinity-grid scoring "
+    "acceleration only; does NOT accelerate docking search, ILS search, or "
+    "conformer generation. Fail-closed when unavailable with no CPU fallback; "
+    "all claim flags remain false."
+)
+FEATURE_CLAIM_FIELDS = {
+    "claim_safe": False,
+    "calibrated": False,
+    "scientifically_validated": False,
+    "scientific_validity_green": False,
+    "product_qualified": False,
+}
+
+
+DOCKING_JOBS = None
+if METRICS_REGISTRY is not None:
+    try:
+        from prometheus_client import Counter as _PrometheusCounter
+    except Exception:  # pragma: no cover - optional prometheus_client
+        _PrometheusCounter = None
+    if _PrometheusCounter is not None:
+        try:
+            DOCKING_JOBS = _PrometheusCounter(
+                "betelgeuze_commercial_docking_jobs_total",
+                "Commercial docking jobs by terminal status.",
+                ("status",),
+                registry=METRICS_REGISTRY,
+            )
+        except Exception:  # pragma: no cover - duplicate collector on module reload
+            DOCKING_JOBS = None
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        return int(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_positive_int(name: str, default: int) -> int:
+    value = _env_int(name, default)
+    return value if value > 0 else default
+
+
+def _env_positive_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value) or value <= 0:
+        return default
+    return value
+
+
+def _public_status(status: Any) -> str:
+    text = str(status or "queued")
+    return PUBLIC_STATUS_BY_STORE_STATUS.get(text, text)
+
+
+def _metric_path(path: str) -> str:
+    if not path.startswith("/api/v1/docking/jobs/"):
+        return path
+    normalized = re.sub(
+        r"^/api/v1/docking/jobs/[^/]+",
+        "/api/v1/docking/jobs/{job_id}",
+        path,
+    )
+    return re.sub(r"(/artifacts/)[^/]+$", r"\1{filename}", normalized)
+
+
+def _record_http_request(
+    method: str,
+    path: str,
+    status_code: int,
+    blocked_code: str = "",
+) -> None:
+    if HTTP_REQUESTS is None:
+        return
+    try:
+        HTTP_REQUESTS.labels(
+            method=method,
+            path=path,
+            status_code=str(status_code),
+            blocked_code=blocked_code,
+        ).inc()
+        if blocked_code and BLOCKED_REQUESTS is not None:
+            BLOCKED_REQUESTS.labels(code=blocked_code).inc()
+    except Exception:  # pragma: no cover - metrics must never break requests
+        pass
+
+
+def _record_docking_job(status: str) -> None:
+    if DOCKING_JOBS is None:
+        return
+    try:
+        DOCKING_JOBS.labels(status=status).inc()
+    except Exception:  # pragma: no cover - metrics must never break jobs
+        pass
+
+
+def _scope_headers(scope: Mapping[str, Any]) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    for raw_key, raw_value in scope.get("headers", []) or []:
+        try:
+            key = bytes(raw_key).decode("latin-1").lower()
+            value = bytes(raw_value).decode("latin-1")
+        except Exception:  # pragma: no cover - defensive against odd ASGI servers
+            continue
+        headers[key] = value
+    return headers
+
+
+def _credential_for_rate_key(headers: Mapping[str, str]) -> str:
+    authorization = headers.get("authorization", "").strip()
+    if authorization:
+        if authorization.lower().startswith("bearer "):
+            token = authorization[7:].strip()
+            if token:
+                return token
+        return authorization
+    return headers.get("x-api-key", "").strip()
+
+
+def _attach_security_headers(response: Any) -> None:
+    for key, value in SECURITY_HEADERS.items():
+        if key not in response.headers:
+            response.headers[key] = value
+
+
+def _headers_with_security_defaults(
+    headers: list[tuple[bytes, bytes]],
+) -> list[tuple[bytes, bytes]]:
+    present = {bytes(key).lower() for key, _ in headers}
+    for key, value in SECURITY_HEADERS.items():
+        encoded_key = key.lower().encode("latin-1")
+        if encoded_key not in present:
+            headers.append((encoded_key, value.encode("latin-1")))
+            present.add(encoded_key)
+    return headers
+
+
+class _PayloadLimitExceeded(RuntimeError):
+    pass
+
+
+def _normalize_single_smiles(value: Any) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("ligand_smiles must be a non-empty string")
+    text = value.strip()
+    return text or None
+
+
+def _normalize_batch_smiles(value: Any) -> list[str] | None:
+    if value is None:
+        return None
+    entries: list[str] = []
+    if isinstance(value, str):
+        for segment in re.split(r"[\n\r,]+", value):
+            text = segment.strip()
+            if not text:
+                continue
+            if any(character.isspace() for character in text):
+                # Typical .smi line: "<SMILES> [name]".
+                text = text.split(None, 1)[0].strip()
+            if text:
+                entries.append(text)
+    elif isinstance(value, (list, tuple)):
+        for index, item in enumerate(value, start=1):
+            if not isinstance(item, str):
+                raise ValueError(f"ligand_smiles[{index}] must be a string")
+            text = item.strip()
+            if not text:
+                raise ValueError(f"ligand_smiles[{index}] must be non-empty")
+            entries.append(text)
+    else:
+        raise ValueError("ligand_smiles must be a string or a list of strings")
+    if not entries:
+        raise ValueError("ligand_smiles must contain at least one SMILES")
+    if len(entries) > BATCH_MAX_LIGANDS:
+        raise ValueError(
+            f"ligand_smiles supports at most {BATCH_MAX_LIGANDS} entries"
+        )
+    return entries
 
 
 class StructureUpload(BaseModel):
@@ -85,9 +391,7 @@ class StructureUpload(BaseModel):
     content: str
 
 
-class DockingJobSubmission(BaseModel):
-    receptor: StructureUpload
-    ligand: StructureUpload
+class _DockingOptionsBase(BaseModel):
     pocket: Any = None
     top_k: int = Field(default=5, ge=1, le=20)
     refine: bool = True
@@ -96,6 +400,20 @@ class DockingJobSubmission(BaseModel):
     scorer_version: str | None = None
     search_engine: str | None = None
     rescorer: str | None = None
+    guided_seeds: bool = False
+    post_relax: bool = False
+    hip_batch: bool = Field(
+        default=False,
+        description=HIP_BATCH_OPTION_DESCRIPTION,
+    )
+    prepare_ph: float = Field(
+        default=7.4,
+        description=PREPARE_PH_DESCRIPTION,
+    )
+    protonation_policy: Literal["off", "ph74_heuristic"] = Field(
+        default="off",
+        description=PROTONATION_POLICY_DESCRIPTION,
+    )
 
     @field_validator("top_k", "max_conformers", mode="before")
     @classmethod
@@ -104,7 +422,7 @@ class DockingJobSubmission(BaseModel):
             raise ValueError("must be an integer, not a boolean")
         return value
 
-    @field_validator("refine", mode="before")
+    @field_validator("refine", "guided_seeds", "post_relax", "hip_batch", mode="before")
     @classmethod
     def _require_boolean(cls, value: Any) -> Any:
         if not isinstance(value, bool):
@@ -119,6 +437,16 @@ class DockingJobSubmission(BaseModel):
         if not isinstance(value, str) or value not in (FLAGSHIP_PROFILE_ALIASES | LEGACY_PROFILE_ALIASES):
             raise ValueError("engine_profile must be a supported profile id")
         return value
+
+    @field_validator("prepare_ph", mode="before")
+    @classmethod
+    def _require_finite_prepare_ph(cls, value: Any) -> Any:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("prepare_ph must be a finite number between 0 and 14")
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0 or number > 14.0:
+            raise ValueError("prepare_ph must be a finite number between 0 and 14")
+        return number
 
     @field_validator("scorer_version", mode="before")
     @classmethod
@@ -146,6 +474,66 @@ class DockingJobSubmission(BaseModel):
         if value not in {"r35", "r3", "r2", "off"}:
             raise ValueError("rescorer must be r35, r3, r2, or off")
         return value
+
+
+class DockingJobSubmission(_DockingOptionsBase):
+    receptor: StructureUpload
+    ligand: StructureUpload | None = Field(
+        default=None,
+        description=LIGAND_UPLOAD_DESCRIPTION,
+    )
+    ligand_smiles: str | None = Field(
+        default=None,
+        description=LIGAND_SMILES_JOB_DESCRIPTION,
+    )
+
+    @model_validator(mode="after")
+    def _validate_ligand_source(self) -> "DockingJobSubmission":
+        has_upload = self.ligand is not None
+        smiles = _normalize_single_smiles(self.ligand_smiles)
+        if has_upload and smiles is not None:
+            raise ValueError("provide exactly one of ligand or ligand_smiles")
+        if not has_upload and smiles is None:
+            raise ValueError("exactly one of ligand or ligand_smiles is required")
+        if has_upload:
+            self.ligand_smiles = None
+        else:
+            self.ligand_smiles = smiles
+        return self
+
+
+class DockingBatchSubmission(_DockingOptionsBase):
+    receptor: StructureUpload
+    ligands: list[StructureUpload] | None = Field(
+        default=None,
+        description=LIGAND_UPLOADS_BATCH_DESCRIPTION,
+    )
+    ligand_smiles: list[str] | str | None = Field(
+        default=None,
+        description=LIGAND_SMILES_BATCH_DESCRIPTION,
+    )
+
+    @model_validator(mode="after")
+    def _validate_batch_ligand_source(self) -> "DockingBatchSubmission":
+        uploads = self.ligands
+        smiles: list[str] | None = None
+        if self.ligand_smiles is not None:
+            smiles = _normalize_batch_smiles(self.ligand_smiles)
+        if uploads is not None and smiles is not None:
+            raise ValueError("provide exactly one of ligands or ligand_smiles")
+        if uploads is None and smiles is None:
+            raise ValueError("exactly one of ligands or ligand_smiles is required")
+        if uploads is not None:
+            if not (1 <= len(uploads) <= BATCH_MAX_LIGANDS):
+                raise ValueError(
+                    f"ligands must contain between 1 and {BATCH_MAX_LIGANDS} entries"
+                )
+            self.ligand_smiles = None
+        else:
+            if not smiles:
+                raise ValueError("ligand_smiles must contain at least one SMILES")
+            self.ligand_smiles = smiles
+        return self
 
 
 class DockingExecutor(Protocol):
@@ -186,8 +574,11 @@ def default_docking_executor(
     scorer_version: str | None = None,
     search_engine: str | None = None,
     rescorer: str | None = None,
+    guided_seeds: bool = False,
+    post_relax: bool = False,
+    hip_batch: bool = False,
 ) -> dict[str, Any]:
-    """Lazy production binding to the v0.5.0-beta docking pipeline.
+    """Lazy production binding to the v0.8.1-beta docking pipeline.
 
     Production calls default to the flagship ``v2+ils+r35`` profile; legacy
     callers may explicitly request ``v1+halton``. Keyword forwarding is guarded
@@ -211,6 +602,19 @@ def default_docking_executor(
         engine_kwargs["search_engine"] = search_engine
     if rescorer is not None:
         engine_kwargs.update(_rescorer_kwargs(rescorer))
+    for name, enabled in (
+        ("guided_seeds", guided_seeds),
+        ("post_relax", post_relax),
+        ("hip_batch", hip_batch),
+    ):
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{name} must be a bool")
+        if enabled:
+            if not _supports_keyword(run_docking_pipeline, name):
+                raise ValueError(
+                    f"docking pipeline does not support {name}; fail closed"
+                )
+            engine_kwargs[name] = True
     call_kwargs: dict[str, Any] = {"pocket": pocket}
     for name, value in (
         ("top_k", top_k),
@@ -257,61 +661,296 @@ class _SecurityHeadersMiddleware:
 
 
 class _ProductAuthMiddleware:
-    """Enforce PRODUCT_API_AUTH_REQUIRED for ``/api/v1/*`` except liveness.
+    """Pure-ASGI commercial product security middleware.
 
-    ``/api/v1/health`` is intentionally exempt as a liveness probe so load
-    balancers and the viewer can check availability without credentials.
-    All other ``/api/v1/*`` routes require either ``Authorization: Bearer
-    <token>`` or ``X-API-Key: <token>`` matching ``PRODUCT_API_TOKEN``.  When
-    auth is required but no token is configured, protected requests fail
-    closed with HTTP 503.
+    Enforces optional bearer/X-API-Key authentication for ``/api/v1/*``
+    (except the liveness probe) and for ``/metrics`` when auth is active,
+    persistent per-tenant rate limits and daily quotas, a streaming request
+    payload byte limit, and Prometheus request/blocked counters.
     """
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, *, work_dir: str | Path | None = None) -> None:
         self.app = app
+        self.work_dir = (
+            Path(work_dir)
+            if work_dir is not None
+            else Path(os.environ.get("BETELGEUZE_WORK_DIR", DEFAULT_WORK_DIR))
+        ).expanduser()
+        self._ledger: SQLiteSecurityLedger | None = None
+        self._ledger_lock = threading.Lock()
+
+    def _get_ledger(self) -> SQLiteSecurityLedger:
+        if self._ledger is None:
+            with self._ledger_lock:
+                if self._ledger is None:
+                    self._ledger = SQLiteSecurityLedger(
+                        self.work_dir / "security.sqlite3"
+                    )
+        return self._ledger
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        path = scope.get("path", "")
-        protected = (path == "/api/v1" or path.startswith("/api/v1/")) and path != HEALTH_PATH
-        if not protected or os.environ.get("PRODUCT_API_AUTH_REQUIRED", "0") != "1":
-            await self.app(scope, receive, send)
+
+        path = str(scope.get("path", "") or "")
+        method = str(scope.get("method", "GET") or "GET")
+        headers = _scope_headers(scope)
+        is_api = path == "/api/v1" or path.startswith("/api/v1/")
+        is_health = path == HEALTH_PATH and method == "GET"
+        is_metrics = path == "/metrics"
+        auth_required = os.environ.get("PRODUCT_API_AUTH_REQUIRED", "0") == "1"
+        metrics_enabled = os.environ.get("PRODUCT_API_METRICS_ENABLED", "1") != "0"
+        protected = (is_api and not is_health) or (is_metrics and auth_required)
+        metric_path = _metric_path(path)
+        recorded = False
+
+        def finalize(status_code: int, blocked_code: str = "") -> None:
+            nonlocal recorded
+            if recorded:
+                return
+            recorded = True
+            _record_http_request(method, metric_path, status_code, blocked_code)
+
+        async def send_blocked(
+            response: JSONResponse,
+            blocked_code: str = "",
+        ) -> None:
+            _attach_security_headers(response)
+            finalize(response.status_code, blocked_code)
+            await response(scope, receive, send)
+
+        # 1. Authentication boundary.  /api/v1/health remains an
+        # unauthenticated liveness probe; /metrics shares the auth check when
+        # auth is active so scrapes cannot leak runtime metadata.
+        if protected and auth_required:
+            expected = os.environ.get("PRODUCT_API_TOKEN", "")
+            if not expected:
+                response = JSONResponse(
+                    status_code=503,
+                    content={
+                        "detail": (
+                            "API authentication is required but "
+                            "PRODUCT_API_TOKEN is not configured"
+                        )
+                    },
+                )
+                await send_blocked(response, "auth_not_configured")
+                return
+
+            candidates: list[str] = []
+            authorization = headers.get("authorization", "")
+            if authorization.lower().startswith("bearer "):
+                token = authorization[7:].strip()
+                if token:
+                    candidates.append(token)
+            api_key = headers.get("x-api-key", "").strip()
+            if api_key:
+                candidates.append(api_key)
+            expected_bytes = expected.encode("utf-8")
+            if not any(
+                hmac.compare_digest(candidate.encode("utf-8"), expected_bytes)
+                for candidate in candidates
+            ):
+                response = JSONResponse(
+                    status_code=401,
+                    content={"detail": "invalid or missing API credentials"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                await send_blocked(response, "auth_required")
+                return
+
+        # 2. Metrics visibility (authentication above already ran).
+        if is_metrics and not metrics_enabled:
+            response = JSONResponse(
+                status_code=404,
+                content={"detail": "not found"},
+            )
+            await send_blocked(response)
             return
 
-        expected = os.environ.get("PRODUCT_API_TOKEN", "")
-        if not expected:
-            response = JSONResponse(
-                status_code=503,
-                content={"detail": "API authentication is required but PRODUCT_API_TOKEN is not configured"},
+        # 3. Persistent rate limit and tenant daily quota for API calls only.
+        if is_api and not is_health:
+            rate_limit = _env_int(
+                "PRODUCT_API_RATE_LIMIT_PER_MINUTE",
+                DEFAULT_RATE_LIMIT_PER_MINUTE,
             )
-            await response(scope, receive, send)
+            daily_quota = _env_int(
+                "PRODUCT_API_TENANT_DAILY_QUOTA",
+                DEFAULT_TENANT_DAILY_QUOTA,
+            )
+            if rate_limit > 0 or daily_quota > 0:
+                credential = _credential_for_rate_key(headers)
+                client_host = "unknown"
+                client = scope.get("client")
+                if isinstance(client, (list, tuple)) and client:
+                    client_host = str(client[0] or "unknown")
+                if credential:
+                    digest = hashlib.sha256(
+                        credential.encode("utf-8")
+                    ).hexdigest()[:48]
+                    tenant_id = f"token:{digest}"
+                    rate_key = f"token:{digest}"
+                else:
+                    digest = hashlib.sha256(
+                        client_host.encode("utf-8")
+                    ).hexdigest()[:48]
+                    tenant_id = f"ip:{digest}"
+                    rate_key = f"ip:{digest}"
+                try:
+                    block_code = self._get_ledger().consume(
+                        rate_key=rate_key,
+                        tenant_id=tenant_id,
+                        rate_limit_per_minute=max(0, rate_limit),
+                        tenant_daily_quota=max(0, daily_quota),
+                    )
+                except Exception:  # noqa: BLE001 - fail closed on ledger errors
+                    response = JSONResponse(
+                        status_code=503,
+                        content={"detail": "security ledger unavailable"},
+                    )
+                    await send_blocked(response, "security_ledger_unavailable")
+                    return
+                if block_code:
+                    detail = (
+                        "daily tenant quota exceeded"
+                        if block_code == "tenant_quota_exceeded"
+                        else "rate limit exceeded"
+                    )
+                    response = JSONResponse(
+                        status_code=429,
+                        content={"detail": detail, "blocked_code": block_code},
+                    )
+                    await send_blocked(response, block_code)
+                    return
+
+        # 4. Streaming request payload limit with buffered replay for the app.
+        max_payload = _env_int(
+            "PRODUCT_API_MAX_PAYLOAD_BYTES",
+            DEFAULT_MAX_PAYLOAD_BYTES,
+        )
+        if max_payload < 0:
+            max_payload = 0
+        raw_headers = list(scope.get("headers", []) or [])
+        content_lengths = [
+            value
+            for key, value in raw_headers
+            if bytes(key).lower() == b"content-length"
+        ]
+        transfer_encodings = [
+            value
+            for key, value in raw_headers
+            if bytes(key).lower() == b"transfer-encoding"
+        ]
+        if transfer_encodings:
+            if (
+                content_lengths
+                or len(transfer_encodings) != 1
+                or transfer_encodings[0].strip().lower() != b"chunked"
+            ):
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "invalid transfer encoding"},
+                )
+                await send_blocked(response, "invalid_transfer_encoding")
+                return
+        if len(content_lengths) > 1:
+            response = JSONResponse(
+                status_code=400,
+                content={"detail": "invalid content length"},
+            )
+            await send_blocked(response, "invalid_content_length")
+            return
+        if content_lengths:
+            raw_length = content_lengths[0].strip()
+            if not raw_length or not raw_length.isdigit():
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "invalid content length"},
+                )
+                await send_blocked(response, "invalid_content_length")
+                return
+            if int(raw_length) > max_payload:
+                response = JSONResponse(
+                    status_code=413,
+                    content={
+                        "detail": f"request payload exceeds {max_payload} bytes",
+                        "blocked_code": "payload_too_large",
+                    },
+                )
+                await send_blocked(response, "payload_too_large")
+                return
+
+        buffered_request: list[dict[str, Any]] = []
+        consumed = 0
+
+        async def limited_receive() -> dict[str, Any]:
+            nonlocal consumed
+            message = await receive()
+            if message.get("type") == "http.request":
+                chunk = message.get("body", b"") or b""
+                consumed += len(chunk)
+                if consumed > max_payload:
+                    raise _PayloadLimitExceeded()
+            return message
+
+        try:
+            while True:
+                message = await limited_receive()
+                if message.get("type") == "http.disconnect":
+                    finalize(499)
+                    return
+                buffered_request.append(message)
+                if message.get("type") == "http.request" and not bool(
+                    message.get("more_body", False)
+                ):
+                    break
+        except _PayloadLimitExceeded:
+            buffered_request.clear()
+            response = JSONResponse(
+                status_code=413,
+                content={
+                    "detail": f"request payload exceeds {max_payload} bytes",
+                    "blocked_code": "payload_too_large",
+                },
+            )
+            await send_blocked(response, "payload_too_large")
+            return
+        except ClientDisconnect:
+            buffered_request.clear()
+            finalize(499)
             return
 
-        headers: dict[str, str] = {}
-        for raw_key, raw_value in scope.get("headers", []):
-            headers[raw_key.decode("latin-1").lower()] = raw_value.decode("latin-1")
-        candidates: list[str] = []
-        authorization = headers.get("authorization", "")
-        if authorization.lower().startswith("bearer "):
-            candidates.append(authorization[7:].strip())
-        api_key = headers.get("x-api-key", "").strip()
-        if api_key:
-            candidates.append(api_key)
-        expected_bytes = expected.encode("utf-8")
-        if not any(
-            hmac.compare_digest(candidate.encode("utf-8"), expected_bytes)
-            for candidate in candidates
-        ):
-            response = JSONResponse(
-                status_code=401,
-                content={"detail": "invalid or missing API credentials"},
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-            await response(scope, receive, send)
-            return
-        await self.app(scope, receive, send)
+        replay_index = 0
+
+        async def replay_receive() -> dict[str, Any]:
+            nonlocal replay_index
+            if replay_index < len(buffered_request):
+                message = buffered_request[replay_index]
+                replay_index += 1
+                return message
+            return await limited_receive()
+
+        response_started = False
+        response_status = 500
+
+        async def send_with_security_headers(message: dict[str, Any]) -> None:
+            nonlocal response_started, response_status
+            if message.get("type") == "http.response.start":
+                response_status = int(message.get("status", 500))
+                response_started = True
+                message = dict(message)
+                message["headers"] = _headers_with_security_defaults(
+                    list(message.get("headers", []))
+                )
+            await send(message)
+
+        try:
+            await self.app(scope, replay_receive, send_with_security_headers)
+        except Exception:
+            finalize(response_status if response_started else 500)
+            raise
+        finalize(response_status if response_started else 500)
 
 
 @dataclass
@@ -328,8 +967,17 @@ class _Runtime:
     store: SQLiteJobStore
     executor: DockingExecutor
     job_pool: ThreadPoolExecutor
+    max_workers: int = 2
+    lease_seconds: int = DEFAULT_WORKER_LEASE_SECONDS
+    heartbeat_interval_seconds: float = DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS
     jobs: dict[str, _JobHandle] = field(default_factory=dict)
     jobs_lock: threading.Lock = field(default_factory=threading.Lock)
+    active_claims: dict[str, dict[str, Any]] = field(default_factory=dict)
+    active_workers: int = 0
+    stop_event: threading.Event = field(default_factory=threading.Event)
+    started: bool = False
+    startup_lock: threading.Lock = field(default_factory=threading.Lock)
+    shutdown_done: bool = False
 
 
 def _package_version() -> str:
@@ -355,6 +1003,358 @@ def _supports_keyword(func: Any, keyword: str) -> bool:
         ):
             return True
     return False
+
+
+def _feature_claim_fields() -> dict[str, bool]:
+    return dict(FEATURE_CLAIM_FIELDS)
+
+
+def _locate_module_spec_without_import(module_name: str) -> tuple[Any | None, str]:
+    """Locate a module spec without executing any parent package __init__."""
+
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing, "loaded"
+    parts = module_name.split(".")
+    spec: Any | None = None
+    for index, part in enumerate(parts):
+        current = ".".join(parts[: index + 1])
+        try:
+            if index == 0:
+                spec = importlib.util.find_spec(current)
+                if spec is None:
+                    spec = importlib.machinery.PathFinder.find_spec(current, None)
+            else:
+                if spec is None or not spec.submodule_search_locations:
+                    return None, f"not a package: {'.'.join(parts[:index])}"
+                spec = importlib.machinery.PathFinder.find_spec(
+                    current,
+                    list(spec.submodule_search_locations),
+                )
+        except Exception as exc:  # noqa: BLE001 - defensive spec discovery
+            return None, f"{type(exc).__name__}: {exc}"
+        if spec is None:
+            return None, "module not found"
+    return spec, ""
+
+
+def _probe_pure_module(module_name: str) -> tuple[Any | None, bool, str]:
+    """Safely import a pure optional module without importing heavy parents."""
+
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing, True, ""
+    spec, detail = _locate_module_spec_without_import(module_name)
+    if spec is None:
+        return None, False, detail or "module not found"
+    parts = module_name.split(".")
+    placeholders: list[str] = []
+    try:
+        for index in range(len(parts) - 1):
+            parent_name = ".".join(parts[: index + 1])
+            if parent_name in sys.modules:
+                continue
+            parent_spec, parent_detail = _locate_module_spec_without_import(parent_name)
+            if parent_spec is None or not getattr(
+                parent_spec, "submodule_search_locations", None
+            ):
+                return None, False, f"parent {parent_name} unavailable: {parent_detail}"
+            placeholder = types.ModuleType(parent_name)
+            placeholder.__package__ = parent_name
+            placeholder.__path__ = list(parent_spec.submodule_search_locations)
+            placeholder.__spec__ = parent_spec
+            sys.modules[parent_name] = placeholder
+            placeholders.append(parent_name)
+        module = importlib.import_module(module_name)
+        return module, True, ""
+    except Exception as exc:  # noqa: BLE001 - fail closed on probe errors
+        return None, False, f"import failed: {type(exc).__name__}: {exc}"
+    finally:
+        for name in list(sys.modules):
+            if any(
+                name == placeholder
+                or name.startswith(f"{placeholder}.")
+                for placeholder in placeholders
+            ):
+                sys.modules.pop(name, None)
+
+
+def _sanitize_feature_value(value: Any, *, depth: int = 0) -> Any:
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, Mapping) and depth < 3:
+        return {
+            str(key)[:128]: _sanitize_feature_value(item, depth=depth + 1)
+            for key, item in list(value.items())[:64]
+        }
+    if isinstance(value, (list, tuple)) and depth < 3:
+        return [
+            _sanitize_feature_value(item, depth=depth + 1)
+            for item in list(value)[:64]
+        ]
+    return str(value)[:256]
+
+
+def _pipeline_feature_support() -> dict[str, Any]:
+    module, detail, status = _load_optional_module("betelgeuze_app.docking_pipeline")
+    run_pipeline = getattr(module, "run_docking_pipeline", None) if module is not None else None
+    support: dict[str, Any] = {
+        "pipeline_importable": module is not None,
+        "pipeline_detail": detail,
+        "guided_seeds": False,
+        "post_relax": False,
+    }
+    if callable(run_pipeline):
+        try:
+            parameters = inspect.signature(run_pipeline).parameters
+        except (TypeError, ValueError):
+            parameters = {}
+        for keyword in ("guided_seeds", "post_relax"):
+            for parameter in parameters.values():
+                if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+                    support[keyword] = True
+                    break
+                if parameter.name == keyword and parameter.kind in (
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                    inspect.Parameter.KEYWORD_ONLY,
+                ):
+                    support[keyword] = True
+                    break
+    return support
+
+
+def _call_hip_feature_callable(func: Any) -> Any:
+    try:
+        return func(device_ordinal=0)
+    except TypeError:
+        try:
+            return func(0)
+        except TypeError:
+            return func()
+
+
+def _hip_batch_feature() -> dict[str, Any]:
+    module, module_importable, module_detail = _probe_pure_module(HIP_PROVIDER_MODULE)
+    errors: list[str] = []
+    provider_status: dict[str, Any] = {}
+    backend_status = "fail_closed_stub"
+    status_available = False
+    status_fail_closed = True
+    batch_available = False
+    if module is None or not module_importable:
+        errors.append(module_detail or "module not found")
+    else:
+        status_func = getattr(module, "hip_provider_status", None)
+        batch_func = getattr(module, "hip_batch_available", None)
+        status_obj: Any = None
+        if callable(status_func):
+            try:
+                status_obj = _call_hip_feature_callable(status_func)
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                errors.append(
+                    f"hip_provider_status failed: {type(exc).__name__}: {exc}"
+                )
+        else:
+            errors.append("hip_provider_status missing")
+        if isinstance(status_obj, Mapping):
+            sanitized = _sanitize_feature_value(status_obj)
+            if isinstance(sanitized, dict):
+                provider_status = sanitized
+                for flag in FEATURE_CLAIM_FIELDS:
+                    provider_status[flag] = False
+            status_available = status_obj.get("available") is True
+            status_fail_closed = bool(
+                status_obj.get("fail_closed", not status_available)
+            )
+            raw_backend_status = status_obj.get("backend_status")
+            if isinstance(raw_backend_status, str) and raw_backend_status.strip():
+                backend_status = raw_backend_status.strip()[:128]
+            elif status_available:
+                backend_status = "available"
+        elif status_obj is not None and callable(status_func):
+            errors.append("hip_provider_status returned a non-mapping value")
+        if callable(batch_func):
+            try:
+                batch_available = bool(_call_hip_feature_callable(batch_func))
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                errors.append(
+                    f"hip_batch_available failed: {type(exc).__name__}: {exc}"
+                )
+                batch_available = False
+        else:
+            errors.append("hip_batch_available missing")
+    available = bool(
+        status_available and batch_available and not status_fail_closed
+    )
+    if available:
+        fail_closed = False
+        if not backend_status or backend_status in {"fail_closed_stub", "unavailable"}:
+            backend_status = "available"
+        detail = f"{HIP_BATCH_SCOPE_DESCRIPTION} scope={HIP_BATCH_SCOPE}"
+    else:
+        fail_closed = True
+        if backend_status in {"", "available"}:
+            backend_status = "fail_closed_stub"
+        detail = "; ".join(errors).strip()
+        suffix = (
+            f"{HIP_BATCH_SCOPE_DESCRIPTION} scope={HIP_BATCH_SCOPE}; "
+            f"HIP batch provider unavailable (backend_status={backend_status}); "
+            "fail-closed; no CPU fallback"
+        )
+        detail = f"{detail}; {suffix}" if detail else suffix
+    feature = {
+        "available": available,
+        "status": "available" if available else "fail_closed",
+        "module": HIP_PROVIDER_MODULE,
+        "module_importable": module_importable,
+        "backend_status": backend_status,
+        "fail_closed": fail_closed,
+        "hip_batch_available": batch_available,
+        "scope": HIP_BATCH_SCOPE,
+        "scope_description": HIP_BATCH_SCOPE_DESCRIPTION,
+        "accelerates_docking_search": False,
+        "accelerates_ils_search": False,
+        "accelerates_conformer_generation": False,
+        "provider_status": provider_status,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": detail,
+    }
+    feature.update(_feature_claim_fields())
+    return feature
+
+
+def _runtime_feature_capabilities() -> dict[str, Any]:
+    """Probe opt-in Wave 4 features without importing torch or heavy modules."""
+
+    pipeline = _pipeline_feature_support()
+    guided_module, guided_importable, guided_detail = _probe_pure_module(
+        GUIDED_ANCHORS_MODULE
+    )
+    gb_module, gb_importable, gb_detail = _probe_pure_module(GB_NUMPY_MODULE)
+    guided_pipeline = bool(pipeline.get("guided_seeds"))
+    post_pipeline = bool(pipeline.get("post_relax"))
+    guided_available = bool(guided_pipeline and guided_importable)
+    post_available = bool(post_pipeline and gb_importable)
+
+    guided_detail_parts: list[str] = []
+    if not guided_pipeline:
+        guided_detail_parts.append(
+            "pipeline run_docking_pipeline lacks guided_seeds keyword"
+            + (f" ({pipeline.get('pipeline_detail')})" if pipeline.get("pipeline_detail") else "")
+        )
+    if not guided_importable:
+        guided_detail_parts.append(
+            f"{GUIDED_ANCHORS_MODULE}: {guided_detail or 'module not found'}"
+        )
+    post_detail_parts: list[str] = []
+    if not post_pipeline:
+        post_detail_parts.append(
+            "pipeline run_docking_pipeline lacks post_relax keyword"
+            + (f" ({pipeline.get('pipeline_detail')})" if pipeline.get("pipeline_detail") else "")
+        )
+    if not gb_importable:
+        post_detail_parts.append(
+            f"{GB_NUMPY_MODULE}: {gb_detail or 'module not found'}"
+        )
+
+    guided_feature: dict[str, Any] = {
+        "available": guided_available,
+        "status": "available" if guided_available else "unavailable",
+        "module": GUIDED_ANCHORS_MODULE,
+        "module_importable": guided_importable,
+        "pipeline_keyword": guided_pipeline,
+        "pipeline_parameter": guided_pipeline,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": "; ".join(guided_detail_parts),
+    }
+    guided_feature.update(_feature_claim_fields())
+    post_feature: dict[str, Any] = {
+        "available": post_available,
+        "status": "available" if post_available else "unavailable",
+        "module": GB_NUMPY_MODULE,
+        "module_importable": gb_importable,
+        "pipeline_keyword": post_pipeline,
+        "pipeline_parameter": post_pipeline,
+        "proxy": "gbsa_proxy_uncalibrated",
+        "uncalibrated": True,
+        "binding_free_energy_claim": False,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": "; ".join(post_detail_parts),
+    }
+    post_feature.update(_feature_claim_fields())
+    return {
+        "guided_seeds": guided_feature,
+        "post_relax": post_feature,
+        "hip_batch": _hip_batch_feature(),
+    }
+
+
+def _feature_available(features: Mapping[str, Any], name: str) -> bool:
+    feature = features.get(name)
+    return bool(isinstance(feature, Mapping) and feature.get("available") is True)
+
+
+def _validate_job_feature_options(
+    runtime: "_Runtime",
+    options: Mapping[str, Any],
+) -> None:
+    features = _runtime_feature_capabilities()
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        if options.get(name) is not True:
+            continue
+        feature = features.get(name)
+        if name == "hip_batch":
+            if not _feature_available(features, name) or bool(
+                isinstance(feature, Mapping) and feature.get("fail_closed")
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "hip_batch requested but HIP batch provider is unavailable "
+                        "(ScorerV2 3D affinity-grid batch provider; "
+                        "grid-scoring-only scope; does not accelerate docking "
+                        "search, ILS search, or conformer generation; "
+                        "fail-closed, no CPU fallback)"
+                    ),
+                )
+        elif not _feature_available(features, name):
+            if name == "post_relax":
+                detail = (
+                    "post_relax requested but GBSA-proxy post-relaxation feature "
+                    "is unavailable (requires pipeline post_relax support and "
+                    f"{GB_NUMPY_MODULE}; fail-closed)"
+                )
+            else:
+                detail = (
+                    "guided_seeds requested but guided-seed feature is unavailable "
+                    f"(requires pipeline guided_seeds support and {GUIDED_ANCHORS_MODULE}; fail-closed)"
+                )
+            raise HTTPException(status_code=400, detail=detail)
+        if not _supports_keyword(runtime.executor, name):
+            if name == "hip_batch":
+                detail = (
+                    "hip_batch requested but the configured docking executor "
+                    "does not support the hip_batch option (ScorerV2 3D "
+                    "affinity-grid batch provider; grid-scoring-only scope; "
+                    "does not accelerate docking search, ILS search, or "
+                    "conformer generation; fail-closed)"
+                )
+            else:
+                detail = (
+                    f"{name} requested but the configured docking executor "
+                    f"does not support the {name} option (fail-closed)"
+                )
+            raise HTTPException(
+                status_code=400,
+                detail=detail,
+            )
 
 
 def _load_optional_module(name: str) -> tuple[Any | None, str, str]:
@@ -472,11 +1472,255 @@ def _viewer_ready() -> bool:
     return bool(_viewer_asset_status()["viewer_ready"])
 
 
+class _SmilesPrepError(Exception):
+    def __init__(
+        self,
+        error_code: str,
+        detail: str,
+        *,
+        index: int | None = None,
+    ) -> None:
+        self.error_code = str(error_code or "smiles_prep_failed")
+        self.detail = str(detail or "SMILES preparation failed")
+        self.index = index
+        super().__init__(f"{self.error_code}: {self.detail}")
+
+
+def _smiles_prep_error_response(error: _SmilesPrepError) -> JSONResponse:
+    detail = error.detail
+    if error.index is not None:
+        detail = f"ligand {error.index}: {detail}"
+    return JSONResponse(
+        status_code=400,
+        content={"detail": detail, "error_code": error.error_code},
+    )
+
+
+def _resolve_smiles_prep():
+    module, module_detail, status = _load_optional_module(SMILES_PREP_MODULE)
+    if module is None:
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            f"SMILES preparation module is unavailable: {module_detail or status}",
+        )
+    prepare = getattr(module, "prepare_ligand_from_smiles", None)
+    if not callable(prepare):
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            "SMILES preparation function prepare_ligand_from_smiles is unavailable",
+        )
+    return prepare
+
+
+def _sanitize_preparation_metadata(
+    result: Mapping[str, Any],
+    *,
+    ph: float,
+    protonation_policy: str,
+) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+    for key, value in result.items():
+        name = str(key)
+        if name == "sdf_text":
+            continue
+        metadata[name] = _sanitize_feature_value(value)
+    metadata["sdf_filename"] = PREPARATION_SDF_FILENAME
+    metadata.setdefault("ph", float(ph))
+    metadata.setdefault("protonation_policy", protonation_policy)
+    metadata.setdefault("status", "ok")
+    for flag in (
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified",
+    ):
+        metadata[flag] = False
+    return metadata
+
+
+def _prepare_one_smiles(
+    prepare: Any,
+    smiles: str,
+    *,
+    ph: float,
+    protonation_policy: str,
+    index: int | None = None,
+) -> tuple[bytes, dict[str, Any]]:
+    """Run lazy W1 SMILES preparation for one ligand.
+
+    Pydantic validates prepare_ph ([0, 14], finite) and protonation_policy
+    before this function. W1 invalid-argument ValueErrors are defensively
+    converted to a fail-closed preparation error; molecular failures come back
+    as status='failed' with a propagated error_code. The legacy policy id
+    'ph74_heuristic' selects a deterministic pH-aware approximate-pKa heuristic
+    at the requested ph (not fixed pH 7.4); it is uncalibrated/not validated.
+    """
+    try:
+        result = prepare(
+            smiles,
+            ph=float(ph),
+            protonation_policy=protonation_policy,
+        )
+    except NotImplementedError as exc:
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            "SMILES preparation is not implemented (fail-closed)",
+            index=index,
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - fail closed with HTTP 400
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            f"SMILES preparation failed: {_sanitize_error(exc)}",
+            index=index,
+        ) from exc
+    if not isinstance(result, Mapping):
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            "SMILES preparation returned a non-mapping response",
+            index=index,
+        )
+    status = str(result.get("status") or "").strip().lower()
+    if status != "ok":
+        raw_code = result.get("error_code")
+        error_code = (
+            str(raw_code).strip()[:80]
+            if isinstance(raw_code, str) and raw_code.strip()
+            else "smiles_prep_failed"
+        )
+        raw_error = result.get("error")
+        detail = (
+            str(raw_error).strip()[:1000]
+            if isinstance(raw_error, str) and raw_error.strip()
+            else "SMILES preparation failed"
+        )
+        raise _SmilesPrepError(error_code, detail, index=index)
+    sdf_text = result.get("sdf_text")
+    if not isinstance(sdf_text, str) or not sdf_text.strip():
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            "SMILES preparation did not return SDF text",
+            index=index,
+        )
+    sdf_bytes = sdf_text.encode("utf-8")
+    if len(sdf_bytes) > MAX_UPLOAD_BYTES:
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            f"prepared SDF exceeds {MAX_UPLOAD_BYTES} bytes",
+            index=index,
+        )
+    metadata = _sanitize_preparation_metadata(
+        result,
+        ph=ph,
+        protonation_policy=protonation_policy,
+    )
+    return sdf_bytes, metadata
+
+
+async def _prepare_smiles_entries_async(
+    smiles_entries: list[str],
+    *,
+    ph: float,
+    protonation_policy: str,
+) -> list[tuple[bytes, dict[str, Any]]]:
+    """Prepare SMILES entries off the event loop without partial job creation."""
+    prepare = _resolve_smiles_prep()
+
+    async def _run(index: int, smiles: str) -> tuple[bytes, dict[str, Any]]:
+        return await asyncio.to_thread(
+            _prepare_one_smiles,
+            prepare,
+            smiles,
+            ph=float(ph),
+            protonation_policy=protonation_policy,
+            index=index,
+        )
+
+    if len(smiles_entries) == 1:
+        try:
+            return [await _run(1, smiles_entries[0])]
+        except _SmilesPrepError as exc:
+            if exc.index is None:
+                exc.index = 1
+            raise
+
+    semaphore = asyncio.Semaphore(8)
+
+    async def _bounded(
+        index: int,
+        smiles: str,
+    ) -> tuple[bytes, dict[str, Any]]:
+        async with semaphore:
+            return await _run(index, smiles)
+
+    results = await asyncio.gather(
+        *(_bounded(index, smiles) for index, smiles in enumerate(smiles_entries, start=1)),
+        return_exceptions=True,
+    )
+    for index, result in enumerate(results, start=1):
+        if isinstance(result, _SmilesPrepError):
+            if result.index is None:
+                result.index = index
+            raise result
+        if isinstance(result, BaseException):
+            raise _SmilesPrepError(
+                "smiles_prep_failed",
+                f"SMILES preparation failed: {_sanitize_error(result)}",
+                index=index,
+            ) from result
+    return list(results)  # type: ignore[arg-type]
+
+
+def _smiles_prep_available() -> bool:
+    module, _detail, _status = _load_optional_module(SMILES_PREP_MODULE)
+    return bool(
+        module is not None
+        and callable(getattr(module, "prepare_ligand_from_smiles", None))
+    )
+
+
+def _smiles_prep_policy_metadata(enabled: bool) -> dict[str, Any]:
+    return {
+        "enabled": bool(enabled),
+        "protonation_policies": [
+            PREPARATION_POLICY_OFF,
+            PREPARATION_POLICY_PH74,
+        ],
+        "default_protonation_policy": PREPARATION_POLICY_OFF,
+        "legacy_policy_id": PREPARATION_POLICY_PH74,
+        "legacy_policy_meaning": (
+            "deterministic pH-aware approximate-pKa heuristic at the requested "
+            "prepare_ph (not fixed pH 7.4)"
+        ),
+        "prepare_ph_min": 0.0,
+        "prepare_ph_max": 14.0,
+        "default_prepare_ph": 7.4,
+        "prepare_ph_any_finite_in_range": True,
+        "heuristic": (
+            "pH-aware approximate-pKa heuristic (SMARTS/rule; approximate pKa "
+            "rules) at requested prepare_ph"
+        ),
+        "uncalibrated": True,
+        "scientifically_validated": False,
+        "claim_safe": False,
+        "calibrated": False,
+        "note": (
+            "uncalibrated and not scientifically validated; not a pKa, "
+            "free-energy, or binding-affinity prediction; all claim flags false"
+        ),
+    }
+
+
 def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
     normalized: dict[str, Any] = {
         "top_k": 5,
         "refine": True,
         "max_conformers": 8,
+        "guided_seeds": False,
+        "post_relax": False,
+        "hip_batch": False,
+        "prepare_ph": 7.4,
+        "protonation_policy": PREPARATION_POLICY_OFF,
     }
     if not isinstance(options, Mapping):
         return normalized
@@ -505,6 +1749,21 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
     rescorer = options.get("rescorer")
     if rescorer in {"r35", "r3", "r2", "off"}:
         normalized["rescorer"] = rescorer
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        value = options.get(name)
+        if isinstance(value, bool):
+            normalized[name] = value
+    prepare_ph = options.get("prepare_ph")
+    if isinstance(prepare_ph, (int, float)) and not isinstance(prepare_ph, bool):
+        ph_value = float(prepare_ph)
+        if math.isfinite(ph_value) and 0.0 <= ph_value <= 14.0:
+            normalized["prepare_ph"] = ph_value
+    protonation_policy = options.get("protonation_policy")
+    if isinstance(protonation_policy, str) and protonation_policy in {
+        PREPARATION_POLICY_OFF,
+        PREPARATION_POLICY_PH74,
+    }:
+        normalized["protonation_policy"] = protonation_policy
     return normalized
 
 
@@ -524,6 +1783,9 @@ def _executor_kwargs(
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         if name in options and _supports_keyword(executor, name):
             kwargs[name] = options[name]
+    for name in ("guided_seeds", "post_relax", "hip_batch"):
+        if name in options and _supports_keyword(executor, name):
+            kwargs[name] = bool(options[name])
     return kwargs
 
 
@@ -675,6 +1937,7 @@ def _handle_for(runtime: _Runtime, job_id: str) -> _JobHandle:
 def _get_runtime(app: FastAPI) -> _Runtime:
     runtime = getattr(app.state, "commercial_runtime", None)
     if runtime is not None:
+        _ensure_runtime_started(runtime)
         return runtime
     config = app.state.commercial_config
     with config["lock"]:
@@ -687,8 +1950,18 @@ def _get_runtime(app: FastAPI) -> _Runtime:
                 store=SQLiteJobStore(work_dir / "jobs.sqlite3"),
                 executor=config["executor"],
                 job_pool=config["job_pool"],
+                max_workers=int(config.get("max_workers", 2)),
+                lease_seconds=_env_positive_int(
+                    "BETELGEUZE_WORKER_LEASE_SECONDS",
+                    DEFAULT_WORKER_LEASE_SECONDS,
+                ),
+                heartbeat_interval_seconds=_env_positive_float(
+                    "BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS",
+                    DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS,
+                ),
             )
             app.state.commercial_runtime = runtime
+    _ensure_runtime_started(runtime)
     return runtime
 
 
@@ -699,6 +1972,99 @@ def _max_concurrent_jobs() -> int:
     except (TypeError, ValueError):
         return 2
     return max(1, value)
+
+
+def _schedule_jobs(runtime: _Runtime) -> None:
+    """Fill available worker slots when claimable jobs exist."""
+
+    with runtime.jobs_lock:
+        if runtime.stop_event.is_set():
+            return
+        if runtime.active_workers >= runtime.max_workers:
+            return
+        try:
+            claimable = runtime.store.has_claimable_jobs()
+        except Exception:
+            claimable = False
+        if not claimable:
+            return
+        while runtime.active_workers < runtime.max_workers:
+            runtime.active_workers += 1
+            try:
+                runtime.job_pool.submit(_worker_task, runtime)
+            except Exception:
+                runtime.active_workers -= 1
+                break
+
+
+def _ensure_runtime_started(runtime: _Runtime) -> None:
+    """Recover stale running jobs once and start scheduling queued work."""
+
+    with runtime.startup_lock:
+        if runtime.started:
+            return
+        runtime.started = True
+        try:
+            recovered = runtime.store.recover_stale_running_jobs()
+        except Exception:
+            recovered = []
+        for record in recovered:
+            if _public_status(record.get("status")) == "failed":
+                _record_docking_job("failed")
+    _schedule_jobs(runtime)
+
+
+def _shutdown_runtime(runtime: _Runtime) -> None:
+    """Stop claiming, release active leases, and prevent orphan running rows."""
+
+    with runtime.startup_lock:
+        if runtime.shutdown_done:
+            return
+        runtime.shutdown_done = True
+    with runtime.jobs_lock:
+        # Set the stop flag under the same lock used by worker acquisition so
+        # a lingering worker cannot pass the loop guard, claim a job released
+        # below, and burn an extra attempt during graceful shutdown.
+        runtime.stop_event.set()
+        claims = list(runtime.active_claims.items())
+        runtime.active_claims.clear()
+    needs_recovery_fallback = False
+    for job_id, claim in claims:
+        stop_heartbeat = claim.get("stop_heartbeat")
+        if isinstance(stop_heartbeat, threading.Event):
+            stop_heartbeat.set()
+        worker_id = str(claim.get("worker_id") or "")
+        attempt_token = str(claim.get("attempt_token") or "")
+        if not worker_id or not attempt_token:
+            needs_recovery_fallback = True
+            continue
+        try:
+            released = runtime.store.release_job_for_retry(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                error="server shutting down",
+            )
+        except Exception:
+            released = None
+        if released is None:
+            needs_recovery_fallback = True
+        elif str(released.get("status")) == "failed":
+            _record_docking_job("failed")
+    if needs_recovery_fallback:
+        try:
+            recovered = runtime.store.recover_stale_running_jobs(
+                error="server shutting down",
+            )
+        except Exception:
+            recovered = []
+        allowed_job_ids = {job_id for job_id, _ in claims}
+        for record in recovered:
+            if (
+                str(record.get("job_id")) in allowed_job_ids
+                and _public_status(record.get("status")) == "failed"
+            ):
+                _record_docking_job("failed")
 
 
 def _validate_job_id(job_id: str) -> str:
@@ -768,6 +2134,21 @@ def _read_summary_json(job_dir: Path) -> dict[str, Any] | None:
     return decoded if isinstance(decoded, dict) else None
 
 
+def _read_preparation_json(job_dir: Path) -> dict[str, Any] | None:
+    try:
+        with _local_confined_open(job_dir, PREPARATION_JSON_FILENAME) as handle:
+            payload = handle.read(PREPARATION_MAX_METADATA_BYTES + 1)
+    except (OSError, ValueError, HTTPException):
+        return None
+    if len(payload) > PREPARATION_MAX_METADATA_BYTES:
+        return None
+    try:
+        decoded = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return decoded if isinstance(decoded, dict) else None
+
+
 def _artifact_names(job_dir: Path) -> list[str]:
     if not job_dir.is_dir():
         return []
@@ -781,6 +2162,7 @@ def _artifact_names(job_dir: Path) -> list[str]:
 
 
 def _progress_for(status: str) -> dict[str, Any]:
+    public_status = _public_status(status)
     stages = {
         "queued": "waiting",
         "running": "docking",
@@ -789,22 +2171,64 @@ def _progress_for(status: str) -> dict[str, Any]:
         "cancelled": "done",
     }
     return {
-        "stage": stages.get(status, status),
-        "terminal": status in TERMINAL_STATUSES,
+        "stage": stages.get(public_status, public_status),
+        "terminal": public_status in TERMINAL_STATUSES,
     }
 
 
 def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
     job_id = str(record.get("job_id") or "")
     job_dir = _job_dir(runtime, job_id)
-    status = str(record.get("status") or "queued")
+    status = _public_status(record.get("status") or "queued")
     summary: dict[str, Any] | None = None
     if (job_dir / "summary.json").is_file():
         summary = _read_summary_json(job_dir)
-    error = str(record.get("error") or "")
+    raw_error = str(record.get("error") or "")
+    error = raw_error if status in {"failed", "cancelled"} else ""
     options = _job_options(record)
     effective_profile = options.get("engine_profile", FLAGSHIP_PROFILE_ID)
     is_flagship = effective_profile in FLAGSHIP_PROFILE_ALIASES
+    request = record.get("request")
+    if not isinstance(request, Mapping):
+        request = {}
+    preparation_payload: dict[str, Any] | None = None
+    request_preparation = request.get("preparation")
+    prepared_sdf_path = job_dir / PREPARATION_SDF_FILENAME
+    prep_json_path = job_dir / PREPARATION_JSON_FILENAME
+    if (
+        isinstance(request_preparation, Mapping)
+        or prepared_sdf_path.is_file()
+        or prep_json_path.is_file()
+    ):
+        file_preparation = _read_preparation_json(job_dir)
+        if file_preparation is not None:
+            preparation_payload = dict(file_preparation)
+        elif isinstance(request_preparation, Mapping):
+            preparation_payload = dict(request_preparation)
+        else:
+            preparation_payload = {}
+        prepared_sdf_ready = bool(
+            prepared_sdf_path.is_file() and prepared_sdf_path.stat().st_size > 0
+        )
+        preparation_json_ready = bool(
+            prep_json_path.is_file() and prep_json_path.stat().st_size > 0
+        )
+        preparation_payload["sdf_filename"] = PREPARATION_SDF_FILENAME
+        preparation_payload["prepared_ligand_sdf"] = PREPARATION_SDF_FILENAME
+        preparation_payload["preparation_json"] = PREPARATION_JSON_FILENAME
+        preparation_payload["prepared_ligand_sdf_available"] = prepared_sdf_ready
+        preparation_payload["preparation_metadata_available"] = preparation_json_ready
+        preparation_payload["artifact_ready"] = bool(
+            prepared_sdf_ready and preparation_json_ready
+        )
+        for flag in (
+            "claim_safe",
+            "calibrated",
+            "scientifically_validated",
+            "scientific_validity_green",
+            "product_qualified",
+        ):
+            preparation_payload[flag] = False
     return {
         "job_id": job_id,
         "status": status,
@@ -816,15 +2240,25 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "top_k": options["top_k"],
         "refine": options["refine"],
         "max_conformers": options["max_conformers"],
+        "guided_seeds": bool(options.get("guided_seeds", False)),
+        "post_relax": bool(options.get("post_relax", False)),
+        "hip_batch": bool(options.get("hip_batch", False)),
         "release_label": RELEASE_LABEL,
         "product_status": PRODUCT_STATUS,
         "claim_safe": CLAIM_SAFE,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
         "engine_profile": FLAGSHIP_PROFILE_ID if is_flagship else LEGACY_PROFILE_ID,
         "scorer_version": options.get("scorer_version", "v2" if is_flagship else "v1"),
         "search_engine": options.get("search_engine", "ils" if is_flagship else "halton"),
         "rescorer": options.get("rescorer", "r35" if is_flagship else "off"),
+        "batch_id": request.get("batch_id"),
+        "ligand_filename": request.get("ligand_filename"),
         "summary": summary,
         "hbond_summary": _hbond_summary_for_job(job_id, summary),
+        "preparation": preparation_payload,
         "artifacts": _artifact_names(job_dir),
     }
 
@@ -889,61 +2323,513 @@ def _sanitize_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"[:1000]
 
 
-def _run_job(
-    runtime: _Runtime,
-    handle: _JobHandle,
-    receptor_path: Path,
-    ligand_path: Path,
-    pocket: dict[str, Any] | None,
-    options: Mapping[str, Any] | None = None,
-) -> None:
-    handle_dir = handle.job_dir
-    normalized_options = _normalize_options(options)
-    with handle.lock:
-        if handle.cancel_event.is_set():
-            return
-        runtime.store.update_job(handle.job_id, status="running")
+def _submission_options(payload: Any) -> dict[str, Any]:
+    options = {
+        "top_k": int(payload.top_k),
+        "refine": bool(payload.refine),
+        "max_conformers": int(payload.max_conformers),
+        "guided_seeds": bool(payload.guided_seeds),
+        "post_relax": bool(payload.post_relax),
+        "hip_batch": bool(payload.hip_batch),
+        "prepare_ph": float(payload.prepare_ph),
+        "protonation_policy": str(payload.protonation_policy),
+    }
+    for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
+        value = getattr(payload, name)
+        if value is not None:
+            options[name] = value
+    return options
 
+
+def _create_job_record(
+    runtime: _Runtime,
+    *,
+    receptor_name: str,
+    receptor_suffix: str,
+    receptor_bytes: bytes,
+    ligand_name: str,
+    ligand_suffix: str,
+    ligand_bytes: bytes,
+    parsed_pocket: dict[str, Any] | None,
+    options: dict[str, Any],
+    batch_id: str | None = None,
+    preparation: dict[str, Any] | None = None,
+) -> tuple[str, Path]:
+    job_id = uuid.uuid4().hex
+    job_dir = _job_dir(runtime, job_id)
+    inputs_dir = job_dir / "inputs"
+    inputs_dir.mkdir(parents=True, exist_ok=False)
+    receptor_path = inputs_dir / f"receptor{receptor_suffix}"
+    ligand_path = inputs_dir / f"ligand{ligand_suffix}"
+    request_metadata: dict[str, Any] = {
+        "receptor_filename": receptor_name,
+        "ligand_filename": ligand_name,
+        "pocket": parsed_pocket,
+        "options": options,
+        "ligand_source": "smiles" if preparation is not None else "upload",
+    }
+    if batch_id is not None:
+        request_metadata["batch_id"] = batch_id
+    if preparation is not None:
+        request_metadata["preparation"] = dict(preparation)
     try:
+        receptor_path.write_bytes(receptor_bytes)
+        ligand_path.write_bytes(ligand_bytes)
+        if preparation is not None:
+            (job_dir / PREPARATION_JSON_FILENAME).write_text(
+                json.dumps(
+                    preparation,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            (job_dir / PREPARATION_SDF_FILENAME).write_bytes(ligand_bytes)
+        runtime.store.create_job(
+            job_id,
+            request_metadata,
+            status="submitted",
+        )
+    except Exception:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
+    return job_id, job_dir
+
+
+def _job_input_paths(
+    job_dir: Path,
+    request: Mapping[str, Any],
+) -> tuple[Path | None, Path | None]:
+    inputs_dir = job_dir / "inputs"
+
+    def _locate(prefix: str, original: Any) -> Path | None:
+        candidates: list[Path] = []
+        if isinstance(original, str) and original:
+            suffix = Path(original).suffix.lower()
+            if suffix:
+                candidates.append(inputs_dir / f"{prefix}{suffix}")
+        if inputs_dir.is_dir():
+            try:
+                entries = sorted(inputs_dir.iterdir(), key=lambda path: path.name)
+            except OSError:
+                entries = []
+            for entry in entries:
+                if (
+                    entry.name.startswith(prefix)
+                    and not entry.is_symlink()
+                    and entry.is_file()
+                ):
+                    candidates.append(entry)
+        seen: set[Path] = set()
+        for candidate in candidates:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            if not candidate.is_symlink() and candidate.is_file():
+                return candidate
+        return None
+
+    return (
+        _locate("receptor", request.get("receptor_filename")),
+        _locate("ligand", request.get("ligand_filename")),
+    )
+
+
+def _job_pocket(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    pocket = request.get("pocket")
+    if pocket is None:
+        return None
+    try:
+        return _parse_pocket(pocket)
+    except HTTPException:
+        return None
+
+
+def _heartbeat_loop(
+    runtime: _Runtime,
+    job_id: str,
+    worker_id: str,
+    attempt_token: str,
+    stop_heartbeat: threading.Event,
+) -> None:
+    while not stop_heartbeat.is_set():
+        try:
+            updated = runtime.store.heartbeat_job(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                lease_seconds=runtime.lease_seconds,
+            )
+        except Exception:
+            break
+        if updated is None:
+            break
+        if stop_heartbeat.wait(runtime.heartbeat_interval_seconds):
+            break
+
+
+def _execute_claimed_job(
+    runtime: _Runtime,
+    record: Mapping[str, Any],
+    handle: _JobHandle,
+    worker_id: str,
+    attempt_token: str,
+) -> None:
+    job_id = str(record.get("job_id") or "")
+    job_dir = handle.job_dir
+    request = record.get("request")
+    if not isinstance(request, Mapping):
+        request = {}
+    receptor_path, ligand_path = _job_input_paths(job_dir, request)
+    pocket = _job_pocket(request)
+    options = _job_options(record)
+    failure_error: str | None = None
+    result: Any = None
+    try:
+        if receptor_path is None or ligand_path is None:
+            raise RuntimeError("job input files are missing")
         result = _invoke_executor(
             runtime.executor,
             receptor_path,
             ligand_path,
-            handle_dir,
+            job_dir,
             pocket,
-            normalized_options,
+            options,
         )
-    except Exception as exc:  # noqa: BLE001 - surface executor failures as job failure
-        with handle.lock:
-            if handle.cancel_event.is_set():
-                return
-            runtime.store.update_job(handle.job_id, status="failed", error=_sanitize_error(exc))
+    except Exception as exc:  # noqa: BLE001 - surface executor failures as retries
+        failure_error = _sanitize_error(exc)
+
+    if runtime.stop_event.is_set() or handle.cancel_event.is_set():
         return
 
-    summary_path = handle_dir / "summary.json"
+    summary_path = job_dir / "summary.json"
     summary = result if isinstance(result, dict) else {}
-    if not summary_path.exists():
+    if failure_error is None and not summary_path.exists():
         try:
             summary_path.write_text(
-                json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                json.dumps(
+                    summary,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
                 encoding="utf-8",
             )
         except (OSError, TypeError, ValueError) as exc:
-            with handle.lock:
-                if handle.cancel_event.is_set():
-                    return
-                runtime.store.update_job(handle.job_id, status="failed", error=_sanitize_error(exc))
-            return
+            failure_error = _sanitize_error(exc)
 
-    pipeline_failed = str(summary.get("status", "")).lower() == "failed"
-    with handle.lock:
-        if handle.cancel_event.is_set():
-            return
+    if failure_error is None:
+        pipeline_failed = str(summary.get("status", "")).lower() == "failed"
         if pipeline_failed:
-            error = str(summary.get("error") or "docking pipeline reported failure")
-            runtime.store.update_job(handle.job_id, status="failed", error=error[:1000])
-        else:
-            runtime.store.update_job(handle.job_id, status="succeeded", result_file="summary.json")
+            failure_error = (
+                str(summary.get("error") or "docking pipeline reported failure")[:1000]
+            )
+            if not failure_error:
+                failure_error = "docking pipeline reported failure"
+
+    if runtime.stop_event.is_set() or handle.cancel_event.is_set():
+        return
+
+    if failure_error is not None:
+        try:
+            released = runtime.store.release_job_for_retry(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                error=failure_error,
+            )
+        except Exception:
+            released = None
+        if released is not None and str(released.get("status")) == "failed":
+            _record_docking_job("failed")
+        return
+
+    try:
+        updated = runtime.store.update_job(
+            job_id,
+            status="completed",
+            result_file="summary.json",
+            expected_worker_id=worker_id,
+            expected_attempt_token=attempt_token,
+        )
+    except Exception:
+        updated = None
+    if updated is not None:
+        _record_docking_job("succeeded")
+
+
+def _run_claimed_job(
+    runtime: _Runtime,
+    acquired: Mapping[str, Any],
+    worker_id: str,
+    *,
+    handle: _JobHandle | None = None,
+    claim: dict[str, Any] | None = None,
+) -> None:
+    job_id = str(acquired.get("job_id") or "")
+    attempt_token = str(acquired.get("attempt_token") or "")
+    if not job_id or not attempt_token:
+        return
+    if handle is None:
+        handle = _handle_for(runtime, job_id)
+    if claim is None:
+        heartbeat_stop = threading.Event()
+        claim = {
+            "worker_id": worker_id,
+            "attempt_token": attempt_token,
+            "stop_heartbeat": heartbeat_stop,
+        }
+        with runtime.jobs_lock:
+            # Never register a claim after shutdown has begun; release it
+            # immediately via the worker acquisition path instead.
+            if runtime.stop_event.is_set():
+                try:
+                    runtime.store.release_job_for_retry(
+                        job_id,
+                        worker_id,
+                        attempt_token=attempt_token,
+                        error="server shutting down",
+                    )
+                except Exception:
+                    pass
+                return
+            runtime.active_claims[job_id] = claim
+    heartbeat_stop = claim["stop_heartbeat"]
+    heartbeat_thread = threading.Thread(
+        target=_heartbeat_loop,
+        args=(runtime, job_id, worker_id, attempt_token, heartbeat_stop),
+        name=f"commercial-heartbeat-{job_id[:8]}",
+        daemon=True,
+    )
+    try:
+        if runtime.stop_event.is_set() or handle.cancel_event.is_set():
+            if runtime.stop_event.is_set():
+                try:
+                    released = runtime.store.release_job_for_retry(
+                        job_id,
+                        worker_id,
+                        attempt_token=attempt_token,
+                        error="server shutting down",
+                    )
+                except Exception:
+                    released = None
+                if released is not None and str(released.get("status")) == "failed":
+                    _record_docking_job("failed")
+            return
+        heartbeat_thread.start()
+        _execute_claimed_job(
+            runtime,
+            acquired,
+            handle,
+            worker_id,
+            attempt_token,
+        )
+    finally:
+        heartbeat_stop.set()
+        if heartbeat_thread.is_alive():
+            heartbeat_thread.join(
+                timeout=min(1.0, max(0.05, runtime.heartbeat_interval_seconds))
+            )
+        with runtime.jobs_lock:
+            if runtime.active_claims.get(job_id) is claim:
+                runtime.active_claims.pop(job_id, None)
+
+
+def _worker_task(runtime: _Runtime) -> None:
+    try:
+        while True:
+            with runtime.jobs_lock:
+                if runtime.stop_event.is_set():
+                    break
+                worker_id = f"commercial-worker-{uuid.uuid4().hex[:16]}"
+                try:
+                    acquired = runtime.store.acquire_next_job(
+                        worker_id,
+                        lease_seconds=runtime.lease_seconds,
+                    )
+                except Exception:
+                    break
+                if acquired is None:
+                    break
+                job_id = str(acquired.get("job_id") or "")
+                attempt_token = str(acquired.get("attempt_token") or "")
+                if not job_id or not attempt_token:
+                    break
+                if runtime.stop_event.is_set():
+                    try:
+                        runtime.store.release_job_for_retry(
+                            job_id,
+                            worker_id,
+                            attempt_token=attempt_token,
+                            error="server shutting down",
+                        )
+                    except Exception:
+                        pass
+                    break
+                handle = runtime.jobs.get(job_id)
+                if handle is None:
+                    handle = _JobHandle(
+                        job_id=job_id,
+                        job_dir=_job_dir(runtime, job_id),
+                    )
+                    runtime.jobs[job_id] = handle
+                heartbeat_stop = threading.Event()
+                claim = {
+                    "worker_id": worker_id,
+                    "attempt_token": attempt_token,
+                    "stop_heartbeat": heartbeat_stop,
+                }
+                runtime.active_claims[job_id] = claim
+            _run_claimed_job(
+                runtime,
+                acquired,
+                worker_id,
+                handle=handle,
+                claim=claim,
+            )
+    finally:
+        with runtime.jobs_lock:
+            runtime.active_workers = max(0, runtime.active_workers - 1)
+        if not runtime.stop_event.is_set():
+            _schedule_jobs(runtime)
+
+
+def _batch_aggregate_status(statuses: list[str]) -> str:
+    """Deterministic batch status derived from public child statuses.
+
+    Non-terminal children dominate (running, then queued); homogeneous
+    terminal sets keep their status; mixed terminal sets with any failure are
+    ``partial_failed``; mixed succeeded/cancelled sets report ``cancelled``.
+    """
+
+    if not statuses:
+        return "queued"
+    unique = set(statuses)
+    if "running" in unique:
+        return "running"
+    if "queued" in unique:
+        return "queued"
+    if unique == {"succeeded"}:
+        return "succeeded"
+    if unique == {"failed"}:
+        return "failed"
+    if unique == {"cancelled"}:
+        return "cancelled"
+    if "failed" in unique:
+        return "partial_failed"
+    if "cancelled" in unique:
+        return "cancelled"
+    return "succeeded"
+
+
+def _batch_file_path(runtime: _Runtime, batch_id: str) -> Path:
+    return runtime.work_dir / BATCH_DIR_NAME / f"{batch_id}.json"
+
+
+def _write_batch_metadata(
+    runtime: _Runtime,
+    metadata: Mapping[str, Any],
+) -> None:
+    batch_id = str(metadata.get("batch_id") or "")
+    if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+        raise ValueError("invalid batch id")
+    path = _batch_file_path(runtime, batch_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (
+        json.dumps(
+            dict(metadata),
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + "\n"
+    )
+    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp_path.write_text(encoded, encoding="utf-8")
+        os.replace(temp_path, path)
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def _batch_response(
+    runtime: _Runtime,
+    metadata: Mapping[str, Any],
+) -> dict[str, Any]:
+    job_ids = [
+        str(job_id)
+        for job_id in metadata.get("job_ids", [])
+        if isinstance(job_id, str)
+    ]
+    jobs: list[dict[str, Any]] = []
+    for job_id in job_ids:
+        record = runtime.store.get_job(job_id)
+        if record is not None:
+            jobs.append(_job_response(runtime, record))
+    statuses = [str(job.get("status") or "queued") for job in jobs]
+    options = metadata.get("options")
+    normalized_options = _normalize_options(
+        options if isinstance(options, Mapping) else None
+    )
+    return {
+        "batch_id": str(metadata.get("batch_id") or ""),
+        "status": _batch_aggregate_status(statuses),
+        "claim_safe": CLAIM_SAFE,
+        "created_at_utc": metadata.get("created_at_utc"),
+        "job_ids": job_ids,
+        "jobs": jobs,
+        "count": len(jobs),
+        "options": normalized_options,
+        "receptor_filename": metadata.get("receptor_filename"),
+    }
+
+
+def _list_batches(runtime: _Runtime) -> list[dict[str, Any]]:
+    batches_dir = runtime.work_dir / BATCH_DIR_NAME
+    if not batches_dir.is_dir():
+        return []
+    metadata_rows: list[dict[str, Any]] = []
+    try:
+        entries = list(batches_dir.iterdir())
+    except OSError:
+        return []
+    for entry in entries:
+        if (
+            entry.is_symlink()
+            or not entry.is_file()
+            or not entry.name.endswith(".json")
+        ):
+            continue
+        batch_id = entry.name[: -len(".json")]
+        if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+            continue
+        try:
+            payload = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if (
+            isinstance(payload, Mapping)
+            and str(payload.get("batch_id") or "") == batch_id
+        ):
+            metadata_rows.append(dict(payload))
+    metadata_rows.sort(
+        key=lambda item: (
+            str(item.get("created_at_utc") or ""),
+            str(item.get("batch_id") or ""),
+        ),
+        reverse=True,
+    )
+    return [_batch_response(runtime, metadata) for metadata in metadata_rows]
 
 
 def _iter_handle(handle: BinaryIO, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
@@ -978,15 +2864,29 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> Iterator[None]:
+        runtime = _get_runtime(application)
         try:
             yield
         finally:
+            _shutdown_runtime(runtime)
             pool = application.state.commercial_config.get("job_pool")
             if pool is not None:
                 pool.shutdown(wait=False, cancel_futures=True)
 
     app = FastAPI(
         title=f"Betelgeuze {RELEASE_LABEL} Public Beta Docking API (claim_safe={CLAIM_SAFE})",
+        description=(
+            "Commercial product docking API (public beta; claim_safe=False, "
+            "calibrated=False, scientifically_validated=False). SMILES "
+            "preparation accepts any finite prepare_ph in [0, 14] (default "
+            "7.4); protonation_policy='ph74_heuristic' is a legacy policy id "
+            "meaning a deterministic pH-aware approximate-pKa heuristic at the "
+            "requested prepare_ph (not fixed pH 7.4), uncalibrated and not "
+            "validated. hip_batch selects the ScorerV2 3D affinity-grid batch "
+            "provider only (grid-scoring-only scope); it does not "
+            "accelerate docking search, ILS search, or conformer generation "
+            "and fails closed with no CPU fallback."
+        ),
         version=API_VERSION,
         docs_url=None,
         redoc_url=None,
@@ -999,13 +2899,24 @@ def create_app(
         "executor_injected": injected,
         "lock": threading.Lock(),
         "max_workers": max_workers,
+        "lease_seconds": _env_positive_int(
+            "BETELGEUZE_WORKER_LEASE_SECONDS",
+            DEFAULT_WORKER_LEASE_SECONDS,
+        ),
+        "heartbeat_interval_seconds": _env_positive_float(
+            "BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS",
+            DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS,
+        ),
         "job_pool": ThreadPoolExecutor(
             max_workers=max_workers,
             thread_name_prefix="commercial-docking",
         ),
     }
     # Add auth first so the outer security-headers middleware wraps its replies.
-    app.add_middleware(_ProductAuthMiddleware)
+    app.add_middleware(
+        _ProductAuthMiddleware,
+        work_dir=configured_work_dir,
+    )
     app.add_middleware(_SecurityHeadersMiddleware)
 
     @app.get("/")
@@ -1018,6 +2929,8 @@ def create_app(
         executor_available = bool(config["executor_injected"])
         if not executor_available:
             executor_available = importlib.util.find_spec("betelgeuze_app.docking_pipeline") is not None
+        features = _runtime_feature_capabilities()
+        smiles_prep_enabled = _smiles_prep_available()
         return {
             "status": "ok",
             "api_version": API_VERSION,
@@ -1025,6 +2938,10 @@ def create_app(
             "release_label": RELEASE_LABEL,
             "product_status": PRODUCT_STATUS,
             "claim_safe": CLAIM_SAFE,
+            "calibrated": False,
+            "scientifically_validated": False,
+            "scientific_validity_green": False,
+            "product_qualified": False,
             "engine_profile": FLAGSHIP_PROFILE_ID,
             "scorer_version": "v2",
             "search_engine": "ils",
@@ -1036,69 +2953,234 @@ def create_app(
             "native_rust_cpu": _native_rust_cpu_available(),
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
+            "smiles_prep": smiles_prep_enabled,
+            "smiles_prep_policy": _smiles_prep_policy_metadata(
+                smiles_prep_enabled
+            ),
+            "guided_seeds": _feature_available(features, "guided_seeds"),
+            "post_relax": _feature_available(features, "post_relax"),
+            "hip_batch": _feature_available(features, "hip_batch"),
+            "features": features,
         }
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics() -> PlainTextResponse:
+        if os.environ.get("PRODUCT_API_METRICS_ENABLED", "1") == "0":
+            raise HTTPException(status_code=404, detail="not found")
+        return PlainTextResponse(_security_metrics_text())
 
     @app.post("/api/v1/docking/jobs", status_code=202)
     async def submit_job(payload: DockingJobSubmission, request: Request) -> JSONResponse:
+        """Submit one docking job (ligand upload or ligand_smiles).
+
+        SMILES jobs prepare the ligand lazily with prepare_ph in [0, 14] and
+        protonation_policy ('ph74_heuristic' is a legacy policy id for the
+        deterministic pH-aware approximate-pKa heuristic at the requested
+        prepare_ph, not fixed pH 7.4; uncalibrated/not validated). Molecular
+        preparation failures return HTTP 400 with error_code and no partial
+        jobs. hip_batch is a grid-scoring-only ScorerV2 3D affinity-grid batch
+        provider option and does not accelerate docking search/ILS/conformer
+        generation; all claim flags remain false.
+        """
         receptor_name, receptor_suffix = _validated_upload_name(
             payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
         )
-        ligand_name, ligand_suffix = _validated_upload_name(
-            payload.ligand.filename, label="ligand", allowed=LIGAND_EXTENSIONS
-        )
+        upload_spec: tuple[str, str, bytes] | None = None
+        ligand_smiles: str | None = None
+        if payload.ligand is not None:
+            ligand_name, ligand_suffix = _validated_upload_name(
+                payload.ligand.filename, label="ligand", allowed=LIGAND_EXTENSIONS
+            )
+            ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
+            upload_spec = (ligand_name, ligand_suffix, ligand_bytes)
+        else:
+            ligand_smiles = _normalize_single_smiles(payload.ligand_smiles)
+            if ligand_smiles is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="exactly one of ligand or ligand_smiles is required",
+                )
         parsed_pocket = _parse_pocket(payload.pocket)
         receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
-        ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
-        options = {
-            "top_k": int(payload.top_k),
-            "refine": bool(payload.refine),
-            "max_conformers": int(payload.max_conformers),
-        }
-        for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
-            value = getattr(payload, name)
-            if value is not None:
-                options[name] = value
+        options = _submission_options(payload)
 
         runtime = _get_runtime(request.app)
-        job_id = uuid.uuid4().hex
-        job_dir = _job_dir(runtime, job_id)
-        inputs_dir = job_dir / "inputs"
-        inputs_dir.mkdir(parents=True, exist_ok=False)
-        receptor_path = inputs_dir / f"receptor{receptor_suffix}"
-        ligand_path = inputs_dir / f"ligand{ligand_suffix}"
-        try:
-            receptor_path.write_bytes(receptor_bytes)
-            ligand_path.write_bytes(ligand_bytes)
-            runtime.store.create_job(
-                job_id,
-                {
-                    "receptor_filename": receptor_name,
-                    "ligand_filename": ligand_name,
-                    "pocket": parsed_pocket,
-                    "options": options,
-                },
-                status="queued",
-            )
-        except Exception:
-            shutil.rmtree(job_dir, ignore_errors=True)
-            raise
-
-        handle = _handle_for(runtime, job_id)
-        try:
-            runtime.job_pool.submit(
-                _run_job,
-                runtime,
-                handle,
-                receptor_path,
-                ligand_path,
-                parsed_pocket,
-                options,
-            )
-        except Exception as exc:  # noqa: BLE001
-            with handle.lock:
-                runtime.store.update_job(job_id, status="failed", error=_sanitize_error(exc))
-        record = runtime.store.get_job(job_id) or {"job_id": job_id, "status": "queued"}
+        _validate_job_feature_options(runtime, options)
+        preparation: dict[str, Any] | None = None
+        if upload_spec is not None:
+            ligand_name, ligand_suffix, ligand_bytes = upload_spec
+        else:
+            try:
+                prepared = await _prepare_smiles_entries_async(
+                    [ligand_smiles],
+                    ph=options["prepare_ph"],
+                    protonation_policy=options["protonation_policy"],
+                )
+            except _SmilesPrepError as exc:
+                return _smiles_prep_error_response(exc)
+            ligand_bytes, preparation = prepared[0]
+            ligand_name = PREPARATION_SDF_FILENAME
+            ligand_suffix = ".sdf"
+        job_id, _ = _create_job_record(
+            runtime,
+            receptor_name=receptor_name,
+            receptor_suffix=receptor_suffix,
+            receptor_bytes=receptor_bytes,
+            ligand_name=ligand_name,
+            ligand_suffix=ligand_suffix,
+            ligand_bytes=ligand_bytes,
+            parsed_pocket=parsed_pocket,
+            options=options,
+            preparation=preparation,
+        )
+        _schedule_jobs(runtime)
+        record = runtime.store.get_job(job_id) or {
+            "job_id": job_id,
+            "status": "submitted",
+        }
         return JSONResponse(status_code=202, content=_job_response(runtime, record))
+
+    @app.post("/api/v1/docking/batches", status_code=202)
+    async def submit_batch(
+        payload: DockingBatchSubmission,
+        request: Request,
+    ) -> JSONResponse:
+        """Submit a ligand batch (upload list or ligand_smiles up to 100).
+
+        SMILES batches prepare every ligand before creating any child job,
+        using prepare_ph in [0, 14] and protonation_policy ('ph74_heuristic'
+        is a legacy policy id for the deterministic
+        pH-aware approximate-pKa heuristic at the requested prepare_ph,
+        not fixed pH 7.4;
+        uncalibrated/not validated). Molecular preparation failures return
+        HTTP 400 error_code with no partial jobs/batches. hip_batch is the
+        grid-scoring-only ScorerV2 3D affinity-grid batch provider option and
+        does not accelerate docking search/ILS/conformer generation; all claim
+        flags remain false.
+        """
+        receptor_name, receptor_suffix = _validated_upload_name(
+            payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
+        )
+        receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
+        parsed_pocket = _parse_pocket(payload.pocket)
+        options = _submission_options(payload)
+        upload_specs: list[tuple[str, str, bytes]] | None = None
+        smiles_entries: list[str] | None = None
+        if payload.ligands is not None:
+            if not (1 <= len(payload.ligands) <= BATCH_MAX_LIGANDS):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"ligands must contain between 1 and "
+                        f"{BATCH_MAX_LIGANDS} entries"
+                    ),
+                )
+            upload_specs = []
+            for index, ligand in enumerate(payload.ligands, start=1):
+                ligand_name, ligand_suffix = _validated_upload_name(
+                    ligand.filename,
+                    label=f"ligand[{index}]",
+                    allowed=LIGAND_EXTENSIONS,
+                )
+                ligand_bytes = _encode_upload(
+                    ligand.content,
+                    label=f"ligand[{index}]",
+                )
+                upload_specs.append((ligand_name, ligand_suffix, ligand_bytes))
+        else:
+            try:
+                smiles_entries = _normalize_batch_smiles(payload.ligand_smiles)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            if not smiles_entries:
+                raise HTTPException(
+                    status_code=422,
+                    detail="ligand_smiles must contain at least one SMILES",
+                )
+
+        runtime = _get_runtime(request.app)
+        _validate_job_feature_options(runtime, options)
+        prepared_specs: list[
+            tuple[str, str, bytes, dict[str, Any] | None]
+        ] = []
+        if upload_specs is not None:
+            prepared_specs = [
+                (ligand_name, ligand_suffix, ligand_bytes, None)
+                for ligand_name, ligand_suffix, ligand_bytes in upload_specs
+            ]
+        else:
+            try:
+                prepared_ligands = await _prepare_smiles_entries_async(
+                    smiles_entries or [],
+                    ph=options["prepare_ph"],
+                    protonation_policy=options["protonation_policy"],
+                )
+            except _SmilesPrepError as exc:
+                return _smiles_prep_error_response(exc)
+            prepared_specs = [
+                (
+                    PREPARATION_SDF_FILENAME,
+                    ".sdf",
+                    ligand_bytes,
+                    preparation,
+                )
+                for ligand_bytes, preparation in prepared_ligands
+            ]
+        batch_id = uuid.uuid4().hex
+        created_job_ids: list[str] = []
+        created_job_dirs: list[Path] = []
+        try:
+            for (
+                ligand_name,
+                ligand_suffix,
+                ligand_bytes,
+                preparation,
+            ) in prepared_specs:
+                job_id, job_dir = _create_job_record(
+                    runtime,
+                    receptor_name=receptor_name,
+                    receptor_suffix=receptor_suffix,
+                    receptor_bytes=receptor_bytes,
+                    ligand_name=ligand_name,
+                    ligand_suffix=ligand_suffix,
+                    ligand_bytes=ligand_bytes,
+                    parsed_pocket=parsed_pocket,
+                    options=options,
+                    batch_id=batch_id,
+                    preparation=preparation,
+                )
+                created_job_ids.append(job_id)
+                created_job_dirs.append(job_dir)
+            created_at = (
+                datetime.now(timezone.utc)
+                .replace(microsecond=0)
+                .isoformat()
+            )
+            metadata = {
+                "batch_id": batch_id,
+                "created_at_utc": created_at,
+                "job_ids": created_job_ids,
+                "options": options,
+                "receptor_filename": receptor_name,
+                "ligand_filenames": [spec[0] for spec in prepared_specs],
+            }
+            _write_batch_metadata(runtime, metadata)
+        except Exception:
+            for job_id in created_job_ids:
+                try:
+                    runtime.store.cancel_job(job_id, error="batch creation failed")
+                except Exception:
+                    pass
+            for job_dir in created_job_dirs:
+                shutil.rmtree(job_dir, ignore_errors=True)
+            raise
+        _schedule_jobs(runtime)
+        return JSONResponse(status_code=202, content=_batch_response(runtime, metadata))
+
+    @app.get("/api/v1/docking/batches")
+    def list_batches(request: Request) -> dict[str, Any]:
+        runtime = _get_runtime(request.app)
+        return {"batches": _list_batches(runtime)}
 
     @app.get("/api/v1/docking/jobs")
     def list_jobs(request: Request) -> dict[str, Any]:
@@ -1152,12 +3234,22 @@ def create_app(
         if record is None:
             raise HTTPException(status_code=404, detail="job not found")
         handle = _handle_for(runtime, job_id)
+        cancelled = False
         with handle.lock:
             current = runtime.store.get_job(job_id) or record
-            if str(current.get("status")) in TERMINAL_STATUSES:
+            if (
+                str(current.get("status")) in STORE_TERMINAL_STATUSES
+                or _public_status(current.get("status")) in TERMINAL_STATUSES
+            ):
                 return _job_response(runtime, current)
             handle.cancel_event.set()
-            updated = runtime.store.update_job(job_id, status="cancelled", error="") or current
+            updated = runtime.store.cancel_job(job_id, error="")
+            if updated is None:
+                updated = runtime.store.get_job(job_id) or current
+            if _public_status(updated.get("status")) == "cancelled":
+                cancelled = True
+        if cancelled:
+            _record_docking_job("cancelled")
         return _job_response(runtime, updated)
 
     app.mount("/static", StaticFiles(directory=str(VIEWER_DIR)), name="viewer-static")

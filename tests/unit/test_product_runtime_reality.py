@@ -249,47 +249,81 @@ def test_results_endpoint_openapi_matches_polymorphic_artifact_responses() -> No
     }
 
 
-def test_product_rocm_hip_rust_requirements_are_installed_by_product_dockerfile() -> None:
+def test_cpu_slim_zero_torch_requirements_are_installed_by_product_dockerfile() -> None:
     dockerfile = Path("Dockerfile.product").read_text(encoding="utf-8")
     base_requirements = Path("requirements-base.txt").read_text(encoding="utf-8")
     default_requirements = Path("requirements.txt").read_text(encoding="utf-8")
     rocm_requirements = Path("requirements-rocm.txt").read_text(encoding="utf-8")
     product_rocm_requirements = Path("requirements-product-rocm.txt").read_text(encoding="utf-8")
-    base_requirement_lines = set(base_requirements.splitlines())
-    default_requirement_lines = set(default_requirements.splitlines())
-    rocm_requirement_lines = set(rocm_requirements.splitlines())
-    product_rocm_requirement_lines = set(product_rocm_requirements.splitlines())
+    package_requirements = Path("requirements-package.txt").read_text(encoding="utf-8")
+    api_requirements = Path("requirements-api.txt").read_text(encoding="utf-8")
+    torch_requirements = Path("requirements-torch.txt").read_text(encoding="utf-8")
+    cpu_requirements = Path("requirements-cpu.txt").read_text(encoding="utf-8")
 
-    assert "rocm/pytorch" in dockerfile
-    assert "requirements-base.txt" in dockerfile
-    assert "requirements-product-rocm.txt" in dockerfile
-    assert "-r requirements-product-rocm.txt" in dockerfile
-    assert "runs/independent_engine_roadmap_status_current.json" in dockerfile
-    assert "COPY runs/" not in dockerfile
-    assert "independent_engine_roadmap_closed" in dockerfile
-    assert "product_image_build_time_fixture" in dockerfile
-    assert "requirements.txt" in dockerfile
-    assert "FORCE_RUST_HIP=1" in dockerfile
-    assert "RUST_HIP_USE_GPU_NBLIST_BUILDER=1" in dockerfile
-    assert "TORCH_BLAS_PREFER_HIPBLASLT=0" in dockerfile
-    assert "COPY rust_engine ./rust_engine" in dockerfile
-    assert "COPY third_party ./third_party" in dockerfile
-    assert "tools/build_rust_hip_engine.py --output /app" in dockerfile
-    assert "chmod -R a+rwX logs runs" in dockerfile
-    assert "torch.version.hip" in dockerfile
-    assert "ldi_arc_rust" in dockerfile
-    assert "torch==2.6.0" not in base_requirement_lines
+    def _lines(text: str) -> set[str]:
+        return {
+            line.strip()
+            for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        }
+
+    base_requirement_lines = _lines(base_requirements)
+    default_requirement_lines = _lines(default_requirements)
+    rocm_requirement_lines = _lines(rocm_requirements)
+    product_rocm_requirement_lines = _lines(product_rocm_requirements)
+    package_requirement_lines = _lines(package_requirements)
+    api_requirement_lines = _lines(api_requirements)
+    torch_requirement_lines = _lines(torch_requirements)
+    cpu_requirement_lines = _lines(cpu_requirements)
+
+    assert "FROM python:3.10-slim-bookworm AS rust-builder" in dockerfile
+    assert "maturin build" in dockerfile
+    assert "COPY rust ./rust" in dockerfile
+    assert "COPY rust_engine_v2 ./rust_engine_v2" in dockerfile
+    runtime_stage = dockerfile.split(
+        "FROM python:3.10-slim-bookworm AS runtime", 1
+    )[1]
+    assert "requirements-base.txt" in runtime_stage
+    assert "requirements-api.txt" in runtime_stage
+    assert "requirements-package.txt" in runtime_stage
+    assert "--no-deps" in runtime_stage
+    assert "api.commercial_app:app" in runtime_stage
+    assert "api.main:app" not in dockerfile
+    assert "PRODUCT_API_AUTH_REQUIRED=0" in runtime_stage
+    assert "PRODUCT_API_METRICS_ENABLED=1" in runtime_stage
+    assert "test ! -e /app/benchmarks" in runtime_stage
+    assert "chmod -R a+rwX logs runs" in runtime_stage
+    assert "assert 'torch' not in sys.modules" in runtime_stage
+    for forbidden in (
+        "rocm/pytorch",
+        "torch.version.hip",
+        "torch==",
+        "requirements-rocm.txt",
+        "requirements-product-rocm.txt",
+        "requirements-torch.txt",
+        "FORCE_RUST_HIP",
+        "RUST_HIP_USE_GPU_NBLIST_BUILDER",
+        "TORCH_BLAS_PREFER_HIPBLASLT",
+        "--extra-index-url",
+    ):
+        assert forbidden not in runtime_stage, forbidden
+
+    for requirement_lines in (
+        base_requirement_lines,
+        package_requirement_lines,
+        api_requirement_lines,
+        cpu_requirement_lines,
+        default_requirement_lines,
+    ):
+        assert not any(line.startswith("torch") for line in requirement_lines)
+    assert "torch==2.6.0" in torch_requirement_lines
     assert "-r requirements-base.txt" in default_requirement_lines
-    assert "torch==2.6.0" in default_requirement_lines
     assert "-r requirements-base.txt" in product_rocm_requirement_lines
     assert "rdkit-pypi==2022.9.5" in product_rocm_requirement_lines
-    assert "-r requirements-rocm.txt" not in product_rocm_requirement_lines
-    assert "-r requirements.txt" not in product_rocm_requirement_lines
     assert "torch==2.6.0" not in product_rocm_requirement_lines
     assert "-r requirements-base.txt" in rocm_requirement_lines
-    assert "-r requirements.txt" not in rocm_requirement_lines
-    assert "torch==2.6.0" not in rocm_requirement_lines
     assert "torch==2.6.0+rocm6.1" in rocm_requirement_lines
+    assert "torch==2.6.0" not in rocm_requirement_lines
 
 
 def test_product_image_smoke_script_is_fail_closed_and_has_rocm_runtime_mode() -> None:
@@ -334,8 +368,8 @@ def test_product_image_smoke_script_is_fail_closed_and_has_rocm_runtime_mode() -
     assert "--device=/dev/dri" in script
     assert "torch.cuda.is_available()" in script
     assert "torch.cuda.device_count() > 0" in script
-    assert "API_VALIDATED_RUNNER_ENABLED=1" in script
-    assert "run_tier_alpha_adrb2_dispatch_smoke.py" in script
+    assert "API_VALIDATED_RUNNER_ENABLED=1" not in script
+    assert "tier_alpha_adrb2_dispatch_smoke.json" in script
     assert "tier_alpha_adrb2_dispatch_smoke.json" in script
     assert "tools/run_ligand_backmapping_scoring.py" in script
     assert "backmapping_summary.json" in script
@@ -348,7 +382,7 @@ def test_product_image_smoke_script_is_fail_closed_and_has_rocm_runtime_mode() -
     assert "product_runner_claim_metadata_ready" in script
     assert "backmapping_ligand_topology_claim_safe" in script
     assert "backmapping_ligand_topology_receipt_ready" in script
-    assert "product claim promotion requires mode=rocm-runtime" in script
+    assert "future product claim promotion requires" in script
     assert "product_runner_claim_metadata_ready=true" in script
     assert "pull_request:" in pull_request_workflow
     assert "self-hosted" not in pull_request_workflow
@@ -374,11 +408,11 @@ def test_product_image_smoke_script_is_fail_closed_and_has_rocm_runtime_mode() -
     assert "runs-on: [self-hosted, linux]" in trusted_workflow
     assert "build_runner_labels_json" not in trusted_workflow
     assert "PRODUCT_IMAGE_VERIFY_MODE: build" in workflow
-    assert "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f" in workflow
+    assert "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069" in workflow
     assert 'DOCKER_BUILDKIT: "1"' in workflow
     assert 'PRODUCT_IMAGE_REQUIRE_BUILDX: "1"' in workflow
     assert 'PRODUCT_IMAGE_PRUNE_BEFORE_BUILD: "1"' in workflow
-    assert "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in workflow
+    assert "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" in workflow
     assert "if: always()" in workflow
     assert "retention-days: 14" in workflow
     assert "product_image_build_smoke.log" in workflow

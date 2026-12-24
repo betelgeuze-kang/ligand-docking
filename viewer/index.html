@@ -14,7 +14,7 @@
   <script src="vendor/plotly/2.35.2/plotly-2.35.2.min.js"></script>
   <script src="vendor/jszip/3.10.1/jszip.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=20260421-blockersurfacing2"/>
+  <link rel="stylesheet" href="style.css?v=20261222-wave2-ux"/>
 </head>
 <body>
   <!-- Top Bar -->
@@ -22,7 +22,7 @@
     <div class="top-left">
       <div class="logo-icon">⚛</div>
       <h1>MD Dynamics Viewer</h1>
-      <span class="version-badge">v0.5.0-beta · Public Beta</span>
+      <span class="version-badge">v0.8.1-beta · Public Beta</span>
     </div>
     <div class="top-right">
       <select id="bundleSurfaceSelect" class="top-select" title="surface-label별 bundle 전환">
@@ -56,13 +56,8 @@
         <button id="btnRestoreSession" class="btn-glass" title="저장된 viewer 세션 복원">
           <span class="btn-icon">↺</span> 세션 복원
         </button>
-        <div id="sessionStateBadge" class="session-state-badge">session: idle</div>
-        <div id="smokeStateBadge" class="session-state-badge" style="display:none;">smoke: idle</div>
-      </div>
-      <div id="opsSurfaceStrip" class="ops-surface-strip" style="display:none;">
-        <div id="engineQueueBadge" class="session-state-badge">engine: loading</div>
-        <div id="viewerUsabilityBadge" class="session-state-badge">viewer: loading</div>
-        <div id="wetlabExecutionBadge" class="session-state-badge">wetlab: loading</div>
+      <div id="sessionStateBadge" class="session-state-badge">session: idle</div>
+      <div id="smokeStateBadge" class="session-state-badge" style="display:none;">smoke: idle</div>
       </div>
       <button id="btnSnapshot" class="btn-glass primary" title="고해상도 스냅샷">
         <span class="btn-icon">📸</span> 스냅샷
@@ -173,16 +168,36 @@
 
       <!-- Commercial docking panel: driven by commercial_bridge.js -->
       <div class="panel-section" id="dockingPanel">
-        <h3 class="panel-title">도킹 (v0.5.0-beta · Public Beta · 로컬 API)</h3>
-        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.5.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
+        <h3 class="panel-title">도킹 (v0.8.1-beta · Public Beta · 로컬 API)</h3>
+        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.8.1-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
         <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
+        <div class="control-group">
+          <label for="dockingApiToken">API Token (선택, Bearer)</label>
+          <input type="password" id="dockingApiToken" class="search-input" placeholder="PRODUCT_API_TOKEN (선택 · 현재 탭 세션에만 보관)" autocomplete="off" spellcheck="false"/>
+          <div id="dockingApiTokenHint" class="status-banner muted">토큰은 현재 브라우저 탭의 sessionStorage에만 보관되며 영구 저장소나 디스크에 기록하지 않습니다. API 인증이 꺼져 있으면 비워 두세요.</div>
+        </div>
         <div class="control-group">
           <label>Receptor (PDB only)</label>
           <input type="file" id="dockingReceptorInput" accept=".pdb"/>
         </div>
         <div class="control-group">
+          <label for="dockingReceptorCifInput">Receptor (CIF/mmCIF, 선택)</label>
+          <input type="file" id="dockingReceptorCifInput" accept=".cif,.mmcif"/>
+          <div class="status-banner muted">CIF/mmCIF receptor가 선택되면 PDB receptor보다 우선 사용됩니다.</div>
+        </div>
+        <div class="control-group">
           <label>Ligand (SDF/MOL/PDB)</label>
           <input type="file" id="dockingLigandInput" accept=".sdf,.mol,.pdb"/>
+        </div>
+        <div class="control-group" id="dockingSmilesGroup">
+          <label for="dockingLigandSmiles">Ligand SMILES (pH 7.4 준비, 선택)</label>
+          <input type="text" id="dockingLigandSmiles" class="search-input" placeholder="예: CC(=O)Oc1ccccc1C(=O)O" autocomplete="off" spellcheck="false"/>
+          <label class="docking-checkbox-label" for="dockingPreparePh74">
+            <input type="checkbox" id="dockingPreparePh74" checked/>
+            pH 7.4 휴리스틱 프로토네이션 준비 (비보정 연구용)
+          </label>
+          <div id="dockingSmilesPrepStatus" class="status-banner muted">SMILES를 입력하면 파일 업로드 대신 pH 7.4 휴리스틱으로 준비합니다.</div>
+          <div id="dockingSmiles2D" class="docking-smiles-2d" aria-live="polite"></div>
         </div>
         <div class="control-group">
           <label>Pocket center (선택, x,y,z)</label>
@@ -211,8 +226,13 @@
         <div id="dockingJobId" class="status-banner muted">job: -</div>
         <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
         <div id="dockingSummary" class="docking-summary"></div>
+        <div id="dockingPoseDetail" class="docking-pose-detail" aria-live="polite"></div>
         <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
-        <div id="dockingArtifactList" class="docking-artifact-list"></div>
+        <div id="dockingArtifactList" class="docking-artifact-list" data-primary-sdf="top_poses.sdf" data-primary-sdf-label="SDF 다운로드 (결합차수·점수 포함)"></div>
+        <div class="measure-tools docking-compare-tools">
+          <button id="btnDockingCompare" class="btn-small" type="button" disabled>Top-1 vs Top-K 분할 비교</button>
+          <button id="btnDockingSingleView" class="btn-small ghost" type="button" disabled>단일 뷰어 복원</button>
+        </div>
       </div>
 
       <!-- Confidence Legend -->
@@ -407,13 +427,6 @@
         </div>
       </div>
 
-      <div class="panel-section" id="blockerSurfacePanel">
-        <h3 class="panel-title">운영 / 상용화 Blockers</h3>
-        <div id="blockerSurfaceStatus" class="status-banner muted">current artifact를 읽는 중...</div>
-        <div id="blockerSurfaceSummary" class="blocker-surface-summary"></div>
-        <div id="blockerSurfaceGrid" class="blocker-surface-grid"></div>
-      </div>
-
       <div class="panel-section" id="bindingSection" style="display:none;">
         <h3 class="panel-title">결합 분석</h3>
         <div id="bindingInfo" class="binding-info"></div>
@@ -540,7 +553,7 @@
   <!-- Toast Notifications -->
   <div id="toastContainer" class="toast-container"></div>
 
-  <script src="app.js?v=20260421-blockersurfacing2"></script>
-  <script src="commercial_bridge.js?v=20261222-commercial1"></script>
+  <script src="app.js?v=20261222-wave2-ux"></script>
+  <script src="commercial_bridge.js?v=20261222-wave2-ux"></script>
 </body>
 </html>

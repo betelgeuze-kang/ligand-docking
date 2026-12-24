@@ -15,6 +15,12 @@ extern "C" {
 #define BG_HIP_SAFE_PROVIDER_ABI_VERSION UINT32_C(1)
 #define BG_HIP_SAFE_ERROR_CAPACITY UINT32_C(256)
 #define BG_DOCKING_SCORER_PROVIDER_ABI_VERSION UINT32_C(1)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_PROVIDER_ABI_VERSION UINT32_C(1)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_BATCH UINT32_C(256)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_TERM_COUNT UINT32_C(8)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_LIGAND_ATOMS UINT32_C(512)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_RECEPTOR_ATOMS UINT32_C(4096)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_INTERNAL_PAIRS UINT32_C(4096)
 
 typedef struct bg_hip_safe_system_v1 {
     uint32_t struct_size;
@@ -112,6 +118,96 @@ typedef struct bg_hip_safe_force_output_v1 {
     double *z;
     uint64_t reserved[4];
 } bg_hip_safe_force_output_v1;
+
+/* ScorerV2 + 3D affinity-grid batch provider (hip_safe binary64 parity lane
+ * and hip_fast multi-ligand batch lane).  All descriptor and row layouts are
+ * versioned separately from the legacy fixed64 providers above.  Callers must
+ * zero-initialize reserved fields; a compiled provider failure never selects
+ * a CPU fallback. */
+typedef struct bg_hip_scorer_v2_affinity_grid_context_v1 {
+    uint32_t struct_size;
+    uint32_t abi_version;
+    size_t receptor_atom_count;
+    const double *receptor_x;
+    const double *receptor_y;
+    const double *receptor_z;
+    const double *receptor_radius;
+    const double *receptor_vdw;
+    const double *receptor_charge;
+    const uint8_t *receptor_hydrophobic;
+    const uint8_t *receptor_donor;
+    const uint8_t *receptor_acceptor;
+    const uint8_t *receptor_metal;
+    double box_center[3];
+    double box_half[3];
+    double grid_spacing;
+    double grid_margin;
+    double r_on;
+    double r_cut;
+    double w_g1;
+    double w_g2;
+    double w_rep;
+    double w_hyd;
+    double w_hb;
+    double w_elec;
+    double w_box;
+    double w_core;
+    double core_vdw_ratio;
+    double soft_rep_scale;
+    uint64_t reserved[4];
+} bg_hip_scorer_v2_affinity_grid_context_v1;
+
+typedef struct bg_hip_scorer_v2_affinity_grid_ligand_query_v1 {
+    uint32_t struct_size;
+    uint32_t abi_version;
+    size_t atom_count;
+    const double *position_x;
+    const double *position_y;
+    const double *position_z;
+    const double *radius;
+    const double *vdw;
+    const double *charge;
+    const uint8_t *hydrophobic;
+    const uint8_t *donor;
+    const uint8_t *acceptor;
+    size_t internal_pair_count;
+    const size_t *internal_pair_i;
+    const size_t *internal_pair_j;
+    size_t internal_rep_only_pair_count;
+    const size_t *internal_rep_only_pair_i;
+    const size_t *internal_rep_only_pair_j;
+    const double *internal_rep_only_pair_r_core;
+    uint64_t reserved[4];
+} bg_hip_scorer_v2_affinity_grid_ligand_query_v1;
+
+typedef struct bg_hip_scorer_v2_affinity_grid_batch_v1 {
+    uint32_t struct_size;
+    uint32_t abi_version;
+    size_t query_count;
+    const bg_hip_scorer_v2_affinity_grid_ligand_query_v1 *queries;
+    uint64_t reserved[4];
+} bg_hip_scorer_v2_affinity_grid_batch_v1;
+
+typedef struct bg_hip_scorer_v2_affinity_grid_row_v1 {
+    uint32_t struct_size;
+    uint32_t abi_version;
+    int32_t status;
+    uint32_t reserved0;
+    double total_score;
+    double score_terms[BG_HIP_SCORER_V2_AFFINITY_GRID_TERM_COUNT];
+    double grid_interaction_energy;
+    double grid_box_energy;
+    uint64_t reserved[4];
+} bg_hip_scorer_v2_affinity_grid_row_v1;
+
+typedef struct bg_hip_scorer_v2_affinity_grid_output_v1 {
+    uint32_t struct_size;
+    uint32_t abi_version;
+    size_t capacity;
+    size_t evaluated_count;
+    bg_hip_scorer_v2_affinity_grid_row_v1 *rows;
+    uint64_t reserved[4];
+} bg_hip_scorer_v2_affinity_grid_output_v1;
 
 /* Host-derived immutable ScorerV1 state. The public descriptor has already
  * passed the independent C++ qualification validator before this private
@@ -458,6 +554,50 @@ int32_t bg_hip_fast_docking_torsion_v7_refine_fixed64(
     double *out_final_y_angstrom,
     double *out_final_z_angstrom,
     double *out_final_torsion_angles_radians,
+    char *error_message,
+    size_t error_capacity);
+
+int32_t bg_hip_safe_scorer_v2_affinity_grid_provider_is_available_v1(
+    int32_t device_ordinal,
+    uint8_t *out_available,
+    char *error_message,
+    size_t error_capacity);
+
+int32_t bg_hip_fast_scorer_v2_affinity_grid_provider_is_available_v1(
+    int32_t device_ordinal,
+    uint8_t *out_available,
+    char *error_message,
+    size_t error_capacity);
+
+int32_t bg_hip_safe_scorer_v2_affinity_grid_create(
+    int32_t device_ordinal,
+    const bg_hip_scorer_v2_affinity_grid_context_v1 *context,
+    void **out_state,
+    char *error_message,
+    size_t error_capacity);
+
+void bg_hip_safe_scorer_v2_affinity_grid_destroy(void *state);
+
+int32_t bg_hip_safe_scorer_v2_affinity_grid_score_batch(
+    const void *state,
+    const bg_hip_scorer_v2_affinity_grid_batch_v1 *batch,
+    bg_hip_scorer_v2_affinity_grid_output_v1 *out_output,
+    char *error_message,
+    size_t error_capacity);
+
+int32_t bg_hip_fast_scorer_v2_affinity_grid_create(
+    int32_t device_ordinal,
+    const bg_hip_scorer_v2_affinity_grid_context_v1 *context,
+    void **out_state,
+    char *error_message,
+    size_t error_capacity);
+
+void bg_hip_fast_scorer_v2_affinity_grid_destroy(void *state);
+
+int32_t bg_hip_fast_scorer_v2_affinity_grid_score_batch(
+    const void *state,
+    const bg_hip_scorer_v2_affinity_grid_batch_v1 *batch,
+    bg_hip_scorer_v2_affinity_grid_output_v1 *out_output,
     char *error_message,
     size_t error_capacity);
 
