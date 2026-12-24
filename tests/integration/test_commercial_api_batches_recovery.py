@@ -746,7 +746,8 @@ def test_two_app_instances_sharing_work_dir_recover_stale_running_row(
         release.wait(timeout=10)
         return {"status": "succeeded", "ranking": []}
 
-    with TestClient(create_app(work_dir=tmp_path, executor=blocking_executor)) as first:
+    first_app = create_app(work_dir=tmp_path, executor=blocking_executor)
+    with TestClient(first_app) as first:
         accepted = first.post("/api/v1/docking/jobs", json=_job_payload())
         assert accepted.status_code == 202
         job_id = accepted.json()["job_id"]
@@ -756,10 +757,20 @@ def test_two_app_instances_sharing_work_dir_recover_stale_running_row(
             if first.get(f"/api/v1/docking/jobs/{job_id}").json()["status"] == "running":
                 break
             time.sleep(0.01)
-    release.set()
-    time.sleep(0.05)
-
+    first_runtime = first_app.state.commercial_runtime
+    assert first_runtime.stop_event.is_set()
     base_store = SQLiteJobStore(tmp_path / "jobs.sqlite3")
+    shutdown_row = base_store.get_job(job_id)
+    assert shutdown_row is not None
+    assert shutdown_row["status"] == "retry_ready"
+    assert shutdown_row["attempt_count"] == 1
+    assert _running_rows(tmp_path) == 0
+    release.set()
+    deadline = time.monotonic() + 5
+    while first_runtime.active_workers > 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert first_runtime.active_workers == 0
+
     # Simulate the first server leaving a stale running row with a long lease.
     stale = base_store.acquire_next_job("dead-worker", lease_seconds=3600)
     assert stale is not None

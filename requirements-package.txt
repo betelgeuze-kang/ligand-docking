@@ -14,3 +14,7 @@ seaborn==0.13.2
 fastapi==0.136.3
 uvicorn==0.48.0
 cryptography==46.0.5
+# RDKit CPU wheels are required by the flagship dock preparation/protonation
+# path (rdkit.Chem/AllChem). Pin matches the validated Python 3.10 CPU-Slim
+# runtime; Torch remains isolated in requirements-torch.txt.
+rdkit==2022.9.5
