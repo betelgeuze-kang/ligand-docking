@@ -243,6 +243,16 @@ def _dock_parser() -> argparse.ArgumentParser:
             "(default: strict reject_unrepresented; cleaned: record_unrepresented)"
         ),
     )
+    parser.add_argument(
+        "--guided-seeds",
+        dest="guided_seeds",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to deterministic guided anchor seeds for the flagship Rust "
+            "ILS search (default: off)"
+        ),
+    )
     return parser
 
 
@@ -606,6 +616,10 @@ def _run_dock(argv: list[str]) -> int:
                 if cleaning_enabled
                 else "reject_unrepresented"
             )
+        )
+    if _supports_keyword(run_docking_pipeline, "guided_seeds"):
+        call_kwargs["guided_seeds"] = bool(
+            getattr(arguments, "guided_seeds", False)
         )
     engine_kwargs: dict[str, Any] = {}
     if (

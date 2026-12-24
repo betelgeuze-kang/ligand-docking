@@ -1279,6 +1279,22 @@ def _resolve_coordinate_backend(
     return "numpy" if want_ils else "torch"
 
 
+def _native_binding_supports_guided_seeds(function: Any) -> bool:
+    try:
+        parameters = inspect.signature(function).parameters
+    except (TypeError, ValueError):
+        return False
+    for parameter in parameters.values():
+        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == "guided_seeds" and parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            return True
+    return False
+
+
 def run_docking_pipeline(
     receptor_path: str | Path,
     ligand_path: str | Path,
@@ -1302,6 +1318,7 @@ def run_docking_pipeline(
     receptor_cleaning: str | bool | None = "strict",
     receptor_altloc_policy: str | None = None,
     receptor_connectivity_policy: str | None = None,
+    guided_seeds: bool = False,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1349,6 +1366,13 @@ def run_docking_pipeline(
             receptor_altloc_policy,
             receptor_connectivity_policy,
         )
+        if not isinstance(guided_seeds, bool):
+            raise ValueError("guided_seeds must be a bool")
+        if guided_seeds and backend != "numpy":
+            raise ValueError(
+                "guided_seeds=True requires the flagship v2 Rust ILS path "
+                "(scorer_version='v2', search_engine='ils')"
+            )
         if backend == "torch":
             _ensure_legacy_loaded()
         timings: dict[str, float] = {}
@@ -1486,6 +1510,9 @@ def run_docking_pipeline(
         scorer_v2_session: Any | None = None
         nested_topology: Any | None = None
         use_rust_ils = False
+        guided_payload: dict[str, Any] | None = None
+        guided_native_seed_count = 0
+        guided_seed_summary: dict[str, Any] | None = None
         scoring_session: Any | None = None
         large_ring_rigid_fallback = False
         large_ring_fallback_reason = ""
@@ -1681,6 +1708,32 @@ def run_docking_pipeline(
                 else:
                     eff_threads = max(1, min(4, int(os.cpu_count() or 4)))
 
+            if guided_seeds:
+                if not _native_binding_supports_guided_seeds(
+                    _native_v2.run_rust_ils_docking
+                ):
+                    raise RuntimeError(
+                        "installed betelgeuze_engine_v2_native.run_rust_ils_docking "
+                        "does not support guided_seeds; rebuild the Wave 3 native "
+                        "binding or disable guided_seeds"
+                    )
+                from betelgeuze_engine_v2.docking.guided_anchors import (
+                    extract_guided_anchors,
+                    guided_seed_tuples,
+                )
+
+                guided_phase = time.perf_counter()
+                guided_payload = extract_guided_anchors(
+                    ligand,
+                    receptor,
+                    ligand_coordinates=ligand_coordinates,
+                    receptor_coordinates=receptor_coordinates,
+                    pocket_center=pocket_definition["center"],
+                    pocket_size=pocket_definition["size"],
+                )
+                guided_seed_tuples(guided_payload)
+                timings["guided_seeds"] = time.perf_counter() - guided_phase
+
             phase = time.perf_counter()
             n_conf = len(conformer_coordinates)
             grid_build_ms_total = 0.0
@@ -1699,27 +1752,63 @@ def run_docking_pipeline(
                 ref_np = np.ascontiguousarray(
                     to_numpy(c_tensor, dtype=np.float64), dtype=np.float64
                 )
-                ils_res = _native_v2.run_rust_ils_docking(
-                    scorer_v2_session._native,
-                    ref_np,
-                    list(nested_topology.heavy_mask),
-                    list(nested_topology.bonds),
-                    list(nested_topology.rotatable_bonds),
-                    master_seed=int(SEARCH_SEED) + c_idx * 7919,
-                    exhaustiveness=conf_exh,
-                    mc_steps=int(ils_mc_steps),
-                    grid_spacing=float(ils_grid_spacing),
-                    grid_margin=3.0,
-                    n_polish=int(ils_n_polish),
-                    cluster_rmsd=1.0,
-                    thread_count=eff_threads,
-                    mc_bfgs_iters=30,
-                    polish_bfgs_iters=120 if refine else 1,
-                )
+                if guided_seeds:
+                    assert guided_payload is not None
+                    ils_res = _native_v2.run_rust_ils_docking(
+                        scorer_v2_session._native,
+                        ref_np,
+                        list(nested_topology.heavy_mask),
+                        list(nested_topology.bonds),
+                        list(nested_topology.rotatable_bonds),
+                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
+                        exhaustiveness=conf_exh,
+                        mc_steps=int(ils_mc_steps),
+                        grid_spacing=float(ils_grid_spacing),
+                        grid_margin=3.0,
+                        n_polish=int(ils_n_polish),
+                        cluster_rmsd=1.0,
+                        thread_count=eff_threads,
+                        mc_bfgs_iters=30,
+                        polish_bfgs_iters=120 if refine else 1,
+                        guided_seeds=[
+                            [float(value) for value in seed]
+                            for seed in guided_payload["seeds"]
+                        ],
+                    )
+                else:
+                    ils_res = _native_v2.run_rust_ils_docking(
+                        scorer_v2_session._native,
+                        ref_np,
+                        list(nested_topology.heavy_mask),
+                        list(nested_topology.bonds),
+                        list(nested_topology.rotatable_bonds),
+                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
+                        exhaustiveness=conf_exh,
+                        mc_steps=int(ils_mc_steps),
+                        grid_spacing=float(ils_grid_spacing),
+                        grid_margin=3.0,
+                        n_polish=int(ils_n_polish),
+                        cluster_rmsd=1.0,
+                        thread_count=eff_threads,
+                        mc_bfgs_iters=30,
+                        polish_bfgs_iters=120 if refine else 1,
+                    )
                 grid_build_ms_total += float(ils_res["grid_build_ms"])
                 ils_mc_bfgs_ms_total += float(ils_res["ils_mc_bfgs_ms"])
                 exact_polish_ms_total += float(ils_res["exact_polish_ms"])
                 total_mc_evals += int(ils_res["total_mc_evals"])
+                if guided_seeds:
+                    guided_native_seed_count = max(
+                        guided_native_seed_count,
+                        int(
+                            ils_res.get(
+                                "guided_seed_count",
+                                len(guided_payload["seeds"])
+                                if guided_payload is not None
+                                else 0,
+                            )
+                        ),
+                    )
                 last_ils_meta = ils_res
                 for pose in ils_res["poses"]:
                     pose["conformer_index"] = c_idx
@@ -1773,6 +1862,16 @@ def run_docking_pipeline(
             timings["ils_mc_bfgs"] = ils_mc_bfgs_ms_total / 1000.0
             timings["exact_polish"] = exact_polish_ms_total / 1000.0
             timings["batch_scoring"] = 0.0
+            if guided_seeds and guided_payload is not None:
+                guided_seed_summary = {
+                    **guided_payload,
+                    "enabled": True,
+                    "native_guided_seed_count": int(guided_native_seed_count),
+                    "timings_sec": float(timings.get("guided_seeds", 0.0)),
+                    "claim_safe": False,
+                    "calibrated": False,
+                    "scientifically_validated": False,
+                }
 
             phase = time.perf_counter()
             receptor_validity_roles = _receptor_validity_roles(receptor)
@@ -2177,7 +2276,50 @@ def run_docking_pipeline(
                     ),
                     "conformer_count": int(n_conf),
                     "polished_basin_count": int(all_evaluated_count),
+                    **(
+                        {
+                            "guided_seeds": {
+                                "enabled": True,
+                                "seed_count": int(
+                                    guided_seed_summary["seed_count"]
+                                ),
+                                "native_guided_seed_count": int(
+                                    guided_seed_summary[
+                                        "native_guided_seed_count"
+                                    ]
+                                ),
+                                "mode": str(guided_seed_summary["mode"]),
+                                "anchor_count": int(
+                                    guided_seed_summary["anchor_count"]
+                                ),
+                                "fingerprint_sha256": str(
+                                    guided_seed_summary[
+                                        "fingerprint_sha256"
+                                    ]
+                                ),
+                                "timings_sec": float(
+                                    guided_seed_summary["timings_sec"]
+                                ),
+                                "claim_safe": False,
+                                "calibrated": False,
+                                "scientifically_validated": False,
+                            },
+                            "guided_seed_count": int(
+                                guided_seed_summary["native_guided_seed_count"]
+                            ),
+                            "guided_seed_requested_count": int(
+                                guided_seed_summary["seed_count"]
+                            ),
+                        }
+                        if guided_seed_summary is not None
+                        else {}
+                    ),
                 },
+                **(
+                    {"guided_seeds": guided_seed_summary}
+                    if guided_seed_summary is not None
+                    else {}
+                ),
                 **(
                     {"rescorer_r2": rescorer_r2_summary}
                     if rescorer_r2_enabled
