@@ -3,6 +3,7 @@
 mod affinity_grid;
 mod complete_fixed64_pipeline;
 mod rescorer_r2_features;
+mod rescorer_r3_pair_nn;
 mod docking_v2;
 mod fixed64_pipeline;
 mod ils_search;
@@ -1001,6 +1002,7 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     affinity_grid::register(module)?;
     ils_search::register(module)?;
     rescorer_r2_features::register(module)?;
+    rescorer_r3_pair_nn::register(module)?;
     Ok(())
 }
 
