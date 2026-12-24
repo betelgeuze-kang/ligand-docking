@@ -142,7 +142,9 @@ def test_api_health_options_and_hbond_summary(tmp_path) -> None:
                                                 "max_conformers": 6,
                                                 "guided_seeds": False,
                                                 "post_relax": False,
-                                                "hip_batch": False}
+                                                "hip_batch": False,
+                                                "prepare_ph": 7.4,
+                                                "protonation_policy": "off"}
         job = _wait_terminal(client, submitted_payload["job_id"])
         assert job["status"] == "succeeded"
         assert job["max_conformers"] == 6
@@ -173,7 +175,9 @@ def test_api_health_options_and_hbond_summary(tmp_path) -> None:
                                             "max_conformers": 8,
                                             "guided_seeds": False,
                                             "post_relax": False,
-                                            "hip_batch": False}
+                                            "hip_batch": False,
+                                            "prepare_ph": 7.4,
+                                            "protonation_policy": "off"}
         assert seen[-1] == {
             "top_k": 5,
             "refine": True,

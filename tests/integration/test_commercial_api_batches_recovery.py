@@ -331,6 +331,8 @@ def test_batch_submission_jobs_artifacts_aggregation_and_persistence(
             "guided_seeds": False,
             "post_relax": False,
             "hip_batch": False,
+            "prepare_ph": 7.4,
+            "protonation_policy": "off",
         }
         assert {job["job_id"] for job in batch["jobs"]} == set(batch["job_ids"])
         assert {job["ligand_filename"] for job in batch["jobs"]} == {
@@ -422,7 +424,7 @@ def test_batch_validation_errors_are_consistent_without_partial_jobs(
     app = create_app(work_dir=tmp_path, executor=_make_executor())
     with TestClient(app) as client:
         assert client.post("/api/v1/docking/batches", json=_batch_payload(ligands=[])).status_code == 422
-        too_many = [("ligand.sdf", LIGAND_SDF)] * 33
+        too_many = [("ligand.sdf", LIGAND_SDF)] * 101
         assert client.post("/api/v1/docking/batches", json=_batch_payload(ligands=too_many)).status_code == 422
         invalid_bodies = [
             _batch_payload(ligands=[("ok.sdf", LIGAND_SDF), ("bad.txt", LIGAND_SDF)]),

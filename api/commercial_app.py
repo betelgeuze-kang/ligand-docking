@@ -8,6 +8,7 @@ imported or mounted.
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import importlib.machinery
 import hashlib
@@ -31,12 +32,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from importlib import metadata
 from pathlib import Path
-from typing import Any, BinaryIO, Iterator, Protocol
+from typing import Any, BinaryIO, Iterator, Literal, Protocol
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect
 
@@ -126,6 +127,13 @@ MEDIA_TYPES = {
     ".mmcif": "chemical/x-mmcif",
 }
 HEALTH_PATH = "/api/v1/health"
+BATCH_MAX_LIGANDS = 100
+SMILES_PREP_MODULE = "betelgeuze_engine_v2.io.smiles_prep"
+PREPARATION_POLICY_OFF = "off"
+PREPARATION_POLICY_PH74 = "ph74_heuristic"
+PREPARATION_SDF_FILENAME = "prepared_ligand.sdf"
+PREPARATION_JSON_FILENAME = "preparation.json"
+PREPARATION_MAX_METADATA_BYTES = 2 * 1024 * 1024
 GUIDED_ANCHORS_MODULE = "betelgeuze_engine_v2.docking.guided_anchors"
 GB_NUMPY_MODULE = "betelgeuze_engine_v2.physics.gb_numpy"
 HIP_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_affinity_provider"
@@ -275,6 +283,48 @@ class _PayloadLimitExceeded(RuntimeError):
     pass
 
 
+def _normalize_single_smiles(value: Any) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("ligand_smiles must be a non-empty string")
+    text = value.strip()
+    return text or None
+
+
+def _normalize_batch_smiles(value: Any) -> list[str] | None:
+    if value is None:
+        return None
+    entries: list[str] = []
+    if isinstance(value, str):
+        for segment in re.split(r"[\n\r,]+", value):
+            text = segment.strip()
+            if not text:
+                continue
+            if any(character.isspace() for character in text):
+                # Typical .smi line: "<SMILES> [name]".
+                text = text.split(None, 1)[0].strip()
+            if text:
+                entries.append(text)
+    elif isinstance(value, (list, tuple)):
+        for index, item in enumerate(value, start=1):
+            if not isinstance(item, str):
+                raise ValueError(f"ligand_smiles[{index}] must be a string")
+            text = item.strip()
+            if not text:
+                raise ValueError(f"ligand_smiles[{index}] must be non-empty")
+            entries.append(text)
+    else:
+        raise ValueError("ligand_smiles must be a string or a list of strings")
+    if not entries:
+        raise ValueError("ligand_smiles must contain at least one SMILES")
+    if len(entries) > BATCH_MAX_LIGANDS:
+        raise ValueError(
+            f"ligand_smiles supports at most {BATCH_MAX_LIGANDS} entries"
+        )
+    return entries
+
+
 class StructureUpload(BaseModel):
     filename: str
     content: str
@@ -292,6 +342,8 @@ class _DockingOptionsBase(BaseModel):
     guided_seeds: bool = False
     post_relax: bool = False
     hip_batch: bool = False
+    prepare_ph: float = 7.4
+    protonation_policy: Literal["off", "ph74_heuristic"] = "off"
 
     @field_validator("top_k", "max_conformers", mode="before")
     @classmethod
@@ -315,6 +367,16 @@ class _DockingOptionsBase(BaseModel):
         if not isinstance(value, str) or value not in (FLAGSHIP_PROFILE_ALIASES | LEGACY_PROFILE_ALIASES):
             raise ValueError("engine_profile must be a supported profile id")
         return value
+
+    @field_validator("prepare_ph", mode="before")
+    @classmethod
+    def _require_finite_prepare_ph(cls, value: Any) -> Any:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("prepare_ph must be a finite number between 0 and 14")
+        number = float(value)
+        if not math.isfinite(number) or number < 0.0 or number > 14.0:
+            raise ValueError("prepare_ph must be a finite number between 0 and 14")
+        return number
 
     @field_validator("scorer_version", mode="before")
     @classmethod
@@ -346,12 +408,50 @@ class _DockingOptionsBase(BaseModel):
 
 class DockingJobSubmission(_DockingOptionsBase):
     receptor: StructureUpload
-    ligand: StructureUpload
+    ligand: StructureUpload | None = None
+    ligand_smiles: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_ligand_source(self) -> "DockingJobSubmission":
+        has_upload = self.ligand is not None
+        smiles = _normalize_single_smiles(self.ligand_smiles)
+        if has_upload and smiles is not None:
+            raise ValueError("provide exactly one of ligand or ligand_smiles")
+        if not has_upload and smiles is None:
+            raise ValueError("exactly one of ligand or ligand_smiles is required")
+        if has_upload:
+            self.ligand_smiles = None
+        else:
+            self.ligand_smiles = smiles
+        return self
 
 
 class DockingBatchSubmission(_DockingOptionsBase):
     receptor: StructureUpload
-    ligands: list[StructureUpload] = Field(..., min_length=1, max_length=32)
+    ligands: list[StructureUpload] | None = None
+    ligand_smiles: list[str] | str | None = None
+
+    @model_validator(mode="after")
+    def _validate_batch_ligand_source(self) -> "DockingBatchSubmission":
+        uploads = self.ligands
+        smiles: list[str] | None = None
+        if self.ligand_smiles is not None:
+            smiles = _normalize_batch_smiles(self.ligand_smiles)
+        if uploads is not None and smiles is not None:
+            raise ValueError("provide exactly one of ligands or ligand_smiles")
+        if uploads is None and smiles is None:
+            raise ValueError("exactly one of ligands or ligand_smiles is required")
+        if uploads is not None:
+            if not (1 <= len(uploads) <= BATCH_MAX_LIGANDS):
+                raise ValueError(
+                    f"ligands must contain between 1 and {BATCH_MAX_LIGANDS} entries"
+                )
+            self.ligand_smiles = None
+        else:
+            if not smiles:
+                raise ValueError("ligand_smiles must contain at least one SMILES")
+            self.ligand_smiles = smiles
+        return self
 
 
 class DockingExecutor(Protocol):
@@ -1271,6 +1371,203 @@ def _viewer_ready() -> bool:
     return bool(_viewer_asset_status()["viewer_ready"])
 
 
+class _SmilesPrepError(Exception):
+    def __init__(
+        self,
+        error_code: str,
+        detail: str,
+        *,
+        index: int | None = None,
+    ) -> None:
+        self.error_code = str(error_code or "smiles_prep_failed")
+        self.detail = str(detail or "SMILES preparation failed")
+        self.index = index
+        super().__init__(f"{self.error_code}: {self.detail}")
+
+
+def _smiles_prep_error_response(error: _SmilesPrepError) -> JSONResponse:
+    detail = error.detail
+    if error.index is not None:
+        detail = f"ligand {error.index}: {detail}"
+    return JSONResponse(
+        status_code=400,
+        content={"detail": detail, "error_code": error.error_code},
+    )
+
+
+def _resolve_smiles_prep():
+    module, module_detail, status = _load_optional_module(SMILES_PREP_MODULE)
+    if module is None:
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            f"SMILES preparation module is unavailable: {module_detail or status}",
+        )
+    prepare = getattr(module, "prepare_ligand_from_smiles", None)
+    if not callable(prepare):
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            "SMILES preparation function prepare_ligand_from_smiles is unavailable",
+        )
+    return prepare
+
+
+def _sanitize_preparation_metadata(
+    result: Mapping[str, Any],
+    *,
+    ph: float,
+    protonation_policy: str,
+) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+    for key, value in result.items():
+        name = str(key)
+        if name == "sdf_text":
+            continue
+        metadata[name] = _sanitize_feature_value(value)
+    metadata["sdf_filename"] = PREPARATION_SDF_FILENAME
+    metadata.setdefault("ph", float(ph))
+    metadata.setdefault("protonation_policy", protonation_policy)
+    metadata.setdefault("status", "ok")
+    for flag in (
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified",
+    ):
+        metadata[flag] = False
+    return metadata
+
+
+def _prepare_one_smiles(
+    prepare: Any,
+    smiles: str,
+    *,
+    ph: float,
+    protonation_policy: str,
+    index: int | None = None,
+) -> tuple[bytes, dict[str, Any]]:
+    try:
+        result = prepare(
+            smiles,
+            ph=float(ph),
+            protonation_policy=protonation_policy,
+        )
+    except NotImplementedError as exc:
+        raise _SmilesPrepError(
+            "smiles_prep_unavailable",
+            "SMILES preparation is not implemented (fail-closed)",
+            index=index,
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - fail closed with HTTP 400
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            f"SMILES preparation failed: {_sanitize_error(exc)}",
+            index=index,
+        ) from exc
+    if not isinstance(result, Mapping):
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            "SMILES preparation returned a non-mapping response",
+            index=index,
+        )
+    status = str(result.get("status") or "").strip().lower()
+    if status != "ok":
+        raw_code = result.get("error_code")
+        error_code = (
+            str(raw_code).strip()[:80]
+            if isinstance(raw_code, str) and raw_code.strip()
+            else "smiles_prep_failed"
+        )
+        raw_error = result.get("error")
+        detail = (
+            str(raw_error).strip()[:1000]
+            if isinstance(raw_error, str) and raw_error.strip()
+            else "SMILES preparation failed"
+        )
+        raise _SmilesPrepError(error_code, detail, index=index)
+    sdf_text = result.get("sdf_text")
+    if not isinstance(sdf_text, str) or not sdf_text.strip():
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            "SMILES preparation did not return SDF text",
+            index=index,
+        )
+    sdf_bytes = sdf_text.encode("utf-8")
+    if len(sdf_bytes) > MAX_UPLOAD_BYTES:
+        raise _SmilesPrepError(
+            "smiles_prep_failed",
+            f"prepared SDF exceeds {MAX_UPLOAD_BYTES} bytes",
+            index=index,
+        )
+    metadata = _sanitize_preparation_metadata(
+        result,
+        ph=ph,
+        protonation_policy=protonation_policy,
+    )
+    return sdf_bytes, metadata
+
+
+async def _prepare_smiles_entries_async(
+    smiles_entries: list[str],
+    *,
+    ph: float,
+    protonation_policy: str,
+) -> list[tuple[bytes, dict[str, Any]]]:
+    prepare = _resolve_smiles_prep()
+
+    async def _run(index: int, smiles: str) -> tuple[bytes, dict[str, Any]]:
+        return await asyncio.to_thread(
+            _prepare_one_smiles,
+            prepare,
+            smiles,
+            ph=float(ph),
+            protonation_policy=protonation_policy,
+            index=index,
+        )
+
+    if len(smiles_entries) == 1:
+        try:
+            return [await _run(1, smiles_entries[0])]
+        except _SmilesPrepError as exc:
+            if exc.index is None:
+                exc.index = 1
+            raise
+
+    semaphore = asyncio.Semaphore(8)
+
+    async def _bounded(
+        index: int,
+        smiles: str,
+    ) -> tuple[bytes, dict[str, Any]]:
+        async with semaphore:
+            return await _run(index, smiles)
+
+    results = await asyncio.gather(
+        *(_bounded(index, smiles) for index, smiles in enumerate(smiles_entries, start=1)),
+        return_exceptions=True,
+    )
+    for index, result in enumerate(results, start=1):
+        if isinstance(result, _SmilesPrepError):
+            if result.index is None:
+                result.index = index
+            raise result
+        if isinstance(result, BaseException):
+            raise _SmilesPrepError(
+                "smiles_prep_failed",
+                f"SMILES preparation failed: {_sanitize_error(result)}",
+                index=index,
+            ) from result
+    return list(results)  # type: ignore[arg-type]
+
+
+def _smiles_prep_available() -> bool:
+    module, _detail, _status = _load_optional_module(SMILES_PREP_MODULE)
+    return bool(
+        module is not None
+        and callable(getattr(module, "prepare_ligand_from_smiles", None))
+    )
+
+
 def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
     normalized: dict[str, Any] = {
         "top_k": 5,
@@ -1279,6 +1576,8 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         "guided_seeds": False,
         "post_relax": False,
         "hip_batch": False,
+        "prepare_ph": 7.4,
+        "protonation_policy": PREPARATION_POLICY_OFF,
     }
     if not isinstance(options, Mapping):
         return normalized
@@ -1311,6 +1610,17 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         value = options.get(name)
         if isinstance(value, bool):
             normalized[name] = value
+    prepare_ph = options.get("prepare_ph")
+    if isinstance(prepare_ph, (int, float)) and not isinstance(prepare_ph, bool):
+        ph_value = float(prepare_ph)
+        if math.isfinite(ph_value) and 0.0 <= ph_value <= 14.0:
+            normalized["prepare_ph"] = ph_value
+    protonation_policy = options.get("protonation_policy")
+    if isinstance(protonation_policy, str) and protonation_policy in {
+        PREPARATION_POLICY_OFF,
+        PREPARATION_POLICY_PH74,
+    }:
+        normalized["protonation_policy"] = protonation_policy
     return normalized
 
 
@@ -1681,6 +1991,21 @@ def _read_summary_json(job_dir: Path) -> dict[str, Any] | None:
     return decoded if isinstance(decoded, dict) else None
 
 
+def _read_preparation_json(job_dir: Path) -> dict[str, Any] | None:
+    try:
+        with _local_confined_open(job_dir, PREPARATION_JSON_FILENAME) as handle:
+            payload = handle.read(PREPARATION_MAX_METADATA_BYTES + 1)
+    except (OSError, ValueError, HTTPException):
+        return None
+    if len(payload) > PREPARATION_MAX_METADATA_BYTES:
+        return None
+    try:
+        decoded = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return decoded if isinstance(decoded, dict) else None
+
+
 def _artifact_names(job_dir: Path) -> list[str]:
     if not job_dir.is_dir():
         return []
@@ -1723,6 +2048,44 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
     request = record.get("request")
     if not isinstance(request, Mapping):
         request = {}
+    preparation_payload: dict[str, Any] | None = None
+    request_preparation = request.get("preparation")
+    prepared_sdf_path = job_dir / PREPARATION_SDF_FILENAME
+    prep_json_path = job_dir / PREPARATION_JSON_FILENAME
+    if (
+        isinstance(request_preparation, Mapping)
+        or prepared_sdf_path.is_file()
+        or prep_json_path.is_file()
+    ):
+        file_preparation = _read_preparation_json(job_dir)
+        if file_preparation is not None:
+            preparation_payload = dict(file_preparation)
+        elif isinstance(request_preparation, Mapping):
+            preparation_payload = dict(request_preparation)
+        else:
+            preparation_payload = {}
+        prepared_sdf_ready = bool(
+            prepared_sdf_path.is_file() and prepared_sdf_path.stat().st_size > 0
+        )
+        preparation_json_ready = bool(
+            prep_json_path.is_file() and prep_json_path.stat().st_size > 0
+        )
+        preparation_payload["sdf_filename"] = PREPARATION_SDF_FILENAME
+        preparation_payload["prepared_ligand_sdf"] = PREPARATION_SDF_FILENAME
+        preparation_payload["preparation_json"] = PREPARATION_JSON_FILENAME
+        preparation_payload["prepared_ligand_sdf_available"] = prepared_sdf_ready
+        preparation_payload["preparation_metadata_available"] = preparation_json_ready
+        preparation_payload["artifact_ready"] = bool(
+            prepared_sdf_ready and preparation_json_ready
+        )
+        for flag in (
+            "claim_safe",
+            "calibrated",
+            "scientifically_validated",
+            "scientific_validity_green",
+            "product_qualified",
+        ):
+            preparation_payload[flag] = False
     return {
         "job_id": job_id,
         "status": status,
@@ -1752,6 +2115,7 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "ligand_filename": request.get("ligand_filename"),
         "summary": summary,
         "hbond_summary": _hbond_summary_for_job(job_id, summary),
+        "preparation": preparation_payload,
         "artifacts": _artifact_names(job_dir),
     }
 
@@ -1824,6 +2188,8 @@ def _submission_options(payload: Any) -> dict[str, Any]:
         "guided_seeds": bool(payload.guided_seeds),
         "post_relax": bool(payload.post_relax),
         "hip_batch": bool(payload.hip_batch),
+        "prepare_ph": float(payload.prepare_ph),
+        "protonation_policy": str(payload.protonation_policy),
     }
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         value = getattr(payload, name)
@@ -1844,6 +2210,7 @@ def _create_job_record(
     parsed_pocket: dict[str, Any] | None,
     options: dict[str, Any],
     batch_id: str | None = None,
+    preparation: dict[str, Any] | None = None,
 ) -> tuple[str, Path]:
     job_id = uuid.uuid4().hex
     job_dir = _job_dir(runtime, job_id)
@@ -1856,12 +2223,28 @@ def _create_job_record(
         "ligand_filename": ligand_name,
         "pocket": parsed_pocket,
         "options": options,
+        "ligand_source": "smiles" if preparation is not None else "upload",
     }
     if batch_id is not None:
         request_metadata["batch_id"] = batch_id
+    if preparation is not None:
+        request_metadata["preparation"] = dict(preparation)
     try:
         receptor_path.write_bytes(receptor_bytes)
         ligand_path.write_bytes(ligand_bytes)
+        if preparation is not None:
+            (job_dir / PREPARATION_JSON_FILENAME).write_text(
+                json.dumps(
+                    preparation,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            (job_dir / PREPARATION_SDF_FILENAME).write_bytes(ligand_bytes)
         runtime.store.create_job(
             job_id,
             request_metadata,
@@ -2414,6 +2797,7 @@ def create_app(
             "native_rust_cpu": _native_rust_cpu_available(),
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
+            "smiles_prep": _smiles_prep_available(),
             "guided_seeds": _feature_available(features, "guided_seeds"),
             "post_relax": _feature_available(features, "post_relax"),
             "hip_batch": _feature_available(features, "hip_batch"),
@@ -2431,16 +2815,42 @@ def create_app(
         receptor_name, receptor_suffix = _validated_upload_name(
             payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
         )
-        ligand_name, ligand_suffix = _validated_upload_name(
-            payload.ligand.filename, label="ligand", allowed=LIGAND_EXTENSIONS
-        )
+        upload_spec: tuple[str, str, bytes] | None = None
+        ligand_smiles: str | None = None
+        if payload.ligand is not None:
+            ligand_name, ligand_suffix = _validated_upload_name(
+                payload.ligand.filename, label="ligand", allowed=LIGAND_EXTENSIONS
+            )
+            ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
+            upload_spec = (ligand_name, ligand_suffix, ligand_bytes)
+        else:
+            ligand_smiles = _normalize_single_smiles(payload.ligand_smiles)
+            if ligand_smiles is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="exactly one of ligand or ligand_smiles is required",
+                )
         parsed_pocket = _parse_pocket(payload.pocket)
         receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
-        ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
         options = _submission_options(payload)
 
         runtime = _get_runtime(request.app)
         _validate_job_feature_options(runtime, options)
+        preparation: dict[str, Any] | None = None
+        if upload_spec is not None:
+            ligand_name, ligand_suffix, ligand_bytes = upload_spec
+        else:
+            try:
+                prepared = await _prepare_smiles_entries_async(
+                    [ligand_smiles],
+                    ph=options["prepare_ph"],
+                    protonation_policy=options["protonation_policy"],
+                )
+            except _SmilesPrepError as exc:
+                return _smiles_prep_error_response(exc)
+            ligand_bytes, preparation = prepared[0]
+            ligand_name = PREPARATION_SDF_FILENAME
+            ligand_suffix = ".sdf"
         job_id, _ = _create_job_record(
             runtime,
             receptor_name=receptor_name,
@@ -2451,6 +2861,7 @@ def create_app(
             ligand_bytes=ligand_bytes,
             parsed_pocket=parsed_pocket,
             options=options,
+            preparation=preparation,
         )
         _schedule_jobs(runtime)
         record = runtime.store.get_job(job_id) or {
@@ -2470,26 +2881,78 @@ def create_app(
         receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
         parsed_pocket = _parse_pocket(payload.pocket)
         options = _submission_options(payload)
-        ligand_specs: list[tuple[str, str, bytes]] = []
-        for index, ligand in enumerate(payload.ligands, start=1):
-            ligand_name, ligand_suffix = _validated_upload_name(
-                ligand.filename,
-                label=f"ligand[{index}]",
-                allowed=LIGAND_EXTENSIONS,
-            )
-            ligand_bytes = _encode_upload(
-                ligand.content,
-                label=f"ligand[{index}]",
-            )
-            ligand_specs.append((ligand_name, ligand_suffix, ligand_bytes))
+        upload_specs: list[tuple[str, str, bytes]] | None = None
+        smiles_entries: list[str] | None = None
+        if payload.ligands is not None:
+            if not (1 <= len(payload.ligands) <= BATCH_MAX_LIGANDS):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"ligands must contain between 1 and "
+                        f"{BATCH_MAX_LIGANDS} entries"
+                    ),
+                )
+            upload_specs = []
+            for index, ligand in enumerate(payload.ligands, start=1):
+                ligand_name, ligand_suffix = _validated_upload_name(
+                    ligand.filename,
+                    label=f"ligand[{index}]",
+                    allowed=LIGAND_EXTENSIONS,
+                )
+                ligand_bytes = _encode_upload(
+                    ligand.content,
+                    label=f"ligand[{index}]",
+                )
+                upload_specs.append((ligand_name, ligand_suffix, ligand_bytes))
+        else:
+            try:
+                smiles_entries = _normalize_batch_smiles(payload.ligand_smiles)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            if not smiles_entries:
+                raise HTTPException(
+                    status_code=422,
+                    detail="ligand_smiles must contain at least one SMILES",
+                )
 
         runtime = _get_runtime(request.app)
         _validate_job_feature_options(runtime, options)
+        prepared_specs: list[
+            tuple[str, str, bytes, dict[str, Any] | None]
+        ] = []
+        if upload_specs is not None:
+            prepared_specs = [
+                (ligand_name, ligand_suffix, ligand_bytes, None)
+                for ligand_name, ligand_suffix, ligand_bytes in upload_specs
+            ]
+        else:
+            try:
+                prepared_ligands = await _prepare_smiles_entries_async(
+                    smiles_entries or [],
+                    ph=options["prepare_ph"],
+                    protonation_policy=options["protonation_policy"],
+                )
+            except _SmilesPrepError as exc:
+                return _smiles_prep_error_response(exc)
+            prepared_specs = [
+                (
+                    PREPARATION_SDF_FILENAME,
+                    ".sdf",
+                    ligand_bytes,
+                    preparation,
+                )
+                for ligand_bytes, preparation in prepared_ligands
+            ]
         batch_id = uuid.uuid4().hex
         created_job_ids: list[str] = []
         created_job_dirs: list[Path] = []
         try:
-            for ligand_name, ligand_suffix, ligand_bytes in ligand_specs:
+            for (
+                ligand_name,
+                ligand_suffix,
+                ligand_bytes,
+                preparation,
+            ) in prepared_specs:
                 job_id, job_dir = _create_job_record(
                     runtime,
                     receptor_name=receptor_name,
@@ -2501,6 +2964,7 @@ def create_app(
                     parsed_pocket=parsed_pocket,
                     options=options,
                     batch_id=batch_id,
+                    preparation=preparation,
                 )
                 created_job_ids.append(job_id)
                 created_job_dirs.append(job_dir)
@@ -2515,7 +2979,7 @@ def create_app(
                 "job_ids": created_job_ids,
                 "options": options,
                 "receptor_filename": receptor_name,
-                "ligand_filenames": [spec[0] for spec in ligand_specs],
+                "ligand_filenames": [spec[0] for spec in prepared_specs],
             }
             _write_batch_metadata(runtime, metadata)
         except Exception:

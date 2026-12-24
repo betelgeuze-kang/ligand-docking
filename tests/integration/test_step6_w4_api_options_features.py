@@ -378,6 +378,8 @@ def test_job_and_batch_feature_options_forward_to_executor_and_defaults(
             "guided_seeds": True,
             "post_relax": False,
             "hip_batch": False,
+            "prepare_ph": 7.4,
+            "protonation_policy": "off",
         }
         for job_id in batch_payload["job_ids"]:
             assert _wait_terminal(client, job_id)["status"] == "succeeded"
