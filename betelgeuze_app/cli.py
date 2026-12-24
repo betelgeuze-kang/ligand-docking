@@ -216,6 +216,33 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ils-n-polish", type=_positive_int, default=None)
     parser.add_argument("--ils-thread-count", type=_positive_int, default=None)
     parser.add_argument("--ils-grid-spacing", type=float, default=None)
+    parser.add_argument(
+        "--clean-rcsb-receptor",
+        dest="clean_rcsb_receptor",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to deterministic RCSB-style receptor cleaning "
+            "(altloc=highest_occupancy, connectivity=record_unrepresented)"
+        ),
+    )
+    parser.add_argument(
+        "--receptor-altloc-policy",
+        dest="receptor_altloc_policy",
+        choices=("reject", "first", "highest_occupancy"),
+        default=None,
+        help="receptor altloc policy override (default: strict reject; cleaned: highest_occupancy)",
+    )
+    parser.add_argument(
+        "--receptor-connectivity-policy",
+        dest="receptor_connectivity_policy",
+        choices=("reject_unrepresented", "record_unrepresented"),
+        default=None,
+        help=(
+            "receptor LINK/SSBOND/_struct_conn policy override "
+            "(default: strict reject_unrepresented; cleaned: record_unrepresented)"
+        ),
+    )
     return parser
 
 
@@ -559,6 +586,27 @@ def _run_dock(argv: list[str]) -> int:
     }
     if _supports_keyword(run_docking_pipeline, "max_conformers"):
         call_kwargs["max_conformers"] = arguments.conformers
+    if _supports_keyword(run_docking_pipeline, "receptor_cleaning"):
+        cleaning_enabled = bool(
+            getattr(arguments, "clean_rcsb_receptor", False)
+        )
+        call_kwargs["receptor_cleaning"] = (
+            "rcsb_opt_in" if cleaning_enabled else "strict"
+        )
+        call_kwargs["receptor_altloc_policy"] = (
+            arguments.receptor_altloc_policy
+            if arguments.receptor_altloc_policy is not None
+            else ("highest_occupancy" if cleaning_enabled else "reject")
+        )
+        call_kwargs["receptor_connectivity_policy"] = (
+            arguments.receptor_connectivity_policy
+            if arguments.receptor_connectivity_policy is not None
+            else (
+                "record_unrepresented"
+                if cleaning_enabled
+                else "reject_unrepresented"
+            )
+        )
     engine_kwargs: dict[str, Any] = {}
     if (
         arguments.preset in FLAGSHIP_PROFILE_ALIASES

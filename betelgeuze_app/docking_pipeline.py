@@ -52,7 +52,11 @@ from betelgeuze_engine_v2.docking.p0_validity import (
     DEFAULT_RADII_ANGSTROM,
     diagnose_pose,
 )
-from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
+from betelgeuze_engine_v2.io import (
+    parse_mmcif_receptor,
+    parse_pdb,
+    parse_sdf_v2000,
+)
 from betelgeuze_engine_v2.io.writers import write_multi_pose_sdf
 from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
@@ -181,20 +185,121 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
     )
 
 
+def _resolve_receptor_cleaning(
+    receptor_cleaning: str | bool | None,
+    receptor_altloc_policy: str | None,
+    receptor_connectivity_policy: str | None,
+) -> tuple[str, str, str]:
+    if receptor_cleaning is None:
+        cleaning_mode = "strict"
+    elif isinstance(receptor_cleaning, bool):
+        cleaning_mode = "rcsb_opt_in" if receptor_cleaning else "strict"
+    elif isinstance(receptor_cleaning, str):
+        normalized = receptor_cleaning.strip().lower()
+        if normalized in {"strict", "none", "off", "default", "false"}:
+            cleaning_mode = "strict"
+        elif normalized in {"rcsb_opt_in", "rcsb", "clean", "true", "on"}:
+            cleaning_mode = "rcsb_opt_in"
+        else:
+            raise ValueError(
+                f"unsupported receptor_cleaning: {receptor_cleaning!r}"
+            )
+    else:
+        raise ValueError("receptor_cleaning must be a bool or string")
+
+    if receptor_altloc_policy is None:
+        altloc_policy = (
+            "highest_occupancy"
+            if cleaning_mode == "rcsb_opt_in"
+            else "reject"
+        )
+    else:
+        altloc_policy = str(receptor_altloc_policy).strip().lower()
+        if altloc_policy not in {"reject", "first", "highest_occupancy"}:
+            raise ValueError(
+                f"unsupported receptor_altloc_policy: {receptor_altloc_policy!r}"
+            )
+    if receptor_connectivity_policy is None:
+        connectivity_policy = (
+            "record_unrepresented"
+            if cleaning_mode == "rcsb_opt_in"
+            else "reject_unrepresented"
+        )
+    else:
+        connectivity_policy = str(receptor_connectivity_policy).strip().lower()
+        if connectivity_policy not in {
+            "reject_unrepresented",
+            "record_unrepresented",
+        }:
+            raise ValueError(
+                "unsupported receptor_connectivity_policy: "
+                f"{receptor_connectivity_policy!r}"
+            )
+    return cleaning_mode, altloc_policy, connectivity_policy
+
+
+def _receptor_cleaning_summary(
+    cleaning_mode: str,
+    altloc_policy: str,
+    connectivity_policy: str,
+) -> dict[str, Any]:
+    if (
+        cleaning_mode == "strict"
+        and altloc_policy == "reject"
+        and connectivity_policy == "reject_unrepresented"
+    ):
+        return {}
+    return {
+        "receptor_cleaning": cleaning_mode,
+        "receptor_altloc_policy": altloc_policy,
+        "receptor_connectivity_policy": connectivity_policy,
+    }
+
+
 def _load_structure(
-    path: Path, kind: str, *, backend: str = "torch"
+    path: Path,
+    kind: str,
+    *,
+    backend: str = "torch",
+    altloc_policy: str = "reject",
+    connectivity_policy: str = "reject_unrepresented",
 ) -> AllAtomSystem:
     if not path.is_file():
         raise FileNotFoundError(f"{kind} file not found: {path}")
     suffix = path.suffix.lower()
-    text = path.read_text(encoding="utf-8")
-    if suffix == ".pdb":
-        system = parse_pdb(text, source_id=str(path), backend=backend)
+    if suffix in {".cif", ".mmcif"}:
+        if kind != "receptor":
+            raise ValueError(
+                f"unsupported {kind} extension {suffix!r}; expected .pdb, .sdf or .mol"
+            )
+        text = path.read_text(encoding="utf-8")
+        system = parse_mmcif_receptor(
+            text,
+            source_id=str(path),
+            backend=backend,
+            altloc_policy=altloc_policy,
+            connectivity_policy=connectivity_policy,
+        )
+    elif suffix == ".pdb":
+        text = path.read_text(encoding="utf-8")
+        system = parse_pdb(
+            text,
+            source_id=str(path),
+            backend=backend,
+            altloc_policy=altloc_policy,
+            connectivity_policy=connectivity_policy,
+        )
     elif suffix in {".sdf", ".mol"}:
+        text = path.read_text(encoding="utf-8")
         system = parse_sdf_v2000(text, source_id=str(path), backend=backend)
     else:
+        expected = (
+            ".pdb, .cif, .mmcif, .sdf or .mol"
+            if kind == "receptor"
+            else ".pdb, .sdf or .mol"
+        )
         raise ValueError(
-            f"unsupported {kind} extension {suffix!r}; expected .pdb, .sdf or .mol"
+            f"unsupported {kind} extension {suffix!r}; expected {expected}"
         )
     if system.model_count != 1:
         raise ValueError(
@@ -1194,6 +1299,9 @@ def run_docking_pipeline(
     rescorer_r2_enabled: bool = False,
     rescorer_r2_model: Any | None = None,
     rescorer_r3_model: Any | None = None,
+    receptor_cleaning: str | bool | None = "strict",
+    receptor_altloc_policy: str | None = None,
+    receptor_connectivity_policy: str | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1232,12 +1340,25 @@ def run_docking_pipeline(
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config
         )
+        (
+            receptor_cleaning_mode,
+            resolved_altloc_policy,
+            resolved_connectivity_policy,
+        ) = _resolve_receptor_cleaning(
+            receptor_cleaning,
+            receptor_altloc_policy,
+            receptor_connectivity_policy,
+        )
         if backend == "torch":
             _ensure_legacy_loaded()
         timings: dict[str, float] = {}
         phase = time.perf_counter()
         receptor_original = _load_structure(
-            receptor_file, "receptor", backend=backend
+            receptor_file,
+            "receptor",
+            backend=backend,
+            altloc_policy=resolved_altloc_policy,
+            connectivity_policy=resolved_connectivity_policy,
         )
         ligand_original = _load_structure(
             ligand_file, "ligand", backend=backend
@@ -2001,6 +2122,11 @@ def run_docking_pipeline(
                 "top_k": top_k,
                 "refine": refine,
                 "max_conformers": int(max_conformers),
+                **_receptor_cleaning_summary(
+                    receptor_cleaning_mode,
+                    resolved_altloc_policy,
+                    resolved_connectivity_policy,
+                ),
                 "conformers": dict(conformer_summary),
                 "score_units": SCORER_SCORE_UNITS,
                 "rotor_count": int(nested_topology.n_rot),
@@ -2665,6 +2791,11 @@ def run_docking_pipeline(
             "top_k": top_k,
             "refine": refine,
             "max_conformers": int(max_conformers),
+            **_receptor_cleaning_summary(
+                receptor_cleaning_mode,
+                resolved_altloc_policy,
+                resolved_connectivity_policy,
+            ),
             "conformers": dict(conformer_summary),
             "score_units": SCORER_SCORE_UNITS,
             "rotor_count": len(rotors),
