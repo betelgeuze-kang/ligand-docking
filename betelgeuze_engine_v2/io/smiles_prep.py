@@ -3,13 +3,16 @@
 ``prepare_ligand_from_smiles`` standardizes a single ligand from SMILES
 (salt stripping / largest organic fragment, optional neutralization,
 deterministic tautomer canonicalization), optionally applies a deterministic
-pH 7.4 SMARTS/rule heuristic, checks stereochemistry, embeds a 3D conformer
-with RDKit ETKDGv3 and optimizes it with MMFF94s, and returns a JSON-
-serializable record including deterministic V2000 SDF text.
+pH-aware approximate-pKa SMARTS/rule heuristic at the requested ``ph`` in
+[0, 14] (the legacy policy id ``ph74_heuristic`` is retained for backward
+compatibility), checks stereochemistry, embeds a 3D conformer with RDKit
+ETKDGv3 and optimizes it with MMFF94s, and returns a JSON-serializable record
+including deterministic pure-V2000 SDF text.
 
-The pH 7.4 rules are an explicitly UNVALIDATED heuristic, not a calibrated
-pKa/free-energy model.  All claim flags remain False.  RDKit is imported
-lazily; this module never imports torch or product runtime reference modules.
+The pH heuristic rules are an explicitly UNVALIDATED approximate-pKa model,
+not calibrated pKa/free-energy predictions.  All claim flags remain False.
+RDKit is imported lazily; this module never imports torch or product runtime
+reference modules.
 """
 
 from __future__ import annotations
@@ -185,6 +188,24 @@ def _set_atom_charge_and_hydrogens(
     return result
 
 
+# Uncalibrated approximate pKa midpoint estimates used only for deterministic
+# majority-state branching in the legacy-named "ph74_heuristic" policy.  These
+# are NOT validated pKa/free-energy predictions; the heuristic is uncalibrated.
+PKA_ESTIMATES = {
+    "carboxylic_acid": 4.0,
+    "aliphatic_amine": 10.0,
+    "amidine_guanidine": 12.5,
+    "phosphate_phosphonate_step1": 2.1,
+    "phosphate_phosphonate_step2": 7.2,
+    "sulfonylurea": 5.5,
+    "imidazole": 6.95,
+    "pyridine": 5.2,
+    "sulfonamide_optional": 10.0,
+    "phenol_optional": 10.0,
+    "thiol_optional": 10.0,
+}
+
+
 def _rule_entry(
     *,
     rule_id: str,
@@ -192,87 +213,280 @@ def _rule_entry(
     smarts: str,
     atom_indices: list[int],
     charge_delta: int,
+    pka_estimate: float | None = None,
+    ph: float | None = None,
+    decision: str | None = None,
 ) -> dict[str, Any]:
-    return {
+    entry = {
         "rule_id": str(rule_id),
         "description": str(description),
         "smarts": str(smarts),
         "atom_indices": [int(index) for index in atom_indices],
         "charge_delta": int(charge_delta),
     }
+    if pka_estimate is not None:
+        entry["pka_estimate"] = float(pka_estimate)
+    if ph is not None:
+        entry["ph"] = float(ph)
+    if decision is not None:
+        entry["decision"] = str(decision)
+    return entry
 
 
-def _apply_carboxylic_acid_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
+def _apply_carboxylic_acid_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
     from rdkit import Chem
 
-    smarts = "[CX3](=[OX1])[OX2H1]"
-    pattern = Chem.MolFromSmarts(smarts)
-    while True:
-        matches = [
-            match
-            for match in mol.GetSubstructMatches(pattern, uniquify=True)
-            if match[2] not in {
-                idx for rule in rules for idx in rule["atom_indices"]
+    pka = PKA_ESTIMATES["carboxylic_acid"]
+    neutral_smarts = "[CX3](=[OX1])[OX2H1]"
+    neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+    if ph > pka:
+        while True:
+            modified = {
+                int(idx)
+                for rule in rules
+                for idx in rule.get("atom_indices", [])
             }
-        ]
-        if not matches:
-            break
-        match = matches[0]
-        oxygen_index = int(match[2])
-        mol = _set_atom_charge_and_hydrogens(
-            mol, oxygen_index, delta_charge=-1, delta_h=-1
-        )
-        rules.append(
-            _rule_entry(
-                rule_id="carboxylic_acid_deprotonation",
-                description=(
-                    "carboxylic acid O-H deprotonated to carboxylate at pH 7.4 "
-                    "(pKa estimate ~4 < 7.4)"
-                ),
-                smarts=smarts,
-                atom_indices=[int(v) for v in match],
-                charge_delta=-1,
-            )
-        )
-    return mol
-
-
-def _apply_sulfonylurea_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
-    from rdkit import Chem
-
-    smarts = "[NX3H1]([SX4](=O)(=O))[CX3](=O)"
-    pattern = Chem.MolFromSmarts(smarts)
-    changed = True
-    while changed:
-        changed = False
-        for match in mol.GetSubstructMatches(pattern, uniquify=True):
-            nitrogen_index = int(match[0])
-            atom = mol.GetAtomWithIdx(nitrogen_index)
-            if atom.GetFormalCharge() != 0:
-                continue
+            matches = [
+                match
+                for match in mol.GetSubstructMatches(
+                    neutral_pattern, uniquify=True
+                )
+                if int(match[2]) not in modified
+            ]
+            if not matches:
+                break
+            match = matches[0]
+            oxygen_index = int(match[2])
             mol = _set_atom_charge_and_hydrogens(
-                mol, nitrogen_index, delta_charge=-1, delta_h=-1
+                mol, oxygen_index, delta_charge=-1, delta_h=-1
             )
             rules.append(
                 _rule_entry(
-                    rule_id="sulfonylurea_deprotonation",
+                    rule_id="carboxylic_acid_deprotonation",
                     description=(
-                        "sulfonylurea acidic N-H deprotonated at pH 7.4 "
-                        "(pKa estimate ~5-6 < 7.4)"
+                        f"carboxylic acid O-H deprotonated to carboxylate at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH > pKa)"
                     ),
-                    smarts=smarts,
+                    smarts=neutral_smarts,
                     atom_indices=[int(v) for v in match],
                     charge_delta=-1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="deprotonated_carboxylate",
                 )
             )
-            changed = True
-            break
+    elif ph < pka:
+        anion_smarts = "[CX3](=[OX1])[O-]"
+        anion_pattern = Chem.MolFromSmarts(anion_smarts)
+        while True:
+            matches = [
+                match
+                for match in mol.GetSubstructMatches(anion_pattern, uniquify=True)
+                if int(mol.GetAtomWithIdx(int(match[2])).GetFormalCharge()) < 0
+            ]
+            if not matches:
+                break
+            match = matches[0]
+            oxygen_index = int(match[2])
+            mol = _set_atom_charge_and_hydrogens(
+                mol, oxygen_index, delta_charge=1, delta_h=1
+            )
+            rules.append(
+                _rule_entry(
+                    rule_id="carboxylic_acid_protonation",
+                    description=(
+                        f"carboxylate protonated to neutral carboxylic acid at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa)"
+                    ),
+                    smarts=anion_smarts,
+                    atom_indices=[int(v) for v in match],
+                    charge_delta=1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="protonated_carboxylic_acid",
+                )
+            )
     return mol
 
 
-def _apply_phosphate_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
+def _apply_sulfonylurea_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
     from rdkit import Chem
 
+    pka = PKA_ESTIMATES["sulfonylurea"]
+    neutral_smarts = "[NX3H1]([SX4](=O)(=O))[CX3](=O)"
+    neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+    if ph > pka:
+        changed = True
+        while changed:
+            changed = False
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
+                nitrogen_index = int(match[0])
+                atom = mol.GetAtomWithIdx(nitrogen_index)
+                if atom.GetFormalCharge() != 0:
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=-1, delta_h=-1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="sulfonylurea_deprotonation",
+                        description=(
+                            f"sulfonylurea acidic N-H deprotonated at "
+                            f"requested pH={ph:.2f} (approx pKa {pka:.1f}; "
+                            "pH > pKa)"
+                        ),
+                        smarts=neutral_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=-1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="deprotonated_sulfonylurea",
+                    )
+                )
+                changed = True
+                break
+    elif ph < pka:
+        anion_smarts = "[N;-1]([SX4](=O)(=O))[CX3](=O)"
+        anion_pattern = Chem.MolFromSmarts(anion_smarts)
+        if anion_pattern is not None:
+            while True:
+                matches = list(
+                    mol.GetSubstructMatches(anion_pattern, uniquify=True)
+                )
+                if not matches:
+                    break
+                match = matches[0]
+                nitrogen_index = int(match[0])
+                if int(mol.GetAtomWithIdx(nitrogen_index).GetFormalCharge()) >= 0:
+                    break
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="sulfonylurea_protonation",
+                        description=(
+                            f"sulfonylurea anion protonated to neutral N-H at "
+                            f"requested pH={ph:.2f} (approx pKa {pka:.1f}; "
+                            "pH < pKa)"
+                        ),
+                        smarts=anion_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="protonated_sulfonylurea",
+                    )
+                )
+    return mol
+
+
+def _apply_sulfonamide_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    from rdkit import Chem
+
+    pka = PKA_ESTIMATES["sulfonamide_optional"]
+    neutral_smarts = "[NX3;H2,H1]([SX4](=O)(=O))"
+    neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+    if ph > pka and neutral_pattern is not None:
+        while True:
+            applied = False
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
+                nitrogen_index = int(match[0])
+                atom = mol.GetAtomWithIdx(nitrogen_index)
+                if atom.GetFormalCharge() != 0:
+                    continue
+                if any(
+                    bond.GetOtherAtom(atom).GetAtomicNum() == 6
+                    and any(
+                        other_bond.GetBondType() == Chem.BondType.DOUBLE
+                        and other_bond.GetOtherAtom(bond.GetOtherAtom(atom)).GetAtomicNum() == 8
+                        for other_bond in bond.GetOtherAtom(atom).GetBonds()
+                    )
+                    for bond in atom.GetBonds()
+                    if bond.GetOtherAtom(atom).GetAtomicNum() == 6
+                ):
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=-1, delta_h=-1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="sulfonamide_deprotonation",
+                        description=(
+                            f"sulfonamide N-H deprotonated at requested "
+                            f"pH={ph:.2f} (approx pKa {pka:.1f}; pH > pKa)"
+                        ),
+                        smarts=neutral_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=-1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="deprotonated_sulfonamide",
+                    )
+                )
+                applied = True
+                break
+            if not applied:
+                break
+    elif ph < pka:
+        anion_smarts = "[N;-1]([SX4](=O)(=O))"
+        anion_pattern = Chem.MolFromSmarts(anion_smarts)
+        if anion_pattern is not None:
+            for match in list(
+                mol.GetSubstructMatches(anion_pattern, uniquify=True)
+            ):
+                nitrogen_index = int(match[0])
+                atom = mol.GetAtomWithIdx(nitrogen_index)
+                if atom.GetFormalCharge() >= 0:
+                    continue
+                if any(
+                    bond.GetOtherAtom(atom).GetAtomicNum() == 6
+                    and any(
+                        other_bond.GetBondType() == Chem.BondType.DOUBLE
+                        and other_bond.GetOtherAtom(
+                            bond.GetOtherAtom(atom)
+                        ).GetAtomicNum() == 8
+                        for other_bond in bond.GetOtherAtom(atom).GetBonds()
+                    )
+                    for bond in atom.GetBonds()
+                    if bond.GetOtherAtom(atom).GetAtomicNum() == 6
+                ):
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="sulfonamide_protonation",
+                        description=(
+                            f"sulfonamide anion protonated to neutral N-H at "
+                            f"requested pH={ph:.2f} (approx pKa {pka:.1f}; "
+                            "pH < pKa)"
+                        ),
+                        smarts=anion_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="protonated_sulfonamide",
+                    )
+                )
+    return mol
+
+
+def _apply_phosphate_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    from rdkit import Chem
+
+    pka1 = PKA_ESTIMATES["phosphate_phosphonate_step1"]
+    pka2 = PKA_ESTIMATES["phosphate_phosphonate_step2"]
     smarts = "[PX4](=[OX1])([OX2H1])"
     pattern = Chem.MolFromSmarts(smarts)
     matches = list(mol.GetSubstructMatches(pattern, uniquify=True))
@@ -284,13 +498,15 @@ def _apply_phosphate_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
         seen_phosphorus.add(phosphorus_index)
         phosphorus = mol.GetAtomWithIdx(phosphorus_index)
         oxygen_neighbors = []
-        existing_negative = 0
+        negative_oxygens = []
+        oxygen_count = 0
         for bond in phosphorus.GetBonds():
             neighbor = bond.GetOtherAtom(phosphorus)
             if neighbor.GetAtomicNum() != 8:
                 continue
+            oxygen_count += 1
             if int(neighbor.GetFormalCharge()) < 0:
-                existing_negative += 1
+                negative_oxygens.append(int(neighbor.GetIdx()))
             if (
                 int(neighbor.GetFormalCharge()) == 0
                 and neighbor.GetDegree() == 1
@@ -298,78 +514,153 @@ def _apply_phosphate_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
                 and bond.GetBondType() == Chem.BondType.SINGLE
             ):
                 oxygen_neighbors.append(int(neighbor.GetIdx()))
-        if not oxygen_neighbors:
+        if oxygen_count < 2:
             continue
-        oxygen_neighbors = sorted(oxygen_neighbors)
-        oxygen_count = sum(
-            1 for neighbor in phosphorus.GetNeighbors()
-            if neighbor.GetAtomicNum() == 8
-        )
         max_negative = 2 if oxygen_count >= 3 else 1
-        target_count = min(
-            len(oxygen_neighbors), max(0, max_negative - existing_negative)
+        target_negative = min(
+            max_negative,
+            (1 if ph > pka1 else 0) + (1 if ph > pka2 else 0),
         )
-        if target_count <= 0:
-            continue
-        targets = oxygen_neighbors[:target_count]
-        for oxygen_index in targets:
-            mol = _set_atom_charge_and_hydrogens(
-                mol, oxygen_index, delta_charge=-1, delta_h=-1
-            )
-        rules.append(
-            _rule_entry(
-                rule_id="phosphate_phosphonate_deprotonation",
-                description=(
-                    "phosphate/phosphonate O-H deprotonation heuristic at pH 7.4 "
-                    "(bounded to at most -2 formal charge on P group)"
-                ),
-                smarts=smarts,
-                atom_indices=[phosphorus_index, *targets],
-                charge_delta=-int(target_count),
-            )
-        )
-    return mol
-
-
-def _apply_amidine_guanidine_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
-    from rdkit import Chem
-
-    smarts = "[CX3](=[NX2;+0])([NX3])"
-    pattern = Chem.MolFromSmarts(smarts)
-    changed = True
-    while changed:
-        changed = False
-        for match in mol.GetSubstructMatches(pattern, uniquify=True):
-            imine_nitrogen = int(match[1])
-            atom = mol.GetAtomWithIdx(imine_nitrogen)
-            if atom.GetFormalCharge() != 0:
-                continue
-            mol = _set_atom_charge_and_hydrogens(
-                mol, imine_nitrogen, delta_charge=1, delta_h=1
-            )
+        current_negative = len(negative_oxygens)
+        if target_negative > current_negative and oxygen_neighbors:
+            to_deprotonate = sorted(oxygen_neighbors)[
+                : target_negative - current_negative
+            ]
+            for oxygen_index in to_deprotonate:
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, oxygen_index, delta_charge=-1, delta_h=-1
+                )
             rules.append(
                 _rule_entry(
-                    rule_id="amidine_guanidine_protonation",
+                    rule_id="phosphate_phosphonate_deprotonation",
                     description=(
-                        "amidine/guanidine imine N protonated at pH 7.4 "
-                        "(pKa estimate ~12-14 > 7.4)"
+                        f"phosphate/phosphonate O-H deprotonated at requested "
+                        f"pH={ph:.2f} (stepwise approx pKa {pka1:.1f}/{pka2:.1f}; "
+                        f"bounded to at most -{max_negative})"
                     ),
                     smarts=smarts,
-                    atom_indices=[int(v) for v in match],
-                    charge_delta=1,
+                    atom_indices=[phosphorus_index, *to_deprotonate],
+                    charge_delta=-len(to_deprotonate),
+                    pka_estimate=pka2,
+                    ph=ph,
+                    decision="deprotonated_phosphate_phosphonate",
                 )
             )
-            changed = True
-            break
+        elif target_negative < current_negative and negative_oxygens:
+            to_protonate = sorted(negative_oxygens)[
+                : current_negative - target_negative
+            ]
+            for oxygen_index in to_protonate:
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, oxygen_index, delta_charge=1, delta_h=1
+                )
+            rules.append(
+                _rule_entry(
+                    rule_id="phosphate_phosphonate_protonation",
+                    description=(
+                        f"phosphate/phosphonate anion protonated at requested "
+                        f"pH={ph:.2f} (stepwise approx pKa {pka1:.1f}/{pka2:.1f})"
+                    ),
+                    smarts=smarts,
+                    atom_indices=[phosphorus_index, *to_protonate],
+                    charge_delta=len(to_protonate),
+                    pka_estimate=pka2,
+                    ph=ph,
+                    decision="protonated_phosphate_phosphonate",
+                )
+            )
     return mol
 
 
-def _is_basic_aliphatic_amine(atom: Any) -> bool:
+def _apply_amidine_guanidine_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    from rdkit import Chem
+
+    pka = PKA_ESTIMATES["amidine_guanidine"]
+    neutral_smarts = "[CX3](=[NX2;+0])([NX3])"
+    neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+    protonated_smarts = "[CX3](=[N;+1])([NX3])"
+    protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
+    if ph < pka:
+        changed = True
+        while changed:
+            changed = False
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
+                imine_nitrogen = int(match[1])
+                atom = mol.GetAtomWithIdx(imine_nitrogen)
+                if atom.GetFormalCharge() != 0:
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, imine_nitrogen, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="amidine_guanidine_protonation",
+                        description=(
+                            f"amidine/guanidine imine N protonated at requested "
+                            f"pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa)"
+                        ),
+                        smarts=neutral_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="protonated_amidine_guanidine",
+                    )
+                )
+                changed = True
+                break
+    elif ph > pka and protonated_pattern is not None:
+        changed = True
+        while changed:
+            changed = False
+            for match in mol.GetSubstructMatches(
+                protonated_pattern, uniquify=True
+            ):
+                imine_nitrogen = int(match[1])
+                atom = mol.GetAtomWithIdx(imine_nitrogen)
+                if atom.GetFormalCharge() != 1:
+                    continue
+                try:
+                    mol = _set_atom_charge_and_hydrogens(
+                        mol, imine_nitrogen, delta_charge=-1, delta_h=-1
+                    )
+                except Exception:
+                    continue
+                rules.append(
+                    _rule_entry(
+                        rule_id="amidine_guanidine_deprotonation",
+                        description=(
+                            f"amidine/guanidine iminium N deprotonated at "
+                            f"requested pH={ph:.2f} (approx pKa {pka:.1f}; "
+                            "pH > pKa)"
+                        ),
+                        smarts=protonated_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=-1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="neutral_amidine_guanidine",
+                    )
+                )
+                changed = True
+                break
+    return mol
+
+
+def _is_basic_aliphatic_amine(
+    atom: Any, *, expected_charge: int = 0
+) -> bool:
     if atom.GetAtomicNum() != 7:
         return False
-    if atom.GetFormalCharge() != 0 or atom.GetIsAromatic():
+    if atom.GetFormalCharge() != expected_charge or atom.GetIsAromatic():
         return False
-    if atom.GetDegree() < 1 or atom.GetTotalValence() > 3:
+    if atom.GetDegree() < 1:
+        return False
+    if expected_charge == 0 and atom.GetTotalValence() > 3:
+        return False
+    if expected_charge == 1 and atom.GetTotalNumHs() < 1:
         return False
     for bond in atom.GetBonds():
         neighbor = bond.GetOtherAtom(atom)
@@ -388,97 +679,338 @@ def _is_basic_aliphatic_amine(atom: Any) -> bool:
         elif atomic_number in (15, 16):
             for neighbor_bond in neighbor.GetBonds():
                 other = neighbor_bond.GetOtherAtom(neighbor)
-                if other.GetAtomicNum() == 8 and neighbor_bond.GetBondType() == neighbor_bond.GetBondType().DOUBLE:
+                if (
+                    other.GetAtomicNum() == 8
+                    and neighbor_bond.GetBondType()
+                    == neighbor_bond.GetBondType().DOUBLE
+                ):
                     return False
         elif atomic_number in (7, 8, 9, 17, 35, 53):
             return False
     return True
 
 
-def _apply_aliphatic_amine_rules(mol: Any, rules: list[dict[str, Any]]) -> Any:
-    from rdkit import Chem
-
-    smarts = "[NX3;+0]"
-    pattern = Chem.MolFromSmarts(smarts)
-    matches = [
-        int(match[0])
-        for match in mol.GetSubstructMatches(pattern, uniquify=True)
-        if _is_basic_aliphatic_amine(mol.GetAtomWithIdx(int(match[0])))
-    ]
-    for nitrogen_index in sorted(set(matches)):
-        atom = mol.GetAtomWithIdx(nitrogen_index)
-        if not _is_basic_aliphatic_amine(atom):
-            continue
-        mol = _set_atom_charge_and_hydrogens(
-            mol, nitrogen_index, delta_charge=1, delta_h=1
-        )
-        rules.append(
-            _rule_entry(
-                rule_id="aliphatic_amine_protonation",
-                description=(
-                    "aliphatic amine N protonated to ammonium at pH 7.4 "
-                    "(pKa estimate ~9-10 > 7.4; excludes amide/aniline/"
-                    "sulfonamide/phosphoramide/aromatic N)"
-                ),
-                smarts=smarts,
-                atom_indices=[nitrogen_index],
-                charge_delta=1,
-            )
-        )
-    return mol
-
-
-def _record_aromatic_base_neutral_rules(
-    mol: Any, rules: list[dict[str, Any]]
+def _apply_aliphatic_amine_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
 ) -> Any:
     from rdkit import Chem
 
-    rule_specs = (
-        (
-            "pyridine_ph74_neutral_policy",
-            "pyridine-like aromatic N in 6-ring retained neutral at pH 7.4 "
-            "(pKa estimate ~5.2 < 7.4)",
-            "[nX2r6;+0]",
-        ),
-        (
-            "imidazole_ph74_neutral_policy",
-            "imidazole-like pyridine N in 5-ring retained neutral at pH 7.4 "
-            "(pKa estimate ~6.95 < 7.4; explicit heuristic policy)",
-            "[nX2r5;+0]",
-        ),
-    )
-    for rule_id, description, smarts in rule_specs:
-        pattern = Chem.MolFromSmarts(smarts)
-        if pattern is None:
-            continue
-        for match in mol.GetSubstructMatches(pattern, uniquify=True):
-            atom_index = int(match[0])
-            atom = mol.GetAtomWithIdx(atom_index)
-            if atom.GetFormalCharge() != 0 or not atom.GetIsAromatic():
+    pka = PKA_ESTIMATES["aliphatic_amine"]
+    neutral_smarts = "[NX3;+0]"
+    protonated_smarts = "[NX4;+1]"
+    if ph < pka:
+        neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+        matches = [
+            int(match[0])
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True)
+            if _is_basic_aliphatic_amine(mol.GetAtomWithIdx(int(match[0])))
+        ]
+        for nitrogen_index in sorted(set(matches)):
+            atom = mol.GetAtomWithIdx(nitrogen_index)
+            if not _is_basic_aliphatic_amine(atom):
                 continue
+            mol = _set_atom_charge_and_hydrogens(
+                mol, nitrogen_index, delta_charge=1, delta_h=1
+            )
             rules.append(
                 _rule_entry(
-                    rule_id=rule_id,
-                    description=description,
-                    smarts=smarts,
-                    atom_indices=[atom_index],
-                    charge_delta=0,
+                    rule_id="aliphatic_amine_protonation",
+                    description=(
+                        f"aliphatic amine N protonated to ammonium at requested "
+                        f"pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa; excludes "
+                        "amide/aniline/sulfonamide/phosphoramide/aromatic N)"
+                    ),
+                    smarts=neutral_smarts,
+                    atom_indices=[nitrogen_index],
+                    charge_delta=1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="protonated_ammonium",
                 )
             )
+    elif ph > pka:
+        protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
+        if protonated_pattern is not None:
+            candidates = [
+                int(match[0])
+                for match in mol.GetSubstructMatches(
+                    protonated_pattern, uniquify=True
+                )
+                if _is_basic_aliphatic_amine(
+                    mol.GetAtomWithIdx(int(match[0])), expected_charge=1
+                )
+            ]
+            for nitrogen_index in sorted(set(candidates)):
+                atom = mol.GetAtomWithIdx(nitrogen_index)
+                if not _is_basic_aliphatic_amine(atom, expected_charge=1):
+                    continue
+                try:
+                    mol = _set_atom_charge_and_hydrogens(
+                        mol, nitrogen_index, delta_charge=-1, delta_h=-1
+                    )
+                except Exception:
+                    continue
+                rules.append(
+                    _rule_entry(
+                        rule_id="aliphatic_amine_deprotonation",
+                        description=(
+                            f"aliphatic ammonium N-H deprotonated to neutral "
+                            f"amine at requested pH={ph:.2f} (approx pKa "
+                            f"{pka:.1f}; pH > pKa)"
+                        ),
+                        smarts=protonated_smarts,
+                        atom_indices=[nitrogen_index],
+                        charge_delta=-1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision="neutral_aliphatic_amine",
+                    )
+                )
+    return mol
+
+
+def _record_aromatic_base_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    from rdkit import Chem
+
+    specs = (
+        (
+            "pyridine",
+            "pyridine-like aromatic N in 6-ring",
+            "[nX2r6;+0]",
+            "[n+;r6]",
+            PKA_ESTIMATES["pyridine"],
+            "pyridine_ph74_neutral_policy",
+        ),
+        (
+            "imidazole",
+            "imidazole-like pyridine N in 5-ring",
+            "[nX2r5;+0]",
+            "[n+;r5]",
+            PKA_ESTIMATES["imidazole"],
+            "imidazole_ph74_neutral_policy",
+        ),
+    )
+    for name, label, neutral_smarts, protonated_smarts, pka, neutral_rule_id in specs:
+        neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
+        protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
+        if ph < pka and neutral_pattern is not None:
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
+                atom_index = int(match[0])
+                atom = mol.GetAtomWithIdx(atom_index)
+                if atom.GetFormalCharge() != 0 or not atom.GetIsAromatic():
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, atom_index, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id=f"{name}_protonation",
+                        description=(
+                            f"{label} protonated at requested pH={ph:.2f} "
+                            f"(approx pKa {pka:.2f}; pH < pKa)"
+                        ),
+                        smarts=neutral_smarts,
+                        atom_indices=[atom_index],
+                        charge_delta=1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision=f"protonated_{name}",
+                    )
+                )
+        elif ph >= pka and neutral_pattern is not None:
+            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
+                atom_index = int(match[0])
+                atom = mol.GetAtomWithIdx(atom_index)
+                if atom.GetFormalCharge() != 0 or not atom.GetIsAromatic():
+                    continue
+                rules.append(
+                    _rule_entry(
+                        rule_id=neutral_rule_id,
+                        description=(
+                            f"{label} retained neutral at requested "
+                            f"pH={ph:.2f} (approx pKa {pka:.2f}; pH >= pKa)"
+                        ),
+                        smarts=neutral_smarts,
+                        atom_indices=[atom_index],
+                        charge_delta=0,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision=f"neutral_{name}",
+                    )
+                )
+        if ph > pka and protonated_pattern is not None:
+            for match in mol.GetSubstructMatches(
+                protonated_pattern, uniquify=True
+            ):
+                atom_index = int(match[0])
+                atom = mol.GetAtomWithIdx(atom_index)
+                if atom.GetFormalCharge() != 1 or atom.GetTotalNumHs() < 1:
+                    continue
+                try:
+                    mol = _set_atom_charge_and_hydrogens(
+                        mol, atom_index, delta_charge=-1, delta_h=-1
+                    )
+                except Exception:
+                    continue
+                rules.append(
+                    _rule_entry(
+                        rule_id=f"{name}_deprotonation",
+                        description=(
+                            f"{label} cation deprotonated to neutral at "
+                            f"requested pH={ph:.2f} (approx pKa {pka:.2f}; "
+                            "pH > pKa)"
+                        ),
+                        smarts=protonated_smarts,
+                        atom_indices=[atom_index],
+                        charge_delta=-1,
+                        pka_estimate=pka,
+                        ph=ph,
+                        decision=f"neutral_{name}",
+                    )
+                )
+    return mol
+
+
+def _apply_phenol_thiol_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    from rdkit import Chem
+
+    phenol_pka = PKA_ESTIMATES["phenol_optional"]
+    thiol_pka = PKA_ESTIMATES["thiol_optional"]
+    phenol_smarts = "[OX2H1]c"
+    phenol_anion_smarts = "[O-]c"
+    thiol_smarts = "[SX2H1]"
+    thiol_anion_smarts = "[S-]"
+    if ph > phenol_pka:
+        pattern = Chem.MolFromSmarts(phenol_smarts)
+        for match in list(mol.GetSubstructMatches(pattern, uniquify=True)):
+            oxygen_index = int(match[0])
+            atom = mol.GetAtomWithIdx(oxygen_index)
+            if atom.GetFormalCharge() != 0:
+                continue
+            mol = _set_atom_charge_and_hydrogens(
+                mol, oxygen_index, delta_charge=-1, delta_h=-1
+            )
+            rules.append(
+                _rule_entry(
+                    rule_id="phenol_deprotonation",
+                    description=(
+                        f"phenol O-H deprotonated at requested pH={ph:.2f} "
+                        f"(approx pKa {phenol_pka:.1f}; pH > pKa)"
+                    ),
+                    smarts=phenol_smarts,
+                    atom_indices=[int(v) for v in match],
+                    charge_delta=-1,
+                    pka_estimate=phenol_pka,
+                    ph=ph,
+                    decision="deprotonated_phenolate",
+                )
+            )
+    elif ph < phenol_pka:
+        pattern = Chem.MolFromSmarts(phenol_anion_smarts)
+        if pattern is not None:
+            for match in list(mol.GetSubstructMatches(pattern, uniquify=True)):
+                oxygen_index = int(match[0])
+                atom = mol.GetAtomWithIdx(oxygen_index)
+                if atom.GetFormalCharge() >= 0:
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, oxygen_index, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="phenol_protonation",
+                        description=(
+                            f"phenolate protonated at requested pH={ph:.2f} "
+                            f"(approx pKa {phenol_pka:.1f}; pH < pKa)"
+                        ),
+                        smarts=phenol_anion_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=1,
+                        pka_estimate=phenol_pka,
+                        ph=ph,
+                        decision="neutral_phenol",
+                    )
+                )
+    if ph > thiol_pka:
+        pattern = Chem.MolFromSmarts(thiol_smarts)
+        if pattern is not None:
+            for match in list(mol.GetSubstructMatches(pattern, uniquify=True)):
+                sulfur_index = int(match[0])
+                atom = mol.GetAtomWithIdx(sulfur_index)
+                if atom.GetFormalCharge() != 0:
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, sulfur_index, delta_charge=-1, delta_h=-1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="thiol_deprotonation",
+                        description=(
+                            f"thiol S-H deprotonated at requested pH={ph:.2f} "
+                            f"(approx pKa {thiol_pka:.1f}; pH > pKa)"
+                        ),
+                        smarts=thiol_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=-1,
+                        pka_estimate=thiol_pka,
+                        ph=ph,
+                        decision="deprotonated_thiolate",
+                    )
+                )
+    elif ph < thiol_pka:
+        pattern = Chem.MolFromSmarts(thiol_anion_smarts)
+        if pattern is not None:
+            for match in list(mol.GetSubstructMatches(pattern, uniquify=True)):
+                sulfur_index = int(match[0])
+                atom = mol.GetAtomWithIdx(sulfur_index)
+                if atom.GetFormalCharge() >= 0:
+                    continue
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, sulfur_index, delta_charge=1, delta_h=1
+                )
+                rules.append(
+                    _rule_entry(
+                        rule_id="thiol_protonation",
+                        description=(
+                            f"thiolate protonated at requested pH={ph:.2f} "
+                            f"(approx pKa {thiol_pka:.1f}; pH < pKa)"
+                        ),
+                        smarts=thiol_anion_smarts,
+                        atom_indices=[int(v) for v in match],
+                        charge_delta=1,
+                        pka_estimate=thiol_pka,
+                        ph=ph,
+                        decision="neutral_thiol",
+                    )
+                )
     return mol
 
 
 def _apply_ph74_heuristic_rules(
-    mol: Any,
+    mol: Any, ph: float = 7.4
 ) -> tuple[Any, list[dict[str, Any]], bool]:
+    """Deterministic approximate-pKa majority-state rules at requested pH.
+
+    The legacy policy id ``ph74_heuristic`` is retained for compatibility; it
+    applies pH-aware approximate-pKa majority-state branching at the requested
+    ``ph`` in [0, 14], not a fixed |ph-7.4| rule.
+    """
+
+    ph_value = float(ph)
     rules: list[dict[str, Any]] = []
     try:
-        mol = _apply_carboxylic_acid_rules(mol, rules)
-        mol = _apply_sulfonylurea_rules(mol, rules)
-        mol = _apply_phosphate_rules(mol, rules)
-        mol = _apply_amidine_guanidine_rules(mol, rules)
-        mol = _apply_aliphatic_amine_rules(mol, rules)
-        mol = _record_aromatic_base_neutral_rules(mol, rules)
+        mol = _apply_carboxylic_acid_rules(mol, rules, ph_value)
+        mol = _apply_sulfonylurea_rules(mol, rules, ph_value)
+        mol = _apply_sulfonamide_rules(mol, rules, ph_value)
+        mol = _apply_phosphate_rules(mol, rules, ph_value)
+        mol = _apply_amidine_guanidine_rules(mol, rules, ph_value)
+        mol = _apply_aliphatic_amine_rules(mol, rules, ph_value)
+        mol = _record_aromatic_base_rules(mol, rules, ph_value)
+        mol = _apply_phenol_thiol_rules(mol, rules, ph_value)
     except Exception as exc:
         raise SmilesPreparationError(f"protonation heuristic failed: {exc}") from exc
     applied = any(int(entry["charge_delta"]) != 0 for entry in rules)
@@ -656,7 +1188,7 @@ def prepare_ligand_from_smiles(
     if protonation_policy == "ph74_heuristic":
         try:
             mol, rules_applied, protonation_applied = (
-                _apply_ph74_heuristic_rules(mol)
+                _apply_ph74_heuristic_rules(mol, ph_float)
             )
         except Exception as exc:
             return _failure_record(

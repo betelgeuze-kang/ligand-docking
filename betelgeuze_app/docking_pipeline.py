@@ -2165,6 +2165,18 @@ def run_docking_pipeline(
                     )
                     return _validity_payload(diagnostic)
 
+                post_ligand_bonds = [
+                    {
+                        "atom_i": int(bond.atom_i),
+                        "atom_j": int(bond.atom_j),
+                        "order": float(bond.order),
+                        "aromatic": bool(bond.aromatic),
+                    }
+                    for bond in ligand_original.bonds
+                ]
+                post_formal_charges = [
+                    int(atom.formal_charge) for atom in ligand_original.atoms
+                ]
                 post_payload = run_post_relax_top_k(
                     evaluated_top,
                     ligand_atom_count=orig_ligand_count,
@@ -2174,6 +2186,13 @@ def run_docking_pipeline(
                     receptor_elements=receptor_elements,
                     validity_evaluator=_post_relax_validity,
                     scorer_and_grad=post_scorer_and_grad,
+                    # Covalent topology/orders + formal charges for chemistry-
+                    # preserving relaxation and the strict geometry gate;
+                    # rings/chirality are derived deterministically from this
+                    # topology and the reference pose coordinates.
+                    ligand_bonds=post_ligand_bonds,
+                    ligand_bond_pairs=orig_ligand_bond_pairs,
+                    ligand_formal_charges=post_formal_charges,
                 )
                 timings["post_relax"] = time.perf_counter() - post_phase
                 post_payload["timings_sec"] = float(timings["post_relax"])
