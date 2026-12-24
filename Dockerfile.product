@@ -101,7 +101,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     && betelgeuze --help > /dev/null \
     && betelgeuze-dock --help > /dev/null \
     && betelgeuze doctor --json > /tmp/doctor.json \
-    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == 'v0.6.0-beta'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
+    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == 'v0.6.5-beta'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
     && python -c "import sys, api.commercial_app, betelgeuze_engine_v2_native; assert 'torch' not in sys.modules" \
     && rm -f /tmp/doctor.json
 
