@@ -1,0 +1,70 @@
+# Betelgeuze v0.5.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+
+> **Positioning:** `Betelgeuze v0.5.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## 1. Public benchmark summary (primary evidence)
+
+Metric: `PB-Valid & <= 2.0 Å` (PoseBusters 0.3.1 chemical validity + symmetry-corrected heavy-atom RMSD <= 2.0 Å, ITT denominator; `smina --cpu 4` Mode A control). `R3.5-MC-B0` is the flagship physics + 3D NN-residual model; `B0` is `scorer_v2`; `4R-Linear` and `4R3-PairNN` are prior residual stages.
+
+| Cohort | N | Best-Pol ≤2Å | `smina --cpu 4` | `B0` (`v0.3.1`) | `4R-Linear` (`v0.4.0`) | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina | McNemar p (two-sided) | PB Chem-Valid (`R3.5`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Drug-like pooled (Source C excluded)** | **398** | **334 (83.9%)** | **229 (57.5%)** | **225 (56.5%)** | **233 (58.5%)** | **247 (62.1%)** | **253 (63.6%)** | **+24 (+6.03%p)** | **0.0210** | **398/398 (100%)** |
+| All 4 cohorts pooled | **485** | 388 (80.0%) | 248 (51.1%) | 241 (49.7%) | 257 (53.0%) | 267 (55.1%) | **273 (56.3%)** | **+25 (+5.15%p)** | **0.0223** | **485/485 (100%)** |
+| Sealed-R3 overall | 180 | 136 (75.6%) | 81 (45.0%) | 80 (44.4%) | 84 (46.7%) | 87 (48.3%) | 87 (48.3%) | +6 (+3.3%p) | 0.345 | 180/180 (100%) |
+| └ Source A: unused PB | 41 | 38 (92.7%) | 27 (65.9%) | 25 (61.0%) | 27 (65.9%) | 31 (75.6%) | 30 (73.2%) | +3 (+7.3%p) | — | 41/41 (100%) |
+| └ Source B: Astex-85 | 52 | 44 (84.6%) | 35 (67.3%) | 39 (75.0%) | 33 (63.5%) | 36 (69.2%) | 37 (71.2%) | +2 (+3.9%p) | — | 52/52 (100%) |
+| └ Source C: 2024–26 RCSB / PanDDA–XChem | 87 | 54 (62.1%) | 19 (21.8%) | 16 (18.4%) | 24 (27.6%) | 20 (23.0%) | 20 (23.0%) | +1 (+1.2%p) | — | 87/87 (100%) |
+| CASF-85 (unseen core) | 85 | 70 (82.4%) | 47 (55.3%) | 42 (49.4%) | 46 (54.1%) | 45 (52.9%) | 45 (52.9%) | **−2 (−2.4%p)** | 0.832 | 85/85 (100%) |
+| PoseBusters-120 | 120 | 106 (88.3%) | 74 (61.7%) | 71 (59.2%) | 80 (66.7%) | 84 (70.0%) | **86 (71.7%)** | **+12 (+10.0%p)** | 0.050 | 120/120 (100%) |
+| PB-Unseen-100 | 100 | 76 (76.0%) | 46 (46.0%) | 48 (48.0%) | 47 (47.0%) | 51 (51.0%) | **55 (55.0%)** | **+9 (+9.0%p)** | 0.136 | 100/100 (100%) |
+
+### 1b. R3.5 vs prior stages
+
+| Comparison | Cohort | Delta | p-value |
+|---|---|---:|---:|
+| `R3.5-MC-B0` vs `v0.4.0 4R-Linear` | Drug-like `N=398` | +20 (+5.03%p) | **0.0055** |
+| `R3.5-MC-B0` vs `v0.4.0 4R-Linear` | All `N=485` | +16 (+3.30%p) | **0.0440** |
+| `R3.5-MC-B0` vs `B0` (`v0.3.1`) | All `N=485` | +32 (+6.60%p) | **4.22e-05** |
+
+## 2. Phase 1 verification (N=200 tracking set + untouched Sealed-R4-Drug)
+
+Phase 1 gate report (`phase1_v050_gate_report.md`): **Gate 1A PASS (with caveat), Gate 1B PASS, Gate 1C PASS — 3/3 PASS**. No retraining, no weight edits, no seed shopping, no external docking binary in product runtime.
+
+| Configuration | N=200 ITT `PB-Valid & <=2Å` | Sealed-R4-Drug `N=120` `PB-Valid & <=2Å` | Notes |
+|---|---:|---:|---|
+| `B0` (`scorer_v2`) | 105/200 (52.5%) | 54/120 (45.0%) | physics baseline |
+| `4A-PhysOnly` | *not separately reported in Phase 1 final gate report* | *not separately reported in Phase 1 final gate report* | fixed physics coefficients |
+| `4B-Linear` / `4R-Linear` | 104/200 (52.0%) | 61/120 (50.83%) | linear residual baseline |
+| `4R3-PairNN` | *not separately reported in Phase 1 final gate report* | 61/120 (50.83%) | prior 3-seed pair NN |
+| **`4B-Ranker` / `R3.5-MC-B0`** | **114/200 (57.0%)** | **62/120 (51.67%)** | **flagship 3-seed residual** |
+| `Mode A smina --cpu 4` | 108/200 (54.0%) | 47/120 (39.17%) | external baseline |
+
+- **N=200 ITT**: R3.5 `114/200 = 57.0%` vs smina `108/200 = 54.0%` (**+3.0%p**, McNemar `p=0.4177`), meets `≥57.0%` boundary; PB Chem-Valid `196/200 = 98.0%`; DIAG-50 `38/50 = 76.0%`, Holdout-50 `19/50 = 38.0%`, Holdout-100 `57/100 = 57.0%`.
+- **Sealed-R4-Drug (single untouched one-shot, solo sequential 4-thread, N=120)**: R3.5 `62/120 = 51.67%` vs smina `47/120 = 39.17%` (**+12.50%p**, 22 R3.5-only vs 7 smina-only, exact two-sided McNemar **`p=0.00813`**); PB Chem-Valid `119/120 = 99.17%`; `tetrahedral_chirality` failures `0`; double-bond failures `0`; **4.04× faster** (mean wall `5.549 s` vs `22.438 s`; median `4.019 s` vs `13.167 s`); R3.5 MLP inference mean `29.20 ms`, total rescoring mean `101.28 ms`, max `176.72 ms`.
+- Gate 1A caveat: `r2_skip` repulsion weight is slightly negative (3-member mean `-0.10985`); `[0.75, 0.80)` boundary ratio B0 `6/485 (1.24%)` → R3.5 `8/485 (1.65%)`, `+2 cases/+0.41%p`, Fisher `p=0.789` (non-significant); `<0.75` clashes `0/485`; PB Chem-Valid `485/485 = 100%`.
+
+## 3. Speed, compute, and Zero-PyTorch runtime
+
+- Sealed-R3 `N=180`, single sequential 4-thread: R3.5 pipeline mean/median wall `1.606 s / 0.919 s` vs smina `5.997 s / 2.754 s` (**3.73× faster**); MLP inference `20.3 ms` mean (pure NumPy CPU; GPU-vs-CPU max abs diff `7.51e-07`); total rescoring (`r2+r3`) `75.4 ms` mean, max `151.6 ms`.
+- v0.5.0-beta production inference is **Zero-PyTorch**: `scorer_v2` + Rust ILS + `R3.5-MC-B0` run using NumPy + Rust CPU and do not import `torch`. `torch==2.6.0` remains pinned in `requirements-package.txt` for packaging compatibility; optional `train`/`gpu` extras are for training only.
+- Cold-start (fresh subprocess wall, 5-run median, 4-thread): `betelgeuze-dock --help` new `25.73 ms` vs alpha `1497.34 ms` (**58.2× faster**, Zero-PyTorch); `betelgeuze-dock doctor --json` new `417.61 ms` (alpha `betelgeuze-dock doctor` unsupported, rc=2; equivalent `betelgeuze doctor --json` `424.77 ms` vs alpha `1767.93 ms`, **4.16× faster**); `1gpk` single docking cold-start new `1149.78 ms` vs alpha `2633.03 ms` (**2.29× faster**).
+- Numeric parity vs `v0.5.0-alpha` (`0b1fd3559`) on `1gpk`, `1h23`, `3ag9` (reduced ILS e=4/p=8/grid=0.40, 8 polished poses each): `max |ΔTop-1 score| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |ΔTop-1 coordinates| = 0.0` (bit-exact in all compared poses).
+
+## 4. Rotor-regime breakdown (validated `N=485` integrated table)
+
+| Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `0–2` (154) | 123 (79.9%) | 64 (41.6%) | 58 (37.7%) | 67 (43.5%) | **71 (46.1%)** | 68 (44.2%) | +2.6%p |
+| `3–5` (159) | 130 (81.8%) | 84 (52.8%) | 90 (56.6%) | 93 (58.5%) | 96 (60.4%) | **99 (62.3%)** | **+9.5%p** |
+| `6+` (172) | 135 (78.5%) | 100 (58.1%) | 93 (54.1%) | 97 (56.4%) | 100 (58.1%) | **106 (61.6%)** | **+3.5%p** |
+
+## 5. Required honest limitations (zero-spin disclosure)
+
+1. **`CASF-85` remains a loss vs smina — `-2.4%p`:** `R3.5-MC-B0` scores `45/85 (52.9%)` vs `smina --cpu 4` `47/85 (55.3%)` (`-2` cases, exact two-sided McNemar `p=0.832`). CASF-85 is not cherry-picked; this inferiority is reported as-is and is not hidden.
+2. **PanDDA/XChem surface-fragment limitation (`~23%`):** The `2024–26 RCSB` Source C subset (`N=87`) is dominated by small surface fragments (median 14 heavy atoms, median 2 rotatable bonds); both methods perform poorly: `R3.5-MC-B0 20/87 (23.0%)` vs `smina 19/87 (21.8%)` (`+1.2%p`). Source C is ~48% of `Sealed-R3` (`N=180`), dragging `Sealed-R3` overall to `48.3%` vs smina `45.0%` (`p=0.345`). Drug-like Source A+B (`N=93`) is `72.0%` vs smina `66.7%` (`+5.3%p`); the `N=398` drug-like headline excludes Source C.
+3. **Metal / explicit water / cofactor constraints:** The current product docking path uses implicit/proxy protonation and partial-charge proxies (`docking_protonation` / Gasteiger-style preparation); explicit metal-coordination chemistry, explicit water networks, and general cofactor chemistry are **not** modeled as first-class physical terms. Protein prep/cropping excludes or treats waters/cofactors through proxy roles; users must not assume metalloprotein or water-bridged pose fidelity. PoseBusters chemical validity is `100%` on the evaluated cohorts above (`398/398`, `485/485`; `196/200 = 98.0%` on N=200; `119/120 = 99.17%` on Sealed-R4-Drug), but validity is not affinity accuracy.
+4. **Honest position vs commercial standards (Glide / GNINA):** This card reports only a direct head-to-head against open-source `smina` (Vina) with the public cohorts listed. **No Glide or GNINA comparison was run for this card, and no parity or superiority over Glide/GNINA (or any commercial docking suite) is claimed.** The validated signal is a modest public-benchmark improvement over `smina` on drug-like complexes (`+6.03%p` on `N=398`, McNemar `p=0.0210`; `+5.15%p` on `N=485`, `p=0.0223`), with a known `CASF-85` regression (`-2.4%p`) and poor fragment-regime performance (`~23%`). `R3.5-MC-B0` is a public-beta research model, not a commercial 1.0 product; `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`, `scientific_validity_green=False`, and `product_qualified=False` remain in force.
+5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
+
+---
+*Beta evidence snapshot: `v0.5.0-beta` Public Beta, `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

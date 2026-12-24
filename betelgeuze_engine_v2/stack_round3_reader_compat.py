@@ -11,8 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-
-import torch
+from typing import Any
 
 
 STACK_ROUND3_READER_COMPAT_SCHEMA_ID = (
@@ -35,7 +34,7 @@ def install_stack_round3_reader_compat() -> str:
     def compatible_reader(
         source: str | bytes,
         *,
-        device: torch.device | str = "cpu",
+        device: Any = "cpu",
     ):
         if isinstance(source, bytes):
             return strict_byte_reader(source, device=device)

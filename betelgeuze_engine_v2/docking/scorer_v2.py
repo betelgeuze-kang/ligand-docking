@@ -1,0 +1,948 @@
+"""Step 2 (P1a) C^1 Surface-Distance Scorer v2 (Rust native + Python reference).
+
+Implements a single C^1 continuous surface-distance energy potential E_v2(X)
+with exact analytic atomic gradients, calibrated heavy-atom radii, smoothstep
+cutoff switching [6.5, 8.0] A, strictly upper-triangular internal ligand energy
+(without arbitrary reference subtraction or double counting), zero-inside soft
+pocket box wall, and explicit A/B ablation modes:
+
+* ``hbond_mode="nondirectional"`` (V2-Base-ND)
+* ``hbond_mode="directional"`` (V2-Base-Dir)
+* ``w_elec`` (0.0 for V2-Base, >0.0 for V2-Elec)
+
+Claim flags remain strictly False until full scientific validation is passed.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass
+import math
+from typing import Any, Callable, Literal, Mapping, Sequence
+
+import numpy as np
+
+from betelgeuze_engine_v2._array_backend import is_torch_tensor, to_numpy
+from betelgeuze_engine_v2.docking.p0_refinement.types import (
+    P0ObjectiveSample,
+    P0TorsionRotor,
+)
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
+
+SCORER_V2_BACKEND_ID = "betelgeuze_engine_v2.docking.scorer_v2"
+SCORER_V2_SCHEMA_ID = "betelgeuze.engine_v2_scorer_v2/1.0.0"
+
+# Calibrated heavy-atom radii (Angstrom; Vina/X-Score scale, resolving Bondi 1.70 A over-compression)
+SCORER_V2_METAL_ELEMENTS: frozenset[str] = frozenset(
+    {"ZN", "MG", "FE", "MN", "CA", "CU", "CO", "NI", "NA", "K", "CD", "HG"}
+)
+SCORER_V2_RADII_ANGSTROM: dict[str, float] = {
+    "C": 1.90,
+    "N": 1.80,
+    "O": 1.70,
+    "S": 2.00,
+    "P": 2.10,
+    "F": 1.50,
+    "CL": 1.80,
+    "BR": 2.00,
+    "I": 2.20,
+    "B": 1.92,
+    "SI": 2.10,
+    "SE": 2.00,
+    **{metal: 1.20 for metal in SCORER_V2_METAL_ELEMENTS},
+}
+
+# Standard RDKit van der Waals radii (A) used strictly for the C^1 Pauli core
+# exclusion boundary r_core = core_vdw_ratio * (r_vdw_i + r_vdw_j) on non-metal pairs.
+SCORER_V2_VDW_RADII_ANGSTROM: dict[str, float] = {
+    "H": 1.20,
+    "D": 1.20,
+    "C": 1.70,
+    "N": 1.60,
+    "O": 1.55,
+    "S": 1.80,
+    "P": 1.95,
+    "F": 1.50,
+    "CL": 1.80,
+    "BR": 1.90,
+    "I": 2.10,
+    "B": 1.92,
+    "SI": 2.10,
+    "SE": 1.90,
+    **{metal: 1.20 for metal in SCORER_V2_METAL_ELEMENTS},
+}
+_HYDROGEN_ELEMENTS = frozenset({"H", "D"})
+_HETEROATOM_ELEMENTS = frozenset({"N", "O", "S", "P", "F", "CL", "BR", "I", "SE", "B", "SI"})
+_HYDROPHOBIC_HALOGENS = frozenset({"CL", "BR", "I"})
+_COULOMB_CONST_DIV_4 = 332.0637 / 4.0
+_R_SAFE_EPS = 1.0e-12
+
+
+def scorer_v2_heavy_radius(element: str) -> float:
+    """Return calibrated heavy-atom radius in Angstrom; fail-closed on unknown elements."""
+    sym = str(element or "").strip().upper()
+    if sym in _HYDROGEN_ELEMENTS:
+        raise ValueError("scorer_v2_heavy_radius must not be called on hydrogen")
+    radius = SCORER_V2_RADII_ANGSTROM.get(sym)
+    if radius is None:
+        raise ValueError(f"scorer_v2: unsupported heavy element {element!r}")
+    return float(radius)
+
+
+@dataclass(frozen=True)
+class ScorerV2Config:
+    """Parameters for C^1 surface-distance scorer_v2 (Phase 2A Zero-Fit defaults)."""
+
+    r_on: float = 6.5
+    r_cut: float = 8.0
+    w_g1: float = -0.035579
+    w_g2: float = -0.005156
+    w_rep: float = 0.840245
+    w_hyd: float = -0.035069
+    w_hb: float = -0.587439
+    w_elec: float = 0.0
+    w_box: float = 1.0
+    soft_rep_scale: float = 0.25
+    core_vdw_ratio: float = 0.77
+    w_core: float = 80.0
+    hbond_mode: Literal["nondirectional", "directional"] = "nondirectional"
+
+    def __post_init__(self) -> None:
+        if self.hbond_mode not in {"nondirectional", "directional"}:
+            raise ValueError(f"unsupported hbond_mode: {self.hbond_mode!r}")
+        if not (0.0 < self.r_on < self.r_cut):
+            raise ValueError("require 0 < r_on < r_cut")
+        if not (0.0 < self.soft_rep_scale <= 1.0):
+            raise ValueError("soft_rep_scale must be in (0, 1]")
+
+
+@dataclass(frozen=True)
+class ScorerV2Typing:
+    """Deterministic atom typing and internal pair topology for one complex."""
+
+    n_lig_total: int
+    lig_heavy_indices: tuple[int, ...]
+    lig_heavy_radii: tuple[float, ...]
+    lig_heavy_vdw: tuple[float, ...]
+    lig_heavy_hyd: tuple[bool, ...]
+    lig_heavy_donor: tuple[bool, ...]
+    lig_heavy_acceptor: tuple[bool, ...]
+    lig_heavy_donor_hs: tuple[tuple[int, ...], ...]
+
+    rec_heavy_indices: tuple[int, ...]
+    rec_heavy_coords: np.ndarray  # [M_h, 3] float64
+    rec_heavy_radii: tuple[float, ...]
+    rec_heavy_vdw: tuple[float, ...]
+    rec_heavy_hyd: tuple[bool, ...]
+    rec_heavy_donor: tuple[bool, ...]
+    rec_heavy_acceptor: tuple[bool, ...]
+    rec_heavy_metal: tuple[bool, ...]
+    rec_heavy_donor_h_coords: tuple[tuple[tuple[float, float, float], ...], ...]
+
+    lig_charges: tuple[float, ...]
+    rec_all_coords: np.ndarray  # [M_all, 3] float64
+    rec_all_charges: tuple[float, ...]
+
+    internal_pairs: tuple[tuple[int, int], ...]  # strictly upper-triangular heavy indices hi < hk
+    internal_rep_only_pairs: tuple[tuple[int, int, float], ...]  # (li, lk, r_core) pure repulsive guard
+
+
+def _build_bond_adjacency(system: AllAtomSystem) -> tuple[list[list[int]], dict[tuple[int, int], float]]:
+    adj: list[list[int]] = [[] for _ in range(system.atom_count)]
+    orders: dict[tuple[int, int], float] = {}
+    for bond in system.bonds:
+        i, j = int(bond.atom_i), int(bond.atom_j)
+        adj[i].append(j)
+        adj[j].append(i)
+        orders[(min(i, j), max(i, j))] = float(bond.order)
+    return adj, orders
+
+
+def _infer_receptor_heavy_adjacency(
+    receptor: AllAtomSystem,
+    rec_coords: np.ndarray,
+) -> list[list[int]]:
+    """Infer covalent heavy-atom bonds for receptor atoms (intra-residue + peptide bonds).
+
+    PDB receptors lack CONECT records for standard amino acids, so distance-based
+    intra-residue + adjacent-residue peptide connectivity provides a general,
+    residue-agnostic bond graph covering standard AAs, modified AAs, and cofactors.
+    """
+    n = receptor.atom_count
+    adj: list[set[int]] = [set() for _ in range(n)]
+    for bond in receptor.bonds:
+        i, j = int(bond.atom_i), int(bond.atom_j)
+        adj[i].add(j)
+        adj[j].add(i)
+
+    # Intra-residue heavy-atom covalent bonds
+    for res in receptor.residues:
+        heavy = [
+            idx
+            for idx in res.atom_indices
+            if str(receptor.atoms[idx].element).upper() not in _HYDROGEN_ELEMENTS
+        ]
+        m = len(heavy)
+        for a in range(m):
+            ia = heavy[a]
+            ea = str(receptor.atoms[ia].element).upper()
+            if ea in SCORER_V2_METAL_ELEMENTS:
+                continue
+            pa = rec_coords[ia]
+            for b in range(a + 1, m):
+                ib = heavy[b]
+                eb = str(receptor.atoms[ib].element).upper()
+                if eb in SCORER_V2_METAL_ELEMENTS:
+                    continue
+                pb = rec_coords[ib]
+                dx = pa[0] - pb[0]
+                dy = pa[1] - pb[1]
+                dz = pa[2] - pb[2]
+                d2 = dx * dx + dy * dy + dz * dz
+                # S/Se/P bonds up to ~2.15 A; C/N/O/F bonds up to ~1.92 A
+                cutoff = 2.15 if (ea in {"S", "SE", "P", "CL", "BR", "I"} or eb in {"S", "SE", "P", "CL", "BR", "I"}) else 1.92
+                if 0.4 * 0.4 <= d2 <= cutoff * cutoff:
+                    adj[ia].add(ib)
+                    adj[ib].add(ia)
+
+    # Peptide C(i)-N(i+1) bonds within each chain
+    for chain in receptor.chains:
+        r_indices = chain.residue_indices
+        for pos in range(len(r_indices) - 1):
+            r_curr = receptor.residues[r_indices[pos]]
+            r_next = receptor.residues[r_indices[pos + 1]]
+            c_idx = next((idx for idx in r_curr.atom_indices if receptor.atoms[idx].name == "C"), None)
+            n_idx = next((idx for idx in r_next.atom_indices if receptor.atoms[idx].name == "N"), None)
+            if c_idx is not None and n_idx is not None:
+                diff = rec_coords[c_idx] - rec_coords[n_idx]
+                if float(np.dot(diff, diff)) <= 1.75 * 1.75:
+                    adj[c_idx].add(n_idx)
+                    adj[n_idx].add(c_idx)
+
+    return [sorted(s) for s in adj]
+
+
+def _is_restricted_nitrogen(
+    idx: int,
+    system: AllAtomSystem,
+    adj: Sequence[Sequence[int]],
+    orders: Mapping[tuple[int, int], float],
+) -> bool:
+    """Exclude amide, sulfonamide, guanidinium, and pyrrolic NH nitrogens from H-bond acceptors."""
+    atom = system.atoms[idx]
+    elem = str(atom.element).upper()
+    if elem != "N":
+        return False
+    attached_h = [nb for nb in adj[idx] if str(system.atoms[nb].element).upper() in _HYDROGEN_ELEMENTS]
+    # Pyrrolic aromatic NH (e.g., TRP NE1, pyrrole, indole)
+    if atom.aromatic and attached_h:
+        return True
+    # Check neighbors for carbonyl C=O, sulfonyl S(=O)2, or guanidinium C(N)3
+    for center in adj[idx]:
+        c_elem = str(system.atoms[center].element).upper()
+        if c_elem == "C":
+            n_count = 0
+            has_carbonyl_o = False
+            for other in adj[center]:
+                if other == idx:
+                    continue
+                o_elem = str(system.atoms[other].element).upper()
+                if o_elem == "O":
+                    bond_order = orders.get((min(center, other), max(center, other)), 0.0)
+                    # Explicit double bond or PDB receptor carbonyl O (degree 1 heavy O on C)
+                    heavy_deg_o = sum(
+                        1
+                        for nb in adj[other]
+                        if str(system.atoms[nb].element).upper() not in _HYDROGEN_ELEMENTS
+                    )
+                    if bond_order >= 1.5 or (bond_order == 0.0 and heavy_deg_o == 1):
+                        has_carbonyl_o = True
+                elif o_elem == "N":
+                    n_count += 1
+            if has_carbonyl_o:
+                return True
+            # Guanidinium carbon bonded to 3 nitrogens (ARG CZ)
+            if n_count >= 2:
+                return True
+        elif c_elem == "S":
+            o_cnt = sum(
+                1
+                for other in adj[center]
+                if other != idx and str(system.atoms[other].element).upper() == "O"
+            )
+            if o_cnt >= 2:
+                return True
+    return False
+
+
+def _classify_atom(
+    idx: int,
+    system: AllAtomSystem,
+    adj: Sequence[Sequence[int]],
+    orders: Mapping[tuple[int, int], float],
+    *,
+    is_receptor: bool,
+) -> tuple[bool, bool, bool, bool, tuple[int, ...]]:
+    """Return (is_hydrophobic, is_donor, is_acceptor, is_metal, attached_h_indices)."""
+    atom = system.atoms[idx]
+    elem = str(atom.element).upper()
+    if elem in SCORER_V2_METAL_ELEMENTS:
+        # Metals coordinate ligand O/N/S acceptors (Lewis acid donor-like, nondirectional)
+        return False, True, False, True, ()
+
+    attached_h = tuple(
+        nb for nb in adj[idx] if str(system.atoms[nb].element).upper() in _HYDROGEN_ELEMENTS
+    )
+    heavy_nbs = [
+        nb for nb in adj[idx] if str(system.atoms[nb].element).upper() not in _HYDROGEN_ELEMENTS
+    ]
+    heavy_nb_elems = [str(system.atoms[nb].element).upper() for nb in heavy_nbs]
+
+    # Hydrophobic rule (Vina/X-Score scale):
+    # - Nonpolar carbon: C bonded ONLY to C or H (zero bonded heteroatoms)
+    # - Halogens: Cl, Br, I
+    # - Nonpolar S: S not bonded to H, O, or N (thioether/disulfide/thiophene)
+    is_hyd = False
+    if elem == "C":
+        if not any(ne in _HETEROATOM_ELEMENTS for ne in heavy_nb_elems):
+            is_hyd = True
+    elif elem in _HYDROPHOBIC_HALOGENS:
+        is_hyd = True
+    elif elem == "S":
+        if not attached_h and not any(ne in {"O", "N"} for ne in heavy_nb_elems):
+            is_hyd = True
+
+    # Donor rule: N/O (or S-H) carrying at least one bonded polar H
+    is_donor = False
+    if elem in {"N", "O", "S"} and attached_h:
+        is_donor = True
+    elif is_receptor and elem in {"N", "O"} and not attached_h:
+        # Fallback for receptor residues outside pocket H-addition radius (if any)
+        res_name = system.residues[atom.residue_index].name if 0 <= atom.residue_index < len(system.residues) else ""
+        aname = atom.name.upper()
+        if (aname == "N" and res_name != "PRO") or (res_name, aname) in {
+            ("ARG", "NE"), ("ARG", "NH1"), ("ARG", "NH2"),
+            ("ASN", "ND2"), ("GLN", "NE2"), ("HIS", "ND1"), ("HIS", "NE2"),
+            ("LYS", "NZ"), ("SER", "OG"), ("THR", "OG1"), ("TRP", "NE1"), ("TYR", "OH"),
+        }:
+            is_donor = True
+
+    # Acceptor rule: O (formal_charge <= 0) or non-restricted N (formal_charge <= 0) or anionic/thiocarbonyl S
+    is_acceptor = False
+    if elem == "O" and int(atom.formal_charge) <= 0:
+        is_acceptor = True
+    elif elem == "N" and int(atom.formal_charge) <= 0:
+        # Exclude protonated ammonium / quaternary N (4 bonds total)
+        total_deg = len(heavy_nbs) + len(attached_h)
+        if total_deg < 4 and not _is_restricted_nitrogen(idx, system, adj, orders):
+            # In receptor PDB, TRP NE1 is aromatic pyrrolic NH even if aromatic flag wasn't set
+            if is_receptor:
+                res_name = system.residues[atom.residue_index].name if 0 <= atom.residue_index < len(system.residues) else ""
+                aname = atom.name.upper()
+                if (res_name, aname) in {
+                    ("TRP", "NE1"), ("LYS", "NZ"),
+                    ("ARG", "NE"), ("ARG", "NH1"), ("ARG", "NH2"),
+                    ("ASN", "ND2"), ("GLN", "NE2"),
+                } or aname == "N":
+                    is_acceptor = False
+                else:
+                    is_acceptor = True
+            else:
+                is_acceptor = True
+    elif elem == "S" and not is_receptor:
+        # Thiolate or thiocarbonyl S can accept H-bonds / coordinate metals
+        if int(atom.formal_charge) < 0:
+            is_acceptor = True
+        else:
+            for nb in heavy_nbs:
+                if orders.get((min(idx, nb), max(idx, nb)), 0.0) >= 1.8:
+                    is_acceptor = True
+                    break
+
+    return is_hyd, is_donor, is_acceptor, False, attached_h
+
+
+def _build_internal_pairs(
+    ligand: AllAtomSystem,
+    lig_heavy_indices: Sequence[int],
+    rotors: Sequence[P0TorsionRotor],
+    *,
+    heavy_14_ratio: float = 0.77,
+    hydrogen_core_ratio: float = 0.62,
+) -> tuple[tuple[tuple[int, int], ...], tuple[tuple[int, int, float], ...]]:
+    """Build strictly upper-triangular internal pairs:
+    1. ``internal_pairs``: heavy pairs {(hi, hk) : hi < hk, graph_dist >= 4, not in same rigid group}.
+    2. ``internal_rep_only_pairs``: pure-repulsive Pauli Core guard pairs (li, lk, r_core) covering
+       heavy 1-4 pairs (graph_dist == 3, not in same rigid group) and H-involving pairs
+       (graph_dist >= 4, not in same rigid group) to prevent atomic fusion (e.g., 1eby 0.78 A H-H).
+    """
+    n_all = ligand.atom_count
+    adj: list[list[int]] = [[] for _ in range(n_all)]
+    for bond in ligand.bonds:
+        i, j = int(bond.atom_i), int(bond.atom_j)
+        adj[i].append(j)
+        adj[j].append(i)
+
+    rot_edges: set[tuple[int, int]] = set()
+    for rotor in rotors:
+        a, b = int(rotor.axis_atom_a), int(rotor.axis_atom_b)
+        rot_edges.add((min(a, b), max(a, b)))
+
+    rigid_group = [-1] * n_all
+    gid = 0
+    for start in range(n_all):
+        if rigid_group[start] != -1:
+            continue
+        q = deque([start])
+        rigid_group[start] = gid
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if rigid_group[v] != -1:
+                    continue
+                if (min(u, v), max(u, v)) in rot_edges:
+                    continue
+                rigid_group[v] = gid
+                q.append(v)
+        gid += 1
+
+    heavy_pos = {li: hi for hi, li in enumerate(lig_heavy_indices)}
+    vdw_all = [
+        float(SCORER_V2_VDW_RADII_ANGSTROM.get(str(a.element).upper(), 1.70))
+        for a in ligand.atoms
+    ]
+    is_h_all = [str(a.element).upper() in _HYDROGEN_ELEMENTS for a in ligand.atoms]
+
+    heavy_pairs: list[tuple[int, int]] = []
+    rep_only_pairs: list[tuple[int, int, float]] = []
+    for i in range(n_all):
+        dist = [-1] * n_all
+        dist[i] = 0
+        q = deque([i])
+        while q:
+            u = q.popleft()
+            du = dist[u]
+            if du >= 4:
+                continue
+            for v in adj[u]:
+                if dist[v] == -1:
+                    dist[v] = du + 1
+                    q.append(v)
+        gi = rigid_group[i]
+        for k in range(i + 1, n_all):
+            if rigid_group[k] == gi:
+                continue
+            dg = dist[k]
+            if dg in (1, 2):
+                continue
+            if not is_h_all[i] and not is_h_all[k]:
+                if dg == -1 or dg >= 4:
+                    heavy_pairs.append((heavy_pos[i], heavy_pos[k]))
+                elif dg == 3:
+                    rep_only_pairs.append((i, k, heavy_14_ratio * (vdw_all[i] + vdw_all[k])))
+            else:
+                if dg == -1 or dg >= 4:
+                    rep_only_pairs.append((i, k, hydrogen_core_ratio * (vdw_all[i] + vdw_all[k])))
+    heavy_pairs.sort()
+    return tuple(heavy_pairs), tuple(rep_only_pairs)
+
+
+def derive_scorer_v2_typing(
+    receptor: AllAtomSystem,
+    ligand: AllAtomSystem,
+    rotors: Sequence[P0TorsionRotor] = (),
+) -> ScorerV2Typing:
+    """Derive deterministic heavy-atom typing, radii, donor-H maps, and internal pairs."""
+    lig_adj, lig_orders = _build_bond_adjacency(ligand)
+    lig_heavy_indices: list[int] = []
+    lig_heavy_radii: list[float] = []
+    lig_heavy_vdw: list[float] = []
+    lig_heavy_hyd: list[bool] = []
+    lig_heavy_donor: list[bool] = []
+    lig_heavy_acceptor: list[bool] = []
+    lig_heavy_donor_hs: list[tuple[int, ...]] = []
+    for i, atom in enumerate(ligand.atoms):
+        elem = str(atom.element).upper()
+        if elem in _HYDROGEN_ELEMENTS:
+            continue
+        r = scorer_v2_heavy_radius(elem)
+        is_hyd, is_don, is_acc, _is_met, hs = _classify_atom(
+            i, ligand, lig_adj, lig_orders, is_receptor=False
+        )
+        lig_heavy_indices.append(i)
+        lig_heavy_radii.append(r)
+        lig_heavy_vdw.append(float(SCORER_V2_VDW_RADII_ANGSTROM[elem]))
+        lig_heavy_hyd.append(is_hyd)
+        lig_heavy_donor.append(is_don)
+        lig_heavy_acceptor.append(is_acc)
+        lig_heavy_donor_hs.append(hs)
+
+    rec_all_coords = np.ascontiguousarray(receptor.coordinates_np[0], dtype=np.float64)
+    rec_adj = _infer_receptor_heavy_adjacency(receptor, rec_all_coords)
+    _, rec_orders = _build_bond_adjacency(receptor)
+
+    rec_heavy_indices: list[int] = []
+    rec_heavy_radii: list[float] = []
+    rec_heavy_vdw: list[float] = []
+    rec_heavy_hyd: list[bool] = []
+    rec_heavy_donor: list[bool] = []
+    rec_heavy_acceptor: list[bool] = []
+    rec_heavy_metal: list[bool] = []
+    rec_heavy_donor_h_coords: list[tuple[tuple[float, float, float], ...]] = []
+
+    for j, atom in enumerate(receptor.atoms):
+        elem = str(atom.element).upper()
+        if elem in _HYDROGEN_ELEMENTS:
+            continue
+        # Skip crystal waters (HOH/WAT/DOD) from receptor scoring grid
+        res_name = (
+            receptor.residues[atom.residue_index].name
+            if 0 <= atom.residue_index < len(receptor.residues)
+            else ""
+        )
+        if res_name in {"HOH", "WAT", "DOD", "H2O"}:
+            continue
+        r = scorer_v2_heavy_radius(elem)
+        is_hyd, is_don, is_acc, is_met, hs = _classify_atom(
+            j, receptor, rec_adj, rec_orders, is_receptor=True
+        )
+        rec_heavy_indices.append(j)
+        rec_heavy_radii.append(r)
+        rec_heavy_vdw.append(float(SCORER_V2_VDW_RADII_ANGSTROM[elem]))
+        rec_heavy_hyd.append(is_hyd)
+        rec_heavy_donor.append(is_don)
+        rec_heavy_acceptor.append(is_acc)
+        rec_heavy_metal.append(is_met)
+        h_pts = tuple(
+            (float(rec_all_coords[h, 0]), float(rec_all_coords[h, 1]), float(rec_all_coords[h, 2]))
+            for h in hs
+        )
+        rec_heavy_donor_h_coords.append(h_pts)
+
+    rec_heavy_coords = np.ascontiguousarray(rec_all_coords[rec_heavy_indices], dtype=np.float64)
+    lig_charges = tuple(float(a.partial_charge_e or 0.0) for a in ligand.atoms)
+    rec_all_charges = tuple(float(a.partial_charge_e or 0.0) for a in receptor.atoms)
+    internal_pairs, internal_rep_only_pairs = _build_internal_pairs(
+        ligand, lig_heavy_indices, rotors
+    )
+
+    return ScorerV2Typing(
+        n_lig_total=ligand.atom_count,
+        lig_heavy_indices=tuple(lig_heavy_indices),
+        lig_heavy_radii=tuple(lig_heavy_radii),
+        lig_heavy_vdw=tuple(lig_heavy_vdw),
+        lig_heavy_hyd=tuple(lig_heavy_hyd),
+        lig_heavy_donor=tuple(lig_heavy_donor),
+        lig_heavy_acceptor=tuple(lig_heavy_acceptor),
+        lig_heavy_donor_hs=tuple(lig_heavy_donor_hs),
+        rec_heavy_indices=tuple(rec_heavy_indices),
+        rec_heavy_coords=rec_heavy_coords,
+        rec_heavy_radii=tuple(rec_heavy_radii),
+        rec_heavy_vdw=tuple(rec_heavy_vdw),
+        rec_heavy_hyd=tuple(rec_heavy_hyd),
+        rec_heavy_donor=tuple(rec_heavy_donor),
+        rec_heavy_acceptor=tuple(rec_heavy_acceptor),
+        rec_heavy_metal=tuple(rec_heavy_metal),
+        rec_heavy_donor_h_coords=tuple(rec_heavy_donor_h_coords),
+        lig_charges=lig_charges,
+        rec_all_coords=rec_all_coords,
+        rec_all_charges=rec_all_charges,
+        internal_pairs=internal_pairs,
+        internal_rep_only_pairs=internal_rep_only_pairs,
+    )
+
+
+def _py_switch(r: float, r_on: float, r_cut: float) -> tuple[float, float]:
+    if r <= r_on:
+        return 1.0, 0.0
+    if r >= r_cut:
+        return 0.0, 0.0
+    inv = 1.0 / (r_cut - r_on)
+    t = (r - r_on) * inv
+    return 1.0 - t * t * (3.0 - 2.0 * t), -6.0 * t * (1.0 - t) * inv
+
+
+def _py_smoothstep_down(d: float, lo: float, hi: float) -> tuple[float, float]:
+    if d <= lo:
+        return 1.0, 0.0
+    if d >= hi:
+        return 0.0, 0.0
+    inv = 1.0 / (hi - lo)
+    u = (d - lo) * inv
+    return 1.0 - u * u * (3.0 - 2.0 * u), -6.0 * u * (1.0 - u) * inv
+
+
+def _py_smoothstep_up(x: float, lo: float, hi: float) -> tuple[float, float]:
+    if x <= lo:
+        return 0.0, 0.0
+    if x >= hi:
+        return 1.0, 0.0
+    inv = 1.0 / (hi - lo)
+    u = (x - lo) * inv
+    return u * u * (3.0 - 2.0 * u), 6.0 * u * (1.0 - u) * inv
+
+
+def python_reference_score_and_grad(
+    typing: ScorerV2Typing,
+    lig_coords: np.ndarray,
+    box_center: Sequence[float],
+    box_half: Sequence[float],
+    config: ScorerV2Config,
+    *,
+    soft_core: bool = False,
+) -> tuple[dict[str, Any], np.ndarray]:
+    """Exact all-pairs Python reference implementation for < 1e-12 Rust parity verification."""
+    pts = np.asarray(lig_coords, dtype=np.float64)
+    grad = np.zeros_like(pts, dtype=np.float64)
+    bd = {
+        "gauss1": 0.0,
+        "gauss2": 0.0,
+        "repulsion": 0.0,
+        "hydrophobic": 0.0,
+        "hbond": 0.0,
+        "elec": 0.0,
+        "internal": 0.0,
+        "box_wall": 0.0,
+        "hbond_count": 0,
+        "hydrophobic_count": 0,
+        "clash_count": 0,
+    }
+    dir_hb = config.hbond_mode == "directional"
+    r_cut = config.r_cut
+    r_on = config.r_on
+
+    def _base(d: float, is_hyd: bool, is_hb_nd: bool):
+        g1 = math.exp(-4.0 * d * d)
+        dg1 = -8.0 * d * g1
+        z2 = (d - 3.0) * 0.5
+        g2 = math.exp(-z2 * z2)
+        dg2 = -z2 * g2
+        if d < 0.0:
+            if soft_core:
+                denom = 1.0 - d
+                rep = config.soft_rep_scale * (d * d) / denom
+                drep = config.soft_rep_scale * (2.0 * d - d * d) / (denom * denom)
+            else:
+                rep = d * d
+                drep = 2.0 * d
+        else:
+            rep = 0.0
+            drep = 0.0
+        hyd, dhyd = _py_smoothstep_down(d, 0.5, 1.5) if is_hyd else (0.0, 0.0)
+        hb, dhb = _py_smoothstep_down(d, -0.7, 0.0) if is_hb_nd else (0.0, 0.0)
+        eg1 = config.w_g1 * g1
+        eg2 = config.w_g2 * g2
+        erep = config.w_rep * rep
+        ehyd = config.w_hyd * hyd
+        ehb = config.w_hb * hb
+        f_tot = eg1 + eg2 + erep + ehyd + ehb
+        df = config.w_g1 * dg1 + config.w_g2 * dg2 + config.w_rep * drep + config.w_hyd * dhyd + config.w_hb * dhb
+        return f_tot, df, eg1, eg2, erep, ehyd, ehb
+
+    n_lh = len(typing.lig_heavy_indices)
+    n_rh = len(typing.rec_heavy_indices)
+    for hi in range(n_lh):
+        li = typing.lig_heavy_indices[hi]
+        lp = pts[li]
+        lr = typing.lig_heavy_radii[hi]
+        for rj in range(n_rh):
+            rp = typing.rec_heavy_coords[rj]
+            u = lp - rp
+            r2 = float(np.dot(u, u))
+            if r2 >= r_cut * r_cut:
+                continue
+            r = math.sqrt(r2)
+            inv_r = 1.0 / r if r > _R_SAFE_EPS else 0.0
+            d = r - (lr + typing.rec_heavy_radii[rj])
+            s, ds = _py_switch(r, r_on, r_cut)
+            is_hyd = typing.lig_heavy_hyd[hi] and typing.rec_heavy_hyd[rj]
+            is_metal_hb = typing.lig_heavy_acceptor[hi] and typing.rec_heavy_metal[rj]
+            is_l_don_r_acc = typing.lig_heavy_donor[hi] and typing.rec_heavy_acceptor[rj]
+            is_r_don_l_acc = (
+                typing.lig_heavy_acceptor[hi]
+                and typing.rec_heavy_donor[rj]
+                and not typing.rec_heavy_metal[rj]
+            )
+            is_hb_nd = is_metal_hb if dir_hb else (is_metal_hb or is_l_don_r_acc or is_r_don_l_acc)
+            f_tot, df, eg1, eg2, erep, ehyd, ehb_nd = _base(d, is_hyd, is_hb_nd)
+            w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
+            if w_core_eff > 0.0 and not typing.rec_heavy_metal[rj]:
+                r_core = config.core_vdw_ratio * (typing.lig_heavy_vdw[hi] + typing.rec_heavy_vdw[rj])
+                if r < r_core:
+                    pen = r_core - r
+                    e_core = w_core_eff * pen * pen
+                    erep += e_core
+                    f_tot += e_core
+                    df += -2.0 * w_core_eff * pen
+            bd["gauss1"] += s * eg1
+            bd["gauss2"] += s * eg2
+            bd["repulsion"] += s * erep
+            bd["hydrophobic"] += s * ehyd
+            bd["hbond"] += s * ehb_nd
+            if is_hyd and d < 1.5:
+                bd["hydrophobic_count"] += 1
+            if is_hb_nd and d < 0.0:
+                bd["hbond_count"] += 1
+            if d < -0.6 and not typing.rec_heavy_metal[rj]:
+                bd["clash_count"] += 1
+            if inv_r > 0.0:
+                grad[li] += ((ds * f_tot + s * df) * inv_r) * u
+
+            if dir_hb and not is_metal_hb and (is_l_don_r_acc or is_r_don_l_acc) and d < 0.0:
+                br, dbr = _py_smoothstep_down(d, -0.7, 0.0)
+                if br > 0.0:
+                    if is_l_don_r_acc:
+                        for h_idx in typing.lig_heavy_donor_hs[hi]:
+                            hp = pts[h_idx]
+                            d1 = lp - hp
+                            d2 = rp - hp
+                            l1 = float(np.linalg.norm(d1))
+                            l2 = float(np.linalg.norm(d2))
+                            if l1 <= _R_SAFE_EPS or l2 <= _R_SAFE_EPS:
+                                continue
+                            v1 = d1 / l1
+                            v2 = d2 / l2
+                            cos_th = max(-1.0, min(1.0, float(np.dot(v1, v2))))
+                            ang, dang_dn = _py_smoothstep_up(-cos_th, 0.5, 1.0)
+                            if ang <= 0.0 and dang_dn == 0.0:
+                                continue
+                            bd["hbond"] += s * config.w_hb * br * ang
+                            if ang > 0.0:
+                                bd["hbond_count"] += 1
+                            if inv_r > 0.0:
+                                grad[li] += ((ds * br + s * dbr) * config.w_hb * ang * inv_r) * u
+                            if dang_dn != 0.0:
+                                alpha = s * config.w_hb * br * (-dang_dn)
+                                g_d = (v2 - cos_th * v1) / l1
+                                g_a = (v1 - cos_th * v2) / l2
+                                grad[li] += alpha * g_d
+                                grad[h_idx] -= alpha * (g_d + g_a)
+                    if is_r_don_l_acc:
+                        for hp_t in typing.rec_heavy_donor_h_coords[rj]:
+                            hp = np.asarray(hp_t, dtype=np.float64)
+                            d1 = rp - hp
+                            d2 = lp - hp
+                            l1 = float(np.linalg.norm(d1))
+                            l2 = float(np.linalg.norm(d2))
+                            if l1 <= _R_SAFE_EPS or l2 <= _R_SAFE_EPS:
+                                continue
+                            v1 = d1 / l1
+                            v2 = d2 / l2
+                            cos_th = max(-1.0, min(1.0, float(np.dot(v1, v2))))
+                            ang, dang_dn = _py_smoothstep_up(-cos_th, 0.5, 1.0)
+                            if ang <= 0.0 and dang_dn == 0.0:
+                                continue
+                            bd["hbond"] += s * config.w_hb * br * ang
+                            if ang > 0.0:
+                                bd["hbond_count"] += 1
+                            if inv_r > 0.0:
+                                grad[li] += ((ds * br + s * dbr) * config.w_hb * ang * inv_r) * u
+                            if dang_dn != 0.0:
+                                alpha = s * config.w_hb * br * (-dang_dn)
+                                g_a = (v1 - cos_th * v2) / l2
+                                grad[li] += alpha * g_a
+
+    if config.w_elec != 0.0:
+        for li in range(typing.n_lig_total):
+            ql = typing.lig_charges[li]
+            if ql == 0.0:
+                continue
+            lp = pts[li]
+            for rj in range(len(typing.rec_all_charges)):
+                qr = typing.rec_all_charges[rj]
+                if qr == 0.0:
+                    continue
+                u = lp - typing.rec_all_coords[rj]
+                r2 = float(np.dot(u, u))
+                if r2 >= r_cut * r_cut:
+                    continue
+                r = math.sqrt(r2)
+                s, ds = _py_switch(r, r_on, r_cut)
+                qprod = config.w_elec * _COULOMB_CONST_DIV_4 * ql * qr
+                denom = r2 + 1.0
+                e_val = qprod / denom
+                bd["elec"] += s * e_val
+                if r > _R_SAFE_EPS:
+                    de_dr = -2.0 * r * qprod / (denom * denom)
+                    grad[li] += ((ds * e_val + s * de_dr) / r) * u
+
+    for hi, hk in typing.internal_pairs:
+        li = typing.lig_heavy_indices[hi]
+        lk = typing.lig_heavy_indices[hk]
+        u = pts[li] - pts[lk]
+        r2 = float(np.dot(u, u))
+        if r2 >= r_cut * r_cut:
+            continue
+        r = math.sqrt(r2)
+        inv_r = 1.0 / r if r > _R_SAFE_EPS else 0.0
+        d = r - (typing.lig_heavy_radii[hi] + typing.lig_heavy_radii[hk])
+        s, ds = _py_switch(r, r_on, r_cut)
+        is_hyd = typing.lig_heavy_hyd[hi] and typing.lig_heavy_hyd[hk]
+        is_hb = (
+            (typing.lig_heavy_donor[hi] and typing.lig_heavy_acceptor[hk])
+            or (typing.lig_heavy_acceptor[hi] and typing.lig_heavy_donor[hk])
+        )
+        f_tot, df, _, _, _, _, _ = _base(d, is_hyd, is_hb)
+        w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
+        if w_core_eff > 0.0:
+            r_core = config.core_vdw_ratio * (typing.lig_heavy_vdw[hi] + typing.lig_heavy_vdw[hk])
+            if r < r_core:
+                pen = r_core - r
+                e_core = w_core_eff * pen * pen
+                f_tot += e_core
+                df += -2.0 * w_core_eff * pen
+        bd["internal"] += s * f_tot
+        if inv_r > 0.0:
+            g_vec = ((ds * f_tot + s * df) * inv_r) * u
+            grad[li] += g_vec
+            grad[lk] -= g_vec
+
+    w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
+    if w_core_eff > 0.0:
+        for li, lk, r_core in typing.internal_rep_only_pairs:
+            u = pts[li] - pts[lk]
+            r2 = float(np.dot(u, u))
+            if r2 >= r_core * r_core:
+                continue
+            r = math.sqrt(r2)
+            pen = r_core - r
+            bd["internal"] += w_core_eff * pen * pen
+            if r > _R_SAFE_EPS:
+                g_vec = ((-2.0 * w_core_eff * pen) / r) * u
+                grad[li] += g_vec
+                grad[lk] -= g_vec
+
+    if config.w_box != 0.0:
+        for li in typing.lig_heavy_indices:
+            p = pts[li]
+            for axis in range(3):
+                delta = float(p[axis]) - float(box_center[axis])
+                excess = abs(delta) - float(box_half[axis])
+                if excess > 0.0:
+                    bd["box_wall"] += config.w_box * excess * excess
+                    sign = 1.0 if delta >= 0.0 else -1.0
+                    grad[li, axis] += 2.0 * config.w_box * excess * sign
+
+    bd["total_score"] = (
+        bd["gauss1"]
+        + bd["gauss2"]
+        + bd["repulsion"]
+        + bd["hydrophobic"]
+        + bd["hbond"]
+        + bd["elec"]
+        + bd["internal"]
+        + bd["box_wall"]
+    )
+    return bd, grad
+
+
+class ScorerV2Session:
+    """Rust-native C^1 surface-distance scorer + 1:1 refinement objective builder."""
+
+    def __init__(
+        self,
+        receptor: AllAtomSystem,
+        ligand: AllAtomSystem,
+        pocket_center: Sequence[float],
+        pocket_size: Sequence[float],
+        *,
+        rotors: Sequence[P0TorsionRotor] = (),
+        config: ScorerV2Config | None = None,
+    ) -> None:
+        import betelgeuze_engine_v2_native as native
+
+        self.config = config or ScorerV2Config()
+        self.box_center = tuple(float(x) for x in pocket_center)
+        self.box_half = tuple(0.5 * float(x) for x in pocket_size)
+        self.typing = derive_scorer_v2_typing(receptor, ligand, rotors=rotors)
+        self._native = native.NativeScorerV2Context(
+            self.typing.n_lig_total,
+            list(self.typing.lig_heavy_indices),
+            list(self.typing.lig_heavy_radii),
+            list(self.typing.lig_heavy_vdw),
+            list(self.typing.lig_heavy_hyd),
+            list(self.typing.lig_heavy_donor),
+            list(self.typing.lig_heavy_acceptor),
+            [list(hs) for hs in self.typing.lig_heavy_donor_hs],
+            self.typing.rec_heavy_coords,
+            list(self.typing.rec_heavy_radii),
+            list(self.typing.rec_heavy_vdw),
+            list(self.typing.rec_heavy_hyd),
+            list(self.typing.rec_heavy_donor),
+            list(self.typing.rec_heavy_acceptor),
+            list(self.typing.rec_heavy_metal),
+            [[list(pt) for pt in pts] for pts in self.typing.rec_heavy_donor_h_coords],
+            list(self.typing.lig_charges),
+            self.typing.rec_all_coords,
+            list(self.typing.rec_all_charges),
+            list(self.typing.internal_pairs),
+            list(self.typing.internal_rep_only_pairs),
+            list(self.box_center),
+            list(self.box_half),
+            float(self.config.r_on),
+            float(self.config.r_cut),
+            float(self.config.w_g1),
+            float(self.config.w_g2),
+            float(self.config.w_rep),
+            float(self.config.w_hyd),
+            float(self.config.w_hb),
+            float(self.config.w_elec),
+            float(self.config.w_box),
+            float(self.config.soft_rep_scale),
+            float(self.config.core_vdw_ratio),
+            float(self.config.w_core),
+            self.config.hbond_mode == "directional",
+        )
+
+    def _to_np2(self, coords: Any) -> np.ndarray:
+        return to_numpy(coords, dtype=np.float64)
+
+    def score_terms(
+        self,
+        coords: Any,
+        *,
+        soft_core: bool = False,
+    ) -> dict[str, Any]:
+        return dict(self._native.score_terms(self._to_np2(coords), bool(soft_core)))
+
+    def score_and_grad(
+        self,
+        coords: Any,
+        *,
+        soft_core: bool = False,
+    ) -> tuple[float, np.ndarray]:
+        val, grad = self._native.score_and_grad(self._to_np2(coords), bool(soft_core))
+        return float(val), np.asarray(grad, dtype=np.float64)
+
+    def score_batch(
+        self,
+        coords_batch: Any,
+        *,
+        soft_core: bool = False,
+    ) -> np.ndarray:
+        arr = to_numpy(coords_batch, dtype=np.float64)
+        return np.asarray(self._native.score_batch(arr, bool(soft_core)), dtype=np.float64)
+
+    def build_objective(
+        self,
+        *,
+        soft_core: bool = False,
+    ) -> Callable[[Any], P0ObjectiveSample]:
+        """Return a 1:1 P0ObjectiveSample callable backed by Rust analytic gradients."""
+        native_ctx = self._native
+        is_soft = bool(soft_core)
+
+        def objective(coordinates: Any) -> P0ObjectiveSample:
+            arr = to_numpy(coordinates, dtype=np.float64)
+            value, grad_np = native_ctx.score_and_grad(arr, is_soft)
+            grad_arr = np.ascontiguousarray(grad_np, dtype=np.float64)
+            if is_torch_tensor(coordinates):
+                gradient = coordinates.detach().new_tensor(grad_arr)
+            else:
+                gradient = grad_arr
+            return P0ObjectiveSample(
+                value=float(value),
+                gradient=gradient,
+            )
+
+        return objective

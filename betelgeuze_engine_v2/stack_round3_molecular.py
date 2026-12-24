@@ -29,7 +29,7 @@ import sys
 from types import MappingProxyType
 from typing import Any
 
-import torch
+from betelgeuze_engine_v2._array_backend import clone_like, is_tensor_like
 
 
 STACK_ROUND3_MOLECULAR_SCHEMA_ID = (
@@ -82,8 +82,8 @@ def _deep_freeze(value: Any) -> Any:
         return tuple(_deep_freeze(item) for item in value)
     if isinstance(value, (set, frozenset)):
         return tuple(sorted((_deep_freeze(item) for item in value), key=repr))
-    if isinstance(value, torch.Tensor):
-        return value.detach().clone().contiguous()
+    if is_tensor_like(value):
+        return clone_like(value)
     return value
 
 
@@ -111,11 +111,12 @@ def _patch_molecular_models() -> None:
         def make_post_init(original):
             def post_init(self) -> None:
                 original(self)
-                object.__setattr__(
-                    self,
-                    "metadata",
-                    _deep_freeze(dict(self.metadata)),
-                )
+                if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
+                    object.__setattr__(
+                        self,
+                        "metadata",
+                        _deep_freeze(dict(self.metadata)),
+                    )
 
             return post_init
 
@@ -128,7 +129,7 @@ def _patch_molecular_models() -> None:
         object.__setattr__(
             self,
             "vectors",
-            self.vectors.detach().clone().contiguous(),
+            clone_like(self.vectors),
         )
 
     models.UnitCell.__post_init__ = cell_post_init
@@ -140,7 +141,7 @@ def _patch_molecular_models() -> None:
         object.__setattr__(
             self,
             "coordinates",
-            self.coordinates.detach().clone().contiguous(),
+            clone_like(self.coordinates),
         )
         object.__setattr__(
             self,

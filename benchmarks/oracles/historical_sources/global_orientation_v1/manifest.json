@@ -2,10 +2,11 @@
   "execution_authorized": false,
   "files": [
     {
+      "archive_name": "betelgeuze_engine_v2____init__.py.txt",
       "path": "betelgeuze_engine_v2/__init__.py",
       "sha256": "ec5bcc71c2d6a5ee93443eee4dd4a8598039a0c899c447f0b26ece448add22a5",
       "size_bytes": 13036,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/ai/__init__.py",
@@ -213,22 +214,25 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__capabilities.py.txt",
       "path": "betelgeuze_engine_v2/capabilities.py",
       "sha256": "b31d286dbade6b4f168851a1dc23a3326f7c012b7f63e60f68d8eebd4765ab29",
       "size_bytes": 50444,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__cli.py.txt",
       "path": "betelgeuze_engine_v2/cli.py",
       "sha256": "c401d22a574e6c60479c251940f3ab3701b101479b89a4ec957390e9bb883d27",
       "size_bytes": 38027,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__cli_dispatch.py.txt",
       "path": "betelgeuze_engine_v2/cli_dispatch.py",
       "sha256": "9a61c9705720b5ef280c74d55c3b08da8a80f7444645603803d500a6db4271c7",
       "size_bytes": 7478,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/contracts/__init__.py",
@@ -255,16 +259,18 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__docking____init__.py.txt",
       "path": "betelgeuze_engine_v2/docking/__init__.py",
       "sha256": "0344b098498334b2f7bf44e9c5bb15b7f8b0856ae3d2916fce978fecc8b47049",
       "size_bytes": 28917,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__docking__authority.py.txt",
       "path": "betelgeuze_engine_v2/docking/authority.py",
       "sha256": "cb9587eb30f9aa9e479f6462f200e1312c5578cdde2a5478b6137760b97f7e5d",
       "size_bytes": 62045,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/docking/authority_rotor_compat.py",
@@ -570,40 +576,46 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io__pdb.py.txt",
       "path": "betelgeuze_engine_v2/io/pdb.py",
       "sha256": "dfc0e6eff0126941cf4f0481959e57de2d5b7c467f2e298e76bac518da83e98d",
       "size_bytes": 13900,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io__pdb_connectivity.py.txt",
       "path": "betelgeuze_engine_v2/io/pdb_connectivity.py",
       "sha256": "cb25eeef7d7ecfa6f2b63f898356bf364b8f820ac9dedc0bd841225573388287",
       "size_bytes": 3484,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io__sdf.py.txt",
       "path": "betelgeuze_engine_v2/io/sdf.py",
       "sha256": "180fc15721dbde0d79ec5bfc8d3099ce519499027a5c2ca77c5138fe36a00db2",
       "size_bytes": 11775,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io__sdf_policy.py.txt",
       "path": "betelgeuze_engine_v2/io/sdf_policy.py",
       "sha256": "1ae53f58847f0f5b5f84a65338e6f6cb1d792d2daabd07ab3d9d3af8f281365d",
       "size_bytes": 1445,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__io__writers.py.txt",
       "path": "betelgeuze_engine_v2/io/writers.py",
       "sha256": "60ac8da8d8e8e550d3bd84955e3a134cf9a77f61ec30120705042db9cc442739",
       "size_bytes": 10226,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular____init__.py.txt",
       "path": "betelgeuze_engine_v2/molecular/__init__.py",
       "sha256": "1743b4a65327df75e17d66d3289b79a666a3e7adb1c9fe768b3d1d19f3b67353",
       "size_bytes": 54571,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/molecular/mmcif_altloc_declarations.py",
@@ -642,10 +654,11 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__mmcif_nonpoly_all_atom_systems.py.txt",
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_all_atom_systems.py",
       "sha256": "4b36b6fb77b577471a481dffb2694b90adf149ef2835cd2b4b84a41a289cfd1c",
       "size_bytes": 45268,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_atom_site_observations.py",
@@ -708,10 +721,11 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__mmcif_nonpoly_ph_protonation.py.txt",
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_ph_protonation.py",
       "sha256": "89458b23cdaa7d95c1552928073e8fbe91569de2b7a3edf1da7bd490126adc5c",
       "size_bytes": 55994,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_ph_protonation_corpus.py",
@@ -732,10 +746,11 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__mmcif_nonpoly_tautomer_selection.py.txt",
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_tautomer_selection.py",
       "sha256": "9355ac5b4eea3b7e8f7f8244f050b0eb54382e5b6bb72e72210cab6627bcbb36",
       "size_bytes": 61232,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/molecular/mmcif_nonpoly_tautomer_selection_corpus.py",
@@ -768,22 +783,25 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__models.py.txt",
       "path": "betelgeuze_engine_v2/molecular/models.py",
       "sha256": "6e048062e5e8988855785841c8b044e805ddccd3b541b6f1ac109902a9e14448",
       "size_bytes": 14590,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__serialization.py.txt",
       "path": "betelgeuze_engine_v2/molecular/serialization.py",
       "sha256": "971d15d5630410ad6d262e256195baad2380f6826bec516484b8ed7f551c8441",
       "size_bytes": 13327,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__molecular__validation.py.txt",
       "path": "betelgeuze_engine_v2/molecular/validation.py",
       "sha256": "dfc5dbae1900095a74019db939efb4d4066dc1f50a0712bbcd5db125be9f6aba",
       "size_bytes": 20570,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/parameter_source_provenance.py",
@@ -1092,34 +1110,39 @@
       "storage": "unchanged_checkout_bytes"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__stack_round3_integrity_compat.py.txt",
       "path": "betelgeuze_engine_v2/stack_round3_integrity_compat.py",
       "sha256": "b30116a48031bf765139624c846e38ac014d9f2630b9a8464f6de38e5650698f",
       "size_bytes": 8398,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__stack_round3_list_compat.py.txt",
       "path": "betelgeuze_engine_v2/stack_round3_list_compat.py",
       "sha256": "9cf8d76795953f906dc7ebe810019bca82681e69888d7783e03ecd8e5075837a",
       "size_bytes": 4436,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__stack_round3_molecular.py.txt",
       "path": "betelgeuze_engine_v2/stack_round3_molecular.py",
       "sha256": "4ffab289d35f4ba2c9fc634fb232aaca4fa5a0b0d85bffc26e35fca525f70d1d",
       "size_bytes": 19070,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__stack_round3_reader_compat.py.txt",
       "path": "betelgeuze_engine_v2/stack_round3_reader_compat.py",
       "sha256": "f37591abde2e1f496cf45f991ea2894c496bb541dd4473f22a4000f698908ea7",
       "size_bytes": 3327,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
+      "archive_name": "betelgeuze_engine_v2__standalone_cli.py.txt",
       "path": "betelgeuze_engine_v2/standalone_cli.py",
       "sha256": "fe98043add325c27c8809f8d6717ee3398c8fc68d0a6fdbdba803360cd9b7907",
       "size_bytes": 100061,
-      "storage": "unchanged_checkout_bytes"
+      "storage": "archived_text"
     },
     {
       "path": "betelgeuze_engine_v2/truthfulness.py",

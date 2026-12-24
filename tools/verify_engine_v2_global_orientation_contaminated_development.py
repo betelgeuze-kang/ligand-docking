@@ -17,7 +17,7 @@ _HISTORICAL_SNAPSHOT_ROOT = (
     _REPO_ROOT / "benchmarks/oracles/historical_sources/global_orientation_v1"
 )
 HISTORICAL_SNAPSHOT_MANIFEST_SHA256 = (
-    "33e29111f24f6b9f888b3941818aeddd9bf18ad8370f61b022edeb7ea69db9c2"
+    "1779b8fd792ee5312da64873783a68be4d71eee49516ec6ef771a390c439aba0"
 )
 _BOUND_SOURCE_BYTES: ContextVar[Mapping[str, bytes] | None] = ContextVar(
     "global_orientation_static_source_bytes", default=None

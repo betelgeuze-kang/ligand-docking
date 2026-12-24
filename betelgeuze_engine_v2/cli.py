@@ -34,18 +34,7 @@ import stat
 import sys
 from typing import Mapping, Sequence
 
-import torch
-
 from .contracts import DISTRIBUTION_VERSION, ENGINE_API_VERSION
-from .docking import (
-    DockingBudget,
-    DockingScope,
-    InterpretablePoseScorerV0,
-    PocketDefinition,
-    build_element_aware_authenticated_known_pocket_docking_problem,
-    run_authenticated_interpretable_pocket_search,
-)
-from .molecular import all_atom_system_from_canonical_json
 
 
 CLI_POCKET_INPUT_SCHEMA_ID = (
@@ -294,6 +283,9 @@ def _exact_keys(
 
 
 def _pocket_from_document(document: Mapping[str, object]) -> PocketDefinition:
+    import torch
+    from .docking import DockingScope, PocketDefinition
+
     _exact_keys(
         document,
         required={
@@ -880,6 +872,14 @@ def run_canonical_docking(
     seed: int,
     receptor_margin_angstrom: float,
 ) -> dict[str, object]:
+    from .docking import (
+        DockingBudget,
+        InterpretablePoseScorerV0,
+        build_element_aware_authenticated_known_pocket_docking_problem,
+        run_authenticated_interpretable_pocket_search,
+    )
+    from .molecular import all_atom_system_from_canonical_json
+
     receptor_bytes = _read_bounded(
         receptor_path,
         maximum=MAX_CLI_INPUT_BYTES,

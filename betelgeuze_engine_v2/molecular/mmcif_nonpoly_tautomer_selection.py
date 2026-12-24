@@ -25,8 +25,6 @@ import struct
 import tempfile
 from typing import Any, Mapping
 
-import torch
-
 from .mmcif_nonpoly_all_atom_systems import (
     MMCIF_NONPOLY_ALL_ATOM_SYSTEM_MATERIALIZER_VERSION,
     MMCIF_NONPOLY_ALL_ATOM_SYSTEM_PROFILE_ID,
@@ -644,6 +642,8 @@ def _parent_bond(system: AllAtomSystem, atom_i: int, atom_j: int) -> Bond:
 
 
 def _selected_system(parent: AllAtomSystem, roles: _TautomerRoles) -> AllAtomSystem:
+    import torch
+
     moved_parent = roles.oxygen_hydrogen_index
     terminal_h = list(roles.terminal_hydrogen_indices)
     atom_order = [

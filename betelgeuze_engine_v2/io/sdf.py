@@ -11,9 +11,9 @@ from dataclasses import dataclass, replace
 import hashlib
 import math
 
-import torch
+import numpy as np
 
-from betelgeuze_engine_v2.molecular import (
+from betelgeuze_engine_v2._numpy_molecular import (
     AllAtomSystem,
     Atom,
     Bond,
@@ -23,6 +23,7 @@ from betelgeuze_engine_v2.molecular import (
     atomic_number_for_element,
     require_valid_all_atom_system,
 )
+from betelgeuze_engine_v2._array_backend import lazy_import_torch
 
 
 SDF_PARSER_NAME = "betelgeuze_engine_v2.strict_sdf_v2000"
@@ -46,7 +47,14 @@ class SDFParserLimits:
 
 
 _CHARGE_CODE = {0: 0, 1: 3, 2: 2, 3: 1, 5: -1, 6: -2, 7: -3}
-_BOND_STEREO = {0: "none", 1: "up", 4: "either", 6: "down"}
+_BOND_STEREO = {
+    0: "none",
+    1: "up",
+    3: "either",
+    4: "either",
+    6: "down",
+}
+_ATOM_PARITY = {0: "none", 1: "odd", 2: "even", 3: "either"}
 
 
 def _source_bytes(source: str | bytes, limits: SDFParserLimits) -> tuple[bytes, list[str]]:
@@ -123,13 +131,42 @@ def parse_sdf_v2000(
     *,
     source_id: str = "",
     limits: SDFParserLimits | None = None,
-    dtype: torch.dtype = torch.float64,
-    device: torch.device | str = "cpu",
+    dtype: Any = None,
+    device: Any = "cpu",
+    backend: str = "torch",
 ) -> AllAtomSystem:
     parser_limits = limits or SDFParserLimits()
     raw, lines = _source_bytes(source, parser_limits)
-    if dtype not in (torch.float32, torch.float64):
-        raise TypeError("strict SDF parser supports float32 or float64 coordinates")
+    if backend not in {"torch", "numpy"}:
+        raise ValueError("unsupported coordinate backend")
+    if backend == "torch":
+        torch = lazy_import_torch()
+        from betelgeuze_engine_v2.molecular import (
+            AllAtomSystem as _AllAtomSystem,
+            Atom as _Atom,
+            Bond as _Bond,
+            Chain as _Chain,
+            Residue as _Residue,
+            StructureProvenance as _StructureProvenance,
+            require_valid_all_atom_system as _require_valid_all_atom_system,
+        )
+
+        resolved_dtype = torch.float64 if dtype is None else dtype
+        resolved_device = "cpu" if device is None else device
+        if resolved_dtype not in (torch.float32, torch.float64):
+            raise TypeError("strict SDF parser supports float32 or float64 coordinates")
+    else:
+        _AllAtomSystem = AllAtomSystem
+        _Atom = Atom
+        _Bond = Bond
+        _Chain = Chain
+        _Residue = Residue
+        _StructureProvenance = StructureProvenance
+        _require_valid_all_atom_system = require_valid_all_atom_system
+        resolved_dtype = np.float64 if dtype is None else np.dtype(dtype)
+        resolved_device = None
+        if resolved_dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+            raise TypeError("strict SDF parser supports float32 or float64 coordinates")
     if len(lines) < 5:
         raise SDFParseError("SDF V2000 record is incomplete")
 
@@ -167,15 +204,24 @@ def parse_sdf_v2000(
         charge_code = _parse_int(line[36:39] or "0", name="charge code")
         if charge_code not in _CHARGE_CODE:
             raise SDFParseError(f"unsupported atom charge code {charge_code}")
+        parity_code = _parse_int(line[39:42] or "0", name="atom stereo parity")
+        if parity_code not in _ATOM_PARITY:
+            raise SDFParseError(
+                f"unsupported V2000 atom stereo parity code {parity_code}"
+            )
         atoms.append(
-            Atom(
+            _Atom(
                 index=atom_index,
                 name=f"{element}{atom_index + 1}",
                 element=element,
                 atomic_number=atomic_number,
                 residue_index=0,
                 formal_charge=_CHARGE_CODE[charge_code],
-                metadata={"source_line": line_number},
+                metadata={
+                    "source_line": line_number,
+                    "molfile_atom_parity_code": parity_code,
+                    "molfile_atom_parity": _ATOM_PARITY[parity_code],
+                },
             )
         )
         coordinates.append((x, y, z))
@@ -202,7 +248,7 @@ def parse_sdf_v2000(
         if stereo_code not in _BOND_STEREO:
             raise SDFParseError(f"unsupported V2000 bond stereo code {stereo_code}")
         bonds.append(
-            Bond(
+            _Bond(
                 index=len(bonds),
                 atom_i=atom_i,
                 atom_j=atom_j,
@@ -210,6 +256,9 @@ def parse_sdf_v2000(
                 aromatic=bond_type == 4,
                 stereo=_BOND_STEREO[stereo_code],
                 source="sdf_v2000_bond_table",
+                metadata={
+                    "molfile_bond_stereo_code": stereo_code,
+                },
             )
         )
 
@@ -256,12 +305,12 @@ def parse_sdf_v2000(
         atoms[atom_index] = replace(atoms[atom_index], isotope_mass_number=isotope)
 
     source_sha256 = hashlib.sha256(raw).hexdigest()
-    system = AllAtomSystem(
+    system = _AllAtomSystem(
         system_id=str(source_id or title or f"sdf-{source_sha256[:12]}"),
         atoms=tuple(atoms),
         bonds=tuple(bonds),
         residues=(
-            Residue(
+            _Residue(
                 index=0,
                 name="LIG",
                 chain_index=0,
@@ -271,9 +320,13 @@ def parse_sdf_v2000(
                 hetero=True,
             ),
         ),
-        chains=(Chain(index=0, chain_id="L", residue_indices=(0,)),),
-        coordinates=torch.tensor([coordinates], dtype=dtype, device=device),
-        provenance=StructureProvenance(
+        chains=(_Chain(index=0, chain_id="L", residue_indices=(0,)),),
+        coordinates=(
+            torch.tensor([coordinates], dtype=resolved_dtype, device=resolved_device)
+            if backend == "torch"
+            else np.asarray([coordinates], dtype=resolved_dtype)
+        ),
+        provenance=_StructureProvenance(
             source_format="sdf_v2000",
             source_id=str(source_id or title),
             source_sha256=source_sha256,
@@ -299,7 +352,7 @@ def parse_sdf_v2000(
         ),
         metadata={"parser_claim_grade": "bounded_strict_ingest_only"},
     )
-    require_valid_all_atom_system(system)
+    _require_valid_all_atom_system(system)
     return system
 
 

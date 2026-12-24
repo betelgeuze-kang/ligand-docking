@@ -28,8 +28,6 @@ import re
 import tempfile
 from typing import Any, Mapping
 
-import torch
-
 from .mmcif_nonpoly_all_atom_systems import (
     MMCIF_NONPOLY_ALL_ATOM_SYSTEM_MATERIALIZER_VERSION,
     MMCIF_NONPOLY_ALL_ATOM_SYSTEM_PROFILE_ID,
@@ -619,6 +617,8 @@ def _derived_system(
     deprotonated_fraction: float,
     selected_state: str,
 ) -> AllAtomSystem:
+    import torch
+
     removed_index = (
         site.acidic_hydrogen_index if selected_state == "deprotonated" else None
     )

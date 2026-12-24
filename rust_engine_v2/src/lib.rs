@@ -1,8 +1,14 @@
 #![allow(non_local_definitions)]
 
+mod affinity_grid;
 mod complete_fixed64_pipeline;
+mod rescorer_r2_features;
+mod rescorer_r3_pair_nn;
 mod docking_v2;
 mod fixed64_pipeline;
+mod ils_search;
+mod scorer_v2;
+mod torsion_tree;
 
 use betelgeuze_docking_search::{
     NativeScorerV1Atom, NativeScorerV1Backend, NativeScorerV1Config, NativeScorerV1Context,
@@ -991,6 +997,12 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     docking_v2::register(module)?;
     fixed64_pipeline::register(module)?;
     complete_fixed64_pipeline::register(module)?;
+    scorer_v2::register(module)?;
+    torsion_tree::register(module)?;
+    affinity_grid::register(module)?;
+    ils_search::register(module)?;
+    rescorer_r2_features::register(module)?;
+    rescorer_r3_pair_nn::register(module)?;
     Ok(())
 }
 

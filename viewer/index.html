@@ -22,7 +22,7 @@
     <div class="top-left">
       <div class="logo-icon">⚛</div>
       <h1>MD Dynamics Viewer</h1>
-      <span class="version-badge">v1.0</span>
+      <span class="version-badge">v0.5.0-beta · Public Beta</span>
     </div>
     <div class="top-right">
       <select id="bundleSurfaceSelect" class="top-select" title="surface-label별 bundle 전환">
@@ -168,6 +168,51 @@
         </div>
         <div id="measurementStatus" class="measure-status muted">측정 비활성</div>
         <div id="measurementList" class="measure-list"></div>
+      </div>
+
+
+      <!-- Commercial docking panel: driven by commercial_bridge.js -->
+      <div class="panel-section" id="dockingPanel">
+        <h3 class="panel-title">도킹 (v0.5.0-beta · Public Beta · 로컬 API)</h3>
+        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.5.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
+        <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
+        <div class="control-group">
+          <label>Receptor (PDB only)</label>
+          <input type="file" id="dockingReceptorInput" accept=".pdb"/>
+        </div>
+        <div class="control-group">
+          <label>Ligand (SDF/MOL/PDB)</label>
+          <input type="file" id="dockingLigandInput" accept=".sdf,.mol,.pdb"/>
+        </div>
+        <div class="control-group">
+          <label>Pocket center (선택, x,y,z)</label>
+          <input type="text" id="dockingPocketCenter" class="search-input" placeholder="-10,-10,-10"/>
+        </div>
+        <div class="control-group">
+          <label>Pocket size (선택, sx,sy,sz)</label>
+          <input type="text" id="dockingPocketSize" class="search-input" placeholder="20,20,20"/>
+        </div>
+        <div class="control-group">
+          <label for="dockingEngineProfile">Engine profile</label>
+          <select id="dockingEngineProfile" class="search-input">
+            <option value="v2+ils+r35" selected>v2 + ils + r35 (flagship)</option>
+            <option value="v1+halton">v1 legacy</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="dockingConformersInput">Conformers (1-16)</label>
+          <input type="number" id="dockingConformersInput" class="search-input" min="1" max="16" step="1" value="8"/>
+        </div>
+        <div class="measure-tools">
+          <button id="btnDockingSubmit" class="btn-small" type="button">🚀 도킹 실행</button>
+          <button id="btnDockingCancel" class="btn-small ghost" type="button">취소</button>
+          <button id="btnDockingRefresh" class="btn-small ghost" type="button">↻ 상태</button>
+        </div>
+        <div id="dockingJobId" class="status-banner muted">job: -</div>
+        <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
+        <div id="dockingSummary" class="docking-summary"></div>
+        <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
+        <div id="dockingArtifactList" class="docking-artifact-list"></div>
       </div>
 
       <!-- Confidence Legend -->
@@ -496,5 +541,6 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="app.js?v=20260421-blockersurfacing2"></script>
+  <script src="commercial_bridge.js?v=20261222-commercial1"></script>
 </body>
 </html>

@@ -1,0 +1,727 @@
+/* Thin docking bridge between the static viewer and the commercial API.
+ *
+ * Loaded as a classic script after app.js so it can call the existing
+ * loadStructureTextIntoViewer() Molecule viewer entry point and reuse the
+ * vendored Plotly build for the pose score chart.
+ */
+(function () {
+  'use strict';
+
+  const FILE_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+  const API_BASE = String(window.COMMERCIAL_API_BASE || FILE_BASE).replace(/\/+$/, '');
+  const POLL_MS = 1500;
+  const DEFAULT_ENGINE_PROFILE = 'v2+ils+r35';
+
+  const state = {
+    jobId: null,
+    lastJob: null,
+    timer: null,
+    health: null,
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function setStatus(message, tone = 'info') {
+    const node = byId('dockingJobStatus');
+    if (!node) return;
+    node.textContent = message;
+    node.dataset.tone = tone;
+    const toastFn = window.toast;
+    if (typeof toastFn === 'function' && (tone === 'error' || tone === 'ok')) {
+      try {
+        toastFn(message, tone === 'ok' ? 'success' : 'error');
+      } catch (error) {
+        console.warn('commercial bridge toast failed', error);
+      }
+    }
+  }
+
+  function setBusy(busy) {
+    const submit = byId('btnDockingSubmit');
+    if (submit) submit.disabled = Boolean(busy);
+    const cancel = byId('btnDockingCancel');
+    if (cancel) cancel.disabled = !state.jobId;
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(`${API_BASE}${path}`, options);
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      payload = null;
+    }
+    if (!response.ok) {
+      let detail = response.statusText || 'request failed';
+      if (payload && payload.detail != null) {
+        detail = typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
+      }
+      throw new Error(`${response.status} ${detail}`);
+    }
+    return payload;
+  }
+
+  function updateHealthBadge(ok, detail) {
+    const badge = byId('dockingHealthBadge');
+    if (!badge) return;
+    if (ok) {
+      const executor = detail.executor_available ? 'executor ready' : 'executor missing';
+      const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
+      const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
+      const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
+      const release = detail.release_label || 'v0.5.0-beta';
+      const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
+      const scorer = detail.scorer_version || 'v2';
+      const search = detail.search_engine || 'ils';
+      const rescorer = detail.rescorer || 'r35';
+      const claimSafe = detail.claim_safe === true ? 'true' : 'false';
+      badge.textContent = `API 연결됨 · ${release} (${detail.product_status || 'public_beta'}) · ${profile} · scorer:${scorer} · search:${search} · rescorer:${rescorer} · claim_safe:${claimSafe} · ${detail.backend || 'backend'} · ${executor} · ${rustCpu} · ${rdkit}${viewerState}`;
+      badge.dataset.tone = detail.executor_available ? 'ok' : 'warn';
+    } else {
+      badge.textContent = `API 연결 실패: ${detail.message || detail}`;
+      badge.dataset.tone = 'error';
+    }
+  }
+
+  async function checkHealth() {
+    try {
+      const health = await api('/api/v1/health');
+      state.health = health;
+      updateHealthBadge(true, health);
+      return health;
+    } catch (error) {
+      updateHealthBadge(false, error);
+      return null;
+    }
+  }
+
+  function parsePocket() {
+    const centerRaw = String(byId('dockingPocketCenter')?.value || '').trim();
+    const sizeRaw = String(byId('dockingPocketSize')?.value || '').trim();
+    if (!centerRaw && !sizeRaw) return null;
+    if (!centerRaw || !sizeRaw) {
+      throw new Error('포켓을 쓰려면 center와 size를 함께 입력하세요.');
+    }
+    const parseTriplet = (raw, label) => {
+      const values = raw.split(/[,\s]+/).filter(Boolean).map(Number);
+      if (values.length !== 3 || values.some((value) => !Number.isFinite(value))) {
+        throw new Error(`포켓 ${label}는 숫자 3개(x,y,z)여야 합니다.`);
+      }
+      return values;
+    };
+    const center = parseTriplet(centerRaw, 'center');
+    const size = parseTriplet(sizeRaw, 'size');
+    if (size.some((value) => value <= 0)) {
+      throw new Error('포켓 size는 양수여야 합니다.');
+    }
+    return { center, size };
+  }
+
+  function readConformerCount() {
+    const input = byId('dockingConformersInput');
+    if (!input) return 8;
+    const value = Number(input.value);
+    if (!Number.isInteger(value) || value < 1 || value > 16) return 8;
+    return value;
+  }
+
+  function readEngineProfile() {
+    const select = byId('dockingEngineProfile');
+    if (!select || typeof select.value !== 'string' || !select.value) {
+      return DEFAULT_ENGINE_PROFILE;
+    }
+    return select.value;
+  }
+
+  function summaryRows(summary) {
+    const ranking = Array.isArray(summary?.ranking) ? summary.ranking : [];
+    return ranking.map((pose, index) => ({
+      rank: pose.rank ?? index + 1,
+      score: Number(pose.score),
+      validity: pose.validity && typeof pose.validity === 'object'
+        ? (pose.validity.valid === false ? 'invalid' : 'valid')
+        : '-',
+      refined: pose.refined === true ? 'yes' : (pose.refined === false ? 'no' : '-'),
+    }));
+  }
+
+  const SCORE_TERM_LABELS = {
+    hbond: 'H-bond',
+    h_bond: 'H-bond',
+    hbond_score: 'H-bond',
+    vdw: 'vdW',
+    van_der_waals: 'vdW',
+    hydrophobic: 'Hydrophobic',
+    hydrophobics: 'Hydrophobic',
+    electrostatics: 'Electrostatics',
+    electrostatic: 'Electrostatics',
+    torsion: 'Torsion',
+    torsions: 'Torsion',
+    ligand_strain: 'Ligand strain',
+    strain: 'Ligand strain',
+    total: 'Total',
+    total_score: 'Total',
+  };
+  const SCORE_TERM_ORDER = [
+    'hbond', 'h_bond', 'hbond_score', 'vdw', 'van_der_waals', 'hydrophobic',
+    'hydrophobics', 'electrostatics', 'electrostatic', 'torsion', 'torsions',
+    'ligand_strain', 'strain', 'total', 'total_score',
+  ];
+
+  function finiteNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+  }
+
+  function formatScoreTermValue(value) {
+    const numeric = finiteNumber(value);
+    if (numeric !== null) return numeric.toFixed(3);
+    if (value === null || value === undefined || typeof value === 'object') return '-';
+    return String(value);
+  }
+
+  function scoreTermEntries(scoreTerms) {
+    if (!scoreTerms || typeof scoreTerms !== 'object' || Array.isArray(scoreTerms)) return [];
+    const keys = Object.keys(scoreTerms);
+    const orderedKeys = [];
+    SCORE_TERM_ORDER.forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(scoreTerms, key) && !orderedKeys.includes(key)) {
+        orderedKeys.push(key);
+      }
+    });
+    keys.slice().sort().forEach((key) => {
+      if (!orderedKeys.includes(key)) orderedKeys.push(key);
+    });
+    return orderedKeys.map((key) => {
+      const normalized = String(key).toLowerCase();
+      return {
+        key,
+        label: SCORE_TERM_LABELS[normalized] || key,
+        value: scoreTerms[key],
+      };
+    });
+  }
+
+  function interactionCount(interactions, countKeys, listKeys) {
+    for (const key of countKeys) {
+      if (interactions[key] !== undefined && interactions[key] !== null) {
+        const numeric = finiteNumber(interactions[key]);
+        if (numeric !== null) return numeric;
+      }
+    }
+    for (const key of listKeys) {
+      if (Array.isArray(interactions[key])) return interactions[key].length;
+    }
+    return 0;
+  }
+
+  function appendTopPoseDetails(summary, container) {
+    const ranking = Array.isArray(summary?.ranking) ? summary.ranking : [];
+    const top = ranking[0];
+    if (!top || typeof top !== 'object') return;
+    const termEntries = scoreTermEntries(top.score_terms);
+    const interactions = top.interactions && typeof top.interactions === 'object'
+      && !Array.isArray(top.interactions)
+      ? top.interactions
+      : null;
+    if (!termEntries.length && !interactions) return;
+
+    if (termEntries.length) {
+      const heading = document.createElement('div');
+      heading.className = 'status-banner';
+      heading.textContent = `top pose score_terms (rank ${top.rank ?? 1})`;
+      container.appendChild(heading);
+
+      const table = document.createElement('table');
+      table.className = 'docking-score-table docking-score-terms';
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['term', 'value'].forEach((label) => {
+        const cell = document.createElement('th');
+        cell.textContent = label;
+        headRow.appendChild(cell);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      termEntries.forEach((entry) => {
+        const tr = document.createElement('tr');
+        [entry.label, formatScoreTermValue(entry.value)].forEach((value) => {
+          const td = document.createElement('td');
+          td.textContent = String(value);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.appendChild(table);
+    }
+
+    if (!interactions) return;
+    const heading = document.createElement('div');
+    heading.className = 'status-banner';
+    const tier = typeof interactions.evidence_tier === 'string'
+      ? ` · ${interactions.evidence_tier}`
+      : '';
+    heading.textContent = `top pose interactions${tier}`;
+    container.appendChild(heading);
+
+    const hbondCount = interactionCount(interactions, ['hbond_count'], ['hbonds', 'hbond_candidates']);
+    const hydrophobicCount = interactionCount(interactions, ['hydrophobic_count'], ['hydrophobic_contacts']);
+    const polarCount = interactionCount(
+      interactions,
+      ['polar_electrostatic_count', 'polar_count'],
+      ['polar_electrostatic_contacts'],
+    );
+    const clashCount = interactionCount(
+      interactions,
+      ['clash_count', 'steric_clash_count'],
+      ['steric_clashes'],
+    );
+    const countsRow = document.createElement('div');
+    countsRow.className = 'docking-interaction-counts';
+    countsRow.textContent = `H-bond ${hbondCount} · hydrophobic ${hydrophobicCount} · polar/electrostatic ${polarCount} · clashes ${clashCount}`;
+    container.appendChild(countsRow);
+
+    const hbonds = Array.isArray(interactions.hbonds)
+      ? interactions.hbonds
+      : (Array.isArray(interactions.hbond_candidates) ? interactions.hbond_candidates : []);
+    const residueItems = [];
+    const seenResidues = new Set();
+    hbonds.forEach((contact) => {
+      if (!contact || typeof contact !== 'object') return;
+      const residue = contact.receptor_residue || contact.residue || '';
+      if (!residue || seenResidues.has(residue)) return;
+      seenResidues.add(residue);
+      const distance = finiteNumber(contact.distance_angstrom);
+      residueItems.push(distance !== null
+        ? `${residue} (${distance.toFixed(1)} Å)`
+        : String(residue));
+    });
+    if (!residueItems.length && Array.isArray(interactions.key_residues)) {
+      interactions.key_residues
+        .filter((item) => typeof item === 'string' && item.trim())
+        .slice(0, 8)
+        .forEach((item) => residueItems.push(item));
+    }
+    if (residueItems.length) {
+      const residues = document.createElement('div');
+      residues.className = 'docking-interaction-residues';
+      residues.textContent = `H-bond residues: ${residueItems.slice(0, 8).join(', ')}`;
+      container.appendChild(residues);
+    }
+
+    const note = document.createElement('div');
+    note.className = 'status-banner muted';
+    note.textContent = 'geometric interaction candidates only (evidence_only); not a validated binding or binding-affinity claim.';
+    container.appendChild(note);
+  }
+
+  function summaryConformerCount(summary) {
+    const candidates = [
+      summary?.conformer_count,
+      summary?.conformers,
+      summary?.conformers?.selected,
+      summary?.conformers?.selected_conformer_count,
+      summary?.conformers?.conformer_count,
+      summary?.conformers?.count,
+    ];
+    if (Array.isArray(summary?.conformers?.selected)) {
+      candidates.push(summary.conformers.selected.length);
+    }
+    for (const value of candidates) {
+      const numeric = finiteNumber(value);
+      if (numeric !== null && Number.isInteger(numeric) && numeric >= 1) return numeric;
+    }
+    return null;
+  }
+
+  function summaryScorerBackend(summary) {
+    const scoring = summary?.scoring && typeof summary.scoring === 'object' ? summary.scoring : {};
+    const charge = scoring.charge_assignment && typeof scoring.charge_assignment === 'object'
+      ? scoring.charge_assignment
+      : {};
+    const candidates = [
+      scoring.scorer_backend_active,
+      scoring.scorer_backend,
+      charge.scorer_backend,
+      summary?.scorer_backend_active,
+      summary?.scorer_backend,
+      summary?.backend?.scoring,
+    ];
+    for (const value of candidates) {
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+    return null;
+  }
+
+  function appendHbondSummary(job, container) {
+    const report = job?.hbond_summary;
+    if (!report || typeof report !== 'object' || Array.isArray(report)) return;
+    const heading = document.createElement('div');
+    heading.className = 'status-banner';
+    const tier = typeof report.evidence_tier === 'string' && report.evidence_tier
+      ? report.evidence_tier
+      : 'evidence_only';
+    const claimSafe = report.claim_safe === true ? 'true' : 'false';
+    heading.textContent = `H-bond summary · ${tier} · claim_safe: ${claimSafe}`;
+    container.appendChild(heading);
+
+    const hbondCount = finiteNumber(report.hbond_count);
+    const donorCount = finiteNumber(report.donor_count);
+    const acceptorCount = finiteNumber(report.acceptor_count);
+    const counts = document.createElement('div');
+    counts.className = 'docking-interaction-counts';
+    let countsText = `H-bond count: ${hbondCount === null ? 'n/a' : String(Math.trunc(hbondCount))}`;
+    if (donorCount !== null) countsText += ` · donor sites: ${Math.trunc(donorCount)}`;
+    if (acceptorCount !== null) countsText += ` · acceptor sites: ${Math.trunc(acceptorCount)}`;
+    counts.textContent = countsText;
+    container.appendChild(counts);
+
+    const keyResidues = Array.isArray(report.key_residues)
+      ? report.key_residues
+        .filter((item) => typeof item === 'string' && item.trim())
+        .slice(0, 8)
+      : [];
+    if (keyResidues.length) {
+      const residues = document.createElement('div');
+      residues.className = 'docking-interaction-residues';
+      residues.textContent = `H-bond key residues: ${keyResidues.join(', ')}`;
+      container.appendChild(residues);
+    }
+    const reason = typeof report.reason_code === 'string' && report.reason_code
+      ? ` · reason: ${report.reason_code}`
+      : '';
+    const note = document.createElement('div');
+    note.className = 'status-banner muted';
+    note.textContent = `H-bond BackMap geometric diagnostics only (evidence_only, claim_safe=false); not a validated binding or affinity claim.${reason}`;
+    container.appendChild(note);
+  }
+
+  function renderSummary(job) {
+    const container = byId('dockingSummary');
+    if (!container) return;
+    container.replaceChildren();
+    const summary = job?.summary;
+    if (!summary) {
+      const empty = document.createElement('div');
+      empty.className = 'status-banner muted';
+      empty.textContent = '잡이 완료되면 점수 요약이 표시됩니다.';
+      container.appendChild(empty);
+      appendHbondSummary(job, container);
+      return;
+    }
+    const rows = summaryRows(summary);
+    const backend = summary.backend;
+    const backendLabel = typeof backend === 'string'
+      ? backend
+      : (backend && typeof backend === 'object' ? (backend.search || backend.scoring || JSON.stringify(backend)) : '-');
+    const conformerCount = summaryConformerCount(summary);
+    const scorerBackend = summaryScorerBackend(summary);
+    const claimSafe = summary.claim_safe === true ? 'true' : 'false';
+    const release = summary.release_label || job?.release_label || 'v0.5.0-beta';
+    const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
+    const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
+    const searchEngine = summary.search_engine || job?.search_engine || 'ils';
+    const rescorer = summary.rescorer || job?.rescorer || 'r35';
+    let headerText = `status: ${summary.status ?? '-'} · poses: ${rows.length} · backend: ${backendLabel}`;
+    if (conformerCount !== null) headerText += ` · conformers: ${conformerCount}`;
+    if (scorerBackend) headerText += ` · scorer: ${scorerBackend}`;
+    headerText += ` · ${release} · ${profile} · scorer:${scorerVersion} · search:${searchEngine} · rescorer:${rescorer} · claim_safe:${claimSafe}`;
+    const header = document.createElement('div');
+    header.className = 'status-banner';
+    header.textContent = headerText;
+    container.appendChild(header);
+    const honesty = document.createElement('div');
+    honesty.className = 'status-banner muted';
+    honesty.textContent = `Betelgeuze ${release} · ${summary.product_status || job?.product_status || 'public_beta'} · Public Beta · claim_safe=${claimSafe} · geometric/research output only; not a validated binding-affinity claim.`;
+    container.appendChild(honesty);
+
+    const table = document.createElement('table');
+    table.className = 'docking-score-table';
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    ['rank', 'score', 'validity', 'refined'].forEach((label) => {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      headRow.appendChild(cell);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    rows.forEach((row) => {
+      const tr = document.createElement('tr');
+      [row.rank, Number.isFinite(row.score) ? row.score.toFixed(3) : '-', row.validity, row.refined]
+        .forEach((value) => {
+          const td = document.createElement('td');
+          td.textContent = String(value);
+          tr.appendChild(td);
+        });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    container.appendChild(table);
+    appendTopPoseDetails(summary, container);
+    appendHbondSummary(job, container);
+  }
+
+  function renderScoreChart(job) {
+    const node = byId('dockingScorePlot');
+    if (!node || !window.Plotly) return;
+    const rows = summaryRows(job?.summary).filter((row) => Number.isFinite(row.score));
+    if (!rows.length) {
+      window.Plotly.purge(node);
+      node.style.display = 'none';
+      return;
+    }
+    node.style.display = 'block';
+    const trace = {
+      type: 'bar',
+      x: rows.map((row) => `pose ${row.rank}`),
+      y: rows.map((row) => row.score),
+      marker: { color: '#177E89' },
+    };
+    const layout = {
+      margin: { l: 46, r: 8, t: 28, b: 34 },
+      title: { text: 'Pose score', font: { size: 12 } },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#cbd5e1', size: 10 },
+      xaxis: { fixedrange: true },
+      yaxis: { fixedrange: true, zeroline: true },
+    };
+    try {
+      window.Plotly.react(node, [trace], layout, { displayModeBar: false, responsive: true });
+    } catch (error) {
+      console.warn('commercial bridge score plot failed', error);
+    }
+  }
+
+  function renderArtifacts(job) {
+    const container = byId('dockingArtifactList');
+    if (!container) return;
+    container.replaceChildren();
+    const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
+    if (!artifacts.length) {
+      const empty = document.createElement('div');
+      empty.className = 'status-banner muted';
+      empty.textContent = '아직 결과 파일이 없습니다.';
+      container.appendChild(empty);
+      return;
+    }
+    artifacts.forEach((name) => {
+      const row = document.createElement('div');
+      row.className = 'docking-artifact-row';
+      const label = document.createElement('span');
+      label.textContent = name;
+      row.appendChild(label);
+      if (/\.(pdb|ent|cif|mmcif|sdf|sd|mol|mol2)$/i.test(name)) {
+        const loadButton = document.createElement('button');
+        loadButton.type = 'button';
+        loadButton.className = 'btn-small';
+        loadButton.textContent = '뷰어로 로드';
+        loadButton.addEventListener('click', () => {
+          loadArtifactIntoViewer(job.job_id, name).catch((error) => {
+            setStatus(`아티팩트 로드 실패: ${error.message}`, 'error');
+          });
+        });
+        row.appendChild(loadButton);
+      }
+      const link = document.createElement('a');
+      link.href = `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(job.job_id)}/artifacts/${encodeURIComponent(name)}`;
+      link.textContent = '다운로드';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      row.appendChild(link);
+      container.appendChild(row);
+    });
+  }
+
+  function renderJob(job) {
+    state.lastJob = job;
+    state.jobId = job?.job_id || null;
+    const jobNode = byId('dockingJobId');
+    if (jobNode) jobNode.textContent = job?.job_id ? `job: ${job.job_id}` : 'job: -';
+    const statusNode = byId('dockingJobStatus');
+    if (statusNode && job?.status && job.progress?.terminal) {
+      statusNode.textContent = `status: ${job.status}`;
+      statusNode.dataset.tone = job.status === 'succeeded' ? 'ok' : (job.status === 'failed' ? 'error' : 'warn');
+    } else if (statusNode && job?.status) {
+      statusNode.textContent = `status: ${job.status} (${job.progress?.stage || '-'})`;
+      statusNode.dataset.tone = 'info';
+    }
+    renderSummary(job);
+    renderScoreChart(job);
+    renderArtifacts(job);
+    setBusy(false);
+  }
+
+  async function loadArtifactIntoViewer(jobId, name) {
+    const url = `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(name)}`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const text = await response.text();
+    const lower = String(name).toLowerCase();
+    const format = /\.(cif|mmcif)$/.test(lower)
+      ? 'mmcif'
+      : (/\.(sdf|sd|mol)$/.test(lower) ? 'sdf' : (/\.mol2$/.test(lower) ? 'mol2' : 'pdb'));
+    const loader = window.loadStructureTextIntoViewer;
+    if (typeof loader !== 'function') {
+      setStatus('Mol* 뷰어 로더를 찾을 수 없습니다 (app.js 로드 확인).', 'error');
+      return;
+    }
+    await loader(text, format);
+    setStatus(`뷰어에 ${name} 로드를 완료했습니다.`, 'ok');
+  }
+
+  async function loadResult(job) {
+    if (!job || !job.job_id) return;
+    const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
+    const poseName = artifacts.find((name) => /^top_poses\.(pdb|sdf)$/i.test(name))
+      || artifacts.find((name) => /\.(pdb|sdf)$/i.test(name));
+    if (!poseName) {
+      setStatus('결과에 로드할 포즈 구조 파일(top_poses.pdb 등)이 없습니다.', 'warn');
+      return;
+    }
+    try {
+      await loadArtifactIntoViewer(job.job_id, poseName);
+    } catch (error) {
+      setStatus(`결과 구조 로드 실패: ${error.message}`, 'error');
+    }
+  }
+
+  async function waitForJob(jobId) {
+    if (state.timer) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+    while (state.jobId === jobId) {
+      let job;
+      try {
+        job = await api(`/api/v1/docking/jobs/${encodeURIComponent(jobId)}`);
+      } catch (error) {
+        setStatus(`상태 조회 실패: ${error.message}`, 'error');
+        return;
+      }
+      renderJob(job);
+      if (job.progress?.terminal) {
+        if (job.status === 'succeeded') {
+          setStatus('도킹 완료. 결과를 뷰어로 불러옵니다.', 'ok');
+          await loadResult(job);
+        } else if (job.status === 'failed') {
+          setStatus(`도킹 실패: ${job.error || '알 수 없는 오류'}`, 'error');
+        } else {
+          setStatus('도킹 잡이 취소되었습니다.', 'warn');
+        }
+        return;
+      }
+      await new Promise((resolve) => {
+        state.timer = setTimeout(resolve, POLL_MS);
+      });
+    }
+  }
+
+  async function submitJob() {
+    const receptorInput = byId('dockingReceptorInput');
+    const ligandInput = byId('dockingLigandInput');
+    const receptor = receptorInput?.files?.[0];
+    const ligand = ligandInput?.files?.[0];
+    if (!receptor || !ligand) {
+      setStatus('receptor와 ligand 파일을 모두 선택하세요.', 'warn');
+      return;
+    }
+    let pocket;
+    try {
+      pocket = parsePocket();
+    } catch (error) {
+      setStatus(error.message, 'warn');
+      return;
+    }
+    let receptorContent;
+    let ligandContent;
+    try {
+      [receptorContent, ligandContent] = await Promise.all([receptor.text(), ligand.text()]);
+    } catch (error) {
+      setStatus(`파일 읽기 실패: ${error.message}`, 'error');
+      return;
+    }
+    const payload = {
+      receptor: { filename: receptor.name, content: receptorContent },
+      ligand: { filename: ligand.name, content: ligandContent },
+    };
+    if (pocket) payload.pocket = pocket;
+    payload.max_conformers = readConformerCount();
+    payload.engine_profile = readEngineProfile();
+
+    setBusy(true);
+    setStatus('도킹 잡을 제출하는 중...', 'info');
+    try {
+      const job = await api('/api/v1/docking/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      state.jobId = job.job_id;
+      renderJob(job);
+      if (job.progress?.terminal) {
+        await waitForJob(job.job_id);
+      } else {
+        setStatus(`잡 제출 완료: ${job.job_id}`, 'info');
+        await waitForJob(job.job_id);
+      }
+    } catch (error) {
+      setStatus(`제출 실패: ${error.message}`, 'error');
+      setBusy(false);
+    }
+  }
+
+  async function cancelJob() {
+    if (!state.jobId) {
+      setStatus('취소할 잡이 없습니다.', 'warn');
+      return;
+    }
+    try {
+      const job = await api(`/api/v1/docking/jobs/${encodeURIComponent(state.jobId)}/cancel`, { method: 'POST' });
+      renderJob(job);
+      setStatus(`잡 취소 요청 처리됨: ${job.status}`, job.status === 'cancelled' ? 'warn' : 'info');
+    } catch (error) {
+      setStatus(`취소 실패: ${error.message}`, 'error');
+    }
+  }
+
+  function init() {
+    const submit = byId('btnDockingSubmit');
+    if (!submit) return;
+    submit.addEventListener('click', submitJob);
+    byId('btnDockingCancel')?.addEventListener('click', cancelJob);
+    byId('btnDockingRefresh')?.addEventListener('click', () => {
+      checkHealth();
+      if (state.jobId) {
+        waitForJob(state.jobId).catch((error) => setStatus(error.message, 'error'));
+      }
+    });
+    setBusy(false);
+    checkHealth();
+  }
+
+  window.CommercialBridge = {
+    apiBase: API_BASE,
+    checkHealth,
+    submitJob,
+    cancelJob,
+    loadResult,
+    getLastJob: () => state.lastJob,
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

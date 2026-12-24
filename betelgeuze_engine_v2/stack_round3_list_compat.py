@@ -14,7 +14,7 @@ import json
 import sys
 from collections.abc import Mapping
 
-import torch
+from betelgeuze_engine_v2._array_backend import clone_like, is_torch_tensor
 
 
 STACK_ROUND3_LIST_COMPAT_SCHEMA_ID = (
@@ -24,6 +24,8 @@ STACK_ROUND3_LIST_COMPAT_SCHEMA_ID = (
 
 class FrozenList(list):
     """List-compatible ordered metadata with all mutation operations disabled."""
+
+    _BETELGEUZE_FROZEN = True
 
     @staticmethod
     def _immutable(*args: object, **kwargs: object) -> None:
@@ -59,6 +61,8 @@ class FrozenList(list):
 class FrozenDict(dict):
     """Dict-compatible structured metadata with mutation operations disabled."""
 
+    _BETELGEUZE_FROZEN = True
+
     @staticmethod
     def _immutable(*args: object, **kwargs: object) -> None:
         del args, kwargs
@@ -81,17 +85,45 @@ class FrozenDict(dict):
         return self
 
 
+def _value_is_immut_fast(v: Any) -> bool:
+    if v is None:
+        return True
+    t = type(v)
+    if t is str or t is int or t is float or t is bool:
+        return True
+    if t is tuple:
+        return all(_value_is_immut_fast(x) for x in v)
+    return bool(getattr(v, "_bgz_immut", False))
+
+
 def _deep_freeze_compatible(value: Any) -> Any:
+    t = type(value)
+    if value is None or t is str or t is int or t is float or t is bool:
+        return value
+    if t is FrozenDict or t is FrozenList:
+        return value
     if isinstance(value, Mapping):
-        return FrozenDict(
-            {
-                key: _deep_freeze_compatible(item)
-                for key, item in value.items()
-            }
-        )
-    if isinstance(value, list):
-        return FrozenList(_deep_freeze_compatible(item) for item in value)
-    if isinstance(value, tuple):
+        if not value:
+            fd = FrozenDict()
+            object.__setattr__(fd, "_bgz_immut", True)
+            return fd
+        out: dict[Any, Any] = {}
+        immut = True
+        for key, item in value.items():
+            fk = _deep_freeze_compatible(key)
+            fi = _deep_freeze_compatible(item)
+            out[fk] = fi
+            if immut and not (_value_is_immut_fast(fk) and _value_is_immut_fast(fi)):
+                immut = False
+        fd = FrozenDict(out)
+        object.__setattr__(fd, "_bgz_immut", immut)
+        return fd
+    if t is list:
+        items = [_deep_freeze_compatible(item) for item in value]
+        fl = FrozenList(items)
+        object.__setattr__(fl, "_bgz_immut", all(_value_is_immut_fast(x) for x in items))
+        return fl
+    if t is tuple:
         return tuple(_deep_freeze_compatible(item) for item in value)
     if isinstance(value, (set, frozenset)):
         return tuple(
@@ -100,8 +132,8 @@ def _deep_freeze_compatible(value: Any) -> Any:
                 key=repr,
             )
         )
-    if isinstance(value, torch.Tensor):
-        return value.detach().clone().contiguous()
+    if is_torch_tensor(value):
+        return clone_like(value)
     return value
 
 
