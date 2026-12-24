@@ -3648,3 +3648,21 @@ uint64_t live_allocation_count(const bg_context &context) noexcept {
 #undef BG_DOCKING_TORSION_V7_REFINE_FIXED64
 #undef BG_DOCKING_TORSION_V7_DESTROY
 #undef BG_DOCKING_TORSION_V7_CREATE
+
+#define BG_SCORER_V2_AFFINITY_CREATE \
+    bg_hip_fast_scorer_v2_affinity_grid_create
+#define BG_SCORER_V2_AFFINITY_DESTROY \
+    bg_hip_fast_scorer_v2_affinity_grid_destroy
+#define BG_SCORER_V2_AFFINITY_SCORE_BATCH \
+    bg_hip_fast_scorer_v2_affinity_grid_score_batch
+#define BG_SCORER_V2_AFFINITY_PROBE_AVAILABLE \
+    bg_hip_fast_scorer_v2_affinity_grid_provider_is_available_v1
+#define BG_SCORER_V2_AFFINITY_LANE "hip_fast"
+#define BG_SCORER_V2_AFFINITY_FAST_BATCH 1
+#include "docking_scorer_v2_affinity.hip"
+#undef BG_SCORER_V2_AFFINITY_FAST_BATCH
+#undef BG_SCORER_V2_AFFINITY_LANE
+#undef BG_SCORER_V2_AFFINITY_PROBE_AVAILABLE
+#undef BG_SCORER_V2_AFFINITY_SCORE_BATCH
+#undef BG_SCORER_V2_AFFINITY_DESTROY
+#undef BG_SCORER_V2_AFFINITY_CREATE
