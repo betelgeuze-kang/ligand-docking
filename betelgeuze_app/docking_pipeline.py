@@ -140,11 +140,13 @@ SOFT_CORE_MAX_TORSION_STEP = 0.5
 REFINEMENT_SET_MAX = 16
 REFINEMENT_SET_MIN = 12
 CLAIM_SAFE_REASON = (
-    "research prototype: pose score is an uncalibrated chemistry-aware "
-    "scorer_v1 ordering score with unvalidated deterministic proxy partial "
-    "charges, not a calibrated or validated binding affinity; p0_validity is "
-    "a diagnostic, not a PoseBusters or production gate; no scientific "
-    "validity, calibrated free-energy, or affinity claim is made"
+    "research prototype: the active flagship pose score is the uncalibrated "
+    "chemistry-aware scorer_v2 (v2+ils+r35) ordering score with unvalidated "
+    "deterministic proxy partial charges; legacy v1 mode uses the historical "
+    "scorer_v1 with the same unvalidated proxy charges; these scores are not "
+    "a calibrated or validated binding affinity; p0_validity is a diagnostic, "
+    "not a PoseBusters or production gate; no scientific validity, "
+    "calibrated free-energy, or affinity claim is made"
 )
 DEFAULT_RADIUS_ANGSTROM = 1.70
 
