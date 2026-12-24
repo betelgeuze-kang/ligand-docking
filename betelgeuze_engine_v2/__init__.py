@@ -506,6 +506,5 @@ __all__ = [
 # Preserve the historical eager-installer behavior for legacy processes that
 # already imported torch before Engine v2; pure NumPy inference processes never
 # enter this branch.
-if "torch" in _sys.modules:
+if _sys.modules.get("torch") is not None:
     _ensure_legacy_installers()
-

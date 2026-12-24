@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
+import os
+from pathlib import Path
+import tempfile
+from typing import Any
 
 import numpy as np
 
@@ -251,9 +256,266 @@ def sdf_v2000_string(
     )
 
 
+def _sd_tag_name(raw_name: Any) -> str:
+    if not isinstance(raw_name, str):
+        raise MolecularWriteError("SD data tag names must be strings")
+    name = raw_name.strip()
+    if (
+        not name
+        or name != raw_name
+        or any(char in name for char in ("\r", "\n", "<", ">"))
+    ):
+        raise MolecularWriteError(f"invalid SD data tag name: {raw_name!r}")
+    return name
+
+
+def _sd_value_text(value: Any) -> str:
+    if value is None:
+        return "NA"
+    if isinstance(value, (bool, np.bool_)):
+        return "true" if bool(value) else "false"
+    if isinstance(value, (int, np.integer)):
+        return str(int(value))
+    if isinstance(value, (float, np.floating)):
+        number = float(value)
+        if not math.isfinite(number):
+            raise MolecularWriteError("SD data values must be finite floats")
+        return repr(number)
+    if isinstance(value, str):
+        return (
+            value.replace("\\", "\\\\")
+            .replace("\r", "\\r")
+            .replace("\n", "\\n")
+        )
+    raise MolecularWriteError(
+        "SD data values must be str, bool, int, finite float or None, "
+        f"got {type(value).__name__}"
+    )
+
+
+def _normalize_sd_properties(
+    properties: Mapping[str, Any] | Sequence[tuple[str, Any]] | None,
+) -> tuple[tuple[str, str], ...]:
+    if properties is None:
+        return ()
+    if isinstance(properties, Mapping):
+        raw_pairs = list(properties.items())
+    elif isinstance(properties, Sequence) and not isinstance(
+        properties, (str, bytes, bytearray)
+    ):
+        raw_pairs = []
+        for item in properties:
+            if (
+                not isinstance(item, (tuple, list))
+                or len(item) != 2
+            ):
+                raise MolecularWriteError(
+                    "SD properties sequence must contain (tag, value) pairs"
+                )
+            raw_pairs.append((item[0], item[1]))
+    else:
+        raise MolecularWriteError(
+            "SD properties must be a mapping or sequence of (tag, value) pairs"
+        )
+    normalized: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw_name, raw_value in raw_pairs:
+        name = _sd_tag_name(raw_name)
+        if name in seen:
+            raise MolecularWriteError(f"duplicate SD data tag: {name!r}")
+        seen.add(name)
+        normalized.append((name, _sd_value_text(raw_value)))
+    return tuple(normalized)
+
+
+def sdf_v2000_record_with_properties(
+    system: AllAtomSystem,
+    *,
+    model_index: int = 0,
+    title: str | None = None,
+    properties: Mapping[str, Any] | Sequence[tuple[str, Any]] | None = None,
+) -> tuple[str, WriterReceipt]:
+    """Serialize one strict SDF V2000 record with optional SD data fields.
+
+    The molfile block is produced by :func:`sdf_v2000_string` unchanged.  When
+    ``properties`` is non-empty, each property is emitted as one ``>  <TAG>``
+    line, one value line and one standard SD blank separator line between
+    ``M  END`` and the terminating ``$$$$``, in the caller-provided tag order
+    (duplicate tags are rejected).  Values are made single-line
+    deterministically: booleans become ``true``/``false``, finite floats use
+    round-trip ``repr``, ``None`` becomes ``NA``, and string
+    backslashes/CR/LF are escaped as ``\\\\``, ``\\r`` and ``\\n``.
+
+    These data fields are a flat export convention only.  The bounded Engine
+    v2 strict SDF ingest parser rejects data fields after ``M  END``; use an
+    SD-aware reader (for example RDKit ``SDMolSupplier``) to consume them.
+    """
+
+    base_text, base_receipt = sdf_v2000_string(
+        system, model_index=model_index, title=title
+    )
+    normalized = _normalize_sd_properties(properties)
+    if not normalized:
+        return base_text, base_receipt
+    terminator = "M  END\n$$$$\n"
+    if not base_text.endswith(terminator):
+        raise MolecularWriteError("strict SDF V2000 record has an unexpected terminator")
+    property_blocks: list[str] = []
+    for name, value in normalized:
+        property_blocks.append(f">  <{name}>\n{value}\n\n")
+    text = (
+        base_text[: -len("$$$$\n")]
+        + "".join(property_blocks)
+        + "$$$$\n"
+    )
+    receipt = WriterReceipt(
+        format="sdf_v2000_sd_record_v1",
+        atom_count=base_receipt.atom_count,
+        bond_count=base_receipt.bond_count,
+        model_index=base_receipt.model_index,
+        limitations=(
+            "single_molecule_record_with_sd_data_fields",
+            "single_coordinate_model",
+            "no_periodic_cell",
+            "no_sanitization_or_aromaticity_perception",
+            "sd_data_fields_single_line_escaped",
+            "sd_data_fields_not_parsed_by_strict_engine_v2_sdf_parser",
+        ),
+    )
+    return text, receipt
+
+
+def _pose_system_with_coordinates(
+    system: AllAtomSystem, coordinates: Any
+) -> AllAtomSystem:
+    pose_coordinates = to_numpy(coordinates, dtype=np.float64)
+    if pose_coordinates.ndim == 3:
+        if pose_coordinates.shape[0] != 1:
+            raise MolecularWriteError(
+                "each pose must contain exactly one coordinate model"
+            )
+        pose_coordinates = pose_coordinates[0]
+    if pose_coordinates.ndim != 2 or pose_coordinates.shape[1] != 3:
+        raise MolecularWriteError(
+            "pose coordinates must have shape [N, 3] or [1, N, 3]"
+        )
+    if int(pose_coordinates.shape[0]) != int(system.atom_count):
+        raise MolecularWriteError(
+            f"pose coordinates contain {pose_coordinates.shape[0]} atoms but "
+            f"topology contains {system.atom_count}"
+        )
+    if not bool(np.isfinite(pose_coordinates).all()):
+        raise MolecularWriteError("pose coordinates must be finite")
+    return AllAtomSystem(
+        system_id=system.system_id,
+        atoms=system.atoms,
+        bonds=system.bonds,
+        residues=system.residues,
+        chains=system.chains,
+        coordinates=np.ascontiguousarray(
+            pose_coordinates, dtype=np.float64
+        )[None, :, :],
+        provenance=system.provenance,
+        cell=system.cell,
+        coordinate_unit=system.coordinate_unit,
+        metadata=dict(system.metadata),
+        schema_id=system.schema_id,
+    )
+
+
+def write_multi_pose_sdf(
+    path: str | Path,
+    system: AllAtomSystem,
+    coordinates: Sequence[Any],
+    *,
+    titles: str | Sequence[str | None] | None = None,
+    properties: Sequence[
+        Mapping[str, Any] | Sequence[tuple[str, Any]] | None
+    ]
+    | None = None,
+) -> tuple[WriterReceipt, ...]:
+    """Write one SDF V2000 record per pose to ``path`` atomically.
+
+    ``system`` supplies the topology (atom/bond/residue/chain metadata,
+    including aromaticity, formal charge and stereo parity/stereo codes).
+    Each entry of ``coordinates`` replaces the coordinate model for one
+    record, in the provided order, and must have shape ``[N, 3]`` (or
+    ``[1, N, 3]``).  ``titles`` and ``properties`` align 1:1 with the pose
+    sequence; a single string title applies to every record.  Tag order,
+    escaping and missing-value conventions are those of
+    :func:`sdf_v2000_record_with_properties`.  The complete file is rendered
+    in memory before an atomic same-directory replacement, so a validation or
+    I/O failure never leaves a partial SDF file.  Returns the per-record
+    receipts.
+    """
+
+    pose_coordinates = list(coordinates)
+    if not pose_coordinates:
+        raise MolecularWriteError(
+            "write_multi_pose_sdf requires at least one pose coordinate array"
+        )
+    if properties is None:
+        pose_properties: list[Any] = [None] * len(pose_coordinates)
+    else:
+        pose_properties = list(properties)
+        if len(pose_properties) != len(pose_coordinates):
+            raise MolecularWriteError(
+                "properties must align 1:1 with pose coordinates"
+            )
+    if titles is None:
+        pose_titles: list[str | None] = [None] * len(pose_coordinates)
+    elif isinstance(titles, str):
+        pose_titles = [titles] * len(pose_coordinates)
+    else:
+        pose_titles = list(titles)
+        if len(pose_titles) != len(pose_coordinates):
+            raise MolecularWriteError(
+                "titles must align 1:1 with pose coordinates"
+            )
+    records: list[str] = []
+    receipts: list[WriterReceipt] = []
+    for pose_coords, title, pose_props in zip(
+        pose_coordinates, pose_titles, pose_properties
+    ):
+        pose_system = _pose_system_with_coordinates(system, pose_coords)
+        record_text, receipt = sdf_v2000_record_with_properties(
+            pose_system,
+            model_index=0,
+            title=title,
+            properties=pose_props,
+        )
+        records.append(record_text)
+        receipts.append(receipt)
+
+    output_path = Path(path)
+    file_text = "".join(records)
+    temporary_path: str | None = None
+    try:
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=f".{output_path.name}.",
+            suffix=".tmp",
+            dir=str(output_path.parent),
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(file_text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, output_path)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError:
+                pass
+    return tuple(receipts)
+
+
 __all__ = [
     "MolecularWriteError",
     "WriterReceipt",
     "pdb_string",
+    "sdf_v2000_record_with_properties",
     "sdf_v2000_string",
+    "write_multi_pose_sdf",
 ]
