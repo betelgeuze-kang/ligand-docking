@@ -8,7 +8,7 @@ The `v0.7.1-beta` hotfix is on top of `v0.7.0-beta` and changes no benchmark tab
 
 ## Step7 / v0.8.0-beta note (sealed evidence unchanged)
 
-The `v0.8.0-beta` Step7 release adds SMILES/pH 7.4 heuristic ligand preparation in the CLI/API/viewer and a real ROCm 6.0.2/gfx1030 HIP provider report. It changes **no** benchmark table, number, model weight, sealed evaluation, or claim boundary; `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False` remain in force. The pH 7.4 heuristic is uncalibrated input preparation only, not a validated binding-affinity claim. Real `hip_safe`/`hip_fast` vs Rust CPU `scorer_v2` parity is within `max |Δ| = 1.78e-15` (<=`1e-12`, all eight terms), while the measured small-workload `hip_fast` batch lane is slower than Rust CPU 4-thread throughput (no speedup claimed); full honest results and limits are in `benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json`. The reduced-budget 4-way `guided_seeds`/`post_relax` diagnostic is summarized in §3c below (`benchmarks/docking_search_v2/evidence/wave4_ablation_report.json` + `.md`); both features remain opt-in defaults off.
+The `v0.8.0-beta` Step7 release adds SMILES/pH 7.4 heuristic ligand preparation in the CLI/API/viewer, a real ROCm 6.0.2/gfx1030 HIP provider report, and a bounded LIT-PCBA VS enrichment diagnostic. It changes **no** benchmark table, number, model weight, sealed evaluation, or claim boundary; `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False` remain in force. The pH 7.4 heuristic is uncalibrated input preparation only, not a validated binding-affinity claim. Real `hip_safe`/`hip_fast` vs Rust CPU `scorer_v2` parity is within `max |Δ| = 1.78e-15` (<=`1e-12`, all eight terms), while the measured small-workload `hip_fast` batch lane is slower than Rust CPU 4-thread throughput (no speedup claimed); full honest results and limits are in `benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json`. The reduced-budget 4-way `guided_seeds`/`post_relax` diagnostic is summarized in §3c below (`benchmarks/docking_search_v2/evidence/wave4_ablation_report.json` + `.md`); both features remain opt-in defaults off. The conditional bounded-subset VS enrichment diagnostic is summarized in §3d below (`benchmarks/docking_search_v2/evidence/vs_enrichment_report.json` + `.md`); it is not comparable to full-library LIT-PCBA or the sealed tables above and promotes no claim.
 
 ## 1. Public benchmark summary (primary evidence)
 
@@ -91,6 +91,31 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 - **Timing / relaxation:** CASF-85 A0/A1/A2/A3 mean wall `2.952/2.997/3.065/3.086 s`; guided-mean overhead `~114 ms` (A1) / `~101 ms` (A3); post_relax `~287 ms` (A2) / `~285 ms` (A3). `post_relax` accepted all relaxed poses (`425/0`, `500/0`, `435/0` for CASF-85/PB-Unseen-100/Source C-87), mean energy delta `-1.694/-1.730/-0.752`. PB validity preserved (`85/85`, `100/100`, `87/87`), but PB Chem-Valid top-1 regresses under coordinate-only relaxation (see table).
 - **Offline GB proxy rerank diagnostic (post-hoc; never changes product):** top-1 CASF-85 `A0 21/85, A1 26, A2 14, A3 16`; PB-Unseen-100 `33, 37, 31, 25`; Source C-87 `25, 20, 15, 11`.
 - **Honest conclusion (zero-spin):** no option meets `p<0.05` + PB Chem-Valid non-regression + reasonable benefit criteria. Keep both `guided_seeds` and `post_relax` **opt-in with defaults off; do NOT promote either to default**. `post_relax` coordinate-only relaxation shows PB Chem-Valid degradation (`74–75%` on CASF-85/PB-Unseen-100, `94.3%` Source C) and lower top-1 on the diagnostic budget; `guided_seeds` is mixed/neutral (CASF +6 nominal `p=0.21`, Source C -5 `p=0.18`, PB-Unseen 0 `p=1.0`). Sealed tables above are unchanged; all claim flags remain `False`.
+
+## 3d. VS enrichment diagnostic (bounded LIT-PCBA; conditional, NOT comparable to sealed tables or full-library LIT-PCBA)
+
+**Protocol / scope:** deterministic bounded 5-target LIT-PCBA subset (`ESR1_ago`: 13 actives/100 decoys; `ESR1_ant`: 100/100; `MTORC1`: 97/100; `PPARG`: 27/100; `TP53`: 79/100; pooled `N=816` = `316` actives + `500` decoys). All detected actives were retained; decoys are the deterministic first 100 per target from the provided bounded subset (`/tmp/lit_pcba_subset_400`). The decoy cap inflates active prevalence to **38.7%** relative to full LIT-PCBA; metrics are conditional on this bounded subset and fast screening budget and are **not comparable to full-library LIT-PCBA or the sealed e16/p32 tables above**. Engines: Betelgeuze flagship `v2+ils+r35` fast screening (`ils_exhaustiveness=4, ils_n_polish=8, ils_mc_steps=0, ils_thread_count=1, refine=False, top_k=1, max_conformers=1`, rescorer r2 default + r3 r35; top-1 `rescorer_r3_score` lower better) vs `smina.static` Vina (`--scoring vina --exhaustiveness 4 --num_modes 1 --seed 7 --cpu 4`; top-1 Vina affinity lower better), on identical prepared SDFs (W1 pH 7.4 heuristic/ETKDGv3/MMFF94s), receptors, and pocket boxes. All 816 cases scored for both engines (`0` failures/unscored). Source reports: `benchmarks/docking_search_v2/evidence/vs_enrichment_report.json` and `.md` (`claim_safe=False`, `calibrated=False`, `scientifically_validated=False`).
+
+### Pooled (`N=816`, 316 actives / 500 decoys; raw-score concatenation, diagnostic only)
+
+| Engine | EF1% | EF5% | BEDROC (α=80.5) | ROC-AUC | PR-AUC (AP) | Mean wall s/ligand | Scored/failed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Betelgeuze (`v2+ils+r35`) | 1.435 | 1.512 | 0.600 | 0.603 | 0.492 | 2.107 | 816/0 |
+| `smina` (Vina) | 1.722 | 1.134 | 0.489 | 0.596 | 0.457 | 5.186 | 816/0 |
+
+**Honest result:** Betelgeuze leads on EF5%, BEDROC, ROC-AUC, and PR-AUC and is **~2.46× faster per ligand**, but pooled **EF1% is worse than `smina` (`1.435` vs `1.722`)**, and per-target behavior is mixed. No full-library or default-promotion enrichment superiority is claimed.
+
+### Per-target key enrichment metrics
+
+| Target (actives/decoys) | Betelgeuze EF1% | `smina` EF1% | Betelgeuze BEDROC | `smina` BEDROC |
+|---|---:|---:|---:|---:|
+| ESR1_ago (13/100) | 4.346 | 0.000 | 0.250 | 0.000 |
+| ESR1_ant (100/100) | 1.000 | 2.000 | 0.465 | 0.854 |
+| MTORC1 (97/100) | 1.015 | 0.000 | 0.594 | 0.245 |
+| PPARG (27/100) | 4.704 | 0.000 | 0.983 | 0.074 |
+| TP53 (79/100) | 0.000 | 2.266 | 0.362 | 0.888 |
+
+- **Limits / zero-spin:** only 5 deterministic targets from the bounded local subset (not all 15 LIT-PCBA targets); decoy capping inflates prevalence; both engines use reduced fast screening budgets, not the sealed e16/p32 or smina exh8/modes9 configurations; pooled metrics concatenate raw top-1 scores across targets, which may not be calibrated across targets, so **per-target tables are the primary diagnostic** and pooled metrics are diagnostic only. Metric definitions: PR-AUC is average precision (step integral); deterministic ties broken by `ligand_id`; EF uses `ceil(N*1%)`/`ceil(N*5%)` with a minimum of one compound. Uncalibrated research prototype: no default/affinity/product claim promotion; all scientific claim flags remain `False`; sealed tables/numbers above are unchanged.
 
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
