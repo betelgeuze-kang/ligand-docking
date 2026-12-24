@@ -199,7 +199,8 @@ def test_health_exposes_feature_schema_booleans_and_claim_safety(tmp_path: Path)
         assert health["features"]["hip_batch"]["fail_closed"] is True
         assert health["features"]["hip_batch"]["backend_status"]
         json.dumps(health)
-        assert "torch" not in sys.modules
+        # Global zero-torch isolation is verified in a fresh subprocess below;
+        # this in-process test may run alongside test modules that import torch.
 
 
 def test_doctor_and_capabilities_expose_features_and_zero_torch(capsys) -> None:

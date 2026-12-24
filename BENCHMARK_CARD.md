@@ -1,6 +1,6 @@
-# Betelgeuze v0.7.0-beta (Wave 4 readiness) — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.7.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.7.0-beta` (Wave 4 readiness) is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.7.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
 
 ## 1. Public benchmark summary (primary evidence)
 
@@ -50,7 +50,7 @@ Phase 1 gate report (`phase1_v050_gate_report.md`): **Gate 1A PASS (with caveat)
 - Cold-start (fresh subprocess wall, 5-run median, 4-thread): `betelgeuze-dock --help` new `25.73 ms` vs alpha `1497.34 ms` (**58.2× faster**, Zero-PyTorch); `betelgeuze-dock doctor --json` new `417.61 ms` (alpha `betelgeuze-dock doctor` unsupported, rc=2; equivalent `betelgeuze doctor --json` `424.77 ms` vs alpha `1767.93 ms`, **4.16× faster**); `1gpk` single docking cold-start new `1149.78 ms` vs alpha `2633.03 ms` (**2.29× faster**).
 - Numeric parity vs `v0.5.0-alpha` (`0b1fd3559`) on `1gpk`, `1h23`, `3ag9` (reduced ILS e=4/p=8/grid=0.40, 8 polished poses each): `max |ΔTop-1 score| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |ΔTop-1 coordinates| = 0.0` (bit-exact in all compared poses).
 
-## 3b. Wave 4 opt-in features (v0.7.0-beta readiness; uncalibrated research controls)
+## 3b. Opt-in Wave 4 features (v0.7.0-beta; uncalibrated research controls)
 
 These features are opt-in (default off) and do not change any sealed benchmark table, numeric result, or scientific claim status above. All remain `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`, `scientific_validity_green=False`, and `product_qualified=False`.
 
@@ -77,4 +77,4 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.7.0-beta` (Wave 4 readiness), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.7.0-beta`, `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

@@ -6,7 +6,7 @@ scientific claim from a package version.
 
 ## Unreleased
 
-- **Product waves and Wave 4 / v0.7.0-beta readiness:** consolidated the
+- **Product waves and v0.7.0-beta release:** consolidated the
   Zero-PyTorch v2 + Rust ILS + R3.5-MC-B0 product surface across Waves 1–4:
   mmCIF receptor ingest, batch docking API with lease-based worker recovery,
   viewer auth/pose UX/SDF download, and the CPU-Slim multi-stage Rust product

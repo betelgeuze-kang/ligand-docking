@@ -31,7 +31,7 @@ POSE_SDF = (
     ">  <score>\n-7.500\n\n"
     ">  <rescore>\n-7.800\n\n"
     ">  <validity>\nvalid\n\n"
-    ">  <version>\nv0.6.5-beta\n\n"
+    ">  <version>\nv0.7.0-beta\n\n"
     ">  <claim_safe>\nfalse\n\n"
     "$$$$\n"
 )
