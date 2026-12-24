@@ -182,8 +182,9 @@ def _dock_parser() -> argparse.ArgumentParser:
         dest="smiles",
         default=None,
         help=(
-            "ligand SMILES string prepared through the bounded pH 7.4 heuristic "
-            "(uncalibrated research preparation; writes prepared_ligand.sdf)"
+            "ligand SMILES string prepared through the bounded pH-aware "
+            "approximate-pKa heuristic at --ph (uncalibrated research "
+            "preparation; writes prepared_ligand.sdf)"
         ),
     )
     parser.add_argument(
@@ -191,7 +192,10 @@ def _dock_parser() -> argparse.ArgumentParser:
         dest="ph",
         type=_ph_float,
         default=7.4,
-        help="pH for --smiles heuristic preparation in [0, 14] (default: 7.4)",
+        help=(
+            "pH for --smiles pH-aware approximate-pKa heuristic preparation "
+            "in [0, 14] (default: 7.4)"
+        ),
     )
     parser.add_argument(
         "--protonation-policy",
@@ -200,7 +204,8 @@ def _dock_parser() -> argparse.ArgumentParser:
         default="ph74_heuristic",
         help=(
             "protonation policy for --smiles preparation: ph74_heuristic "
-            "(default) or off"
+            "(legacy policy id; pH-aware approximate-pKa heuristic at requested "
+            "--ph, default) or off (no pH transformations)"
         ),
     )
     parser.add_argument("--out-dir", "--output-dir", dest="out_dir", required=True)
