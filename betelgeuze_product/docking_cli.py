@@ -6,6 +6,34 @@ import sys
 
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments in (["--version"], ["-V"]):
+        sys.stdout.write(
+            "betelgeuze-dock v0.5.0-beta (Public Beta, claim_safe=False; "
+            "flagship preset beta-r35 = v2 + Rust ILS + R3.5-MC-B0)\n"
+        )
+        return 0
+    if arguments and arguments[0] == "doctor":
+        from betelgeuze_app.cli import main as app_cli_main
+
+        return app_cli_main(["doctor", *arguments[1:]])
+    # One-click product flagship docking: ``betelgeuze-dock dock ...`` (or the
+    # explicit ``--preset beta-r35`` invocation) routes through the full
+    # v2 + Rust ILS + R3.5-MC-B0 pipeline without importing the legacy
+    # synthetic standalone CLI or torch.
+    if arguments and arguments[0] in {"dock", "beta-dock", "full-dock"}:
+        from betelgeuze_app.cli import _run_dock
+
+        return _run_dock(arguments[1:])
+    if arguments and any(
+        token in arguments
+        for token in (
+            "--preset", "--receptor", "--receptor-path", "--ligand", "--ligand-path",
+            "--scorer", "--scorer-version", "--search-engine", "--rescorer",
+        )
+    ):
+        from betelgeuze_app.cli import _run_dock
+
+        return _run_dock(arguments)
     if arguments and arguments[0] == "prepared-jobs":
         from .prepared_lifecycle_cli import main as prepared_jobs_main
 
@@ -16,6 +44,9 @@ def main(argv=None):
     if arguments in (["--help"], ["-h"]):
         parser = engine_cli._parser()
         parser.epilog = (
+            "Betelgeuze v0.5.0-beta Public Beta (claim_safe=False). "
+            "Flagship docking: betelgeuze-dock dock ... (default beta-v0.5 profile: "
+            "v2 + Rust ILS + R3.5-MC-B0). "
             "Installed prepared-molecule research: "
             "betelgeuze-dock prepared-refine --help; "
             "betelgeuze-dock prepared-jobs --help"

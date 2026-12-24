@@ -12,10 +12,11 @@ from __future__ import annotations
 
 from typing import Any
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.docking.p0_validity import DEFAULT_RADII_ANGSTROM
 from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._array_backend import is_floating_array, is_torch_tensor, to_numpy
 
 REPORT_VERSION = "docking_pose_interactions_v1"
 SCHEMA_ID = "betelgeuze.docking.pose_interactions/1.0.0"
@@ -49,24 +50,20 @@ def _radius(element: str) -> float:
 
 
 def _validate_ligand_coordinates(
-    ligand: AllAtomSystem, ligand_coordinates: torch.Tensor
-) -> torch.Tensor:
-    if not isinstance(ligand_coordinates, torch.Tensor):
-        raise TypeError("ligand_coordinates must be a torch.Tensor")
+    ligand: AllAtomSystem, ligand_coordinates: Any
+) -> np.ndarray:
+    if not (is_torch_tensor(ligand_coordinates) or isinstance(ligand_coordinates, np.ndarray)):
+        raise TypeError("ligand_coordinates must be a torch.Tensor or numpy.ndarray")
     expected = (int(ligand.atom_count), 3)
     if tuple(ligand_coordinates.shape) != expected:
         raise ValueError(
             f"ligand_coordinates must have shape {expected}, got "
             f"{tuple(ligand_coordinates.shape)}"
         )
-    if not ligand_coordinates.is_floating_point():
+    if not is_floating_array(ligand_coordinates):
         raise TypeError("ligand_coordinates must use a floating-point dtype")
-    coordinates = (
-        ligand_coordinates.detach()
-        .to(device="cpu", dtype=torch.float64)
-        .clone()
-    )
-    if not bool(torch.isfinite(coordinates).all().item()):
+    coordinates = to_numpy(ligand_coordinates, dtype=np.float64).copy(order="C")
+    if not bool(np.isfinite(coordinates).all()):
         raise ValueError("ligand_coordinates must be finite")
     return coordinates
 
@@ -197,8 +194,8 @@ def _contact_record(
 
 
 def _sorted_pair_tuples(
-    pairs: torch.Tensor,
-    distances: torch.Tensor,
+    pairs: np.ndarray,
+    distances: np.ndarray,
     ligand_positions: list[int],
     receptor_positions: list[int],
 ) -> list[tuple[float, int, int, int, int]]:
@@ -208,7 +205,7 @@ def _sorted_pair_tuples(
     for i_local, j_local in pairs.tolist():
         decorated.append(
             (
-                float(distances[i_local, j_local].item()),
+                float(distances[i_local, j_local]),
                 int(receptor_positions[j_local]),
                 int(ligand_positions[i_local]),
                 int(i_local),
@@ -222,7 +219,7 @@ def _sorted_pair_tuples(
 def analyze_pose_interactions(
     receptor: AllAtomSystem,
     ligand: AllAtomSystem,
-    ligand_coordinates: torch.Tensor,
+    ligand_coordinates: Any,
 ) -> dict[str, Any]:
     """Analyze geometric receptor-ligand contacts for one ligand pose.
 
@@ -236,14 +233,12 @@ def analyze_pose_interactions(
     if ligand.atom_count == 0 or receptor.atom_count == 0 or receptor.model_count == 0:
         return report
 
-    receptor_coords_all = (
-        receptor.coordinates[0].detach().to(device="cpu", dtype=torch.float64).clone()
-    )
+    receptor_coords_all = to_numpy(receptor.coordinates[0], dtype=np.float64).copy(order="C")
     if receptor_coords_all.shape != (receptor.atom_count, 3):
         raise ValueError(
             "receptor.coordinates[0] must have shape (receptor.atom_count, 3)"
         )
-    if not bool(torch.isfinite(receptor_coords_all).all().item()):
+    if not bool(np.isfinite(receptor_coords_all).all()):
         raise ValueError("receptor coordinates must be finite")
 
     ligand_elements = [_element(atom) for atom in ligand.atoms]
@@ -262,10 +257,10 @@ def analyze_pose_interactions(
 
     ligand_heavy_elements = [ligand_elements[i] for i in ligand_heavy_positions]
     ligand_heavy_coords = ligand_coords_all[
-        torch.tensor(ligand_heavy_positions, dtype=torch.long)
+        np.asarray(ligand_heavy_positions, dtype=np.int64)
     ]
     receptor_heavy_coords = receptor_coords_all[
-        torch.tensor(receptor_heavy_positions, dtype=torch.long)
+        np.asarray(receptor_heavy_positions, dtype=np.int64)
     ]
 
     max_radius = max(
@@ -276,50 +271,50 @@ def analyze_pose_interactions(
         POLAR_ELECTROSTATIC_CUTOFF_ANGSTROM,
         CLASH_VDW_OVERLAP_SCALE * 2.0 * max_radius,
     )
-    low = ligand_heavy_coords.min(dim=0).values - max_cutoff
-    high = ligand_heavy_coords.max(dim=0).values + max_cutoff
-    in_box = ((receptor_heavy_coords >= low) & (receptor_heavy_coords <= high)).all(dim=1)
-    selected_local = torch.nonzero(in_box, as_tuple=False).flatten().tolist()
+    low = ligand_heavy_coords.min(axis=0) - max_cutoff
+    high = ligand_heavy_coords.max(axis=0) + max_cutoff
+    in_box = ((receptor_heavy_coords >= low) & (receptor_heavy_coords <= high)).all(axis=1)
+    selected_local = np.flatnonzero(in_box).tolist()
     if not selected_local:
         return report
 
     receptor_positions = [receptor_heavy_positions[i] for i in selected_local]
     receptor_ex = receptor_heavy_coords[
-        torch.tensor(selected_local, dtype=torch.long)
+        np.asarray(selected_local, dtype=np.int64)
     ]
     receptor_ex_elements = [receptor_elements[i] for i in receptor_positions]
     receptor_meta = _receptor_residue_metadata(receptor, receptor_positions)
-    receptor_radii = torch.tensor(
-        [_radius(element) for element in receptor_ex_elements], dtype=torch.float64
+    receptor_radii = np.asarray(
+        [_radius(element) for element in receptor_ex_elements], dtype=np.float64
     )
-    ligand_radii = torch.tensor(
-        [_radius(element) for element in ligand_heavy_elements], dtype=torch.float64
+    ligand_radii = np.asarray(
+        [_radius(element) for element in ligand_heavy_elements], dtype=np.float64
     )
-    ligand_charges = torch.tensor(
+    ligand_charges = np.asarray(
         [int(ligand.atoms[i].formal_charge) for i in ligand_heavy_positions],
-        dtype=torch.long,
+        dtype=np.int64,
     )
-    receptor_charges = torch.tensor(
+    receptor_charges = np.asarray(
         [int(receptor.atoms[i].formal_charge) for i in receptor_positions],
-        dtype=torch.long,
+        dtype=np.int64,
     )
 
     delta = ligand_heavy_coords[:, None, :] - receptor_ex[None, :, :]
-    distances = torch.sqrt((delta * delta).sum(dim=-1))
+    distances = np.sqrt((delta * delta).sum(axis=-1))
 
-    ligand_polar = torch.tensor(
+    ligand_polar = np.asarray(
         [element in POLAR_ELEMENTS for element in ligand_heavy_elements],
-        dtype=torch.bool,
+        dtype=bool,
     )
-    receptor_polar = torch.tensor(
+    receptor_polar = np.asarray(
         [element in POLAR_ELEMENTS for element in receptor_ex_elements],
-        dtype=torch.bool,
+        dtype=bool,
     )
-    ligand_carbon = torch.tensor(
-        [element == "C" for element in ligand_heavy_elements], dtype=torch.bool
+    ligand_carbon = np.asarray(
+        [element == "C" for element in ligand_heavy_elements], dtype=bool
     )
-    receptor_carbon = torch.tensor(
-        [element == "C" for element in receptor_ex_elements], dtype=torch.bool
+    receptor_carbon = np.asarray(
+        [element == "C" for element in receptor_ex_elements], dtype=bool
     )
 
     hbond_mask = (
@@ -351,7 +346,7 @@ def analyze_pose_interactions(
         "steric_clashes": clash_mask,
     }
     pairs_by_kind = {
-        name: torch.nonzero(mask, as_tuple=False) for name, mask in masks.items()
+        name: np.argwhere(mask) for name, mask in masks.items()
     }
     sorted_by_kind = {
         name: _sorted_pair_tuples(
@@ -367,7 +362,7 @@ def analyze_pose_interactions(
             extra: dict[str, Any] | None = None
             if kind == "steric_clash":
                 radius_sum = float(
-                    ligand_radii[i_local].item() + receptor_radii[j_local].item()
+                    float(ligand_radii[i_local]) + float(receptor_radii[j_local])
                 )
                 threshold = CLASH_VDW_OVERLAP_SCALE * radius_sum
                 extra = {
@@ -380,8 +375,8 @@ def analyze_pose_interactions(
                 }
             elif kind == "polar_electrostatic_proximity":
                 extra = {
-                    "receptor_formal_charge": int(receptor_charges[j_local].item()),
-                    "ligand_formal_charge": int(ligand_charges[i_local].item()),
+                    "receptor_formal_charge": int(receptor_charges[j_local]),
+                    "ligand_formal_charge": int(ligand_charges[i_local]),
                 }
             records.append(
                 _contact_record(
@@ -411,15 +406,15 @@ def analyze_pose_interactions(
 
     key_residues: set[str] = set()
     for pairs in pairs_by_kind.values():
-        if pairs.numel() == 0:
+        if int(pairs.size) == 0:
             continue
-        for j_local in torch.unique(pairs[:, 1]).tolist():
+        for j_local in np.unique(pairs[:, 1]).tolist():
             key_residues.add(receptor_meta[int(j_local)]["residue_label"])
 
     hbond_pairs = pairs_by_kind["hbonds"]
     participating_ligand_indices: set[int] = set()
-    if hbond_pairs.numel() > 0:
-        for i_local in torch.unique(hbond_pairs[:, 0]).tolist():
+    if int(hbond_pairs.size) > 0:
+        for i_local in np.unique(hbond_pairs[:, 0]).tolist():
             position = ligand_heavy_positions[int(i_local)]
             participating_ligand_indices.add(int(ligand.atoms[position].index))
     attached_hydrogens = _ligand_attached_hydrogen_atom_indices(ligand)
@@ -429,8 +424,8 @@ def analyze_pose_interactions(
         {
             ligand_elements[ligand_heavy_positions[int(i_local)]]
             for i_local in (
-                torch.unique(hbond_pairs[:, 0]).tolist()
-                if hbond_pairs.numel() > 0
+                np.unique(hbond_pairs[:, 0]).tolist()
+                if int(hbond_pairs.size) > 0
                 else []
             )
         }

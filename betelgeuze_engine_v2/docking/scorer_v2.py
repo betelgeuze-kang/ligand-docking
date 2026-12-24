@@ -21,9 +21,9 @@ import math
 from typing import Any, Callable, Literal, Mapping, Sequence
 
 import numpy as np
-import torch
 
-from betelgeuze_engine_v2.docking.p0_refinement import (
+from betelgeuze_engine_v2._array_backend import is_torch_tensor, to_numpy
+from betelgeuze_engine_v2.docking.p0_refinement.types import (
     P0ObjectiveSample,
     P0TorsionRotor,
 )
@@ -477,9 +477,7 @@ def derive_scorer_v2_typing(
         lig_heavy_acceptor.append(is_acc)
         lig_heavy_donor_hs.append(hs)
 
-    rec_all_coords = np.ascontiguousarray(
-        receptor.coordinates[0].detach().to(device="cpu", dtype=torch.float64).numpy()
-    )
+    rec_all_coords = np.ascontiguousarray(receptor.coordinates_np[0], dtype=np.float64)
     rec_adj = _infer_receptor_heavy_adjacency(receptor, rec_all_coords)
     _, rec_orders = _build_bond_adjacency(receptor)
 
@@ -896,16 +894,12 @@ class ScorerV2Session:
             self.config.hbond_mode == "directional",
         )
 
-    def _to_np2(self, coords: torch.Tensor | np.ndarray) -> np.ndarray:
-        if isinstance(coords, torch.Tensor):
-            arr = coords.detach().to(device="cpu", dtype=torch.float64).contiguous().numpy()
-        else:
-            arr = np.ascontiguousarray(coords, dtype=np.float64)
-        return arr
+    def _to_np2(self, coords: Any) -> np.ndarray:
+        return to_numpy(coords, dtype=np.float64)
 
     def score_terms(
         self,
-        coords: torch.Tensor | np.ndarray,
+        coords: Any,
         *,
         soft_core: bool = False,
     ) -> dict[str, Any]:
@@ -913,7 +907,7 @@ class ScorerV2Session:
 
     def score_and_grad(
         self,
-        coords: torch.Tensor | np.ndarray,
+        coords: Any,
         *,
         soft_core: bool = False,
     ) -> tuple[float, np.ndarray]:
@@ -922,36 +916,33 @@ class ScorerV2Session:
 
     def score_batch(
         self,
-        coords_batch: torch.Tensor | np.ndarray,
+        coords_batch: Any,
         *,
         soft_core: bool = False,
     ) -> np.ndarray:
-        if isinstance(coords_batch, torch.Tensor):
-            arr = coords_batch.detach().to(device="cpu", dtype=torch.float64).contiguous().numpy()
-        else:
-            arr = np.ascontiguousarray(coords_batch, dtype=np.float64)
+        arr = to_numpy(coords_batch, dtype=np.float64)
         return np.asarray(self._native.score_batch(arr, bool(soft_core)), dtype=np.float64)
 
     def build_objective(
         self,
         *,
         soft_core: bool = False,
-    ) -> Callable[[torch.Tensor], P0ObjectiveSample]:
+    ) -> Callable[[Any], P0ObjectiveSample]:
         """Return a 1:1 P0ObjectiveSample callable backed by Rust analytic gradients."""
         native_ctx = self._native
         is_soft = bool(soft_core)
 
-        def objective(coordinates: torch.Tensor) -> P0ObjectiveSample:
-            arr = (
-                coordinates.detach()
-                .to(device="cpu", dtype=torch.float64)
-                .contiguous()
-                .numpy()
-            )
+        def objective(coordinates: Any) -> P0ObjectiveSample:
+            arr = to_numpy(coordinates, dtype=np.float64)
             value, grad_np = native_ctx.score_and_grad(arr, is_soft)
+            grad_arr = np.ascontiguousarray(grad_np, dtype=np.float64)
+            if is_torch_tensor(coordinates):
+                gradient = coordinates.detach().new_tensor(grad_arr)
+            else:
+                gradient = grad_arr
             return P0ObjectiveSample(
                 value=float(value),
-                gradient=torch.from_numpy(np.ascontiguousarray(grad_np, dtype=np.float64)),
+                gradient=gradient,
             )
 
         return objective

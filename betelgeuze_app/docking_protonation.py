@@ -23,10 +23,16 @@ import json
 import math
 from typing import Any, Mapping, Sequence
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.molecular.models import AllAtomSystem, Atom, Bond, Residue
 from betelgeuze_engine_v2.molecular.validation import require_valid_all_atom_system
+from betelgeuze_engine_v2._array_backend import (
+    array_like,
+    clone_like,
+    is_torch_tensor,
+    to_numpy,
+)
 
 RECEPTOR_H_METHOD_ID = "unvalidated_protonation_receptor_polar_h/1.0.0"
 LIGAND_RDKIT_ADD_H_METHOD_BASE_ID = "rdkit_addhs_explicit_h"
@@ -164,9 +170,9 @@ def _canonical_sha256(value: object) -> str:
 
 
 def _as_vector3(value: Any, *, label: str) -> tuple[float, float, float]:
-    if isinstance(value, torch.Tensor):
-        flat = value.detach().to(device="cpu", dtype=torch.float64).reshape(-1)
-        if flat.numel() != 3:
+    if is_torch_tensor(value):
+        flat = to_numpy(value, dtype=np.float64).reshape(-1)
+        if flat.size != 3:
             raise ValueError(f"{label} must contain exactly three coordinates")
         values = tuple(float(item) for item in flat.tolist())
     else:
@@ -185,14 +191,12 @@ def _as_vector3(value: Any, *, label: str) -> tuple[float, float, float]:
 
 
 def _coordinates_array(system: AllAtomSystem) -> list[tuple[float, float, float]]:
-    if not isinstance(system.coordinates, torch.Tensor):
-        raise TypeError("system coordinates must be a torch.Tensor")
-    if system.coordinates.ndim != 3 or system.coordinates.shape[-1] != 3:
+    if int(system.coordinates.ndim) != 3 or tuple(system.coordinates.shape)[-1] != 3:
         raise ValueError("system coordinates must have shape [M, N, 3]")
     if int(system.coordinates.shape[1]) != system.atom_count:
         raise ValueError("system coordinate atom count does not match topology")
-    coords0 = system.coordinates[0].detach().to(device="cpu", dtype=torch.float64)
-    if not bool(torch.isfinite(coords0).all().item()):
+    coords0 = to_numpy(system.coordinates[0], dtype=np.float64)
+    if not bool(np.isfinite(coords0).all()):
         raise ValueError("system coordinates must be finite")
     return [tuple(row) for row in coords0.tolist()]
 
@@ -200,19 +204,15 @@ def _coordinates_array(system: AllAtomSystem) -> list[tuple[float, float, float]
 def _coordinates_with_appended(
     system: AllAtomSystem,
     new_xyz: Sequence[tuple[float, float, float]],
-) -> torch.Tensor:
-    old = (
-        system.coordinates.detach()
-        .to(device="cpu", dtype=torch.float64)
-        .clone()
-    )
+) -> Any:
+    old = to_numpy(system.coordinates, dtype=np.float64).copy(order="C")
     if not new_xyz:
-        return old.contiguous()
-    added = torch.tensor(new_xyz, dtype=torch.float64)
-    if not bool(torch.isfinite(added).all().item()):
+        return array_like(old, system.coordinates)
+    added = np.asarray(new_xyz, dtype=np.float64)
+    if not bool(np.isfinite(added).all()):
         raise ValueError("new atom coordinates must be finite")
-    expanded = added.unsqueeze(0).expand(old.shape[0], -1, -1)
-    return torch.cat((old, expanded), dim=1).contiguous()
+    expanded = np.broadcast_to(added[None, :, :], (old.shape[0], added.shape[0], 3))
+    return array_like(np.concatenate((old, expanded), axis=1), system.coordinates)
 
 
 def _sub(
@@ -453,7 +453,7 @@ def _derive_system(
     atoms: Sequence[Atom] | None = None,
     bonds: Sequence[Bond] | None = None,
     residues: Sequence[Residue] | None = None,
-    coordinates: torch.Tensor | None = None,
+    coordinates: Any | None = None,
     updates: Mapping[str, Any],
     operation: str,
 ) -> AllAtomSystem:
@@ -471,7 +471,7 @@ def _derive_system(
         ),
         chains=system.chains,
         coordinates=(
-            system.coordinates.detach().clone().contiguous()
+            clone_like(system.coordinates)
             if coordinates is None
             else coordinates
         ),
@@ -646,7 +646,7 @@ def _find_previous_peptide_carbon(
 def add_receptor_polar_hydrogens(
     receptor: AllAtomSystem,
     *,
-    pocket_center: Sequence[float] | torch.Tensor | None = None,
+    pocket_center: Sequence[float] | Any | None = None,
     pocket_radius_angstrom: float = 15.0,
 ) -> tuple[AllAtomSystem, dict[str, Any]]:
     """Add deterministic explicit polar hydrogens to a heavy-atom receptor."""
@@ -911,7 +911,10 @@ def add_receptor_polar_hydrogens(
     updated_coordinates = _coordinates_with_appended(receptor, new_xyz)
     bonds_tuple = tuple(bonds)
     residues_tuple = tuple(residues)
-    updated_coords_list = [tuple(row) for row in updated_coordinates[0].detach().to(device="cpu", dtype=torch.float64).tolist()]
+    updated_coords_list = [
+        tuple(row)
+        for row in to_numpy(updated_coordinates, dtype=np.float64)[0].tolist()
+    ]
     pseudo_system = SimpleNamespace(
         atoms=atoms,
         bonds=bonds_tuple,
@@ -2879,7 +2882,7 @@ def _build_charged_system(
     updated = _derive_system(
         system,
         atoms=atoms,
-        coordinates=system.coordinates.detach().clone().contiguous(),
+        coordinates=clone_like(system.coordinates),
         updates=info,
         operation=method_id,
     )
@@ -3052,7 +3055,7 @@ def protonate_docking_systems(
     receptor: AllAtomSystem,
     ligand: AllAtomSystem,
     *,
-    pocket_center: Sequence[float] | torch.Tensor | None = None,
+    pocket_center: Sequence[float] | Any | None = None,
     pocket_radius_angstrom: float = 15.0,
 ) -> tuple[AllAtomSystem, AllAtomSystem, dict[str, Any]]:
     """Compose receptor/ligand hydrogen addition and polar charges in order."""

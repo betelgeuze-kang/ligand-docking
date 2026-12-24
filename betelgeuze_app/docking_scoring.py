@@ -30,68 +30,89 @@ import os
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-import torch
+import numpy as np
 
-from betelgeuze_engine_v2.ai import torsion_tree_forward_kinematics
-from betelgeuze_engine_v2.docking.authority import (
-    AUTHENTICATED_DOCKING_MAX_LIGAND_ATOMS,
-    AUTHENTICATED_DOCKING_MAX_LIGAND_BONDS,
-    AUTHENTICATED_DOCKING_ZERO_TORSION_TOLERANCE_ANGSTROM,
-    AuthenticatedDockingProblem,
-    DockingAuthorityError,
-    DockingScope,
-    PocketDefinition,
-    TorsionSearchSpaceDerivationReceipt,
-    UnsupportedLargeRingSystemError,
-    _bond_pairs as _authority_bond_pairs,
-    _derive_chirality as _authority_derive_chirality,
-    _derive_exclusions as _authority_derive_exclusions,
-    _frame as _authority_frame,
-    _molecular_identity_functions as _authority_molecular_identity_functions,
-    _receptor_subset as _authority_receptor_subset,
-    authenticated_docking_derivation_policy_document,
+from betelgeuze_engine_v2._array_backend import (
+    array_like,
+    is_torch_tensor,
+    to_numpy,
 )
-from betelgeuze_engine_v2.docking.contact_validity import (
-    ElementAwarePoseValidityContext,
-    UnsupportedVdwElementError,
-    VdwContactPolicy,
-    build_element_aware_authenticated_known_pocket_docking_problem,
-)
-from betelgeuze_engine_v2.docking.identity import (
-    DockingProblemIdentity,
-    coordinate_fingerprint,
-)
-from betelgeuze_engine_v2.docking.p0_refinement import P0ObjectiveSample
-from betelgeuze_engine_v2.docking.proposals import (
-    DockingProposal,
-    TorsionSearchSpace,
-    bind_docking_proposal_state,
-)
-from betelgeuze_engine_v2.docking.scorer_v1 import (
-    SCORER_V1_ID,
-    SCORER_V1_VERSION,
-    ChemistryPoseScorerV1,
-    ScorerBackend,
-    ScorerBackendOptions,
-    ScorerV1Config,
-    ScorerV1Context,
-    ScorerV1Terms,
-)
-from betelgeuze_engine_v2.docking.validity import (
-    PoseValidityConfig,
-    PoseValidityContext,
-)
+from betelgeuze_engine_v2.docking.p0_refinement.types import P0ObjectiveSample
 from betelgeuze_engine_v2.molecular import (
     AllAtomSystem,
     canonical_coordinates_sha256,
     canonical_system_sha256,
 )
-from betelgeuze_engine_v2.stack_round1_hardening import (
-    PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID,
-)
 
 from betelgeuze_app import docking_prep
 from betelgeuze_app.docking_torsions import analyze_ligand_ring_topology
+
+SCORER_V1_ID = "betelgeuze.engine_v2_chemistry_pose_scorer"
+SCORER_V1_VERSION = "1.0.0"
+PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID = (
+    "betelgeuze.engine_v2_pose_validity_policy/public-redocking/1.0.0"
+)
+_LEGACY_STATE: dict[str, object] = {}
+
+
+def _ensure_legacy_loaded() -> None:
+    """Import torch-era scorer_v1/authority symbols only for legacy callers."""
+    if _LEGACY_STATE.get("loaded"):
+        return
+    _LEGACY_STATE["loaded"] = True
+    import torch as _torch
+    from betelgeuze_engine_v2.ai import (
+        torsion_tree_forward_kinematics as _ttfk,
+    )
+    from betelgeuze_engine_v2.docking import authority as _authority
+    from betelgeuze_engine_v2.docking import contact_validity as _cv
+    from betelgeuze_engine_v2.docking import identity as _identity
+    from betelgeuze_engine_v2.docking import proposals as _proposals
+    from betelgeuze_engine_v2.docking import scorer_v1 as _scorer_v1
+    from betelgeuze_engine_v2.docking import validity as _validity
+    from betelgeuze_engine_v2 import stack_round1_hardening as _srh
+
+    globals().update(
+        {
+            "torch": _torch,
+            "torsion_tree_forward_kinematics": _ttfk,
+            "AUTHENTICATED_DOCKING_MAX_LIGAND_ATOMS": _authority.AUTHENTICATED_DOCKING_MAX_LIGAND_ATOMS,
+            "AUTHENTICATED_DOCKING_MAX_LIGAND_BONDS": _authority.AUTHENTICATED_DOCKING_MAX_LIGAND_BONDS,
+            "AUTHENTICATED_DOCKING_ZERO_TORSION_TOLERANCE_ANGSTROM": _authority.AUTHENTICATED_DOCKING_ZERO_TORSION_TOLERANCE_ANGSTROM,
+            "AuthenticatedDockingProblem": _authority.AuthenticatedDockingProblem,
+            "DockingAuthorityError": _authority.DockingAuthorityError,
+            "DockingScope": _authority.DockingScope,
+            "PocketDefinition": _authority.PocketDefinition,
+            "TorsionSearchSpaceDerivationReceipt": _authority.TorsionSearchSpaceDerivationReceipt,
+            "UnsupportedLargeRingSystemError": _authority.UnsupportedLargeRingSystemError,
+            "_authority_bond_pairs": _authority._bond_pairs,
+            "_authority_derive_chirality": _authority._derive_chirality,
+            "_authority_derive_exclusions": _authority._derive_exclusions,
+            "_authority_frame": _authority._frame,
+            "_authority_molecular_identity_functions": _authority._molecular_identity_functions,
+            "_authority_receptor_subset": _authority._receptor_subset,
+            "authenticated_docking_derivation_policy_document": _authority.authenticated_docking_derivation_policy_document,
+            "ElementAwarePoseValidityContext": _cv.ElementAwarePoseValidityContext,
+            "UnsupportedVdwElementError": _cv.UnsupportedVdwElementError,
+            "VdwContactPolicy": _cv.VdwContactPolicy,
+            "build_element_aware_authenticated_known_pocket_docking_problem": _cv.build_element_aware_authenticated_known_pocket_docking_problem,
+            "DockingProblemIdentity": _identity.DockingProblemIdentity,
+            "coordinate_fingerprint": _identity.coordinate_fingerprint,
+            "DockingProposal": _proposals.DockingProposal,
+            "TorsionSearchSpace": _proposals.TorsionSearchSpace,
+            "bind_docking_proposal_state": _proposals.bind_docking_proposal_state,
+            "ChemistryPoseScorerV1": _scorer_v1.ChemistryPoseScorerV1,
+            "ScorerBackend": _scorer_v1.ScorerBackend,
+            "ScorerBackendOptions": _scorer_v1.ScorerBackendOptions,
+            "ScorerV1Config": _scorer_v1.ScorerV1Config,
+            "ScorerV1Context": _scorer_v1.ScorerV1Context,
+            "ScorerV1Terms": _scorer_v1.ScorerV1Terms,
+            "PoseValidityConfig": _validity.PoseValidityConfig,
+            "PoseValidityContext": _validity.PoseValidityContext,
+            "PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID": _srh.PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID,
+        }
+    )
+
 
 SCORER_BACKEND_ID = "betelgeuze_engine_v2.docking.scorer_v1"
 SCORER_SCORE_UNITS = f"{SCORER_V1_ID}/{SCORER_V1_VERSION}"
@@ -269,8 +290,8 @@ def _protonation_pocket_geometry(
         radius_raw = getattr(pocket, "radius_angstrom", None)
     if center_raw is None:
         return None, default_radius
-    if isinstance(center_raw, torch.Tensor):
-        center_values = [float(value) for value in center_raw.detach().cpu().tolist()]
+    if is_torch_tensor(center_raw) or isinstance(center_raw, np.ndarray):
+        center_values = [float(value) for value in to_numpy(center_raw, dtype=np.float64).reshape(-1).tolist()]
     else:
         try:
             center_values = [float(value) for value in center_raw]
@@ -795,6 +816,7 @@ def build_pocket_definition(
     source: str = "",
 ) -> PocketDefinition:
     """Build an authenticated ``PocketDefinition`` from a pipeline pocket."""
+    _ensure_legacy_loaded()
 
     if not isinstance(pocket, Mapping):
         raise ValueError("pocket must be a mapping with center and size")
@@ -841,8 +863,8 @@ def build_pocket_definition(
 
 
 def _three_floats(value: Any, *, name: str) -> list[float]:
-    if isinstance(value, torch.Tensor):
-        values = [float(item) for item in value.detach().cpu().tolist()]
+    if is_torch_tensor(value) or isinstance(value, np.ndarray):
+        values = [float(item) for item in to_numpy(value, dtype=np.float64).reshape(-1).tolist()]
     else:
         try:
             values = [float(item) for item in value]
@@ -870,21 +892,24 @@ def _pocket_crop_geometry(
     box_low_raw: Any = None
     box_high_raw: Any = None
     radius_raw: Any = None
-    if isinstance(pocket, PocketDefinition):
-        center_raw = pocket.center
-        radius_raw = pocket.radius_angstrom
-    elif isinstance(pocket, Mapping):
+    if isinstance(pocket, Mapping):
         center_raw = pocket.get("center")
         size_raw = pocket.get("size")
         box_low_raw = pocket.get("box_low")
         box_high_raw = pocket.get("box_high")
         radius_raw = pocket.get("radius_angstrom")
     else:
-        center_raw = getattr(pocket, "center", None)
-        size_raw = getattr(pocket, "size", None)
-        box_low_raw = getattr(pocket, "box_low", None)
-        box_high_raw = getattr(pocket, "box_high", None)
-        radius_raw = getattr(pocket, "radius_angstrom", None)
+        # Legacy PocketDefinition-compatible object support without importing
+        # authority/torch for the zero-torch mapping pocket path.
+        if hasattr(pocket, "center") and hasattr(pocket, "radius_angstrom") and not hasattr(pocket, "size"):
+            center_raw = pocket.center
+            radius_raw = pocket.radius_angstrom
+        else:
+            center_raw = getattr(pocket, "center", None)
+            size_raw = getattr(pocket, "size", None)
+            box_low_raw = getattr(pocket, "box_low", None)
+            box_high_raw = getattr(pocket, "box_high", None)
+            radius_raw = getattr(pocket, "radius_angstrom", None)
     if (
         box_low_raw is not None
         and box_high_raw is not None
@@ -990,16 +1015,10 @@ def crop_receptor_to_pocket(
     if not receptor.residues:
         raise ValueError("receptor must contain at least one residue")
 
-    coordinates = (
-        receptor.coordinates[0]
-        .detach()
-        .to(dtype=torch.float64, device="cpu")
-        .clone()
-        .contiguous()
-    )
-    center_tensor = torch.tensor(center, dtype=torch.float64, device="cpu")
-    relative = coordinates - center_tensor
-    distances = torch.linalg.vector_norm(relative, dim=-1)
+    coords_np = to_numpy(receptor.coordinates[0], dtype=np.float64)
+    center_np = np.asarray(center, dtype=np.float64)
+    relative = coords_np - center_np
+    distances = np.linalg.norm(relative, axis=-1)
     selected_residue_indices: list[int] = []
     residue_distances: list[tuple[float, int]] = []
     for residue in receptor.residues:
@@ -1007,7 +1026,7 @@ def crop_receptor_to_pocket(
         if not members:
             continue
         minimum_distance = float(
-            distances[torch.tensor(members, dtype=torch.long)].min().item()
+            np.min(distances[np.asarray(members, dtype=np.int64)])
         )
         residue_distances.append((minimum_distance, int(residue.index)))
         if minimum_distance <= crop_radius + 1.0e-12:
@@ -1156,14 +1175,8 @@ def crop_receptor_to_pocket(
                 metadata=bond.metadata,
             )
         )
-    index_tensor = torch.tensor(
-        selected_atom_indices,
-        dtype=torch.long,
-        device=receptor.coordinates.device,
-    )
-    cropped_coordinates = (
-        receptor.coordinates.index_select(1, index_tensor).detach().clone().contiguous()
-    )
+    cropped_np = receptor.coordinates_np[:, selected_atom_indices, :]
+    cropped_coordinates = array_like(cropped_np, receptor.coordinates)
     parent_sha256 = canonical_system_sha256(receptor)
     crop_metadata = {
         **dict(receptor.metadata),
@@ -1201,6 +1214,7 @@ def crop_receptor_to_pocket(
 
 
 def _is_large_ring_authority_error(exc: BaseException) -> bool:
+    _ensure_legacy_loaded()
     if isinstance(exc, UnsupportedLargeRingSystemError):
         return True
     if not isinstance(exc, DockingAuthorityError):
@@ -1292,6 +1306,7 @@ def _build_large_ring_rigid_fallback_authority(
     disabled (rotatable_mask all false), so the product can still score and
     rigidly place the known crystal pose without claiming ring sampling.
     """
+    _ensure_legacy_loaded()
 
     if not isinstance(pocket, PocketDefinition):
         raise TypeError("pocket must be PocketDefinition")
@@ -1670,6 +1685,7 @@ def _legacy_rust_scorer_context_adapter(
 
 def _default_scorer_backend_options() -> ScorerBackendOptions:
     """Bounded Rayon thread count while preserving per-candidate determinism."""
+    _ensure_legacy_loaded()
 
     cpu_count = os.cpu_count() or 1
     thread_count = max(1, min(MAX_SCORER_THREAD_COUNT, int(cpu_count)))
@@ -1731,6 +1747,7 @@ def _build_scoring_scorer(
     scorer is used instead, the combined reason is surfaced as
     ``scorer_backend_fallback_reason``.
     """
+    _ensure_legacy_loaded()
 
     implementation_sha = _scorer_source_sha256()
     options = _default_scorer_backend_options()
@@ -1743,6 +1760,7 @@ def _build_scoring_scorer(
         *,
         backend: str = ScorerBackend.RUST_CPU_REQUIRED.value,
     ) -> None:
+        _ensure_legacy_loaded()
         attempts.append(_failed_scorer_attempt(attempt, backend, exc))
         fallback_errors.append(_scorer_exception_text(exc))
 
@@ -1750,6 +1768,7 @@ def _build_scoring_scorer(
         scorer: ChemistryPoseScorerV1,
         fallback_reason: str,
     ) -> dict[str, Any]:
+        _ensure_legacy_loaded()
         return {
             "active": str(scorer.backend.value),
             "requested": ScorerBackend.RUST_CPU_REQUIRED.value,
@@ -1899,6 +1918,7 @@ def _balance_receptor_charges_for_scorer(
     atoms are never inspected by the scorer context or terms.  All atoms the
     authority can select keep their assigned partial charges untouched.
     """
+    _ensure_legacy_loaded()
 
     if not isinstance(receptor_system, AllAtomSystem):
         raise TypeError("receptor_system must be an AllAtomSystem")
@@ -2060,6 +2080,7 @@ def build_scoring_session(
     full receptor is present with identical coordinates, ordering, charges,
     and chemistry fields.  Already-cropped systems are a no-op.
     """
+    _ensure_legacy_loaded()
 
     if not isinstance(pocket_definition, PocketDefinition):
         raise TypeError("pocket_definition must be PocketDefinition")
@@ -2220,6 +2241,7 @@ def build_docking_proposal(
     translation: torch.Tensor | None = None,
 ) -> DockingProposal:
     """Bind pose coordinates into a complete authenticated proposal state."""
+    _ensure_legacy_loaded()
 
     if not isinstance(session, DockingScoringSession):
         raise TypeError("session must be DockingScoringSession")
@@ -2281,6 +2303,7 @@ def build_docking_proposal(
 
 def scorer_terms_to_dict(terms: ScorerV1Terms) -> dict[str, Any]:
     """Convert ``ScorerV1Terms`` into a clean JSON-ready term decomposition."""
+    _ensure_legacy_loaded()
 
     if not isinstance(terms, ScorerV1Terms):
         raise TypeError("terms must be ScorerV1Terms")
@@ -2324,6 +2347,7 @@ def score_pose_terms(
     translation: torch.Tensor | None = None,
 ) -> ScorerV1Terms:
     """Score one pose with the real ``ChemistryPoseScorerV1.score_terms``."""
+    _ensure_legacy_loaded()
 
     proposal = build_docking_proposal(
         session,
@@ -2346,6 +2370,7 @@ def score_pose_coordinates(
     translation: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     """Score one pose and return the clean score-term decomposition dict."""
+    _ensure_legacy_loaded()
 
     terms = score_pose_terms(
         session,
@@ -2367,6 +2392,7 @@ def _candidate_value(candidate: Any, name: str, default: Any = None) -> Any:
 def _candidate_coordinates(
     candidate: Any,
 ) -> torch.Tensor:
+    _ensure_legacy_loaded()
     raw = _candidate_value(candidate, "coordinates")
     if isinstance(raw, torch.Tensor):
         return (
@@ -2427,6 +2453,7 @@ def score_pose_batch(
     error), the chunk is retried one proposal at a time through
     ``score_batch`` so a single bad candidate cannot discard valid poses.
     """
+    _ensure_legacy_loaded()
 
     if not isinstance(session, DockingScoringSession):
         raise TypeError("session must be DockingScoringSession")
@@ -2554,6 +2581,7 @@ def _feature_tensor(
     *,
     width: int,
 ) -> tuple[torch.Tensor, ...]:
+    _ensure_legacy_loaded()
     if not rows:
         return tuple(
             torch.empty((0,), dtype=torch.long)
@@ -2579,6 +2607,7 @@ def build_chemistry_objective(
     weak pocket prior), but is only a refinement guide; final ranking uses
     ``ChemistryPoseScorerV1.score_terms``.
     """
+    _ensure_legacy_loaded()
 
     if not isinstance(session, DockingScoringSession):
         raise TypeError("session must be DockingScoringSession")
@@ -2692,6 +2721,7 @@ def build_chemistry_objective(
     def smooth_window(distance: torch.Tensor) -> torch.Tensor:
         # Keep the scorer's short-range behaviour untouched and only taper
         # smoothly in the outer part of the scorer pair cutoff.
+        _ensure_legacy_loaded()
         outer_start = 0.6 * cutoff
         scaled = torch.clamp(
             (distance - outer_start) / (cutoff - outer_start), 0.0, 1.0
@@ -2705,6 +2735,7 @@ def build_chemistry_objective(
         acceptors: torch.Tensor,
         receptor_side: bool,
     ) -> torch.Tensor:
+        _ensure_legacy_loaded()
         if (
             donor_heavy.numel() == 0
             or donor_hydrogen.numel() == 0
@@ -2736,6 +2767,7 @@ def build_chemistry_objective(
         acceptors: torch.Tensor,
         receptor_side: bool,
     ) -> torch.Tensor:
+        _ensure_legacy_loaded()
         if (
             donor_heavy.numel() == 0
             or donor_hydrogen.numel() == 0
@@ -2762,6 +2794,7 @@ def build_chemistry_objective(
         return (alignment * radial).sum()
 
     def objective(coordinates: torch.Tensor) -> P0ObjectiveSample:
+        _ensure_legacy_loaded()
         if not isinstance(coordinates, torch.Tensor):
             raise TypeError("objective coordinates must be a torch.Tensor")
         if tuple(coordinates.shape) != (ligand_count, 3):

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+from betelgeuze_engine_v2._array_backend import to_numpy
 
 try:
     from scipy.spatial import cKDTree as _cKDTree
@@ -338,7 +339,6 @@ class R2ComplexContext:
         *,
         ligand_reference_coordinates: Any | None = None,
     ) -> "R2ComplexContext":
-        import torch
         from betelgeuze_app.docking_conformers import (
             _build_rdkit_molecule,
             _sanitize_rdkit_molecule,
@@ -354,15 +354,9 @@ class R2ComplexContext:
         lig_heavy_indices = np.asarray(typing.lig_heavy_indices, dtype=np.int64)
         n_lig_heavy = int(lig_heavy_indices.size)
         if ligand_reference_coordinates is None:
-            ref_coords = ligand.coordinates[0].detach().to(torch.float64).numpy()
-        elif isinstance(ligand_reference_coordinates, torch.Tensor):
-            ref_coords = (
-                ligand_reference_coordinates.detach()
-                .to(dtype=torch.float64, device="cpu")
-                .numpy()
-            )
+            ref_coords = to_numpy(ligand.coordinates[0], dtype=np.float64)
         else:
-            ref_coords = np.asarray(ligand_reference_coordinates, dtype=np.float64)
+            ref_coords = to_numpy(ligand_reference_coordinates, dtype=np.float64)
         ref_coords = np.ascontiguousarray(ref_coords, dtype=np.float64)
         rdkit_template = None
         mmff_available = False
@@ -370,7 +364,7 @@ class R2ComplexContext:
         rdkit_ff = None
         try:
             raw = _build_rdkit_molecule(
-                Chem, ligand, torch.as_tensor(ref_coords, dtype=torch.float64)
+                Chem, ligand, ref_coords
             )
             rdkit_template = _sanitize_rdkit_molecule(Chem, raw)
             mmff_available = bool(AllChem.MMFFHasAllMoleculeParams(rdkit_template))
@@ -732,7 +726,6 @@ class R2ComplexContext:
 
     @classmethod
     def from_case(cls, case: Mapping[str, Any]) -> "R2ComplexContext":
-        import torch
         from betelgeuze_app.docking_pipeline import _load_structure, _parse_pocket
         from betelgeuze_app.docking_scoring import (
             MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
@@ -741,9 +734,13 @@ class R2ComplexContext:
         )
         from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config, ScorerV2Session
         from betelgeuze_engine_v2.docking.torsion_tree import detect_nested_rotatable_bonds
-        receptor_original = _load_structure(Path(case["receptor_pdb"]), "receptor")
-        ligand_original = _load_structure(Path(case["init_sdf"]), "ligand")
-        orig_lig = ligand_original.coordinates[0].to(torch.float64)
+        receptor_original = _load_structure(
+            Path(case["receptor_pdb"]), "receptor", backend="numpy"
+        )
+        ligand_original = _load_structure(
+            Path(case["init_sdf"]), "ligand", backend="numpy"
+        )
+        orig_lig = ligand_original.coordinates_np[0]
         orig_elems = [a.element for a in ligand_original.atoms]
         pocket = _parse_pocket(case["pocket"], orig_lig, orig_elems)
         receptor, ligand, _meta = prepare_scoring_systems(

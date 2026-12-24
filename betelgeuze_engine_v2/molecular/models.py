@@ -11,9 +11,16 @@ from dataclasses import dataclass, field, replace
 import re
 from typing import Any, Mapping
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.contracts import ALL_ATOM_SCHEMA_ID, ClaimStage
+from betelgeuze_engine_v2._array_backend import (
+    is_floating_array,
+    is_tensor_like,
+    is_torch_tensor,
+    lazy_import_torch,
+    to_numpy,
+)
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -193,15 +200,15 @@ class Chain:
 class UnitCell:
     """Lattice vectors in Angstrom, stored as three row vectors."""
 
-    vectors: torch.Tensor
+    vectors: Any
     periodic: tuple[bool, bool, bool] = (True, True, True)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.vectors, torch.Tensor):
-            raise TypeError("unit-cell vectors must be a torch.Tensor")
-        if self.vectors.shape != (3, 3):
+        if not is_tensor_like(self.vectors):
+            raise TypeError("unit-cell vectors must be a torch.Tensor or numpy.ndarray")
+        if tuple(self.vectors.shape) != (3, 3):
             raise ValueError("unit-cell vectors must have shape [3, 3]")
-        if not self.vectors.is_floating_point():
+        if not is_floating_array(self.vectors):
             raise TypeError("unit-cell vectors must use a floating dtype")
         if len(self.periodic) != 3:
             raise ValueError("unit-cell periodic flags must have length 3")
@@ -210,22 +217,42 @@ class UnitCell:
     @classmethod
     def orthorhombic(
         cls,
-        lengths_angstrom: torch.Tensor | tuple[float, float, float] | list[float],
+        lengths_angstrom: Any,
         *,
-        dtype: torch.dtype = torch.float32,
-        device: torch.device | str | None = None,
+        dtype: Any = None,
+        device: Any = None,
         periodic: tuple[bool, bool, bool] = (True, True, True),
+        backend: str = "torch",
     ) -> "UnitCell":
-        lengths = torch.as_tensor(lengths_angstrom, dtype=dtype, device=device)
-        if lengths.shape != (3,):
+        if backend not in {"torch", "numpy"}:
+            raise ValueError("unsupported coordinate backend")
+        if backend == "numpy":
+            resolved_dtype = np.float32 if dtype is None else np.dtype(dtype)
+            lengths = np.asarray(lengths_angstrom, dtype=resolved_dtype)
+            if lengths.shape != (3,):
+                raise ValueError("orthorhombic cell lengths must have shape [3]")
+            return cls(vectors=np.diag(lengths), periodic=periodic)
+        torch = lazy_import_torch()
+        resolved_dtype = torch.float32 if dtype is None else dtype
+        lengths = torch.as_tensor(lengths_angstrom, dtype=resolved_dtype, device=device)
+        if tuple(lengths.shape) != (3,):
             raise ValueError("orthorhombic cell lengths must have shape [3]")
         return cls(vectors=torch.diag(lengths), periodic=periodic)
 
     @property
-    def volume_angstrom3(self) -> torch.Tensor:
+    def volume_angstrom3(self):
+        if isinstance(self.vectors, np.ndarray):
+            return np.asarray(np.linalg.det(self.vectors), dtype=np.float64)
+        torch = lazy_import_torch()
         return torch.linalg.det(self.vectors)
 
-    def orthorhombic_lengths(self, *, atol: float = 1.0e-7) -> torch.Tensor:
+    def orthorhombic_lengths(self, *, atol: float = 1.0e-7):
+        if isinstance(self.vectors, np.ndarray):
+            diagonal = np.diag(np.diagonal(self.vectors))
+            if not bool(np.allclose(self.vectors, diagonal, atol=atol, rtol=0.0)):
+                raise ValueError("operation requires an orthorhombic unit cell")
+            return np.diagonal(self.vectors)
+        torch = lazy_import_torch()
         diagonal = torch.diag(torch.diagonal(self.vectors))
         if not bool(torch.allclose(self.vectors, diagonal, atol=atol, rtol=0.0)):
             raise ValueError("operation requires an orthorhombic unit cell")
@@ -309,7 +336,7 @@ class AllAtomSystem:
     bonds: tuple[Bond, ...]
     residues: tuple[Residue, ...]
     chains: tuple[Chain, ...]
-    coordinates: torch.Tensor
+    coordinates: Any
     provenance: StructureProvenance
     cell: UnitCell | None = None
     coordinate_unit: str = "angstrom"
@@ -317,11 +344,11 @@ class AllAtomSystem:
     schema_id: str = ALL_ATOM_SCHEMA_ID
 
     def __post_init__(self) -> None:
-        if not isinstance(self.coordinates, torch.Tensor):
-            raise TypeError("coordinates must be a torch.Tensor")
-        if self.coordinates.ndim != 3 or self.coordinates.shape[-1] != 3:
+        if not is_tensor_like(self.coordinates):
+            raise TypeError("coordinates must be a torch.Tensor or numpy.ndarray")
+        if int(self.coordinates.ndim) != 3 or tuple(self.coordinates.shape)[-1] != 3:
             raise ValueError("coordinates must have shape [M, N, 3]")
-        if not self.coordinates.is_floating_point():
+        if not is_floating_array(self.coordinates):
             raise TypeError("coordinates must use a floating dtype")
         object.__setattr__(self, "system_id", str(self.system_id))
         object.__setattr__(self, "atoms", tuple(self.atoms))
@@ -340,9 +367,18 @@ class AllAtomSystem:
     def model_count(self) -> int:
         return int(self.coordinates.shape[0])
 
+    @property
+    def coordinates_np(self) -> np.ndarray:
+        """CPU float64 [M,N,3] view/copy without importing torch."""
+        return to_numpy(self.coordinates, dtype=np.float64)
+
+    @property
+    def coordinate_backend(self) -> str:
+        return "numpy" if isinstance(self.coordinates, np.ndarray) else "torch"
+
     def with_coordinates(
         self,
-        coordinates: torch.Tensor,
+        coordinates: Any,
         *,
         operation: str,
         operation_evidence_sha256: str = "",

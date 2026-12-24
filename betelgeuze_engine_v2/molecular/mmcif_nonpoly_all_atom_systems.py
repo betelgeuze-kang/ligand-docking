@@ -22,8 +22,6 @@ import re
 import tempfile
 from typing import Any, Mapping
 
-import torch
-
 from .mmcif_nonpoly_atom_site_scalar_values import (
     MMCIF_NONPOLY_ATOM_SITE_SCALAR_VALUE_PARSER_VERSION,
     MMCIF_NONPOLY_ATOM_SITE_SCALAR_VALUE_PROFILE_ID,
@@ -353,6 +351,8 @@ def _materialize_system(
     parent_snapshot_sha256: Mapping[str, str],
     coordination_edges: tuple[Mapping[str, Any], ...],
 ) -> AllAtomSystem:
+    import torch
+
     if len(preparation.atoms) != len(coordinates.atom_coordinates):
         raise MmcifNonpolyAllAtomSystemError(
             "atom_coordinate_count_mismatch",

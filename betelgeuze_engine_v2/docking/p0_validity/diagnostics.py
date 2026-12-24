@@ -20,13 +20,13 @@ from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 import numpy as np
-import torch
 
 from .stereochemistry import (
     StereochemistryCheckError,
     check_stereochemistry_3d,
     validate_pose_against_reference,
 )
+from betelgeuze_engine_v2._array_backend import is_torch_tensor, to_numpy
 
 _RECEPTOR_PREP_CACHE: OrderedDict[tuple[object, ...], tuple[object, ...]] = OrderedDict()
 _RECEPTOR_CELL_CACHE: OrderedDict[tuple[str, float], dict[tuple[int, int, int], tuple[int, ...]]] = OrderedDict()
@@ -55,9 +55,9 @@ INTERNAL_DG_CLASH_RULE = (
 )
 
 
-def _tensor_bytes_sha256(tensor: torch.Tensor) -> str:
+def _tensor_bytes_sha256(tensor: Any) -> str:
     return hashlib.sha256(
-        tensor.detach().to(device="cpu", dtype=torch.float64).contiguous().numpy().tobytes()
+        to_numpy(tensor, dtype=np.float64).tobytes()
     ).hexdigest()
 
 
@@ -256,23 +256,29 @@ def _coords(
     *,
     name: str,
     require_nonempty: bool,
-) -> torch.Tensor:
-    if isinstance(value, torch.Tensor):
-        tensor = value
-        if not tensor.is_floating_point():
+) -> np.ndarray:
+    if is_torch_tensor(value):
+        if not bool(value.is_floating_point()):
             raise ValidityDiagnosticError(
                 "invalid_coordinates",
                 f"{name} must be a floating-point tensor",
             )
-    else:
         try:
-            tensor = torch.as_tensor(value, dtype=torch.float64)
+            tensor = to_numpy(value, dtype=np.float64)
         except (TypeError, ValueError, RuntimeError) as exc:
             raise ValidityDiagnosticError(
                 "invalid_coordinates",
                 f"{name} is not convertible to coordinates",
             ) from exc
-    if tensor.ndim != 2 or int(tensor.shape[-1]) != 3:
+    else:
+        try:
+            tensor = np.ascontiguousarray(np.asarray(value, dtype=np.float64))
+        except (TypeError, ValueError, RuntimeError) as exc:
+            raise ValidityDiagnosticError(
+                "invalid_coordinates",
+                f"{name} is not convertible to coordinates",
+            ) from exc
+    if int(tensor.ndim) != 2 or int(tensor.shape[-1]) != 3:
         raise ValidityDiagnosticError(
             "invalid_coordinates",
             f"{name} must have shape [N,3]",
@@ -282,18 +288,12 @@ def _coords(
             "empty_coordinates",
             f"{name} must contain at least one coordinate",
         )
-    if not bool(torch.isfinite(tensor).all().item()):
+    if not bool(np.isfinite(tensor).all()):
         raise ValidityDiagnosticError(
             "non_finite_coordinates",
             f"{name} must contain finite coordinates",
         )
-    return (
-        tensor.detach()
-        .to(dtype=torch.float64, device="cpu")
-        .clone()
-        .contiguous()
-        .requires_grad_(False)
-    )
+    return np.ascontiguousarray(tensor, dtype=np.float64).copy(order="C")
 
 
 def _normalize_element_text(value: object, *, name: str) -> str:
@@ -395,7 +395,7 @@ class CoordinateIdentityDiagnostic:
 
 
 def _coordinate_identity_tensor(
-    tensor: torch.Tensor,
+    tensor: Any,
     *,
     schema_id: str,
 ) -> CoordinateIdentity:
@@ -781,22 +781,22 @@ class ClashPair:
 
 @dataclass(frozen=True)
 class _PreparedContext:
-    ligand_coordinates: torch.Tensor
+    ligand_coordinates: Any
     ligand_elements: tuple[str, ...]
     ligand_roles: tuple[str, ...]
     ligand_original_indices: tuple[int, ...]
-    ligand_radii: torch.Tensor
-    ligand_excluded_matrix: torch.Tensor
+    ligand_radii: Any
+    ligand_excluded_matrix: Any
     ligand_excluded_pairs: frozenset[tuple[int, int]]
     ligand_ligand_full_pair_count: int
-    ligand_role_ids: torch.Tensor
+    ligand_role_ids: Any
     ligand_role_labels: tuple[str, ...]
-    receptor_coordinates: torch.Tensor | None
+    receptor_coordinates: Any | None
     receptor_elements: tuple[str, ...]
     receptor_roles: tuple[str, ...]
     receptor_original_indices: tuple[int, ...]
-    receptor_radii: torch.Tensor | None
-    receptor_role_ids: torch.Tensor | None
+    receptor_radii: Any | None
+    receptor_role_ids: Any | None
     receptor_role_labels: tuple[str, ...]
     receptor_ligand_full_pair_count: int
     skipped_atom_counts: Mapping[str, Mapping[str, int]]
@@ -945,13 +945,12 @@ def _filter_atoms(
     )
 
 
-def _role_ids(roles: Sequence[str]) -> tuple[torch.Tensor, tuple[str, ...]]:
+def _role_ids(roles: Sequence[str]) -> tuple[np.ndarray, tuple[str, ...]]:
     labels = tuple(sorted(set(roles)))
     index = {label: position for position, label in enumerate(labels)}
-    ids = torch.tensor(
+    ids = np.asarray(
         [index[role] for role in roles],
-        dtype=torch.long,
-        device="cpu",
+        dtype=np.int64,
     )
     return ids, labels
 
@@ -1022,10 +1021,9 @@ def _prepare_context(
         if first in active_position and second in active_position
     )
     active_ligand_count = len(ligand_active)
-    excluded_matrix = torch.zeros(
+    excluded_matrix = np.zeros(
         (active_ligand_count, active_ligand_count),
-        dtype=torch.bool,
-        device="cpu",
+        dtype=bool,
     )
     for first, second in active_excluded_pairs:
         excluded_matrix[first, second] = True
@@ -1035,15 +1033,14 @@ def _prepare_context(
         - len(active_excluded_pairs)
     )
     ligand_coordinates_active = ligand_tensor[
-        torch.tensor(ligand_active, dtype=torch.long)
+        np.asarray(ligand_active, dtype=np.int64)
     ]
-    ligand_radii = torch.tensor(
+    ligand_radii = np.asarray(
         [
             config.radius_policy.radii_angstrom[element]
             for element in ligand_active_elements
         ],
-        dtype=torch.float64,
-        device="cpu",
+        dtype=np.float64,
     )
     ligand_role_ids, ligand_role_labels = _role_ids(ligand_active_roles)
 
@@ -1051,12 +1048,12 @@ def _prepare_context(
     if ligand_skipped:
         skipped["ligand"] = ligand_skipped
 
-    receptor_coordinates_active: torch.Tensor | None = None
+    receptor_coordinates_active: Any | None = None
     receptor_active_elements: tuple[str, ...] = ()
     receptor_active_roles: tuple[str, ...] = ()
     receptor_active_indices: tuple[int, ...] = ()
-    receptor_radii: torch.Tensor | None = None
-    receptor_role_ids: torch.Tensor | None = None
+    receptor_radii: Any | None = None
+    receptor_role_ids: Any | None = None
     receptor_role_labels: tuple[str, ...] = ()
     receptor_full_pairs = 0
 
@@ -1145,15 +1142,14 @@ def _prepare_context(
                     "receptor atom policy removed every receptor atom",
                 )
             receptor_coordinates_active = receptor_tensor[
-                torch.tensor(receptor_active, dtype=torch.long)
+                np.asarray(receptor_active, dtype=np.int64)
             ]
-            receptor_radii = torch.tensor(
+            receptor_radii = np.asarray(
                 [
                     config.radius_policy.radii_angstrom[element]
                     for element in receptor_active_elements
                 ],
-                dtype=torch.float64,
-                device="cpu",
+                dtype=np.float64,
             )
             receptor_role_ids, receptor_role_labels = _role_ids(
                 receptor_active_roles
@@ -1279,67 +1275,60 @@ class _MetricAccumulator:
 
     def add(
         self,
-        distances: torch.Tensor,
-        radius_sums: torch.Tensor,
-        first_positions: torch.Tensor,
-        second_positions: torch.Tensor,
-        role_codes: torch.Tensor,
+        distances: Any,
+        radius_sums: Any,
+        first_positions: Any,
+        second_positions: Any,
+        role_codes: Any,
     ) -> None:
-        if int(distances.numel()) == 0:
+        distances = to_numpy(distances, dtype=np.float64)
+        radius_sums = to_numpy(radius_sums, dtype=np.float64)
+        first_positions = to_numpy(first_positions, dtype=np.int64)
+        second_positions = to_numpy(second_positions, dtype=np.int64)
+        role_codes = to_numpy(role_codes, dtype=np.int64)
+        if int(distances.size) == 0:
             return
-        distances = distances.detach().to(dtype=torch.float64, device="cpu")
-        radius_sums = radius_sums.detach().to(dtype=torch.float64, device="cpu")
-        first_positions = first_positions.detach().to(
-            dtype=torch.long,
-            device="cpu",
-        )
-        second_positions = second_positions.detach().to(
-            dtype=torch.long,
-            device="cpu",
-        )
-        role_codes = role_codes.detach().to(dtype=torch.long, device="cpu")
         if not (
-            int(distances.numel())
-            == int(radius_sums.numel())
-            == int(first_positions.numel())
-            == int(second_positions.numel())
-            == int(role_codes.numel())
+            int(distances.size)
+            == int(radius_sums.size)
+            == int(first_positions.size)
+            == int(second_positions.size)
+            == int(role_codes.size)
         ):
             raise ValidityDiagnosticError(
                 "internal_inconsistent_batch",
                 "pair metric batch arrays have inconsistent lengths",
             )
-        if not bool(torch.isfinite(distances).all().item()):
+        if not bool(np.isfinite(distances).all()):
             raise ValidityDiagnosticError(
                 "internal_nonfinite_distance",
                 "pair distance batch contains non-finite values",
             )
         ratios = distances / radius_sums
         gaps = distances - radius_sums
-        overlaps = torch.clamp(radius_sums - distances, min=0.0)
+        overlaps = np.maximum(radius_sums - distances, 0.0)
         severe = ratios < self.severe_scale
         contacts = distances <= self.contact_cutoff
-        count = int(distances.numel())
-        severe_count = int(severe.sum().item())
+        count = int(distances.size)
+        severe_count = int(severe.sum())
         self.evaluated_pair_count += count
         self.clash_pair_count += severe_count
-        self.contact_count += int(contacts.sum().item())
-        self.min_distance = min(self.min_distance, float(distances.min().item()))
-        self.min_gap = min(self.min_gap, float(gaps.min().item()))
-        self.min_ratio = min(self.min_ratio, float(ratios.min().item()))
+        self.contact_count += int(contacts.sum())
+        self.min_distance = min(self.min_distance, float(distances.min()))
+        self.min_gap = min(self.min_gap, float(gaps.min()))
+        self.min_ratio = min(self.min_ratio, float(ratios.min()))
         self.max_overlap = max(
             self.max_overlap,
-            float(overlaps.max().item()),
+            float(overlaps.max()),
         )
         if severe_count:
             self.max_clash_severity = max(
                 self.max_clash_severity,
-                float((1.0 - ratios[severe].min()).item()),
+                float(1.0 - ratios[severe].min()),
             )
             codes = role_codes[severe]
-            unique, frequencies = torch.unique(
+            unique, frequencies = np.unique(
                 codes,
-                sorted=True,
                 return_counts=True,
             )
             for code, frequency in zip(
@@ -1351,16 +1340,11 @@ class _MetricAccumulator:
                     + int(frequency)
                 )
         if self.max_reported > 0 and severe_count:
-            severe_positions = torch.nonzero(
-                severe,
-                as_tuple=False,
-            ).flatten()
+            severe_positions = np.flatnonzero(severe)
             if severe_count > self.max_reported:
-                selected_local = torch.topk(
-                    1.0 - ratios[severe_positions],
-                    k=self.max_reported,
-                    largest=True,
-                ).indices
+                severity_values = 1.0 - ratios[severe_positions]
+                order = np.argsort(-severity_values, kind="stable")
+                selected_local = order[: self.max_reported]
                 selected = severe_positions[selected_local]
             else:
                 selected = severe_positions
@@ -1474,23 +1458,23 @@ def _cross_accumulator(
 
 def _internal_role_codes(
     context: _PreparedContext,
-    first_positions: torch.Tensor,
-    second_positions: torch.Tensor,
-) -> torch.Tensor:
+    first_positions: Any,
+    second_positions: Any,
+) -> np.ndarray:
     ids = context.ligand_role_ids
     count = len(context.ligand_role_labels)
     first = ids[first_positions]
     second = ids[second_positions]
-    lower = torch.minimum(first, second)
-    upper = torch.maximum(first, second)
+    lower = np.minimum(first, second)
+    upper = np.maximum(first, second)
     return lower * count + upper
 
 
 def _cross_role_codes(
     context: _PreparedContext,
-    ligand_positions: torch.Tensor,
-    receptor_positions: torch.Tensor,
-) -> torch.Tensor:
+    ligand_positions: Any,
+    receptor_positions: Any,
+) -> np.ndarray:
     assert context.receptor_role_ids is not None
     count = len(context.receptor_role_labels)
     return (
@@ -1515,19 +1499,19 @@ def _evaluate_internal_bruteforce(
     accumulator = _internal_accumulator(context, config)
     if context.ligand_ligand_full_pair_count > 0:
         atom_count = int(context.ligand_coordinates.shape[0])
-        pairs = torch.triu_indices(atom_count, atom_count, offset=1)
+        pairs = np.triu_indices(atom_count, k=1)
         keep = ~context.ligand_excluded_matrix[pairs[0], pairs[1]]
         pair_first = pairs[0][keep]
         pair_second = pairs[1][keep]
-        for start in range(0, int(pair_first.numel()), 131_072):
+        for start in range(0, int(pair_first.size), 131_072):
             first = pair_first[start : start + 131_072]
             second = pair_second[start : start + 131_072]
-            if int(first.numel()) == 0:
+            if int(first.size) == 0:
                 continue
-            distances = torch.linalg.vector_norm(
+            distances = np.linalg.norm(
                 context.ligand_coordinates[first]
                 - context.ligand_coordinates[second],
-                dim=1,
+                axis=1,
             )
             radius_sums = (
                 context.ligand_radii[first]
@@ -1563,21 +1547,21 @@ def _evaluate_cross_bruteforce(
         )
     accumulator = _cross_accumulator(context, config)
     receptor_count = int(context.receptor_coordinates.shape[0])
-    all_receptor = torch.arange(receptor_count, dtype=torch.long)
+    all_receptor = np.arange(receptor_count, dtype=np.int64)
     for ligand_position in range(int(context.ligand_coordinates.shape[0])):
-        distances = torch.linalg.vector_norm(
+        distances = np.linalg.norm(
             context.receptor_coordinates
             - context.ligand_coordinates[ligand_position],
-            dim=1,
+            axis=1,
         )
         radius_sums = (
             context.ligand_radii[ligand_position]
             + context.receptor_radii
         )
-        ligand_positions = torch.full(
+        ligand_positions = np.full(
             (receptor_count,),
             ligand_position,
-            dtype=torch.long,
+            dtype=np.int64,
         )
         role_codes = _cross_role_codes(
             context,
@@ -1600,11 +1584,11 @@ def _evaluate_cross_bruteforce(
     return result
 
 
-def _cell_key(coords: torch.Tensor, cell_size: float) -> tuple[int, int, int]:
+def _cell_key(coords: Any, cell_size: float) -> tuple[int, int, int]:
     return (
-        int(math.floor(float(coords[0].item()) / cell_size)),
-        int(math.floor(float(coords[1].item()) / cell_size)),
-        int(math.floor(float(coords[2].item()) / cell_size)),
+        int(math.floor(float(coords[0]) / cell_size)),
+        int(math.floor(float(coords[1]) / cell_size)),
+        int(math.floor(float(coords[2]) / cell_size)),
     )
 
 
@@ -1633,19 +1617,11 @@ def _evaluate_internal_sparse(
     # Vectorized equivalent of the sparse Chebyshev cell-neighborhood scan:
     # a pair is evaluated iff its cell coordinates differ by at most
     # neighbor_cell_radius in every axis, is non-excluded, and second > first.
-    coords_np = (
-        context.ligand_coordinates.detach()
-        .to(dtype=torch.float64, device="cpu")
-        .numpy()
-    )
+    coords_np = np.asarray(context.ligand_coordinates, dtype=np.float64)
     cell_keys = np.floor(coords_np / cell_size).astype(np.int64)
     reach = int(config.neighbor_cell_radius)
     pair_i_all, pair_j_all = np.triu_indices(atom_count, k=1)
-    excluded_np = (
-        context.ligand_excluded_matrix.detach()
-        .to(dtype=torch.bool, device="cpu")
-        .numpy()
-    )
+    excluded_np = np.asarray(context.ligand_excluded_matrix, dtype=bool)
     keep = ~excluded_np[pair_i_all, pair_j_all]
     if keep.any():
         pair_i_all = pair_i_all[keep]
@@ -1667,15 +1643,15 @@ def _evaluate_internal_sparse(
         )
     accumulator = _internal_accumulator(context, config)
     if int(pair_first_np.size) > 0:
-        first_tensor = torch.from_numpy(pair_first_np.astype(np.int64))
-        second_tensor = torch.from_numpy(pair_second_np.astype(np.int64))
+        first_tensor = pair_first_np.astype(np.int64)
+        second_tensor = pair_second_np.astype(np.int64)
         for start in range(0, int(pair_first_np.size), 131_072):
             first = first_tensor[start : start + 131_072]
             second = second_tensor[start : start + 131_072]
-            distances = torch.linalg.vector_norm(
+            distances = np.linalg.norm(
                 context.ligand_coordinates[first]
                 - context.ligand_coordinates[second],
-                dim=1,
+                axis=1,
             )
             radius_sums = (
                 context.ligand_radii[first]
@@ -1725,11 +1701,7 @@ def _evaluate_cross_sparse(
         raw_cells: dict[tuple[int, int, int], list[int]] = {}
         rec_keys_np = np.zeros((0, 3), dtype=np.int64)
         if receptor_count > 0:
-            rec_coords_np = (
-                context.receptor_coordinates.detach()
-                .to(dtype=torch.float64, device="cpu")
-                .numpy()
-            )
+            rec_coords_np = np.asarray(context.receptor_coordinates, dtype=np.float64)
             rec_keys_np = np.floor(
                 rec_coords_np / cell_size
             ).astype(np.int64)
@@ -1752,9 +1724,7 @@ def _evaluate_cross_sparse(
     # pair set to the sparse cell lookup loop).
     lig_keys_np = (
         np.floor(
-            context.ligand_coordinates.detach()
-            .to(dtype=torch.float64, device="cpu")
-            .numpy()
+            np.asarray(context.ligand_coordinates, dtype=np.float64)
             / cell_size
         ).astype(np.int64)
         if ligand_count > 0
@@ -1812,12 +1782,12 @@ def _evaluate_cross_sparse(
     if all_receptor_chunks:
         all_ligand_positions_np = np.concatenate(all_ligand_chunks)
         all_receptor_positions_np = np.concatenate(all_receptor_chunks)
-        ligand_positions = torch.from_numpy(all_ligand_positions_np)
-        receptor_positions = torch.from_numpy(all_receptor_positions_np)
-        distances = torch.linalg.vector_norm(
+        ligand_positions = all_ligand_positions_np.astype(np.int64)
+        receptor_positions = all_receptor_positions_np.astype(np.int64)
+        distances = np.linalg.norm(
             context.receptor_coordinates[receptor_positions]
             - context.ligand_coordinates[ligand_positions],
-            dim=1,
+            axis=1,
         )
         radius_sums = (
             context.ligand_radii[ligand_positions]
@@ -2192,9 +2162,9 @@ def _pb_vdw_radius(element: str) -> float:
 
 
 def _posebusters_minimum_distance_check(
-    ligand_coordinates: torch.Tensor,
+    ligand_coordinates: Any,
     ligand_elements: Sequence[str],
-    receptor_coordinates: torch.Tensor | None,
+    receptor_coordinates: Any | None,
     receptor_elements: Sequence[str] | None,
     receptor_roles: Sequence[str] | None,
 ) -> dict[str, object]:
@@ -2250,9 +2220,7 @@ def _posebusters_minimum_distance_check(
             rec_keep.append(index)
         rec_keep_arr = np.asarray(rec_keep, dtype=np.int64)
         rec_coords_np = (
-            receptor_coordinates.detach()
-            .to(dtype=torch.float64, device="cpu")
-            .numpy()[rec_keep_arr]
+            to_numpy(receptor_coordinates, dtype=np.float64)[rec_keep_arr]
             .astype(np.float64, copy=True)
             if rec_keep
             else np.zeros((0, 3), dtype=np.float64)
@@ -2283,9 +2251,7 @@ def _posebusters_minimum_distance_check(
         }
     lig_idx = np.asarray(lig_keep, dtype=np.int64)
     lig_coords = (
-        ligand_coordinates.detach()
-        .to(dtype=torch.float64, device="cpu")
-        .numpy()[lig_idx]
+        to_numpy(ligand_coordinates, dtype=np.float64)[lig_idx]
         .astype(np.float64, copy=False)
     )
     lig_radii = np.asarray(
@@ -2397,7 +2363,7 @@ def _build_internal_dg_topology(
     ):
         from .stereochemistry import build_rdkit_molecule_from_system
 
-        zeros = torch.zeros((atom_count, 3), dtype=torch.float64)
+        zeros = np.zeros((atom_count, 3), dtype=np.float64)
         mol = build_rdkit_molecule_from_system(
             reference_ligand_system,
             zeros,
@@ -2493,7 +2459,7 @@ def _build_internal_dg_topology(
 
 
 def _evaluate_internal_dg_steric_clash(
-    ligand_coordinates: torch.Tensor,
+    ligand_coordinates: Any,
     ligand_elements: Sequence[str],
     bond_pairs: Sequence[tuple[int, int]],
     reference_ligand_system: Any | None,
@@ -2556,12 +2522,7 @@ def _evaluate_internal_dg_steric_clash(
             "heavy_atom_count": int(topology.get("heavy_atom_count", 0)),
             "evaluated_pair_count": 0,
         }
-    coords = (
-        ligand_coordinates.detach()
-        .to(dtype=torch.float64, device="cpu")
-        .contiguous()
-        .numpy()
-    )
+    coords = to_numpy(ligand_coordinates, dtype=np.float64)
     delta = coords[pair_first] - coords[pair_second]
     distances = np.sqrt(np.einsum("ij,ij->i", delta, delta))
     bound_percent_error = np.where(

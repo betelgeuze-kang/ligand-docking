@@ -11,6 +11,14 @@ from collections.abc import Mapping
 from typing import Any, Sequence
 
 from .contracts import FacadeError
+from .engine_profiles import (
+    CLAIM_SAFE,
+    FLAGSHIP_PIPELINE_KWARGS,
+    FLAGSHIP_PROFILE_ALIASES,
+    LEGACY_PROFILE_ALIASES,
+    PRODUCT_STATUS,
+    RELEASE_LABEL,
+)
 from .facade import FACADE_VERSION, UnifiedFacade
 from .packaging_manifest import packaging_manifest
 
@@ -68,11 +76,19 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
         prog="betelgeuze",
         description=(
-            "Betelgeuze commercial product CLI: diagnose the installation, prepare "
-            "inputs, dock ligands, report results, or serve the product API."
+            f"Betelgeuze {RELEASE_LABEL} Public Beta CLI (claim_safe={CLAIM_SAFE}): "
+            "diagnose the installation, prepare inputs, dock ligands, report "
+            "results, or serve the product API. Research prototype only."
         ),
     )
-    parser.add_argument("--version", action="version", version=FACADE_VERSION)
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=(
+            f"betelgeuze {RELEASE_LABEL} (Public Beta · claim_safe={CLAIM_SAFE}; "
+            f"facade {FACADE_VERSION})"
+        ),
+    )
     parser.add_argument(
         "--allow-execution",
         action="store_true",
@@ -147,7 +163,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def _dock_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
         prog="betelgeuze dock",
-        description="Run the end-to-end commercial docking pipeline.",
+        description=(
+            f"Run the end-to-end v0.5.0-beta Public Beta docking pipeline "
+            f"(claim_safe={CLAIM_SAFE}; default profile v2 + Rust ILS + R3.5-MC-B0)."
+        ),
     )
     parser.add_argument(
         "--receptor", "--receptor-path", dest="receptor_path", required=True
@@ -166,6 +185,37 @@ def _dock_parser() -> argparse.ArgumentParser:
         default=8,
         help="maximum ligand conformers to evaluate (1-16, default: 8)",
     )
+    parser.add_argument(
+        "--preset",
+        choices=("beta-r35", "beta-v0.5", "v2+ils+r35", "r35", "legacy-v1", "v1+halton", "v1"),
+        default="beta-r35",
+        help=(
+            "engine preset (default: beta-r35 / beta-v0.5 = v2 + Rust ILS + R3.5-MC-B0; "
+            "legacy-v1 keeps the historical v1/Halton zero-config path)"
+        ),
+    )
+    parser.add_argument(
+        "--scorer",
+        "--scorer-version",
+        dest="scorer_version",
+        choices=("v1", "v2"),
+        default=None,
+    )
+    parser.add_argument(
+        "--search-engine",
+        choices=("halton", "ils"),
+        default=None,
+    )
+    parser.add_argument(
+        "--rescorer",
+        choices=("r35", "r3", "r2", "off"),
+        default=None,
+        help="rescorer selection (r35=flagship R3.5-MC-B0, off=disable)",
+    )
+    parser.add_argument("--ils-exhaustiveness", type=_positive_int, default=None)
+    parser.add_argument("--ils-n-polish", type=_positive_int, default=None)
+    parser.add_argument("--ils-thread-count", type=_positive_int, default=None)
+    parser.add_argument("--ils-grid-spacing", type=float, default=None)
     return parser
 
 
@@ -509,6 +559,40 @@ def _run_dock(argv: list[str]) -> int:
     }
     if _supports_keyword(run_docking_pipeline, "max_conformers"):
         call_kwargs["max_conformers"] = arguments.conformers
+    engine_kwargs: dict[str, Any] = {}
+    if (
+        arguments.preset in FLAGSHIP_PROFILE_ALIASES
+        or arguments.preset in {"beta-r35", "r35"}
+    ):
+        engine_kwargs.update(FLAGSHIP_PIPELINE_KWARGS)
+    # legacy-v1 alias intentionally leaves engine_kwargs empty (pipeline defaults)
+    if arguments.scorer_version is not None:
+        engine_kwargs["scorer_version"] = arguments.scorer_version
+    if arguments.search_engine is not None:
+        engine_kwargs["search_engine"] = arguments.search_engine
+    if arguments.rescorer is not None:
+        rescorer = arguments.rescorer
+        engine_kwargs["rescorer_r2_enabled"] = rescorer != "off"
+        engine_kwargs["rescorer_r2_model"] = (
+            None if rescorer == "off" else "default"
+        )
+        engine_kwargs["rescorer_r3_model"] = {
+            "r35": "r35",
+            "r3": "default",
+            "r2": None,
+            "off": None,
+        }[rescorer]
+    for name, value in (
+        ("ils_exhaustiveness", arguments.ils_exhaustiveness),
+        ("ils_n_polish", arguments.ils_n_polish),
+        ("ils_thread_count", arguments.ils_thread_count),
+        ("ils_grid_spacing", arguments.ils_grid_spacing),
+    ):
+        if value is not None:
+            engine_kwargs[name] = value
+    for name, value in engine_kwargs.items():
+        if _supports_keyword(run_docking_pipeline, name):
+            call_kwargs[name] = value
     result = run_docking_pipeline(
         **call_kwargs
     )
@@ -665,6 +749,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = facade.doctor()
             result["packaging"] = packaging_manifest()
             result["runtime_capabilities"] = runtime_capabilities()
+            result["release_label"] = RELEASE_LABEL
+            result["product_status"] = PRODUCT_STATUS
+            result["claim_safe"] = CLAIM_SAFE
+            result["engine_profile"] = "v2+ils+r35"
             if arguments.json:
                 _print_json(result)
             else:

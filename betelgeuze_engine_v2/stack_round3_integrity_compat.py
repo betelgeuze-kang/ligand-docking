@@ -24,11 +24,17 @@ import threading
 from typing import Any, Mapping
 import weakref
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.stack_round3_molecular import (
     MolecularIntegrityError,
     _deep_freeze,
+)
+from betelgeuze_engine_v2._array_backend import (
+    clone_like,
+    is_floating_array,
+    is_tensor_like,
+    tensor_dtype_name,
 )
 
 
@@ -50,20 +56,24 @@ _FAST_META_JSON = json.JSONEncoder(
 ).encode
 
 
-def _tensor_bytes_digest(tensor: torch.Tensor) -> str:
-    t = tensor.detach().to(device="cpu").contiguous()
+def _tensor_bytes_digest(tensor: Any) -> str:
     h = hashlib.sha256()
-    dtype_name = str(t.dtype).removeprefix("torch.")
-    shape_str = ",".join(str(int(s)) for s in t.shape)
-    h.update(f"T:{dtype_name}:({shape_str}):".encode("ascii"))
-    if t.is_floating_point():
+    if isinstance(tensor, np.ndarray):
+        t = np.ascontiguousarray(tensor)
+        arr = t
+    else:
+        t = tensor.detach().to(device="cpu").contiguous()
         arr = t.numpy()
-        if arr.size and bool(torch.isnan(t).any().item()):
+    dtype_name = tensor_dtype_name(tensor)
+    shape_str = ",".join(str(int(s)) for s in tensor.shape)
+    h.update(f"T:{dtype_name}:({shape_str}):".encode("ascii"))
+    if is_floating_array(tensor):
+        if arr.size and bool(np.isnan(arr).any()):
             arr = arr.copy()
             arr[arr != arr] = float("nan")
         h.update(arr.tobytes())
     else:
-        h.update(t.numpy().tobytes())
+        h.update(arr.tobytes())
     return h.hexdigest()
 
 
@@ -182,21 +192,23 @@ def _stream_identity_value(hasher: Any, value: Any) -> None:
         else:
             upd(f"F{value.hex()};".encode("ascii"))
         return
-    if isinstance(value, torch.Tensor):
-        tensor = value.detach().to(device="cpu").contiguous()
-        dtype_name = str(tensor.dtype).removeprefix("torch.")
-        shape_str = ",".join(str(int(s)) for s in tensor.shape)
-        upd(f"T:{dtype_name}:({shape_str}):".encode("ascii"))
-        if tensor.is_floating_point():
-            # Raw IEEE-754 bytes distinguish -0.0, +0.0, Inf, NaN, and exact bits.
-            # Canonicalize NaN payloads so any NaN hashes identically.
+    if is_tensor_like(value):
+        if isinstance(value, np.ndarray):
+            tensor = np.ascontiguousarray(value)
+            arr = tensor
+        else:
+            tensor = value.detach().to(device="cpu").contiguous()
             arr = tensor.numpy()
-            if arr.size and bool(torch.isnan(tensor).any().item()):
+        dtype_name = tensor_dtype_name(value)
+        shape_str = ",".join(str(int(s)) for s in value.shape)
+        upd(f"T:{dtype_name}:({shape_str}):".encode("ascii"))
+        if is_floating_array(value):
+            if arr.size and bool(np.isnan(arr).any()):
                 arr = arr.copy()
                 arr[arr != arr] = float("nan")
             upd(arr.tobytes())
         else:
-            upd(tensor.numpy().tobytes())
+            upd(arr.tobytes())
         upd(b";")
         return
     if isinstance(value, (tuple, list)):
@@ -489,11 +501,11 @@ def install_stack_round3_integrity_compat() -> str:
     from betelgeuze_engine_v2.molecular import models, serialization
 
     def system_post_init(self) -> None:
-        if not isinstance(self.coordinates, torch.Tensor):
-            raise TypeError("coordinates must be a torch.Tensor")
-        if self.coordinates.ndim != 3 or self.coordinates.shape[-1] != 3:
+        if not is_tensor_like(self.coordinates):
+            raise TypeError("coordinates must be a torch.Tensor or numpy.ndarray")
+        if int(self.coordinates.ndim) != 3 or tuple(self.coordinates.shape)[-1] != 3:
             raise ValueError("coordinates must have shape [M, N, 3]")
-        if not self.coordinates.is_floating_point():
+        if not is_floating_array(self.coordinates):
             raise TypeError("coordinates must use a floating dtype")
         object.__setattr__(self, "system_id", str(self.system_id))
         object.__setattr__(self, "atoms", tuple(self.atoms))
@@ -503,7 +515,7 @@ def install_stack_round3_integrity_compat() -> str:
         object.__setattr__(
             self,
             "coordinates",
-            self.coordinates.detach().clone().contiguous(),
+            clone_like(self.coordinates),
         )
         object.__setattr__(
             self,

@@ -27,10 +27,16 @@ def parse_sdf_v2000(
     limits: SDFParserLimits | None = None,
     dtype=None,
     device="cpu",
+    backend: str = "torch",
 ):
     """Parse the bounded V2000 subset and retain its title as source metadata."""
 
-    kwargs = {"source_id": source_id, "limits": limits, "device": device}
+    kwargs = {
+        "source_id": source_id,
+        "limits": limits,
+        "device": device,
+        "backend": backend,
+    }
     if dtype is not None:
         kwargs["dtype"] = dtype
     system = _parse_sdf_v2000_subset(source, **kwargs)

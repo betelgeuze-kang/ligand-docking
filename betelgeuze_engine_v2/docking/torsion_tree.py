@@ -28,6 +28,7 @@ import numpy as np
 from betelgeuze_app.docking_torsions import ring_bond_pairs
 from betelgeuze_engine_v2.docking.p0_refinement import P0TorsionRotor
 from betelgeuze_engine_v2.molecular.models import AllAtomSystem
+from betelgeuze_engine_v2._array_backend import to_numpy
 
 _UNDECLARED_BOND_STEREO = frozenset({"", "none", "unspecified", "unknown"})
 _HYDROGEN_ELEMENTS = frozenset({"H", "D"})
@@ -173,7 +174,7 @@ def has_flexible_nonaromatic_ring(ligand: AllAtomSystem) -> bool:
     except Exception:
         return False
 
-    coords = ligand.coordinates[0].detach().to(dtype=ligand.coordinates.dtype, device="cpu")
+    coords = to_numpy(ligand.coordinates[0], dtype=np.float64)
     try:
         raw = _build_rdkit_molecule(Chem, ligand, coords)
         mol = _sanitize_rdkit_molecule(Chem, raw)

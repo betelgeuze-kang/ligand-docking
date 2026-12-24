@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 import hashlib
 import math
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.molecular import (
     AllAtomSystem,
@@ -23,6 +23,7 @@ from betelgeuze_engine_v2.molecular import (
     atomic_number_for_element,
     require_valid_all_atom_system,
 )
+from betelgeuze_engine_v2._array_backend import lazy_import_torch
 
 
 SDF_PARSER_NAME = "betelgeuze_engine_v2.strict_sdf_v2000"
@@ -130,13 +131,25 @@ def parse_sdf_v2000(
     *,
     source_id: str = "",
     limits: SDFParserLimits | None = None,
-    dtype: torch.dtype = torch.float64,
-    device: torch.device | str = "cpu",
+    dtype: Any = None,
+    device: Any = "cpu",
+    backend: str = "torch",
 ) -> AllAtomSystem:
     parser_limits = limits or SDFParserLimits()
     raw, lines = _source_bytes(source, parser_limits)
-    if dtype not in (torch.float32, torch.float64):
-        raise TypeError("strict SDF parser supports float32 or float64 coordinates")
+    if backend not in {"torch", "numpy"}:
+        raise ValueError("unsupported coordinate backend")
+    if backend == "torch":
+        torch = lazy_import_torch()
+        resolved_dtype = torch.float64 if dtype is None else dtype
+        resolved_device = "cpu" if device is None else device
+        if resolved_dtype not in (torch.float32, torch.float64):
+            raise TypeError("strict SDF parser supports float32 or float64 coordinates")
+    else:
+        resolved_dtype = np.float64 if dtype is None else np.dtype(dtype)
+        resolved_device = None
+        if resolved_dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+            raise TypeError("strict SDF parser supports float32 or float64 coordinates")
     if len(lines) < 5:
         raise SDFParseError("SDF V2000 record is incomplete")
 
@@ -291,7 +304,11 @@ def parse_sdf_v2000(
             ),
         ),
         chains=(Chain(index=0, chain_id="L", residue_indices=(0,)),),
-        coordinates=torch.tensor([coordinates], dtype=dtype, device=device),
+        coordinates=(
+            torch.tensor([coordinates], dtype=resolved_dtype, device=resolved_device)
+            if backend == "torch"
+            else np.asarray([coordinates], dtype=resolved_dtype)
+        ),
         provenance=StructureProvenance(
             source_format="sdf_v2000",
             source_id=str(source_id or title),
