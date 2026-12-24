@@ -434,3 +434,91 @@ def test_pipeline_r35_pose_index_alignment_no_scramble() -> None:
             assert abs(
                 float(p["rescorer_r3_score"]) - (float(p["score"]) + float(p["rescorer_r3_delta"]))
             ) < 1e-6
+
+
+def test_pipeline_r2_features_index_alignment_all_polished_poses() -> None:
+    """Gate 1A: every returned pose's R2 23-D features must be recomputable
+    independently from that pose's own coordinates after evaluated.sort()."""
+    import tempfile
+    from betelgeuze_engine_v2.docking.rescorer_r2 import (
+        compute_pose_raw_features,
+        normalize_complex_features,
+    )
+    from betelgeuze_engine_v2.docking.rescorer_r3_pair_nn import (
+        load_default_rescorer_r35_model,
+    )
+
+    with tempfile.TemporaryDirectory() as td:
+        info = _build_synthetic_complex(Path(td))
+        result = run_docking_pipeline(
+            info["receptor_pdb"], info["ligand_sdf"], Path(td) / "out_r2_index",
+            pocket=info["pocket"], top_k=3, refine=True,
+            scorer_version="v2", scorer_v2_config=ScorerV2Config(),
+            search_engine="ils", ils_exhaustiveness=4, ils_mc_steps=0,
+            ils_n_polish=8, ils_thread_count=2, ils_grid_spacing=0.35,
+            rescorer_r2_enabled=True, rescorer_r2_model="default",
+            rescorer_r3_model="r35",
+        )
+        assert result["status"] == "ok"
+        assert result["claim_safe"] is False
+        tp = json.loads(Path(result["top_poses_json_path"]).read_text())
+        allp = tp["all_polished_poses"]
+        assert len(allp) >= 2
+
+        # Rebuild the exact prepared complex / scorer session / R2 context used
+        # by run_docking_pipeline, independently from the same input files.
+        receptor = _load_structure(info["receptor_pdb"], "receptor")
+        ligand = _load_structure(info["ligand_sdf"], "ligand")
+        orig_coords = ligand.coordinates[0].to(torch.float64)
+        pocket_definition = _parse_pocket(
+            info["pocket"], orig_coords, [a.element for a in ligand.atoms]
+        )
+        prepared_rec, prepared_lig, _ = prepare_scoring_systems(
+            receptor, ligand, pocket=pocket_definition
+        )
+        prepared_rec, _ = crop_receptor_to_pocket(
+            prepared_rec, pocket_definition,
+            pair_cutoff_angstrom=MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
+            margin_angstrom=4.0,
+        )
+        topo = detect_nested_rotatable_bonds(prepared_lig)
+        session = ScorerV2Session(
+            prepared_rec, prepared_lig,
+            pocket_definition["center"], pocket_definition["size"],
+            rotors=topo.as_p0_rotors_for_rigid_groups(),
+            config=ScorerV2Config(),
+        )
+        ctx = R2ComplexContext.from_prepared(
+            prepared_rec, prepared_lig, session,
+            ligand_reference_coordinates=prepared_lig.coordinates[0],
+        )
+
+        raw_feats = []
+        valid_flags = []
+        geoms = []
+        pctx = build_pair_context(ctx)
+        for p in allp:
+            coords = np.asarray(p["coordinates"], dtype=np.float64)
+            terms = session.score_terms(coords)
+            raw_feats.append(compute_pose_raw_features(ctx, coords, terms))
+            valid_flags.append(bool(p["validity"]["valid"]))
+            geoms.append(extract_pair_geometry(ctx, pctx, coords))
+        recomputed = normalize_complex_features(raw_feats, valid_flags)
+        model = load_default_rescorer_r35_model()
+        recomputed_deltas = model.predict_geometry(
+            geoms, r2_features=np.asarray(recomputed, dtype=np.float32)
+        )
+        for p, row, delta in zip(allp, recomputed, recomputed_deltas):
+            stored = np.asarray(p["rescorer_r2_features"], dtype=np.float64)
+            assert stored.shape == (23,)
+            max_diff = float(np.max(np.abs(stored - row)))
+            assert max_diff < 1e-6, (
+                f"r2 feature index mismatch on {p['candidate_id']}: {max_diff}"
+            )
+            assert abs(float(p["rescorer_r3_delta"]) - float(delta)) < 1e-4, (
+                f"r3 delta mismatch from recomputed r2 features on {p['candidate_id']}"
+            )
+            assert abs(
+                float(p["rescorer_r3_score"])
+                - (float(p["score"]) + float(p["rescorer_r3_delta"]))
+            ) < 1e-6
