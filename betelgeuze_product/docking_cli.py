@@ -39,20 +39,37 @@ def main(argv=None):
 
         return prepared_jobs_main(arguments[1:])
 
-    from betelgeuze_engine_v2 import standalone_cli as engine_cli
-
     if arguments in (["--help"], ["-h"]):
-        parser = engine_cli._parser()
-        parser.epilog = (
-            "Betelgeuze v0.5.0-beta Public Beta (claim_safe=False). "
-            "Flagship docking: betelgeuze-dock dock ... (default beta-v0.5 profile: "
-            "v2 + Rust ILS + R3.5-MC-B0). "
-            "Installed prepared-molecule research: "
-            "betelgeuze-dock prepared-refine --help; "
-            "betelgeuze-dock prepared-jobs --help"
+        import argparse
+
+        parser = argparse.ArgumentParser(
+            prog="betelgeuze-dock",
+            description="Claim-blocked standalone CPU docking over canonical prepared inputs.",
+            epilog=(
+                "Betelgeuze v0.5.0-beta Public Beta (claim_safe=False). "
+                "Flagship docking: betelgeuze-dock dock ... (default beta-v0.5 profile: "
+                "v2 + Rust ILS + R3.5-MC-B0). "
+                "Installed prepared-molecule research: "
+                "betelgeuze-dock prepared-refine --help; "
+                "betelgeuze-dock prepared-jobs --help"
+            ),
         )
+        subparsers = parser.add_subparsers(dest="command", required=True)
+        for subcommand in (
+            "prepare-receptor",
+            "prepare-ligands",
+            "define-pocket",
+            "dock",
+            "verify",
+            "report",
+            "doctor",
+        ):
+            subparsers.add_parser(subcommand)
         parser.print_help()
         return 0
+
+    from betelgeuze_engine_v2 import standalone_cli as engine_cli
+
     if not arguments or arguments[0] != "prepared-refine":
         return engine_cli.main(arguments)
 

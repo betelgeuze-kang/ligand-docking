@@ -54,6 +54,13 @@ def test_zero_torch_import_and_doctor() -> None:
         assert "torch" not in sys.modules, "torch imported on cli import"
         from betelgeuze_product import docking_cli
         assert "torch" not in sys.modules, "torch imported on docking_cli import"
+        help_buf = io.StringIO()
+        with contextlib.redirect_stdout(help_buf):
+            help_rc = docking_cli.main(["--help"])
+        assert help_rc == 0, help_rc
+        assert "usage: betelgeuze-dock" in help_buf.getvalue()
+        assert "v0.5.0-beta" in help_buf.getvalue()
+        assert "torch" not in sys.modules, "torch imported by betelgeuze-dock --help"
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             rc = cli.main(["doctor", "--json"])
