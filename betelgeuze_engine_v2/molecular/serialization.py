@@ -636,7 +636,7 @@ def _construct_system(payload: Mapping[str, Any], *, device: Any) -> AllAtomSyst
     provenance_payload = _require_mapping(payload.get("provenance"), path="$.system.provenance")
 
     coordinates = coordinate_payload.get("coordinates")
-    if not is_torch_tensor(coordinates):
+    if coordinates is None or not is_torch_tensor(coordinates):
         raise CanonicalSerializationError("canonical system coordinates are not a tensor")
     coordinates = coordinates.to(device=device)
     cell_vectors = coordinate_payload.get("cell_vectors")

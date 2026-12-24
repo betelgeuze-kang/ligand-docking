@@ -179,41 +179,147 @@ _LEGACY_SHA_NAMES = {
 }
 
 
+_INSTALLED_STEPS: set[str] = set()
+_IN_PROGRESS_STEPS: set[str] = set()
+
+
+def _module_is_initializing(module_name: str) -> bool:
+    mod = _sys.modules.get(module_name)
+    if mod is None:
+        return False
+    spec = getattr(mod, "__spec__", None)
+    return bool(getattr(spec, "_initializing", False))
+
+
+def _run_legacy_step(
+    step_key: str,
+    state_name: str,
+    loader,
+    *,
+    defer_if_initializing: tuple[str, ...] = (),
+) -> None:
+    if step_key in _INSTALLED_STEPS or step_key in _IN_PROGRESS_STEPS:
+        return
+    if any(_module_is_initializing(mod_name) for mod_name in defer_if_initializing):
+        return
+    _IN_PROGRESS_STEPS.add(step_key)
+    try:
+        _LEGACY_STATE[state_name] = loader()
+    except ImportError as exc:
+        if "partially initialized module" in str(exc):
+            return
+        raise
+    else:
+        _INSTALLED_STEPS.add(step_key)
+    finally:
+        _IN_PROGRESS_STEPS.discard(step_key)
+
+
 def _ensure_legacy_installers() -> None:
-    """Run the historical torch-era stack installers once, lazily."""
+    """Run the historical torch-era stack installers lazily and re-entrantly."""
     if _LEGACY_STATE.get("installed"):
         return
-    _LEGACY_STATE["installed"] = True
-    # Keep original ordering and SHA receipts.
-    if hasattr(_sys, "_betelgeuze_reference_minimization_validation_source_finder"):
-        from .runtime_snapshot_hardening import (
-            install_verified_source_runtime_hardening as _install_vsh,
+    # Keep original ordering and SHA receipts while deferring any step whose
+    # target module is currently mid-import so submodule-first imports never
+    # trigger circular ImportErrors.
+    if "vsh" not in _INSTALLED_STEPS:
+        if hasattr(_sys, "_betelgeuze_reference_minimization_validation_source_finder"):
+            def _load_vsh() -> str:
+                from .runtime_snapshot_hardening import (
+                    install_verified_source_runtime_hardening as _install_vsh,
+                )
+                return _install_vsh()
+            _run_legacy_step("vsh", "VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256", _load_vsh)
+        else:
+            _LEGACY_STATE["VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256"] = ""
+            _INSTALLED_STEPS.add("vsh")
+
+    def _load_i1() -> str:
+        from .stack_round1_hardening import install_stack_round1_hardening as _i1
+        return _i1()
+
+    def _load_i2() -> str:
+        from .stack_round1_minimization_compat import (
+            install_stack_round1_minimization_compat as _i2,
         )
-        _LEGACY_STATE["VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256"] = _install_vsh()
-    else:
-        _LEGACY_STATE["VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256"] = ""
-    from .stack_round1_hardening import install_stack_round1_hardening as _i1
-    _LEGACY_STATE["STACK_ROUND1_HARDENING_SHA256"] = _i1()
-    from .stack_round1_minimization_compat import install_stack_round1_minimization_compat as _i2
-    _LEGACY_STATE["STACK_ROUND1_MINIMIZATION_COMPAT_SHA256"] = _i2()
-    from .stack_round2_evaluator import install_stack_round2_evaluator as _i3
-    _LEGACY_STATE["STACK_ROUND2_EVALUATOR_SHA256"] = _i3()
-    from .stack_round3_molecular import install_stack_round3_molecular as _i4
-    _LEGACY_STATE["STACK_ROUND3_MOLECULAR_SHA256"] = _i4()
-    from .stack_round3_integrity_compat import install_stack_round3_integrity_compat as _i5
-    _LEGACY_STATE["STACK_ROUND3_INTEGRITY_COMPAT_SHA256"] = _i5()
-    from .stack_round3_list_compat import install_stack_round3_list_compat as _i6
-    _LEGACY_STATE["STACK_ROUND3_LIST_COMPAT_SHA256"] = _i6()
-    from .docking.search_fingerprint_material import (
-        install_search_fingerprint_material as _i7,
+        return _i2()
+
+    def _load_i3() -> str:
+        from .stack_round2_evaluator import install_stack_round2_evaluator as _i3
+        return _i3()
+
+    def _load_i4() -> str:
+        from .stack_round3_molecular import install_stack_round3_molecular as _i4
+        return _i4()
+
+    def _load_i5() -> str:
+        from .stack_round3_integrity_compat import (
+            install_stack_round3_integrity_compat as _i5,
+        )
+        return _i5()
+
+    def _load_i6() -> str:
+        from .stack_round3_list_compat import install_stack_round3_list_compat as _i6
+        return _i6()
+
+    def _load_i7() -> str:
+        from .docking.search_fingerprint_material import (
+            install_search_fingerprint_material as _i7,
+        )
+        return _i7()
+
+    def _load_i8() -> str:
+        from .execution_parameter_attestation import (
+            install_execution_parameter_attestation as _i8,
+        )
+        return _i8()
+
+    def _load_i9() -> str:
+        from .scorer_source_observation import install_scorer_source_observation as _i9
+        return _i9()
+
+    _run_legacy_step("i1", "STACK_ROUND1_HARDENING_SHA256", _load_i1)
+    _run_legacy_step("i2", "STACK_ROUND1_MINIMIZATION_COMPAT_SHA256", _load_i2)
+    _run_legacy_step(
+        "i3",
+        "STACK_ROUND2_EVALUATOR_SHA256",
+        _load_i3,
+        defer_if_initializing=(
+            "betelgeuze_engine_v2.benchmark.public_evaluator",
+            "betelgeuze_engine_v2.benchmark.public_evaluator_authenticated",
+        ),
     )
-    _LEGACY_STATE["SEARCH_FINGERPRINT_MATERIAL_SHA256"] = _i7()
-    from .execution_parameter_attestation import (
-        install_execution_parameter_attestation as _i8,
+    _run_legacy_step("i4", "STACK_ROUND3_MOLECULAR_SHA256", _load_i4)
+    _run_legacy_step("i5", "STACK_ROUND3_INTEGRITY_COMPAT_SHA256", _load_i5)
+    _run_legacy_step("i6", "STACK_ROUND3_LIST_COMPAT_SHA256", _load_i6)
+    _run_legacy_step(
+        "i7",
+        "SEARCH_FINGERPRINT_MATERIAL_SHA256",
+        _load_i7,
+        defer_if_initializing=("betelgeuze_engine_v2.docking.search_fingerprint_material",),
     )
-    _LEGACY_STATE["EXECUTION_PARAMETER_ATTESTATION_SHA256"] = _i8()
-    from .scorer_source_observation import install_scorer_source_observation as _i9
-    _LEGACY_STATE["SCORER_SOURCE_OBSERVATION_SHA256"] = _i9()
+    _run_legacy_step(
+        "i8",
+        "EXECUTION_PARAMETER_ATTESTATION_SHA256",
+        _load_i8,
+        defer_if_initializing=(
+            "betelgeuze_engine_v2.reference_pocket",
+            "betelgeuze_engine_v2.input_bound_verifier",
+            "betelgeuze_engine_v2.execution_parameter_attestation",
+        ),
+    )
+    _run_legacy_step(
+        "i9",
+        "SCORER_SOURCE_OBSERVATION_SHA256",
+        _load_i9,
+        defer_if_initializing=(
+            "betelgeuze_engine_v2.reference_pocket",
+            "betelgeuze_engine_v2.input_bound_verifier",
+            "betelgeuze_engine_v2.scorer_source_observation",
+        ),
+    )
+    if len(_INSTALLED_STEPS) >= 10:
+        _LEGACY_STATE["installed"] = True
 
 
 def __getattr__(name: str):

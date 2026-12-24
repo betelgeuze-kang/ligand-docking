@@ -356,14 +356,11 @@ _LEGACY_STATE: dict[str, object] = {}
 
 
 def _ensure_legacy_installers() -> None:
+    import betelgeuze_engine_v2 as _root_pkg
+    _root_pkg._ensure_legacy_installers()
     if _LEGACY_STATE.get("installed"):
         return
     _LEGACY_STATE["installed"] = True
-    # The historical package root eagerly installed the torch-era stack
-    # compatibility patches before docking symbols were used; preserve that
-    # legacy contract lazily without importing torch on numpy-only paths.
-    import betelgeuze_engine_v2 as _root_pkg
-    _root_pkg._ensure_legacy_installers()
     from .authority_rotor_compat import (
         install_authority_rotor_stereo_compat as _i1,
     )

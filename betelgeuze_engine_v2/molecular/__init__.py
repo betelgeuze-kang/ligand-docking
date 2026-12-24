@@ -1183,3 +1183,24 @@ __all__ = [
     "write_mmcif_nonpoly_tautomer_selection_corpus_json",
     "write_mmcif_nonpoly_tautomer_selection_json",
 ]
+
+# Install Zero-PyTorch molecular integrity/list compatibility patches whenever
+# the molecular package is loaded so canonical round-trip / FrozenList semantics
+# stay identical to eager root imports without pulling in torch.
+def _install_zero_torch_molecular_compat() -> None:
+    from betelgeuze_engine_v2.stack_round3_molecular import (
+        install_stack_round3_molecular,
+    )
+    from betelgeuze_engine_v2.stack_round3_integrity_compat import (
+        install_stack_round3_integrity_compat,
+    )
+    from betelgeuze_engine_v2.stack_round3_list_compat import (
+        install_stack_round3_list_compat,
+    )
+
+    install_stack_round3_molecular()
+    install_stack_round3_integrity_compat()
+    install_stack_round3_list_compat()
+
+
+_install_zero_torch_molecular_compat()

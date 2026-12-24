@@ -17,7 +17,6 @@ from betelgeuze_engine_v2.contracts import ALL_ATOM_SCHEMA_ID, ClaimStage
 from betelgeuze_engine_v2._array_backend import (
     is_floating_array,
     is_tensor_like,
-    is_torch_tensor,
     lazy_import_torch,
     to_numpy,
 )
