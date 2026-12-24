@@ -4,6 +4,51 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.8.1-beta — Step8-P1 adversarial fixes (sealed evidence unchanged)
+
+- **`post_relax` chemistry-preserving gate:** added covalent bond-length/angle/
+  ring/chirality harmonic restraints, strict pure-geometry + RDKit topology/
+  sanitization/isomeric-stereo + steric-clash post-step/final reject gate with
+  atomic rollback, and pipeline bond-topology wiring. Deterministic 30
+  CASF-85 + 30 PB-Unseen-100 external PoseBusters proof: **60/60 → 60/60
+  PB Chem-Valid, 0 regressions**, accepted 237 / rejected 63
+  (`rejected_chemistry_count=63`), rankings/scores unchanged, deterministic
+  60/60, zero-torch 60/60; ~1 s/case overhead honestly reported. Evidence:
+  `benchmarks/docking_search_v2/evidence/step8_p1_post_relax_pb_regression.json`
+  + `.md` (fast `e=4/p=8` diagnostic budget, not comparable to sealed
+  `e=16/p=32` tables).
+- **pH-aware approximate-pKa SMILES preparation:** `smiles_prep` now branches
+  deterministic uncalibrated pKa heuristic rules at requested `ph` in `[0,14]`
+  instead of silently hardcoding pH 7.4; `off` and legacy policy id
+  `ph74_heuristic` accepted values unchanged. Regression: aspirin pH 2.0/7.4/
+  12.0 → charge 0/−1/−1; ethylamine → +1/+1/0; CLI `--ph` help/tests and API
+  OpenAPI/health/error metadata aligned; pH preparation remains uncalibrated
+  research input only.
+- **Packaging/API/Docker honesty:** unified `rdkit==2022.9.5` across
+  `requirements-package.txt` and all `pyproject.toml` optional extras
+  (`research`, `assay-development`, `train`); isolated clean-venv `pip check`
+  reports `No broken requirements found` with torch absent. API OpenAPI/health/
+  errors document grid-scoring-only `hip_batch` scope and the pH-aware
+  contract. Added `scripts/verify_product_docker_e2e.sh`: clean Docker build
+  plus live `/api/v1/docking/jobs` SMILES → `prepared_ligand.sdf`/
+  `preparation.json`/`top_poses.sdf` download verification.
+- **HIP RPATH/tests/inverse metric:** `native/CMakeLists.txt` sets ROCm
+  `BUILD_RPATH`/`INSTALL_RPATH` (engine + standalone provider verified with
+  `env -u LD_LIBRARY_PATH`); HIP test harness no longer guesses `/tmp` builds
+  and discovers only via explicit `BETELGEUZE_HIP_PROVIDER_LIBRARY`/`--library`
+  (plain `pytest tests/unit/test_step7_hip_rocm.py` 0 failed; explicit library
+  real parity 7 passed). Fixed `hip_speedup_vs_cpu_if_gt_1` to
+  `cpu_median / hip_median` (N=10/50/200: 0.0252/0.0581/0.0703, all <1 —
+  slower-than-CPU honest note retained; parity `max |Δ|=1.78e-15` unchanged)
+  with arithmetic-invariant unit tests and regenerated evidence report.
+- **Phase 2 design ADR:** added `docs/adr/ADR-0001-persistent-receptor-grid-
+  gpu-batch.md` for persistent receptor-grid GPU session + 1,000–10,000
+  VRAM-resident pose batch (grid-scoring scope only, opt-in/default off,
+  fail-closed, zero-torch, claim flags false); design only, not shipped code.
+- **Boundary:** sealed benchmark tables/numbers, VS enrichment diagnostics,
+  `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False`
+  remain unchanged.
+
 ## v0.8.0-beta — Step7 SMILES/pH UX and real HIP gfx1030 validation
 
 - **CLI SMILES + pH heuristic:** added `betelgeuze dock --smiles <SMILES>`

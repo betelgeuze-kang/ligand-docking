@@ -1,8 +1,8 @@
-# Betelgeuze v0.8.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.8.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
 [한국어 README](README.ko.md)
 
-**Betelgeuze v0.8.0-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step7 release built on the `v0.7.1-beta`/`v0.7.0-beta` hotfix history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
+**Betelgeuze v0.8.1-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step8-P1 adversarial-fix release built on the `v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
 
 **Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations. Headline public results:
 - Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
@@ -10,6 +10,16 @@
 - `N=200` tracking set: **114/200 (57.0%)** vs smina 108/200 (54.0%) — **+3.0%p**; PB Chem-Valid 196/200 (98.0%).
 - One-shot untouched `Sealed-R4-Drug N=120`: **62/120 (51.67%)** vs smina **47/120 (39.17%)** — **+12.50%p**, p=0.00813; PB Chem-Valid 119/120 (99.17%); **4.04× faster** (5.549 s vs 22.438 s mean).
 - Known loss: **`CASF-85` 45/85 (52.9%) vs smina 47/85 (55.3%) — −2.4%p** (reported honestly, not hidden).
+
+## v0.8.1-beta Step8-P1 adversarial-fix scope (sealed evidence unchanged)
+
+The `v0.8.1-beta` release fixes adversarial bugs found in `v0.8.0-beta` without changing sealed benchmark tables/numbers, model weights, or claim boundaries:
+
+- **`post_relax` chemistry-preserving gate:** covalent bond-length/angle/ring/chirality restraints plus a strict post-step/final geometry + RDKit topology/sanitization/isomeric-stereo + steric-clash reject/rollback gate. External PoseBusters proof on deterministic 30 CASF-85 + 30 PB-Unseen-100 cases (60 total): **60/60 → 60/60 PB Chem-Valid, 0 regressions**, accepted 237 / rejected 63 (`rejected_chemistry_count=63`), deterministic 60/60, rankings/scores unchanged; the previous 100%-accept rubber stamp is eliminated. Report: `benchmarks/docking_search_v2/evidence/step8_p1_post_relax_pb_regression.json` + `.md` (fast `e=4/p=8` diagnostic budget, not comparable to sealed `e=16/p=32` tables; overhead ~1 s/case honestly reported).
+- **pH-aware approximate-pKa `smiles_prep`:** `ph`/`prepare_ph` in `[0,14]` now actually branches deterministic uncalibrated pKa heuristic rules at requested pH (legacy policy id `ph74_heuristic` retained for compatibility; no fixed pH 7.4 or `|pH-7.4|` rejection). Regression: aspirin pH 2.0/7.4/12.0 → charge 0/−1/−1; ethylamine pH 2.0/7.4/12.0 → +1/+1/0; CLI `--ph` and API OpenAPI/error metadata aligned. pH heuristic remains uncalibrated research input preparation only, not a validated protonation/affinity claim.
+- **Packaging/API/Docker honesty:** all `rdkit` pins unified to `rdkit==2022.9.5` across `requirements-package.txt` and `pyproject.toml` extras (isolated clean-venv `pip check`: `No broken requirements found`, torch absent); API OpenAPI/health/errors document grid-scoring-only `hip_batch` scope and pH-aware pH contract; `scripts/verify_product_docker_e2e.sh` builds the clean product image and proves live `/api/v1/docking/jobs` SMILES → `prepared_ligand.sdf`/`preparation.json`/`top_poses.sdf` download E2E.
+- **HIP RPATH/clean tests + inverse metric correction:** `native/CMakeLists.txt` sets ROCm `BUILD_RPATH`/`INSTALL_RPATH` for `betelgeuze_engine` and standalone provider; committed HIP test harness discovers a provider library only via explicit `BETELGEUZE_HIP_PROVIDER_LIBRARY` (no implicit `/tmp` guessing) and passes with `LD_LIBRARY_PATH` unset (`5 passed, 2 skipped, 0 failed` plain; `7 passed` with explicit built library). `hip_speedup_vs_cpu_if_gt_1` fixed to `cpu_ms / hip_ms` (N=10/50/200: `0.0252 / 0.0581 / 0.0703`, all <1 — honest slower-than-CPU, no fake speedup; parity still `max |Δ|=1.78e-15`); arithmetic invariants unit-tested.
+- **Phase 2 design:** `docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md` specifies persistent receptor-grid GPU session + 1,000–10,000 VRAM-resident pose batch architecture, VRAM budget, C ABI, risks, and benchmark/acceptance plan (design only; grid-scoring scope only, fail-closed, claim flags false).
 
 ## v0.7.1-beta hotfix scope
 
@@ -37,7 +47,7 @@ Step7 adds user-facing ligand SMILES preparation, a real ROCm/HIP gfx1030 build 
 The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: `scorer_v2`, Rust ILS, the 23-feature R2 context, and the R3.5-MC-B0 ensemble run with **NumPy + Rust CPU only** and do **not** import `torch`.
 
 - `python -c "import betelgeuze_app.cli, sys; assert 'torch' not in sys.modules"` succeeds.
-- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.8.0-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`.
+- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.8.1-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`.
 - The CPU-Slim product image (`Dockerfile.product`, multi-stage Rust builder + Python 3.10 runtime) installs `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt` with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt` and optional `train`/`gpu` extras, never installed in the CPU-Slim image.
 - Numeric parity vs `v0.5.0-alpha` (`torch` path) on `1gpk`, `1h23`, `3ag9`: `max |Δscore| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |Δcoordinates| = 0.0` (bit-exact in compared poses). `1gpk` single-docking cold-start median: **1149.78 ms** vs alpha **2633.03 ms** (5-run fresh subprocess).
 
@@ -46,7 +56,7 @@ The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: 
 ```bash
 python3 -m pip install .
 betelgeuze doctor --json
-# flagship v0.8.0-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
+# flagship v0.8.1-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
 betelgeuze dock --receptor receptor.pdb --ligand ligand.sdf --out-dir out \
   --preset beta-v0.5 --pocket '{"center": [0,0,0], "size": [20,20,20]}'
 # SMILES + pH 7.4 heuristic preparation (uncalibrated research input)
@@ -60,13 +70,13 @@ Engine profiles:
 - **`v2+ils+r35`** (`beta-v0.5` / `beta-r35`, default): `scorer_version="v2"`, `search_engine="ils"`, `ils_exhaustiveness=16`, `ils_n_polish=32`, `ils_grid_spacing=0.30`, `ils_thread_count=4`, `rescorer_r2_enabled=True`, `rescorer_r2_model="default"`, `rescorer_r3_model="r35"`.
 - **`v1+halton`** (`legacy-v1`): historical `v1`/Halton compatibility path.
 
-Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.8.0-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
+Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.8.1-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
 
 ## Wave 4 opt-in features (uncalibrated research controls)
 
 - **`guided_seeds`** (`--guided-seeds` CLI; API/batch option `guided_seeds=false` default): deterministic guided-anchor seed injection for the Rust ILS search via `betelgeuze_engine_v2.docking.guided_anchors`.
 - **`post_relax`** (`--post-relax` CLI; API/batch option `post_relax=false` default): opt-in GBSA-proxy post-relaxation via `betelgeuze_engine_v2.physics.gb_numpy`. It is an **uncalibrated GBSA proxy**, not a calibrated binding free energy or affinity claim; requests fail closed when unavailable.
-- **`hip_batch`** (API/batch option `hip_batch=false` default): opt-in HIP batch provider (`betelgeuze_engine_v2.docking.hip_affinity_provider`) for `hip_safe` binary64 and `hip_fast` multi-ligand batch with `BG_ENABLE_HIP=ON`. CPU-only environments expose a fail-closed stub (`available=false`, `fail_closed=true`, `backend_status="fail_closed_stub"`) with **no CPU fallback**; `hip_batch=true` fails closed with HTTP 400 when unavailable.
+- **`hip_batch`** (API/batch option `hip_batch=false` default): opt-in HIP **ScorerV2 3D affinity-grid scoring batch provider only** (`betelgeuze_engine_v2.docking.hip_affinity_provider`; does not accelerate ILS docking search/conformer generation) for `hip_safe` binary64 and `hip_fast` multi-ligand score batch with `BG_ENABLE_HIP=ON`. CPU-only environments expose a fail-closed stub (`available=false`, `fail_closed=true`, `backend_status="fail_closed_stub"`) with **no CPU fallback**; `hip_batch=true` fails closed with HTTP 400 when unavailable.
 - `/api/v1/health` and `betelgeuze doctor --json` expose structured `features` plus top-level `guided_seeds`/`post_relax`/`hip_batch` booleans; all feature claim flags remain `False`, and no new validated affinity claims are made.
 
 ## Honest limitations and risk disclosure
