@@ -199,6 +199,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments in (["--help"], ["-h"]):
         _top_level_parser().print_help()
         return 0
+    import betelgeuze_engine_v2 as _engine_root
+
+    _engine_root._ensure_legacy_installers()
     if arguments and arguments[0] == "verify-result":
         return _verify_result(arguments[1:])
     if arguments and arguments[0] == "verify-bundle":

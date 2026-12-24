@@ -2349,6 +2349,9 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    import betelgeuze_engine_v2 as _engine_root
+
+    _engine_root._ensure_legacy_installers()
     try:
         arguments = _parser().parse_args(argv)
         if arguments.command == "prepare-receptor":
