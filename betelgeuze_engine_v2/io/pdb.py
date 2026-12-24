@@ -120,7 +120,7 @@ def _int_field(line: str, start: int, end: int, *, name: str) -> int:
 
 def _formal_charge(text: str) -> int:
     value = text.strip()
-    if not value:
+    if not value or value in {"0", "0+", "0-", "+0", "-0"}:
         return 0
     if len(value) != 2 or value[0] not in "123456789" or value[1] not in "+-":
         raise PDBParseError(f"unsupported PDB formal charge {value!r}")
