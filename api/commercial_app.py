@@ -26,6 +26,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from importlib import metadata
 from pathlib import Path
 from typing import Any, BinaryIO, Iterator, Protocol
@@ -92,16 +93,35 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 DEFAULT_RATE_LIMIT_PER_MINUTE = 120
 DEFAULT_TENANT_DAILY_QUOTA = 5000
 DEFAULT_MAX_PAYLOAD_BYTES = 20 * 1024 * 1024
+DEFAULT_WORKER_LEASE_SECONDS = 300
+DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS = 30.0
 TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+STORE_TERMINAL_STATUSES = frozenset(
+    {"completed", "succeeded", "failed", "cancelled"}
+)
+PUBLIC_STATUS_BY_STORE_STATUS = {
+    "submitted": "queued",
+    "retry_ready": "queued",
+    "queued": "queued",
+    "running": "running",
+    "completed": "succeeded",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "cancelled": "cancelled",
+}
 SAFE_JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 SAFE_ARTIFACT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-RECEPTOR_EXTENSIONS = frozenset({".pdb"})
+SAFE_BATCH_ID_RE = SAFE_JOB_ID_RE
+BATCH_DIR_NAME = "batches"
+RECEPTOR_EXTENSIONS = frozenset({".pdb", ".cif", ".mmcif"})
 LIGAND_EXTENSIONS = frozenset({".sdf", ".mol", ".pdb"})
 MEDIA_TYPES = {
     ".json": "application/json",
     ".pdb": "chemical/x-pdb",
     ".sdf": "chemical/x-mdl-sdfile",
     ".mol": "chemical/x-mdl-molfile",
+    ".cif": "chemical/x-cif",
+    ".mmcif": "chemical/x-mmcif",
 }
 HEALTH_PATH = "/api/v1/health"
 
@@ -132,6 +152,29 @@ def _env_int(name: str, default: int) -> int:
         return int(str(raw).strip())
     except (TypeError, ValueError):
         return default
+
+
+def _env_positive_int(name: str, default: int) -> int:
+    value = _env_int(name, default)
+    return value if value > 0 else default
+
+
+def _env_positive_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(value) or value <= 0:
+        return default
+    return value
+
+
+def _public_status(status: Any) -> str:
+    text = str(status or "queued")
+    return PUBLIC_STATUS_BY_STORE_STATUS.get(text, text)
 
 
 def _metric_path(path: str) -> str:
@@ -225,9 +268,7 @@ class StructureUpload(BaseModel):
     content: str
 
 
-class DockingJobSubmission(BaseModel):
-    receptor: StructureUpload
-    ligand: StructureUpload
+class _DockingOptionsBase(BaseModel):
     pocket: Any = None
     top_k: int = Field(default=5, ge=1, le=20)
     refine: bool = True
@@ -286,6 +327,16 @@ class DockingJobSubmission(BaseModel):
         if value not in {"r35", "r3", "r2", "off"}:
             raise ValueError("rescorer must be r35, r3, r2, or off")
         return value
+
+
+class DockingJobSubmission(_DockingOptionsBase):
+    receptor: StructureUpload
+    ligand: StructureUpload
+
+
+class DockingBatchSubmission(_DockingOptionsBase):
+    receptor: StructureUpload
+    ligands: list[StructureUpload] = Field(..., min_length=1, max_length=32)
 
 
 class DockingExecutor(Protocol):
@@ -703,8 +754,17 @@ class _Runtime:
     store: SQLiteJobStore
     executor: DockingExecutor
     job_pool: ThreadPoolExecutor
+    max_workers: int = 2
+    lease_seconds: int = DEFAULT_WORKER_LEASE_SECONDS
+    heartbeat_interval_seconds: float = DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS
     jobs: dict[str, _JobHandle] = field(default_factory=dict)
     jobs_lock: threading.Lock = field(default_factory=threading.Lock)
+    active_claims: dict[str, dict[str, Any]] = field(default_factory=dict)
+    active_workers: int = 0
+    stop_event: threading.Event = field(default_factory=threading.Event)
+    started: bool = False
+    startup_lock: threading.Lock = field(default_factory=threading.Lock)
+    shutdown_done: bool = False
 
 
 def _package_version() -> str:
@@ -1050,6 +1110,7 @@ def _handle_for(runtime: _Runtime, job_id: str) -> _JobHandle:
 def _get_runtime(app: FastAPI) -> _Runtime:
     runtime = getattr(app.state, "commercial_runtime", None)
     if runtime is not None:
+        _ensure_runtime_started(runtime)
         return runtime
     config = app.state.commercial_config
     with config["lock"]:
@@ -1062,8 +1123,18 @@ def _get_runtime(app: FastAPI) -> _Runtime:
                 store=SQLiteJobStore(work_dir / "jobs.sqlite3"),
                 executor=config["executor"],
                 job_pool=config["job_pool"],
+                max_workers=int(config.get("max_workers", 2)),
+                lease_seconds=_env_positive_int(
+                    "BETELGEUZE_WORKER_LEASE_SECONDS",
+                    DEFAULT_WORKER_LEASE_SECONDS,
+                ),
+                heartbeat_interval_seconds=_env_positive_float(
+                    "BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS",
+                    DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS,
+                ),
             )
             app.state.commercial_runtime = runtime
+    _ensure_runtime_started(runtime)
     return runtime
 
 
@@ -1074,6 +1145,96 @@ def _max_concurrent_jobs() -> int:
     except (TypeError, ValueError):
         return 2
     return max(1, value)
+
+
+def _schedule_jobs(runtime: _Runtime) -> None:
+    """Fill available worker slots when claimable jobs exist."""
+
+    with runtime.jobs_lock:
+        if runtime.stop_event.is_set():
+            return
+        if runtime.active_workers >= runtime.max_workers:
+            return
+        try:
+            claimable = runtime.store.has_claimable_jobs()
+        except Exception:
+            claimable = False
+        if not claimable:
+            return
+        while runtime.active_workers < runtime.max_workers:
+            runtime.active_workers += 1
+            try:
+                runtime.job_pool.submit(_worker_task, runtime)
+            except Exception:
+                runtime.active_workers -= 1
+                break
+
+
+def _ensure_runtime_started(runtime: _Runtime) -> None:
+    """Recover stale running jobs once and start scheduling queued work."""
+
+    with runtime.startup_lock:
+        if runtime.started:
+            return
+        runtime.started = True
+        try:
+            recovered = runtime.store.recover_stale_running_jobs()
+        except Exception:
+            recovered = []
+        for record in recovered:
+            if _public_status(record.get("status")) == "failed":
+                _record_docking_job("failed")
+    _schedule_jobs(runtime)
+
+
+def _shutdown_runtime(runtime: _Runtime) -> None:
+    """Stop claiming, release active leases, and prevent orphan running rows."""
+
+    with runtime.startup_lock:
+        if runtime.shutdown_done:
+            return
+        runtime.shutdown_done = True
+    runtime.stop_event.set()
+    with runtime.jobs_lock:
+        claims = list(runtime.active_claims.items())
+        runtime.active_claims.clear()
+    needs_recovery_fallback = False
+    for job_id, claim in claims:
+        stop_heartbeat = claim.get("stop_heartbeat")
+        if isinstance(stop_heartbeat, threading.Event):
+            stop_heartbeat.set()
+        worker_id = str(claim.get("worker_id") or "")
+        attempt_token = str(claim.get("attempt_token") or "")
+        if not worker_id or not attempt_token:
+            needs_recovery_fallback = True
+            continue
+        try:
+            released = runtime.store.release_job_for_retry(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                error="server shutting down",
+            )
+        except Exception:
+            released = None
+        if released is None:
+            needs_recovery_fallback = True
+        elif str(released.get("status")) == "failed":
+            _record_docking_job("failed")
+    if needs_recovery_fallback:
+        try:
+            recovered = runtime.store.recover_stale_running_jobs(
+                error="server shutting down",
+            )
+        except Exception:
+            recovered = []
+        allowed_job_ids = {job_id for job_id, _ in claims}
+        for record in recovered:
+            if (
+                str(record.get("job_id")) in allowed_job_ids
+                and _public_status(record.get("status")) == "failed"
+            ):
+                _record_docking_job("failed")
 
 
 def _validate_job_id(job_id: str) -> str:
@@ -1156,6 +1317,7 @@ def _artifact_names(job_dir: Path) -> list[str]:
 
 
 def _progress_for(status: str) -> dict[str, Any]:
+    public_status = _public_status(status)
     stages = {
         "queued": "waiting",
         "running": "docking",
@@ -1164,22 +1326,26 @@ def _progress_for(status: str) -> dict[str, Any]:
         "cancelled": "done",
     }
     return {
-        "stage": stages.get(status, status),
-        "terminal": status in TERMINAL_STATUSES,
+        "stage": stages.get(public_status, public_status),
+        "terminal": public_status in TERMINAL_STATUSES,
     }
 
 
 def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
     job_id = str(record.get("job_id") or "")
     job_dir = _job_dir(runtime, job_id)
-    status = str(record.get("status") or "queued")
+    status = _public_status(record.get("status") or "queued")
     summary: dict[str, Any] | None = None
     if (job_dir / "summary.json").is_file():
         summary = _read_summary_json(job_dir)
-    error = str(record.get("error") or "")
+    raw_error = str(record.get("error") or "")
+    error = raw_error if status in {"failed", "cancelled"} else ""
     options = _job_options(record)
     effective_profile = options.get("engine_profile", FLAGSHIP_PROFILE_ID)
     is_flagship = effective_profile in FLAGSHIP_PROFILE_ALIASES
+    request = record.get("request")
+    if not isinstance(request, Mapping):
+        request = {}
     return {
         "job_id": job_id,
         "status": status,
@@ -1198,6 +1364,8 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "scorer_version": options.get("scorer_version", "v2" if is_flagship else "v1"),
         "search_engine": options.get("search_engine", "ils" if is_flagship else "halton"),
         "rescorer": options.get("rescorer", "r35" if is_flagship else "off"),
+        "batch_id": request.get("batch_id"),
+        "ligand_filename": request.get("ligand_filename"),
         "summary": summary,
         "hbond_summary": _hbond_summary_for_job(job_id, summary),
         "artifacts": _artifact_names(job_dir),
@@ -1264,80 +1432,434 @@ def _sanitize_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"[:1000]
 
 
-def _run_job(
-    runtime: _Runtime,
-    handle: _JobHandle,
-    receptor_path: Path,
-    ligand_path: Path,
-    pocket: dict[str, Any] | None,
-    options: Mapping[str, Any] | None = None,
-) -> None:
-    handle_dir = handle.job_dir
-    normalized_options = _normalize_options(options)
-    with handle.lock:
-        if handle.cancel_event.is_set():
-            return
-        runtime.store.update_job(handle.job_id, status="running")
+def _submission_options(payload: Any) -> dict[str, Any]:
+    options = {
+        "top_k": int(payload.top_k),
+        "refine": bool(payload.refine),
+        "max_conformers": int(payload.max_conformers),
+    }
+    for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
+        value = getattr(payload, name)
+        if value is not None:
+            options[name] = value
+    return options
 
+
+def _create_job_record(
+    runtime: _Runtime,
+    *,
+    receptor_name: str,
+    receptor_suffix: str,
+    receptor_bytes: bytes,
+    ligand_name: str,
+    ligand_suffix: str,
+    ligand_bytes: bytes,
+    parsed_pocket: dict[str, Any] | None,
+    options: dict[str, Any],
+    batch_id: str | None = None,
+) -> tuple[str, Path]:
+    job_id = uuid.uuid4().hex
+    job_dir = _job_dir(runtime, job_id)
+    inputs_dir = job_dir / "inputs"
+    inputs_dir.mkdir(parents=True, exist_ok=False)
+    receptor_path = inputs_dir / f"receptor{receptor_suffix}"
+    ligand_path = inputs_dir / f"ligand{ligand_suffix}"
+    request_metadata: dict[str, Any] = {
+        "receptor_filename": receptor_name,
+        "ligand_filename": ligand_name,
+        "pocket": parsed_pocket,
+        "options": options,
+    }
+    if batch_id is not None:
+        request_metadata["batch_id"] = batch_id
     try:
+        receptor_path.write_bytes(receptor_bytes)
+        ligand_path.write_bytes(ligand_bytes)
+        runtime.store.create_job(
+            job_id,
+            request_metadata,
+            status="submitted",
+        )
+    except Exception:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
+    return job_id, job_dir
+
+
+def _job_input_paths(
+    job_dir: Path,
+    request: Mapping[str, Any],
+) -> tuple[Path | None, Path | None]:
+    inputs_dir = job_dir / "inputs"
+
+    def _locate(prefix: str, original: Any) -> Path | None:
+        candidates: list[Path] = []
+        if isinstance(original, str) and original:
+            suffix = Path(original).suffix.lower()
+            if suffix:
+                candidates.append(inputs_dir / f"{prefix}{suffix}")
+        if inputs_dir.is_dir():
+            try:
+                entries = sorted(inputs_dir.iterdir(), key=lambda path: path.name)
+            except OSError:
+                entries = []
+            for entry in entries:
+                if (
+                    entry.name.startswith(prefix)
+                    and not entry.is_symlink()
+                    and entry.is_file()
+                ):
+                    candidates.append(entry)
+        seen: set[Path] = set()
+        for candidate in candidates:
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            if not candidate.is_symlink() and candidate.is_file():
+                return candidate
+        return None
+
+    return (
+        _locate("receptor", request.get("receptor_filename")),
+        _locate("ligand", request.get("ligand_filename")),
+    )
+
+
+def _job_pocket(request: Mapping[str, Any]) -> dict[str, Any] | None:
+    pocket = request.get("pocket")
+    if pocket is None:
+        return None
+    try:
+        return _parse_pocket(pocket)
+    except HTTPException:
+        return None
+
+
+def _heartbeat_loop(
+    runtime: _Runtime,
+    job_id: str,
+    worker_id: str,
+    attempt_token: str,
+    stop_heartbeat: threading.Event,
+) -> None:
+    while not stop_heartbeat.is_set():
+        try:
+            updated = runtime.store.heartbeat_job(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                lease_seconds=runtime.lease_seconds,
+            )
+        except Exception:
+            break
+        if updated is None:
+            break
+        if stop_heartbeat.wait(runtime.heartbeat_interval_seconds):
+            break
+
+
+def _execute_claimed_job(
+    runtime: _Runtime,
+    record: Mapping[str, Any],
+    handle: _JobHandle,
+    worker_id: str,
+    attempt_token: str,
+) -> None:
+    job_id = str(record.get("job_id") or "")
+    job_dir = handle.job_dir
+    request = record.get("request")
+    if not isinstance(request, Mapping):
+        request = {}
+    receptor_path, ligand_path = _job_input_paths(job_dir, request)
+    pocket = _job_pocket(request)
+    options = _job_options(record)
+    failure_error: str | None = None
+    result: Any = None
+    try:
+        if receptor_path is None or ligand_path is None:
+            raise RuntimeError("job input files are missing")
         result = _invoke_executor(
             runtime.executor,
             receptor_path,
             ligand_path,
-            handle_dir,
+            job_dir,
             pocket,
-            normalized_options,
+            options,
         )
-    except Exception as exc:  # noqa: BLE001 - surface executor failures as job failure
-        failed = False
-        with handle.lock:
-            if not handle.cancel_event.is_set():
-                runtime.store.update_job(
-                    handle.job_id,
-                    status="failed",
-                    error=_sanitize_error(exc),
-                )
-                failed = True
-        if failed:
-            _record_docking_job("failed")
+    except Exception as exc:  # noqa: BLE001 - surface executor failures as retries
+        failure_error = _sanitize_error(exc)
+
+    if runtime.stop_event.is_set() or handle.cancel_event.is_set():
         return
 
-    summary_path = handle_dir / "summary.json"
+    summary_path = job_dir / "summary.json"
     summary = result if isinstance(result, dict) else {}
-    if not summary_path.exists():
+    if failure_error is None and not summary_path.exists():
         try:
             summary_path.write_text(
-                json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n",
+                json.dumps(
+                    summary,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
                 encoding="utf-8",
             )
         except (OSError, TypeError, ValueError) as exc:
-            failed = False
-            with handle.lock:
-                if not handle.cancel_event.is_set():
-                    runtime.store.update_job(
-                        handle.job_id,
-                        status="failed",
-                        error=_sanitize_error(exc),
-                    )
-                    failed = True
-            if failed:
-                _record_docking_job("failed")
-            return
+            failure_error = _sanitize_error(exc)
 
-    pipeline_failed = str(summary.get("status", "")).lower() == "failed"
-    terminal_status: str | None = None
-    with handle.lock:
-        if handle.cancel_event.is_set():
-            return
+    if failure_error is None:
+        pipeline_failed = str(summary.get("status", "")).lower() == "failed"
         if pipeline_failed:
-            error = str(summary.get("error") or "docking pipeline reported failure")
-            runtime.store.update_job(handle.job_id, status="failed", error=error[:1000])
-            terminal_status = "failed"
-        else:
-            runtime.store.update_job(handle.job_id, status="succeeded", result_file="summary.json")
-            terminal_status = "succeeded"
-    if terminal_status is not None:
-        _record_docking_job(terminal_status)
+            failure_error = (
+                str(summary.get("error") or "docking pipeline reported failure")[:1000]
+            )
+            if not failure_error:
+                failure_error = "docking pipeline reported failure"
+
+    if runtime.stop_event.is_set() or handle.cancel_event.is_set():
+        return
+
+    if failure_error is not None:
+        try:
+            released = runtime.store.release_job_for_retry(
+                job_id,
+                worker_id,
+                attempt_token=attempt_token,
+                error=failure_error,
+            )
+        except Exception:
+            released = None
+        if released is not None and str(released.get("status")) == "failed":
+            _record_docking_job("failed")
+        return
+
+    try:
+        updated = runtime.store.update_job(
+            job_id,
+            status="completed",
+            result_file="summary.json",
+            expected_worker_id=worker_id,
+            expected_attempt_token=attempt_token,
+        )
+    except Exception:
+        updated = None
+    if updated is not None:
+        _record_docking_job("succeeded")
+
+
+def _run_claimed_job(
+    runtime: _Runtime,
+    acquired: Mapping[str, Any],
+    worker_id: str,
+) -> None:
+    job_id = str(acquired.get("job_id") or "")
+    attempt_token = str(acquired.get("attempt_token") or "")
+    if not job_id or not attempt_token:
+        return
+    handle = _handle_for(runtime, job_id)
+    heartbeat_stop = threading.Event()
+    claim = {
+        "worker_id": worker_id,
+        "attempt_token": attempt_token,
+        "stop_heartbeat": heartbeat_stop,
+    }
+    with runtime.jobs_lock:
+        runtime.active_claims[job_id] = claim
+    heartbeat_thread = threading.Thread(
+        target=_heartbeat_loop,
+        args=(runtime, job_id, worker_id, attempt_token, heartbeat_stop),
+        name=f"commercial-heartbeat-{job_id[:8]}",
+        daemon=True,
+    )
+    try:
+        if runtime.stop_event.is_set() or handle.cancel_event.is_set():
+            if runtime.stop_event.is_set():
+                try:
+                    released = runtime.store.release_job_for_retry(
+                        job_id,
+                        worker_id,
+                        attempt_token=attempt_token,
+                        error="server shutting down",
+                    )
+                except Exception:
+                    released = None
+                if released is not None and str(released.get("status")) == "failed":
+                    _record_docking_job("failed")
+            return
+        heartbeat_thread.start()
+        _execute_claimed_job(
+            runtime,
+            acquired,
+            handle,
+            worker_id,
+            attempt_token,
+        )
+    finally:
+        heartbeat_stop.set()
+        if heartbeat_thread.is_alive():
+            heartbeat_thread.join(
+                timeout=min(1.0, max(0.05, runtime.heartbeat_interval_seconds))
+            )
+        with runtime.jobs_lock:
+            if runtime.active_claims.get(job_id) is claim:
+                runtime.active_claims.pop(job_id, None)
+
+
+def _worker_task(runtime: _Runtime) -> None:
+    try:
+        while not runtime.stop_event.is_set():
+            worker_id = f"commercial-worker-{uuid.uuid4().hex[:16]}"
+            try:
+                acquired = runtime.store.acquire_next_job(
+                    worker_id,
+                    lease_seconds=runtime.lease_seconds,
+                )
+            except Exception:
+                break
+            if acquired is None:
+                break
+            _run_claimed_job(runtime, acquired, worker_id)
+    finally:
+        with runtime.jobs_lock:
+            runtime.active_workers = max(0, runtime.active_workers - 1)
+        if not runtime.stop_event.is_set():
+            _schedule_jobs(runtime)
+
+
+def _batch_aggregate_status(statuses: list[str]) -> str:
+    """Deterministic batch status derived from public child statuses.
+
+    Non-terminal children dominate (running, then queued); homogeneous
+    terminal sets keep their status; mixed terminal sets with any failure are
+    ``partial_failed``; mixed succeeded/cancelled sets report ``cancelled``.
+    """
+
+    if not statuses:
+        return "queued"
+    unique = set(statuses)
+    if "running" in unique:
+        return "running"
+    if "queued" in unique:
+        return "queued"
+    if unique == {"succeeded"}:
+        return "succeeded"
+    if unique == {"failed"}:
+        return "failed"
+    if unique == {"cancelled"}:
+        return "cancelled"
+    if "failed" in unique:
+        return "partial_failed"
+    if "cancelled" in unique:
+        return "cancelled"
+    return "succeeded"
+
+
+def _batch_file_path(runtime: _Runtime, batch_id: str) -> Path:
+    return runtime.work_dir / BATCH_DIR_NAME / f"{batch_id}.json"
+
+
+def _write_batch_metadata(
+    runtime: _Runtime,
+    metadata: Mapping[str, Any],
+) -> None:
+    batch_id = str(metadata.get("batch_id") or "")
+    if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+        raise ValueError("invalid batch id")
+    path = _batch_file_path(runtime, batch_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = (
+        json.dumps(
+            dict(metadata),
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + "\n"
+    )
+    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp_path.write_text(encoded, encoding="utf-8")
+        os.replace(temp_path, path)
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def _batch_response(
+    runtime: _Runtime,
+    metadata: Mapping[str, Any],
+) -> dict[str, Any]:
+    job_ids = [
+        str(job_id)
+        for job_id in metadata.get("job_ids", [])
+        if isinstance(job_id, str)
+    ]
+    jobs: list[dict[str, Any]] = []
+    for job_id in job_ids:
+        record = runtime.store.get_job(job_id)
+        if record is not None:
+            jobs.append(_job_response(runtime, record))
+    statuses = [str(job.get("status") or "queued") for job in jobs]
+    options = metadata.get("options")
+    normalized_options = _normalize_options(
+        options if isinstance(options, Mapping) else None
+    )
+    return {
+        "batch_id": str(metadata.get("batch_id") or ""),
+        "status": _batch_aggregate_status(statuses),
+        "claim_safe": CLAIM_SAFE,
+        "created_at_utc": metadata.get("created_at_utc"),
+        "job_ids": job_ids,
+        "jobs": jobs,
+        "count": len(jobs),
+        "options": normalized_options,
+        "receptor_filename": metadata.get("receptor_filename"),
+    }
+
+
+def _list_batches(runtime: _Runtime) -> list[dict[str, Any]]:
+    batches_dir = runtime.work_dir / BATCH_DIR_NAME
+    if not batches_dir.is_dir():
+        return []
+    metadata_rows: list[dict[str, Any]] = []
+    try:
+        entries = list(batches_dir.iterdir())
+    except OSError:
+        return []
+    for entry in entries:
+        if (
+            entry.is_symlink()
+            or not entry.is_file()
+            or not entry.name.endswith(".json")
+        ):
+            continue
+        batch_id = entry.name[: -len(".json")]
+        if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+            continue
+        try:
+            payload = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if (
+            isinstance(payload, Mapping)
+            and str(payload.get("batch_id") or "") == batch_id
+        ):
+            metadata_rows.append(dict(payload))
+    metadata_rows.sort(
+        key=lambda item: (
+            str(item.get("created_at_utc") or ""),
+            str(item.get("batch_id") or ""),
+        ),
+        reverse=True,
+    )
+    return [_batch_response(runtime, metadata) for metadata in metadata_rows]
 
 
 def _iter_handle(handle: BinaryIO, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
@@ -1372,9 +1894,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> Iterator[None]:
+        runtime = _get_runtime(application)
         try:
             yield
         finally:
+            _shutdown_runtime(runtime)
             pool = application.state.commercial_config.get("job_pool")
             if pool is not None:
                 pool.shutdown(wait=False, cancel_futures=True)
@@ -1393,6 +1917,14 @@ def create_app(
         "executor_injected": injected,
         "lock": threading.Lock(),
         "max_workers": max_workers,
+        "lease_seconds": _env_positive_int(
+            "BETELGEUZE_WORKER_LEASE_SECONDS",
+            DEFAULT_WORKER_LEASE_SECONDS,
+        ),
+        "heartbeat_interval_seconds": _env_positive_float(
+            "BETELGEUZE_WORKER_HEARTBEAT_INTERVAL_SECONDS",
+            DEFAULT_WORKER_HEARTBEAT_INTERVAL_SECONDS,
+        ),
         "job_pool": ThreadPoolExecutor(
             max_workers=max_workers,
             thread_name_prefix="commercial-docking",
@@ -1452,57 +1984,101 @@ def create_app(
         parsed_pocket = _parse_pocket(payload.pocket)
         receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
         ligand_bytes = _encode_upload(payload.ligand.content, label="ligand")
-        options = {
-            "top_k": int(payload.top_k),
-            "refine": bool(payload.refine),
-            "max_conformers": int(payload.max_conformers),
-        }
-        for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
-            value = getattr(payload, name)
-            if value is not None:
-                options[name] = value
+        options = _submission_options(payload)
 
         runtime = _get_runtime(request.app)
-        job_id = uuid.uuid4().hex
-        job_dir = _job_dir(runtime, job_id)
-        inputs_dir = job_dir / "inputs"
-        inputs_dir.mkdir(parents=True, exist_ok=False)
-        receptor_path = inputs_dir / f"receptor{receptor_suffix}"
-        ligand_path = inputs_dir / f"ligand{ligand_suffix}"
-        try:
-            receptor_path.write_bytes(receptor_bytes)
-            ligand_path.write_bytes(ligand_bytes)
-            runtime.store.create_job(
-                job_id,
-                {
-                    "receptor_filename": receptor_name,
-                    "ligand_filename": ligand_name,
-                    "pocket": parsed_pocket,
-                    "options": options,
-                },
-                status="queued",
-            )
-        except Exception:
-            shutil.rmtree(job_dir, ignore_errors=True)
-            raise
-
-        handle = _handle_for(runtime, job_id)
-        try:
-            runtime.job_pool.submit(
-                _run_job,
-                runtime,
-                handle,
-                receptor_path,
-                ligand_path,
-                parsed_pocket,
-                options,
-            )
-        except Exception as exc:  # noqa: BLE001
-            with handle.lock:
-                runtime.store.update_job(job_id, status="failed", error=_sanitize_error(exc))
-            _record_docking_job("failed")
-        record = runtime.store.get_job(job_id) or {"job_id": job_id, "status": "queued"}
+        job_id, _ = _create_job_record(
+            runtime,
+            receptor_name=receptor_name,
+            receptor_suffix=receptor_suffix,
+            receptor_bytes=receptor_bytes,
+            ligand_name=ligand_name,
+            ligand_suffix=ligand_suffix,
+            ligand_bytes=ligand_bytes,
+            parsed_pocket=parsed_pocket,
+            options=options,
+        )
+        _schedule_jobs(runtime)
+        record = runtime.store.get_job(job_id) or {
+            "job_id": job_id,
+            "status": "submitted",
+        }
         return JSONResponse(status_code=202, content=_job_response(runtime, record))
+
+    @app.post("/api/v1/docking/batches", status_code=202)
+    async def submit_batch(
+        payload: DockingBatchSubmission,
+        request: Request,
+    ) -> JSONResponse:
+        receptor_name, receptor_suffix = _validated_upload_name(
+            payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
+        )
+        receptor_bytes = _encode_upload(payload.receptor.content, label="receptor")
+        parsed_pocket = _parse_pocket(payload.pocket)
+        options = _submission_options(payload)
+        ligand_specs: list[tuple[str, str, bytes]] = []
+        for index, ligand in enumerate(payload.ligands, start=1):
+            ligand_name, ligand_suffix = _validated_upload_name(
+                ligand.filename,
+                label=f"ligand[{index}]",
+                allowed=LIGAND_EXTENSIONS,
+            )
+            ligand_bytes = _encode_upload(
+                ligand.content,
+                label=f"ligand[{index}]",
+            )
+            ligand_specs.append((ligand_name, ligand_suffix, ligand_bytes))
+
+        runtime = _get_runtime(request.app)
+        batch_id = uuid.uuid4().hex
+        created_job_ids: list[str] = []
+        created_job_dirs: list[Path] = []
+        try:
+            for ligand_name, ligand_suffix, ligand_bytes in ligand_specs:
+                job_id, job_dir = _create_job_record(
+                    runtime,
+                    receptor_name=receptor_name,
+                    receptor_suffix=receptor_suffix,
+                    receptor_bytes=receptor_bytes,
+                    ligand_name=ligand_name,
+                    ligand_suffix=ligand_suffix,
+                    ligand_bytes=ligand_bytes,
+                    parsed_pocket=parsed_pocket,
+                    options=options,
+                    batch_id=batch_id,
+                )
+                created_job_ids.append(job_id)
+                created_job_dirs.append(job_dir)
+            created_at = (
+                datetime.now(timezone.utc)
+                .replace(microsecond=0)
+                .isoformat()
+            )
+            metadata = {
+                "batch_id": batch_id,
+                "created_at_utc": created_at,
+                "job_ids": created_job_ids,
+                "options": options,
+                "receptor_filename": receptor_name,
+                "ligand_filenames": [spec[0] for spec in ligand_specs],
+            }
+            _write_batch_metadata(runtime, metadata)
+        except Exception:
+            for job_id in created_job_ids:
+                try:
+                    runtime.store.cancel_job(job_id, error="batch creation failed")
+                except Exception:
+                    pass
+            for job_dir in created_job_dirs:
+                shutil.rmtree(job_dir, ignore_errors=True)
+            raise
+        _schedule_jobs(runtime)
+        return JSONResponse(status_code=202, content=_batch_response(runtime, metadata))
+
+    @app.get("/api/v1/docking/batches")
+    def list_batches(request: Request) -> dict[str, Any]:
+        runtime = _get_runtime(request.app)
+        return {"batches": _list_batches(runtime)}
 
     @app.get("/api/v1/docking/jobs")
     def list_jobs(request: Request) -> dict[str, Any]:
@@ -1559,11 +2135,17 @@ def create_app(
         cancelled = False
         with handle.lock:
             current = runtime.store.get_job(job_id) or record
-            if str(current.get("status")) in TERMINAL_STATUSES:
+            if (
+                str(current.get("status")) in STORE_TERMINAL_STATUSES
+                or _public_status(current.get("status")) in TERMINAL_STATUSES
+            ):
                 return _job_response(runtime, current)
             handle.cancel_event.set()
-            updated = runtime.store.update_job(job_id, status="cancelled", error="") or current
-            cancelled = True
+            updated = runtime.store.cancel_job(job_id, error="")
+            if updated is None:
+                updated = runtime.store.get_job(job_id) or current
+            if _public_status(updated.get("status")) == "cancelled":
+                cancelled = True
         if cancelled:
             _record_docking_job("cancelled")
         return _job_response(runtime, updated)
