@@ -194,6 +194,28 @@ def test_hip_provider_both_backends_fail_closed_without_fallback(monkeypatch):
         hip_provider.HipScorerV2AffinityGridBatchProvider(device_ordinal=-1)
 
 
+def test_api_hip_batch_feature_declares_grid_scoring_only_scope():
+    from api import commercial_app
+
+    feature = commercial_app._hip_batch_feature()
+    assert feature["scope"] == "grid_scoring_only"
+    assert feature["accelerates_docking_search"] is False
+    assert feature["accelerates_ils_search"] is False
+    assert feature["accelerates_conformer_generation"] is False
+    assert feature["claim_safe"] is False
+    assert feature["calibrated"] is False
+    assert feature["scientifically_validated"] is False
+    detail = feature["detail"].lower()
+    assert "scorerv2 3d affinity-grid" in detail
+    assert "grid-scoring-only" in detail
+    assert "does not accelerate docking search" in detail
+    assert "ils search" in detail
+    assert "conformer generation" in detail
+    if not feature["available"]:
+        assert "fail-closed" in detail
+        assert "no cpu fallback" in detail
+
+
 def test_hip_provider_import_and_calls_without_torch():
     probe = textwrap.dedent(
         """

@@ -16,5 +16,6 @@ uvicorn==0.48.0
 cryptography==46.0.5
 # RDKit CPU wheels are required by the flagship dock preparation/protonation
 # path (rdkit.Chem/AllChem). Pin matches the validated Python 3.10 CPU-Slim
-# runtime; Torch remains isolated in requirements-torch.txt.
+# runtime and is unified with every pyproject.toml optional-dependency pin;
+# Torch remains isolated in requirements-torch.txt.
 rdkit==2022.9.5

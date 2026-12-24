@@ -130,6 +130,8 @@ HEALTH_PATH = "/api/v1/health"
 BATCH_MAX_LIGANDS = 100
 SMILES_PREP_MODULE = "betelgeuze_engine_v2.io.smiles_prep"
 PREPARATION_POLICY_OFF = "off"
+# Legacy wire-compatible policy id: now means deterministic pH-aware
+# approximate-pKa heuristic at the requested prepare_ph (not fixed pH 7.4).
 PREPARATION_POLICY_PH74 = "ph74_heuristic"
 PREPARATION_SDF_FILENAME = "prepared_ligand.sdf"
 PREPARATION_JSON_FILENAME = "preparation.json"
@@ -137,6 +139,65 @@ PREPARATION_MAX_METADATA_BYTES = 2 * 1024 * 1024
 GUIDED_ANCHORS_MODULE = "betelgeuze_engine_v2.docking.guided_anchors"
 GB_NUMPY_MODULE = "betelgeuze_engine_v2.physics.gb_numpy"
 HIP_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_affinity_provider"
+HIP_BATCH_SCOPE = "grid_scoring_only"
+PREPARE_PH_DESCRIPTION = (
+    "Requested preparation pH: any finite float in [0, 14] (default 7.4; no "
+    "|pH-7.4| restriction, not fixed pH 7.4). With "
+    "protonation_policy='ph74_heuristic' (legacy policy id), runs a "
+    "deterministic pH-aware approximate-pKa heuristic (SMARTS/rule; approximate "
+    "pKa rules) at this requested prepare_ph; the heuristic is uncalibrated and "
+    "not scientifically validated, not a pKa/free-energy/binding-affinity "
+    "prediction, and all claim flags remain false."
+)
+PROTONATION_POLICY_DESCRIPTION = (
+    "Protonation policy enum: 'off' preserves input protonation; "
+    "'ph74_heuristic' is a legacy wire id meaning a deterministic pH-aware "
+    "approximate-pKa heuristic (SMARTS/rule; approximate pKa rules) at the "
+    "requested prepare_ph in [0, 14] (not fixed pH 7.4). The heuristic is "
+    "uncalibrated and not scientifically validated; claim flags remain false."
+)
+LIGAND_UPLOAD_DESCRIPTION = (
+    "Ligand file upload (SDF/PDB/mol2), mutually exclusive with "
+    "ligand_smiles; exactly one ligand source is required."
+)
+LIGAND_SMILES_JOB_DESCRIPTION = (
+    "Single ligand SMILES string, mutually exclusive with ligand upload "
+    "(exactly one ligand source required). Prepared lazily through "
+    "betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles using "
+    "prepare_ph and protonation_policy (legacy id 'ph74_heuristic' means the "
+    "pH-aware approximate-pKa heuristic at the requested prepare_ph, "
+    "uncalibrated/not validated); writes prepared_ligand.sdf and "
+    "preparation.json artifacts and returns preparation metadata. Molecular "
+    "preparation failures return HTTP 400 with the propagated error_code and "
+    "create no partial jobs; all claim flags remain false."
+)
+LIGAND_UPLOADS_BATCH_DESCRIPTION = (
+    "Batch ligand file uploads (up to 100), mutually exclusive with "
+    "ligand_smiles; exactly one batch ligand source is required."
+)
+LIGAND_SMILES_BATCH_DESCRIPTION = (
+    "Batch ligand SMILES, mutually exclusive with ligands upload (exactly one "
+    "batch ligand source required): up to 100 trimmed non-empty SMILES strings "
+    "as a list, or a newline/comma-separated .smi string. Each ligand is "
+    "prepared lazily with prepare_ph and protonation_policy (legacy id "
+    "'ph74_heuristic' means the pH-aware approximate-pKa heuristic at the "
+    "requested prepare_ph, uncalibrated/not validated) into "
+    "prepared_ligand.sdf and preparation.json artifacts; molecular "
+    "preparation failures return HTTP 400 error_code with no partial "
+    "jobs/batches; all claim flags remain false."
+)
+HIP_BATCH_SCOPE_DESCRIPTION = (
+    "ScorerV2 3D affinity-grid batch provider only "
+    "(grid-scoring-only scope); does not accelerate docking search, ILS "
+    "search, or conformer generation."
+)
+HIP_BATCH_OPTION_DESCRIPTION = (
+    "Opt-in ScorerV2 3D affinity-grid batch provider "
+    "(grid-scoring-only scope). Provides batch 3D affinity-grid scoring "
+    "acceleration only; does NOT accelerate docking search, ILS search, or "
+    "conformer generation. Fail-closed when unavailable with no CPU fallback; "
+    "all claim flags remain false."
+)
 FEATURE_CLAIM_FIELDS = {
     "claim_safe": False,
     "calibrated": False,
@@ -341,9 +402,18 @@ class _DockingOptionsBase(BaseModel):
     rescorer: str | None = None
     guided_seeds: bool = False
     post_relax: bool = False
-    hip_batch: bool = False
-    prepare_ph: float = 7.4
-    protonation_policy: Literal["off", "ph74_heuristic"] = "off"
+    hip_batch: bool = Field(
+        default=False,
+        description=HIP_BATCH_OPTION_DESCRIPTION,
+    )
+    prepare_ph: float = Field(
+        default=7.4,
+        description=PREPARE_PH_DESCRIPTION,
+    )
+    protonation_policy: Literal["off", "ph74_heuristic"] = Field(
+        default="off",
+        description=PROTONATION_POLICY_DESCRIPTION,
+    )
 
     @field_validator("top_k", "max_conformers", mode="before")
     @classmethod
@@ -408,8 +478,14 @@ class _DockingOptionsBase(BaseModel):
 
 class DockingJobSubmission(_DockingOptionsBase):
     receptor: StructureUpload
-    ligand: StructureUpload | None = None
-    ligand_smiles: str | None = None
+    ligand: StructureUpload | None = Field(
+        default=None,
+        description=LIGAND_UPLOAD_DESCRIPTION,
+    )
+    ligand_smiles: str | None = Field(
+        default=None,
+        description=LIGAND_SMILES_JOB_DESCRIPTION,
+    )
 
     @model_validator(mode="after")
     def _validate_ligand_source(self) -> "DockingJobSubmission":
@@ -428,8 +504,14 @@ class DockingJobSubmission(_DockingOptionsBase):
 
 class DockingBatchSubmission(_DockingOptionsBase):
     receptor: StructureUpload
-    ligands: list[StructureUpload] | None = None
-    ligand_smiles: list[str] | str | None = None
+    ligands: list[StructureUpload] | None = Field(
+        default=None,
+        description=LIGAND_UPLOADS_BATCH_DESCRIPTION,
+    )
+    ligand_smiles: list[str] | str | None = Field(
+        default=None,
+        description=LIGAND_SMILES_BATCH_DESCRIPTION,
+    )
 
     @model_validator(mode="after")
     def _validate_batch_ligand_source(self) -> "DockingBatchSubmission":
@@ -1112,13 +1194,14 @@ def _hip_batch_feature() -> dict[str, Any]:
         fail_closed = False
         if not backend_status or backend_status in {"fail_closed_stub", "unavailable"}:
             backend_status = "available"
-        detail = ""
+        detail = f"{HIP_BATCH_SCOPE_DESCRIPTION} scope={HIP_BATCH_SCOPE}"
     else:
         fail_closed = True
         if backend_status in {"", "available"}:
             backend_status = "fail_closed_stub"
         detail = "; ".join(errors).strip()
         suffix = (
+            f"{HIP_BATCH_SCOPE_DESCRIPTION} scope={HIP_BATCH_SCOPE}; "
             f"HIP batch provider unavailable (backend_status={backend_status}); "
             "fail-closed; no CPU fallback"
         )
@@ -1131,6 +1214,11 @@ def _hip_batch_feature() -> dict[str, Any]:
         "backend_status": backend_status,
         "fail_closed": fail_closed,
         "hip_batch_available": batch_available,
+        "scope": HIP_BATCH_SCOPE,
+        "scope_description": HIP_BATCH_SCOPE_DESCRIPTION,
+        "accelerates_docking_search": False,
+        "accelerates_ils_search": False,
+        "accelerates_conformer_generation": False,
         "provider_status": provider_status,
         "opt_in": True,
         "default_enabled": False,
@@ -1230,7 +1318,10 @@ def _validate_job_feature_options(
                     status_code=400,
                     detail=(
                         "hip_batch requested but HIP batch provider is unavailable "
-                        "(fail-closed, no CPU fallback)"
+                        "(ScorerV2 3D affinity-grid batch provider; "
+                        "grid-scoring-only scope; does not accelerate docking "
+                        "search, ILS search, or conformer generation; "
+                        "fail-closed, no CPU fallback)"
                     ),
                 )
         elif not _feature_available(features, name):
@@ -1247,12 +1338,22 @@ def _validate_job_feature_options(
                 )
             raise HTTPException(status_code=400, detail=detail)
         if not _supports_keyword(runtime.executor, name):
-            raise HTTPException(
-                status_code=400,
-                detail=(
+            if name == "hip_batch":
+                detail = (
+                    "hip_batch requested but the configured docking executor "
+                    "does not support the hip_batch option (ScorerV2 3D "
+                    "affinity-grid batch provider; grid-scoring-only scope; "
+                    "does not accelerate docking search, ILS search, or "
+                    "conformer generation; fail-closed)"
+                )
+            else:
+                detail = (
                     f"{name} requested but the configured docking executor "
                     f"does not support the {name} option (fail-closed)"
-                ),
+                )
+            raise HTTPException(
+                status_code=400,
+                detail=detail,
             )
 
 
@@ -1446,6 +1547,15 @@ def _prepare_one_smiles(
     protonation_policy: str,
     index: int | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
+    """Run lazy W1 SMILES preparation for one ligand.
+
+    Pydantic validates prepare_ph ([0, 14], finite) and protonation_policy
+    before this function. W1 invalid-argument ValueErrors are defensively
+    converted to a fail-closed preparation error; molecular failures come back
+    as status='failed' with a propagated error_code. The legacy policy id
+    'ph74_heuristic' selects a deterministic pH-aware approximate-pKa heuristic
+    at the requested ph (not fixed pH 7.4); it is uncalibrated/not validated.
+    """
     try:
         result = prepare(
             smiles,
@@ -1513,6 +1623,7 @@ async def _prepare_smiles_entries_async(
     ph: float,
     protonation_policy: str,
 ) -> list[tuple[bytes, dict[str, Any]]]:
+    """Prepare SMILES entries off the event loop without partial job creation."""
     prepare = _resolve_smiles_prep()
 
     async def _run(index: int, smiles: str) -> tuple[bytes, dict[str, Any]]:
@@ -1566,6 +1677,38 @@ def _smiles_prep_available() -> bool:
         module is not None
         and callable(getattr(module, "prepare_ligand_from_smiles", None))
     )
+
+
+def _smiles_prep_policy_metadata(enabled: bool) -> dict[str, Any]:
+    return {
+        "enabled": bool(enabled),
+        "protonation_policies": [
+            PREPARATION_POLICY_OFF,
+            PREPARATION_POLICY_PH74,
+        ],
+        "default_protonation_policy": PREPARATION_POLICY_OFF,
+        "legacy_policy_id": PREPARATION_POLICY_PH74,
+        "legacy_policy_meaning": (
+            "deterministic pH-aware approximate-pKa heuristic at the requested "
+            "prepare_ph (not fixed pH 7.4)"
+        ),
+        "prepare_ph_min": 0.0,
+        "prepare_ph_max": 14.0,
+        "default_prepare_ph": 7.4,
+        "prepare_ph_any_finite_in_range": True,
+        "heuristic": (
+            "pH-aware approximate-pKa heuristic (SMARTS/rule; approximate pKa "
+            "rules) at requested prepare_ph"
+        ),
+        "uncalibrated": True,
+        "scientifically_validated": False,
+        "claim_safe": False,
+        "calibrated": False,
+        "note": (
+            "uncalibrated and not scientifically validated; not a pKa, "
+            "free-energy, or binding-affinity prediction; all claim flags false"
+        ),
+    }
 
 
 def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -2732,6 +2875,18 @@ def create_app(
 
     app = FastAPI(
         title=f"Betelgeuze {RELEASE_LABEL} Public Beta Docking API (claim_safe={CLAIM_SAFE})",
+        description=(
+            "Commercial product docking API (public beta; claim_safe=False, "
+            "calibrated=False, scientifically_validated=False). SMILES "
+            "preparation accepts any finite prepare_ph in [0, 14] (default "
+            "7.4); protonation_policy='ph74_heuristic' is a legacy policy id "
+            "meaning a deterministic pH-aware approximate-pKa heuristic at the "
+            "requested prepare_ph (not fixed pH 7.4), uncalibrated and not "
+            "validated. hip_batch selects the ScorerV2 3D affinity-grid batch "
+            "provider only (grid-scoring-only scope); it does not "
+            "accelerate docking search, ILS search, or conformer generation "
+            "and fails closed with no CPU fallback."
+        ),
         version=API_VERSION,
         docs_url=None,
         redoc_url=None,
@@ -2775,6 +2930,7 @@ def create_app(
         if not executor_available:
             executor_available = importlib.util.find_spec("betelgeuze_app.docking_pipeline") is not None
         features = _runtime_feature_capabilities()
+        smiles_prep_enabled = _smiles_prep_available()
         return {
             "status": "ok",
             "api_version": API_VERSION,
@@ -2797,7 +2953,10 @@ def create_app(
             "native_rust_cpu": _native_rust_cpu_available(),
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
-            "smiles_prep": _smiles_prep_available(),
+            "smiles_prep": smiles_prep_enabled,
+            "smiles_prep_policy": _smiles_prep_policy_metadata(
+                smiles_prep_enabled
+            ),
             "guided_seeds": _feature_available(features, "guided_seeds"),
             "post_relax": _feature_available(features, "post_relax"),
             "hip_batch": _feature_available(features, "hip_batch"),
@@ -2812,6 +2971,17 @@ def create_app(
 
     @app.post("/api/v1/docking/jobs", status_code=202)
     async def submit_job(payload: DockingJobSubmission, request: Request) -> JSONResponse:
+        """Submit one docking job (ligand upload or ligand_smiles).
+
+        SMILES jobs prepare the ligand lazily with prepare_ph in [0, 14] and
+        protonation_policy ('ph74_heuristic' is a legacy policy id for the
+        deterministic pH-aware approximate-pKa heuristic at the requested
+        prepare_ph, not fixed pH 7.4; uncalibrated/not validated). Molecular
+        preparation failures return HTTP 400 with error_code and no partial
+        jobs. hip_batch is a grid-scoring-only ScorerV2 3D affinity-grid batch
+        provider option and does not accelerate docking search/ILS/conformer
+        generation; all claim flags remain false.
+        """
         receptor_name, receptor_suffix = _validated_upload_name(
             payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
         )
@@ -2875,6 +3045,19 @@ def create_app(
         payload: DockingBatchSubmission,
         request: Request,
     ) -> JSONResponse:
+        """Submit a ligand batch (upload list or ligand_smiles up to 100).
+
+        SMILES batches prepare every ligand before creating any child job,
+        using prepare_ph in [0, 14] and protonation_policy ('ph74_heuristic'
+        is a legacy policy id for the deterministic
+        pH-aware approximate-pKa heuristic at the requested prepare_ph,
+        not fixed pH 7.4;
+        uncalibrated/not validated). Molecular preparation failures return
+        HTTP 400 error_code with no partial jobs/batches. hip_batch is the
+        grid-scoring-only ScorerV2 3D affinity-grid batch provider option and
+        does not accelerate docking search/ILS/conformer generation; all claim
+        flags remain false.
+        """
         receptor_name, receptor_suffix = _validated_upload_name(
             payload.receptor.filename, label="receptor", allowed=RECEPTOR_EXTENSIONS
         )

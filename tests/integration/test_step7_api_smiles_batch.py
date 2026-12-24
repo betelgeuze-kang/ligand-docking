@@ -1,4 +1,4 @@
-"""Step7 Track B: API SMILES + pH7.4 preparation and 100-ligand batch stress."""
+"""Step7 Track B: API SMILES + pH-aware preparation and 100-ligand batch stress."""
 
 from __future__ import annotations
 
@@ -83,6 +83,16 @@ def _install_fake_smiles_prep(
             raise NotImplementedError("fake prep not implemented")
         if smiles == "RAISE":
             raise RuntimeError("fake prep exploded")
+        if smiles.startswith("FAIL:"):
+            error_code = smiles.split(":", 1)[1]
+            return {
+                "status": "failed",
+                "error_code": error_code,
+                "error": f"molecular preparation failure: {error_code}",
+                "claim_safe": False,
+                "calibrated": False,
+                "scientifically_validated": False,
+            }
         if smiles in {"C1CC", "INVALID"} or "INVALID" in smiles:
             return {
                 "status": "failed",
@@ -273,6 +283,21 @@ def test_single_smiles_job_preparation_artifacts_and_response(
     with TestClient(app) as client:
         health = client.get("/api/v1/health").json()
         assert health["smiles_prep"] is True
+        policy = health["smiles_prep_policy"]
+        assert policy["enabled"] is True
+        assert policy["protonation_policies"] == ["off", "ph74_heuristic"]
+        assert policy["default_protonation_policy"] == "off"
+        assert policy["legacy_policy_id"] == "ph74_heuristic"
+        assert policy["prepare_ph_min"] == 0.0
+        assert policy["prepare_ph_max"] == 14.0
+        assert policy["default_prepare_ph"] == 7.4
+        assert "pH-aware approximate-pKa heuristic" in policy["heuristic"]
+        assert "requested prepare_ph" in policy["heuristic"]
+        assert "not fixed pH 7.4" in policy["legacy_policy_meaning"]
+        assert policy["uncalibrated"] is True
+        assert policy["claim_safe"] is False
+        assert policy["calibrated"] is False
+        assert policy["scientifically_validated"] is False
         response = client.post(
             "/api/v1/docking/jobs",
             json=_job_payload(
@@ -449,6 +474,156 @@ def test_single_and_batch_schema_validation_rejects_bad_sources_and_ph(
         assert not list(tmp_path.glob("batches/*.json"))
 
 
+def test_requested_prepare_ph_any_finite_value_and_validation_messages(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _install_fake_smiles_prep(monkeypatch)
+    with TestClient(
+        create_app(work_dir=tmp_path, executor=_make_executor())
+    ) as client:
+        for requested_ph in (0.0, 3.25, 5.5, 14.0):
+            response = client.post(
+                "/api/v1/docking/jobs",
+                json=_job_payload(
+                    smiles="CCO",
+                    prepare_ph=requested_ph,
+                    protonation_policy="ph74_heuristic",
+                ),
+            )
+            assert response.status_code == 202, (requested_ph, response.text)
+            submitted = response.json()
+            assert submitted["options"]["prepare_ph"] == requested_ph
+            assert (
+                submitted["options"]["protonation_policy"]
+                == "ph74_heuristic"
+            )
+            job = _wait_terminal(client, submitted["job_id"])
+            assert job["status"] == "succeeded"
+            assert job["preparation"]["ph"] == requested_ph
+            assert job["preparation"]["protonation_policy"] == "ph74_heuristic"
+            assert state["calls"][-1]["ph"] == requested_ph
+            assert state["calls"][-1]["protonation_policy"] == "ph74_heuristic"
+
+        jobs_before_invalid = len(client.get("/api/v1/docking/jobs").json()["jobs"])
+        for bad_ph in (True, "7.4", -0.01, 14.01, "nan", None, [7.4]):
+            response = client.post(
+                "/api/v1/docking/jobs",
+                json=_job_payload(smiles="CCO", prepare_ph=bad_ph),
+            )
+            assert response.status_code == 422, (bad_ph, response.text)
+            assert (
+                "prepare_ph must be a finite number between 0 and 14"
+                in response.text
+            )
+            batch_response = client.post(
+                "/api/v1/docking/batches",
+                json=_batch_payload(smiles=["CCO"], prepare_ph=bad_ph),
+            )
+            assert batch_response.status_code == 422, (bad_ph, batch_response.text)
+            assert (
+                "prepare_ph must be a finite number between 0 and 14"
+                in batch_response.text
+            )
+        bad_policy = client.post(
+            "/api/v1/docking/jobs",
+            json=_job_payload(smiles="CCO", protonation_policy="fixed_ph"),
+        )
+        assert bad_policy.status_code == 422
+        assert "ph74_heuristic" in bad_policy.text
+        assert (
+            len(client.get("/api/v1/docking/jobs").json()["jobs"])
+            == jobs_before_invalid
+        )
+        assert client.get("/api/v1/docking/batches").json() == {"batches": []}
+
+
+def test_openapi_descriptions_pH_aware_heuristic_and_hip_grid_scoring_scope(
+    tmp_path: Path,
+) -> None:
+    with TestClient(
+        create_app(work_dir=tmp_path, executor=_make_executor())
+    ) as client:
+        openapi = client.get("/openapi.json").json()
+    info_description = openapi["info"]["description"].lower()
+    assert "ph-aware approximate-pka heuristic" in info_description
+    assert "not fixed ph 7.4" in info_description
+    assert "uncalibrated" in info_description
+    assert "not validated" in info_description
+    assert "grid-scoring-only" in info_description
+    assert "does not accelerate docking search" in info_description
+    assert "no cpu fallback" in info_description
+
+    schemas = openapi["components"]["schemas"]
+    for schema_name, batch in (
+        ("DockingJobSubmission", False),
+        ("DockingBatchSubmission", True),
+    ):
+        properties = schemas[schema_name]["properties"]
+        ph_description = properties["prepare_ph"]["description"].lower()
+        assert "[0, 14]" in ph_description
+        assert "finite" in ph_description
+        assert "default 7.4" in ph_description
+        assert "no |ph-7.4| restriction" in ph_description
+        assert "not fixed ph 7.4" in ph_description
+        assert "ph-aware approximate-pka heuristic" in ph_description
+        assert "requested prepare_ph" in ph_description
+        assert "uncalibrated" in ph_description
+        assert "not scientifically validated" in ph_description
+        assert "claim flags remain false" in ph_description
+
+        policy_property = properties["protonation_policy"]
+        assert policy_property["enum"] == ["off", "ph74_heuristic"]
+        policy_description = policy_property["description"].lower()
+        assert "'off'" in policy_description
+        assert "ph74_heuristic" in policy_description
+        assert "legacy" in policy_description
+        assert "ph-aware approximate-pka heuristic" in policy_description
+        assert "requested prepare_ph" in policy_description
+        assert "not fixed ph 7.4" in policy_description
+        assert "uncalibrated" in policy_description
+        assert "not scientifically validated" in policy_description
+        assert "claim flags remain false" in policy_description
+
+        hip_description = properties["hip_batch"]["description"].lower()
+        assert "scorerv2" in hip_description
+        assert "3d affinity-grid" in hip_description
+        assert "affinity-grid batch provider" in hip_description
+        assert "grid-scoring-only" in hip_description
+        assert "does not accelerate docking search" in hip_description
+        assert "ils" in hip_description
+        assert "conformer" in hip_description
+        assert "fail-closed" in hip_description
+        assert "no cpu fallback" in hip_description
+        assert "claim flags" in hip_description
+
+        smiles_description = properties["ligand_smiles"]["description"].lower()
+        assert "smiles" in smiles_description
+        assert "prepare_ph" in smiles_description
+        assert "protonation_policy" in smiles_description
+        assert "ph-aware approximate-pka heuristic" in smiles_description
+        assert "uncalibrated" in smiles_description
+        assert "prepared_ligand.sdf" in smiles_description
+        assert "preparation.json" in smiles_description
+        assert "error_code" in smiles_description
+        assert "400" in smiles_description
+        assert "claim flags remain false" in smiles_description
+        if batch:
+            assert "up to 100" in smiles_description
+            assert ".smi" in smiles_description
+        else:
+            assert "single ligand smiles" in smiles_description
+
+    job_operation = openapi["paths"]["/api/v1/docking/jobs"]["post"]
+    batch_operation = openapi["paths"]["/api/v1/docking/batches"]["post"]
+    for operation in (job_operation, batch_operation):
+        description = operation["description"].lower()
+        assert "ph-aware approximate-pka heuristic" in description
+        assert "not fixed ph 7.4" in description
+        assert "grid-scoring-only" in description
+        assert "does not accelerate docking search" in description
+
+
 def test_smiles_prep_failures_and_unavailable_module_fail_closed_400(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -494,6 +669,43 @@ def test_smiles_prep_failures_and_unavailable_module_fail_closed_400(
 
         assert client.get("/api/v1/docking/jobs").json() == {"jobs": []}
         assert client.get("/api/v1/docking/batches").json() == {"batches": []}
+
+
+def test_w1_molecular_failure_error_codes_propagate_without_partial_jobs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _install_fake_smiles_prep(monkeypatch)
+    with TestClient(
+        create_app(work_dir=tmp_path, executor=_make_executor())
+    ) as client:
+        for error_code in (
+            "empty_smiles",
+            "rdkit_parse_failed",
+            "embed_failed",
+            "mmff_failed",
+        ):
+            response = client.post(
+                "/api/v1/docking/jobs",
+                json=_job_payload(smiles=f"FAIL:{error_code}"),
+            )
+            assert response.status_code == 400, response.text
+            payload = response.json()
+            assert payload["error_code"] == error_code
+            assert error_code in payload["detail"]
+            batch_response = client.post(
+                "/api/v1/docking/batches",
+                json=_batch_payload(smiles=["CCO", f"FAIL:{error_code}"]),
+            )
+            assert batch_response.status_code == 400, batch_response.text
+            batch_payload = batch_response.json()
+            assert batch_payload["error_code"] == error_code
+            assert batch_payload["detail"].startswith("ligand 2:")
+            assert error_code in batch_payload["detail"]
+        assert client.get("/api/v1/docking/jobs").json() == {"jobs": []}
+        assert client.get("/api/v1/docking/batches").json() == {"batches": []}
+        assert not list(tmp_path.glob("jobs/*"))
+        assert not list(tmp_path.glob("batches/*.json"))
         assert not list((tmp_path / "failed").glob("jobs/*"))
 
     # Module missing: health reports false and submissions fail closed with 400.
