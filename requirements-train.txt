@@ -1,2 +1,3 @@
 # Optional training/tuning profile, not required for offline local delivery runtime.
+-r requirements-torch.txt
 optuna

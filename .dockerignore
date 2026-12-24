@@ -2,19 +2,19 @@
 
 !Dockerfile.product
 !pyproject.toml
-!requirements-package.txt
-!requirements-api.txt
-!requirements-deploy.txt
+!LICENSE
 !requirements-base.txt
-!requirements.txt
-!requirements-rocm.txt
-!requirements-product-rocm.txt
-
-!runs
-!runs/
-runs/**
-!runs/independent_engine_roadmap_status_current.json
-
+!requirements-api.txt
+!requirements-package.txt
+!rust
+!rust/**
+!rust_engine_v2
+!rust_engine_v2/**
+!include
+!include/**
+!native
+!native/src
+!native/src/**
 !api
 !api/**
 !betelgeuze_engine_v2
@@ -27,37 +27,78 @@ runs/**
 !config/**
 !viewer
 !viewer/**
-!third_party
-!third_party/**
 
-__pycache__
+# Strict CPU-Slim allowlist: caches, build targets, artifacts, secrets, tests,
+# legacy trees, benchmark data, and Torch/ROCm requirement profiles never
+# enter the product build context.
 **/__pycache__
-*.py[cod]
-.pytest_cache
-.mypy_cache
-.ruff_cache
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
 .venv
 .venv/**
 venv
 venv/**
 node_modules
 node_modules/**
-tools/bin
-tools/bin/**
-*.npz
-*.npy
-*.pt
-*.pth
-*.ckpt
-*.tar
-*.tar.gz
-*.tgz
-*.zip
+**/target
+**/target/**
+**/*.so
+**/*.npz
+**/*.npy
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.tar
+**/*.tar.gz
+**/*.tgz
+**/*.zip
+*.log
+*.h5
+*.onnx
+.env
+.env.*
+deploy/docker-compose.product.env
+deploy/docker-compose.product.env.local
+requirements-torch.txt
+requirements-rocm.txt
+requirements-product-rocm.txt
+requirements-train.txt
+requirements-optional.txt
+requirements-mobile.txt
+requirements-deploy.txt
+requirements-dev.txt
+tests
+tests/**
+tools
+tools/**
+.git
+.git/**
+.github
+.github/**
+benchmarks
+benchmarks/**
+core
+core/**
+betelgeuze_ai_md
+betelgeuze_ai_md/**
+betelgeuze_engine
+betelgeuze_engine/**
+betelgeuze_cameo
+betelgeuze_cameo/**
+betelgeuze_cleanup
+betelgeuze_cleanup/**
+third_party
+third_party/**
+runs
+runs/**
+docs
+docs/**
 
 # External solver adapters, benchmark-only qualification tools, and historical
 # benchmark entrypoints never enter the customer/product image. Keep these
-# rules after the broad !tools/** inclusion above so Docker's last-match rule
-# remains fail-closed.
+# rules after the allowlist so Docker's last-match rule remains fail-closed.
 benchmarks
 benchmarks/**
 tools/generate_openmm_ca_md_references.py
