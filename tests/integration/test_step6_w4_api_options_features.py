@@ -159,6 +159,10 @@ def _fake_features(
             fail_closed=hip_fail,
             backend_status="available" if hip and not hip_fail else "fail_closed_stub",
             hip_batch_available=hip,
+            scope="grid_scoring_only",
+            accelerates_docking_search=False,
+            accelerates_ils_search=False,
+            accelerates_conformer_generation=False,
             provider_status={},
         ),
     }
@@ -198,6 +202,20 @@ def test_health_exposes_feature_schema_booleans_and_claim_safety(tmp_path: Path)
         assert health["features"]["hip_batch"]["available"] is False
         assert health["features"]["hip_batch"]["fail_closed"] is True
         assert health["features"]["hip_batch"]["backend_status"]
+        hip_feature = health["features"]["hip_batch"]
+        assert hip_feature["scope"] == "grid_scoring_only"
+        assert hip_feature["accelerates_docking_search"] is False
+        assert hip_feature["accelerates_ils_search"] is False
+        assert hip_feature["accelerates_conformer_generation"] is False
+        assert "grid-scoring-only" in hip_feature["detail"].lower()
+        assert "does not accelerate docking search" in hip_feature["detail"].lower()
+        policy = health["smiles_prep_policy"]
+        assert policy["legacy_policy_id"] == "ph74_heuristic"
+        assert policy["prepare_ph_min"] == 0.0
+        assert policy["prepare_ph_max"] == 14.0
+        assert "pH-aware approximate-pKa heuristic" in policy["heuristic"]
+        assert "not fixed pH 7.4" in policy["legacy_policy_meaning"]
+        assert policy["claim_safe"] is False
         json.dumps(health)
         # Global zero-torch isolation is verified in a fresh subprocess below;
         # this in-process test may run alongside test modules that import torch.
@@ -220,6 +238,8 @@ def test_doctor_and_capabilities_expose_features_and_zero_torch(capsys) -> None:
     assert doctor["features"]["guided_seeds"]["available"] is True
     assert doctor["features"]["hip_batch"]["available"] is False
     assert doctor["features"]["hip_batch"]["fail_closed"] is True
+    assert doctor["features"]["hip_batch"]["scope"] == "grid_scoring_only"
+    assert doctor["features"]["hip_batch"]["accelerates_docking_search"] is False
 
     assert app_cli.main(["capabilities"]) == 0
     capabilities = json.loads(capsys.readouterr().out)
@@ -300,6 +320,12 @@ def test_feature_probe_defensively_detects_fake_modules_and_never_imports_torch(
     assert hip["available"] is True
     assert hip["fail_closed"] is False
     assert hip["backend_status"] == "available"
+    assert hip["scope"] == "grid_scoring_only"
+    assert hip["accelerates_docking_search"] is False
+    assert hip["accelerates_ils_search"] is False
+    assert hip["accelerates_conformer_generation"] is False
+    assert "grid-scoring-only" in hip["detail"].lower()
+    assert "does not accelerate docking search" in hip["detail"].lower()
     _assert_claim_flags_false(hip)
     _assert_claim_flags_false(hip["provider_status"])
 
@@ -443,6 +469,11 @@ def test_feature_requests_fail_closed_400_when_unavailable_or_executor_unsupport
                 lowered = detail.lower()
                 assert "fail-closed" in lowered
                 assert "cpu fallback" in lowered or "no cpu" in lowered
+                assert "grid-scoring-only" in lowered
+                assert "affinity-grid batch provider" in lowered
+                assert "does not accelerate docking search" in lowered
+                assert "ils" in lowered
+                assert "conformer" in lowered
             batch_response = client.post(
                 "/api/v1/docking/batches",
                 json=_batch_payload(**options),
@@ -473,6 +504,11 @@ def test_feature_requests_fail_closed_400_when_unavailable_or_executor_unsupport
             response = client.post("/api/v1/docking/jobs", json=_payload(**options))
             assert response.status_code == 400, (name, response.text)
             assert name in response.json()["detail"]
+            if name == "hip_batch":
+                lowered = response.json()["detail"].lower()
+                assert "grid-scoring-only" in lowered
+                assert "affinity-grid batch provider" in lowered
+                assert "does not accelerate docking search" in lowered
 
 
 def test_feature_option_validation_and_auth_rate_quota_still_apply(

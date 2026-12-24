@@ -210,7 +210,43 @@ def test_requirements_package_declares_runtime_dependencies() -> None:
     assert dynamic["file"] == ["requirements-package.txt"]
     research = meta["project"]["optional-dependencies"]["research"]
     assert not any(dep.startswith("torch") for dep in research)
-    assert "rdkit==2026.3.6" in research
+    assert "rdkit==2022.9.5" in research
+
+
+def test_rdkit_pin_is_unified_across_package_requirements_and_optional_extras() -> None:
+    package_lines = [
+        line.strip()
+        for line in (ROOT / "requirements-package.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    package_rdkit = [line for line in package_lines if line.startswith("rdkit")]
+    assert package_rdkit == ["rdkit==2022.9.5"]
+
+    meta = _pyproject()
+    extras = meta["project"]["optional-dependencies"]
+    expected_extras = {"research", "assay-development", "train"}
+    assert expected_extras <= set(extras)
+    rdkit_pins: list[str] = []
+    for extra, deps in extras.items():
+        pins = [dep for dep in deps if dep.startswith("rdkit")]
+        if pins:
+            assert len(pins) == 1, (extra, pins)
+            rdkit_pins.extend(pins)
+    assert set(rdkit_pins) == {"rdkit==2022.9.5"}
+    assert len(rdkit_pins) == 3
+    assert package_rdkit[0] in rdkit_pins
+    raw = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert raw.count("rdkit==") == len(rdkit_pins)
+    assert "rdkit==2022.9.5" in raw
+    assert "2026.3.6" not in raw
+    assert not any("2026.3.6" in dep for deps in extras.values() for dep in deps)
+    assert "torch==2.6.0" in extras["train"]
+    assert "torch==2.6.0" in extras["gpu"]
+    assert not any(dep.startswith("torch") for dep in extras["research"])
+    assert not any(dep.startswith("torch") for dep in extras["assay-development"])
+    assert not any(line.startswith("torch") for line in package_lines)
 
 
 def test_serve_is_lazy_and_reports_missing_api(monkeypatch, capsys) -> None:
