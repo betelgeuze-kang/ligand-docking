@@ -350,6 +350,22 @@ else()
     message(STATUS "hip_safe disabled; fail-closed stub will be linked")
 endif()
 
+# Resolve the ROCm runtime without relying on LD_LIBRARY_PATH.  The custom
+# hipcc link above sets RUNPATH for the standalone provider; the CMake target
+# below records the same discovered ROCm lib directory for the engine and
+# install tree.
+if(BG_ENABLE_HIP AND BG_HIP_ROCM_ROOT)
+    set(BG_HIP_ROCM_LIB_DIR "${BG_HIP_ROCM_ROOT}/lib")
+    if(EXISTS "${BG_HIP_ROCM_LIB_DIR}")
+        set_target_properties(betelgeuze_engine PROPERTIES
+            BUILD_RPATH "${BG_HIP_ROCM_LIB_DIR}"
+            INSTALL_RPATH "${BG_HIP_ROCM_LIB_DIR}"
+            # CMake 3.22 otherwise emits an empty second RUNPATH component
+            # when the install rewrite is generated for this target.
+            BUILD_WITH_INSTALL_RPATH TRUE)
+    endif()
+endif()
+
 if(UNIX)
     find_package(Threads REQUIRED)
     target_link_libraries(
