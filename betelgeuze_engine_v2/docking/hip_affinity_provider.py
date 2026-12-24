@@ -29,8 +29,9 @@ Query payload shape for :meth:`HipScorerV2AffinityGridBatchProvider.score_batch`
           "radius": [...], "vdw": [...], "charge": [...],
           "hydrophobic": [...], "donor": [...], "acceptor": [...],
           "internal_pairs": [[i, j], ...],     # optional heavy-atom index pairs
+          "internal_rep_only_pairs": [[i, j, r_core], ...],  # optional core guard pairs
         },
-        ...                                     # 1..64 ligand queries
+        ...                                     # 1..256 ligand queries
       ],
       "box": {"center": [x, y, z], "half": [hx, hy, hz]},  # optional defaults
       "scorer": {                               # optional ScorerV2Config fields
@@ -75,7 +76,7 @@ HIP_SCORER_V2_TERM_NAMES = (
     "internal",
     "box_wall",
 )
-_MAX_BATCH = 64
+_MAX_BATCH = 256
 _MAX_RECEPTOR_ATOMS = 4096
 _MAX_LIGAND_ATOMS = 512
 _MAX_INTERNAL_PAIRS = 4096
@@ -483,6 +484,10 @@ class _CLigandQuery(ctypes.Structure):
         ("internal_pair_count", ctypes.c_size_t),
         ("internal_pair_i", ctypes.POINTER(ctypes.c_size_t)),
         ("internal_pair_j", ctypes.POINTER(ctypes.c_size_t)),
+        ("internal_rep_only_pair_count", ctypes.c_size_t),
+        ("internal_rep_only_pair_i", ctypes.POINTER(ctypes.c_size_t)),
+        ("internal_rep_only_pair_j", ctypes.POINTER(ctypes.c_size_t)),
+        ("internal_rep_only_pair_r_core", ctypes.POINTER(ctypes.c_double)),
         ("reserved", ctypes.c_uint64 * 4),
     ]
 
@@ -646,6 +651,36 @@ def _normalize_query_payload(queries: Any) -> dict[str, Any]:
                 raise ValueError(f"{name}.internal_pairs[{pair_index}] indices are out of range")
             pair_i.append(i_val)
             pair_j.append(j_val)
+        rep_pairs_raw = ligand.get("internal_rep_only_pairs", ()) if isinstance(ligand, Mapping) else ()
+        rep_pairs = _read_sequence(rep_pairs_raw, f"{name}.internal_rep_only_pairs")
+        if len(rep_pairs) > _MAX_INTERNAL_PAIRS:
+            raise ValueError(f"{name}.internal_rep_only_pairs exceeds {_MAX_INTERNAL_PAIRS}")
+        rep_pair_i: list[int] = []
+        rep_pair_j: list[int] = []
+        rep_pair_r_core: list[float] = []
+        for pair_index, pair in enumerate(rep_pairs):
+            pair_values = _read_sequence(pair, f"{name}.internal_rep_only_pairs[{pair_index}]")
+            if len(pair_values) != 3:
+                raise ValueError(
+                    f"{name}.internal_rep_only_pairs[{pair_index}] must contain 3 values"
+                )
+            i_val = int(_finite_float(pair_values[0], f"{name}.internal_rep_only_pairs[{pair_index}][0]"))
+            j_val = int(_finite_float(pair_values[1], f"{name}.internal_rep_only_pairs[{pair_index}][1]"))
+            r_core = _finite_float(pair_values[2], f"{name}.internal_rep_only_pairs[{pair_index}][2]")
+            if (
+                i_val < 0
+                or j_val < 0
+                or i_val >= atom_count
+                or j_val >= atom_count
+                or i_val == j_val
+                or r_core <= 0.0
+            ):
+                raise ValueError(
+                    f"{name}.internal_rep_only_pairs[{pair_index}] values are out of range"
+                )
+            rep_pair_i.append(i_val)
+            rep_pair_j.append(j_val)
+            rep_pair_r_core.append(r_core)
         normalized_ligands.append(
             {
                 "position_x": lx,
@@ -659,6 +694,9 @@ def _normalize_query_payload(queries: Any) -> dict[str, Any]:
                 "acceptor": _read_flag_list(ligand, "acceptor", atom_count, name),
                 "internal_pair_i": pair_i,
                 "internal_pair_j": pair_j,
+                "internal_rep_only_pair_i": rep_pair_i,
+                "internal_rep_only_pair_j": rep_pair_j,
+                "internal_rep_only_pair_r_core": rep_pair_r_core,
             }
         )
     box = queries.get("box")
@@ -862,6 +900,17 @@ def _score_batch_native(
         else:
             pi_ptr = None
             pj_ptr = None
+        if ligand["internal_rep_only_pair_i"]:
+            rpi_arr, rpi_ptr = _ctypes_size_array(ligand["internal_rep_only_pair_i"])
+            rpj_arr, rpj_ptr = _ctypes_size_array(ligand["internal_rep_only_pair_j"])
+            rpr_arr, rpr_ptr = _ctypes_double_array(
+                ligand["internal_rep_only_pair_r_core"]
+            )
+            keepalive.extend([rpi_arr, rpj_arr, rpr_arr])
+        else:
+            rpi_ptr = None
+            rpj_ptr = None
+            rpr_ptr = None
         query = query_array[ligand_index]
         query.struct_size = ctypes.sizeof(_CLigandQuery)
         query.abi_version = HIP_PROVIDER_ABI_VERSION
@@ -878,6 +927,10 @@ def _score_batch_native(
         query.internal_pair_count = len(ligand["internal_pair_i"])
         query.internal_pair_i = pi_ptr
         query.internal_pair_j = pj_ptr
+        query.internal_rep_only_pair_count = len(ligand["internal_rep_only_pair_i"])
+        query.internal_rep_only_pair_i = rpi_ptr
+        query.internal_rep_only_pair_j = rpj_ptr
+        query.internal_rep_only_pair_r_core = rpr_ptr
     batch = _CBatch()
     batch.struct_size = ctypes.sizeof(_CBatch)
     batch.abi_version = HIP_PROVIDER_ABI_VERSION

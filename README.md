@@ -1,8 +1,8 @@
-# Betelgeuze v0.7.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.8.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
 [한국어 README](README.ko.md)
 
-**Betelgeuze v0.7.1-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). This is a hotfix release on top of `v0.7.0-beta`; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
+**Betelgeuze v0.8.0-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step7 release built on the `v0.7.1-beta`/`v0.7.0-beta` hotfix history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
 
 **Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations. Headline public results:
 - Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
@@ -21,12 +21,22 @@ The `v0.7.1-beta` hotfix is on top of `v0.7.0-beta` and keeps all sealed benchma
 - **`claim_safe_reason` scorer_v2 wording:** the pipeline `claim_safe_reason` text now accurately describes the uncalibrated `scorer_v2` chemistry-aware pose-ordering proxy score and explicitly states that it is not a calibrated or validated binding affinity (still `claim_safe=False`).
 - **Zero-Torch CPU-Slim remains:** `torch` is never installed or imported in the CPU-Slim image or default runtime; `torch==2.6.0` remains isolated in `requirements-torch.txt` and optional `train`/`gpu` extras, never in `requirements-package.txt`.
 
+## Step7 / v0.8.0-beta features (SMILES/pH preparation, viewer UX, real HIP gfx1030 report)
+
+Step7 adds user-facing ligand SMILES preparation and a real ROCm/HIP gfx1030 build report while keeping all sealed benchmark tables/numbers, model weights, and `claim_safe=False` / `calibrated=False` / `scientifically_validated=False` boundaries unchanged.
+
+- **CLI SMILES + pH 7.4 heuristic:** `betelgeuze dock --receptor receptor.pdb --smiles "CC(=O)Oc1ccccc1C(=O)O" --out-dir out` accepts exactly one of `--ligand` or `--smiles`; `--ph` is bounded to `[0, 14]` (default `7.4`) and `--protonation-policy` is `ph74_heuristic` (default) or `off`. The CLI lazily calls `betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles(...)`, writes `prepared_ligand.sdf` under the output directory, passes that prepared path to the docking pipeline, and includes a `"preparation"` metadata block in printed JSON (status, `prepared_smiles`, `formal_charge`, rules applied, salt/tautomer/stereo warnings, claim flags `False`). Existing `--ligand` file behavior is unchanged, and `betelgeuze-dock dock` inherits the path.
+- **pH heuristic caveat:** this is deterministic rule-based input preparation only — **uncalibrated**, not a validated protonation state or binding-affinity claim; `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`.
+- **API/viewer SMILES UX:** API requests can carry `ligand_smiles`, `prepare_ph=7.4`, and `protonation_policy` (instead of a ligand upload) and return `preparation` metadata; the viewer adds `dockingLigandSmiles`, the default-checked `dockingPreparePh74` toggle, `dockingSmilesPrepStatus`, and a built-in schematic `dockingSmiles2D` preview plus a `prepared_ligand.sdf` artifact link, while preserving file-upload mode and all earlier viewer controls/auth behavior.
+- **Real ROCm 6.0.2 / gfx1030 HIP provider report:** built `betelgeuze_engine` + standalone `libbetelgeuze_hip_provider.so` with `BG_ENABLE_HIP=ON`, `BG_ENABLE_HIP_SAFE=ON`, `gfx1030` (RX 6900 XT), and pinned ROCm 6.0.2 device libraries. `hip_safe` and `hip_fast` match Rust CPU `scorer_v2` within `max |Δ| = 1.78e-15` (max relative `2.57e-16`, tolerance `1e-12`) across all eight score terms with exact repeated-run determinism; the batch ABI supports 200 ligand queries. On the synthetic N=10/50/200 throughput fixture, representative `hip_fast` medians were ~4–17 ms across sizes vs Rust CPU 4-thread ~0.1–1.0 ms (CPU/HIP speed ratio ~0.02–0.1×): the current HIP batch lane is **slower than optimized Rust CPU** on this small workload, and no speedup is claimed. Host-wide VRAM delta was ~200 MB in the report run; exact measured values are in the evidence file. CPU-only/default environments remain `backend_status="fail_closed_stub"` with no CPU fallback, while `betelgeuze doctor --json` reports `features.hip_batch.available=true` when `BETELGEUZE_HIP_PROVIDER_LIBRARY` points at the built provider library on a visible gfx1030. Full hardware/commands/parity/throughput/VRAM data: [`benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json`](benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json) (claim flags `False`).
+- **P2 ablation §3c (reduced-budget diagnostic, NOT sealed-table comparable):** a 4-way `guided_seeds`/`post_relax` diagnostic (`e=4/p=8`, 272 cases on CASF-85, PB-Unseen-100, Source C-87; PB-120/Sealed-R3/Drug-like-398 not evaluated) is summarized in `BENCHMARK_CARD.md` §3c and `benchmarks/docking_search_v2/evidence/wave4_ablation_report.json`/`.md`. No option met `p<0.05` + PB Chem-Valid non-regression + reasonable benefit; `post_relax` regressed PB Chem-Valid top-1 (`64/85`, `74/100`, `82/87`) and `guided_seeds` was mixed/neutral, so both remain opt-in defaults off and are **not** promoted to default. Sealed tables/numbers above remain unchanged; all claim flags remain `False`.
+
 ## Zero-PyTorch inference runtime and CPU-Slim image (Wave 3/Wave 4)
 
 The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: `scorer_v2`, Rust ILS, the 23-feature R2 context, and the R3.5-MC-B0 ensemble run with **NumPy + Rust CPU only** and do **not** import `torch`.
 
 - `python -c "import betelgeuze_app.cli, sys; assert 'torch' not in sys.modules"` succeeds.
-- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.7.1-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`.
+- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.8.0-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`.
 - The CPU-Slim product image (`Dockerfile.product`, multi-stage Rust builder + Python 3.10 runtime) installs `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt` with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt` and optional `train`/`gpu` extras, never installed in the CPU-Slim image.
 - Numeric parity vs `v0.5.0-alpha` (`torch` path) on `1gpk`, `1h23`, `3ag9`: `max |Δscore| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |Δcoordinates| = 0.0` (bit-exact in compared poses). `1gpk` single-docking cold-start median: **1149.78 ms** vs alpha **2633.03 ms** (5-run fresh subprocess).
 
@@ -35,9 +45,12 @@ The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: 
 ```bash
 python3 -m pip install .
 betelgeuze doctor --json
-# flagship v0.7.1-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
+# flagship v0.8.0-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
 betelgeuze dock --receptor receptor.pdb --ligand ligand.sdf --out-dir out \
   --preset beta-v0.5 --pocket '{"center": [0,0,0], "size": [20,20,20]}'
+# SMILES + pH 7.4 heuristic preparation (uncalibrated research input)
+betelgeuze dock --receptor receptor.pdb --smiles "CC(=O)Oc1ccccc1C(=O)O" \
+  --out-dir out-smiles --preset beta-r35
 # installed-wheel + Zero-PyTorch doctor smoke
 python3 scripts/build_commercial_package_smoke.py
 ```
@@ -46,7 +59,7 @@ Engine profiles:
 - **`v2+ils+r35`** (`beta-v0.5` / `beta-r35`, default): `scorer_version="v2"`, `search_engine="ils"`, `ils_exhaustiveness=16`, `ils_n_polish=32`, `ils_grid_spacing=0.30`, `ils_thread_count=4`, `rescorer_r2_enabled=True`, `rescorer_r2_model="default"`, `rescorer_r3_model="r35"`.
 - **`v1+halton`** (`legacy-v1`): historical `v1`/Halton compatibility path.
 
-Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.7.1-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
+Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.8.0-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
 
 ## Wave 4 opt-in features (uncalibrated research controls)
 

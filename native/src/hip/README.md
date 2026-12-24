@@ -74,7 +74,7 @@ for two explicit lanes:
   parity basis is `rust_cpu` (binary64).
 * `hip_fast` — `bg_hip_fast_scorer_v2_affinity_grid_{create,destroy,score_batch}`
   and `bg_hip_fast_scorer_v2_affinity_grid_provider_is_available_v1`. This is
-  the multi-ligand batch dispatch lane: one kernel launch processes up to 64
+  the multi-ligand batch dispatch lane: one kernel launch processes up to 256
   ligand queries in parallel, while each ligand keeps the same deterministic
   accumulation order for repeatability. It remains non-authoritative until
   per-architecture parity with `hip_safe`/`rust_cpu` is qualified.

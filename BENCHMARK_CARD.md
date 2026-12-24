@@ -1,10 +1,14 @@
-# Betelgeuze v0.7.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.8.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.7.1-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (hotfix on `v0.7.0-beta`), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.8.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step7 built on the `v0.7.1-beta`/`v0.7.0-beta` hotfix history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
 
 ## v0.7.1-beta hotfix note (sealed evidence unchanged)
 
 The `v0.7.1-beta` hotfix is on top of `v0.7.0-beta` and changes no benchmark table, number, model weight, sealed evaluation, or claim boundary. It updates runtime packaging and API reliability only: runtime `rdkit` dependency, corrected `httpx` API requirement, deterministic worker shutdown/recovery race fix, and `claim_safe_reason` `scorer_v2` wording. Zero-Torch CPU-Slim remains in force: `torch` is never installed or imported in the CPU-Slim product image; `torch==2.6.0` remains isolated in `requirements-torch.txt` and optional `train`/`gpu` extras. All tables below and `claim_safe=False` / `calibrated=False` / `scientifically_validated=False` remain unchanged.
+
+## Step7 / v0.8.0-beta note (sealed evidence unchanged)
+
+The `v0.8.0-beta` Step7 release adds SMILES/pH 7.4 heuristic ligand preparation in the CLI/API/viewer and a real ROCm 6.0.2/gfx1030 HIP provider report. It changes **no** benchmark table, number, model weight, sealed evaluation, or claim boundary; `claim_safe=False`, `calibrated=False`, and `scientifically_validated=False` remain in force. The pH 7.4 heuristic is uncalibrated input preparation only, not a validated binding-affinity claim. Real `hip_safe`/`hip_fast` vs Rust CPU `scorer_v2` parity is within `max |Δ| = 1.78e-15` (<=`1e-12`, all eight terms), while the measured small-workload `hip_fast` batch lane is slower than Rust CPU 4-thread throughput (no speedup claimed); full honest results and limits are in `benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json`. The reduced-budget 4-way `guided_seeds`/`post_relax` diagnostic is summarized in §3c below (`benchmarks/docking_search_v2/evidence/wave4_ablation_report.json` + `.md`); both features remain opt-in defaults off.
 
 ## 1. Public benchmark summary (primary evidence)
 
@@ -64,6 +68,30 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 - Feature probes are defensive and zero-torch (no torch or heavy-module imports), and `/api/v1/health` plus `betelgeuze doctor --json` expose structured `features` (`guided_seeds`, `post_relax`, `hip_batch`) with top-level booleans next to the existing health/doctor fields.
 - No new validated affinity claims are added. The `CASF-85` regression (`-2.4%p`), Source C (`2024–26 RCSB`/PanDDA-XChem) fragment-regime limitation (`~23%`), explicit metal/water/cofactor proxy constraints, and all disclosures in §5 remain unchanged.
 
+## 3c. Reduced-budget 4-way A/B diagnostic (`guided_seeds` / `post_relax`; NOT comparable to sealed tables)
+
+**Protocol / scope:** fast reduced diagnostic budget `ils_exhaustiveness=4, ils_n_polish=8, ils_mc_steps=0, ils_thread_count=4, refine=True, top_k=5, scorer_v2 + v2+ils+r35 (rescorer_r2 default + r3 r35)`, same fixed seed. Cohorts: `CASF-85` (`N=85`), `PB-Unseen-100` (`N=100`), `Source C-87` (`N=87`) — all `272` cases completed, `0` missing; `PB-120`/`SealedR3-all`/`Drug-like398` = `not_evaluated`. **These reduced-budget numbers are explicitly NOT comparable to the sealed e16/p32 tables above and do not replace them.** Metric: top-1 `PB-Valid & symmetry-corrected heavy-atom RMSD <= 2.0 Å`, plus Top-3/Top-5 any-of-k. Arms: `A0` baseline (both off), `A1` `guided_seeds`, `A2` `post_relax`, `A3` both. Source reports: `benchmarks/docking_search_v2/evidence/wave4_ablation_report.json` and `.md` (zero-spin; no product/claim promotion).
+
+| Cohort (`N`) | Arm | Top-1 | Top-3 | Top-5 | PB Chem-Valid top-1 |
+|---|---|---:|---:|---:|---:|
+| CASF-85 (85) | A0 baseline | 33/85 (38.8%) | 40/85 | 48/85 | 85/85 (100%) |
+| CASF-85 (85) | A1 guided | 39/85 (45.9%) | 53/85 | 56/85 | 85/85 (100%) |
+| CASF-85 (85) | A2 post_relax | 28/85 (32.9%) | 36/85 | 44/85 | 64/85 (75.3%) |
+| CASF-85 (85) | A3 both | 33/85 (38.8%) | 47/85 | 51/85 | 64/85 (75.3%) |
+| PB-Unseen-100 | A0 baseline | 49/100 (49.0%) | 55/100 | 58/100 | 100/100 (100%) |
+| PB-Unseen-100 | A1 guided | 49/100 (49.0%) | 57/100 | 60/100 | 100/100 (100%) |
+| PB-Unseen-100 | A2 post_relax | 38/100 (38.0%) | 47/100 | 51/100 | 74/100 (74%) |
+| PB-Unseen-100 | A3 both | 37/100 (37.0%) | 47/100 | 51/100 | 74/100 (74%) |
+| Source C-87 | A0 baseline | 25/87 (28.7%) | 32/87 | 37/87 | 87/87 (100%) |
+| Source C-87 | A1 guided | 20/87 (23.0%) | 30/87 | 34/87 | 87/87 (100%) |
+| Source C-87 | A2 post_relax | 21/87 (24.1%) | 29/87 | 34/87 | 82/87 (94.3%) |
+| Source C-87 | A3 both | 18/87 (20.7%) | 28/87 | 33/87 | 80/87 (92.0%) |
+
+- **McNemar (two-sided):** CASF-85 A1 vs A0 `p=0.2101`, A2 vs A0 `p=0.0625`, A3 vs A0 `p=1.0`; A0 vs cached smina `47/85 p=0.01254`. PB-Unseen-100 A1 vs A0 `p=1.0`, A2 vs A0 `p=0.0009766`, A3 vs A0 `p=0.01690`; A0 vs smina `46/100 p=0.7201`. Source C-87 A1 vs A0 `p=0.1797`, A2 vs A0 `p=0.125`, A3 vs A0 `p=0.06543`; A0 vs smina `19/87 p=0.1094`.
+- **Timing / relaxation:** CASF-85 A0/A1/A2/A3 mean wall `2.952/2.997/3.065/3.086 s`; guided-mean overhead `~114 ms` (A1) / `~101 ms` (A3); post_relax `~287 ms` (A2) / `~285 ms` (A3). `post_relax` accepted all relaxed poses (`425/0`, `500/0`, `435/0` for CASF-85/PB-Unseen-100/Source C-87), mean energy delta `-1.694/-1.730/-0.752`. PB validity preserved (`85/85`, `100/100`, `87/87`), but PB Chem-Valid top-1 regresses under coordinate-only relaxation (see table).
+- **Offline GB proxy rerank diagnostic (post-hoc; never changes product):** top-1 CASF-85 `A0 21/85, A1 26, A2 14, A3 16`; PB-Unseen-100 `33, 37, 31, 25`; Source C-87 `25, 20, 15, 11`.
+- **Honest conclusion (zero-spin):** no option meets `p<0.05` + PB Chem-Valid non-regression + reasonable benefit criteria. Keep both `guided_seeds` and `post_relax` **opt-in with defaults off; do NOT promote either to default**. `post_relax` coordinate-only relaxation shows PB Chem-Valid degradation (`74–75%` on CASF-85/PB-Unseen-100, `94.3%` Source C) and lower top-1 on the diagnostic budget; `guided_seeds` is mixed/neutral (CASF +6 nominal `p=0.21`, Source C -5 `p=0.18`, PB-Unseen 0 `p=1.0`). Sealed tables above are unchanged; all claim flags remain `False`.
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -81,4 +109,4 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.7.1-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.8.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

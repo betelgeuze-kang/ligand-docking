@@ -279,6 +279,65 @@ if(BG_HIP_SAFE_COMPILED)
     target_link_libraries(
         betelgeuze_engine
         PRIVATE betelgeuze_hip_safe_provider "${BG_AMDHIP64_LIBRARY}")
+    set(BG_HIP_PROVIDER_FAST_OBJECT
+        "${CMAKE_CURRENT_BINARY_DIR}/hip-fast-affinity-provider.o")
+    set(BG_HIP_PROVIDER_SHARED_LIBRARY
+        "${CMAKE_CURRENT_BINARY_DIR}/libbetelgeuze_hip_provider.so")
+    add_custom_command(
+        OUTPUT "${BG_HIP_PROVIDER_FAST_OBJECT}"
+        COMMAND ${BG_HIPCC_EXECUTABLE}
+            -c
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/scorer_v2_affinity_fast_provider.hip"
+            -o "${BG_HIP_PROVIDER_FAST_OBJECT}"
+            -std=c++17
+            -O2
+            -fPIC
+            -fno-fast-math
+            -ffp-contract=off
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Werror
+            ${BG_HIP_SAFE_ARCH_FLAGS}
+            "-DBG_HIP_SAFE_QUALIFIED_ARCHITECTURES=\"${BG_HIP_SAFE_ARCHITECTURES_CSV}\""
+            "--rocm-path=${BG_HIP_ROCM_ROOT}"
+            "--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}"
+            "-I${PROJECT_SOURCE_DIR}/include"
+            "-I${CMAKE_CURRENT_SOURCE_DIR}/src/hip"
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/scorer_v2_affinity_fast_provider.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_scorer_v2_affinity.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/provider.h"
+        COMMENT "Building hip_fast ScorerV2 affinity-grid provider object"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT "${BG_HIP_PROVIDER_SHARED_LIBRARY}"
+        COMMAND ${BG_HIPCC_EXECUTABLE}
+            -shared
+            -fPIC
+            ${BG_HIP_SAFE_ARCH_FLAGS}
+            "--rocm-path=${BG_HIP_ROCM_ROOT}"
+            "--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}"
+            "${BG_HIP_SAFE_OBJECT}"
+            "${BG_HIP_PROVIDER_FAST_OBJECT}"
+            "${BG_AMDHIP64_LIBRARY}"
+            "-Wl,-rpath,${BG_HIP_ROCM_ROOT}/lib"
+            -o "${BG_HIP_PROVIDER_SHARED_LIBRARY}"
+        DEPENDS
+            "${BG_HIP_SAFE_OBJECT}"
+            "${BG_HIP_PROVIDER_FAST_OBJECT}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_scorer_v2_affinity.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/provider.h"
+        COMMENT "Linking standalone hip_safe/hip_fast provider shared library"
+        VERBATIM
+    )
+    add_custom_target(
+        betelgeuze_hip_provider_build ALL
+        DEPENDS "${BG_HIP_PROVIDER_SHARED_LIBRARY}"
+    )
+    add_dependencies(
+        betelgeuze_hip_provider_build betelgeuze_hip_safe_provider_build)
     message(STATUS
         "hip_safe enabled for architectures: ${BG_HIP_SAFE_ARCHITECTURES}")
 else()
@@ -344,9 +403,18 @@ if(APPLE)
         LINK_DEPENDS ${BG_ENGINE_APPLE_EXPORTS}
     )
 elseif(UNIX AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_link_options(betelgeuze_engine PRIVATE
-        "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/betelgeuze_engine.map"
-    )
+    if(BG_ENABLE_HIP)
+        # HIP links through the ROCm clang driver, which expects the GNU
+        # linker flag through -Wl, rather than a bare --version-script.
+        target_link_options(betelgeuze_engine PRIVATE
+            "-shared"
+            "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/betelgeuze_engine.map"
+        )
+    else()
+        target_link_options(betelgeuze_engine PRIVATE
+            "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/betelgeuze_engine.map"
+        )
+    endif()
     set_property(TARGET betelgeuze_engine APPEND PROPERTY
         LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/betelgeuze_engine.map
     )
@@ -366,8 +434,14 @@ if(BG_ENABLE_HIP)
     # Match the CPU evaluator's strict binary64 contract.  Architecture
     # selection intentionally comes from CMAKE_HIP_ARCHITECTURES/toolchains.
     target_compile_options(betelgeuze_engine PRIVATE
-        "$<$<COMPILE_LANGUAGE:HIP>:-Wall;-Wextra;-Wpedantic;-Wconversion;-Wsign-conversion;-Werror;-ffp-contract=off;-fno-fast-math>"
+        "$<$<COMPILE_LANGUAGE:HIP>:-fPIC;-Wall;-Wextra;-Wpedantic;-Wconversion;-Wsign-conversion;-Werror;-ffp-contract=off;-fno-fast-math>"
     )
+    if(NOT BG_HIP_DEVICE_LIB_PATH STREQUAL "")
+        target_compile_options(betelgeuze_engine PRIVATE
+            "$<$<COMPILE_LANGUAGE:HIP>:--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}>")
+        add_compile_options(
+            "$<$<COMPILE_LANGUAGE:HIP>:--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}>")
+    endif()
 endif()
 
 include(GNUInstallDirs)

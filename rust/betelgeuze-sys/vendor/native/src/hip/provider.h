@@ -16,7 +16,7 @@ extern "C" {
 #define BG_HIP_SAFE_ERROR_CAPACITY UINT32_C(256)
 #define BG_DOCKING_SCORER_PROVIDER_ABI_VERSION UINT32_C(1)
 #define BG_HIP_SCORER_V2_AFFINITY_GRID_PROVIDER_ABI_VERSION UINT32_C(1)
-#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_BATCH UINT32_C(64)
+#define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_BATCH UINT32_C(256)
 #define BG_HIP_SCORER_V2_AFFINITY_GRID_TERM_COUNT UINT32_C(8)
 #define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_LIGAND_ATOMS UINT32_C(512)
 #define BG_HIP_SCORER_V2_AFFINITY_GRID_MAX_RECEPTOR_ATOMS UINT32_C(4096)
@@ -173,6 +173,10 @@ typedef struct bg_hip_scorer_v2_affinity_grid_ligand_query_v1 {
     size_t internal_pair_count;
     const size_t *internal_pair_i;
     const size_t *internal_pair_j;
+    size_t internal_rep_only_pair_count;
+    const size_t *internal_rep_only_pair_i;
+    const size_t *internal_rep_only_pair_j;
+    const double *internal_rep_only_pair_r_core;
     uint64_t reserved[4];
 } bg_hip_scorer_v2_affinity_grid_ligand_query_v1;
 

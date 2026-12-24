@@ -4,6 +4,56 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.8.0-beta — Step7 SMILES/pH UX and real HIP gfx1030 validation
+
+- **CLI SMILES + pH heuristic:** added `betelgeuze dock --smiles <SMILES>`
+  (exactly one of `--ligand`/`--smiles`), `--ph` in `[0, 14]` (default `7.4`),
+  and `--protonation-policy off|ph74_heuristic` (default `ph74_heuristic`).
+  The CLI lazily calls `betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles`,
+  writes `prepared_ligand.sdf` into the output directory, passes that path to
+  the docking pipeline, and reports `"preparation"` metadata (status,
+  prepared SMILES, formal charge, applied rules, salt/tautomer/stereo
+  warnings, claim flags `False`). `betelgeuze-dock dock` inherits this path.
+  pH heuristic preparation is uncalibrated input preparation only, not a
+  validated protonation state or binding-affinity claim.
+- **Viewer SMILES UX:** added ligand SMILES input, pH 7.4 heuristic toggle
+  (default checked), preparation status/rules/warnings display, an in-browser
+  schematic 2D preview (no RDKit JS dependency), and a `prepared_ligand.sdf`
+  artifact link while preserving file-upload ligand mode and every earlier
+  viewer control/auth/pose UX.
+- **API SMILES fields:** API requests can send `ligand_smiles`, `prepare_ph`,
+  and `protonation_policy` instead of a ligand upload, with `preparation`
+  metadata returned in job payloads; all claim flags remain false.
+- **Real ROCm 6.0.2 / gfx1030 HIP provider:** built the native engine and
+  standalone `libbetelgeuze_hip_provider.so` with `BG_ENABLE_HIP=ON`,
+  `BG_ENABLE_HIP_SAFE=ON`, gfx1030 (RX 6900 XT), and pinned ROCm 6.0.2
+  device libraries; fixed HIP link/PIC/device-lib wiring and completed the
+  ScorerV2 affinity-grid ABI (rep-only core pairs, electrostatic constant,
+  256-ligand batch support, vendor sync, and Python provider discovery via
+  `BETELGEUZE_HIP_PROVIDER_LIBRARY`). Measured `hip_safe`/`hip_fast` vs Rust
+  CPU `scorer_v2` parity is within `max |Δ| = 1.78e-15` and relative
+  `2.57e-16` (all eight terms, deterministic repeats exact, `<=1e-12`).
+  On the synthetic N=10/50/200 throughput fixture, `hip_fast` measured
+  representative medians of ~4–17 ms vs Rust CPU 4-thread ~0.1–1.0 ms — slower
+  than optimized Rust CPU on this small workload, with no speedup claimed
+  (exact values in the evidence report).
+  `BETELGEUZE_HIP_PROVIDER_LIBRARY` makes `betelgeuze doctor --json` report
+  `features.hip_batch.available=true` on visible gfx1030; CPU-only/default
+  environments remain fail-closed stub (`available=false`,
+  `backend_status="fail_closed_stub"`, no CPU fallback). Full run evidence:
+  `benchmarks/docking_search_v2/evidence/wave4_hip_rocm_report.json` (all
+  claim flags false).
+- **P2 reduced-budget 4-way ablation (§3c):** added the honest diagnostic
+  summary (`e=4/p=8`, 272 cases, `wave4_ablation_report.json`/`.md`) to
+  `BENCHMARK_CARD.md` §3c: no option met `p<0.05` + PB Chem-Valid
+  non-regression + reasonable benefit; `post_relax` degraded PB Chem-Valid
+  top-1 (`64/85`, `74/100`, `82/87`) and `guided_seeds` was mixed/neutral.
+  Both remain opt-in defaults off, not promoted to default; reduced-budget
+  numbers are not comparable to sealed e16/p32 tables.
+- **Sealed benchmark boundary unchanged:** no benchmark table/number,
+  `CASF-85` disclosure, Source C limitation, or claim caveat is altered; the
+  `v0.7.1-beta` and `v0.7.0-beta` notes below remain historical context.
+
 ## v0.7.1-beta — Public Beta hotfix
 
 - **Runtime `rdkit` dependency:** declared/installed `rdkit` as a product
