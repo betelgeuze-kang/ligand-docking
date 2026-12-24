@@ -47,6 +47,10 @@ add_library(betelgeuze_engine SHARED
     ${BG_ENGINE_BACKEND_SOURCE}
 )
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/dynamics/post_relax.cpp")
+    target_sources(betelgeuze_engine PRIVATE src/dynamics/post_relax.cpp)
+endif()
+
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
 set(BG_RUST_CPU_TARGET_DIR
     "${CMAKE_CURRENT_BINARY_DIR}/rust-cpu-provider-target")
@@ -242,6 +246,7 @@ if(BG_HIP_SAFE_COMPILED)
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_stable_top_k.hip"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_rigid_refinement.hip"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_torsion_v7.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/docking_scorer_v2_affinity.hip"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/provider.h"
             "${PROJECT_SOURCE_DIR}/include/betelgeuze/engine.h"
         COMMENT "Building deterministic hip_safe provider"
@@ -279,6 +284,10 @@ if(BG_HIP_SAFE_COMPILED)
 else()
     target_compile_definitions(
         betelgeuze_engine PRIVATE BG_HAS_HIP_SAFE_PROVIDER=0)
+    if(NOT BG_ENABLE_HIP)
+        target_sources(
+            betelgeuze_engine PRIVATE src/hip/scorer_v2_affinity_stub.cpp)
+    endif()
     message(STATUS "hip_safe disabled; fail-closed stub will be linked")
 endif()
 
