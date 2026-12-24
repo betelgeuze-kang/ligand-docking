@@ -1562,3 +1562,25 @@ def minimize_rigid_torsion(
         model=model,
         rollback_applied=False,
     )
+
+
+# Keep legacy callers that import P0RigidTorsionModel/P0RefinementConfig through
+# this module compatible with the torch-free shared types in ``types.py``.
+from .types import (  # noqa: E402
+    MAX_P0_REFINEMENT_ATOMS as MAX_P0_REFINEMENT_ATOMS,
+    MAX_P0_REFINEMENT_BACKTRACKS as MAX_P0_REFINEMENT_BACKTRACKS,
+    MAX_P0_REFINEMENT_EVALUATIONS as MAX_P0_REFINEMENT_EVALUATIONS,
+    MAX_P0_REFINEMENT_ITERATIONS as MAX_P0_REFINEMENT_ITERATIONS,
+    MAX_P0_REFINEMENT_LBFGS_MEMORY as MAX_P0_REFINEMENT_LBFGS_MEMORY,
+    MAX_P0_REFINEMENT_ROTORS as MAX_P0_REFINEMENT_ROTORS,
+    P0_REFINEMENT_ALGORITHM_ID as P0_REFINEMENT_ALGORITHM_ID,
+    P0_REFINEMENT_CONFIG_SCHEMA_ID as P0_REFINEMENT_CONFIG_SCHEMA_ID,
+    P0_REFINEMENT_RESULT_SCHEMA_ID as P0_REFINEMENT_RESULT_SCHEMA_ID,
+    P0_REFINEMENT_SCIENTIFIC_BLOCKERS as P0_REFINEMENT_SCIENTIFIC_BLOCKERS,
+    P0ObjectiveSample as P0ObjectiveSample,
+    P0RefinementConfig as P0RefinementConfig,
+    P0RefinementConfigError as P0RefinementConfigError,
+    P0RefinementError as P0RefinementError,
+    P0RefinementInputError as P0RefinementInputError,
+    P0TorsionRotor as P0TorsionRotor,
+)

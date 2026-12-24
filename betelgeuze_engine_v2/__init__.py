@@ -1,54 +1,16 @@
-"""Independent Engine v2 reference package.
+"""Independent Engine v2 reference package (PEP 562 lazy exports).
 
-This surface includes contracts, sparse geometry, mathematical AI/projection
-primitives, and a fail-closed CPU orchestrator. It is not a calibrated docking,
-MD, free-energy, GPU, or product engine.
+Torch is not imported on the zero-PyTorch v2 inference path. Legacy torch/stack
+surfaces are imported lazily when their public symbols or legacy installers are
+requested.
 """
 
-# A HIP-qualified native wheel must bind its reviewed ROCm runtime before the
-# legacy Python surface imports PyTorch. PyTorch distributions can bundle a
-# different libamdhip64 with the same process-global symbols; loading that
-# runtime first correctly makes hip_safe fail closed, but would also make the
-# canonical package entrypoint unusable. CPU-only or absent native wheels stay
-# optional here, while canonical native consumers still require the extension.
-import importlib as _native_importlib
+from __future__ import annotations
 
-try:
-    _native_importlib.import_module("betelgeuze_engine_v2_native")
-except ModuleNotFoundError as _native_import_error:
-    # Absence of the optional wheel is permitted.  A dependency failure from
-    # an installed wheel is not: retrying after PyTorch has loaded another
-    # process-global HIP runtime could otherwise change the import outcome.
-    if _native_import_error.name != "betelgeuze_engine_v2_native":
-        raise
-    del _native_import_error
-del _native_importlib
-
-# Stack installers intentionally run before the public symbols they patch are
-# rebound below.
-# ruff: noqa: E402
+import importlib as _importlib
 
 import sys as _sys
 
-from .ai import (
-    EnergyForcePrediction,
-    KinematicResult,
-    LocalEnergyConfig,
-    LocalEnergyTerms,
-    ParityAwareLocalEnergyModel,
-    PhysicsGateResult,
-    PhysicsGateThresholds,
-    PhysicsLossWeights,
-    PhysicsObjectiveResult,
-    SparseNeighborGraph,
-    TemporalRollout,
-    TemporalStateGNN,
-    TorsionTopologyGNN,
-    axis_angle_matrix,
-    evaluate_physics_gates,
-    physics_informed_objective,
-    torsion_tree_forward_kinematics,
-)
 from .contracts import (
     ALL_ATOM_SCHEMA_ID,
     CHECKPOINT_SCHEMA_VERSION,
@@ -63,346 +25,392 @@ from .contracts import (
     UNCALIBRATED_ENERGY,
     UNCALIBRATED_FORCE,
 )
-from .engine import (
-    REFERENCE_CLAIM_BLOCKERS,
-    REFERENCE_EXECUTION_MODE,
-    RIGID_PROJECTION_NOTE,
-    ClaimBlocker,
-    EngineExecutionProvenance,
-    IndependentEngineV2,
-    IndependentEngineV2Config,
-    IndependentEngineV2Result,
-    run_internal_cpu_reference,
-)
-from .features import (
-    ATOM_FEATURE_NAMES,
-    ATOM_FEATURE_SCHEMA_VERSION,
-    AtomFeatureBatch,
-    build_deterministic_atom_features,
-)
-from .geometry import (
-    MAX_COMPACT_ATOMS_PER_CELL,
-    MAX_COMPACT_NEIGHBORS,
-    NEIGHBOR_SCHEMA_VERSION,
-    CompactNeighborList,
-    NeighborBuildDiagnostics,
-    NeighborOverflowError,
-    RadiusGraphConfig,
-    build_compact_radius_graph,
-)
-from .molecular import (
-    AllAtomSystem,
-    Atom,
-    Bond,
-    Chain,
-    MolecularValidationError,
-    Residue,
-    StructureProvenance,
-    UnitCell,
-    ValidationReport,
-    canonical_coordinates_sha256,
-    canonical_system_sha256,
-    canonical_topology_sha256,
-    require_valid_all_atom_system,
-    validate_all_atom_system,
-)
-from .physics import (
-    EnergyCompositionResult,
-    EnergyTermResult,
-    IndependentPhysicsProvider,
-    MAX_FIXED_PROJECTION_RANK,
-    ProjectionDiagnostics,
-    ProjectionRankError,
-    compose_energy_terms,
-    fixed_rank_orthogonal_complement,
-    fixed_rank_projection_adjoint,
-    project_rigid_body_forces,
-)
-
-_VERIFIED_SOURCE_FINDER_ATTRIBUTE = (
-    "_betelgeuze_reference_minimization_validation_source_finder"
-)
-if hasattr(_sys, _VERIFIED_SOURCE_FINDER_ATTRIBUTE):
-    from .runtime_snapshot_hardening import (
-        install_verified_source_runtime_hardening as _install_verified_source_runtime_hardening,
-    )
-
-    VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256 = (
-        _install_verified_source_runtime_hardening()
-    )
-else:
-    VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256 = ""
-
-from .stack_round1_hardening import (
-    install_stack_round1_hardening as _install_stack_round1_hardening,
-)
-
-STACK_ROUND1_HARDENING_SHA256 = _install_stack_round1_hardening()
-
-from .stack_round1_minimization_compat import (
-    install_stack_round1_minimization_compat as _install_stack_round1_minimization_compat,
-)
-
-STACK_ROUND1_MINIMIZATION_COMPAT_SHA256 = _install_stack_round1_minimization_compat()
-
-from .stack_round2_evaluator import (
-    install_stack_round2_evaluator as _install_stack_round2_evaluator,
-)
-
-STACK_ROUND2_EVALUATOR_SHA256 = _install_stack_round2_evaluator()
-
-from .stack_round3_molecular import (
-    MolecularIntegrityError,
-    install_stack_round3_molecular as _install_stack_round3_molecular,
-)
-
-STACK_ROUND3_MOLECULAR_SHA256 = _install_stack_round3_molecular()
-
-from .stack_round3_integrity_compat import (
-    install_stack_round3_integrity_compat as _install_stack_round3_integrity_compat,
-)
-
-STACK_ROUND3_INTEGRITY_COMPAT_SHA256 = _install_stack_round3_integrity_compat()
-
-from .stack_round3_list_compat import (
-    install_stack_round3_list_compat as _install_stack_round3_list_compat,
-)
-
-STACK_ROUND3_LIST_COMPAT_SHA256 = _install_stack_round3_list_compat()
-
-from .docking.search_fingerprint_material import (
-    DOCKING_SEARCH_FINGERPRINT_SCHEMA_ID,
-    DOCKING_SEARCH_RESULT_SCHEMA_ID,
-    SearchFingerprintMaterialError,
-    install_search_fingerprint_material as _install_search_fingerprint_material,
-    recompute_search_fingerprint_sha256,
-)
-
-SEARCH_FINGERPRINT_MATERIAL_SHA256 = _install_search_fingerprint_material()
-
-from .execution_parameter_attestation import (
-    ATTESTED_INPUT_BOUND_VERIFICATION_SCHEMA_ID,
-    CLI_EXECUTION_PARAMETERS_SCHEMA_ID,
-    AttestedInputBoundVerificationReceipt,
-    ExecutionParameterAttestationError,
-    install_execution_parameter_attestation as _install_execution_parameter_attestation,
-)
-
-EXECUTION_PARAMETER_ATTESTATION_SHA256 = _install_execution_parameter_attestation()
-
-from .scorer_source_observation import (
-    SCORER_SOURCE_OBSERVATION_MODE,
-    SCORER_SOURCE_OBSERVATION_SCHEMA_ID,
-    SOURCE_OBSERVED_INPUT_BOUND_VERIFICATION_SCHEMA_ID,
-    ScorerSourceObservationError,
-    ScorerSourceObservationReceipt,
-    SourceObservedInputBoundVerificationReceipt,
-    install_scorer_source_observation as _install_scorer_source_observation,
-)
-
-SCORER_SOURCE_OBSERVATION_SHA256 = _install_scorer_source_observation()
-
-from .molecular import (
-    chemical_graph_sha256,
-    indexed_topology_sha256,
-    source_bound_topology_sha256,
-)
-from .docking.pipeline import (
-    CURRENT_V7_FIXED64_PROFILE_ID,
-    EXTERNAL_AUTHORITY_BLOCKERS,
-    PIPELINE_CLAIM_BLOCKERS,
-    SEALED_CANONICAL_COMPONENT_BINDING,
-    SYNTHETIC_D0_FIXTURE_ID,
-    SYNTHETIC_D0_FIXTURE_MANIFEST_SHA256,
-    SYNTHETIC_D0_FIXTURE_ONLY_BLOCKER,
-    SYNTHETIC_D0_FIXTURE_REQUEST_SHA256,
-    SYNTHETIC_ONLY_ACKNOWLEDGMENT,
-    UNVERIFIED_COMPONENT_BINDING,
-    UNVERIFIED_COMPONENT_BLOCKER,
-    UNVERIFIED_SIDE_EFFECT_BLOCKER,
-    CandidateEvidenceV1,
-    DockingPipeline,
-    DockingPipelineError,
-    DockingPipelineProfileV1,
-    DockingPipelineRequestV1,
-    DockingPipelineResultV1,
-    SyntheticD0FixtureAdmissionV1,
-    repository_synthetic_d0_fixture_admission,
-)
-from .docking.consumers import (
-    DIAGNOSTIC_BENCHMARK_SCOPE,
-    StandaloneConsumerEnvelopeV1,
-    StandaloneDiagnosticBenchmarkAdapter,
-    StandaloneDockingPythonApi,
-    StandaloneProductShadowAdapter,
-    run_standalone_docking,
-)
-from .docking.native_fixed64_consumers import (
-    NativeFixed64CliAdapter,
-    NativeFixed64ConsumerError,
-    NativeFixed64DiagnosticBenchmarkAdapter,
-    NativeFixed64EvidenceV1,
-    NativeFixed64EvidenceV2,
-    NativeFixed64EvidenceV3,
-    NativeFixed64ProductShadowAdapter,
-    NativeFixed64PythonApi,
-    run_native_fixed64_surface,
-)
-from .docking.native_cpu_parity import (
-    NativeCpuParityError,
-    NativeRepositorySyntheticD0CpuParityReceiptV1,
-    REPOSITORY_SYNTHETIC_D0_CPU_PARITY_POLICY_SHA256,
-    REPOSITORY_SYNTHETIC_D0_CPU_PARITY_PROFILE_ID,
-    REPOSITORY_SYNTHETIC_D0_CPU_PARITY_SCHEMA_ID,
-    REPOSITORY_SYNTHETIC_D0_NATIVE_ACKNOWLEDGMENT,
-    run_repository_synthetic_d0_cpu_parity,
-)
 
 __version__ = ENGINE_API_VERSION
 
-__all__ = [
-    "ALL_ATOM_SCHEMA_ID",
-    "ATOM_FEATURE_NAMES",
-    "ATOM_FEATURE_SCHEMA_VERSION",
-    "ATTESTED_INPUT_BOUND_VERIFICATION_SCHEMA_ID",
-    "CHECKPOINT_SCHEMA_VERSION",
-    "CURRENT_V7_FIXED64_PROFILE_ID",
-    "CLI_EXECUTION_PARAMETERS_SCHEMA_ID",
-    "DISTRIBUTION_NAME",
-    "DISTRIBUTION_VERSION",
-    "DOCKING_SEARCH_FINGERPRINT_SCHEMA_ID",
-    "DOCKING_SEARCH_RESULT_SCHEMA_ID",
-    "ENGINE_API_VERSION",
-    "ENGINE_RESULT_SCHEMA_VERSION",
-    "EXECUTION_PARAMETER_ATTESTATION_SHA256",
-    "MAX_COMPACT_ATOMS_PER_CELL",
-    "MAX_COMPACT_NEIGHBORS",
-    "MAX_FIXED_PROJECTION_RANK",
-    "NEIGHBOR_SCHEMA_VERSION",
-    "REFERENCE_CLAIM_BLOCKERS",
-    "REFERENCE_EXECUTION_MODE",
-    "RIGID_PROJECTION_NOTE",
-    "RUNTIME_INPUT_SCHEMA_VERSION",
-    "SCORER_SOURCE_OBSERVATION_MODE",
-    "SCORER_SOURCE_OBSERVATION_SCHEMA_ID",
-    "SCORER_SOURCE_OBSERVATION_SHA256",
-    "SEARCH_FINGERPRINT_MATERIAL_SHA256",
-    "SOURCE_OBSERVED_INPUT_BOUND_VERIFICATION_SCHEMA_ID",
+_LAZY_EXPORTS = {
+    'ATOM_FEATURE_NAMES': ('.features', 'ATOM_FEATURE_NAMES'),
+    'ATOM_FEATURE_SCHEMA_VERSION': ('.features', 'ATOM_FEATURE_SCHEMA_VERSION'),
+    'ATTESTED_INPUT_BOUND_VERIFICATION_SCHEMA_ID': ('.execution_parameter_attestation', 'ATTESTED_INPUT_BOUND_VERIFICATION_SCHEMA_ID'),
+    'AllAtomSystem': ('.molecular', 'AllAtomSystem'),
+    'Atom': ('.molecular', 'Atom'),
+    'AtomFeatureBatch': ('.features', 'AtomFeatureBatch'),
+    'AttestedInputBoundVerificationReceipt': ('.execution_parameter_attestation', 'AttestedInputBoundVerificationReceipt'),
+    'Bond': ('.molecular', 'Bond'),
+    'CLI_EXECUTION_PARAMETERS_SCHEMA_ID': ('.execution_parameter_attestation', 'CLI_EXECUTION_PARAMETERS_SCHEMA_ID'),
+    'CURRENT_V7_FIXED64_PROFILE_ID': ('.docking.pipeline', 'CURRENT_V7_FIXED64_PROFILE_ID'),
+    'CandidateEvidenceV1': ('.docking.pipeline', 'CandidateEvidenceV1'),
+    'Chain': ('.molecular', 'Chain'),
+    'ClaimBlocker': ('.engine', 'ClaimBlocker'),
+    'CompactNeighborList': ('.geometry', 'CompactNeighborList'),
+    'DIAGNOSTIC_BENCHMARK_SCOPE': ('.docking.consumers', 'DIAGNOSTIC_BENCHMARK_SCOPE'),
+    'DOCKING_SEARCH_FINGERPRINT_SCHEMA_ID': ('.docking.search_fingerprint_material', 'DOCKING_SEARCH_FINGERPRINT_SCHEMA_ID'),
+    'DOCKING_SEARCH_RESULT_SCHEMA_ID': ('.docking.search_fingerprint_material', 'DOCKING_SEARCH_RESULT_SCHEMA_ID'),
+    'DockingPipeline': ('.docking.pipeline', 'DockingPipeline'),
+    'DockingPipelineError': ('.docking.pipeline', 'DockingPipelineError'),
+    'DockingPipelineProfileV1': ('.docking.pipeline', 'DockingPipelineProfileV1'),
+    'DockingPipelineRequestV1': ('.docking.pipeline', 'DockingPipelineRequestV1'),
+    'DockingPipelineResultV1': ('.docking.pipeline', 'DockingPipelineResultV1'),
+    'EXTERNAL_AUTHORITY_BLOCKERS': ('.docking.pipeline', 'EXTERNAL_AUTHORITY_BLOCKERS'),
+    'EnergyCompositionResult': ('.physics', 'EnergyCompositionResult'),
+    'EnergyForcePrediction': ('.ai', 'EnergyForcePrediction'),
+    'EnergyTermResult': ('.physics', 'EnergyTermResult'),
+    'EngineExecutionProvenance': ('.engine', 'EngineExecutionProvenance'),
+    'ExecutionParameterAttestationError': ('.execution_parameter_attestation', 'ExecutionParameterAttestationError'),
+    'IndependentEngineV2': ('.engine', 'IndependentEngineV2'),
+    'IndependentEngineV2Config': ('.engine', 'IndependentEngineV2Config'),
+    'IndependentEngineV2Result': ('.engine', 'IndependentEngineV2Result'),
+    'IndependentPhysicsProvider': ('.physics', 'IndependentPhysicsProvider'),
+    'KinematicResult': ('.ai', 'KinematicResult'),
+    'LocalEnergyConfig': ('.ai', 'LocalEnergyConfig'),
+    'LocalEnergyTerms': ('.ai', 'LocalEnergyTerms'),
+    'MAX_COMPACT_ATOMS_PER_CELL': ('.geometry', 'MAX_COMPACT_ATOMS_PER_CELL'),
+    'MAX_COMPACT_NEIGHBORS': ('.geometry', 'MAX_COMPACT_NEIGHBORS'),
+    'MAX_FIXED_PROJECTION_RANK': ('.physics', 'MAX_FIXED_PROJECTION_RANK'),
+    'MolecularIntegrityError': ('.stack_round3_molecular', 'MolecularIntegrityError'),
+    'MolecularValidationError': ('.molecular', 'MolecularValidationError'),
+    'NEIGHBOR_SCHEMA_VERSION': ('.geometry', 'NEIGHBOR_SCHEMA_VERSION'),
+    'NativeCpuParityError': ('.docking.native_cpu_parity', 'NativeCpuParityError'),
+    'NativeFixed64CliAdapter': ('.docking.native_fixed64_consumers', 'NativeFixed64CliAdapter'),
+    'NativeFixed64ConsumerError': ('.docking.native_fixed64_consumers', 'NativeFixed64ConsumerError'),
+    'NativeFixed64DiagnosticBenchmarkAdapter': ('.docking.native_fixed64_consumers', 'NativeFixed64DiagnosticBenchmarkAdapter'),
+    'NativeFixed64EvidenceV1': ('.docking.native_fixed64_consumers', 'NativeFixed64EvidenceV1'),
+    'NativeFixed64EvidenceV2': ('.docking.native_fixed64_consumers', 'NativeFixed64EvidenceV2'),
+    'NativeFixed64EvidenceV3': ('.docking.native_fixed64_consumers', 'NativeFixed64EvidenceV3'),
+    'NativeFixed64ProductShadowAdapter': ('.docking.native_fixed64_consumers', 'NativeFixed64ProductShadowAdapter'),
+    'NativeFixed64PythonApi': ('.docking.native_fixed64_consumers', 'NativeFixed64PythonApi'),
+    'NativeRepositorySyntheticD0CpuParityReceiptV1': ('.docking.native_cpu_parity', 'NativeRepositorySyntheticD0CpuParityReceiptV1'),
+    'NeighborBuildDiagnostics': ('.geometry', 'NeighborBuildDiagnostics'),
+    'NeighborOverflowError': ('.geometry', 'NeighborOverflowError'),
+    'PIPELINE_CLAIM_BLOCKERS': ('.docking.pipeline', 'PIPELINE_CLAIM_BLOCKERS'),
+    'ParityAwareLocalEnergyModel': ('.ai', 'ParityAwareLocalEnergyModel'),
+    'PhysicsGateResult': ('.ai', 'PhysicsGateResult'),
+    'PhysicsGateThresholds': ('.ai', 'PhysicsGateThresholds'),
+    'PhysicsLossWeights': ('.ai', 'PhysicsLossWeights'),
+    'PhysicsObjectiveResult': ('.ai', 'PhysicsObjectiveResult'),
+    'ProjectionDiagnostics': ('.physics', 'ProjectionDiagnostics'),
+    'ProjectionRankError': ('.physics', 'ProjectionRankError'),
+    'REFERENCE_CLAIM_BLOCKERS': ('.engine', 'REFERENCE_CLAIM_BLOCKERS'),
+    'REFERENCE_EXECUTION_MODE': ('.engine', 'REFERENCE_EXECUTION_MODE'),
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_POLICY_SHA256': ('.docking.native_cpu_parity', 'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_POLICY_SHA256'),
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_PROFILE_ID': ('.docking.native_cpu_parity', 'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_PROFILE_ID'),
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_SCHEMA_ID': ('.docking.native_cpu_parity', 'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_SCHEMA_ID'),
+    'REPOSITORY_SYNTHETIC_D0_NATIVE_ACKNOWLEDGMENT': ('.docking.native_cpu_parity', 'REPOSITORY_SYNTHETIC_D0_NATIVE_ACKNOWLEDGMENT'),
+    'RIGID_PROJECTION_NOTE': ('.engine', 'RIGID_PROJECTION_NOTE'),
+    'RadiusGraphConfig': ('.geometry', 'RadiusGraphConfig'),
+    'Residue': ('.molecular', 'Residue'),
+    'SCORER_SOURCE_OBSERVATION_MODE': ('.scorer_source_observation', 'SCORER_SOURCE_OBSERVATION_MODE'),
+    'SCORER_SOURCE_OBSERVATION_SCHEMA_ID': ('.scorer_source_observation', 'SCORER_SOURCE_OBSERVATION_SCHEMA_ID'),
+    'SEALED_CANONICAL_COMPONENT_BINDING': ('.docking.pipeline', 'SEALED_CANONICAL_COMPONENT_BINDING'),
+    'SOURCE_OBSERVED_INPUT_BOUND_VERIFICATION_SCHEMA_ID': ('.scorer_source_observation', 'SOURCE_OBSERVED_INPUT_BOUND_VERIFICATION_SCHEMA_ID'),
+    'SYNTHETIC_D0_FIXTURE_ID': ('.docking.pipeline', 'SYNTHETIC_D0_FIXTURE_ID'),
+    'SYNTHETIC_D0_FIXTURE_MANIFEST_SHA256': ('.docking.pipeline', 'SYNTHETIC_D0_FIXTURE_MANIFEST_SHA256'),
+    'SYNTHETIC_D0_FIXTURE_ONLY_BLOCKER': ('.docking.pipeline', 'SYNTHETIC_D0_FIXTURE_ONLY_BLOCKER'),
+    'SYNTHETIC_D0_FIXTURE_REQUEST_SHA256': ('.docking.pipeline', 'SYNTHETIC_D0_FIXTURE_REQUEST_SHA256'),
+    'SYNTHETIC_ONLY_ACKNOWLEDGMENT': ('.docking.pipeline', 'SYNTHETIC_ONLY_ACKNOWLEDGMENT'),
+    'ScorerSourceObservationError': ('.scorer_source_observation', 'ScorerSourceObservationError'),
+    'ScorerSourceObservationReceipt': ('.scorer_source_observation', 'ScorerSourceObservationReceipt'),
+    'SearchFingerprintMaterialError': ('.docking.search_fingerprint_material', 'SearchFingerprintMaterialError'),
+    'SourceObservedInputBoundVerificationReceipt': ('.scorer_source_observation', 'SourceObservedInputBoundVerificationReceipt'),
+    'SparseNeighborGraph': ('.ai', 'SparseNeighborGraph'),
+    'StandaloneConsumerEnvelopeV1': ('.docking.consumers', 'StandaloneConsumerEnvelopeV1'),
+    'StandaloneDiagnosticBenchmarkAdapter': ('.docking.consumers', 'StandaloneDiagnosticBenchmarkAdapter'),
+    'StandaloneDockingPythonApi': ('.docking.consumers', 'StandaloneDockingPythonApi'),
+    'StandaloneProductShadowAdapter': ('.docking.consumers', 'StandaloneProductShadowAdapter'),
+    'StructureProvenance': ('.molecular', 'StructureProvenance'),
+    'SyntheticD0FixtureAdmissionV1': ('.docking.pipeline', 'SyntheticD0FixtureAdmissionV1'),
+    'TemporalRollout': ('.ai', 'TemporalRollout'),
+    'TemporalStateGNN': ('.ai', 'TemporalStateGNN'),
+    'TorsionTopologyGNN': ('.ai', 'TorsionTopologyGNN'),
+    'UNVERIFIED_COMPONENT_BINDING': ('.docking.pipeline', 'UNVERIFIED_COMPONENT_BINDING'),
+    'UNVERIFIED_COMPONENT_BLOCKER': ('.docking.pipeline', 'UNVERIFIED_COMPONENT_BLOCKER'),
+    'UNVERIFIED_SIDE_EFFECT_BLOCKER': ('.docking.pipeline', 'UNVERIFIED_SIDE_EFFECT_BLOCKER'),
+    'UnitCell': ('.molecular', 'UnitCell'),
+    'ValidationReport': ('.molecular', 'ValidationReport'),
+    'axis_angle_matrix': ('.ai', 'axis_angle_matrix'),
+    'build_compact_radius_graph': ('.geometry', 'build_compact_radius_graph'),
+    'build_deterministic_atom_features': ('.features', 'build_deterministic_atom_features'),
+    'canonical_coordinates_sha256': ('.molecular', 'canonical_coordinates_sha256'),
+    'canonical_system_sha256': ('.molecular', 'canonical_system_sha256'),
+    'canonical_topology_sha256': ('.molecular', 'canonical_topology_sha256'),
+    'chemical_graph_sha256': ('.molecular', 'chemical_graph_sha256'),
+    'compose_energy_terms': ('.physics', 'compose_energy_terms'),
+    'evaluate_physics_gates': ('.ai', 'evaluate_physics_gates'),
+    'fixed_rank_orthogonal_complement': ('.physics', 'fixed_rank_orthogonal_complement'),
+    'fixed_rank_projection_adjoint': ('.physics', 'fixed_rank_projection_adjoint'),
+    'indexed_topology_sha256': ('.molecular', 'indexed_topology_sha256'),
+    'physics_informed_objective': ('.ai', 'physics_informed_objective'),
+    'project_rigid_body_forces': ('.physics', 'project_rigid_body_forces'),
+    'recompute_search_fingerprint_sha256': ('.docking.search_fingerprint_material', 'recompute_search_fingerprint_sha256'),
+    'repository_synthetic_d0_fixture_admission': ('.docking.pipeline', 'repository_synthetic_d0_fixture_admission'),
+    'require_valid_all_atom_system': ('.molecular', 'require_valid_all_atom_system'),
+    'run_internal_cpu_reference': ('.engine', 'run_internal_cpu_reference'),
+    'run_native_fixed64_surface': ('.docking.native_fixed64_consumers', 'run_native_fixed64_surface'),
+    'run_repository_synthetic_d0_cpu_parity': ('.docking.native_cpu_parity', 'run_repository_synthetic_d0_cpu_parity'),
+    'run_standalone_docking': ('.docking.consumers', 'run_standalone_docking'),
+    'source_bound_topology_sha256': ('.molecular', 'source_bound_topology_sha256'),
+    'torsion_tree_forward_kinematics': ('.ai', 'torsion_tree_forward_kinematics'),
+    'validate_all_atom_system': ('.molecular', 'validate_all_atom_system'),
+    'install_execution_parameter_attestation': ('.execution_parameter_attestation', '_install_execution_parameter_attestation'),
+    'install_scorer_source_observation': ('.scorer_source_observation', '_install_scorer_source_observation'),
+    'install_search_fingerprint_material': ('.docking.search_fingerprint_material', '_install_search_fingerprint_material'),
+    'install_stack_round1_hardening': ('.stack_round1_hardening', '_install_stack_round1_hardening'),
+    'install_stack_round1_minimization_compat': ('.stack_round1_minimization_compat', '_install_stack_round1_minimization_compat'),
+    'install_stack_round2_evaluator': ('.stack_round2_evaluator', '_install_stack_round2_evaluator'),
+    'install_stack_round3_integrity_compat': ('.stack_round3_integrity_compat', '_install_stack_round3_integrity_compat'),
+    'install_stack_round3_list_compat': ('.stack_round3_list_compat', '_install_stack_round3_list_compat'),
+    'install_stack_round3_molecular': ('.stack_round3_molecular', '_install_stack_round3_molecular'),
+}
+
+_LEGACY_STATE: dict[str, object] = {}
+
+_LEGACY_CORE_SUBMODULES = {"molecular", "io", "docking", "contracts", "_array_backend"}
+_LEGACY_SHA_NAMES = {
+    "VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256",
     "STACK_ROUND1_HARDENING_SHA256",
     "STACK_ROUND1_MINIMIZATION_COMPAT_SHA256",
     "STACK_ROUND2_EVALUATOR_SHA256",
+    "STACK_ROUND3_MOLECULAR_SHA256",
     "STACK_ROUND3_INTEGRITY_COMPAT_SHA256",
     "STACK_ROUND3_LIST_COMPAT_SHA256",
-    "STACK_ROUND3_MOLECULAR_SHA256",
-    "VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256",
-    "VERSION_TAXONOMY",
-    "AllAtomSystem",
-    "Atom",
-    "AtomFeatureBatch",
-    "AttestedInputBoundVerificationReceipt",
-    "Bond",
-    "Chain",
-    "ClaimBlocker",
-    "ClaimStage",
-    "CompactNeighborList",
-    "EnergyCompositionResult",
-    "EnergyForcePrediction",
-    "EnergyTermResult",
-    "EngineExecutionProvenance",
-    "EXTERNAL_AUTHORITY_BLOCKERS",
-    "PIPELINE_CLAIM_BLOCKERS",
-    "ExecutionParameterAttestationError",
-    "IndependentEngineV2",
-    "IndependentEngineV2Config",
-    "IndependentEngineV2Result",
-    "DockingPipeline",
-    "DockingPipelineError",
-    "DockingPipelineProfileV1",
-    "DockingPipelineRequestV1",
-    "DockingPipelineResultV1",
-    "CandidateEvidenceV1",
-    "SEALED_CANONICAL_COMPONENT_BINDING",
-    "SYNTHETIC_D0_FIXTURE_ID",
-    "SYNTHETIC_D0_FIXTURE_MANIFEST_SHA256",
-    "SYNTHETIC_D0_FIXTURE_ONLY_BLOCKER",
-    "SYNTHETIC_D0_FIXTURE_REQUEST_SHA256",
-    "SYNTHETIC_ONLY_ACKNOWLEDGMENT",
-    "UNVERIFIED_COMPONENT_BINDING",
-    "UNVERIFIED_COMPONENT_BLOCKER",
-    "UNVERIFIED_SIDE_EFFECT_BLOCKER",
-    "SyntheticD0FixtureAdmissionV1",
-    "repository_synthetic_d0_fixture_admission",
-    "DIAGNOSTIC_BENCHMARK_SCOPE",
-    "StandaloneConsumerEnvelopeV1",
-    "StandaloneDiagnosticBenchmarkAdapter",
-    "StandaloneDockingPythonApi",
-    "StandaloneProductShadowAdapter",
-    "run_standalone_docking",
-    "NativeFixed64CliAdapter",
-    "NativeFixed64ConsumerError",
-    "NativeFixed64DiagnosticBenchmarkAdapter",
-    "NativeFixed64EvidenceV1",
-    "NativeFixed64EvidenceV2",
-    "NativeFixed64EvidenceV3",
-    "NativeFixed64ProductShadowAdapter",
-    "NativeFixed64PythonApi",
-    "run_native_fixed64_surface",
-    "NativeCpuParityError",
-    "NativeRepositorySyntheticD0CpuParityReceiptV1",
-    "REPOSITORY_SYNTHETIC_D0_CPU_PARITY_POLICY_SHA256",
-    "REPOSITORY_SYNTHETIC_D0_CPU_PARITY_PROFILE_ID",
-    "REPOSITORY_SYNTHETIC_D0_CPU_PARITY_SCHEMA_ID",
-    "REPOSITORY_SYNTHETIC_D0_NATIVE_ACKNOWLEDGMENT",
-    "run_repository_synthetic_d0_cpu_parity",
-    "IndependentPhysicsProvider",
-    "KinematicResult",
-    "LocalEnergyConfig",
-    "LocalEnergyTerms",
-    "MolecularIntegrityError",
-    "MolecularValidationError",
-    "NeighborBuildDiagnostics",
-    "NeighborOverflowError",
-    "ParityAwareLocalEnergyModel",
-    "PhysicsGateResult",
-    "PhysicsGateThresholds",
-    "PhysicsLossWeights",
-    "PhysicsObjectiveResult",
-    "ProjectionDiagnostics",
-    "ProjectionRankError",
-    "QuantityDescriptor",
-    "RadiusGraphConfig",
-    "Residue",
-    "ScorerSourceObservationError",
-    "ScorerSourceObservationReceipt",
-    "SearchFingerprintMaterialError",
-    "SourceObservedInputBoundVerificationReceipt",
-    "SparseNeighborGraph",
-    "StructureProvenance",
-    "TemporalRollout",
-    "TemporalStateGNN",
-    "TorsionTopologyGNN",
-    "UNCALIBRATED_ENERGY",
-    "UNCALIBRATED_FORCE",
-    "UnitCell",
-    "ValidationReport",
-    "axis_angle_matrix",
-    "build_compact_radius_graph",
-    "build_deterministic_atom_features",
-    "canonical_coordinates_sha256",
-    "canonical_system_sha256",
-    "canonical_topology_sha256",
-    "chemical_graph_sha256",
-    "compose_energy_terms",
-    "evaluate_physics_gates",
-    "fixed_rank_orthogonal_complement",
-    "fixed_rank_projection_adjoint",
-    "indexed_topology_sha256",
-    "physics_informed_objective",
-    "project_rigid_body_forces",
-    "recompute_search_fingerprint_sha256",
-    "require_valid_all_atom_system",
-    "run_internal_cpu_reference",
-    "source_bound_topology_sha256",
-    "torsion_tree_forward_kinematics",
-    "validate_all_atom_system",
+    "SEARCH_FINGERPRINT_MATERIAL_SHA256",
+    "EXECUTION_PARAMETER_ATTESTATION_SHA256",
+    "SCORER_SOURCE_OBSERVATION_SHA256",
+}
+
+
+def _ensure_legacy_installers() -> None:
+    """Run the historical torch-era stack installers once, lazily."""
+    if _LEGACY_STATE.get("installed"):
+        return
+    _LEGACY_STATE["installed"] = True
+    # Keep original ordering and SHA receipts.
+    if hasattr(_sys, "_betelgeuze_reference_minimization_validation_source_finder"):
+        from .runtime_snapshot_hardening import (
+            install_verified_source_runtime_hardening as _install_vsh,
+        )
+        _LEGACY_STATE["VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256"] = _install_vsh()
+    else:
+        _LEGACY_STATE["VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256"] = ""
+    from .stack_round1_hardening import install_stack_round1_hardening as _i1
+    _LEGACY_STATE["STACK_ROUND1_HARDENING_SHA256"] = _i1()
+    from .stack_round1_minimization_compat import install_stack_round1_minimization_compat as _i2
+    _LEGACY_STATE["STACK_ROUND1_MINIMIZATION_COMPAT_SHA256"] = _i2()
+    from .stack_round2_evaluator import install_stack_round2_evaluator as _i3
+    _LEGACY_STATE["STACK_ROUND2_EVALUATOR_SHA256"] = _i3()
+    from .stack_round3_molecular import install_stack_round3_molecular as _i4
+    _LEGACY_STATE["STACK_ROUND3_MOLECULAR_SHA256"] = _i4()
+    from .stack_round3_integrity_compat import install_stack_round3_integrity_compat as _i5
+    _LEGACY_STATE["STACK_ROUND3_INTEGRITY_COMPAT_SHA256"] = _i5()
+    from .stack_round3_list_compat import install_stack_round3_list_compat as _i6
+    _LEGACY_STATE["STACK_ROUND3_LIST_COMPAT_SHA256"] = _i6()
+    from .docking.search_fingerprint_material import (
+        install_search_fingerprint_material as _i7,
+    )
+    _LEGACY_STATE["SEARCH_FINGERPRINT_MATERIAL_SHA256"] = _i7()
+    from .execution_parameter_attestation import (
+        install_execution_parameter_attestation as _i8,
+    )
+    _LEGACY_STATE["EXECUTION_PARAMETER_ATTESTATION_SHA256"] = _i8()
+    from .scorer_source_observation import install_scorer_source_observation as _i9
+    _LEGACY_STATE["SCORER_SOURCE_OBSERVATION_SHA256"] = _i9()
+
+
+def __getattr__(name: str):
+    if name in _LEGACY_SHA_NAMES:
+        _ensure_legacy_installers()
+        value = _LEGACY_STATE.get(name, "")
+        globals()[name] = value
+        return value
+    if name in _LEGACY_STATE:
+        value = _LEGACY_STATE[name]
+        globals()[name] = value
+        return value
+    spec = _LAZY_EXPORTS.get(name)
+    if spec is not None:
+        mod_name, attr = spec
+        if name.startswith("install_") or mod_name.startswith(".molecular"):
+            module = _importlib.import_module(mod_name, __name__)
+        else:
+            _ensure_legacy_installers()
+            module = _importlib.import_module(mod_name, __name__)
+        value = getattr(module, attr)
+        globals()[name] = value
+        return value
+    # Allow ``from betelgeuze_engine_v2 import <submodule>`` without eager torch.
+    if not name.startswith("__"):
+        if name == "stack_round3_integrity_compat":
+            _ensure_legacy_installers()
+        try:
+            module = _importlib.import_module(f".{name}", __name__)
+        except ModuleNotFoundError:
+            module = None
+        if module is not None:
+            globals()[name] = module
+            return module
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+__all__ = [
+    'ALL_ATOM_SCHEMA_ID',
+    'ATOM_FEATURE_NAMES',
+    'ATOM_FEATURE_SCHEMA_VERSION',
+    'ATTESTED_INPUT_BOUND_VERIFICATION_SCHEMA_ID',
+    'CHECKPOINT_SCHEMA_VERSION',
+    'CURRENT_V7_FIXED64_PROFILE_ID',
+    'CLI_EXECUTION_PARAMETERS_SCHEMA_ID',
+    'DISTRIBUTION_NAME',
+    'DISTRIBUTION_VERSION',
+    'DOCKING_SEARCH_FINGERPRINT_SCHEMA_ID',
+    'DOCKING_SEARCH_RESULT_SCHEMA_ID',
+    'ENGINE_API_VERSION',
+    'ENGINE_RESULT_SCHEMA_VERSION',
+    'EXECUTION_PARAMETER_ATTESTATION_SHA256',
+    'MAX_COMPACT_ATOMS_PER_CELL',
+    'MAX_COMPACT_NEIGHBORS',
+    'MAX_FIXED_PROJECTION_RANK',
+    'NEIGHBOR_SCHEMA_VERSION',
+    'REFERENCE_CLAIM_BLOCKERS',
+    'REFERENCE_EXECUTION_MODE',
+    'RIGID_PROJECTION_NOTE',
+    'RUNTIME_INPUT_SCHEMA_VERSION',
+    'SCORER_SOURCE_OBSERVATION_MODE',
+    'SCORER_SOURCE_OBSERVATION_SCHEMA_ID',
+    'SCORER_SOURCE_OBSERVATION_SHA256',
+    'SEARCH_FINGERPRINT_MATERIAL_SHA256',
+    'SOURCE_OBSERVED_INPUT_BOUND_VERIFICATION_SCHEMA_ID',
+    'STACK_ROUND1_HARDENING_SHA256',
+    'STACK_ROUND1_MINIMIZATION_COMPAT_SHA256',
+    'STACK_ROUND2_EVALUATOR_SHA256',
+    'STACK_ROUND3_INTEGRITY_COMPAT_SHA256',
+    'STACK_ROUND3_LIST_COMPAT_SHA256',
+    'STACK_ROUND3_MOLECULAR_SHA256',
+    'VERIFIED_SOURCE_RUNTIME_HARDENING_SHA256',
+    'VERSION_TAXONOMY',
+    'AllAtomSystem',
+    'Atom',
+    'AtomFeatureBatch',
+    'AttestedInputBoundVerificationReceipt',
+    'Bond',
+    'Chain',
+    'ClaimBlocker',
+    'ClaimStage',
+    'CompactNeighborList',
+    'EnergyCompositionResult',
+    'EnergyForcePrediction',
+    'EnergyTermResult',
+    'EngineExecutionProvenance',
+    'EXTERNAL_AUTHORITY_BLOCKERS',
+    'PIPELINE_CLAIM_BLOCKERS',
+    'ExecutionParameterAttestationError',
+    'IndependentEngineV2',
+    'IndependentEngineV2Config',
+    'IndependentEngineV2Result',
+    'DockingPipeline',
+    'DockingPipelineError',
+    'DockingPipelineProfileV1',
+    'DockingPipelineRequestV1',
+    'DockingPipelineResultV1',
+    'CandidateEvidenceV1',
+    'SEALED_CANONICAL_COMPONENT_BINDING',
+    'SYNTHETIC_D0_FIXTURE_ID',
+    'SYNTHETIC_D0_FIXTURE_MANIFEST_SHA256',
+    'SYNTHETIC_D0_FIXTURE_ONLY_BLOCKER',
+    'SYNTHETIC_D0_FIXTURE_REQUEST_SHA256',
+    'SYNTHETIC_ONLY_ACKNOWLEDGMENT',
+    'UNVERIFIED_COMPONENT_BINDING',
+    'UNVERIFIED_COMPONENT_BLOCKER',
+    'UNVERIFIED_SIDE_EFFECT_BLOCKER',
+    'SyntheticD0FixtureAdmissionV1',
+    'repository_synthetic_d0_fixture_admission',
+    'DIAGNOSTIC_BENCHMARK_SCOPE',
+    'StandaloneConsumerEnvelopeV1',
+    'StandaloneDiagnosticBenchmarkAdapter',
+    'StandaloneDockingPythonApi',
+    'StandaloneProductShadowAdapter',
+    'run_standalone_docking',
+    'NativeFixed64CliAdapter',
+    'NativeFixed64ConsumerError',
+    'NativeFixed64DiagnosticBenchmarkAdapter',
+    'NativeFixed64EvidenceV1',
+    'NativeFixed64EvidenceV2',
+    'NativeFixed64EvidenceV3',
+    'NativeFixed64ProductShadowAdapter',
+    'NativeFixed64PythonApi',
+    'run_native_fixed64_surface',
+    'NativeCpuParityError',
+    'NativeRepositorySyntheticD0CpuParityReceiptV1',
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_POLICY_SHA256',
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_PROFILE_ID',
+    'REPOSITORY_SYNTHETIC_D0_CPU_PARITY_SCHEMA_ID',
+    'REPOSITORY_SYNTHETIC_D0_NATIVE_ACKNOWLEDGMENT',
+    'run_repository_synthetic_d0_cpu_parity',
+    'IndependentPhysicsProvider',
+    'KinematicResult',
+    'LocalEnergyConfig',
+    'LocalEnergyTerms',
+    'MolecularIntegrityError',
+    'MolecularValidationError',
+    'NeighborBuildDiagnostics',
+    'NeighborOverflowError',
+    'ParityAwareLocalEnergyModel',
+    'PhysicsGateResult',
+    'PhysicsGateThresholds',
+    'PhysicsLossWeights',
+    'PhysicsObjectiveResult',
+    'ProjectionDiagnostics',
+    'ProjectionRankError',
+    'QuantityDescriptor',
+    'RadiusGraphConfig',
+    'Residue',
+    'ScorerSourceObservationError',
+    'ScorerSourceObservationReceipt',
+    'SearchFingerprintMaterialError',
+    'SourceObservedInputBoundVerificationReceipt',
+    'SparseNeighborGraph',
+    'StructureProvenance',
+    'TemporalRollout',
+    'TemporalStateGNN',
+    'TorsionTopologyGNN',
+    'UNCALIBRATED_ENERGY',
+    'UNCALIBRATED_FORCE',
+    'UnitCell',
+    'ValidationReport',
+    'axis_angle_matrix',
+    'build_compact_radius_graph',
+    'build_deterministic_atom_features',
+    'canonical_coordinates_sha256',
+    'canonical_system_sha256',
+    'canonical_topology_sha256',
+    'chemical_graph_sha256',
+    'compose_energy_terms',
+    'evaluate_physics_gates',
+    'fixed_rank_orthogonal_complement',
+    'fixed_rank_projection_adjoint',
+    'indexed_topology_sha256',
+    'physics_informed_objective',
+    'project_rigid_body_forces',
+    'recompute_search_fingerprint_sha256',
+    'require_valid_all_atom_system',
+    'run_internal_cpu_reference',
+    'source_bound_topology_sha256',
+    'torsion_tree_forward_kinematics',
+    'validate_all_atom_system',
 ]
+
+# Torch-free molecular identity/integrity contracts are installed eagerly; the
+# remaining legacy torch stack installers stay lazy until a legacy symbol is used.
+from .stack_round3_molecular import (  # noqa: E402
+    install_stack_round3_molecular as _install_r3_molecular,
+)
+from .stack_round3_integrity_compat import (  # noqa: E402
+    install_stack_round3_integrity_compat as _install_r3_integrity,
+)
+_LEGACY_STATE["STACK_ROUND3_MOLECULAR_SHA256"] = _install_r3_molecular()
+_LEGACY_STATE["STACK_ROUND3_INTEGRITY_COMPAT_SHA256"] = _install_r3_integrity()
+
+# Preserve the historical eager-installer behavior for legacy processes that
+# already imported torch before Engine v2; pure NumPy inference processes never
+# enter this branch.
+if "torch" in _sys.modules:
+    _ensure_legacy_installers()
+

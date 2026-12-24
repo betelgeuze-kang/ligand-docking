@@ -22,7 +22,7 @@
     <div class="top-left">
       <div class="logo-icon">⚛</div>
       <h1>MD Dynamics Viewer</h1>
-      <span class="version-badge">v1.0</span>
+      <span class="version-badge">v0.5.0-beta · Public Beta</span>
     </div>
     <div class="top-right">
       <select id="bundleSurfaceSelect" class="top-select" title="surface-label별 bundle 전환">
@@ -173,7 +173,8 @@
 
       <!-- Commercial docking panel: driven by commercial_bridge.js -->
       <div class="panel-section" id="dockingPanel">
-        <h3 class="panel-title">상용 도킹 (로컬 API)</h3>
+        <h3 class="panel-title">도킹 (v0.5.0-beta · Public Beta · 로컬 API)</h3>
+        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.5.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
         <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
         <div class="control-group">
           <label>Receptor (PDB only)</label>
@@ -190,6 +191,13 @@
         <div class="control-group">
           <label>Pocket size (선택, sx,sy,sz)</label>
           <input type="text" id="dockingPocketSize" class="search-input" placeholder="20,20,20"/>
+        </div>
+        <div class="control-group">
+          <label for="dockingEngineProfile">Engine profile</label>
+          <select id="dockingEngineProfile" class="search-input">
+            <option value="v2+ils+r35" selected>v2 + ils + r35 (flagship)</option>
+            <option value="v1+halton">v1 legacy</option>
+          </select>
         </div>
         <div class="control-group">
           <label for="dockingConformersInput">Conformers (1-16)</label>

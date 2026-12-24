@@ -13,7 +13,7 @@ from pathlib import Path
 import threading
 from typing import Any, Mapping
 
-import torch
+import numpy as np
 
 from .models import (
     AllAtomSystem,
@@ -23,6 +23,12 @@ from .models import (
     Residue,
     StructureProvenance,
     UnitCell,
+)
+from betelgeuze_engine_v2._array_backend import (
+    is_tensor_like,
+    is_torch_tensor,
+    lazy_import_torch,
+    tensor_dtype_name,
 )
 
 CANONICAL_SYSTEM_JSON_SCHEMA_ID = "betelgeuze.engine_v2_canonical_system/1.0.0"
@@ -123,23 +129,34 @@ def canonical_json_value(value: Any, *, path: str = "$") -> Any:
         return _float_token(value, path=path)
     if isinstance(value, Path):
         return {"$path": value.as_posix()}
-    if isinstance(value, torch.Tensor):
-        if not value.is_floating_point() and value.dtype != torch.bool:
-            data = value.detach().cpu().reshape(-1).tolist()
-        elif value.dtype == torch.bool:
-            data = [bool(item) for item in value.detach().cpu().reshape(-1).tolist()]
+    if is_tensor_like(value):
+        if isinstance(value, np.ndarray):
+            arr = np.ascontiguousarray(value)
+            raw_vals = arr.reshape(-1).tolist()
+            kind = arr.dtype.kind
+            dtype_name = tensor_dtype_name(arr)
         else:
-            raw_vals = value.detach().cpu().reshape(-1).tolist()
-            if not bool(torch.isfinite(value).all().item()):
+            detached = value.detach().cpu()
+            raw_vals = detached.reshape(-1).tolist()
+            kind = "b" if str(getattr(value, "dtype", "")) == "torch.bool" else (
+                "f" if hasattr(value, "is_floating_point") and value.is_floating_point() else "i"
+            )
+            dtype_name = tensor_dtype_name(value)
+        if kind == "b":
+            data = [bool(item) for item in raw_vals]
+        elif kind == "f":
+            if not all(math.isfinite(float(item)) for item in raw_vals):
                 for index, item in enumerate(raw_vals):
                     if not math.isfinite(float(item)):
                         raise CanonicalSerializationError(
                             f"non-finite float at {path}.values[{index}]"
                         )
             data = [{"$float_hex": float(item).hex()} for item in raw_vals]
+        else:
+            data = [int(item) for item in raw_vals]
         return {
             "$tensor": {
-                "dtype": str(value.dtype).removeprefix("torch."),
+                "dtype": dtype_name,
                 "shape": [int(size) for size in value.shape],
                 "values": data,
             }
@@ -365,30 +382,39 @@ _TENSOR_JSON_CACHE: OrderedDict[tuple[str, tuple[int, ...], str], str] = Ordered
 _TENSOR_JSON_CACHE_MAX = 32
 
 
-def _tensor_json_str(value: torch.Tensor, *, path: str) -> str:
-    dtype_s = str(value.dtype).removeprefix("torch.")
+def _tensor_json_str(value: Any, *, path: str) -> str:
+    dtype_s = tensor_dtype_name(value)
     shape_t = tuple(int(s) for s in value.shape)
-    t_cpu = value.detach().to(device="cpu").contiguous()
-    if t_cpu.is_floating_point() and not bool(torch.isfinite(t_cpu).all().item()):
+    if isinstance(value, np.ndarray):
+        t_cpu_np = np.ascontiguousarray(value)
+        raw_vals = t_cpu_np.reshape(-1).tolist()
+        raw_bytes = t_cpu_np.tobytes()
+        kind = t_cpu_np.dtype.kind
+    else:
+        t_cpu = value.detach().cpu().contiguous()
         raw_vals = t_cpu.reshape(-1).tolist()
+        raw_bytes = t_cpu.numpy().tobytes()
+        kind = "b" if str(getattr(value, "dtype", "")) == "torch.bool" else (
+            "f" if hasattr(value, "is_floating_point") and value.is_floating_point() else "i"
+        )
+    if kind == "f" and not all(math.isfinite(float(item)) for item in raw_vals):
         for index, item in enumerate(raw_vals):
             if not math.isfinite(float(item)):
                 raise CanonicalSerializationError(
                     f"non-finite float at {path}.values[{index}]"
                 )
-    byte_key = (dtype_s, shape_t, hashlib.sha256(t_cpu.numpy().tobytes()).hexdigest())
+    byte_key = (dtype_s, shape_t, hashlib.sha256(raw_bytes).hexdigest())
     with _TENSOR_JSON_LOCK:
         cached = _TENSOR_JSON_CACHE.get(byte_key)
         if cached is not None:
             _TENSOR_JSON_CACHE.move_to_end(byte_key)
             return cached
     shape_s = ",".join(str(s) for s in shape_t)
-    if not t_cpu.is_floating_point() and t_cpu.dtype != torch.bool:
-        vals_s = ",".join(str(x) for x in t_cpu.reshape(-1).tolist())
-    elif t_cpu.dtype == torch.bool:
-        vals_s = ",".join("true" if x else "false" for x in t_cpu.reshape(-1).tolist())
+    if kind == "i":
+        vals_s = ",".join(str(x) for x in raw_vals)
+    elif kind == "b":
+        vals_s = ",".join("true" if x else "false" for x in raw_vals)
     else:
-        raw_vals = t_cpu.reshape(-1).tolist()
         vals_s = ",".join(f'{{"$float_hex":"{float(item).hex()}"}}' for item in raw_vals)
     res = f'{{"$tensor":{{"dtype":{_json_str(dtype_s)},"shape":[{shape_s}],"values":[{vals_s}]}}}}'
     with _TENSOR_JSON_LOCK:
@@ -542,7 +568,8 @@ def canonical_system_json_bytes(system: AllAtomSystem) -> bytes:
     return canonical_json_bytes(canonical_system_document(system))
 
 
-def _torch_dtype(name: str) -> torch.dtype:
+def _torch_dtype(name: str):
+    torch = lazy_import_torch()
     value = getattr(torch, str(name), None)
     if not isinstance(value, torch.dtype):
         raise CanonicalSerializationError(f"unsupported tensor dtype {name!r}")
@@ -569,7 +596,7 @@ def _decode_canonical_value(value: Any, *, path: str = "$") -> Any:
         if not isinstance(tensor_payload, dict):
             raise CanonicalSerializationError(f"invalid tensor payload at {path}")
         try:
-            dtype = _torch_dtype(str(tensor_payload["dtype"]))
+            dtype_name = str(tensor_payload["dtype"])
             shape = tuple(int(size) for size in tensor_payload["shape"])
             raw_values = tensor_payload["values"]
         except (KeyError, TypeError, ValueError) as exc:
@@ -586,6 +613,8 @@ def _decode_canonical_value(value: Any, *, path: str = "$") -> Any:
                 f"tensor value count mismatch at {path}: expected {expected}, got {len(decoded_values)}"
             )
         try:
+            dtype = _torch_dtype(dtype_name)
+            torch = lazy_import_torch()
             return torch.tensor(decoded_values, dtype=dtype).reshape(shape)
         except (TypeError, RuntimeError, ValueError) as exc:
             raise CanonicalSerializationError(f"invalid tensor values at {path}") from exc
@@ -601,20 +630,20 @@ def _require_mapping(value: Any, *, path: str) -> Mapping[str, Any]:
     return value
 
 
-def _construct_system(payload: Mapping[str, Any], *, device: torch.device | str) -> AllAtomSystem:
+def _construct_system(payload: Mapping[str, Any], *, device: Any) -> AllAtomSystem:
     topology = _require_mapping(payload.get("topology"), path="$.system.topology")
     coordinate_payload = _require_mapping(payload.get("coordinates"), path="$.system.coordinates")
     provenance_payload = _require_mapping(payload.get("provenance"), path="$.system.provenance")
 
     coordinates = coordinate_payload.get("coordinates")
-    if not isinstance(coordinates, torch.Tensor):
+    if not is_torch_tensor(coordinates):
         raise CanonicalSerializationError("canonical system coordinates are not a tensor")
     coordinates = coordinates.to(device=device)
     cell_vectors = coordinate_payload.get("cell_vectors")
     periodic = coordinate_payload.get("cell_periodic")
     cell = None
     if cell_vectors is not None:
-        if not isinstance(cell_vectors, torch.Tensor):
+        if not is_torch_tensor(cell_vectors):
             raise CanonicalSerializationError("canonical cell vectors are not a tensor")
         if not isinstance(periodic, list) or len(periodic) != 3:
             raise CanonicalSerializationError("canonical cell periodic flags are missing")
@@ -669,7 +698,7 @@ def _construct_system(payload: Mapping[str, Any], *, device: torch.device | str)
 def all_atom_system_from_canonical_json(
     source: str | bytes,
     *,
-    device: torch.device | str = "cpu",
+    device: Any = "cpu",
 ) -> AllAtomSystem:
     """Load and verify one canonical Engine v2 system JSON document."""
 

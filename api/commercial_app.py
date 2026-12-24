@@ -42,6 +42,16 @@ except ImportError:  # slim commercial wheel excludes core / betelgeuze_ai_md
     read_confined_json_object = None
 from api.job_store import SQLiteJobStore
 from api.security import SECURITY_HEADERS
+from betelgeuze_app.engine_profiles import (
+    CLAIM_SAFE,
+    FLAGSHIP_PIPELINE_KWARGS,
+    FLAGSHIP_PROFILE_ALIASES,
+    FLAGSHIP_PROFILE_ID,
+    LEGACY_PROFILE_ALIASES,
+    LEGACY_PROFILE_ID,
+    PRODUCT_STATUS,
+    RELEASE_LABEL,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +92,10 @@ class DockingJobSubmission(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     refine: bool = True
     max_conformers: int = Field(default=8, ge=1, le=16)
+    engine_profile: str | None = None
+    scorer_version: str | None = None
+    search_engine: str | None = None
+    rescorer: str | None = None
 
     @field_validator("top_k", "max_conformers", mode="before")
     @classmethod
@@ -97,6 +111,42 @@ class DockingJobSubmission(BaseModel):
             raise ValueError("must be a boolean")
         return value
 
+    @field_validator("engine_profile", mode="before")
+    @classmethod
+    def _require_known_engine_profile(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if not isinstance(value, str) or value not in (FLAGSHIP_PROFILE_ALIASES | LEGACY_PROFILE_ALIASES):
+            raise ValueError("engine_profile must be a supported profile id")
+        return value
+
+    @field_validator("scorer_version", mode="before")
+    @classmethod
+    def _require_known_scorer_version(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if value not in {"v1", "v2"}:
+            raise ValueError("scorer_version must be v1 or v2")
+        return value
+
+    @field_validator("search_engine", mode="before")
+    @classmethod
+    def _require_known_search_engine(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if value not in {"halton", "ils"}:
+            raise ValueError("search_engine must be halton or ils")
+        return value
+
+    @field_validator("rescorer", mode="before")
+    @classmethod
+    def _require_known_rescorer(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if value not in {"r35", "r3", "r2", "off"}:
+            raise ValueError("rescorer must be r35, r3, r2, or off")
+        return value
+
 
 class DockingExecutor(Protocol):
     """Callable that runs one docking job inside ``out_dir``."""
@@ -110,6 +160,19 @@ class DockingExecutor(Protocol):
     ) -> dict[str, Any]: ...
 
 
+def _rescorer_kwargs(rescorer: str) -> dict[str, Any]:
+    return {
+        "rescorer_r2_enabled": rescorer != "off",
+        "rescorer_r2_model": None if rescorer == "off" else "default",
+        "rescorer_r3_model": {
+            "r35": "r35",
+            "r3": "default",
+            "r2": None,
+            "off": None,
+        }[rescorer],
+    }
+
+
 def default_docking_executor(
     receptor_path: Path,
     ligand_path: Path,
@@ -118,19 +181,45 @@ def default_docking_executor(
     top_k: int = 5,
     refine: bool = True,
     max_conformers: int = 8,
+    *,
+    engine_profile: str | None = None,
+    scorer_version: str | None = None,
+    search_engine: str | None = None,
+    rescorer: str | None = None,
 ) -> dict[str, Any]:
-    """Lazy production binding to the W2 end-to-end docking pipeline."""
+    """Lazy production binding to the v0.5.0-beta docking pipeline.
+
+    Production calls default to the flagship ``v2+ils+r35`` profile; legacy
+    callers may explicitly request ``v1+halton``. Keyword forwarding is guarded
+    so injected/fake executors and older pipeline callables remain compatible.
+    """
 
     try:
         from betelgeuze_app.docking_pipeline import run_docking_pipeline
     except ImportError as exc:
         raise RuntimeError(f"docking pipeline is unavailable: {exc}") from exc
+    effective_profile = FLAGSHIP_PROFILE_ID if engine_profile is None else engine_profile
+    if effective_profile in FLAGSHIP_PROFILE_ALIASES:
+        engine_kwargs: dict[str, Any] = dict(FLAGSHIP_PIPELINE_KWARGS)
+    elif effective_profile in LEGACY_PROFILE_ALIASES:
+        engine_kwargs = {}
+    else:
+        raise ValueError(f"unknown engine profile: {effective_profile!r}")
+    if scorer_version is not None:
+        engine_kwargs["scorer_version"] = scorer_version
+    if search_engine is not None:
+        engine_kwargs["search_engine"] = search_engine
+    if rescorer is not None:
+        engine_kwargs.update(_rescorer_kwargs(rescorer))
     call_kwargs: dict[str, Any] = {"pocket": pocket}
     for name, value in (
         ("top_k", top_k),
         ("refine", refine),
         ("max_conformers", max_conformers),
     ):
+        if _supports_keyword(run_docking_pipeline, name):
+            call_kwargs[name] = value
+    for name, value in engine_kwargs.items():
         if _supports_keyword(run_docking_pipeline, name):
             call_kwargs[name] = value
     return run_docking_pipeline(
@@ -404,6 +493,18 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         and 1 <= max_conformers <= 16
     ):
         normalized["max_conformers"] = max_conformers
+    engine_profile = options.get("engine_profile")
+    if isinstance(engine_profile, str) and engine_profile in (FLAGSHIP_PROFILE_ALIASES | LEGACY_PROFILE_ALIASES):
+        normalized["engine_profile"] = engine_profile
+    scorer_version = options.get("scorer_version")
+    if scorer_version in {"v1", "v2"}:
+        normalized["scorer_version"] = scorer_version
+    search_engine = options.get("search_engine")
+    if search_engine in {"halton", "ils"}:
+        normalized["search_engine"] = search_engine
+    rescorer = options.get("rescorer")
+    if rescorer in {"r35", "r3", "r2", "off"}:
+        normalized["rescorer"] = rescorer
     return normalized
 
 
@@ -419,6 +520,9 @@ def _executor_kwargs(
     kwargs: dict[str, Any] = {}
     for name in ("top_k", "refine", "max_conformers"):
         if _supports_keyword(executor, name):
+            kwargs[name] = options[name]
+    for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
+        if name in options and _supports_keyword(executor, name):
             kwargs[name] = options[name]
     return kwargs
 
@@ -699,6 +803,8 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         summary = _read_summary_json(job_dir)
     error = str(record.get("error") or "")
     options = _job_options(record)
+    effective_profile = options.get("engine_profile", FLAGSHIP_PROFILE_ID)
+    is_flagship = effective_profile in FLAGSHIP_PROFILE_ALIASES
     return {
         "job_id": job_id,
         "status": status,
@@ -710,6 +816,13 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "top_k": options["top_k"],
         "refine": options["refine"],
         "max_conformers": options["max_conformers"],
+        "release_label": RELEASE_LABEL,
+        "product_status": PRODUCT_STATUS,
+        "claim_safe": CLAIM_SAFE,
+        "engine_profile": FLAGSHIP_PROFILE_ID if is_flagship else LEGACY_PROFILE_ID,
+        "scorer_version": options.get("scorer_version", "v2" if is_flagship else "v1"),
+        "search_engine": options.get("search_engine", "ils" if is_flagship else "halton"),
+        "rescorer": options.get("rescorer", "r35" if is_flagship else "off"),
         "summary": summary,
         "hbond_summary": _hbond_summary_for_job(job_id, summary),
         "artifacts": _artifact_names(job_dir),
@@ -873,7 +986,7 @@ def create_app(
                 pool.shutdown(wait=False, cancel_futures=True)
 
     app = FastAPI(
-        title="Betelgeuze Commercial Docking API",
+        title=f"Betelgeuze {RELEASE_LABEL} Public Beta Docking API (claim_safe={CLAIM_SAFE})",
         version=API_VERSION,
         docs_url=None,
         redoc_url=None,
@@ -909,6 +1022,13 @@ def create_app(
             "status": "ok",
             "api_version": API_VERSION,
             "version": _package_version(),
+            "release_label": RELEASE_LABEL,
+            "product_status": PRODUCT_STATUS,
+            "claim_safe": CLAIM_SAFE,
+            "engine_profile": FLAGSHIP_PROFILE_ID,
+            "scorer_version": "v2",
+            "search_engine": "ils",
+            "rescorer": "r35",
             "engine": os.environ.get("BETELGEUZE_ENGINE", "betelgeuze_engine_v2"),
             "backend": os.environ.get("BETELGEUZE_DOCKING_BACKEND", "engine_v2"),
             "executor": "injected" if config["executor_injected"] else "betelgeuze_app.docking_pipeline",
@@ -934,6 +1054,10 @@ def create_app(
             "refine": bool(payload.refine),
             "max_conformers": int(payload.max_conformers),
         }
+        for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
+            value = getattr(payload, name)
+            if value is not None:
+                options[name] = value
 
         runtime = _get_runtime(request.app)
         job_id = uuid.uuid4().hex

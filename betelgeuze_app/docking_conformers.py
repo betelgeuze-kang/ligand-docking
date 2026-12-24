@@ -20,7 +20,7 @@ import hashlib
 import math
 from typing import Any, Sequence
 
-import torch
+import numpy as np
 
 from betelgeuze_app.docking_torsions import ring_bond_pairs
 from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
@@ -28,6 +28,7 @@ from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
     validate_pose_against_reference,
 )
 from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._array_backend import array_like, to_numpy
 
 _HYDROGEN_ELEMENTS = frozenset({"H", "D"})
 _UNDECLARED_BOND_STEREO = frozenset({"", "none", "unspecified", "unknown"})
@@ -45,23 +46,17 @@ def _load_rdkit() -> tuple[Any, Any, str]:
     return Chem, AllChem, str(getattr(rdBase, "rdkitVersion", "") or "")
 
 
-def _input_coordinates(ligand: AllAtomSystem) -> torch.Tensor:
+def _input_coordinates(ligand: AllAtomSystem) -> np.ndarray:
     if ligand.coordinates.ndim != 3 or ligand.coordinates.shape[-1] != 3:
         raise ValueError("ligand coordinates must have shape (M,N,3)")
     if ligand.coordinates.shape[0] < 1:
         raise ValueError("ligand must contain at least one coordinate model")
     if int(ligand.coordinates.shape[1]) != ligand.atom_count:
         raise ValueError("ligand coordinate atom count does not match topology")
-    tensor = (
-        ligand.coordinates[0]
-        .detach()
-        .to(dtype=torch.float64, device="cpu")
-        .clone()
-        .contiguous()
-    )
+    tensor = to_numpy(ligand.coordinates[0], dtype=np.float64).copy(order="C")
     if tensor.shape != (ligand.atom_count, 3):
         raise ValueError("ligand coordinates must have shape (N,3)")
-    if not bool(torch.isfinite(tensor).all().item()):
+    if not bool(np.isfinite(tensor).all()):
         raise ValueError("ligand coordinates must be finite")
     return tensor
 
@@ -78,8 +73,8 @@ def _heavy_atom_indices(ligand: AllAtomSystem) -> list[int]:
 
 
 def _kabsch_aligned_rmsd(
-    first: torch.Tensor,
-    second: torch.Tensor,
+    first: Any,
+    second: Any,
     heavy_indices: Sequence[int],
 ) -> float:
     """Return minimal proper-rotation RMSD between heavy-atom subsets."""
@@ -87,31 +82,23 @@ def _kabsch_aligned_rmsd(
     indices = list(heavy_indices)
     if not indices:
         return 0.0
-    a = (
-        first.detach()
-        .to(dtype=torch.float64, device="cpu")[indices]
-    )
-    b = (
-        second.detach()
-        .to(dtype=torch.float64, device="cpu")[indices]
-    )
-    a_centered = a - a.mean(dim=0, keepdim=True)
-    b_centered = b - b.mean(dim=0, keepdim=True)
+    a = to_numpy(first, dtype=np.float64)[indices]
+    b = to_numpy(second, dtype=np.float64)[indices]
+    a_centered = a - a.mean(axis=0, keepdims=True)
+    b_centered = b - b.mean(axis=0, keepdims=True)
     try:
-        covariance = a_centered.transpose(0, 1) @ b_centered
-        u, _, vh = torch.linalg.svd(covariance)
-        determinant = float(torch.det(u @ vh).item())
+        covariance = a_centered.T @ b_centered
+        u, _, vh = np.linalg.svd(covariance)
+        determinant = float(np.linalg.det(u @ vh))
         sign = -1.0 if determinant < 0.0 else 1.0
-        correction = torch.diag(
-            torch.tensor((1.0, 1.0, sign), dtype=torch.float64)
-        )
+        correction = np.diag(np.asarray((1.0, 1.0, sign), dtype=np.float64))
         rotation = u @ correction @ vh
         aligned = a_centered @ rotation
         delta = aligned - b_centered
-        value = float(torch.sqrt((delta * delta).sum(dim=-1).mean()).item())
+        value = float(np.sqrt((delta * delta).sum(axis=-1).mean()))
     except Exception:
         delta = a - b
-        value = float(torch.sqrt((delta * delta).sum(dim=-1).mean()).item())
+        value = float(np.sqrt((delta * delta).sum(axis=-1).mean()))
     if not math.isfinite(value):
         return float("inf")
     return max(0.0, value)
@@ -137,7 +124,7 @@ def _rdkit_bond_type(Chem: Any, bond: Any) -> Any:
 def _build_rdkit_molecule(
     Chem: Any,
     ligand: AllAtomSystem,
-    coordinates: torch.Tensor,
+    coordinates: Any,
 ) -> Any:
     molecule = Chem.RWMol()
     conformer = Chem.Conformer(ligand.atom_count)
@@ -242,14 +229,14 @@ def _optimize_rdkit_conformers(
 
 
 def _select_diverse_rdkit(
-    input_coordinates: torch.Tensor,
-    generated: Sequence[torch.Tensor],
+    input_coordinates: np.ndarray,
+    generated: Sequence[np.ndarray],
     generated_energies: Sequence[float],
     heavy_indices: Sequence[int],
     max_conformers: int,
     rmsd_threshold: float,
-) -> tuple[list[torch.Tensor], list[float]]:
-    selected = [input_coordinates.detach().clone()]
+) -> tuple[list[np.ndarray], list[float]]:
+    selected = [np.array(input_coordinates, dtype=np.float64, copy=True)]
     selected_energies = [0.0]
     order = sorted(
         range(len(generated)),
@@ -270,7 +257,7 @@ def _select_diverse_rdkit(
             >= float(rmsd_threshold) - _DIVERSITY_EPSILON
             for chosen in selected
         ):
-            selected.append(candidate.detach().clone())
+            selected.append(np.array(candidate, dtype=np.float64, copy=True))
             energy = float(generated_energies[index])
             selected_energies.append(energy if math.isfinite(energy) else 0.0)
     return selected, selected_energies
@@ -278,13 +265,13 @@ def _select_diverse_rdkit(
 
 def _rdkit_conformers(
     ligand: AllAtomSystem,
-    input_coordinates: torch.Tensor,
+    input_coordinates: np.ndarray,
     heavy_indices: Sequence[int],
     *,
     max_conformers: int,
     seed: int,
     rmsd_threshold: float,
-) -> tuple[list[torch.Tensor], dict[str, Any]]:
+) -> tuple[list[np.ndarray], dict[str, Any]]:
     Chem, AllChem, rdkit_version = _load_rdkit()
     raw_molecule = _build_rdkit_molecule(Chem, ligand, input_coordinates)
     molecule = _sanitize_rdkit_molecule(Chem, raw_molecule)
@@ -318,13 +305,13 @@ def _rdkit_conformers(
 
     num_confs = max(int(max_conformers) * 3, 24)
     max_attempts = 4
-    valid_generated: list[torch.Tensor] = []
+    valid_generated: list[np.ndarray] = []
     valid_energies: list[float] = []
     total_generated = 0
     stereo_rejected = 0
     attempts_used = 0
     optimizer = "none"
-    selected: list[torch.Tensor] = [input_coordinates.detach().clone()]
+    selected: list[np.ndarray] = [np.array(input_coordinates, dtype=np.float64, copy=True)]
     selected_energies: list[float] = [0.0]
     phases_used: list[str] = ["stereo_constrained"]
 
@@ -367,10 +354,10 @@ def _rdkit_conformers(
             for atom_index in range(ligand.atom_count):
                 point = conformer.GetAtomPosition(atom_index)
                 rows.append((float(point.x), float(point.y), float(point.z)))
-            tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
+            tensor = np.asarray(rows, dtype=np.float64)
             if tensor.shape != (ligand.atom_count, 3):
                 continue
-            if not bool(torch.isfinite(tensor).all().item()):
+            if not bool(np.isfinite(tensor).all()):
                 continue
             total_generated += 1
             try:
@@ -406,7 +393,7 @@ def _rdkit_conformers(
 
     fail_closed = not valid_generated
     if fail_closed:
-        selected = [input_coordinates.detach().clone()]
+        selected = [np.array(input_coordinates, dtype=np.float64, copy=True)]
         selected_energies = [0.0]
     metadata: dict[str, Any] = {
         "method": _METHOD_RDKIT,
@@ -453,14 +440,14 @@ def _rdkit_conformers(
 
 def generate_lightweight_ring_conformers(
     ligand: AllAtomSystem,
-    input_coordinates: torch.Tensor,
+    input_coordinates: Any,
     *,
     max_conformers: int = 3,
     seed: int = 7,
     max_attempts: int = 2,
     time_budget_sec: float | None = None,
     ring_rmsd_threshold: float = 0.35,
-) -> tuple[list[torch.Tensor], dict[str, Any]]:
+) -> tuple[list[Any], dict[str, Any]]:
     """Lightweight bounded ring-puckering conformer generator for Rust ILS mode.
 
     Used ONLY when the ligand contains a flexible non-aromatic ring (>= 5 members).
@@ -472,13 +459,9 @@ def generate_lightweight_ring_conformers(
     """
     import time
 
+    backend_template = input_coordinates
     started = time.perf_counter()
-    base = (
-        input_coordinates.detach()
-        .to(dtype=torch.float64, device="cpu")
-        .clone()
-        .contiguous()
-    )
+    base = to_numpy(input_coordinates, dtype=np.float64).copy(order="C")
     cap = max(1, min(int(max_conformers), 3))
     heavy_indices = [
         index
@@ -515,7 +498,7 @@ def generate_lightweight_ring_conformers(
         )
     Chem.AssignStereochemistry(constrained_template, cleanIt=True, force=True)
 
-    selected: list[torch.Tensor] = [base]
+    selected: list[np.ndarray] = [base]
     selected_energies: list[float] = [0.0]
     total_generated = 0
     stereo_rejected = 0
@@ -573,8 +556,8 @@ def generate_lightweight_ring_conformers(
                 )
                 for i in range(ligand.atom_count)
             ]
-            tensor = torch.tensor(rows, dtype=torch.float64, device="cpu")
-            if not bool(torch.isfinite(tensor).all().item()):
+            tensor = np.asarray(rows, dtype=np.float64)
+            if not bool(np.isfinite(tensor).all()):
                 continue
             total_generated += 1
             try:
@@ -598,7 +581,7 @@ def generate_lightweight_ring_conformers(
         if len(selected) >= cap or timed_out:
             break
 
-    return selected, {
+    return [array_like(item, backend_template) for item in selected], {
         "method": "lightweight_ring_puckering_etkdg",
         "requested": int(cap),
         "generated": int(total_generated) + 1,
@@ -758,47 +741,47 @@ def _small_primes(count: int) -> list[int]:
 
 
 def _rotate_moving_atoms(
-    coordinates: torch.Tensor,
+    coordinates: np.ndarray,
     moving_atoms: Sequence[int],
-    origin: torch.Tensor,
-    axis: torch.Tensor,
+    origin: np.ndarray,
+    axis: np.ndarray,
     angle: float,
-) -> torch.Tensor:
-    moved = coordinates.clone()
-    indices = torch.tensor(list(moving_atoms), dtype=torch.long)
-    relative = moved[indices] - origin.unsqueeze(0)
-    axis_broadcast = axis.unsqueeze(0).expand_as(relative)
+) -> np.ndarray:
+    moved = np.array(coordinates, dtype=np.float64, copy=True)
+    indices = np.asarray(list(moving_atoms), dtype=np.int64)
+    relative = moved[indices] - origin[None, :]
+    axis_broadcast = np.broadcast_to(axis[None, :], relative.shape)
     cosine = math.cos(angle)
     sine = math.sin(angle)
-    cross = torch.cross(axis_broadcast, relative, dim=-1)
-    projection = (relative * axis_broadcast).sum(dim=-1, keepdim=True)
+    cross = np.cross(axis_broadcast, relative)
+    projection = (relative * axis_broadcast).sum(axis=-1, keepdims=True)
     rotated = (
         relative * cosine
         + cross * sine
         + axis_broadcast * projection * (1.0 - cosine)
     )
-    moved[indices] = rotated + origin.unsqueeze(0)
+    moved[indices] = rotated + origin[None, :]
     return moved
 
 
 def _fallback_conformers(
     ligand: AllAtomSystem,
-    input_coordinates: torch.Tensor,
+    input_coordinates: np.ndarray,
     heavy_indices: Sequence[int],
     *,
     max_conformers: int,
     seed: int,
     rmsd_threshold: float,
     fallback_reason: str,
-) -> tuple[list[torch.Tensor], dict[str, Any]]:
+) -> tuple[list[np.ndarray], dict[str, Any]]:
     rotors = _rotatable_bonds(ligand)
-    generated: list[torch.Tensor] = []
+    generated: list[np.ndarray] = []
     if rotors:
         num_candidates = max(int(max_conformers) * 4, 24)
         primes = _small_primes(len(rotors))
         shift_domain = "torsion_sweep_shift"
         for candidate_index in range(num_candidates):
-            coordinates = input_coordinates.clone()
+            coordinates = np.array(input_coordinates, dtype=np.float64, copy=True)
             for rotor_index, (axis_a, axis_b, moving_atoms) in enumerate(rotors):
                 base = primes[rotor_index]
                 offset = _seed_uniform(
@@ -811,7 +794,7 @@ def _fallback_conformers(
                 ) % 1.0
                 angle = _TWO_PI * fraction
                 axis = coordinates[axis_b] - coordinates[axis_a]
-                norm = float(torch.linalg.vector_norm(axis).item())
+                norm = float(np.linalg.norm(axis))
                 if not math.isfinite(norm) or norm <= 1.0e-12:
                     continue
                 coordinates = _rotate_moving_atoms(
@@ -821,9 +804,9 @@ def _fallback_conformers(
                     axis / norm,
                     angle,
                 )
-            if bool(torch.isfinite(coordinates).all().item()):
+            if bool(np.isfinite(coordinates).all()):
                 generated.append(coordinates)
-    selected = [input_coordinates.detach().clone()]
+    selected = [np.array(input_coordinates, dtype=np.float64, copy=True)]
     for candidate in generated:
         if len(selected) >= int(max_conformers):
             break
@@ -832,7 +815,7 @@ def _fallback_conformers(
             >= float(rmsd_threshold) - _DIVERSITY_EPSILON
             for chosen in selected
         ):
-            selected.append(candidate.detach().clone())
+            selected.append(np.array(candidate, dtype=np.float64, copy=True))
     metadata: dict[str, Any] = {
         "method": _METHOD_FALLBACK,
         "requested": int(max_conformers),
@@ -861,7 +844,7 @@ def generate_ligand_conformers(
     max_conformers: int = 8,
     seed: int = 7,
     rmsd_threshold: float = 0.5,
-) -> tuple[list[torch.Tensor], dict[str, Any]]:
+) -> tuple[list[Any], dict[str, Any]]:
     """Generate deterministic, diverse ligand conformers from ligand data only.
 
     Conformer #0 is always an exact copy of ``ligand.coordinates[0]`` and every
@@ -890,10 +873,11 @@ def generate_ligand_conformers(
         or float(rmsd_threshold) <= 0.0
     ):
         raise ValueError("rmsd_threshold must be finite and positive")
+    backend_template = ligand.coordinates[0]
     input_coordinates = _input_coordinates(ligand)
     heavy_indices = _heavy_atom_indices(ligand)
     try:
-        return _rdkit_conformers(
+        selected, metadata = _rdkit_conformers(
             ligand,
             input_coordinates,
             heavy_indices,
@@ -901,11 +885,12 @@ def generate_ligand_conformers(
             seed=int(seed),
             rmsd_threshold=float(rmsd_threshold),
         )
+        return [array_like(item, backend_template) for item in selected], metadata
     except Exception as exc:
         fallback_reason = (
             f"rdkit_unavailable_or_failed: {type(exc).__name__}: {exc}"
         )
-    return _fallback_conformers(
+    selected, metadata = _fallback_conformers(
         ligand,
         input_coordinates,
         heavy_indices,
@@ -914,6 +899,7 @@ def generate_ligand_conformers(
         rmsd_threshold=float(rmsd_threshold),
         fallback_reason=fallback_reason,
     )
+    return [array_like(item, backend_template) for item in selected], metadata
 
 
 __all__ = ["generate_ligand_conformers", "generate_lightweight_ring_conformers"]

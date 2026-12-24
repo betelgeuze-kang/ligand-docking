@@ -10,9 +10,13 @@ requires-python = ">=3.10"
 dynamic = ["dependencies"]
 
 [project.optional-dependencies]
-# torch is a required runtime dependency, pinned in requirements-package.txt.
+# Production v2/ILS/R3.5 inference is Zero-PyTorch (NumPy + Rust CPU only).
+# torch stays in requirements-package.txt for packaging-pin compatibility and
+# is exposed as optional train/gpu extras for model training/GPU experiments.
 research = ["rdkit==2026.3.6"]
 assay-development = ["rdkit==2026.3.6", "scipy==1.15.3", "scikit-learn==1.7.2"]
+train = ["rdkit==2026.3.6", "torch==2.6.0"]
+gpu = ["torch==2.6.0"]
 
 [project.scripts]
 betelgeuze = "betelgeuze_app.cli:main"

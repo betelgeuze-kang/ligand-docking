@@ -10,6 +10,7 @@
   const FILE_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
   const API_BASE = String(window.COMMERCIAL_API_BASE || FILE_BASE).replace(/\/+$/, '');
   const POLL_MS = 1500;
+  const DEFAULT_ENGINE_PROFILE = 'v2+ils+r35';
 
   const state = {
     jobId: null,
@@ -70,7 +71,13 @@
       const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
       const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
       const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
-      badge.textContent = `API 연결됨 · v${detail.version || '?'} · ${detail.backend || 'backend'} · ${executor} · ${rustCpu} · ${rdkit}${viewerState}`;
+      const release = detail.release_label || 'v0.5.0-beta';
+      const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
+      const scorer = detail.scorer_version || 'v2';
+      const search = detail.search_engine || 'ils';
+      const rescorer = detail.rescorer || 'r35';
+      const claimSafe = detail.claim_safe === true ? 'true' : 'false';
+      badge.textContent = `API 연결됨 · ${release} (${detail.product_status || 'public_beta'}) · ${profile} · scorer:${scorer} · search:${search} · rescorer:${rescorer} · claim_safe:${claimSafe} · ${detail.backend || 'backend'} · ${executor} · ${rustCpu} · ${rdkit}${viewerState}`;
       badge.dataset.tone = detail.executor_available ? 'ok' : 'warn';
     } else {
       badge.textContent = `API 연결 실패: ${detail.message || detail}`;
@@ -118,6 +125,14 @@
     const value = Number(input.value);
     if (!Number.isInteger(value) || value < 1 || value > 16) return 8;
     return value;
+  }
+
+  function readEngineProfile() {
+    const select = byId('dockingEngineProfile');
+    if (!select || typeof select.value !== 'string' || !select.value) {
+      return DEFAULT_ENGINE_PROFILE;
+    }
+    return select.value;
   }
 
   function summaryRows(summary) {
@@ -409,13 +424,24 @@
       : (backend && typeof backend === 'object' ? (backend.search || backend.scoring || JSON.stringify(backend)) : '-');
     const conformerCount = summaryConformerCount(summary);
     const scorerBackend = summaryScorerBackend(summary);
+    const claimSafe = summary.claim_safe === true ? 'true' : 'false';
+    const release = summary.release_label || job?.release_label || 'v0.5.0-beta';
+    const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
+    const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
+    const searchEngine = summary.search_engine || job?.search_engine || 'ils';
+    const rescorer = summary.rescorer || job?.rescorer || 'r35';
     let headerText = `status: ${summary.status ?? '-'} · poses: ${rows.length} · backend: ${backendLabel}`;
     if (conformerCount !== null) headerText += ` · conformers: ${conformerCount}`;
     if (scorerBackend) headerText += ` · scorer: ${scorerBackend}`;
+    headerText += ` · ${release} · ${profile} · scorer:${scorerVersion} · search:${searchEngine} · rescorer:${rescorer} · claim_safe:${claimSafe}`;
     const header = document.createElement('div');
     header.className = 'status-banner';
     header.textContent = headerText;
     container.appendChild(header);
+    const honesty = document.createElement('div');
+    honesty.className = 'status-banner muted';
+    honesty.textContent = `Betelgeuze ${release} · ${summary.product_status || job?.product_status || 'public_beta'} · Public Beta · claim_safe=${claimSafe} · geometric/research output only; not a validated binding-affinity claim.`;
+    container.appendChild(honesty);
 
     const table = document.createElement('table');
     table.className = 'docking-score-table';
@@ -631,6 +657,7 @@
     };
     if (pocket) payload.pocket = pocket;
     payload.max_conformers = readConformerCount();
+    payload.engine_profile = readEngineProfile();
 
     setBusy(true);
     setStatus('도킹 잡을 제출하는 중...', 'info');

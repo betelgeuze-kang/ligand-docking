@@ -13,7 +13,7 @@ import hashlib
 import math
 from typing import Any, Literal
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.molecular import (
     AllAtomSystem,
@@ -26,6 +26,7 @@ from betelgeuze_engine_v2.molecular import (
     atomic_number_for_element,
     require_valid_all_atom_system,
 )
+from betelgeuze_engine_v2._array_backend import FrozenDictCompat, lazy_import_torch
 
 
 PDB_PARSER_NAME = "betelgeuze_engine_v2.strict_pdb"
@@ -133,8 +134,9 @@ def parse_pdb(
     *,
     source_id: str = "",
     limits: PDBParserLimits | None = None,
-    dtype: torch.dtype = torch.float64,
-    device: torch.device | str = "cpu",
+    dtype: Any = None,
+    device: Any = "cpu",
+    backend: Literal["torch", "numpy"] = "torch",
     unit_cell_policy: Literal["preserve_orthorhombic", "ignore"] = (
         "preserve_orthorhombic"
     ),
@@ -163,15 +165,29 @@ def parse_pdb(
         raise ValueError("unsupported zero_occupancy_policy")
     if out_of_range_occupancy_policy not in {"clamp", "exclude", "reject"}:
         raise ValueError("unsupported out_of_range_occupancy_policy")
+    if backend not in {"torch", "numpy"}:
+        raise ValueError("unsupported coordinate backend")
+    if backend == "torch":
+        torch = lazy_import_torch()
+        resolved_dtype = torch.float64 if dtype is None else dtype
+        resolved_device = "cpu" if device is None else device
+        if resolved_dtype not in (torch.float32, torch.float64):
+            raise TypeError("strict PDB parser supports float32 or float64 coordinates")
+        meta_factory = None
+    else:
+        resolved_dtype = np.float64 if dtype is None else np.dtype(dtype)
+        resolved_device = None
+        if resolved_dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+            raise TypeError("strict PDB parser supports float32 or float64 coordinates")
+        meta_factory = FrozenDictCompat
     raw, text = _source_bytes(source, parser_limits)
     lines = text.splitlines()
     if len(lines) > parser_limits.max_lines:
         raise PDBParseError("PDB input exceeds max_lines")
-    if dtype not in (torch.float32, torch.float64):
-        raise TypeError("strict PDB parser supports float32 or float64 coordinates")
-
     from betelgeuze_engine_v2.molecular.models import _ATOMIC_NUMBER_BY_SYMBOL
-    from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
+    if backend == "torch":
+        from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
+        meta_factory = FrozenDict
 
     atomic_num_get = _ATOMIC_NUMBER_BY_SYMBOL.get
     isfinite = math.isfinite
@@ -340,7 +356,7 @@ def parse_pdb(
             atom_index = len(atoms)
             residue_rows[residue_index]["atom_indices"].append(atom_index)
             serial_to_index[serial] = atom_index
-            atom_meta = FrozenDict(
+            atom_meta = meta_factory(
                 {
                     "occupancy_original": original_occupancy,
                     "occupancy_policy_applied": occupancy_policy_applied,
@@ -433,8 +449,9 @@ def parse_pdb(
                 raise PDBParseError("strict PDB parser supports orthorhombic CRYST1 cells only")
             cell = UnitCell.orthorhombic(
                 (float(a), float(b), float(c)),
-                dtype=dtype,
-                device=device,
+                dtype=resolved_dtype,
+                device=resolved_device,
+                backend=backend,
             )
             continue
 
@@ -490,7 +507,11 @@ def parse_pdb(
         bonds=tuple(bonds),
         residues=residues,
         chains=chains,
-        coordinates=torch.tensor([coordinates], dtype=dtype, device=device),
+        coordinates=(
+            torch.tensor([coordinates], dtype=resolved_dtype, device=resolved_device)
+            if backend == "torch"
+            else np.asarray([coordinates], dtype=resolved_dtype)
+        ),
         provenance=StructureProvenance(
             source_format="pdb",
             source_id=str(source_id),

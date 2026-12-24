@@ -5,9 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.molecular import AllAtomSystem, require_valid_all_atom_system
+from betelgeuze_engine_v2._array_backend import to_numpy
 
 
 class MolecularWriteError(ValueError):
@@ -32,13 +33,13 @@ class WriterReceipt:
         }
 
 
-def _model_coordinates(system: AllAtomSystem, model_index: int) -> torch.Tensor:
+def _model_coordinates(system: AllAtomSystem, model_index: int) -> np.ndarray:
     require_valid_all_atom_system(system)
     index = int(model_index)
     if index < 0 or index >= system.model_count:
         raise MolecularWriteError("model_index is outside the coordinate ensemble")
-    coordinates = system.coordinates[index].detach().to(dtype=torch.float64, device="cpu")
-    if not bool(torch.isfinite(coordinates).all().item()):
+    coordinates = to_numpy(system.coordinates, dtype=np.float64)[index]
+    if not bool(np.isfinite(coordinates).all()):
         raise MolecularWriteError("coordinates must be finite")
     return coordinates
 
@@ -76,10 +77,10 @@ def pdb_string(
 
     lines: list[str] = []
     if system.cell is not None:
-        lengths = system.cell.orthorhombic_lengths().detach().to(dtype=torch.float64, device="cpu")
-        if not bool(torch.all(torch.tensor(system.cell.periodic, dtype=torch.bool)).item()):
+        lengths = to_numpy(system.cell.orthorhombic_lengths(), dtype=np.float64)
+        if not all(bool(flag) for flag in system.cell.periodic):
             raise MolecularWriteError("PDB CRYST1 output requires all three axes to be periodic")
-        if bool((lengths <= 0).any().item()) or bool((lengths >= 10_000.0).any().item()):
+        if bool((lengths <= 0).any()) or bool((lengths >= 10_000.0).any()):
             raise MolecularWriteError("unit-cell lengths are outside the PDB CRYST1 range")
         lines.append(
             f"CRYST1{float(lengths[0]):9.3f}{float(lengths[1]):9.3f}{float(lengths[2]):9.3f}"

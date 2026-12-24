@@ -8,13 +8,14 @@ import math
 import threading
 from typing import Iterable
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.contracts import (
     ClaimStage,
     ContractVersionError,
     require_compatible_schema,
 )
+from betelgeuze_engine_v2._array_backend import to_numpy
 from .models import _ATOMIC_NUMBER_BY_SYMBOL, AllAtomSystem, atomic_number_for_element
 from .serialization import CanonicalSerializationError, canonical_system_sha256
 
@@ -241,7 +242,7 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
                 f"coordinates contain {int(system.coordinates.shape[1])} atoms but topology contains {system.atom_count}",
             )
         )
-    if not bool(torch.isfinite(system.coordinates).all().detach().cpu().item()):
+    if not bool(np.isfinite(system.coordinates_np).all()):
         coordinates_valid = False
         issues.append(
             ValidationIssue("error", "nonfinite_coordinates", "coordinates", "coordinates must be finite")
@@ -471,11 +472,12 @@ def validate_all_atom_system(system: AllAtomSystem) -> ValidationReport:
 
     if system.cell is not None:
         vectors = system.cell.vectors
-        if not bool(torch.isfinite(vectors).all().detach().cpu().item()):
+        vectors_np = to_numpy(vectors, dtype=np.float64)
+        if not bool(np.isfinite(vectors_np).all()):
             coordinates_valid = False
             issues.append(ValidationIssue("error", "nonfinite_unit_cell", "cell", "unit-cell vectors must be finite"))
         else:
-            volume = float(torch.linalg.det(vectors.detach().to(dtype=torch.float64, device="cpu")).item())
+            volume = float(np.linalg.det(vectors_np))
             if not math.isfinite(volume) or volume <= 1.0e-12:
                 coordinates_valid = False
                 issues.append(

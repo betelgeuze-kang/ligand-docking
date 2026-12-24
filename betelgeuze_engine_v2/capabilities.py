@@ -12,7 +12,15 @@ from collections.abc import Mapping
 from copy import deepcopy
 from typing import Any
 
-from .engine import REFERENCE_CLAIM_BLOCKERS
+# Torch-free copy of engine.REFERENCE_CLAIM_BLOCKERS so the read-only capability
+# snapshot (and `betelgeuze doctor`) never imports the torch-based orchestrator.
+REFERENCE_CLAIM_BLOCKERS = (
+    "uncalibrated_checkpoint",
+    "independent_physics_validation_missing",
+    "public_benchmark_evidence_missing",
+    "gpu_parity_evidence_missing",
+    "product_integration_not_qualified",
+)
 
 CAPABILITY_SCHEMA_VERSION = 4
 ENGINE_ID = "betelgeuze_independent_engine_v2"

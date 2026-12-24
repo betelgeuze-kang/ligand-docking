@@ -127,6 +127,11 @@ class UnsupportedLargeRingSystemError(DockingAuthorityError):
     """The rigid-ring lane cannot represent a macrocycle-sized ring system."""
 
 
+def _ensure_legacy_stack_installed() -> None:
+    import betelgeuze_engine_v2 as _pkg
+    _pkg._ensure_legacy_installers()
+
+
 class DockingScope(str, Enum):
     KNOWN_POCKET = "known_pocket_docking"
     REDOCKING = "known_reference_pocket_redocking"
@@ -256,6 +261,7 @@ def _tensor_hex_rows(value: torch.Tensor) -> list[list[str]]:
 
 
 def _molecular_identity_functions():
+    _ensure_legacy_stack_installed()
     molecular = importlib.import_module("betelgeuze_engine_v2.molecular")
     required = (
         "chemical_graph_sha256",
@@ -1312,6 +1318,7 @@ def derive_authoritative_torsion_search_space(
     *,
     model_index: int = 0,
 ) -> tuple[TorsionSearchSpace, TorsionSearchSpaceDerivationReceipt]:
+    _ensure_legacy_stack_installed()
     coordinates = _frame(
         ligand_system,
         model_index=model_index,
@@ -1466,6 +1473,7 @@ def build_authenticated_known_pocket_docking_problem(
     ligand_model_index: int = 0,
     receptor_margin_angstrom: float = 4.0,
 ) -> AuthenticatedDockingProblem:
+    _ensure_legacy_stack_installed()
     if not isinstance(pocket, PocketDefinition):
         raise TypeError("pocket must be PocketDefinition")
     if receptor_system.atom_count > AUTHENTICATED_DOCKING_MAX_RECEPTOR_ATOMS:
@@ -1549,6 +1557,7 @@ def run_authenticated_bounded_docking_search(
     diversity_metric: str = "direct_rmsd",
     symmetry_permutations: Sequence[Sequence[int] | torch.Tensor] | None = None,
 ) -> AuthenticatedDockingSearchResult:
+    _ensure_legacy_stack_installed()
     if not isinstance(authenticated_problem, AuthenticatedDockingProblem):
         raise TypeError(
             "authenticated_problem must be AuthenticatedDockingProblem"

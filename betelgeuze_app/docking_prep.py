@@ -21,6 +21,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 from betelgeuze_engine_v2.molecular import AllAtomSystem, Bond
+from betelgeuze_engine_v2._array_backend import clone_like
 
 BOND_INFERENCE_METHOD_ID = (
     "betelgeuze.app.docking_prep.covalent_radius_distance_bond_inference/1.0.0"
@@ -186,7 +187,7 @@ def _updated_system(
         system,
         atoms=system.atoms if atoms is None else atoms,
         bonds=system.bonds if bonds is None else bonds,
-        coordinates=system.coordinates.detach().clone().contiguous(),
+        coordinates=clone_like(system.coordinates),
         provenance=replace(
             system.provenance,
             operations=(*system.provenance.operations, operation),
@@ -652,7 +653,7 @@ def _rdkit_prepare(
         system,
         atoms=tuple(atoms),
         bonds=tuple(new_bonds),
-        coordinates=system.coordinates.detach().clone().contiguous(),
+        coordinates=clone_like(system.coordinates),
     )
     extra_metadata = {
         "used_rdkit": True,

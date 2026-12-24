@@ -72,3 +72,12 @@ commercialization_status_report.md
 
 # OS/editor noise
 .DS_Store
+
+# Local worktrees / audit scratch / build outputs (root hygiene)
+.worktrees/
+_p8f/
+_research/
+out/
+r6-evidence/
+research_artifacts
+libbetelgeuze_engine.so.*

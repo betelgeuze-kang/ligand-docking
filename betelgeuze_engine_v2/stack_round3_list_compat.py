@@ -14,7 +14,7 @@ import json
 import sys
 from collections.abc import Mapping
 
-import torch
+from betelgeuze_engine_v2._array_backend import clone_like, is_torch_tensor
 
 
 STACK_ROUND3_LIST_COMPAT_SCHEMA_ID = (
@@ -132,8 +132,8 @@ def _deep_freeze_compatible(value: Any) -> Any:
                 key=repr,
             )
         )
-    if isinstance(value, torch.Tensor):
-        return value.detach().clone().contiguous()
+    if is_torch_tensor(value):
+        return clone_like(value)
     return value
 
 

@@ -34,12 +34,14 @@ import time
 from typing import Any, Mapping, Sequence
 from uuid import uuid4
 
-import torch
+import numpy as np
 
-from betelgeuze_engine_v2.docking.p0_refinement import (
-    P0RefinementConfig,
-    P0RigidTorsionModel,
-    minimize_rigid_torsion,
+from betelgeuze_engine_v2._array_backend import (
+    array_like,
+    clone_like,
+    is_torch_tensor,
+    lazy_import_torch,
+    to_numpy,
 )
 from betelgeuze_engine_v2.docking.p0_search import (
     ExclusionSphere,
@@ -51,31 +53,22 @@ from betelgeuze_engine_v2.docking.p0_validity import (
 )
 from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
 from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
 from betelgeuze_app.docking_interactions import analyze_pose_interactions
 from betelgeuze_app.docking_scoring import (
     MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
     SCORER_BACKEND_ID,
     SCORER_SCORE_UNITS,
-    build_chemistry_objective,
-    build_pocket_definition,
-    build_scoring_session,
     crop_receptor_to_pocket,
     prepare_scoring_systems,
-    score_pose_batch,
-    score_pose_coordinates,
-)
-from betelgeuze_app.docking_search import (
-    BestEvaluatedTracker,
-    COARSE_CANDIDATE_COUNT,
-    COARSE_TOP_POOL_SIZE,
-    DIVERSITY_RMSD_ANGSTROM,
-    FINE_CANDIDATE_COUNT,
-    build_soft_core_chemistry_objective,
-    generate_coarse_to_fine_candidates,
 )
 from betelgeuze_app.docking_torsions import detect_ligand_rotors, rotors_to_dicts
 
+COARSE_CANDIDATE_COUNT = 2048
+COARSE_TOP_POOL_SIZE = 512
+FINE_CANDIDATE_COUNT = 64
+DIVERSITY_RMSD_ANGSTROM = 1.0
 SEARCH_BUDGET = FINE_CANDIDATE_COUNT
 SEARCH_SEED = 7
 MULTI_CONFORMER_FINE_CANDIDATE_COUNT = 96
@@ -86,7 +79,42 @@ RIGID_LIGAND_MIN_HEAVY_ATOMS = 6
 DEFAULT_MAX_CONFORMERS = 8
 MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
-_ORIGINAL_SCORE_POSE_COORDINATES = score_pose_coordinates
+ENGINE_VERSION = "v0.5.0-beta"
+_ORIGINAL_SCORE_POSE_COORDINATES = None
+_LEGACY_STATE: dict[str, object] = {}
+
+
+def _ensure_legacy_loaded() -> None:
+    """Import torch-era v1/Halton/L-BFGS symbols lazily for legacy paths only."""
+    if _LEGACY_STATE.get("loaded"):
+        return
+    _LEGACY_STATE["loaded"] = True
+    import torch as _torch
+    from betelgeuze_engine_v2.docking import p0_refinement as _pr
+    from betelgeuze_app import docking_scoring as _ds
+    from betelgeuze_app import docking_search as _dsearch
+
+    globals().update(
+        {
+            "torch": _torch,
+            "P0RefinementConfig": _pr.P0RefinementConfig,
+            "P0RigidTorsionModel": _pr.P0RigidTorsionModel,
+            "minimize_rigid_torsion": _pr.minimize_rigid_torsion,
+            "build_chemistry_objective": _ds.build_chemistry_objective,
+            "build_pocket_definition": _ds.build_pocket_definition,
+            "build_scoring_session": _ds.build_scoring_session,
+            "score_pose_batch": _ds.score_pose_batch,
+            "score_pose_coordinates": _ds.score_pose_coordinates,
+            "_ORIGINAL_SCORE_POSE_COORDINATES": _ds.score_pose_coordinates,
+            "BestEvaluatedTracker": _dsearch.BestEvaluatedTracker,
+            "COARSE_CANDIDATE_COUNT": _dsearch.COARSE_CANDIDATE_COUNT,
+            "COARSE_TOP_POOL_SIZE": _dsearch.COARSE_TOP_POOL_SIZE,
+            "DIVERSITY_RMSD_ANGSTROM": _dsearch.DIVERSITY_RMSD_ANGSTROM,
+            "FINE_CANDIDATE_COUNT": _dsearch.FINE_CANDIDATE_COUNT,
+            "build_soft_core_chemistry_objective": _dsearch.build_soft_core_chemistry_objective,
+            "generate_coarse_to_fine_candidates": _dsearch.generate_coarse_to_fine_candidates,
+        }
+    )
 POCKET_PADDING_ANGSTROM = 4.0
 MIN_POCKET_HALF_EXTENT_ANGSTROM = 6.0
 MAX_SEARCH_EXCLUSIONS = 256
@@ -127,8 +155,10 @@ def _jsonable(value: Any) -> Any:
         return {str(key): _jsonable(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_jsonable(item) for item in value]
-    if isinstance(value, torch.Tensor):
+    if is_torch_tensor(value):
         return _jsonable(value.detach().cpu().tolist())
+    if isinstance(value, np.ndarray):
+        return _jsonable(value.tolist())
     if isinstance(value, Path):
         return str(value)
     if isinstance(value, float):
@@ -148,15 +178,17 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
     )
 
 
-def _load_structure(path: Path, kind: str) -> AllAtomSystem:
+def _load_structure(
+    path: Path, kind: str, *, backend: str = "torch"
+) -> AllAtomSystem:
     if not path.is_file():
         raise FileNotFoundError(f"{kind} file not found: {path}")
     suffix = path.suffix.lower()
     text = path.read_text(encoding="utf-8")
     if suffix == ".pdb":
-        system = parse_pdb(text, source_id=str(path))
+        system = parse_pdb(text, source_id=str(path), backend=backend)
     elif suffix in {".sdf", ".mol"}:
-        system = parse_sdf_v2000(text, source_id=str(path))
+        system = parse_sdf_v2000(text, source_id=str(path), backend=backend)
     else:
         raise ValueError(
             f"unsupported {kind} extension {suffix!r}; expected .pdb, .sdf or .mol"
@@ -167,27 +199,28 @@ def _load_structure(path: Path, kind: str) -> AllAtomSystem:
         )
     if system.atom_count == 0:
         raise ValueError(f"{kind} contains no atoms")
-    coordinates = system.coordinates[0]
-    if not bool(torch.isfinite(coordinates).all().item()):
+    coordinates = system.coordinates_np[0]
+    if not bool(np.isfinite(coordinates).all()):
         raise ValueError(f"{kind} contains non-finite coordinates")
     return system
 
 
-def _radii(elements: Sequence[str]) -> torch.Tensor:
-    return torch.tensor(
+def _radii(elements: Sequence[str]) -> np.ndarray:
+    return np.asarray(
         [
             float(DEFAULT_RADII_ANGSTROM.get(str(element).upper(), DEFAULT_RADIUS_ANGSTROM))
             for element in elements
         ],
-        dtype=torch.float64,
+        dtype=np.float64,
     )
 
 
 def _parse_pocket(
     pocket: Mapping[str, Any] | str | Path | None,
-    ligand_coordinates: torch.Tensor,
+    ligand_coordinates: Any,
     ligand_elements: Sequence[str],
 ) -> dict[str, Any]:
+    coords_np = to_numpy(ligand_coordinates, dtype=np.float64)
     if pocket is None:
         heavy = [
             index
@@ -195,12 +228,12 @@ def _parse_pocket(
             if str(element).upper() != "H"
         ]
         selected = heavy or list(range(len(ligand_elements)))
-        heavy_coordinates = ligand_coordinates[selected]
-        center = heavy_coordinates.mean(dim=0)
-        half_extent = (heavy_coordinates - center).abs().max(dim=0).values
-        half_extent = torch.clamp(
+        heavy_coordinates = coords_np[np.asarray(selected, dtype=np.int64)]
+        center = heavy_coordinates.mean(axis=0)
+        half_extent = np.abs(heavy_coordinates - center).max(axis=0)
+        half_extent = np.maximum(
             half_extent + POCKET_PADDING_ANGSTROM,
-            min=MIN_POCKET_HALF_EXTENT_ANGSTROM,
+            MIN_POCKET_HALF_EXTENT_ANGSTROM,
         )
         return {
             "source": "auto_ligand_heavy_atom_centroid",
@@ -276,28 +309,30 @@ def _load_pocket_file(pocket: str | Path) -> Mapping[str, Any]:
 
 
 def _search_exclusions(
-    receptor_coordinates: torch.Tensor,
-    receptor_radii: torch.Tensor,
+    receptor_coordinates: Any,
+    receptor_radii: Any,
     pocket: Mapping[str, Any],
 ) -> tuple[ExclusionSphere, ...]:
-    center = torch.tensor(pocket["center"], dtype=torch.float64)
-    half = 0.5 * torch.tensor(pocket["size"], dtype=torch.float64)
+    receptor_coordinates = to_numpy(receptor_coordinates, dtype=np.float64)
+    receptor_radii = to_numpy(receptor_radii, dtype=np.float64).reshape(-1)
+    center = np.asarray(pocket["center"], dtype=np.float64)
+    half = 0.5 * np.asarray(pocket["size"], dtype=np.float64)
     margin = 4.0
     low = center - half - margin
     high = center + half + margin
-    mask = ((receptor_coordinates >= low) & (receptor_coordinates <= high)).all(dim=1)
-    indices = torch.nonzero(mask, as_tuple=False).flatten().tolist()
+    mask = ((receptor_coordinates >= low) & (receptor_coordinates <= high)).all(axis=1)
+    indices = np.flatnonzero(mask).tolist()
     if len(indices) > MAX_SEARCH_EXCLUSIONS:
         distances = (
             (receptor_coordinates[indices] - center) ** 2
-        ).sum(dim=1)
-        order = torch.argsort(distances)[:MAX_SEARCH_EXCLUSIONS]
+        ).sum(axis=1)
+        order = np.argsort(distances)[:MAX_SEARCH_EXCLUSIONS]
         indices = [indices[int(i)] for i in order.tolist()]
     return tuple(
         ExclusionSphere(
             name=f"receptor_atom_{index}",
             center=tuple(float(v) for v in receptor_coordinates[index].tolist()),
-            radius=float(0.55 * receptor_radii[index].item()),
+            radius=float(0.55 * receptor_radii[index]),
         )
         for index in indices
     )
@@ -436,7 +471,7 @@ def _write_pose_pdb(
         for atom in receptor_atoms:
             residue = receptor_residues[atom.residue_index]
             x, y, z = (
-                float(v) for v in receptor.coordinates[0, atom.index].tolist()
+                float(v) for v in receptor.coordinates_np[0, atom.index]
             )
             lines.append(
                 _pdb_atom_line(
@@ -477,6 +512,7 @@ def _write_pose_pdb(
 
 
 def _objective_value(objective: Any, coordinates: torch.Tensor) -> float:
+    _ensure_legacy_loaded()
     sample = objective(coordinates.detach().clone())
     value = float(sample.value)
     if not math.isfinite(value):
@@ -504,6 +540,7 @@ def _run_p0_refinement_stage(
     that explicitly in metadata.  Hard-core final ranking is still done by
     the real ``ChemistryPoseScorerV1`` and greedy-guarded by the pipeline.
     """
+    _ensure_legacy_loaded()
 
     coordinates = (
         base_coordinates.detach()
@@ -620,6 +657,7 @@ def _refine_candidate_two_stage(
     hard_config: P0RefinementConfig,
 ) -> tuple[torch.Tensor, dict[str, Any]]:
     """Run soft-core then hard-core P0 refinement for one candidate."""
+    _ensure_legacy_loaded()
 
     original = (
         candidate_coordinates.detach()
@@ -766,6 +804,7 @@ def _normalize_conformer_tensor(
     atom_count: int,
     label: str,
 ) -> torch.Tensor:
+    _ensure_legacy_loaded()
     if isinstance(value, torch.Tensor):
         tensor = (
             value.detach()
@@ -794,6 +833,7 @@ def _extract_conformer_coordinate_list(
     *,
     atom_count: int,
 ) -> list[Any]:
+    _ensure_legacy_loaded()
     if value is None:
         return []
     if isinstance(value, torch.Tensor):
@@ -907,6 +947,7 @@ def _generate_pipeline_conformers(
     seed: int,
 ) -> tuple[list[torch.Tensor], dict[str, Any]]:
     """Call C1's optional RDKit conformer generator with explicit fallback."""
+    _ensure_legacy_loaded()
 
     base = (
         ligand_coordinates.detach()
@@ -1038,6 +1079,26 @@ def _callable_accepts_keyword(function: Any, keyword: str) -> bool:
     )
 
 
+def _resolve_coordinate_backend(
+    scorer_version: str,
+    search_engine: str | None,
+    scorer_v2_config: Any | None,
+) -> str:
+    if scorer_version != "v2":
+        return "torch"
+    cfg = (
+        scorer_v2_config
+        if isinstance(scorer_v2_config, ScorerV2Config)
+        else ScorerV2Config()
+    )
+    want_ils = search_engine == "ils" or (
+        search_engine is None
+        and cfg.hbond_mode == "nondirectional"
+        and cfg.w_elec == 0.0
+    )
+    return "numpy" if want_ils else "torch"
+
+
 def run_docking_pipeline(
     receptor_path: str | Path,
     ligand_path: str | Path,
@@ -1093,15 +1154,28 @@ def run_docking_pipeline(
                 f"{MAX_PIPELINE_CONFORMERS}"
             )
 
+        backend = _resolve_coordinate_backend(
+            scorer_version, search_engine, scorer_v2_config
+        )
+        if backend == "torch":
+            _ensure_legacy_loaded()
         timings: dict[str, float] = {}
         phase = time.perf_counter()
-        receptor_original = _load_structure(receptor_file, "receptor")
-        ligand_original = _load_structure(ligand_file, "ligand")
+        receptor_original = _load_structure(
+            receptor_file, "receptor", backend=backend
+        )
+        ligand_original = _load_structure(
+            ligand_file, "ligand", backend=backend
+        )
         orig_receptor_count = receptor_original.atom_count
         orig_ligand_count = ligand_original.atom_count
-        orig_receptor_coordinates = receptor_original.coordinates[0].to(torch.float64)
+        if backend == "numpy":
+            orig_receptor_coordinates = receptor_original.coordinates_np[0].copy()
+            orig_ligand_coordinates = ligand_original.coordinates_np[0].copy()
+        else:
+            orig_receptor_coordinates = receptor_original.coordinates[0].to(torch.float64)
+            orig_ligand_coordinates = ligand_original.coordinates[0].to(torch.float64)
         orig_receptor_elements = [atom.element for atom in receptor_original.atoms]
-        orig_ligand_coordinates = ligand_original.coordinates[0].to(torch.float64)
         orig_ligand_elements = [atom.element for atom in ligand_original.atoms]
         orig_ligand_bond_pairs = tuple(
             (bond.atom_i, bond.atom_j) for bond in ligand_original.bonds
@@ -1137,8 +1211,12 @@ def run_docking_pipeline(
         )
         timings["receptor_crop"] = time.perf_counter() - phase_crop
         rotors = detect_ligand_rotors(ligand)
-        receptor_coordinates = receptor.coordinates[0].to(torch.float64)
-        ligand_coordinates = ligand.coordinates[0].to(torch.float64)
+        if backend == "numpy":
+            receptor_coordinates = receptor.coordinates_np[0].copy()
+            ligand_coordinates = ligand.coordinates_np[0].copy()
+        else:
+            receptor_coordinates = receptor.coordinates[0].to(torch.float64)
+            ligand_coordinates = ligand.coordinates[0].to(torch.float64)
         ligand_elements = [atom.element for atom in ligand.atoms]
         receptor_elements = [atom.element for atom in receptor.atoms]
         receptor_radii = _radii(receptor_elements)
@@ -1365,7 +1443,11 @@ def run_docking_pipeline(
                         )
                     )
                 except Exception as exc:
-                    conformer_coordinates = [ligand_coordinates.detach().clone()]
+                    conformer_coordinates = [
+                        np.ascontiguousarray(
+                            to_numpy(ligand_coordinates, dtype=np.float64)
+                        ).copy()
+                    ]
                     conformer_summary = {
                         "method": "ils_single_input_fallback",
                         "selected": 1,
@@ -1375,7 +1457,11 @@ def run_docking_pipeline(
                         "claim_safe": False,
                     }
             else:
-                conformer_coordinates = [ligand_coordinates.detach().clone()]
+                conformer_coordinates = [
+                    np.ascontiguousarray(
+                        to_numpy(ligand_coordinates, dtype=np.float64)
+                    ).copy()
+                ]
                 conformer_summary = {
                     "method": "ils_direct_input_single_conformer",
                     "requested": 1,
@@ -1415,7 +1501,7 @@ def run_docking_pipeline(
                     else max(8, int(ils_exhaustiveness) // 2)
                 )
                 ref_np = np.ascontiguousarray(
-                    c_tensor.detach().cpu().numpy(), dtype=np.float64
+                    to_numpy(c_tensor, dtype=np.float64), dtype=np.float64
                 )
                 ils_res = _native_v2.run_rust_ils_docking(
                     scorer_v2_session._native,
@@ -1495,15 +1581,15 @@ def run_docking_pipeline(
             phase = time.perf_counter()
             receptor_validity_roles = _receptor_validity_roles(receptor)
             evaluated = []
-            full_pose_coords: list[torch.Tensor] = []
+            full_pose_coords: list[np.ndarray] = []
             for order, pose in enumerate(selected_rust_poses, start=1):
-                coords_t = torch.as_tensor(
-                    pose["coordinates"], dtype=torch.float64, device="cpu"
+                coords_np = np.ascontiguousarray(
+                    np.asarray(pose["coordinates"], dtype=np.float64)
                 )
-                output_coordinates = (
-                    coords_t[:orig_ligand_count].clone().contiguous()
+                output_coordinates = np.ascontiguousarray(
+                    coords_np[:orig_ligand_count].copy()
                 )
-                full_pose_coords.append(coords_t.clone().contiguous())
+                full_pose_coords.append(coords_np.copy())
                 diagnostic = diagnose_pose(
                     output_coordinates,
                     orig_ligand_elements,
@@ -1558,14 +1644,14 @@ def run_docking_pipeline(
                     receptor,
                     ligand,
                     scorer_v2_session,
-                    ligand_reference_coordinates=ligand.coordinates[0],
+                    ligand_reference_coordinates=ligand.coordinates_np[0],
                 )
                 raw_feature_dicts = []
                 for item, full_coords in zip(evaluated, full_pose_coords):
                     raw_feature_dicts.append(
                         _compute_r2_raw_features(
                             r2_ctx,
-                            full_coords.detach().cpu().numpy(),
+                            np.asarray(full_coords, dtype=np.float64),
                             item["score_terms"],
                         )
                     )
@@ -1636,10 +1722,10 @@ def run_docking_pipeline(
                         _extract_r3_pair_geometry(
                             r2_ctx,
                             r3_pctx,
-                            full_pose_coords[int(item["proposal_index"])]
-                            .detach()
-                            .cpu()
-                            .numpy(),
+                            np.asarray(
+                                full_pose_coords[int(item["proposal_index"])],
+                                dtype=np.float64,
+                            ),
                         )
                         for item in evaluated
                     ]
@@ -1720,7 +1806,7 @@ def run_docking_pipeline(
                 item["interactions"] = analyze_pose_interactions(
                     receptor,
                     ligand_original,
-                    torch.tensor(item["coordinates"], dtype=torch.float64),
+                    np.asarray(item["coordinates"], dtype=np.float64),
                 )
 
             ranking = []
@@ -1830,6 +1916,7 @@ def run_docking_pipeline(
             summary = {
                 "run_id": run_id,
                 "status": "ok",
+                "engine_version": ENGINE_VERSION,
                 "claim_safe": False,
                 "claim_safe_reason": CLAIM_SAFE_REASON,
                 "receptor_path": str(receptor_file.resolve()),
@@ -1957,6 +2044,7 @@ def run_docking_pipeline(
                 "receipt": receipt,
             }
 
+        _ensure_legacy_loaded()
         phase = time.perf_counter()
         orig_heavy_count = sum(
             1 for element in orig_ligand_elements if str(element).upper() != "H"
@@ -2478,6 +2566,7 @@ def run_docking_pipeline(
         summary = {
             "run_id": run_id,
             "status": "ok",
+            "engine_version": ENGINE_VERSION,
             "claim_safe": False,
             "claim_safe_reason": CLAIM_SAFE_REASON,
             "receptor_path": str(receptor_file.resolve()),

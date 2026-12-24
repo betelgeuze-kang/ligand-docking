@@ -14,9 +14,10 @@ import hashlib
 import math
 from typing import Any
 
-import torch
+import numpy as np
 
 from betelgeuze_engine_v2.molecular import AllAtomSystem, canonical_system_sha256
+from betelgeuze_engine_v2._array_backend import to_numpy
 
 _REFERENCE_PROFILE_CACHE: OrderedDict[tuple[str, str], dict[str, Any]] = OrderedDict()
 _REFERENCE_PROFILE_CACHE_MAX = 16
@@ -60,19 +61,14 @@ def _set_bond_stereo_dir(Chem: Any, rd_bond: Any, bond: Any) -> None:
             rd_bond.SetBondDir(Chem.BondDir.EITHERDOUBLE)
 
 
-def _normalize_coordinates(system: AllAtomSystem, coordinates: object) -> torch.Tensor:
-    tensor = (
-        torch.as_tensor(coordinates, dtype=torch.float64, device="cpu")
-        .detach()
-        .clone()
-        .contiguous()
-    )
+def _normalize_coordinates(system: AllAtomSystem, coordinates: object) -> np.ndarray:
+    tensor = to_numpy(coordinates, dtype=np.float64).copy(order="C")
     if tuple(tensor.shape) != (int(system.atom_count), 3):
         raise StereochemistryCheckError(
             "ligand coordinates must have shape "
             f"({system.atom_count},3), got {tuple(tensor.shape)}"
         )
-    if not bool(torch.isfinite(tensor).all().item()):
+    if not bool(np.isfinite(tensor).all()):
         raise StereochemistryCheckError("ligand coordinates must be finite")
     return tensor
 
@@ -168,13 +164,13 @@ def canonical_isomeric_smiles_from_mol_3d(
     Chem = _load_rdkit() if chem is None else chem
     probe = Chem.Mol(template_molecule)
     if coordinates is not None:
-        coords = torch.as_tensor(coordinates, dtype=torch.float64, device="cpu")
+        coords = to_numpy(coordinates, dtype=np.float64)
         atom_count = int(probe.GetNumAtoms())
         if tuple(coords.shape) != (atom_count, 3):
             raise StereochemistryCheckError(
                 f"template coordinates must have shape ({atom_count},3)"
             )
-        if not bool(torch.isfinite(coords).all().item()):
+        if not bool(np.isfinite(coords).all()):
             raise StereochemistryCheckError("template coordinates must be finite")
         if probe.GetNumConformers() == 0:
             probe.AddConformer(Chem.Conformer(atom_count), assignId=True)
@@ -224,13 +220,13 @@ def _reperceived_probe(
     chem: Any,
 ) -> Any:
     probe = chem.Mol(template_molecule)
-    coords = torch.as_tensor(coordinates, dtype=torch.float64, device="cpu")
+    coords = to_numpy(coordinates, dtype=np.float64)
     atom_count = int(probe.GetNumAtoms())
     if tuple(coords.shape) != (atom_count, 3):
         raise StereochemistryCheckError(
             f"template coordinates must have shape ({atom_count},3)"
         )
-    if not bool(torch.isfinite(coords).all().item()):
+    if not bool(np.isfinite(coords).all()):
         raise StereochemistryCheckError("template coordinates must be finite")
     if probe.GetNumConformers() == 0:
         probe.AddConformer(chem.Conformer(atom_count), assignId=True)
@@ -262,7 +258,7 @@ def derive_stereochemistry_reference(
     cache_key: tuple[str, str] | None = None
     if chem is None:
         coord_digest = hashlib.sha256(
-            ref_coords.contiguous().numpy().tobytes()
+            np.ascontiguousarray(ref_coords, dtype=np.float64).tobytes()
         ).hexdigest()
         cache_key = (canonical_system_sha256(reference_system), coord_digest)
         cached = _REFERENCE_PROFILE_CACHE.get(cache_key)
