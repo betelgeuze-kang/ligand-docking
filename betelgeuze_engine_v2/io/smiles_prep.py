@@ -193,13 +193,18 @@ def _set_atom_charge_and_hydrogens(
 # are NOT validated pKa/free-energy predictions; the heuristic is uncalibrated.
 PKA_ESTIMATES = {
     "carboxylic_acid": 4.0,
+    "tetrazole": 4.9,
     "aliphatic_amine": 10.0,
+    "aliphatic_amine_proximal_second": 5.6,
+    "aniline": 4.6,
     "amidine_guanidine": 12.5,
     "phosphate_phosphonate_step1": 2.1,
     "phosphate_phosphonate_step2": 7.2,
     "sulfonylurea": 5.5,
     "imidazole": 6.95,
+    "pyrazole": 2.5,
     "pyridine": 5.2,
+    "purine": 4.1,
     "sulfonamide_optional": 10.0,
     "phenol_optional": 10.0,
     "thiol_optional": 10.0,
@@ -690,15 +695,206 @@ def _is_basic_aliphatic_amine(
     return True
 
 
+def _aromatic_ring_systems(mol: Any) -> list[list[tuple[int, ...]]]:
+    """Return connected components of aromatic rings (fused aromatic systems)."""
+
+    ring_info = mol.GetRingInfo()
+    aromatic_rings = [
+        tuple(int(idx) for idx in ring)
+        for ring in ring_info.AtomRings()
+        if all(mol.GetAtomWithIdx(int(idx)).GetIsAromatic() for idx in ring)
+    ]
+    if not aromatic_rings:
+        return []
+    ring_sets = [set(ring) for ring in aromatic_rings]
+    visited = [False] * len(aromatic_rings)
+    systems: list[list[tuple[int, ...]]] = []
+    for start in range(len(aromatic_rings)):
+        if visited[start]:
+            continue
+        stack = [start]
+        visited[start] = True
+        component: list[tuple[int, ...]] = []
+        while stack:
+            current = stack.pop()
+            component.append(aromatic_rings[current])
+            for nxt in range(len(aromatic_rings)):
+                if not visited[nxt] and (ring_sets[current] & ring_sets[nxt]):
+                    visited[nxt] = True
+                    stack.append(nxt)
+        systems.append(component)
+    return systems
+
+
+def _is_tetrazole_ring(mol: Any, ring: tuple[int, ...]) -> bool:
+    if len(ring) != 5:
+        return False
+    nums = [mol.GetAtomWithIdx(idx).GetAtomicNum() for idx in ring]
+    return nums.count(7) == 4 and nums.count(6) == 1
+
+
+def _ring_has_exocyclic_carbonyl(mol: Any, ring: tuple[int, ...]) -> bool:
+    from rdkit import Chem
+
+    ring_set = set(ring)
+    for idx in ring:
+        atom = mol.GetAtomWithIdx(idx)
+        if atom.GetAtomicNum() != 6:
+            continue
+        for bond in atom.GetBonds():
+            other = bond.GetOtherAtom(atom)
+            if (
+                other.GetIdx() not in ring_set
+                and other.GetAtomicNum() in (8, 16)
+                and bond.GetBondType() == Chem.BondType.DOUBLE
+            ):
+                return True
+    return False
+
+
+def _apply_tetrazole_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    """Apply acidic N-H deprotonation/protonation for 5-ring 1H/2H-tetrazoles."""
+
+    pka = PKA_ESTIMATES["tetrazole"]
+    tetrazole_smarts = "[nX3H1;r5;+0]:1:[n;r5]:[n;r5]:[n;r5]:[c;r5]:1"
+    tetrazolate_smarts = "[n-;r5]:1:[n;r5]:[n;r5]:[n;r5]:[c;r5]:1"
+    rings = [
+        tuple(int(idx) for idx in ring)
+        for ring in mol.GetRingInfo().AtomRings()
+        if all(mol.GetAtomWithIdx(int(idx)).GetIsAromatic() for idx in ring)
+        and _is_tetrazole_ring(mol, tuple(int(idx) for idx in ring))
+    ]
+    for ring in rings:
+        ring_atoms = [mol.GetAtomWithIdx(idx) for idx in ring]
+        if ph > pka:
+            if any(
+                atom.GetAtomicNum() == 7 and int(atom.GetFormalCharge()) < 0
+                for atom in ring_atoms
+            ):
+                continue
+            acidic_nh = sorted(
+                idx
+                for idx in ring
+                if mol.GetAtomWithIdx(idx).GetAtomicNum() == 7
+                and int(mol.GetAtomWithIdx(idx).GetFormalCharge()) == 0
+                and int(mol.GetAtomWithIdx(idx).GetTotalNumHs()) >= 1
+            )
+            if not acidic_nh:
+                continue
+            target = acidic_nh[0]
+            mol = _set_atom_charge_and_hydrogens(
+                mol, target, delta_charge=-1, delta_h=-1
+            )
+            rules.append(
+                _rule_entry(
+                    rule_id="tetrazole_deprotonation",
+                    description=(
+                        f"tetrazole acidic N-H deprotonated to tetrazolate at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH > pKa)"
+                    ),
+                    smarts=tetrazole_smarts,
+                    atom_indices=[target, *sorted(idx for idx in ring if idx != target)],
+                    charge_delta=-1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="deprotonated_tetrazolate",
+                )
+            )
+        elif ph < pka:
+            anionic_n = sorted(
+                idx
+                for idx in ring
+                if mol.GetAtomWithIdx(idx).GetAtomicNum() == 7
+                and int(mol.GetAtomWithIdx(idx).GetFormalCharge()) < 0
+            )
+            if not anionic_n:
+                continue
+            target = anionic_n[0]
+            mol = _set_atom_charge_and_hydrogens(
+                mol, target, delta_charge=1, delta_h=1
+            )
+            rules.append(
+                _rule_entry(
+                    rule_id="tetrazole_protonation",
+                    description=(
+                        f"tetrazolate anion protonated to neutral tetrazole at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa)"
+                    ),
+                    smarts=tetrazolate_smarts,
+                    atom_indices=[target, *sorted(idx for idx in ring if idx != target)],
+                    charge_delta=1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="protonated_tetrazole",
+                )
+            )
+    return mol
+
+
+def _are_atoms_within_bonds(
+    mol: Any, idx_a: int, idx_b: int, max_bonds: int = 3
+) -> bool:
+    if idx_a == idx_b:
+        return True
+    visited = {idx_a}
+    frontier = {idx_a}
+    for _ in range(max_bonds):
+        next_frontier: set[int] = set()
+        for current in frontier:
+            for neighbor in mol.GetAtomWithIdx(current).GetNeighbors():
+                nxt = int(neighbor.GetIdx())
+                if nxt == idx_b:
+                    return True
+                if nxt not in visited:
+                    visited.add(nxt)
+                    next_frontier.add(nxt)
+        if not next_frontier:
+            break
+        frontier = next_frontier
+    return False
+
+
+def _has_proximal_protonated_aliphatic_amine(
+    mol: Any, atom_index: int, all_amine_indices: list[int]
+) -> bool:
+    ring_info = mol.GetRingInfo()
+    same_ring_atoms: set[int] = set()
+    for ring in ring_info.AtomRings():
+        if atom_index in ring and not all(
+            mol.GetAtomWithIdx(int(idx)).GetIsAromatic() for idx in ring
+        ):
+            same_ring_atoms.update(int(idx) for idx in ring)
+    for other_index in all_amine_indices:
+        if other_index == atom_index:
+            continue
+        other_atom = mol.GetAtomWithIdx(other_index)
+        if int(other_atom.GetFormalCharge()) <= 0:
+            continue
+        if other_index in same_ring_atoms or _are_atoms_within_bonds(
+            mol, atom_index, other_index, max_bonds=3
+        ):
+            return True
+    return False
+
+
 def _apply_aliphatic_amine_rules(
     mol: Any, rules: list[dict[str, Any]], ph: float
 ) -> Any:
     from rdkit import Chem
 
-    pka = PKA_ESTIMATES["aliphatic_amine"]
+    pka1 = PKA_ESTIMATES["aliphatic_amine"]
+    pka2 = PKA_ESTIMATES["aliphatic_amine_proximal_second"]
     neutral_smarts = "[NX3;+0]"
     protonated_smarts = "[NX4;+1]"
-    if ph < pka:
+    all_basic_amines = sorted(
+        atom.GetIdx()
+        for atom in mol.GetAtoms()
+        if _is_basic_aliphatic_amine(atom, expected_charge=0)
+        or _is_basic_aliphatic_amine(atom, expected_charge=1)
+    )
+    if ph < pka1:
         neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
         matches = [
             int(match[0])
@@ -709,6 +905,12 @@ def _apply_aliphatic_amine_rules(
             atom = mol.GetAtomWithIdx(nitrogen_index)
             if not _is_basic_aliphatic_amine(atom):
                 continue
+            proximal_charged = _has_proximal_protonated_aliphatic_amine(
+                mol, nitrogen_index, all_basic_amines
+            )
+            effective_pka = pka2 if proximal_charged else pka1
+            if ph >= effective_pka:
+                continue
             mol = _set_atom_charge_and_hydrogens(
                 mol, nitrogen_index, delta_charge=1, delta_h=1
             )
@@ -717,93 +919,362 @@ def _apply_aliphatic_amine_rules(
                     rule_id="aliphatic_amine_protonation",
                     description=(
                         f"aliphatic amine N protonated to ammonium at requested "
-                        f"pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa; excludes "
-                        "amide/aniline/sulfonamide/phosphoramide/aromatic N)"
+                        f"pH={ph:.2f} (approx pKa {effective_pka:.1f}; pH < pKa; "
+                        "excludes amide/aniline/sulfonamide/phosphoramide/aromatic N)"
+                    ),
+                    smarts=neutral_smarts,
+                    atom_indices=[nitrogen_index],
+                    charge_delta=1,
+                    pka_estimate=effective_pka,
+                    ph=ph,
+                    decision="protonated_ammonium",
+                )
+            )
+    # Deprotonate pre-protonated aliphatic ammoniums when pH > effective pKa
+    # (including diprotonated proximal diamines such as piperazine at pH 7.4).
+    protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
+    if protonated_pattern is not None:
+        candidates = [
+            int(match[0])
+            for match in mol.GetSubstructMatches(
+                protonated_pattern, uniquify=True
+            )
+            if _is_basic_aliphatic_amine(
+                mol.GetAtomWithIdx(int(match[0])), expected_charge=1
+            )
+        ]
+        for nitrogen_index in sorted(set(candidates), reverse=True):
+            atom = mol.GetAtomWithIdx(nitrogen_index)
+            if not _is_basic_aliphatic_amine(atom, expected_charge=1):
+                continue
+            proximal_charged = _has_proximal_protonated_aliphatic_amine(
+                mol, nitrogen_index, all_basic_amines
+            )
+            effective_pka = pka2 if proximal_charged else pka1
+            if ph <= effective_pka:
+                continue
+            try:
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=-1, delta_h=-1
+                )
+            except Exception:
+                continue
+            rules.append(
+                _rule_entry(
+                    rule_id="aliphatic_amine_deprotonation",
+                    description=(
+                        f"aliphatic ammonium N-H deprotonated to neutral "
+                        f"amine at requested pH={ph:.2f} (approx pKa "
+                        f"{effective_pka:.1f}; pH > pKa)"
+                    ),
+                    smarts=protonated_smarts,
+                    atom_indices=[nitrogen_index],
+                    charge_delta=-1,
+                    pka_estimate=effective_pka,
+                    ph=ph,
+                    decision="neutral_aliphatic_amine",
+                )
+            )
+    return mol
+
+
+def _is_carbocyclic_aniline(
+    mol: Any, atom: Any, *, expected_charge: int = 0
+) -> bool:
+    """Match an exocyclic amine directly attached to an all-carbon aromatic ring."""
+
+    if atom.GetAtomicNum() != 7 or atom.GetIsAromatic():
+        return False
+    if int(atom.GetFormalCharge()) != expected_charge:
+        return False
+    if expected_charge == 0 and atom.GetTotalValence() > 3:
+        return False
+    if expected_charge == 1 and int(atom.GetTotalNumHs()) < 1:
+        return False
+    ring_info = mol.GetRingInfo()
+    carbocyclic_aromatic_atoms: set[int] = set()
+    for ring in ring_info.AtomRings():
+        if len(ring) == 6 and all(
+            mol.GetAtomWithIdx(int(idx)).GetIsAromatic()
+            and mol.GetAtomWithIdx(int(idx)).GetAtomicNum() == 6
+            for idx in ring
+        ):
+            carbocyclic_aromatic_atoms.update(int(idx) for idx in ring)
+    aryl_carbon_count = 0
+    for bond in atom.GetBonds():
+        if bond.GetBondType() != bond.GetBondType().SINGLE:
+            return False
+        neighbor = bond.GetOtherAtom(atom)
+        anum = neighbor.GetAtomicNum()
+        if neighbor.GetIsAromatic():
+            if anum != 6 or neighbor.GetIdx() not in carbocyclic_aromatic_atoms:
+                return False
+            aryl_carbon_count += 1
+        elif anum == 6:
+            for nb in neighbor.GetBonds():
+                other = nb.GetOtherAtom(neighbor)
+                if other.GetIdx() == atom.GetIdx():
+                    continue
+                if nb.GetBondType() == nb.GetBondType().DOUBLE:
+                    return False
+        elif anum in (7, 8, 9, 15, 16, 17, 35, 53):
+            return False
+    return aryl_carbon_count == 1
+
+
+def _apply_aniline_rules(
+    mol: Any, rules: list[dict[str, Any]], ph: float
+) -> Any:
+    pka = PKA_ESTIMATES["aniline"]
+    neutral_smarts = "[NX3;+0]c1ccccc1"
+    protonated_smarts = "[NX4;+1]c1ccccc1"
+    if ph < pka:
+        candidates = sorted(
+            atom.GetIdx()
+            for atom in mol.GetAtoms()
+            if _is_carbocyclic_aniline(mol, atom, expected_charge=0)
+        )
+        for nitrogen_index in candidates:
+            atom = mol.GetAtomWithIdx(nitrogen_index)
+            if not _is_carbocyclic_aniline(mol, atom, expected_charge=0):
+                continue
+            mol = _set_atom_charge_and_hydrogens(
+                mol, nitrogen_index, delta_charge=1, delta_h=1
+            )
+            rules.append(
+                _rule_entry(
+                    rule_id="aniline_protonation",
+                    description=(
+                        f"aniline aromatic amine N protonated to anilinium at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH < pKa)"
                     ),
                     smarts=neutral_smarts,
                     atom_indices=[nitrogen_index],
                     charge_delta=1,
                     pka_estimate=pka,
                     ph=ph,
-                    decision="protonated_ammonium",
+                    decision="protonated_anilinium",
                 )
             )
     elif ph > pka:
-        protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
-        if protonated_pattern is not None:
-            candidates = [
-                int(match[0])
-                for match in mol.GetSubstructMatches(
-                    protonated_pattern, uniquify=True
+        candidates = sorted(
+            atom.GetIdx()
+            for atom in mol.GetAtoms()
+            if _is_carbocyclic_aniline(mol, atom, expected_charge=1)
+        )
+        for nitrogen_index in candidates:
+            atom = mol.GetAtomWithIdx(nitrogen_index)
+            if not _is_carbocyclic_aniline(mol, atom, expected_charge=1):
+                continue
+            try:
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, nitrogen_index, delta_charge=-1, delta_h=-1
                 )
-                if _is_basic_aliphatic_amine(
-                    mol.GetAtomWithIdx(int(match[0])), expected_charge=1
+            except Exception:
+                continue
+            rules.append(
+                _rule_entry(
+                    rule_id="aniline_deprotonation",
+                    description=(
+                        f"anilinium N-H deprotonated to neutral aniline at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.1f}; pH > pKa)"
+                    ),
+                    smarts=protonated_smarts,
+                    atom_indices=[nitrogen_index],
+                    charge_delta=-1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision="neutral_aniline",
                 )
-            ]
-            for nitrogen_index in sorted(set(candidates)):
-                atom = mol.GetAtomWithIdx(nitrogen_index)
-                if not _is_basic_aliphatic_amine(atom, expected_charge=1):
-                    continue
-                try:
-                    mol = _set_atom_charge_and_hydrogens(
-                        mol, nitrogen_index, delta_charge=-1, delta_h=-1
-                    )
-                except Exception:
-                    continue
-                rules.append(
-                    _rule_entry(
-                        rule_id="aliphatic_amine_deprotonation",
-                        description=(
-                            f"aliphatic ammonium N-H deprotonated to neutral "
-                            f"amine at requested pH={ph:.2f} (approx pKa "
-                            f"{pka:.1f}; pH > pKa)"
-                        ),
-                        smarts=protonated_smarts,
-                        atom_indices=[nitrogen_index],
-                        charge_delta=-1,
-                        pka_estimate=pka,
-                        ph=ph,
-                        decision="neutral_aliphatic_amine",
-                    )
-                )
+            )
     return mol
+
+
+def _classify_aromatic_base_site(
+    mol: Any,
+    atom_index: int,
+    system_rings: list[tuple[int, ...]],
+) -> tuple[str, str, str, float, str] | None:
+    """Classify a candidate aromatic ring nitrogen into a safe base family.
+
+    Excludes non-basic/weakly basic poly-nitrogen heterocycles (tetrazole,
+    triazole, oxazole/thiazole, xanthine/caffeine, standalone diazines/triazines)
+    so they are never over-protonated into impossible poly-cations.
+    """
+
+    if any(_ring_has_exocyclic_carbonyl(mol, ring) for ring in system_rings):
+        return None
+
+    member_rings = [ring for ring in system_rings if atom_index in ring]
+    if not member_rings:
+        return None
+
+    # Check fused aminopurine (e.g., adenine: 6-ring with 2 N + 4 C fused to
+    # 5-ring with 2 N + 3 C, carrying an exocyclic -NH2 on the 6-ring).
+    six_rings = [r for r in system_rings if len(r) == 6]
+    five_rings = [r for r in system_rings if len(r) == 5]
+    is_fused_purine = False
+    is_aminopurine = False
+    if six_rings and five_rings:
+        for r6 in six_rings:
+            r6_nums = [mol.GetAtomWithIdx(i).GetAtomicNum() for i in r6]
+            if r6_nums.count(7) == 2 and r6_nums.count(6) == 4:
+                for r5 in five_rings:
+                    if len(set(r6) & set(r5)) >= 2:
+                        r5_nums = [
+                            mol.GetAtomWithIdx(i).GetAtomicNum() for i in r5
+                        ]
+                        if r5_nums.count(7) == 2 and r5_nums.count(6) == 3:
+                            is_fused_purine = True
+                            r6_set = set(r6)
+                            for idx in r6:
+                                atom = mol.GetAtomWithIdx(idx)
+                                if atom.GetAtomicNum() != 6:
+                                    continue
+                                for nb in atom.GetNeighbors():
+                                    if (
+                                        nb.GetIdx() not in r6_set
+                                        and not nb.GetIsAromatic()
+                                        and nb.GetAtomicNum() == 7
+                                    ):
+                                        is_aminopurine = True
+    if is_fused_purine:
+        if is_aminopurine and any(len(r) == 6 for r in member_rings):
+            return (
+                "purine",
+                "aminopurine aromatic N in fused 6-ring",
+                "[nX2r6;+0]",
+                PKA_ESTIMATES["purine"],
+                "purine_neutral_policy",
+            )
+        return None
+
+    # Inspect individual rings containing this nitrogen.
+    for ring in sorted(member_rings, key=len):
+        nums = [mol.GetAtomWithIdx(i).GetAtomicNum() for i in ring]
+        n_count = nums.count(7)
+        c_count = nums.count(6)
+        if len(ring) == 6:
+            # True pyridine / quinoline / isoquinoline: exactly 1 N, 5 C.
+            if n_count == 1 and c_count == 5:
+                return (
+                    "pyridine",
+                    "pyridine-like aromatic N in 6-ring",
+                    "[nX2r6;+0]",
+                    PKA_ESTIMATES["pyridine"],
+                    "pyridine_ph74_neutral_policy",
+                )
+        elif len(ring) == 5:
+            # Only 5-ring diazoles (2 N, 3 C); excludes triazole/tetrazole/oxazole/thiazole.
+            if n_count == 2 and c_count == 3:
+                n_indices = [
+                    i for i in ring if mol.GetAtomWithIdx(i).GetAtomicNum() == 7
+                ]
+                adjacent = mol.GetBondBetweenAtoms(n_indices[0], n_indices[1]) is not None
+                if adjacent:
+                    return (
+                        "imidazole",
+                        "pyrazole-like aromatic N in 5-ring",
+                        "[nX2r5;+0]",
+                        PKA_ESTIMATES["pyrazole"],
+                        "imidazole_ph74_neutral_policy",
+                    )
+                return (
+                    "imidazole",
+                    "imidazole-like pyridine N in 5-ring",
+                    "[nX2r5;+0]",
+                    PKA_ESTIMATES["imidazole"],
+                    "imidazole_ph74_neutral_policy",
+                )
+    return None
 
 
 def _record_aromatic_base_rules(
     mol: Any, rules: list[dict[str, Any]], ph: float
 ) -> Any:
-    from rdkit import Chem
+    """Apply pH-aware aromatic ring base rules with max-1 protonation per fused system."""
 
-    specs = (
-        (
-            "pyridine",
-            "pyridine-like aromatic N in 6-ring",
-            "[nX2r6;+0]",
-            "[n+;r6]",
-            PKA_ESTIMATES["pyridine"],
-            "pyridine_ph74_neutral_policy",
-        ),
-        (
-            "imidazole",
-            "imidazole-like pyridine N in 5-ring",
-            "[nX2r5;+0]",
-            "[n+;r5]",
-            PKA_ESTIMATES["imidazole"],
-            "imidazole_ph74_neutral_policy",
-        ),
-    )
-    for name, label, neutral_smarts, protonated_smarts, pka, neutral_rule_id in specs:
-        neutral_pattern = Chem.MolFromSmarts(neutral_smarts)
-        protonated_pattern = Chem.MolFromSmarts(protonated_smarts)
-        if ph < pka and neutral_pattern is not None:
-            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
-                atom_index = int(match[0])
-                atom = mol.GetAtomWithIdx(atom_index)
-                if atom.GetFormalCharge() != 0 or not atom.GetIsAromatic():
-                    continue
+    systems = _aromatic_ring_systems(mol)
+    for system_rings in systems:
+        system_atoms = sorted({idx for ring in system_rings for idx in ring})
+        # First deprotonate any pre-protonated [n+] if pH > its site pKa.
+        for atom_index in system_atoms:
+            atom = mol.GetAtomWithIdx(atom_index)
+            if (
+                atom.GetAtomicNum() != 7
+                or not atom.GetIsAromatic()
+                or int(atom.GetFormalCharge()) != 1
+                or int(atom.GetTotalNumHs()) < 1
+            ):
+                continue
+            spec = _classify_aromatic_base_site(mol, atom_index, system_rings)
+            if spec is None:
+                continue
+            name, label, _neutral_smarts, pka, _neutral_rule_id = spec
+            if ph <= pka:
+                continue
+            protonated_smarts = (
+                "[n+;r5]"
+                if any(len(r) == 5 and atom_index in r for r in system_rings)
+                else "[n+;r6]"
+            )
+            try:
+                mol = _set_atom_charge_and_hydrogens(
+                    mol, atom_index, delta_charge=-1, delta_h=-1
+                )
+            except Exception:
+                continue
+            rules.append(
+                _rule_entry(
+                    rule_id=f"{name}_deprotonation",
+                    description=(
+                        f"{label} cation deprotonated to neutral at "
+                        f"requested pH={ph:.2f} (approx pKa {pka:.2f}; "
+                        "pH > pKa)"
+                    ),
+                    smarts=protonated_smarts,
+                    atom_indices=[atom_index],
+                    charge_delta=-1,
+                    pka_estimate=pka,
+                    ph=ph,
+                    decision=f"neutral_{name}",
+                )
+            )
+
+        # Enforce invariant: at most one protonated aromatic ring N per fused system.
+        already_protonated = any(
+            mol.GetAtomWithIdx(idx).GetAtomicNum() == 7
+            and int(mol.GetAtomWithIdx(idx).GetFormalCharge()) > 0
+            for idx in system_atoms
+        )
+        candidates: list[tuple[float, int, tuple[str, str, str, float, str]]] = []
+        for atom_index in system_atoms:
+            atom = mol.GetAtomWithIdx(atom_index)
+            if (
+                atom.GetAtomicNum() != 7
+                or not atom.GetIsAromatic()
+                or int(atom.GetFormalCharge()) != 0
+                or int(atom.GetDegree()) != 2
+                or int(atom.GetTotalNumHs()) != 0
+            ):
+                continue
+            spec = _classify_aromatic_base_site(mol, atom_index, system_rings)
+            if spec is None:
+                continue
+            candidates.append((-spec[3], atom_index, spec))
+
+        if not candidates:
+            continue
+        # Pick highest-pKa site first (tie-break by smallest atom index).
+        candidates.sort()
+        protonated_in_system = already_protonated
+        for _neg_pka, atom_index, spec in candidates:
+            name, label, neutral_smarts, pka, neutral_rule_id = spec
+            if ph < pka and not protonated_in_system:
                 mol = _set_atom_charge_and_hydrogens(
                     mol, atom_index, delta_charge=1, delta_h=1
                 )
+                protonated_in_system = True
                 rules.append(
                     _rule_entry(
                         rule_id=f"{name}_protonation",
@@ -819,12 +1290,7 @@ def _record_aromatic_base_rules(
                         decision=f"protonated_{name}",
                     )
                 )
-        elif ph >= pka and neutral_pattern is not None:
-            for match in mol.GetSubstructMatches(neutral_pattern, uniquify=True):
-                atom_index = int(match[0])
-                atom = mol.GetAtomWithIdx(atom_index)
-                if atom.GetFormalCharge() != 0 or not atom.GetIsAromatic():
-                    continue
+            elif ph >= pka:
                 rules.append(
                     _rule_entry(
                         rule_id=neutral_rule_id,
@@ -835,36 +1301,6 @@ def _record_aromatic_base_rules(
                         smarts=neutral_smarts,
                         atom_indices=[atom_index],
                         charge_delta=0,
-                        pka_estimate=pka,
-                        ph=ph,
-                        decision=f"neutral_{name}",
-                    )
-                )
-        if ph > pka and protonated_pattern is not None:
-            for match in mol.GetSubstructMatches(
-                protonated_pattern, uniquify=True
-            ):
-                atom_index = int(match[0])
-                atom = mol.GetAtomWithIdx(atom_index)
-                if atom.GetFormalCharge() != 1 or atom.GetTotalNumHs() < 1:
-                    continue
-                try:
-                    mol = _set_atom_charge_and_hydrogens(
-                        mol, atom_index, delta_charge=-1, delta_h=-1
-                    )
-                except Exception:
-                    continue
-                rules.append(
-                    _rule_entry(
-                        rule_id=f"{name}_deprotonation",
-                        description=(
-                            f"{label} cation deprotonated to neutral at "
-                            f"requested pH={ph:.2f} (approx pKa {pka:.2f}; "
-                            "pH > pKa)"
-                        ),
-                        smarts=protonated_smarts,
-                        atom_indices=[atom_index],
-                        charge_delta=-1,
                         pka_estimate=pka,
                         ph=ph,
                         decision=f"neutral_{name}",
@@ -1004,11 +1440,13 @@ def _apply_ph74_heuristic_rules(
     rules: list[dict[str, Any]] = []
     try:
         mol = _apply_carboxylic_acid_rules(mol, rules, ph_value)
+        mol = _apply_tetrazole_rules(mol, rules, ph_value)
         mol = _apply_sulfonylurea_rules(mol, rules, ph_value)
         mol = _apply_sulfonamide_rules(mol, rules, ph_value)
         mol = _apply_phosphate_rules(mol, rules, ph_value)
         mol = _apply_amidine_guanidine_rules(mol, rules, ph_value)
         mol = _apply_aliphatic_amine_rules(mol, rules, ph_value)
+        mol = _apply_aniline_rules(mol, rules, ph_value)
         mol = _record_aromatic_base_rules(mol, rules, ph_value)
         mol = _apply_phenol_thiol_rules(mol, rules, ph_value)
     except Exception as exc:

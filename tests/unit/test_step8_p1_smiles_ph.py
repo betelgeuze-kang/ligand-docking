@@ -413,3 +413,41 @@ def test_cli_help_describes_ph_aware_approximate_pka_heuristic() -> None:
     assert "pH-aware" in help_text
     assert "approximate-pKa" in help_text
     assert "bounded pH 7.4 heuristic" not in help_text
+
+
+def test_heterocycle_and_polybasic_ph_truth_table() -> None:
+    """Regression guard against poly-nitrogen heterocycle over-protonation
+    (tetrazole/triazole/adenine/caffeine/pyrimidine) and proximal diamine
+    second-pKa depression (piperazine) + aniline + tetrazole deprotonation.
+    """
+    truth_table = (
+        ("tetrazole", "c1nn[nH]n1", {2.0: 0, 5.0: -1, 7.4: -1, 12.0: -1}),
+        ("losartan_core", "Cc1ccccc1-c1nn[nH]n1", {2.0: 0, 5.0: -1, 7.4: -1, 12.0: -1}),
+        ("tetrazolate_input", "c1nn[n-]n1", {2.0: 0, 5.0: -1, 7.4: -1, 12.0: -1}),
+        ("124_triazole", "c1nc[nH]n1", {2.0: 0, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("adenine", "Nc1ncnc2[nH]cnc12", {2.0: 1, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("caffeine", "Cn1c(=O)c2c(ncn2C)n(C)c1=O", {2.0: 0, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("pyrimidine", "c1cncnc1", {2.0: 0, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("imidazole", "c1c[nH]cn1", {2.0: 1, 5.0: 1, 7.4: 0, 12.0: 0}),
+        ("pyrazole", "c1cn[nH]c1", {2.0: 1, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("piperazine", "C1CNCCN1", {2.0: 2, 5.0: 2, 7.4: 1, 12.0: 0}),
+        ("piperazine_dication_input", "C1C[NH2+]CC[NH2+]1", {2.0: 2, 5.0: 2, 7.4: 1, 12.0: 0}),
+        ("aniline", "Nc1ccccc1", {2.0: 1, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("anilinium_input", "[NH3+]c1ccccc1", {2.0: 1, 5.0: 0, 7.4: 0, 12.0: 0}),
+        ("glycine", "NCC(=O)O", {2.0: 1, 5.0: 0, 7.4: 0, 12.0: -1}),
+    )
+    for label, smiles, expected_by_ph in truth_table:
+        for ph, expected_charge in expected_by_ph.items():
+            result = prepare_ligand_from_smiles(
+                smiles, ph=ph, protonation_policy="ph74_heuristic", seed=2026
+            )
+            assert result["status"] == "ok", f"{label} @ pH {ph}: {result}"
+            assert result["formal_charge"] == expected_charge, (
+                f"{label} @ pH {ph}: got {result['formal_charge']} "
+                f"({result['prepared_smiles']}), expected {expected_charge}"
+            )
+            validate_smiles_prep_payload(result)
+            parse_sdf_v2000(result["sdf_text"], backend="numpy")
+            assert result["claim_safe"] is False
+            for rule in _rules(result):
+                assert "pH 7.4" not in rule["description"]
