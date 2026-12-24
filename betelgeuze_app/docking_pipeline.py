@@ -1319,6 +1319,7 @@ def run_docking_pipeline(
     receptor_altloc_policy: str | None = None,
     receptor_connectivity_policy: str | None = None,
     guided_seeds: bool = False,
+    post_relax: bool = False,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1371,6 +1372,13 @@ def run_docking_pipeline(
         if guided_seeds and backend != "numpy":
             raise ValueError(
                 "guided_seeds=True requires the flagship v2 Rust ILS path "
+                "(scorer_version='v2', search_engine='ils')"
+            )
+        if not isinstance(post_relax, bool):
+            raise ValueError("post_relax must be a bool")
+        if post_relax and backend != "numpy":
+            raise ValueError(
+                "post_relax=True requires the flagship v2 Rust ILS path "
                 "(scorer_version='v2', search_engine='ils')"
             )
         if backend == "torch":
@@ -1513,6 +1521,7 @@ def run_docking_pipeline(
         guided_payload: dict[str, Any] | None = None
         guided_native_seed_count = 0
         guided_seed_summary: dict[str, Any] | None = None
+        post_relax_summary: dict[str, Any] | None = None
         scoring_session: Any | None = None
         large_ring_rigid_fallback = False
         large_ring_fallback_reason = ""
@@ -2097,6 +2106,76 @@ def run_docking_pipeline(
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            if post_relax:
+                from betelgeuze_engine_v2.docking.post_relax import (
+                    run_post_relax_top_k,
+                )
+
+                post_phase = time.perf_counter()
+                if (
+                    ligand.atom_count == orig_ligand_count
+                    and ligand_original.atom_count == orig_ligand_count
+                ):
+                    post_charge_atoms = ligand.atoms
+                else:
+                    post_charge_atoms = ligand_original.atoms
+                post_charges = [
+                    float(atom.partial_charge_e)
+                    if getattr(atom, "partial_charge_e", None) is not None
+                    else float(getattr(atom, "formal_charge", 0))
+                    for atom in post_charge_atoms
+                ]
+                if len(post_charges) != orig_ligand_count:
+                    post_charges = [
+                        float(getattr(atom, "formal_charge", 0))
+                        for atom in ligand_original.atoms
+                    ]
+                post_scorer_and_grad = None
+                if (
+                    scorer_v2_session is not None
+                    and ligand.atom_count == orig_ligand_count
+                ):
+                    def _post_relax_scorer_and_grad(
+                        coordinates: Any,
+                        _session: Any = scorer_v2_session,
+                    ) -> tuple[float, np.ndarray]:
+                        return _session.score_and_grad(
+                            np.asarray(coordinates, dtype=np.float64),
+                            soft_core=False,
+                        )
+
+                    post_scorer_and_grad = _post_relax_scorer_and_grad
+
+                def _post_relax_validity(
+                    coordinates: np.ndarray,
+                ) -> dict[str, Any]:
+                    diagnostic = diagnose_pose(
+                        coordinates,
+                        orig_ligand_elements,
+                        receptor_coordinates,
+                        receptor_elements,
+                        receptor_roles=receptor_validity_roles,
+                        bond_pairs=orig_ligand_bond_pairs,
+                        algorithm="sparse",
+                        reference_ligand_system=ligand_original,
+                        reference_ligand_coordinates=orig_ligand_coordinates,
+                        reference_stereochemistry_profile=ref_profile,
+                    )
+                    return _validity_payload(diagnostic)
+
+                post_payload = run_post_relax_top_k(
+                    evaluated_top,
+                    ligand_atom_count=orig_ligand_count,
+                    ligand_elements=orig_ligand_elements,
+                    ligand_charges=post_charges,
+                    receptor_coordinates=receptor_coordinates,
+                    receptor_elements=receptor_elements,
+                    validity_evaluator=_post_relax_validity,
+                    scorer_and_grad=post_scorer_and_grad,
+                )
+                timings["post_relax"] = time.perf_counter() - post_phase
+                post_payload["timings_sec"] = float(timings["post_relax"])
+                post_relax_summary = post_payload
             for item in evaluated_top:
                 item["interactions"] = analyze_pose_interactions(
                     receptor,
@@ -2318,6 +2397,11 @@ def run_docking_pipeline(
                 **(
                     {"guided_seeds": guided_seed_summary}
                     if guided_seed_summary is not None
+                    else {}
+                ),
+                **(
+                    {"post_relax": post_relax_summary}
+                    if post_relax_summary is not None
                     else {}
                 ),
                 **(
