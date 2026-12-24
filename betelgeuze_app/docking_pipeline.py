@@ -15,7 +15,8 @@ Composes the ported P0 modules into one deterministic execution path:
 6. rescore refined coordinates with ``scorer_v1``,
 7. diagnose pose validity with ``p0_validity``,
 
-and writes ``summary.json``, ``top_poses.json``, ``top_poses.pdb`` and a
+and writes ``summary.json``, ``top_poses.json``, ``top_poses.pdb``,
+``top_poses.sdf`` (when V2000 export succeeds; fail-closed otherwise) and a
 minimal ``receipt.json``.  This module deliberately makes no scientific
 validity claim: ``claim_safe`` is always ``False`` and the score is an
 uncalibrated chemistry-aware pose-ordering score with unvalidated proxy partial
@@ -52,6 +53,7 @@ from betelgeuze_engine_v2.docking.p0_validity import (
     diagnose_pose,
 )
 from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
+from betelgeuze_engine_v2.io.writers import write_multi_pose_sdf
 from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
@@ -80,6 +82,7 @@ DEFAULT_MAX_CONFORMERS = 8
 MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
 ENGINE_VERSION = "v0.5.0-beta"
+SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
 _LEGACY_STATE: dict[str, object] = {}
 
@@ -511,6 +514,76 @@ def _write_pose_pdb(
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _sdf_pose_properties(
+    item: Mapping[str, Any], *, rank: int
+) -> dict[str, str]:
+    """Build the frozen eight-tag SDF property table for one ranked pose."""
+    score = float(item["score"])
+    if not math.isfinite(score):
+        raise ValueError("non-finite pose score cannot be exported to SDF")
+    validity = item.get("validity")
+    valid = bool(
+        isinstance(validity, Mapping) and validity.get("valid") is True
+    )
+
+    def rescore_value(key: str) -> str:
+        if key not in item or item[key] is None:
+            return SDF_MISSING_RESCORE_VALUE
+        value = float(item[key])
+        if not math.isfinite(value):
+            raise ValueError(f"non-finite {key} cannot be exported to SDF")
+        return repr(value)
+
+    return {
+        "BETELGEUZE_RANK": str(int(rank)),
+        "BETELGEUZE_CANDIDATE_ID": str(item.get("candidate_id", "")),
+        "BETELGEUZE_SCORE_V2": repr(score),
+        "BETELGEUZE_RESCORE_R2": rescore_value("rescore_score"),
+        "BETELGEUZE_RESCORE_R35": rescore_value("rescorer_r3_score"),
+        "BETELGEUZE_PB_VALID": "true" if valid else "false",
+        "BETELGEUZE_ENGINE_VERSION": ENGINE_VERSION,
+        "BETELGEUZE_CLAIM_SAFE": "false",
+    }
+
+
+def _write_top_poses_sdf(
+    path: Path,
+    ligand: AllAtomSystem,
+    ranked_poses: Sequence[Mapping[str, Any]],
+) -> tuple[str | None, str | None]:
+    """Write ranked poses to one multi-record SDF, fail-closed on any error."""
+    try:
+        coordinates = [
+            np.asarray(item["coordinates"], dtype=np.float64)
+            for item in ranked_poses
+        ]
+        properties = [
+            _sdf_pose_properties(item, rank=rank)
+            for rank, item in enumerate(ranked_poses, start=1)
+        ]
+        titles = []
+        for rank, item in enumerate(ranked_poses, start=1):
+            title = (
+                f"Betelgeuze {ENGINE_VERSION} rank {rank} "
+                f"{item.get('candidate_id', '')}"
+            )
+            titles.append(" ".join(title.split())[:80])
+        write_multi_pose_sdf(
+            path,
+            ligand,
+            coordinates,
+            titles=titles,
+            properties=properties,
+        )
+        return str(path), None
+    except Exception as exc:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None, f"{type(exc).__name__}: {exc}"
+
+
 def _objective_value(objective: Any, coordinates: torch.Tensor) -> float:
     _ensure_legacy_loaded()
     sample = objective(coordinates.detach().clone())
@@ -778,6 +851,7 @@ def _failed_result(
             "status": "failed",
             "error": f"{error}; receipt write failed: {type(exc).__name__}: {exc}",
             "receipt_path": None,
+            "top_poses_sdf_path": None,
         }
     return {
         **summary,
@@ -785,6 +859,7 @@ def _failed_result(
         "error": error,
         "summary_path": str(out_dir / "summary.json"),
         "receipt_path": str(out_dir / "receipt.json"),
+        "top_poses_sdf_path": None,
     }
 
 
@@ -2014,6 +2089,7 @@ def run_docking_pipeline(
                     "summary": "summary.json",
                     "top_poses_json": "top_poses.json",
                     "top_poses_pdb": "top_poses.pdb",
+                    "top_poses_sdf": "top_poses.sdf",
                 },
             }
             _write_json(out_path / "top_poses.json", pose_payload)
@@ -2023,6 +2099,14 @@ def run_docking_pipeline(
                 ligand_original,
                 evaluated_top,
             )
+            sdf_path, sdf_error = _write_top_poses_sdf(
+                out_path / "top_poses.sdf",
+                ligand_original,
+                evaluated_top,
+            )
+            if sdf_path is None:
+                summary["outputs"]["top_poses_sdf"] = None
+                summary["sdf_export_error"] = sdf_error or "SDF export failed"
             timings["write"] = time.perf_counter() - phase
             summary["elapsed_sec"] = time.perf_counter() - started
             _write_json(out_path / "summary.json", summary)
@@ -2030,7 +2114,11 @@ def run_docking_pipeline(
                 "run_id": run_id,
                 "status": "ok",
                 "inputs_sha256": inputs_sha256,
-                "outputs": dict(summary["outputs"]),
+                "outputs": {
+                    key: value
+                    for key, value in summary["outputs"].items()
+                    if isinstance(value, str)
+                },
                 "elapsed_sec": time.perf_counter() - started,
                 "error": None,
             }
@@ -2040,6 +2128,7 @@ def run_docking_pipeline(
                 "summary_path": str(out_path / "summary.json"),
                 "top_poses_json_path": str(out_path / "top_poses.json"),
                 "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+                "top_poses_sdf_path": sdf_path,
                 "receipt_path": str(out_path / "receipt.json"),
                 "receipt": receipt,
             }
@@ -2720,6 +2809,7 @@ def run_docking_pipeline(
                 "summary": "summary.json",
                 "top_poses_json": "top_poses.json",
                 "top_poses_pdb": "top_poses.pdb",
+                "top_poses_sdf": "top_poses.sdf",
             },
         }
         _write_json(out_path / "top_poses.json", pose_payload)
@@ -2729,13 +2819,25 @@ def run_docking_pipeline(
             ligand_original,
             evaluated,
         )
+        sdf_path, sdf_error = _write_top_poses_sdf(
+            out_path / "top_poses.sdf",
+            ligand_original,
+            evaluated,
+        )
+        if sdf_path is None:
+            summary["outputs"]["top_poses_sdf"] = None
+            summary["sdf_export_error"] = sdf_error or "SDF export failed"
         timings["write"] = time.perf_counter() - phase
         _write_json(out_path / "summary.json", summary)
         receipt = {
             "run_id": run_id,
             "status": "ok",
             "inputs_sha256": inputs_sha256,
-            "outputs": dict(summary["outputs"]),
+            "outputs": {
+                key: value
+                for key, value in summary["outputs"].items()
+                if isinstance(value, str)
+            },
             "elapsed_sec": time.perf_counter() - started,
             "error": None,
         }
@@ -2745,6 +2847,7 @@ def run_docking_pipeline(
             "summary_path": str(out_path / "summary.json"),
             "top_poses_json_path": str(out_path / "top_poses.json"),
             "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+            "top_poses_sdf_path": sdf_path,
             "receipt_path": str(out_path / "receipt.json"),
             "receipt": receipt,
         }
