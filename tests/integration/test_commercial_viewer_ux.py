@@ -43,6 +43,190 @@ LEGACY_INDEX_STRINGS = (
     'id="fileInput" accept=".pdb,.cif,',
 )
 
+NODE_VM_HARNESS = r"""
+const assert = require("assert");
+const fs = require("fs");
+const vm = require("vm");
+
+const pdb = [
+  "MODEL        1",
+  "REMARK    RANK 1 SCORE -7.5000",
+  "ATOM      1  N   ALA A  10       0.000   0.000   0.000  1.00 20.00           N",
+  "ATOM      2  CA  GLY A  11       1.500   0.000   0.000  1.00 20.00           C",
+  "HETATM    3  N1  LIG L   1       2.800   0.000   0.000  1.00  0.00           N",
+  "ENDMDL",
+  "MODEL        2",
+  "REMARK    RANK 2 SCORE -6.2000",
+  "ATOM      1  N   ALA A  10       0.000   0.000   0.000  1.00 20.00           N",
+  "ATOM      2  CA  GLY A  11       1.500   0.000   0.000  1.00 20.00           C",
+  "HETATM    3  N1  LIG L   1       7.000   0.000   0.000  1.00  0.00           N",
+  "ENDMDL",
+  "END",
+].join("\n");
+const interactions = {
+  hbonds: [{
+    receptor_residue: "A:ALA10", chain_id: "A", residue_name: "ALA",
+    residue_number: 10, receptor_atom_name: "N", ligand_atom_name: "N1",
+    ligand_atom_index: 0, distance_angstrom: 2.8,
+  }],
+  key_residues: ["A:ALA10", "A:GLY11"],
+};
+
+const appCtx = {
+  console,
+  window: { location: { search: "", protocol: "http:" }, setTimeout, clearTimeout },
+  document: { addEventListener() {}, getElementById() { return null; } },
+  requestAnimationFrame: () => 0,
+  cancelAnimationFrame() {},
+};
+appCtx.window.window = appCtx.window;
+vm.createContext(appCtx);
+vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), appCtx);
+const viewer = appCtx.window.BetelgeuzeViewer;
+assert(viewer && typeof viewer.buildDockingOverlaySegments === "function");
+assert(viewer && typeof viewer.loadCompareSplit === "function");
+const models = viewer.parseDockingPoseModels(pdb);
+assert.strictEqual(models.length, 2);
+assert.strictEqual(models[0].rank, 1);
+assert.strictEqual(models[1].rank, 2);
+const seg1 = viewer.buildDockingOverlaySegments(pdb, interactions, { poseRank: 1 });
+assert(seg1.length >= 2, "expected hbond + key residue fallback");
+const hbond = seg1.find((segment) => segment.kind === "hbond");
+assert(hbond, "hbond segment missing");
+assert.deepStrictEqual(Array.from(hbond.start), [0, 0, 0]);
+assert(Math.abs(hbond.end[0] - 2.8) < 1e-6 && Math.abs(hbond.end[1]) < 1e-6);
+const gly = seg1.find((segment) => String(segment.residueLabel).includes("GLY11"));
+assert(gly, "key_residue fallback missing");
+assert.deepStrictEqual(Array.from(gly.start), [1.5, 0, 0]);
+const seg2 = viewer.buildDockingOverlaySegments(pdb, interactions, { poseRank: 2 });
+const hbond2 = seg2.find((segment) => segment.kind === "hbond");
+assert(hbond2 && Math.abs(hbond2.end[0] - 7.0) < 1e-6, "pose 2 model coords not selected");
+const split = viewer.splitPdbModelBlocks(pdb);
+assert.strictEqual(split.length, 2);
+const setResult = viewer.setDockingInteractions({ pdbText: pdb, interactions, poseRank: 2, jobId: "job-a" });
+assert.strictEqual(setResult.ok, true);
+assert.strictEqual(setResult.segmentCount, seg2.length);
+assert.strictEqual(viewer.getDockingOverlayState().dockingInteractions.poseRank, 2);
+viewer.clearDockingInteractions();
+assert.strictEqual(viewer.getDockingOverlayState().segmentCount, 0);
+
+(async () => {
+  const compare = await viewer.loadCompareSplit({
+    textA: split[0], textB: split[1], titleA: "Top-1", titleB: "Top-K",
+  });
+  assert.strictEqual(compare.ok, true);
+  assert.strictEqual(compare.mode, "compare");
+  assert.strictEqual(compare.viewerReady, false);
+  assert.strictEqual(viewer.getDockingOverlayState().viewerMode, "compare");
+  const cleared = await viewer.clearCompareSplit();
+  assert.strictEqual(cleared.ok, true);
+  assert.strictEqual(viewer.getDockingOverlayState().viewerMode, "single");
+
+  const nodes = {};
+  const makeNode = (id) => ({
+    id, value: "", disabled: false, files: [], dataset: {}, style: {},
+    classList: { toggle() {} }, addEventListener() {}, setAttribute() {},
+    querySelectorAll() { return []; }, replaceChildren() {}, appendChild() {}, click() {},
+  });
+  ["dockingApiToken", "dockingJobStatus", "btnDockingCompare", "btnDockingSingleView"].forEach((id) => {
+    nodes[id] = makeNode(id);
+  });
+  nodes.dockingApiToken.value = "secret-token";
+  const documentStub = {
+    readyState: "loading",
+    getElementById: (id) => nodes[id] || null,
+    createElement: (tag) => makeNode(tag),
+    addEventListener() {},
+    body: { appendChild() {} },
+  };
+  const fetchCalls = [];
+  const comparePayloads = [];
+  const pdb3 = pdb.replace(/\nEND$/, "") + "\n" + [
+    "MODEL        3",
+    "REMARK    RANK 3 SCORE -5.1000",
+    "ATOM      1  N   ALA A  10       0.000   0.000   0.000  1.00 20.00           N",
+    "ATOM      2  CA  GLY A  11       1.500   0.000   0.000  1.00 20.00           C",
+    "HETATM    3  N1  LIG L   1       9.000   0.000   0.000  1.00  0.00           N",
+    "ENDMDL",
+    "END",
+  ].join("\n");
+  const bridgeCtx = {
+    console, setTimeout, clearTimeout, Headers,
+    Event: class {}, Blob: class {},
+    URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} },
+    document: documentStub,
+    fetch: async (url, options = {}) => {
+      fetchCalls.push({
+        url: String(url),
+        auth: options.headers && options.headers.get ? options.headers.get("Authorization") : null,
+      });
+      if (String(url).includes("/artifacts/top_poses.pdb")) {
+        return { ok: true, status: 200, text: async () => pdb3, json: async () => ({}) };
+      }
+      return { ok: true, status: 200, json: async () => ({ status: "ok" }), text: async () => "" };
+    },
+    window: {
+      location: { protocol: "http:" },
+      sessionStorage: {
+        _store: {},
+        getItem(k) { return this._store[k] ?? null; },
+        setItem(k, v) { this._store[k] = v; },
+        removeItem(k) { delete this._store[k]; },
+      },
+      BetelgeuzeViewer: {
+        loadCompareSplit: async (payload) => {
+          comparePayloads.push(payload);
+          return { ok: true, mode: "compare", viewerReady: true };
+        },
+        clearCompareSplit: async () => ({ ok: true, mode: "single" }),
+        setDockingInteractions: () => ({ ok: true, segmentCount: 1 }),
+        clearDockingInteractions: () => ({ ok: true }),
+      },
+    },
+  };
+  bridgeCtx.window.window = bridgeCtx.window;
+  bridgeCtx.window.document = documentStub;
+  vm.createContext(bridgeCtx);
+  vm.runInContext(fs.readFileSync(process.argv[3], "utf8"), bridgeCtx);
+  const bridge = bridgeCtx.window.CommercialBridge;
+  assert(bridge && typeof bridge.splitPdbModels === "function");
+  assert.strictEqual(bridge.splitPdbModels(pdb3).length, 3);
+  const selection = bridge.selectCompareModels(pdb3);
+  assert.strictEqual(selection.modelCount, 3);
+  assert.strictEqual(selection.singleModel, false);
+  assert(selection.top1.includes("RANK 1"), "top1 model unexpected");
+  assert(selection.topK.includes("RANK 3"), "topK should be last model");
+  const singleSelection = bridge.selectCompareModels(split[0]);
+  assert.strictEqual(singleSelection.singleModel, true);
+  assert.strictEqual(singleSelection.top1, singleSelection.topK);
+  assert.strictEqual(bridge.selectCompareModels(""), null);
+  const auth = bridge.authHeaders();
+  assert.strictEqual(auth.get("Authorization"), "Bearer secret-token");
+  const explicit = bridge.authHeaders({ Authorization: "Bearer explicit" });
+  assert.strictEqual(explicit.get("Authorization"), "Bearer explicit");
+  const job = {
+    job_id: "job-42",
+    status: "succeeded",
+    artifacts: ["summary.json", "top_poses.pdb", "top_poses.sdf"],
+    summary: { ranking: [{ rank: 1, score: -7.5, interactions }] },
+  };
+  const compareResult = await bridge.loadCompareTop1VsTopK(job);
+  assert.strictEqual(compareResult.ok, true);
+  assert.strictEqual(fetchCalls.length, 1);
+  assert(fetchCalls[0].url.endsWith("/artifacts/top_poses.pdb"));
+  assert.strictEqual(fetchCalls[0].auth, "Bearer secret-token");
+  assert.strictEqual(comparePayloads.length, 1);
+  assert(comparePayloads[0].textA.includes("MODEL        1"));
+  assert(comparePayloads[0].textB.includes("MODEL        3"));
+  assert(comparePayloads[0].titleA.includes("Top-1"));
+  assert(comparePayloads[0].titleB.includes("Top-K"));
+  console.log("viewer node vm checks passed");
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
+"""
+
 
 def make_executor():
     def executor(receptor_path, ligand_path, out_dir, pocket):
@@ -150,8 +334,10 @@ def test_viewer_ux_static_html_and_js_contract():
     assert "anchor.download" in download_body
 
     load_body = _slice_between(bridge, "async function loadArtifactIntoViewer", "function triggerBindingFocus")
-    assert "authHeaders(" in load_body
+    assert "fetchArtifactText" in load_body
     assert "triggerBindingFocus();" in load_body
+    fetch_body = _slice_between(bridge, "async function fetchArtifactText", "async function ensureTopPosesPdbText")
+    assert "authHeaders(" in fetch_body
     focus_body = _slice_between(bridge, "function triggerBindingFocus", "async function loadResult")
     assert "btnFocusBinding" in focus_body
     assert "try {" in focus_body and "catch (error)" in focus_body
@@ -174,17 +360,105 @@ def test_viewer_ux_static_html_and_js_contract():
     assert ".artifact-sdf-download" in style
 
 
-def test_commercial_bridge_node_syntax_check():
+def test_commercial_viewer_node_syntax_check():
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not available")
+    for script in ("viewer/app.js", "viewer/commercial_bridge.js"):
+        result = subprocess.run(
+            [node, "--check", str(ROOT / script)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, f"{script}: {result.stderr}"
+
+
+def test_viewer_node_vm_pure_helpers_and_compare_flow(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not available")
+    harness = tmp_path / "viewer_vm_harness.js"
+    harness.write_text(NODE_VM_HARNESS, encoding="utf-8")
     result = subprocess.run(
-        [node, "--check", str(VIEWER / "commercial_bridge.js")],
+        [node, str(harness), str(VIEWER / "app.js"), str(VIEWER / "commercial_bridge.js")],
         capture_output=True,
         text=True,
         check=False,
+        timeout=30,
     )
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 0, f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    assert "viewer node vm checks passed" in result.stdout
+
+
+def test_wave2_compare_overlay_cif_and_legacy_cleanup_contract():
+    index = (VIEWER / "index.html").read_text(encoding="utf-8")
+    app_js = (VIEWER / "app.js").read_text(encoding="utf-8")
+    bridge = (VIEWER / "commercial_bridge.js").read_text(encoding="utf-8")
+    style = (VIEWER / "style.css").read_text(encoding="utf-8")
+
+    for text in LEGACY_INDEX_STRINGS:
+        assert text in index, text
+    assert 'id="dockingReceptorCifInput" accept=".cif,.mmcif"' in index
+    assert "Receptor (CIF/mmCIF, 선택)" in index
+    assert 'id="btnDockingCompare"' in index and "Top-1 vs Top-K 분할 비교" in index
+    assert 'id="btnDockingSingleView"' in index and "단일 뷰어 복원" in index
+    assert "compareSplitLayout" in index and "compareViewerA" in index and "compareViewerB" in index
+
+    # Legacy Wetlab / commercialization ops UI is removed from the commercial shell.
+    for removed in ("opsSurfaceStrip", "wetlabExecutionBadge", "engineQueueBadge",
+                    "viewerUsabilityBadge", "blockerSurfacePanel"):
+        assert removed not in index, removed
+    assert "Wave 2" in app_js and "blocker panel" in app_js
+    assert "loadCurrentBlockerSurface" in app_js
+
+    # app.js compare + docking interaction overlay API.
+    for token in (
+        "window.BetelgeuzeViewer", "loadCompareSplit", "clearCompareSplit",
+        "setDockingInteractions", "clearDockingInteractions",
+        "splitPdbModelBlocks", "parseDockingPoseModels", "buildDockingOverlaySegments",
+        "compareSplitLayout", "compareViewerA", "compareViewerB",
+        "compareViewerATitle", "compareViewerBTitle", "showCompareSplitLayout",
+        "loadStructureIntoNamedViewer", "state.viewerMode = 'compare'",
+        "state.viewerMode = 'single'", "interactionOverlay", "btnFocusBinding",
+        "window.loadStructureTextIntoViewer = loadStructureTextIntoViewer",
+        "dockingOverlaySegments",
+    ):
+        assert token in app_js, token
+    assert "showSingleViewerLayout" in _slice_between(app_js, "async function clearCompareSplit", "async function loadSceneIntoViewer")
+
+    # Bridge top-1 / top-K compare, overlay sync, and CIF receptor selection.
+    for token in (
+        "loadCompareTop1VsTopK", "restoreDockingSingleView", "btnDockingCompare",
+        "btnDockingSingleView", "splitPdbModels", "selectCompareModels",
+        "topPosesPdbCache", "syncDockingInteractionsForPose", "setDockingInteractions",
+        "clearDockingInteractions", "loadCompareSplit", "clearCompareSplit",
+        "dockingReceptorCifInput", "dockingReceptorInput", "top_poses.pdb", "top_poses.sdf",
+    ):
+        assert token in bridge, token
+    compare_body = _slice_between(bridge, "async function loadCompareTop1VsTopK", "async function restoreDockingSingleView")
+    assert "ensureTopPosesPdbText" in compare_body
+    assert "selectCompareModels" in compare_body
+    assert "loadCompareSplit" in compare_body
+    assert "titleA" in compare_body and "titleB" in compare_body
+    assert "Top-1" in compare_body and "Top-K" in compare_body
+    submit_body = _slice_between(bridge, "async function submitJob", "async function cancelJob")
+    assert "dockingReceptorCifInput" in submit_body
+    assert "receptorCif || receptorInput" in submit_body
+    assert "filename: receptor.name" in submit_body
+    overlay_body = _slice_between(bridge, "async function syncDockingInteractionsForPose", "function updateDockingCompareControls")
+    assert "authHeaders" in _slice_between(bridge, "async function fetchArtifactText", "async function ensureTopPosesPdbText")
+    assert "ensureTopPosesPdbText" in overlay_body
+    assert "setDockingInteractions" in overlay_body
+    assert "interactions:" in overlay_body
+    assert "innerHTML" not in bridge
+    assert "localStorage" not in bridge.lower()
+    assert ".docking-compare-tools" in style
+
+    # Required Wave 1 bridge tokens survive.
+    for token in ("score_terms", "interactions", "top pose interactions",
+                  "H-bond residues", "appendTopPoseDetails", "textContent"):
+        assert token in bridge, token
 
 
 def test_viewer_assets_served_and_auth_flow(tmp_path, monkeypatch):
@@ -197,14 +471,26 @@ def test_viewer_assets_served_and_auth_flow(tmp_path, monkeypatch):
         assert index.status_code == 200
         assert index.headers["content-type"].startswith("text/html")
         for text in (*LEGACY_INDEX_STRINGS, "dockingApiToken", "API Token (선택, Bearer)",
-                     "dockingPoseDetail", "btnFocusBinding"):
+                     "dockingPoseDetail", "btnFocusBinding",
+                     'id="dockingReceptorCifInput" accept=".cif,.mmcif"',
+                     "Receptor (CIF/mmCIF, 선택)", 'id="btnDockingCompare"',
+                     "Top-1 vs Top-K 분할 비교", 'id="btnDockingSingleView"', "단일 뷰어 복원"):
             assert text in index.text, text
+        for removed in ("opsSurfaceStrip", "wetlabExecutionBadge", "blockerSurfacePanel"):
+            assert removed not in index.text, removed
+        app_js = client.get("/static/app.js")
+        assert app_js.status_code == 200
+        for text in ("BetelgeuzeViewer", "loadCompareSplit", "setDockingInteractions",
+                     "buildDockingOverlaySegments", "interactionOverlay"):
+            assert text in app_js.text, text
         bridge = client.get("/commercial_bridge.js")
         assert bridge.status_code == 200
         for text in ("/api/v1/health", "/api/v1/docking/jobs", "loadStructureTextIntoViewer",
                      "sessionStorage", "authHeaders", "URL.createObjectURL",
                      "triggerBindingFocus", "btnFocusBinding", "top_poses.sdf",
-                     SDF_DOWNLOAD_LABEL):
+                     SDF_DOWNLOAD_LABEL, "loadCompareTop1VsTopK", "btnDockingCompare",
+                     "btnDockingSingleView", "selectCompareModels", "dockingReceptorCifInput",
+                     "setDockingInteractions", "loadCompareSplit"):
             assert text in bridge.text, text
         style = client.get("/style.css")
         assert style.status_code == 200

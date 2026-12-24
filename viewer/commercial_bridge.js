@@ -23,6 +23,9 @@
     apiToken: '',
     selectedPoseRank: 1,
     selectedPoseJobId: null,
+    topPosesPdbCache: null,
+    dockingOverlayRequestId: 0,
+    compareActive: false,
   };
 
   function byId(id) {
@@ -74,6 +77,49 @@
     return `${API_BASE}/api/v1/docking/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(name)}`;
   }
 
+  function splitPdbModels(text) {
+    const source = String(text || '');
+    const lines = source.split(/\r?\n/);
+    const blocks = [];
+    let current = null;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (/^MODEL\b/i.test(trimmed)) {
+        if (current && current.length) blocks.push(current);
+        current = [line];
+        continue;
+      }
+      if (/^ENDMDL\b/i.test(trimmed)) {
+        if (current && current.length) {
+          current.push(line);
+          blocks.push(current);
+          current = null;
+        }
+        continue;
+      }
+      if (current) current.push(line);
+    }
+    if (current && current.length) blocks.push(current);
+    if (!blocks.length) {
+      const trimmed = source.trim();
+      return trimmed ? [trimmed] : [];
+    }
+    return blocks.map((blockLines) => blockLines.join('\n').trim()).filter(Boolean);
+  }
+
+  function selectCompareModels(text) {
+    const models = splitPdbModels(text);
+    if (!models.length) return null;
+    const modelCount = models.length;
+    return {
+      models,
+      modelCount,
+      top1: models[0],
+      topK: modelCount > 1 ? models[modelCount - 1] : models[0],
+      singleModel: modelCount === 1,
+    };
+  }
+
   function responseErrorDetail(response, payload) {
     if (payload && payload.detail != null) {
       return typeof payload.detail === 'string' ? payload.detail : JSON.stringify(payload.detail);
@@ -89,6 +135,24 @@
       payload = null;
     }
     return responseErrorDetail(response, payload);
+  }
+
+  async function fetchArtifactText(jobId, name) {
+    const response = await fetch(artifactUrl(jobId, name), { headers: authHeaders() });
+    if (!response.ok) {
+      throw new Error(`${response.status} ${await parseErrorResponse(response)}`);
+    }
+    return response.text();
+  }
+
+  async function ensureTopPosesPdbText(jobId, name = 'top_poses.pdb') {
+    const cache = state.topPosesPdbCache;
+    if (cache && cache.jobId === jobId && String(cache.name).toLowerCase() === String(name).toLowerCase()) {
+      return cache.text;
+    }
+    const text = await fetchArtifactText(jobId, name);
+    state.topPosesPdbCache = { jobId, name, text };
+    return text;
   }
 
   function setStatus(message, tone = 'info') {
@@ -655,6 +719,11 @@
       });
     }
     renderPoseDetail(job, summary, resolvedRank);
+    if (job?.job_id) {
+      syncDockingInteractionsForPose(job, summary, resolvedRank).catch((error) => {
+        console.warn('docking overlay sync after pose selection failed', error);
+      });
+    }
   }
 
   function renderScoreChart(job) {
@@ -783,13 +852,207 @@
     });
   }
 
+  async function syncDockingInteractionsForPose(job, summary, rank, pdbTextOverride = null) {
+    const viewerApi = window.BetelgeuzeViewer;
+    if (!viewerApi || typeof viewerApi.setDockingInteractions !== 'function') return false;
+    if (!job || !job.job_id) return false;
+    if (!state.lastJob || state.lastJob.job_id !== job.job_id) return false;
+    const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
+    const pdbName = artifacts.find((name) => /^top_poses\.pdb$/i.test(name));
+    if (job.status !== 'succeeded' || !pdbName) {
+      if (typeof viewerApi.clearDockingInteractions === 'function') {
+        try { viewerApi.clearDockingInteractions(); } catch (error) {}
+      }
+      return false;
+    }
+    const pose = poseForRank(summary, rank)
+      || (Array.isArray(summary?.ranking) ? summary.ranking[0] : null);
+    if (!pose) {
+      if (typeof viewerApi.clearDockingInteractions === 'function') {
+        try { viewerApi.clearDockingInteractions(); } catch (error) {}
+      }
+      return false;
+    }
+    const requestId = ++state.dockingOverlayRequestId;
+    try {
+      const pdbText = typeof pdbTextOverride === 'string' && pdbTextOverride
+        ? pdbTextOverride
+        : await ensureTopPosesPdbText(job.job_id, pdbName);
+      if (requestId !== state.dockingOverlayRequestId) return false;
+      if (!state.lastJob || state.lastJob.job_id !== job.job_id) return false;
+      if (state.compareActive) return false;
+      const result = viewerApi.setDockingInteractions({
+        jobId: job.job_id,
+        poseRank: pose.rank ?? rank ?? 1,
+        interactions: pose.interactions && typeof pose.interactions === 'object' ? pose.interactions : {},
+        pdbText,
+        structureName: pdbName,
+        score: pose.score,
+        validity: pose.validity,
+        refined: pose.refined,
+      });
+      return Boolean(result?.ok);
+    } catch (error) {
+      console.warn('docking interaction overlay sync failed', error);
+      return false;
+    }
+  }
+
+  function updateDockingCompareControls(job = state.lastJob) {
+    const compareButton = byId('btnDockingCompare');
+    const singleButton = byId('btnDockingSingleView');
+    const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
+    const hasTopPosesPdb = artifacts.some((name) => /^top_poses\.pdb$/i.test(name));
+    const succeeded = job?.status === 'succeeded';
+    if (compareButton) {
+      compareButton.disabled = !(succeeded && hasTopPosesPdb);
+    }
+    if (singleButton) {
+      singleButton.disabled = !(succeeded || state.compareActive);
+    }
+  }
+
+  function resetViewerForNewJob(job = null) {
+    state.topPosesPdbCache = null;
+    state.dockingOverlayRequestId += 1;
+    state.compareActive = false;
+    const viewerApi = window.BetelgeuzeViewer;
+    try {
+      if (viewerApi && typeof viewerApi.clearDockingInteractions === 'function') {
+        viewerApi.clearDockingInteractions();
+      }
+    } catch (error) {
+      console.warn('clear docking interactions failed', error);
+    }
+    try {
+      if (viewerApi && typeof viewerApi.clearCompareSplit === 'function') {
+        const pending = viewerApi.clearCompareSplit();
+        if (pending && typeof pending.catch === 'function') {
+          pending.catch((error) => console.warn('clear compare split failed', error));
+        }
+      }
+    } catch (error) {
+      console.warn('clear compare split failed', error);
+    }
+    updateDockingCompareControls(job);
+  }
+
+  async function loadCompareTop1VsTopK(job = state.lastJob) {
+    if (!job || !job.job_id) {
+      setStatus('비교할 도킹 잡 결과가 없습니다.', 'warn');
+      return { ok: false, reason: 'no_job' };
+    }
+    if (job.status !== 'succeeded') {
+      setStatus('도킹 잡이 완료된 뒤 분할 비교를 실행할 수 있습니다.', 'warn');
+      return { ok: false, reason: 'job_not_succeeded' };
+    }
+    const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
+    const pdbName = artifacts.find((name) => /^top_poses\.pdb$/i.test(name));
+    if (!pdbName) {
+      setStatus('분할 비교할 top_poses.pdb 아티팩트가 없습니다.', 'warn');
+      return { ok: false, reason: 'missing_top_poses_pdb' };
+    }
+    const viewerApi = window.BetelgeuzeViewer;
+    if (!viewerApi || typeof viewerApi.loadCompareSplit !== 'function') {
+      setStatus('분할 비교 뷰어 API를 찾을 수 없습니다 (app.js 로드 확인).', 'error');
+      return { ok: false, reason: 'missing_compare_api' };
+    }
+    try {
+      const pdbText = await ensureTopPosesPdbText(job.job_id, pdbName);
+      const selection = selectCompareModels(pdbText);
+      if (!selection) {
+        setStatus('top_poses.pdb에서 비교할 포즈 모델을 찾지 못했습니다.', 'warn');
+        return { ok: false, reason: 'empty_pdb' };
+      }
+      state.dockingOverlayRequestId += 1;
+      if (typeof viewerApi.clearDockingInteractions === 'function') {
+        try { viewerApi.clearDockingInteractions(); } catch (error) {}
+      }
+      state.compareActive = false;
+      const titleA = `Top-1 · model 1/${selection.modelCount}`;
+      const titleB = selection.singleModel
+        ? `Top-K · model 1/${selection.modelCount} (단일 모델)`
+        : `Top-K · model ${selection.modelCount}/${selection.modelCount}`;
+      const result = await viewerApi.loadCompareSplit({
+        textA: selection.top1,
+        textB: selection.topK,
+        titleA,
+        titleB,
+        formatA: 'pdb',
+        formatB: 'pdb',
+        jobId: job.job_id,
+      });
+      if (result?.ok) {
+        state.compareActive = true;
+        if (result.viewerReady === false) {
+          setStatus(`Top-1 vs Top-K 분할 비교 레이아웃 준비됨 (models=${selection.modelCount}, Mol* 뷰어 미가용)`, 'warn');
+        } else if (selection.singleModel) {
+          setStatus('Top-1 vs Top-K 분할 비교 완료 (단일 모델: A/B 동일 포즈)', 'ok');
+        } else {
+          setStatus(`Top-1 vs Top-K 분할 비교 완료 (models=${selection.modelCount})`, 'ok');
+        }
+      } else {
+        setStatus(`Top-1 vs Top-K 분할 비교 실패: ${result?.reason || 'viewer unavailable'}`, 'warn');
+      }
+      updateDockingCompareControls(job);
+      return result || { ok: false };
+    } catch (error) {
+      setStatus(`Top-1 vs Top-K 분할 비교 실패: ${error.message}`, 'error');
+      updateDockingCompareControls(job);
+      return { ok: false, reason: String(error?.message || error) };
+    }
+  }
+
+  async function restoreDockingSingleView() {
+    const job = state.lastJob;
+    const viewerApi = window.BetelgeuzeViewer;
+    state.dockingOverlayRequestId += 1;
+    try {
+      if (viewerApi && typeof viewerApi.clearDockingInteractions === 'function') {
+        viewerApi.clearDockingInteractions();
+      }
+    } catch (error) {
+      console.warn('clear docking interactions failed', error);
+    }
+    try {
+      if (viewerApi && typeof viewerApi.clearCompareSplit === 'function') {
+        await viewerApi.clearCompareSplit();
+      }
+    } catch (error) {
+      console.warn('clear compare split failed', error);
+    }
+    state.compareActive = false;
+    state.dockingOverlayRequestId += 1;
+    const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
+    const poseName = artifacts.find((name) => /^top_poses\.pdb$/i.test(name))
+      || artifacts.find((name) => /^top_poses\.sdf$/i.test(name))
+      || artifacts.find((name) => /\.pdb$/i.test(name))
+      || artifacts.find((name) => /\.sdf$/i.test(name));
+    if (job && job.status === 'succeeded' && poseName) {
+      try {
+        await loadArtifactIntoViewer(job.job_id, poseName);
+      } catch (error) {
+        setStatus(`단일 뷰어 복원 실패: ${error.message}`, 'error');
+        updateDockingCompareControls(job);
+        return { ok: false, reason: String(error?.message || error) };
+      }
+    } else if (job) {
+      await syncDockingInteractionsForPose(job, job.summary, state.selectedPoseRank);
+    }
+    updateDockingCompareControls(job);
+    setStatus('단일 뷰어로 복원했습니다.', 'ok');
+    return { ok: true, mode: 'single' };
+  }
+
   function renderJob(job) {
     state.lastJob = job;
     state.jobId = job?.job_id || null;
     const incomingJobId = job?.job_id || null;
-    if (incomingJobId !== state.selectedPoseJobId) {
+    const isNewJob = incomingJobId !== state.selectedPoseJobId;
+    if (isNewJob) {
       state.selectedPoseJobId = incomingJobId;
       state.selectedPoseRank = 1;
+      resetViewerForNewJob(job);
     }
     const jobNode = byId('dockingJobId');
     if (jobNode) jobNode.textContent = job?.job_id ? `job: ${job.job_id}` : 'job: -';
@@ -804,15 +1067,30 @@
     renderSummary(job);
     renderScoreChart(job);
     renderArtifacts(job);
+    updateDockingCompareControls(job);
+    if (job?.status === 'succeeded') {
+      syncDockingInteractionsForPose(job, job.summary, state.selectedPoseRank).catch((error) => {
+        console.warn('docking overlay sync after job render failed', error);
+      });
+    }
     setBusy(false);
   }
 
-  async function loadArtifactIntoViewer(jobId, name) {
-    const response = await fetch(artifactUrl(jobId, name), { headers: authHeaders() });
-    if (!response.ok) {
-      throw new Error(`${response.status} ${await parseErrorResponse(response)}`);
+  async function loadArtifactIntoViewer(jobId, name, preloadedText = null) {
+    if (state.compareActive) {
+      state.compareActive = false;
+      const viewerApi = window.BetelgeuzeViewer;
+      try {
+        if (viewerApi && typeof viewerApi.clearCompareSplit === 'function') {
+          await viewerApi.clearCompareSplit();
+        }
+      } catch (error) {
+        console.warn('clear compare split before artifact load failed', error);
+      }
     }
-    const text = await response.text();
+    const text = typeof preloadedText === 'string'
+      ? preloadedText
+      : await fetchArtifactText(jobId, name);
     const lower = String(name).toLowerCase();
     const format = /\.(cif|mmcif)$/.test(lower)
       ? 'mmcif'
@@ -825,6 +1103,18 @@
     await loader(text, format);
     setStatus(`뷰어에 ${name} 로드를 완료했습니다.`, 'ok');
     triggerBindingFocus();
+    if (/^top_poses\.pdb$/i.test(String(name))) {
+      state.topPosesPdbCache = { jobId, name, text };
+      const job = state.lastJob && state.lastJob.job_id === jobId ? state.lastJob : null;
+      if (job) {
+        await syncDockingInteractionsForPose(job, job.summary, state.selectedPoseRank, text);
+      }
+    } else if (/\.(pdb|ent|cif|mmcif|sdf|sd|mol|mol2)$/i.test(String(name))) {
+      const viewerApi = window.BetelgeuzeViewer;
+      if (viewerApi && typeof viewerApi.clearDockingInteractions === 'function') {
+        try { viewerApi.clearDockingInteractions(); } catch (error) {}
+      }
+    }
   }
 
   function triggerBindingFocus() {
@@ -850,6 +1140,11 @@
 
   async function loadResult(job) {
     if (!job || !job.job_id) return;
+    if (!state.lastJob || state.lastJob.job_id !== job.job_id) {
+      state.lastJob = job;
+      state.jobId = job.job_id;
+    }
+    updateDockingCompareControls(job);
     const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
     const poseName = artifacts.find((name) => /^top_poses\.pdb$/i.test(name))
       || artifacts.find((name) => /^top_poses\.sdf$/i.test(name))
@@ -861,6 +1156,9 @@
     }
     try {
       await loadArtifactIntoViewer(job.job_id, poseName);
+      if (job.status === 'succeeded') {
+        await syncDockingInteractionsForPose(job, job.summary, state.selectedPoseRank);
+      }
     } catch (error) {
       setStatus(`결과 구조 로드 실패: ${error.message}`, 'error');
     }
@@ -899,8 +1197,10 @@
 
   async function submitJob() {
     const receptorInput = byId('dockingReceptorInput');
+    const receptorCifInput = byId('dockingReceptorCifInput');
     const ligandInput = byId('dockingLigandInput');
-    const receptor = receptorInput?.files?.[0];
+    const receptorCif = receptorCifInput?.files?.[0] || null;
+    const receptor = receptorCif || receptorInput?.files?.[0] || null;
     const ligand = ligandInput?.files?.[0];
     if (!receptor || !ligand) {
       setStatus('receptor와 ligand 파일을 모두 선택하세요.', 'warn');
@@ -986,6 +1286,16 @@
     const submit = byId('btnDockingSubmit');
     if (!submit) return;
     submit.addEventListener('click', submitJob);
+    byId('btnDockingCompare')?.addEventListener('click', () => {
+      loadCompareTop1VsTopK(state.lastJob).catch((error) => {
+        setStatus(`Top-1 vs Top-K 분할 비교 실패: ${error.message}`, 'error');
+      });
+    });
+    byId('btnDockingSingleView')?.addEventListener('click', () => {
+      restoreDockingSingleView().catch((error) => {
+        setStatus(`단일 뷰어 복원 실패: ${error.message}`, 'error');
+      });
+    });
     byId('btnDockingCancel')?.addEventListener('click', cancelJob);
     byId('btnDockingRefresh')?.addEventListener('click', () => {
       checkHealth();
@@ -1009,6 +1319,11 @@
     getApiToken,
     triggerBindingFocus,
     selectPoseRank,
+    loadCompareTop1VsTopK,
+    restoreDockingSingleView,
+    splitPdbModels,
+    selectCompareModels,
+    syncDockingInteractionsForPose,
     getLastJob: () => state.lastJob,
   };
 
