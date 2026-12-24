@@ -50,6 +50,31 @@ scientific claim from a package version.
   top-1 (`64/85`, `74/100`, `82/87`) and `guided_seeds` was mixed/neutral.
   Both remain opt-in defaults off, not promoted to default; reduced-budget
   numbers are not comparable to sealed e16/p32 tables.
+- **Bounded LIT-PCBA VS enrichment diagnostic (§3d):** deterministic
+  5-target subset (ESR1_ago 13/100, ESR1_ant 100/100, MTORC1 97/100,
+  PPARG 27/100, TP53 79/100; pooled `N=816` = 316 actives + 500 decoys; all
+  actives retained, deterministic first 100 decoys/target, inflated 38.7%
+  prevalence). Fast screening budget (`e=4/p=8`, single thread,
+  `refine=False`, `top_k=1`, `max_conformers=1`, `v2+ils+r35`) vs `smina`
+  Vina (`exhaustiveness=4`, `num_modes=1`, `seed=7`, `cpu=4`) on identical
+  pH 7.4-heuristic prepared SDFs/receptors/pockets, 0 failures. Pooled
+  Betelgeuze EF1% `1.435` vs smina `1.722` (**worse**), EF5% `1.512` vs
+  `1.134`, BEDROC(80.5) `0.600` vs `0.489`, ROC-AUC `0.603` vs `0.596`,
+  PR-AUC `0.492` vs `0.457`, mean wall `2.107` vs `5.186 s/ligand`
+  (~2.46× faster); per-target mixed (EF1% Betelgeuze/smina: ESR1_ago
+  `4.346/0`, ESR1_ant `1.000/2.000`, MTORC1 `1.015/0`, PPARG `4.704/0`,
+  TP53 `0.000/2.266`; BEDROC: `0.250/0.000`, `0.465/0.854`, `0.594/0.245`,
+  `0.983/0.074`, `0.362/0.888`). Pooled concatenation is diagnostic only and
+  uncalibrated; conditional bounded subset, not comparable to full-library
+  LIT-PCBA or sealed e16/p32 tables; no default/affinity/claim promotion.
+  Reports: `benchmarks/docking_search_v2/evidence/vs_enrichment_report.json`
+  + `.md` (`claim_safe=False`, `calibrated=False`,
+  `scientifically_validated=False`).
+- **Integrated SMILES E2E and batch coverage:** committed integrated CLI/API
+  SMILES→pH 7.4→dock E2E (`tests/integration/test_step7_integrated_smiles_e2e.py`)
+  and 100-ligand batch failure-isolation/artifacts/metrics/stale-recovery
+  coverage (`tests/integration/test_step7_api_smiles_batch.py`), plus
+  zero-torch preparation tests (`tests/unit/test_step7_smiles_prep.py`).
 - **Sealed benchmark boundary unchanged:** no benchmark table/number,
   `CASF-85` disclosure, Source C limitation, or claim caveat is altered; the
   `v0.7.1-beta` and `v0.7.0-beta` notes below remain historical context.
