@@ -16,6 +16,7 @@ LIGAND_SDF = "ligand\n  test\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\nM  END\
 EXPECTED_PATHS = {
     "/", "/api/v1/health", "/api/v1/docking/jobs", "/api/v1/docking/jobs/{job_id}",
     "/api/v1/docking/jobs/{job_id}/artifacts/{filename}", "/api/v1/docking/jobs/{job_id}/cancel",
+    "/api/v1/docking/batches",
 }
 
 def make_executor(seen_pockets=None):
@@ -143,6 +144,7 @@ def test_openapi_exposes_only_commercial_routes(client):
     paths = set(response.json()["paths"])
     assert paths == EXPECTED_PATHS
     assert set(response.json()["paths"]["/api/v1/docking/jobs"]) == {"get", "post"}
+    assert set(response.json()["paths"]["/api/v1/docking/batches"]) == {"get", "post"}
     joined = " ".join(paths).lower()
     for forbidden in ("cameo", "casp", "cleanup", "goal", "license", "audit", "benchmark",
                       "product", "validated", "security", "metrics", "simulate"):
@@ -196,8 +198,7 @@ def test_executor_failure_and_pipeline_failure_are_reported(tmp_path):
 def test_submit_validation_errors(client):
     no_ligand = client.post("/api/v1/docking/jobs", json={"receptor": job_payload()["receptor"]})
     assert no_ligand.status_code == 422
-    for body in (job_payload(receptor="receptor.txt"), job_payload(receptor="receptor.cif"),
-                 job_payload(receptor="receptor.mmcif"), job_payload(receptor="receptor.ent"),
+    for body in (job_payload(receptor="receptor.txt"), job_payload(receptor="receptor.ent"),
                  job_payload(ligand="ligand.smi"), job_payload(ligand="ligand.sd"),
                  job_payload(ligand="ligand.mol2"), job_payload(ligand="ligand.txt"),
                  job_payload(ligand_content=""), job_payload(receptor_content="")):
@@ -207,6 +208,20 @@ def test_submit_validation_errors(client):
                        {"center": [0, 0, 0], "size": [10, 0, 10]}):
         response = client.post("/api/v1/docking/jobs", json=job_payload(pocket=bad_pocket))
         assert response.status_code == 400, bad_pocket
+
+def test_cif_and_mmcif_receptor_uploads_are_accepted(client):
+    for receptor_name, content in (
+        ("receptor.cif", "data_test\n_cell.length_a 10.0\n"),
+        ("receptor.mmcif", "data_test\n_cell.length_a 12.0\n"),
+    ):
+        response = client.post(
+            "/api/v1/docking/jobs",
+            json=job_payload(receptor=receptor_name, receptor_content=content),
+        )
+        assert response.status_code == 202, response.text
+        job = wait_terminal(client, response.json()["job_id"])
+        assert job["status"] == "succeeded"
+        assert {"summary.json", "top_poses.pdb"} <= set(job["artifacts"])
 
 def test_auth_required_enforcement(tmp_path, monkeypatch):
     monkeypatch.setenv("PRODUCT_API_AUTH_REQUIRED", "1")

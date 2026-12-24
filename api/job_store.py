@@ -820,6 +820,135 @@ class SQLiteJobStore:
             conn.commit()
         return self.get_job(job_id)
 
+    def has_claimable_jobs(self) -> bool:
+        """Return whether a worker could currently claim or expire a job."""
+
+        now = _utc_now()
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT 1
+                FROM simulation_jobs
+                WHERE (
+                    status IN ('submitted', 'retry_ready')
+                    AND attempt_count < max_attempts
+                )
+                OR (
+                    status='running'
+                    AND lease_expires_at_utc != ''
+                    AND lease_expires_at_utc <= ?
+                )
+                LIMIT 1
+                """,
+                (now,),
+            ).fetchone()
+        return row is not None
+
+    def recover_stale_running_jobs(
+        self,
+        *,
+        error: str = "server restarted while job was running",
+    ) -> list[dict[str, Any]]:
+        """Requeue or fail jobs left running by a previous server process.
+
+        Unlike lease-expiry recovery in :meth:`acquire_next_job`, this runs
+        once at commercial app startup so any persisted ``running`` row is
+        immediately recoverable without waiting for its old lease to expire.
+        Rows that already exhausted their retry budget fail closed.
+        """
+
+        now = _utc_now()
+        recovered_ids: list[str] = []
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                """
+                SELECT job_id, attempt_count, max_attempts
+                FROM simulation_jobs
+                WHERE status='running'
+                ORDER BY created_at_utc ASC, job_id ASC
+                """
+            ).fetchall()
+            for row in rows:
+                job_id = str(row["job_id"])
+                exhausted = int(row["attempt_count"]) >= int(row["max_attempts"])
+                if exhausted:
+                    next_status = "failed"
+                    next_error = f"{error}; retry budget exhausted"
+                else:
+                    next_status = "retry_ready"
+                    next_error = ""
+                conn.execute(
+                    """
+                    UPDATE simulation_jobs
+                    SET status=?, error=?, worker_id='', attempt_token='',
+                        lease_expires_at_utc='', heartbeat_at_utc='',
+                        updated_at_utc=?
+                    WHERE job_id=? AND status='running'
+                    """,
+                    (next_status, next_error, now, job_id),
+                )
+                self._insert_outbox_event(
+                    conn,
+                    job_id=job_id,
+                    event_type="job_status_changed",
+                    payload=_outbox_summary_for_status(
+                        job_id,
+                        next_status,
+                        error=next_error,
+                    ),
+                    now=now,
+                )
+                recovered_ids.append(job_id)
+            conn.commit()
+        records: list[dict[str, Any]] = []
+        for job_id in recovered_ids:
+            record = self.get_job(job_id)
+            if record is not None:
+                records.append(record)
+        return records
+
+    def cancel_job(self, job_id: str, *, error: str = "") -> dict[str, Any] | None:
+        """Atomically cancel a non-terminal job while preserving terminal states."""
+
+        now = _utc_now()
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT status FROM simulation_jobs WHERE job_id=?",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                conn.rollback()
+                return None
+            current = str(row["status"])
+            if current in {"completed", "failed", "cancelled", "succeeded"}:
+                conn.rollback()
+            else:
+                conn.execute(
+                    """
+                    UPDATE simulation_jobs
+                    SET status='cancelled', error=?, worker_id='', attempt_token='',
+                        lease_expires_at_utc='', heartbeat_at_utc='',
+                        updated_at_utc=?
+                    WHERE job_id=? AND status=?
+                    """,
+                    (error, now, job_id, current),
+                )
+                self._insert_outbox_event(
+                    conn,
+                    job_id=job_id,
+                    event_type="job_status_changed",
+                    payload=_outbox_summary_for_status(
+                        job_id,
+                        "cancelled",
+                        error=error,
+                    ),
+                    now=now,
+                )
+                conn.commit()
+        return self.get_job(job_id)
+
     def get_job(self, job_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:
             row = conn.execute(
