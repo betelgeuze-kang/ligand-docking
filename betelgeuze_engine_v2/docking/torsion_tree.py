@@ -27,7 +27,7 @@ import numpy as np
 
 from betelgeuze_app.docking_torsions import ring_bond_pairs
 from betelgeuze_engine_v2.docking.p0_refinement import P0TorsionRotor
-from betelgeuze_engine_v2.molecular.models import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2._array_backend import to_numpy
 
 _UNDECLARED_BOND_STEREO = frozenset({"", "none", "unspecified", "unknown"})

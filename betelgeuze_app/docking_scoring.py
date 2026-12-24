@@ -38,10 +38,11 @@ from betelgeuze_engine_v2._array_backend import (
     to_numpy,
 )
 from betelgeuze_engine_v2.docking.p0_refinement.types import P0ObjectiveSample
-from betelgeuze_engine_v2.molecular import (
+from betelgeuze_engine_v2._numpy_molecular import (
     AllAtomSystem,
     canonical_coordinates_sha256,
     canonical_system_sha256,
+    molecular_types_for,
 )
 
 from betelgeuze_app import docking_prep
@@ -1076,7 +1077,8 @@ def crop_receptor_to_pocket(
         int(residue.index): new_index
         for new_index, residue in enumerate(selected_residues)
     }
-    from betelgeuze_engine_v2.molecular.models import Atom, Bond, Chain, Residue
+    _mt = molecular_types_for(receptor)
+    Atom, Bond, Chain, Residue = _mt.Atom, _mt.Bond, _mt.Chain, _mt.Residue
 
     chain_by_index = {int(chain.index): chain for chain in receptor.chains}
     new_chains = []
@@ -1995,7 +1997,7 @@ def _balance_receptor_charges_for_scorer(
         raise ValueError("receptor charge balancing produced non-finite charges")
     if not math.isclose(math.fsum(new_charges), target, rel_tol=0.0, abs_tol=1.0e-8):
         raise ValueError("receptor charge balancing did not conserve total charge")
-    from betelgeuze_engine_v2.molecular.models import Atom
+    Atom = molecular_types_for(receptor_system).Atom
 
     unprotected_set = set(unprotected)
     atoms = tuple(

@@ -27,7 +27,7 @@ from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
     derive_stereochemistry_reference,
     validate_pose_against_reference,
 )
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2._array_backend import array_like, to_numpy
 
 _HYDROGEN_ELEMENTS = frozenset({"H", "D"})

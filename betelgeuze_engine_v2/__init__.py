@@ -503,17 +503,6 @@ __all__ = [
     'validate_all_atom_system',
 ]
 
-# Torch-free molecular identity/integrity contracts are installed eagerly; the
-# remaining legacy torch stack installers stay lazy until a legacy symbol is used.
-from .stack_round3_molecular import (  # noqa: E402
-    install_stack_round3_molecular as _install_r3_molecular,
-)
-from .stack_round3_integrity_compat import (  # noqa: E402
-    install_stack_round3_integrity_compat as _install_r3_integrity,
-)
-_LEGACY_STATE["STACK_ROUND3_MOLECULAR_SHA256"] = _install_r3_molecular()
-_LEGACY_STATE["STACK_ROUND3_INTEGRITY_COMPAT_SHA256"] = _install_r3_integrity()
-
 # Preserve the historical eager-installer behavior for legacy processes that
 # already imported torch before Engine v2; pure NumPy inference processes never
 # enter this branch.

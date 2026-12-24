@@ -24,7 +24,7 @@ from betelgeuze_engine_v2.docking.p0_refinement import (
     MAX_P0_REFINEMENT_ROTORS,
     P0TorsionRotor,
 )
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 
 AUTHENTICATED_DOCKING_MACROCYCLE_MIN_RING_ATOMS = 12
 

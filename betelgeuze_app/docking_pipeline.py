@@ -52,7 +52,7 @@ from betelgeuze_engine_v2.docking.p0_validity import (
     diagnose_pose,
 )
 from betelgeuze_engine_v2.io import parse_pdb, parse_sdf_v2000
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
 from betelgeuze_app.docking_interactions import analyze_pose_interactions

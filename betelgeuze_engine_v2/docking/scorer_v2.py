@@ -27,7 +27,7 @@ from betelgeuze_engine_v2.docking.p0_refinement.types import (
     P0ObjectiveSample,
     P0TorsionRotor,
 )
-from betelgeuze_engine_v2.molecular.models import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 
 SCORER_V2_BACKEND_ID = "betelgeuze_engine_v2.docking.scorer_v2"
 SCORER_V2_SCHEMA_ID = "betelgeuze.engine_v2_scorer_v2/1.0.0"

@@ -11,15 +11,9 @@ from dataclasses import dataclass, field, replace
 import re
 from typing import Any, Mapping
 
-import numpy as np
+import torch
 
 from betelgeuze_engine_v2.contracts import ALL_ATOM_SCHEMA_ID, ClaimStage
-from betelgeuze_engine_v2._array_backend import (
-    is_floating_array,
-    is_tensor_like,
-    lazy_import_torch,
-    to_numpy,
-)
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -90,44 +84,29 @@ class Atom:
     metadata: Mapping[str, Any] = field(default_factory=dict, compare=False)
 
     def __post_init__(self) -> None:
-        if type(self.index) is not int:
-            object.__setattr__(self, "index", int(self.index))
-        if type(self.atomic_number) is not int:
-            object.__setattr__(self, "atomic_number", int(self.atomic_number))
-        if type(self.residue_index) is not int:
-            object.__setattr__(self, "residue_index", int(self.residue_index))
-        if type(self.formal_charge) is not int:
-            object.__setattr__(self, "formal_charge", int(self.formal_charge))
-        pc = self.partial_charge_e
-        if pc is not None and type(pc) is not float:
-            object.__setattr__(self, "partial_charge_e", float(pc))
-        md = self.mass_da
-        if md is not None and type(md) is not float:
-            object.__setattr__(self, "mass_da", float(md))
-        iso = self.isotope_mass_number
-        if iso is not None and type(iso) is not int:
-            object.__setattr__(self, "isotope_mass_number", int(iso))
-        ser = self.serial
-        if ser is not None and type(ser) is not int:
-            object.__setattr__(self, "serial", int(ser))
-        occ = self.occupancy
-        if occ is not None and type(occ) is not float:
-            object.__setattr__(self, "occupancy", float(occ))
-        bf = self.b_factor
-        if bf is not None and type(bf) is not float:
-            object.__setattr__(self, "b_factor", float(bf))
-        if type(self.name) is not str or (self.name and (self.name[0] == " " or self.name[-1] == " ")):
-            object.__setattr__(self, "name", str(self.name).strip())
-        if type(self.element) is not str or self.element not in _ATOMIC_NUMBER_BY_SYMBOL:
-            object.__setattr__(self, "element", canonical_element_symbol(self.element))
-        if self.altloc:
-            object.__setattr__(self, "altloc", str(self.altloc).strip())
-        elif self.altloc != "":
-            object.__setattr__(self, "altloc", "")
-        if self.stereo != "unspecified":
-            object.__setattr__(self, "stereo", str(self.stereo or "unspecified"))
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "index", int(self.index))
+        object.__setattr__(self, "atomic_number", int(self.atomic_number))
+        object.__setattr__(self, "residue_index", int(self.residue_index))
+        object.__setattr__(self, "formal_charge", int(self.formal_charge))
+        object.__setattr__(
+            self,
+            "partial_charge_e",
+            None if self.partial_charge_e is None else float(self.partial_charge_e),
+        )
+        object.__setattr__(self, "mass_da", None if self.mass_da is None else float(self.mass_da))
+        object.__setattr__(
+            self,
+            "isotope_mass_number",
+            None if self.isotope_mass_number is None else int(self.isotope_mass_number),
+        )
+        object.__setattr__(self, "serial", None if self.serial is None else int(self.serial))
+        object.__setattr__(self, "occupancy", None if self.occupancy is None else float(self.occupancy))
+        object.__setattr__(self, "b_factor", None if self.b_factor is None else float(self.b_factor))
+        object.__setattr__(self, "name", str(self.name).strip())
+        object.__setattr__(self, "element", canonical_element_symbol(self.element))
+        object.__setattr__(self, "altloc", str(self.altloc or "").strip())
+        object.__setattr__(self, "stereo", str(self.stereo or "unspecified"))
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -150,8 +129,7 @@ class Bond:
         object.__setattr__(self, "order", float(self.order))
         object.__setattr__(self, "stereo", str(self.stereo or "none"))
         object.__setattr__(self, "source", str(self.source or "unknown"))
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -174,8 +152,7 @@ class Residue:
         object.__setattr__(self, "atom_indices", tuple(int(value) for value in self.atom_indices))
         object.__setattr__(self, "insertion_code", str(self.insertion_code or "").strip())
         object.__setattr__(self, "entity_type", str(self.entity_type or "unknown"))
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
@@ -191,23 +168,22 @@ class Chain:
         object.__setattr__(self, "chain_id", str(self.chain_id))
         object.__setattr__(self, "residue_indices", tuple(int(value) for value in self.residue_indices))
         object.__setattr__(self, "entity_id", str(self.entity_id or ""))
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
 
 @dataclass(frozen=True)
 class UnitCell:
     """Lattice vectors in Angstrom, stored as three row vectors."""
 
-    vectors: Any
+    vectors: torch.Tensor
     periodic: tuple[bool, bool, bool] = (True, True, True)
 
     def __post_init__(self) -> None:
-        if not is_tensor_like(self.vectors):
-            raise TypeError("unit-cell vectors must be a torch.Tensor or numpy.ndarray")
-        if tuple(self.vectors.shape) != (3, 3):
+        if not isinstance(self.vectors, torch.Tensor):
+            raise TypeError("unit-cell vectors must be a torch.Tensor")
+        if self.vectors.shape != (3, 3):
             raise ValueError("unit-cell vectors must have shape [3, 3]")
-        if not is_floating_array(self.vectors):
+        if not self.vectors.is_floating_point():
             raise TypeError("unit-cell vectors must use a floating dtype")
         if len(self.periodic) != 3:
             raise ValueError("unit-cell periodic flags must have length 3")
@@ -216,42 +192,22 @@ class UnitCell:
     @classmethod
     def orthorhombic(
         cls,
-        lengths_angstrom: Any,
+        lengths_angstrom: torch.Tensor | tuple[float, float, float] | list[float],
         *,
-        dtype: Any = None,
-        device: Any = None,
+        dtype: torch.dtype = torch.float32,
+        device: torch.device | str | None = None,
         periodic: tuple[bool, bool, bool] = (True, True, True),
-        backend: str = "torch",
     ) -> "UnitCell":
-        if backend not in {"torch", "numpy"}:
-            raise ValueError("unsupported coordinate backend")
-        if backend == "numpy":
-            resolved_dtype = np.float32 if dtype is None else np.dtype(dtype)
-            lengths = np.asarray(lengths_angstrom, dtype=resolved_dtype)
-            if lengths.shape != (3,):
-                raise ValueError("orthorhombic cell lengths must have shape [3]")
-            return cls(vectors=np.diag(lengths), periodic=periodic)
-        torch = lazy_import_torch()
-        resolved_dtype = torch.float32 if dtype is None else dtype
-        lengths = torch.as_tensor(lengths_angstrom, dtype=resolved_dtype, device=device)
-        if tuple(lengths.shape) != (3,):
+        lengths = torch.as_tensor(lengths_angstrom, dtype=dtype, device=device)
+        if lengths.shape != (3,):
             raise ValueError("orthorhombic cell lengths must have shape [3]")
         return cls(vectors=torch.diag(lengths), periodic=periodic)
 
     @property
-    def volume_angstrom3(self):
-        if isinstance(self.vectors, np.ndarray):
-            return np.asarray(np.linalg.det(self.vectors), dtype=np.float64)
-        torch = lazy_import_torch()
+    def volume_angstrom3(self) -> torch.Tensor:
         return torch.linalg.det(self.vectors)
 
-    def orthorhombic_lengths(self, *, atol: float = 1.0e-7):
-        if isinstance(self.vectors, np.ndarray):
-            diagonal = np.diag(np.diagonal(self.vectors))
-            if not bool(np.allclose(self.vectors, diagonal, atol=atol, rtol=0.0)):
-                raise ValueError("operation requires an orthorhombic unit cell")
-            return np.diagonal(self.vectors)
-        torch = lazy_import_torch()
+    def orthorhombic_lengths(self, *, atol: float = 1.0e-7) -> torch.Tensor:
         diagonal = torch.diag(torch.diagonal(self.vectors))
         if not bool(torch.allclose(self.vectors, diagonal, atol=atol, rtol=0.0)):
             raise ValueError("operation requires an orthorhombic unit cell")
@@ -292,8 +248,7 @@ class StructureProvenance:
             "parent_sha256",
             tuple(_digest_or_empty(value, field_name="parent_sha256") for value in self.parent_sha256),
         )
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "metadata", dict(self.metadata))
         if self.source_digest_verified and not self.source_sha256:
             raise ValueError("source_digest_verified requires source_sha256")
         if self.chemistry_validated and not self.provenance_verified:
@@ -335,7 +290,7 @@ class AllAtomSystem:
     bonds: tuple[Bond, ...]
     residues: tuple[Residue, ...]
     chains: tuple[Chain, ...]
-    coordinates: Any
+    coordinates: torch.Tensor
     provenance: StructureProvenance
     cell: UnitCell | None = None
     coordinate_unit: str = "angstrom"
@@ -343,11 +298,11 @@ class AllAtomSystem:
     schema_id: str = ALL_ATOM_SCHEMA_ID
 
     def __post_init__(self) -> None:
-        if not is_tensor_like(self.coordinates):
-            raise TypeError("coordinates must be a torch.Tensor or numpy.ndarray")
-        if int(self.coordinates.ndim) != 3 or tuple(self.coordinates.shape)[-1] != 3:
+        if not isinstance(self.coordinates, torch.Tensor):
+            raise TypeError("coordinates must be a torch.Tensor")
+        if self.coordinates.ndim != 3 or self.coordinates.shape[-1] != 3:
             raise ValueError("coordinates must have shape [M, N, 3]")
-        if not is_floating_array(self.coordinates):
+        if not self.coordinates.is_floating_point():
             raise TypeError("coordinates must use a floating dtype")
         object.__setattr__(self, "system_id", str(self.system_id))
         object.__setattr__(self, "atoms", tuple(self.atoms))
@@ -355,8 +310,7 @@ class AllAtomSystem:
         object.__setattr__(self, "residues", tuple(self.residues))
         object.__setattr__(self, "chains", tuple(self.chains))
         object.__setattr__(self, "coordinate_unit", str(self.coordinate_unit).lower())
-        if not getattr(type(self.metadata), "_BETELGEUZE_FROZEN", False):
-            object.__setattr__(self, "metadata", dict(self.metadata))
+        object.__setattr__(self, "metadata", dict(self.metadata))
 
     @property
     def atom_count(self) -> int:
@@ -366,18 +320,9 @@ class AllAtomSystem:
     def model_count(self) -> int:
         return int(self.coordinates.shape[0])
 
-    @property
-    def coordinates_np(self) -> np.ndarray:
-        """CPU float64 [M,N,3] view/copy without importing torch."""
-        return to_numpy(self.coordinates, dtype=np.float64)
-
-    @property
-    def coordinate_backend(self) -> str:
-        return "numpy" if isinstance(self.coordinates, np.ndarray) else "torch"
-
     def with_coordinates(
         self,
-        coordinates: Any,
+        coordinates: torch.Tensor,
         *,
         operation: str,
         operation_evidence_sha256: str = "",

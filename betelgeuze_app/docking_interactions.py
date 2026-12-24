@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from betelgeuze_engine_v2.docking.p0_validity import DEFAULT_RADII_ANGSTROM
-from betelgeuze_engine_v2.molecular import AllAtomSystem
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2._array_backend import is_floating_array, is_torch_tensor, to_numpy
 
 REPORT_VERSION = "docking_pose_interactions_v1"

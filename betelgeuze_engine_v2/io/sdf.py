@@ -13,7 +13,7 @@ import math
 
 import numpy as np
 
-from betelgeuze_engine_v2.molecular import (
+from betelgeuze_engine_v2._numpy_molecular import (
     AllAtomSystem,
     Atom,
     Bond,
@@ -141,11 +141,28 @@ def parse_sdf_v2000(
         raise ValueError("unsupported coordinate backend")
     if backend == "torch":
         torch = lazy_import_torch()
+        from betelgeuze_engine_v2.molecular import (
+            AllAtomSystem as _AllAtomSystem,
+            Atom as _Atom,
+            Bond as _Bond,
+            Chain as _Chain,
+            Residue as _Residue,
+            StructureProvenance as _StructureProvenance,
+            require_valid_all_atom_system as _require_valid_all_atom_system,
+        )
+
         resolved_dtype = torch.float64 if dtype is None else dtype
         resolved_device = "cpu" if device is None else device
         if resolved_dtype not in (torch.float32, torch.float64):
             raise TypeError("strict SDF parser supports float32 or float64 coordinates")
     else:
+        _AllAtomSystem = AllAtomSystem
+        _Atom = Atom
+        _Bond = Bond
+        _Chain = Chain
+        _Residue = Residue
+        _StructureProvenance = StructureProvenance
+        _require_valid_all_atom_system = require_valid_all_atom_system
         resolved_dtype = np.float64 if dtype is None else np.dtype(dtype)
         resolved_device = None
         if resolved_dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
@@ -193,7 +210,7 @@ def parse_sdf_v2000(
                 f"unsupported V2000 atom stereo parity code {parity_code}"
             )
         atoms.append(
-            Atom(
+            _Atom(
                 index=atom_index,
                 name=f"{element}{atom_index + 1}",
                 element=element,
@@ -231,7 +248,7 @@ def parse_sdf_v2000(
         if stereo_code not in _BOND_STEREO:
             raise SDFParseError(f"unsupported V2000 bond stereo code {stereo_code}")
         bonds.append(
-            Bond(
+            _Bond(
                 index=len(bonds),
                 atom_i=atom_i,
                 atom_j=atom_j,
@@ -288,12 +305,12 @@ def parse_sdf_v2000(
         atoms[atom_index] = replace(atoms[atom_index], isotope_mass_number=isotope)
 
     source_sha256 = hashlib.sha256(raw).hexdigest()
-    system = AllAtomSystem(
+    system = _AllAtomSystem(
         system_id=str(source_id or title or f"sdf-{source_sha256[:12]}"),
         atoms=tuple(atoms),
         bonds=tuple(bonds),
         residues=(
-            Residue(
+            _Residue(
                 index=0,
                 name="LIG",
                 chain_index=0,
@@ -303,13 +320,13 @@ def parse_sdf_v2000(
                 hetero=True,
             ),
         ),
-        chains=(Chain(index=0, chain_id="L", residue_indices=(0,)),),
+        chains=(_Chain(index=0, chain_id="L", residue_indices=(0,)),),
         coordinates=(
             torch.tensor([coordinates], dtype=resolved_dtype, device=resolved_device)
             if backend == "torch"
             else np.asarray([coordinates], dtype=resolved_dtype)
         ),
-        provenance=StructureProvenance(
+        provenance=_StructureProvenance(
             source_format="sdf_v2000",
             source_id=str(source_id or title),
             source_sha256=source_sha256,
@@ -335,7 +352,7 @@ def parse_sdf_v2000(
         ),
         metadata={"parser_claim_grade": "bounded_strict_ingest_only"},
     )
-    require_valid_all_atom_system(system)
+    _require_valid_all_atom_system(system)
     return system
 
 

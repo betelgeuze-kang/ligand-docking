@@ -25,8 +25,14 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from betelgeuze_engine_v2.molecular.models import AllAtomSystem, Atom, Bond, Residue
-from betelgeuze_engine_v2.molecular.validation import require_valid_all_atom_system
+from betelgeuze_engine_v2._numpy_molecular import (
+    AllAtomSystem,
+    Atom,
+    Bond,
+    Residue,
+    molecular_types_for,
+    require_valid_all_atom_system,
+)
 from betelgeuze_engine_v2._array_backend import (
     array_like,
     clone_like,
@@ -502,7 +508,7 @@ def _renumbered_bonds(bonds: Sequence[Bond]) -> list[Bond]:
             renumbered.append(bond)
         else:
             renumbered.append(
-                Bond(
+                type(bond)(
                     index=index,
                     atom_i=bond.atom_i,
                     atom_j=bond.atom_j,
@@ -523,9 +529,10 @@ def _new_h_bond(
     hydrogen_index: int,
     source: str,
     method_id: str,
+    bond_cls: Any = Bond,
 ) -> Bond:
     first, second = sorted((int(donor_index), int(hydrogen_index)))
-    return Bond(
+    return bond_cls(
         index=index,
         atom_i=first,
         atom_j=second,
@@ -550,8 +557,9 @@ def _new_h_atom(
     parent_index: int,
     source: str,
     method_id: str,
+    atom_cls: Any = Atom,
 ) -> Atom:
-    return Atom(
+    return atom_cls(
         index=index,
         name=name,
         element="H",
@@ -765,6 +773,7 @@ def add_receptor_polar_hydrogens(
                     parent_index=donor_index,
                     source="protonation_polar_h",
                     method_id=RECEPTOR_H_METHOD_ID,
+                    atom_cls=molecular_types_for(receptor).Atom,
                 )
             )
             new_xyz.append(
@@ -884,6 +893,7 @@ def add_receptor_polar_hydrogens(
                 hydrogen_index=hydrogen_index,
                 source="protonation_polar_h",
                 method_id=RECEPTOR_H_METHOD_ID,
+                bond_cls=molecular_types_for(receptor).Bond,
             )
         )
     residues: list[Residue] = []
@@ -891,7 +901,7 @@ def add_receptor_polar_hydrogens(
         added_indices = residue_new_indices.get(int(residue.index))
         if added_indices:
             residues.append(
-                Residue(
+                type(residue)(
                     index=residue.index,
                     name=residue.name,
                     chain_index=residue.chain_index,
@@ -2261,6 +2271,7 @@ def _ligand_fallback_hydrogens(
                     parent_index=atom_index,
                     source="protonation_polar_valence_fallback",
                     method_id=LIGAND_FALLBACK_H_METHOD_ID,
+                    atom_cls=molecular_types_for(ligand).Atom,
                 )
             )
             new_xyz.append(
@@ -2293,6 +2304,7 @@ def _ligand_fallback_hydrogens(
                 hydrogen_index=hydrogen_index,
                 source="protonation_polar_valence_fallback",
                 method_id=LIGAND_FALLBACK_H_METHOD_ID,
+                bond_cls=molecular_types_for(ligand).Bond,
             )
         )
     residues: list[Residue] = []
@@ -2545,6 +2557,7 @@ def add_ligand_hydrogens(
                 parent_index=parent_index,
                 source="protonation_rdkit_addhs",
                 method_id=method_id,
+                atom_cls=molecular_types_for(working_ligand).Atom,
             )
         )
         new_pairs.append((parent_index, hydrogen_index))
@@ -2572,6 +2585,7 @@ def add_ligand_hydrogens(
                 hydrogen_index=hydrogen_index,
                 source="protonation_rdkit_addhs",
                 method_id=method_id,
+                bond_cls=molecular_types_for(working_ligand).Bond,
             )
         )
     residues: list[Residue] = []
@@ -2847,7 +2861,7 @@ def _build_charged_system(
                 "claim_safe": False,
             }
         atoms.append(
-            Atom(
+            type(atom)(
                 index=atom.index,
                 name=atom.name,
                 element=atom.element,

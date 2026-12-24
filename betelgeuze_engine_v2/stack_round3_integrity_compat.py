@@ -589,30 +589,39 @@ def install_stack_round3_integrity_compat() -> str:
                     _CANONICAL_SHA_CACHE.popitem(last=False)
         return digest
 
+    from betelgeuze_engine_v2._numpy_molecular import serialization as fast_serialization
+
     def canonical_system_sha256(system) -> str:
         return _cached_canonical_sha(
             "system",
             system,
-            lambda s: hashlib.sha256(serialization._fast_system_json_bytes(s)).hexdigest(),
+            lambda s: hashlib.sha256(fast_serialization._fast_system_json_bytes(s)).hexdigest(),
         )
 
     def canonical_topology_sha256(system) -> str:
         return _cached_canonical_sha(
             "topology",
             system,
-            lambda s: hashlib.sha256(serialization._fast_topology_json_str(s).encode("utf-8")).hexdigest(),
+            lambda s: hashlib.sha256(fast_serialization._fast_topology_json_str(s).encode("utf-8")).hexdigest(),
         )
 
     def canonical_coordinates_sha256(system) -> str:
         return _cached_canonical_sha(
             "coordinates",
             system,
-            lambda s: hashlib.sha256(serialization._fast_coordinates_json_str(s).encode("utf-8")).hexdigest(),
+            lambda s: hashlib.sha256(fast_serialization._fast_coordinates_json_str(s).encode("utf-8")).hexdigest(),
         )
+
+    from betelgeuze_engine_v2._array_backend import to_numpy as _to_numpy_coords
+
+    def coordinates_np(self):
+        return _to_numpy_coords(self.coordinates)
 
     models.AllAtomSystem.__post_init__ = system_post_init
     models.AllAtomSystem.assert_integrity = assert_integrity
     models.AllAtomSystem.integrity_sha256 = property(integrity_sha256)
+    if not hasattr(models.AllAtomSystem, "coordinates_np"):
+        models.AllAtomSystem.coordinates_np = property(coordinates_np)
     serialization.canonical_system_sha256 = canonical_system_sha256
     serialization.canonical_topology_sha256 = canonical_topology_sha256
     serialization.canonical_coordinates_sha256 = canonical_coordinates_sha256

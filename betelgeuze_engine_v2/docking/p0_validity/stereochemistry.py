@@ -16,7 +16,7 @@ from typing import Any
 
 import numpy as np
 
-from betelgeuze_engine_v2.molecular import AllAtomSystem, canonical_system_sha256
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem, canonical_system_sha256
 from betelgeuze_engine_v2._array_backend import to_numpy
 
 _REFERENCE_PROFILE_CACHE: OrderedDict[tuple[str, str], dict[str, Any]] = OrderedDict()

@@ -15,7 +15,8 @@ from typing import Any, Literal
 
 import numpy as np
 
-from betelgeuze_engine_v2.molecular import (
+from betelgeuze_engine_v2._numpy_molecular import (
+    _ATOMIC_NUMBER_BY_SYMBOL,
     AllAtomSystem,
     Atom,
     Bond,
@@ -169,12 +170,32 @@ def parse_pdb(
         raise ValueError("unsupported coordinate backend")
     if backend == "torch":
         torch = lazy_import_torch()
+        from betelgeuze_engine_v2.molecular import (
+            AllAtomSystem as _AllAtomSystem,
+            Atom as _Atom,
+            Bond as _Bond,
+            Chain as _Chain,
+            Residue as _Residue,
+            StructureProvenance as _StructureProvenance,
+            UnitCell as _UnitCell,
+            require_valid_all_atom_system as _require_valid_all_atom_system,
+        )
+        from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
+
         resolved_dtype = torch.float64 if dtype is None else dtype
         resolved_device = "cpu" if device is None else device
         if resolved_dtype not in (torch.float32, torch.float64):
             raise TypeError("strict PDB parser supports float32 or float64 coordinates")
-        meta_factory = None
+        meta_factory = FrozenDict
     else:
+        _AllAtomSystem = AllAtomSystem
+        _Atom = Atom
+        _Bond = Bond
+        _Chain = Chain
+        _Residue = Residue
+        _StructureProvenance = StructureProvenance
+        _UnitCell = UnitCell
+        _require_valid_all_atom_system = require_valid_all_atom_system
         resolved_dtype = np.float64 if dtype is None else np.dtype(dtype)
         resolved_device = None
         if resolved_dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
@@ -184,10 +205,6 @@ def parse_pdb(
     lines = text.splitlines()
     if len(lines) > parser_limits.max_lines:
         raise PDBParseError("PDB input exceeds max_lines")
-    from betelgeuze_engine_v2.molecular.models import _ATOMIC_NUMBER_BY_SYMBOL
-    if backend == "torch":
-        from betelgeuze_engine_v2.stack_round3_list_compat import FrozenDict
-        meta_factory = FrozenDict
 
     atomic_num_get = _ATOMIC_NUMBER_BY_SYMBOL.get
     isfinite = math.isfinite
@@ -383,7 +400,7 @@ def parse_pdb(
             fc_raw = line[78:80]
             fc = 0 if (fc_raw == "  " or not fc_raw.strip()) else _formal_charge(fc_raw)
             atoms.append(
-                Atom(
+                _Atom(
                     index=atom_index,
                     name=atom_name,
                     element=element,
@@ -447,11 +464,19 @@ def parse_pdb(
             assert None not in (a, b, c, alpha, beta, gamma)
             if not all(abs(float(angle) - 90.0) <= 1e-3 for angle in (alpha, beta, gamma)):
                 raise PDBParseError("strict PDB parser supports orthorhombic CRYST1 cells only")
-            cell = UnitCell.orthorhombic(
-                (float(a), float(b), float(c)),
-                dtype=resolved_dtype,
-                device=resolved_device,
-                backend=backend,
+            cell = (
+                _UnitCell.orthorhombic(
+                    (float(a), float(b), float(c)),
+                    dtype=resolved_dtype,
+                    device=resolved_device,
+                )
+                if backend == "torch"
+                else _UnitCell.orthorhombic(
+                    (float(a), float(b), float(c)),
+                    dtype=resolved_dtype,
+                    device=resolved_device,
+                    backend=backend,
+                )
             )
             continue
 
@@ -469,7 +494,7 @@ def parse_pdb(
             raise PDBParseError("CONECT references an atom serial outside the parsed model")
         atom_i, atom_j = sorted((serial_to_index[serial_i], serial_to_index[serial_j]))
         bonds.append(
-            Bond(
+            _Bond(
                 index=len(bonds),
                 atom_i=atom_i,
                 atom_j=atom_j,
@@ -480,7 +505,7 @@ def parse_pdb(
 
     chain_index_by_id = {chain_id: index for index, chain_id in enumerate(chain_order)}
     residues = tuple(
-        Residue(
+        _Residue(
             index=index,
             name=row["name"],
             chain_index=chain_index_by_id[row["chain_id"]],
@@ -493,7 +518,7 @@ def parse_pdb(
         for index, row in enumerate(residue_rows)
     )
     chains = tuple(
-        Chain(
+        _Chain(
             index=chain_index_by_id[chain_id],
             chain_id=chain_id,
             residue_indices=tuple(chain_residue_indices[chain_id]),
@@ -501,7 +526,7 @@ def parse_pdb(
         for chain_id in chain_order
     )
     source_sha256 = hashlib.sha256(raw).hexdigest()
-    system = AllAtomSystem(
+    system = _AllAtomSystem(
         system_id=str(source_id or f"pdb-{source_sha256[:12]}"),
         atoms=tuple(atoms),
         bonds=tuple(bonds),
@@ -512,7 +537,7 @@ def parse_pdb(
             if backend == "torch"
             else np.asarray([coordinates], dtype=resolved_dtype)
         ),
-        provenance=StructureProvenance(
+        provenance=_StructureProvenance(
             source_format="pdb",
             source_id=str(source_id),
             source_sha256=source_sha256,
@@ -576,7 +601,7 @@ def parse_pdb(
             },
         },
     )
-    require_valid_all_atom_system(system)
+    _require_valid_all_atom_system(system)
     return system
 
 

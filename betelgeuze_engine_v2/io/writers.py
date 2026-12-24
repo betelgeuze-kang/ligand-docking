@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from betelgeuze_engine_v2.molecular import AllAtomSystem, require_valid_all_atom_system
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem, require_valid_all_atom_system
 from betelgeuze_engine_v2._array_backend import to_numpy
 
 

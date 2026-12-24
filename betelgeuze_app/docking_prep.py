@@ -20,7 +20,7 @@ import json
 import math
 from typing import Any, Mapping, Sequence
 
-from betelgeuze_engine_v2.molecular import AllAtomSystem, Bond
+from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem, Bond, molecular_types_for
 from betelgeuze_engine_v2._array_backend import clone_like
 
 BOND_INFERENCE_METHOD_ID = (
@@ -288,9 +288,10 @@ def infer_ligand_bonds(
     bonds: list[Bond] = []
     for bond in existing_bonds:
         bonds.append(bond)
+    bond_cls = molecular_types_for(ligand).Bond
     for first, second in sorted(inferred_pairs):
         bonds.append(
-            Bond(
+            bond_cls(
                 index=len(bonds),
                 atom_i=int(first),
                 atom_j=int(second),
