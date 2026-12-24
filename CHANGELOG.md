@@ -4,6 +4,31 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.7.1-beta — Public Beta hotfix
+
+- **Runtime `rdkit` dependency:** declared/installed `rdkit` as a product
+  runtime dependency for chemistry and preparation paths instead of relying on
+  an absent optional package. Zero-Torch CPU-Slim remains: `torch` is never
+  installed or imported in the CPU-Slim image or default runtime, and
+  `torch==2.6.0` remains isolated in `requirements-torch.txt` and the
+  optional `train`/`gpu` extras, never in `requirements-package.txt`.
+- **Fixed `httpx` API requirement:** corrected the API server dependency
+  declaration so the API runtime installs a valid `httpx` requirement.
+- **Deterministic worker shutdown/recovery race fix:** ordered worker
+  shutdown, lease release, and stale-lease recovery so concurrent
+  shutdown/recovery cannot race or strand a job in `running`; terminal state,
+  lease cleanup, and recovery outcomes are deterministic.
+- **`claim_safe_reason` scorer_v2 wording:** updated the pipeline
+  `claim_safe_reason` description to name the uncalibrated `scorer_v2`
+  chemistry-aware pose-ordering proxy score and state explicitly that it is
+  not a calibrated or validated binding affinity. `claim_safe` remains
+  `False`; no scientific validity, calibrated free-energy, or affinity claim
+  is added.
+- **Unchanged boundaries:** all sealed benchmark tables and numbers, the
+  `CASF-85` regression disclosure, Source C limitations, claim caveats, and
+  the fail-closed HIP batch behavior (no CPU fallback) remain unchanged. The
+  `v0.7.0-beta` release notes below are preserved as historical context.
+
 ## Unreleased
 
 - **Product waves and v0.7.0-beta release:** consolidated the

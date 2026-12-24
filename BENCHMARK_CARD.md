@@ -1,6 +1,10 @@
-# Betelgeuze v0.7.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.7.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.7.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype**, not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.7.1-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (hotfix on `v0.7.0-beta`), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.7.1-beta hotfix note (sealed evidence unchanged)
+
+The `v0.7.1-beta` hotfix is on top of `v0.7.0-beta` and changes no benchmark table, number, model weight, sealed evaluation, or claim boundary. It updates runtime packaging and API reliability only: runtime `rdkit` dependency, corrected `httpx` API requirement, deterministic worker shutdown/recovery race fix, and `claim_safe_reason` `scorer_v2` wording. Zero-Torch CPU-Slim remains in force: `torch` is never installed or imported in the CPU-Slim product image; `torch==2.6.0` remains isolated in `requirements-torch.txt` and optional `train`/`gpu` extras. All tables below and `claim_safe=False` / `calibrated=False` / `scientifically_validated=False` remain unchanged.
 
 ## 1. Public benchmark summary (primary evidence)
 
@@ -77,4 +81,4 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.7.0-beta`, `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.7.1-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
