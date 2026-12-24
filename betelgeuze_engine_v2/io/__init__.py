@@ -29,6 +29,12 @@ from .writers import (
     pdb_string,
     sdf_v2000_string,
 )
+from .smiles_prep import (
+    SMILES_PREP_SCHEMA_ID,
+    SmilesPreparationError,
+    prepare_ligand_from_smiles,
+    validate_smiles_prep_payload,
+)
 
 __all__ = [
     "MolecularWriteError",
@@ -47,10 +53,14 @@ __all__ = [
     "SDF_PARSER_VERSION",
     "SDFParseError",
     "SDFParserLimits",
+    "SMILES_PREP_SCHEMA_ID",
+    "SmilesPreparationError",
     "WriterReceipt",
     "parse_pdb",
     "parse_mmcif_receptor",
     "parse_sdf_v2000",
     "pdb_string",
+    "prepare_ligand_from_smiles",
     "sdf_v2000_string",
+    "validate_smiles_prep_payload",
 ]
