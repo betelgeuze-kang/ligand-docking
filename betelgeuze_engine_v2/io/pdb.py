@@ -8,7 +8,7 @@ chemistry validation.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import math
 from typing import Any, Literal
@@ -32,6 +32,7 @@ from betelgeuze_engine_v2._array_backend import FrozenDictCompat, lazy_import_to
 
 PDB_PARSER_NAME = "betelgeuze_engine_v2.strict_pdb"
 PDB_PARSER_VERSION = "1.1.0"
+PDBAltlocPolicy = Literal["reject", "first", "highest_occupancy"]
 
 
 class PDBParseError(ValueError):
@@ -130,6 +131,180 @@ def _formal_charge(text: str) -> int:
     return magnitude if value[1] == "+" else -magnitude
 
 
+def _plan_pdb_altlocs(
+    lines: list[str],
+    altloc_policy: PDBAltlocPolicy,
+) -> tuple[set[int], dict[str, Any]]:
+    """Deterministically select one PDB altloc row per atom identity."""
+
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    source_order = 0
+    for line_number, raw_line in enumerate(lines, start=1):
+        line = raw_line.rstrip("\r\n")
+        if len(line) < 80:
+            line = line.ljust(80)
+        rec_raw = line[0:6]
+        if rec_raw == "ATOM  ":
+            record = "ATOM"
+        elif rec_raw == "HETATM":
+            record = "HETATM"
+        else:
+            continue
+        serial_s = line[6:11].strip()
+        if not serial_s:
+            continue
+        try:
+            serial = int(serial_s)
+        except ValueError:
+            continue
+        if serial < 1:
+            continue
+        atom_name = line[12:16].strip()
+        altloc = line[16:17].strip()
+        residue_name = line[17:20].strip().upper()
+        chain_id = line[21:22].strip()
+        seq_s = line[22:26].strip()
+        if not seq_s:
+            continue
+        try:
+            sequence_number = int(seq_s)
+        except ValueError:
+            continue
+        if not atom_name or not residue_name:
+            continue
+        insertion_code = line[26:27].strip()
+        occupancy: float | None = None
+        occ_s = line[54:60].strip()
+        if occ_s:
+            try:
+                value = float(occ_s)
+                if math.isfinite(value):
+                    occupancy = value
+            except ValueError:
+                occupancy = None
+        entity_type = "polymer" if record == "ATOM" else "non_polymer"
+        key = (
+            chain_id,
+            sequence_number,
+            insertion_code,
+            residue_name,
+            entity_type,
+            atom_name,
+        )
+        groups.setdefault(key, []).append(
+            {
+                "serial": serial,
+                "atom_name": atom_name,
+                "altloc": altloc,
+                "occupancy": occupancy,
+                "chain_id": chain_id,
+                "sequence_number": sequence_number,
+                "insertion_code": insertion_code,
+                "residue_name": residue_name,
+                "entity_type": entity_type,
+                "source_order": source_order,
+                "source_line": line_number,
+            }
+        )
+        source_order += 1
+
+    chosen_by_key: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for key, group in groups.items():
+        blank_candidates = [row for row in group if not row["altloc"]]
+        candidates = blank_candidates or group
+        if altloc_policy == "first":
+            chosen = min(candidates, key=lambda row: row["source_order"])
+        else:
+            chosen = min(
+                candidates,
+                key=lambda row: (
+                    -(
+                        row["occupancy"]
+                        if row["occupancy"] is not None
+                        else 1.0
+                    ),
+                    row["altloc"],
+                    row["source_order"],
+                ),
+            )
+        chosen_by_key[key] = chosen
+
+    selected_orders = {
+        row["source_order"] for row in chosen_by_key.values()
+    }
+    skipped_rows = [
+        row
+        for group in groups.values()
+        for row in group
+        if row["source_order"] not in selected_orders
+    ]
+    skipped_rows.sort(key=lambda row: row["source_order"])
+    skipped_serials = {row["serial"] for row in skipped_rows}
+    alternate_group_keys = [
+        key
+        for key, group in groups.items()
+        if len(group) > 1 or any(row["altloc"] for row in group)
+    ]
+    selected_atoms_audit: list[dict[str, Any]] = []
+    blank_preferred_count = 0
+    for key in alternate_group_keys:
+        group = groups[key]
+        chosen = chosen_by_key[key]
+        if any(not row["altloc"] for row in group) and any(
+            row["altloc"] for row in group
+        ):
+            if not chosen["altloc"]:
+                blank_preferred_count += 1
+        selected_atoms_audit.append(
+            {
+                "chain_id": chosen["chain_id"],
+                "residue_name": chosen["residue_name"],
+                "sequence_number": chosen["sequence_number"],
+                "insertion_code": chosen["insertion_code"],
+                "atom_name": chosen["atom_name"],
+                "selected_serial": chosen["serial"],
+                "selected_altloc": chosen["altloc"],
+                "selected_occupancy": chosen["occupancy"],
+                "candidate_count": len(group),
+                "candidate_altlocs": [row["altloc"] for row in group],
+                "source_line": chosen["source_line"],
+            }
+        )
+    skipped_atoms_audit = [
+        {
+            "serial": row["serial"],
+            "altloc": row["altloc"],
+            "occupancy": row["occupancy"],
+            "atom_name": row["atom_name"],
+            "selected_serial": chosen_by_key[
+                (
+                    row["chain_id"],
+                    row["sequence_number"],
+                    row["insertion_code"],
+                    row["residue_name"],
+                    row["entity_type"],
+                    row["atom_name"],
+                )
+            ]["serial"],
+            "source_line": row["source_line"],
+        }
+        for row in skipped_rows
+    ]
+    audit = {
+        "policy": altloc_policy,
+        "alternate_group_count": len(alternate_group_keys),
+        "resolved_group_count": sum(
+            1 for key in alternate_group_keys if len(groups[key]) > 1
+        ),
+        "preferred_blank_altloc_count": blank_preferred_count,
+        "skipped_atom_count": len(skipped_rows),
+        "skipped_serials": [row["serial"] for row in skipped_rows],
+        "selected_atoms": selected_atoms_audit,
+        "skipped_atoms": skipped_atoms_audit,
+    }
+    return skipped_serials, audit
+
+
 def parse_pdb(
     source: str | bytes,
     *,
@@ -143,6 +318,7 @@ def parse_pdb(
     ),
     zero_occupancy_policy: Literal["preserve", "exclude", "reject"] = "preserve",
     out_of_range_occupancy_policy: Literal["clamp", "exclude", "reject"] = "clamp",
+    altloc_policy: PDBAltlocPolicy = "reject",
 ) -> AllAtomSystem:
     """Parse one explicit PDB coordinate model without chemistry inference.
 
@@ -166,6 +342,8 @@ def parse_pdb(
         raise ValueError("unsupported zero_occupancy_policy")
     if out_of_range_occupancy_policy not in {"clamp", "exclude", "reject"}:
         raise ValueError("unsupported out_of_range_occupancy_policy")
+    if altloc_policy not in {"reject", "first", "highest_occupancy"}:
+        raise ValueError("unsupported PDB altloc_policy")
     if backend not in {"torch", "numpy"}:
         raise ValueError("unsupported coordinate backend")
     if backend == "torch":
@@ -233,6 +411,12 @@ def parse_pdb(
     atom_records_started = False
     atom_records_ended = False
     cell: UnitCell | None = None
+    altloc_skipped_serials: set[int] = set()
+    altloc_audit: dict[str, Any] | None = None
+    if altloc_policy != "reject":
+        altloc_skipped_serials, altloc_audit = _plan_pdb_altlocs(
+            lines, altloc_policy
+        )
 
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.rstrip("\r\n")
@@ -263,7 +447,7 @@ def parse_pdb(
                 raise PDBParseError("PDB atom serials must be unique positive integers")
             atom_name = line[12:16].strip()
             altloc = line[16:17].strip()
-            if altloc:
+            if altloc and altloc_policy == "reject":
                 raise PDBParseError("alternate locations are not supported; resolve altloc before parsing")
             residue_name = line[17:20].strip().upper()
             chain_id = line[21:22].strip()
@@ -316,6 +500,8 @@ def parse_pdb(
             current_source_ordinal = source_atom_ordinal
             source_atom_ordinal += 1
             original_occupancy = occupancy
+            if serial in altloc_skipped_serials:
+                continue
             occupancy_policy_applied = "not_applicable"
             if occupancy is not None and occupancy == 0.0:
                 if zero_occupancy_policy == "reject":
@@ -408,7 +594,7 @@ def parse_pdb(
                     residue_index=residue_index,
                     formal_charge=fc,
                     serial=serial,
-                    altloc="",
+                    altloc=altloc,
                     occupancy=occupancy,
                     b_factor=b_factor,
                     metadata=atom_meta,
@@ -437,12 +623,12 @@ def parse_pdb(
                 targets = [int(value) for value in fields[1:]]
             except ValueError as exc:
                 raise PDBParseError("CONECT records must contain integer serials") from exc
-            if center in excluded_serials:
+            if center in excluded_serials or center in altloc_skipped_serials:
                 continue
             for target in targets:
                 if center == target:
                     raise PDBParseError("self CONECT records are not supported")
-                if target in excluded_serials:
+                if target in excluded_serials or target in altloc_skipped_serials:
                     continue
                 conect_serial_pairs.add(tuple(sorted((center, target))))
                 if len(conect_serial_pairs) > parser_limits.max_bonds:
@@ -601,6 +787,34 @@ def parse_pdb(
             },
         },
     )
+    if altloc_policy != "reject" and altloc_audit is not None:
+        provenance_metadata = dict(system.provenance.metadata)
+        provenance_metadata["altloc_policy"] = altloc_policy
+        provenance_metadata["altloc_audit"] = altloc_audit
+        limitations = [
+            (
+                "alternate_locations_resolved_by_policy"
+                if item == "alternate_locations_rejected"
+                else item
+            )
+            for item in provenance_metadata.get("limitations", ())
+        ]
+        provenance_metadata["limitations"] = limitations
+        system_metadata = dict(system.metadata)
+        system_metadata["altloc_policy"] = altloc_policy
+        system_metadata["altloc_audit"] = altloc_audit
+        system = replace(
+            system,
+            provenance=replace(
+                system.provenance,
+                operations=(
+                    *system.provenance.operations,
+                    "resolve_pdb_altloc",
+                ),
+                metadata=provenance_metadata,
+            ),
+            metadata=system_metadata,
+        )
     _require_valid_all_atom_system(system)
     return system
 
@@ -610,5 +824,6 @@ __all__ = [
     "PDB_PARSER_VERSION",
     "PDBParseError",
     "PDBParserLimits",
+    "PDBAltlocPolicy",
     "parse_pdb",
 ]

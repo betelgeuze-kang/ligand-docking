@@ -1,6 +1,7 @@
 """Bounded, fail-closed molecular file ingest and export for Engine v2."""
 
 from .pdb import (
+    PDBAltlocPolicy,
     PDB_PARSER_NAME,
     PDB_PARSER_VERSION,
     PDBParseError,
@@ -14,6 +15,14 @@ from .sdf import (
     SDFParserLimits,
 )
 from .sdf_policy import parse_sdf_v2000
+from .mmcif_receptor import (
+    MMCIFParseError,
+    MMCIFReceptorParseError,
+    MMCIFReceptorParserLimits,
+    MMCIF_RECEPTOR_PARSER_NAME,
+    MMCIF_RECEPTOR_PARSER_VERSION,
+    parse_mmcif_receptor,
+)
 from .writers import (
     MolecularWriteError,
     WriterReceipt,
@@ -23,7 +32,13 @@ from .writers import (
 
 __all__ = [
     "MolecularWriteError",
+    "MMCIFParseError",
+    "MMCIFReceptorParseError",
+    "MMCIFReceptorParserLimits",
+    "MMCIF_RECEPTOR_PARSER_NAME",
+    "MMCIF_RECEPTOR_PARSER_VERSION",
     "PDBConnectivityPolicy",
+    "PDBAltlocPolicy",
     "PDB_PARSER_NAME",
     "PDB_PARSER_VERSION",
     "PDBParseError",
@@ -34,6 +49,7 @@ __all__ = [
     "SDFParserLimits",
     "WriterReceipt",
     "parse_pdb",
+    "parse_mmcif_receptor",
     "parse_sdf_v2000",
     "pdb_string",
     "sdf_v2000_string",
