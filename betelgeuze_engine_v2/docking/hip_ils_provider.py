@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 import struct
 import time
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -68,6 +68,8 @@ REQUIRED_SYMBOLS = (
     "bg_hip_ils_provider_is_available_v1",
 )
 
+
+_LAST_POLISH_PROFILE: dict[str, Any] | None = None
 
 class HipIlsUnavailableError(RuntimeError):
     """Fail-closed GPU ILS provider unavailable error (no CPU fallback)."""
@@ -1709,7 +1711,10 @@ def _get_last_schedule_stats(lib: ctypes.CDLL) -> dict[str, Any]:
     fn = lib.bg_hip_ils_get_last_schedule_stats
     fn.argtypes = [ctypes.POINTER(ctypes.c_uint32)] * 4
     fn.restype = None
-    pf = ctypes.c_uint32(1); pb = ctypes.c_uint32(0); sb = ctypes.c_uint32(0); lb = ctypes.c_uint32(0)
+    pf = ctypes.c_uint32(1)
+    pb = ctypes.c_uint32(0)
+    sb = ctypes.c_uint32(0)
+    lb = ctypes.c_uint32(0)
     fn(ctypes.byref(pf), ctypes.byref(pb), ctypes.byref(sb), ctypes.byref(lb))
     return {"pack_factor": int(pf.value), "packed_blocks": int(pb.value),
             "single_blocks": int(sb.value), "launch_blocks": int(lb.value)}
@@ -1980,6 +1985,8 @@ def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[li
     time so that summing per-ligand values equals the measured parallel wall time.
     """
     t0 = time.perf_counter()
+    import os as _os
+    _profile_enabled = _os.environ.get("BETELGEUZE_HIP_ILS_POLISH_PROFILE", "0") == "1"
     native = _import_native()
     polish_fn = getattr(native, "polish_basins_batch_parallel", None)
     if polish_fn is None:
@@ -2021,12 +2028,35 @@ def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[li
             "tree": pb.native_tree(li),
             "candidates": candidates,
         })
-    polished = polish_fn(
-        payload,
-        n_polish=int(pb.n_polish),
-        polish_bfgs_iters=int(pb.polish_bfgs_iters),
-        thread_count=int(pb.thread_count),
-    )
+    payload_build_ms = (time.perf_counter() - t0) * 1000.0
+    native_call_ms = 0.0
+    if _profile_enabled:
+        native_call_t0 = time.perf_counter()
+        polished, native_diag = polish_fn(
+            payload,
+            n_polish=int(pb.n_polish),
+            polish_bfgs_iters=int(pb.polish_bfgs_iters),
+            thread_count=int(pb.thread_count),
+            profile=True,
+        )
+        native_call_ms = (time.perf_counter() - native_call_t0) * 1000.0
+        exact_phase = native.profile_exact_eval_phases(payload, samples=200)
+        global _LAST_POLISH_PROFILE
+        _LAST_POLISH_PROFILE = {
+            "n_ligands": int(pb.num_ligands),
+            "payload_build_ms": float(payload_build_ms),
+            "native_call_ms": float(native_call_ms),
+            "native_diag": {str(k): native_diag[k] for k in native_diag},
+            "exact_eval_phases": {str(k): exact_phase[k] for k in exact_phase},
+            "python_tail_ms": None,
+        }
+    else:
+        polished = polish_fn(
+            payload,
+            n_polish=int(pb.n_polish),
+            polish_bfgs_iters=int(pb.polish_bfgs_iters),
+            thread_count=int(pb.thread_count),
+        )
     if len(polished) != pb.num_ligands:
         raise RuntimeError(
             f"polish_basins_batch_parallel returned {len(polished)} ligands for {pb.num_ligands}"
@@ -2035,6 +2065,9 @@ def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[li
     # builtin numeric fields; avoid redundant per-pose conversions/copies under the GIL.
     poses_by_ligand: list[list[dict[str, Any]]] = [list(poses) for poses in polished]
     total_ms = (time.perf_counter() - t0) * 1000.0
+    if _profile_enabled:
+        _LAST_POLISH_PROFILE["provider_total_ms"] = float(total_ms)
+        _LAST_POLISH_PROFILE["python_tail_ms"] = float(max(0.0, total_ms - payload_build_ms - native_call_ms))
     # execute_prepared_hip_ils sums cpu_polish_ms_per_ligand into total_cpu_polish_ms;
     # amortize the single parallel native batch wall time across ligands so the sum
     # equals the measured wall time exactly (per-ligand value is the mean share).
