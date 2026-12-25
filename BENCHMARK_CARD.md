@@ -1,6 +1,29 @@
-# Betelgeuze v0.9.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.9.5-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.9.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave A built on the `v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.9.5-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave B built on the `v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.9.5-beta Step9 Wave B diagnostic note (sealed evidence unchanged)
+
+Wave B adds opt-in metal-coordination and binding-site-water physics, batch
+receptor-grid cache reuse, Docker E2E hardening, and ROCm gfx1030 GPU-resident
+ILS v1; **all sealed tables/numbers below are unchanged**, and all claim flags
+remain `False`. New Wave B diagnostics (explicitly NOT sealed-table
+replacements):
+
+- `metal_coordination` (22-case CASF-85 metal subset): Top-1 `13/22` off →
+  `14/22` on (+1, McNemar `p=1.0`), PB Chem-Valid `22/22` and all-pose
+  `110/110` both, 0 regressions; keep opt-in default off.
+- `keep_binding_waters` (12-case pocket-water subset): Top-1 `7/12` off →
+  `5/12` on (`-2`, `p=0.625`), RMSD median `1.925 → 3.650 Å`, PB Chem-Valid
+  `12/12` and `60/60` both, 0 regressions; keep opt-in default off.
+- GPU-ILS (RX 6900 XT gfx1030) parity grid `max|ΔE|=5.72e-6`, fixed-pose
+  energy `<=5.15e-5`; accuracy Top-1 `18/30` vs CPU AVX2 `18/30`, PB
+  Chem-Valid `30/30` both; speed `cpu_avx2_ms/gpu_e2e_ms`: e64 single 10-case
+  `1.626×`, flagship batch N50 `1.478×` / N200 `1.742×`, fast screening N50
+  `0.471×` / N200 `1.099×`; peak VRAM `1.839 GiB`.
+
+Reports: `benchmarks/docking_search_v2/evidence/step9_waveB_metal_water_ab.{json,md}`,
+`step9_waveB_gpu_ils_rocm_report.{json,md}`.
 
 ## v0.9.0-beta Step9 Wave A diagnostic note (sealed evidence unchanged)
 
@@ -254,6 +277,70 @@ replace any sealed table in this card**.
   (`summary.fast_screening_mc30`, `summary.flagship_e16_p32`). Sealed tables
   above remain unchanged; `claim_safe=False`.
 
+## 3f. Step 9 Wave B diagnostics (`v0.9.5-beta`; NOT sealed table replacements)
+
+### 3f-1. Opt-in metal coordination & binding-site water A/B (flagship e=16/p=32, thread4)
+
+| Subset | Arm | Top-1 | Top-3 | Top-5 | Top-1 PB Chem-Valid | All-pose PB Chem-Valid | Top-1 RMSD med/mean (Å) | Wall mean/med (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Metal N=22 (exhaustive raw-cache Zn/Mg/Fe/Ca) | `metal_coordination=False` | 13/22 (59.1%) | 16/22 | 16/22 | 22/22 | 110/110 | 1.533 / 2.040 | 2.359 / 1.471 |
+| Metal N=22 | `metal_coordination=True` | 14/22 (63.6%) | 17/22 | 17/22 | 22/22 | 110/110 | 1.483 / 2.080 | 2.323 / 1.452 |
+| Water N=12 (first 12 sorted raw-cache pocket-water cases) | `keep_binding_waters=False` | 7/12 (58.3%) | 8/12 | 8/12 | 12/12 | 60/60 | 1.925 / 4.107 | 8.408 / 4.341 |
+| Water N=12 | `keep_binding_waters=True` | 5/12 (41.7%) | 6/12 | 6/12 | 12/12 | 60/60 | 3.650 / 4.566 | 7.900 / 4.742 |
+
+- Metal: paired Top-1 delta `+1` (2 improvements/1 regression, exact McNemar
+  `p=1.0`); top-1 metal–coordinating-atom min distance in 1.8–2.6 Å
+  `4/15 (26.7%)` on vs `3/15 (20.0%)` off; PB Chem-Valid regressions `0`;
+  default-off `1gpk`/`1h23`/`3ag9` `max|Δscore|=0.0`. **Verdict:** keep opt-in
+  experimental default off.
+- Water: paired Top-1 delta `-2` (1 improvement/3 regressions, `p=0.625`);
+  median RMSD regression `1.925 → 3.650 Å`; PB Chem-Valid regressions `0`;
+  preserved waters total `251` (median 14/case), bridge contacts in `11/12`
+  cases, displacement in `2/12` (finite cap 12 kcal/mol per pair).
+  **Verdict:** keep opt-in experimental default off (honest regression).
+- Evidence: `benchmarks/docking_search_v2/evidence/step9_waveB_metal_water_ab.{json,md}`
+  (all claim flags False; diagnostic only; not a calibrated force field).
+
+### 3f-2. ROCm gfx1030 GPU-resident multi-ligand ILS v1 (RX 6900 XT)
+
+- **Parity (oracle = Rust f32 3D grid evaluator):** grid smooth 1a30
+  `max |ΔE| = 5.72e-6` kcal/mol (`<=1e-4`); synthetic `#5A` `rec_flags`
+  bit3 metal/bit4 water `max |ΔE| = 9.54e-7` + exact flag round-trip;
+  fixed-pose energy `max |ΔE| <= 5.15e-5` (`<=1e-3`); batch `num_ligands=1`
+  equals single wrapper bit-identically; repeated search bit-identical;
+  zero-torch.
+- **Accuracy (CASF-85 first 30 sorted, flagship e=16/p=32 + CPU exact f64
+  polish):** CPU AVX2 4-thread Top-1 `18/30 (60.0%)`, median symmetry RMSD
+  `1.7295 Å`; GPU-ILS Top-1 `18/30 (60.0%)`, median RMSD `1.7243 Å`
+  (mean RMSD `3.011 → 3.156 Å` slightly higher); external PoseBusters
+  Chem-Valid `30/30` both, zero success/PB regressions.
+- **Speed (`speedup = cpu_avx2_ms / gpu_e2e_ms`; control = Wave A
+  Optimized-AVX2 4-thread; `gpu_e2e_ms` includes H2D + hip_grid_build +
+  hip_ils_search_batch + D2H + CPU exact f64 polish):**
+
+| Workload | Dataset / N | CPU AVX2 ms | GPU E2E ms | Speedup (cpu/gpu) |
+|---|---|---:|---:|---:|
+| `flagship` single high-exhaustiveness e=64 | 10-case cohort | 86,061.4 | 52,941.8 | **1.626×** (per-case median 1.321×) |
+| `flagship_e16_p32` batch | ESR1_ago N=50 | 27,374.5 | 18,516.2 | **1.478×** |
+| `flagship_e16_p32` batch | ESR1_ant N=200 | 117,961.1 | 67,728.1 | **1.742×** |
+| `fast_screening_e4_p8` batch | ESR1_ago N=50 | 5,505.2 | 11,692.2 | **0.471×** (GPU slower) |
+| `fast_screening_e4_p8` batch | ESR1_ant N=200 | 23,422.2 | 21,316.3 | **1.099×** |
+
+- Occupancy: 904 WG / 80 CU = 11.3 WG/CU (N50), 3640 WG / 80 CU = 45.5 WG/CU
+  (N200, one launch; blockDim=64). VRAM (rocm-smi polling): delta
+  `0.238–0.491 GiB`, peak max `1.839 GiB` (`<=12.8 GiB`).
+- **Honest limitations:** grid-build `<2 ms` target NOT met (`~1.3–47 ms`
+  single-ligand, `~140–185 ms` 17-type batch grids; cold first-process overhead
+  ~160 ms excluded by warmup); Pauli CSR host-built/uploaded; search uses f32
+  cooperative geometry/BFGS + Rust FastInternalTable; CPU exact f64 polish is
+  GIL-bound and dominant in N=200; 1 timed sample per workload/case; ESR1_ago
+  prepared set has 113 SDFs so N=200 uses available local same-receptor
+  ESR1_ant set (different dataset; N_breakeven estimates dataset-specific);
+  grid-build and cache creation included E2E; ligand/receptor typing prep
+  excluded both arms; single-ligand rigid/small cases can be CPU-faster.
+- Evidence: `benchmarks/docking_search_v2/evidence/step9_waveB_gpu_ils_rocm_report.{json,md}`
+  (all claim flags False).
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -271,4 +358,4 @@ replace any sealed table in this card**.
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.9.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.9.5-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A and Wave B diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

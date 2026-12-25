@@ -4,6 +4,66 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.9.5-beta — Step9 Wave B (metal coordination, binding waters, grid cache batch, ROCm GPU-ILS)
+
+- **Opt-in metal coordination (`metal_coordination=False` default off):** smooth
+  finite chelation potential (optimum ~1.95–2.35 Å) + short-range repulsion for
+  Zn/Mg/Fe/Ca receptor metals and ligand O/S/N donor classes, active in boundary
+  exact and 3D-grid f64/f32 ILS; default-off bit-exact gate on
+  `1gpk`/`1h23`/`3ag9` `max |Δscore| = 0.0`. Exhaustive CASF-85 raw-cache metal
+  subset (N=22) flagship `e=16/p=32` A/B: Top-1 `13/22` off → `14/22` on
+  (+1; McNemar `p=1.0`), Top-1 RMSD median `1.533 → 1.483 Å`, external
+  PoseBusters Chem-Valid `22/22` top-1 and `110/110` all-pose both arms
+  (0 regressions), top-1 metal-coord min distance 1.8–2.6 Å fraction
+  `4/15 (26.7%)` on vs `3/15 (20.0%)` off. **Keep opt-in experimental, default
+  off** (uncalibrated, modest mixed signal). Evidence
+  `benchmarks/docking_search_v2/evidence/step9_waveB_metal_water_ab.json`/`.md`.
+- **Opt-in binding-site waters (`keep_binding_waters=False` default off):**
+  deterministic pocket waters (`HOH/WAT/DOD/H2O` within pocket radius and
+  `>=2` receptor polar contacts) tagged `bit4=0x10`; smooth water-bridge
+  favorability + bounded finite displacement penalty (`<=12 kcal/mol`/pair).
+  Deterministic first 12 CASF-85 pocket-water cases A/B: Top-1 `7/12` off →
+  `5/12` on (`-2`, McNemar `p=0.625`), RMSD median `1.925 → 3.650 Å`,
+  PB Chem-Valid `12/12` and `60/60` both (0 regressions); preserved waters 251
+  (median 14/case), bridge contacts 11/12 cases, displacement 2/12.
+  **Honest Top-1/RMSD regression; keep opt-in default off.**
+- **Batch receptor-grid cache reuse + 500-ligand stress:** shared
+  `NativeReceptorGridCache` per batch with `grid_cache_hits`,
+  `grid_cache_misses`, `grid_cache_hit_rate`, `grid_precision`,
+  `ligands_per_second` metadata; 500-ligand same-receptor API/SQLiteJobStore
+  stress: 500/500 completed, 0 failures, hit rate `1.0`, ~59–62 ligands/s,
+  SQLite integrity ok, WAL checkpoint `[0,0,0]`, 0 stale running/leases, RSS
+  delta ~102–119 MiB (cap 512 MiB).
+- **CLI/API options + fail-closed HIP ILS:** `--grid-precision {f64,f32}`,
+  `--metal-coordination`, `--keep-binding-waters`,
+  `--search-backend {rust_ils,hip_ils}` plus API single/batch fields;
+  `search_backend="hip_ils"` HTTP 400 `hip_ils_unavailable` with no CPU fallback
+  when unavailable; `features.hip_ils`/top-level `hip_ils` probes added.
+- **Production Docker E2E hardened:** 34/34 checks including real 1CRN PDB,
+  RCSB `1crn_ssbond.pdb` clean-receptor (`--clean-rcsb-receptor`: 3 SSBOND/6
+  CONECT) and full `1crn_protein.cif` mmCIF scenarios with AUTH=1, 401/Bearer,
+  `refine=True`, racemic ibuprofen pH 7.4 (2 R/S), `top_poses.sdf` downloads,
+  `pip check` clean, Zero-Torch.
+- **ROCm gfx1030 GPU-resident multi-ligand ILS v1:** `bg_hip_grid_build` +
+  batch-primary `bg_hip_ils_search_batch` (ABI v3, ≤4096 WG/wave, 64-thread WG
+  = 1 ILS walker, VRAM/LDS-resident search, zero host round-trips, CPU exact
+  `f64` polish, zero-torch provider, RUNPATH `libamdhip64.so.6`). Parity vs Rust
+  f32 oracle: grid smooth `max |ΔE|=5.72e-6` (<=1e-4), synthetic #5A
+  metal/water `rec_flags` `9.54e-7` + exact round-trip, fixed-pose energy
+  `<=5.15e-5` (<=1e-3), batch==single / repeated runs bit-identical.
+  Accuracy CASF-85 first 30 flagship: CPU AVX2 `18/30` vs GPU `18/30`, median
+  RMSD `1.7295 → 1.7243 Å`, PB Chem-Valid `30/30` both, 0 regressions.
+  Speed (`cpu_avx2_ms / gpu_e2e_ms`, E2E includes H2D+grid+search+D2H+CPU
+  polish): e=64 single 10-case total `86.06 s → 52.94 s` (**1.626×**, per-case
+  median 1.321×); flagship batch N=50 ESR1_ago `27.37 s → 18.52 s` (**1.478×**),
+  N=200 ESR1_ant `117.96 s → 67.73 s` (**1.742×**); fast screening e4/p8 N=50
+  `5.51 s → 11.69 s` (**0.471× slower**), N=200 `23.42 s → 21.32 s`
+  (**1.099×**); VRAM peak max `1.839 GiB` (<=12.8 GiB). Limits: `<2 ms` grid
+  build target not met (`~1.3–47 ms` single, `~140–185 ms` 17-type batch),
+  Pauli CSR host-built, CPU polish GIL-bound, 1 timed sample, dataset-specific
+  `N_breakeven`; all claim flags False. Evidence
+  `benchmarks/docking_search_v2/evidence/step9_waveB_gpu_ils_rocm_report.json`/`.md`.
+
 ## v0.9.0-beta — Step9 Wave A (CPU kernels/AVX2, stereoisomers, Docker E2E, diagnostics)
 
 - **Flagship e=16/p=32 `guided_seeds` A/B (full 185 cases, zero-spin):**

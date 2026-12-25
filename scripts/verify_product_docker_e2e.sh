@@ -8,8 +8,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}"
-EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.9.0-beta}"
+PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.9.5-beta}"
+EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.9.5-beta}"
 EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"
 NO_BUILD="${PRODUCT_DOCKER_E2E_NO_BUILD:-0}"
 CLEANUP_IMAGE="${PRODUCT_DOCKER_E2E_CLEANUP_IMAGE:-0}"
@@ -26,7 +26,7 @@ Usage: scripts/verify_product_docker_e2e.sh [options]
 
 Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
-  --image TAG                      Image tag (default: micf-api:v0.9.0-beta).
+  --image TAG                      Image tag (default: micf-api:v0.9.5-beta).
   --expected-release-label LABEL   Expected /api/v1/health release_label.
   --evidence-out PATH              Evidence JSON output path
                                    (default: /tmp/step8_p1_docker_e2e_evidence.json).
@@ -117,7 +117,7 @@ trap cleanup EXIT
 
 if [[ "$NO_BUILD" != "1" ]]; then
   echo "[step8-p1] clean build: docker build --no-cache -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
-  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}" .)
+  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.9.5-beta}" .)
   DID_BUILD=1
 else
   echo "[step8-p1] reusing image (--no-build): ${PRODUCT_IMAGE}"

@@ -44,7 +44,23 @@ def _write_shared_stub(tmp_path: Path) -> Path:
 
 
 def test_provider_module_imports_without_torch():
-    assert "torch" not in sys.modules
+    # Verify in a clean interpreter too: pytest sessions may already have
+    # imported torch through optional test modules/plugins.
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            "import sys; import betelgeuze_engine_v2.docking.hip_ils_provider; "
+            "assert 'torch' not in sys.modules",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert probe.returncode == 0, probe.stderr
     src = (ROOT / "betelgeuze_engine_v2" / "docking" / "hip_ils_provider.py").read_text(encoding="utf-8")
     assert "import torch" not in src
     assert "from torch" not in src
