@@ -233,6 +233,81 @@ FEATURE_CLAIM_FIELDS = {
     "scientific_validity_green": False,
     "product_qualified": False,
 }
+FEATURE_MATURITY = {
+    "post_relax": "experimental_deprecated",
+    "guided_seeds": "experimental",
+    "metal_coordination": "experimental",
+    "keep_binding_waters": "experimental",
+    "flex_residues": "experimental",
+    "rust_ils": "beta_default",
+    "r35": "beta_default",
+    "smiles_prep": "beta",
+    "stereoisomers": "beta",
+    "hip_ils": "beta",
+}
+MATURITY_LEVELS = frozenset(
+    {"beta_default", "beta", "experimental", "experimental_deprecated"}
+)
+
+
+def _openapi_maturity_description() -> str:
+    return "Maturity metadata: " + "; ".join(
+        f"{name}={level}" for name, level in FEATURE_MATURITY.items()
+    ) + "."
+
+
+def _install_maturity_openapi(application: Any) -> None:
+    """Add explicit maturity metadata extensions to the OpenAPI schema."""
+
+    from fastapi.openapi.utils import get_openapi
+
+    def _custom_openapi() -> dict[str, Any]:
+        if application.openapi_schema:
+            return application.openapi_schema
+        schema = get_openapi(
+            title=application.title,
+            version=application.version,
+            description=application.description,
+            routes=application.routes,
+        )
+        maturity = dict(FEATURE_MATURITY)
+        schema["x-betelgeuze-maturity"] = maturity
+        info = schema.setdefault("info", {})
+        if isinstance(info, dict):
+            info["x-betelgeuze-maturity"] = maturity
+        components = schema.setdefault("components", {}).setdefault(
+            "schemas", {}
+        )
+        field_maturity = {
+            "post_relax": "experimental_deprecated",
+            "guided_seeds": "experimental",
+            "metal_coordination": "experimental",
+            "keep_binding_waters": "experimental",
+            "flex_residues": "experimental",
+            "search_backend": {
+                "rust_ils": "beta_default",
+                "hip_ils": "beta",
+            },
+            "rescorer": {"r35": "beta_default"},
+            "enumerate_stereoisomers": "beta",
+            "search_engine": {"ils": "beta_default"},
+        }
+        for component in components.values():
+            if not isinstance(component, dict):
+                continue
+            properties = component.get("properties")
+            if not isinstance(properties, dict):
+                continue
+            for field_name, field_maturity_value in field_maturity.items():
+                prop = properties.get(field_name)
+                if isinstance(prop, dict):
+                    prop.setdefault(
+                        "x-betelgeuze-maturity", field_maturity_value
+                    )
+        application.openapi_schema = schema
+        return schema
+
+    application.openapi = _custom_openapi
 
 
 DOCKING_JOBS = None
@@ -426,10 +501,40 @@ class _DockingOptionsBase(BaseModel):
     max_conformers: int = Field(default=8, ge=1, le=16)
     engine_profile: str | None = None
     scorer_version: str | None = None
-    search_engine: str | None = None
-    rescorer: str | None = None
-    guided_seeds: bool = False
-    post_relax: bool = False
+    search_engine: str | None = Field(
+        default=None,
+        description=(
+            "Search engine: 'ils' (maturity=beta_default on the flagship "
+            "v2 profile) or 'halton' (legacy)."
+        ),
+        json_schema_extra={"maturity": {"ils": "beta_default"}},
+    )
+    rescorer: str | None = Field(
+        default=None,
+        description=(
+            "Rescorer selection: flagship default 'r35' "
+            "(maturity=beta_default); 'r3'/'r2'/'off' are opt-in legacy "
+            "modes."
+        ),
+        json_schema_extra={"maturity": {"r35": "beta_default"}},
+    )
+    guided_seeds: bool = Field(
+        default=False,
+        description=(
+            "Opt-in guided-seed option (maturity=experimental); default "
+            "false; fail-closed when unavailable."
+        ),
+        json_schema_extra={"maturity": "experimental"},
+    )
+    post_relax: bool = Field(
+        default=False,
+        description=(
+            "Opt-in GBSA-proxy post-relaxation option "
+            "(maturity=experimental_deprecated); default false; "
+            "fail-closed when unavailable."
+        ),
+        json_schema_extra={"maturity": "experimental_deprecated"},
+    )
     hip_batch: bool = Field(
         default=False,
         description=HIP_BATCH_OPTION_DESCRIPTION,
@@ -445,23 +550,31 @@ class _DockingOptionsBase(BaseModel):
         default=False,
         description=(
             "Opt-in metal coordination handling in ScorerV2Config (default "
-            "false; fail-closed when unsupported on the running branch)."
+            "false; maturity=experimental; fail-closed when unsupported on "
+            "the running branch)."
         ),
+        json_schema_extra={"maturity": "experimental"},
     )
     keep_binding_waters: bool = Field(
         default=False,
         description=(
             "Opt-in binding-water retention in ScorerV2Config (default false; "
-            "fail-closed when unsupported on the running branch)."
+            "maturity=experimental; fail-closed when unsupported on the "
+            "running branch)."
         ),
+        json_schema_extra={"maturity": "experimental"},
     )
     search_backend: Literal["rust_ils", "hip_ils"] = Field(
         default=DEFAULT_SEARCH_BACKEND,
         description=(
-            "ILS search backend: 'rust_ils' (default CPU Rust ILS) or "
-            "'hip_ils' (GPU-resident HIP ILS; fail-closed HTTP 400 "
-            "hip_ils_unavailable when unavailable, no CPU fallback)."
+            "ILS search backend: 'rust_ils' (default CPU Rust ILS; "
+            "maturity=beta_default) or 'hip_ils' (opt-in GPU-resident HIP "
+            "ILS; maturity=beta; fail-closed HTTP 400 hip_ils_unavailable "
+            "when unavailable, no CPU fallback)."
         ),
+        json_schema_extra={
+            "maturity": {"rust_ils": "beta_default", "hip_ils": "beta"}
+        },
     )
     flex_residues: list[str] | None = Field(
         default=None,
@@ -472,8 +585,9 @@ class _DockingOptionsBase(BaseModel):
             "refinement on the flagship v2 ILS path. Fail-closed HTTP 400 "
             "flex_residues_invalid for malformed/over-limit/duplicate/"
             "nonexistent/unsupported residues; hip_ils + flex_residues fails "
-            "closed hip_ils_unsupported_physics."
+            "closed hip_ils_unsupported_physics. maturity=experimental."
         ),
+        json_schema_extra={"maturity": "experimental"},
     )
     clean_rcsb_receptor: bool = Field(
         default=False,
@@ -503,8 +617,10 @@ class _DockingOptionsBase(BaseModel):
         description=(
             "Opt in to deterministic enumeration of unassigned tetrahedral "
             "chiral centers and E/Z double bonds for SMILES inputs (fail-closed "
-            "with HTTP 400 stereoisomer_limit_exceeded when count > max_stereoisomers)."
+            "with HTTP 400 stereoisomer_limit_exceeded when count > "
+            "max_stereoisomers); maturity=beta."
         ),
+        json_schema_extra={"maturity": "beta"},
     )
     max_stereoisomers: int = Field(
         default=DEFAULT_MAX_STEREOISOMERS,
@@ -1463,6 +1579,7 @@ def _hip_batch_feature() -> dict[str, Any]:
         "default_enabled": False,
         "detail": detail,
     }
+    feature["maturity"] = "experimental"
     feature.update(_feature_claim_fields())
     return feature
 
@@ -1596,6 +1713,7 @@ def _hip_ils_feature() -> dict[str, Any]:
         "no_cpu_fallback": True,
         "detail": detail,
     }
+    feature["maturity"] = "beta"
     feature["metal_coordination_supported"] = bool(
         provider_probe.get("metal_coordination_supported", False)
     )
@@ -1667,6 +1785,7 @@ def _runtime_feature_capabilities() -> dict[str, Any]:
         "default_enabled": False,
         "detail": "; ".join(guided_detail_parts),
     }
+    guided_feature["maturity"] = FEATURE_MATURITY["guided_seeds"]
     guided_feature.update(_feature_claim_fields())
     post_feature: dict[str, Any] = {
         "available": post_available,
@@ -1682,6 +1801,7 @@ def _runtime_feature_capabilities() -> dict[str, Any]:
         "default_enabled": False,
         "detail": "; ".join(post_detail_parts),
     }
+    post_feature["maturity"] = FEATURE_MATURITY["post_relax"]
     post_feature.update(_feature_claim_fields())
     return {
         "guided_seeds": guided_feature,
@@ -4615,13 +4735,15 @@ def create_app(
             "unsupported), runs selective sidechain joint refinement on the "
             "flagship v2 ILS path, and hip_ils + flex_residues fails closed "
             "with "
-            "hip_ils_unsupported_physics."
+            "hip_ils_unsupported_physics. "
+            + _openapi_maturity_description()
         ),
         version=API_VERSION,
         docs_url=None,
         redoc_url=None,
         lifespan=lifespan,
     )
+    _install_maturity_openapi(app)
     max_workers = _max_concurrent_jobs()
     app.state.commercial_config = {
         "work_dir": configured_work_dir,
@@ -4724,6 +4846,7 @@ def create_app(
             "smiles_prep_policy": _smiles_prep_policy_metadata(
                 smiles_prep_enabled
             ),
+            "maturity": dict(FEATURE_MATURITY),
             "guided_seeds": _feature_available(features, "guided_seeds"),
             "post_relax": _feature_available(features, "post_relax"),
             "hip_batch": _feature_available(features, "hip_batch"),
