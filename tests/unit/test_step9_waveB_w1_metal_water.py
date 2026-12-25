@@ -100,21 +100,30 @@ def _system(
 
 
 def _metal_water_session(*, metal: bool, keep_water: bool):
-    # Receptor: Zn metal at origin; water O at (6, 0, 0) H-bonded to N/O
-    # polar atoms at (9,0,0) and (3,0,0); a second non-qualifying water far away.
+    # Receptor: Zn metal at origin; water O at (6, 0, 0) H-bonded to polar
+    # atoms from two distinct protein residues (ALA and GLY) and buried by >=8
+    # protein heavy atoms; a second non-qualifying water far away.
     rec = _system(
         [
             ("ZN", "Zn", (0.0, 0.0, 0.0), 0),
             ("N", "N", (9.0, 0.0, 0.0), 1),
             ("O", "O", (3.0, 0.0, 0.0), 1),
-            ("OW", "O", (6.0, 0.0, 0.0), 2),
-            ("OW2", "O", (60.0, 0.0, 0.0), 3),
+            ("CA", "C", (8.0, 0.0, 0.0), 1),
+            ("C", "C", (8.0, 0.0, 1.0), 1),
+            ("CB", "C", (8.0, 1.0, 0.0), 1),
+            ("N", "N", (6.0, 3.0, 0.0), 2),
+            ("O", "O", (6.0, -3.0, 0.0), 2),
+            ("CA", "C", (6.0, 2.0, 0.0), 2),
+            ("C", "C", (6.0, -2.0, 0.0), 2),
+            ("OW", "O", (6.0, 0.0, 0.0), 3),
+            ("OW2", "O", (60.0, 0.0, 0.0), 4),
         ],
         [
             ("ZN", (0,), "non_polymer", True),
-            ("ALA", (1, 2), "polymer", False),
-            ("HOH", (3,), "non_polymer", True),
-            ("WAT", (4,), "non_polymer", True),
+            ("ALA", (1, 2, 3, 4, 5), "polymer", False),
+            ("GLY", (6, 7, 8, 9), "polymer", False),
+            ("HOH", (10,), "non_polymer", True),
+            ("WAT", (11,), "non_polymer", True),
         ],
     )
     lig = _system(
@@ -183,8 +192,10 @@ def test_metal_coordination_potential_optimum_repulsion_and_finite_derivatives()
 
 
 def test_identify_binding_waters_pocket_radius_hbond_and_typing_flags() -> None:
-    # Water at origin forms H-bonds to two receptor polar atoms; another water
-    # is outside the pocket radius; another has only one receptor polar partner.
+    # Water at origin forms H-bonds (<=3.2 A) to polar atoms from two
+    # distinct protein residues and is buried by >=8 protein heavy atoms;
+    # another water is outside the pocket radius; another has only one
+    # receptor polar partner (plus insufficient burial/distinct residues).
     rec = _system(
         [
             ("N1", "N", (3.0, 0.0, 0.0), 0),
@@ -193,12 +204,21 @@ def test_identify_binding_waters_pocket_radius_hbond_and_typing_flags() -> None:
             ("OW_A", "O", (0.0, 0.0, 0.0), 1),
             ("OW_OUT", "O", (24.0, 0.0, 0.0), 2),
             ("OW_ONE", "O", (10.0, 0.0, 0.0), 3),  # coincident with N2 only (1 contact)
+            ("CA1", "C", (2.0, 1.5, 0.0), 0),
+            ("C1", "C", (1.5, -1.5, 0.0), 0),
+            ("CB1", "C", (0.5, 2.2, 0.0), 0),
+            ("C2", "C", (0.5, -2.2, 0.0), 0),
+            ("N3", "N", (0.0, 3.0, 0.0), 4),
+            ("CA3", "C", (1.5, 3.2, 0.0), 4),
+            ("C3", "C", (-1.5, 3.2, 0.0), 4),
+            ("O3", "O", (0.0, 4.2, 0.0), 4),
         ],
         [
-            ("ALA", (0, 1), "polymer", False),
+            ("ALA", (0, 1, 6, 7, 8, 9), "polymer", False),
             ("HOH", (3,), "non_polymer", True),
             ("WAT", (4,), "non_polymer", True),
             ("DOD", (5,), "non_polymer", True),
+            ("GLY", (10, 11, 12, 13), "polymer", False),
         ],
     )
     info = identify_binding_waters(
@@ -310,46 +330,61 @@ def test_parser_water_preservation_metadata_default_off_and_on() -> None:
 
 
 def test_water_bridge_favorable_and_displacement_penalty_finite() -> None:
-    bridge_pos = sv.water_pair_energy_and_deriv(2.85, bridge_enabled=True, vdw_sum=3.10)
-    assert bridge_pos[0] == pytest.approx(-1.5, abs=1e-12)
-    assert bridge_pos[1] == pytest.approx(0.0, abs=1e-12)
-    no_bridge = sv.water_pair_energy_and_deriv(2.85, bridge_enabled=False, vdw_sum=3.10)
-    assert no_bridge == (0.0, 0.0, 0.0, 0.0)
-    overlap = sv.water_pair_energy_and_deriv(0.0, bridge_enabled=True, vdw_sum=3.10)
-    assert math.isfinite(overlap[0]) and math.isfinite(overlap[1])
-    assert math.isfinite(overlap[2]) and math.isfinite(overlap[3])
-    assert overlap[2] == pytest.approx(12.0, abs=1e-12)
-    assert overlap[3] == pytest.approx(0.0, abs=1e-12)
-    # bridge-only region has no displacement penalty; displacement increases
-    # smoothly as distance shrinks and is bounded by 12 kcal/mol.
-    assert bridge_pos[2] == 0.0 and bridge_pos[3] == 0.0
+    # v2 two-scale bounded potentials: per-water bridge cap 0.5 kcal/mol,
+    # finite displacement cap 3.0 kcal/mol.
+    weight_pos, d_weight_pos = sv.water_bridge_contact_weight_and_deriv(2.85)
+    assert weight_pos == pytest.approx(1.0, abs=1e-12)
+    assert d_weight_pos == pytest.approx(0.0, abs=1e-12)
+    assert sv.water_bridge_contact_weight_and_deriv(3.2) == (0.0, 0.0)
+    assert sv.water_bridge_contact_weight_and_deriv(4.0) == (0.0, 0.0)
+    bridge_pos, d_bridge_pos = sv.water_bridge_saturation_energy_and_deriv(
+        sv.WATER_BRIDGE_CONTACT_DEPTH_KCAL * weight_pos
+    )
+    assert -sv.WATER_BRIDGE_CAP_KCAL <= bridge_pos < 0.0
+    assert d_bridge_pos < 0.0
+    bridge_cap, d_bridge_cap = sv.water_bridge_saturation_energy_and_deriv(1.0e6)
+    assert bridge_cap == pytest.approx(-sv.WATER_BRIDGE_CAP_KCAL, abs=1e-12)
+    assert abs(d_bridge_cap) < 1e-12
+
+    d_weight0, dd0 = sv.water_displacement_contact_weight_and_deriv(0.0, 3.10)
+    assert d_weight0 == pytest.approx(1.0, abs=1e-12)
+    disp0, d_disp0 = sv.water_displacement_saturation_energy_and_deriv(d_weight0)
+    assert 0.0 < disp0 <= sv.WATER_DISPLACE_CAP_KCAL + 1e-12
+    assert math.isfinite(disp0) and math.isfinite(d_disp0)
+    disp_cap, d_disp_cap = sv.water_displacement_saturation_energy_and_deriv(1.0e6)
+    assert disp_cap == pytest.approx(sv.WATER_DISPLACE_CAP_KCAL, abs=1e-12)
+    assert abs(d_disp_cap) < 1e-12
     shrink = [
-        sv.water_pair_energy_and_deriv(r, bridge_enabled=True, vdw_sum=3.10)[2]
+        sv.water_displacement_saturation_energy_and_deriv(
+            sv.water_displacement_contact_weight_and_deriv(r, 3.10)[0]
+        )[0]
         for r in (2.6, 2.2, 1.8, 1.4, 1.0, 0.5, 0.0)
     ]
-    assert all(math.isfinite(v) and 0.0 <= v <= 12.0 + 1e-12 for v in shrink)
-    assert shrink[0] < shrink[2] <= shrink[-1]
-    for r in (0.5, 1.5, 2.2, 2.85, 3.5, 4.2):
+    assert all(math.isfinite(v) and 0.0 <= v <= sv.WATER_DISPLACE_CAP_KCAL + 1e-12 for v in shrink)
+    assert shrink[0] <= shrink[2] <= shrink[-1]
+    for r in (0.5, 1.5, 2.2, 2.85, 3.1, 3.19):
         eps = 1.0e-7
-        e_plus = sv.water_pair_energy_and_deriv(r + eps, bridge_enabled=True, vdw_sum=3.10)
-        e_minus = sv.water_pair_energy_and_deriv(r - eps, bridge_enabled=True, vdw_sum=3.10)
-        current = sv.water_pair_energy_and_deriv(r, bridge_enabled=True, vdw_sum=3.10)
-        assert abs((e_plus[0] - e_minus[0]) / (2 * eps) - current[1]) < 1.0e-4
-        assert abs((e_plus[2] - e_minus[2]) / (2 * eps) - current[3]) < 1.0e-4
+        w_plus, _ = sv.water_bridge_contact_weight_and_deriv(r + eps)
+        w_minus, _ = sv.water_bridge_contact_weight_and_deriv(r - eps)
+        _, dw = sv.water_bridge_contact_weight_and_deriv(r)
+        assert abs((w_plus - w_minus) / (2 * eps) - dw) < 1.0e-4
+        p_plus, _ = sv.water_displacement_contact_weight_and_deriv(r + eps, 3.10)
+        p_minus, _ = sv.water_displacement_contact_weight_and_deriv(r - eps, 3.10)
+        _, dp = sv.water_displacement_contact_weight_and_deriv(r, 3.10)
+        assert abs((p_plus - p_minus) / (2 * eps) - dp) < 1.0e-4
 
-    # End-to-end scorer: bridge contact is favorable; overlap is finite penalty.
+    # End-to-end scorer: per-water bridge cap; overlap penalty finite.
     rec, lig, base_session, _ = _metal_water_session(metal=False, keep_water=True)
     assert sum(base_session.typing.rec_heavy_binding_water) == 1
     coords_bridge = np.array([[6.0, 2.85, 0.0], [6.0, 3.85, 0.0]])
     terms_bridge = base_session.score_terms(coords_bridge)
-    assert terms_bridge["water_bridge"] < -1.0
+    assert -sv.WATER_BRIDGE_CAP_KCAL <= terms_bridge["water_bridge"] < 0.0
     assert terms_bridge["water_displacement"] == pytest.approx(0.0, abs=1e-12)
     coords_overlap = np.array([[6.0, 0.0, 0.0], [6.0, 10.0, 0.0]])
     terms_overlap = base_session.score_terms(coords_overlap)
     assert math.isfinite(terms_overlap["total_score"])
     assert math.isfinite(terms_overlap["water_displacement"])
-    assert 0.0 < terms_overlap["water_displacement"] <= 12.0 + 1e-9
-
+    assert 0.0 < terms_overlap["water_displacement"] <= sv.WATER_DISPLACE_CAP_KCAL + 1e-9
 
 def test_python_rust_parity_enabled_options_gradients_and_flag_layout() -> None:
     for metal, keep in ((False, False), (True, False), (False, True), (True, True)):

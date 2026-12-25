@@ -1,8 +1,10 @@
 use crate::ils_search::get_or_create_thread_pool;
+use crate::scorer_v2::flex_sidechains::{
+    eval_flex_ligand_interactions, FlexParams,
+};
 use crate::scorer_v2::{
-    metal_coordination_pair_energy_and_deriv, pair_base_terms, switch_and_deriv,
-    water_bridge_pair_energy_and_deriv, water_displacement_pair_energy_and_deriv,
-    NativeScorerV2Context,
+    eval_water_site_potential, metal_coordination_pair_energy_and_deriv,
+    pair_base_terms, switch_and_deriv, NativeScorerV2Context,
 };
 use numpy::{PyArray2, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
@@ -214,6 +216,7 @@ impl FlatPauliCellGrid {
         for rj in 0..ctx.rec_heavy_coords.len() {
             if ctx.rec_heavy_metal[rj]
                 || (ctx.keep_binding_waters && ctx.rec_heavy_binding_water[rj])
+                || ctx.rec_heavy_flexible_sidechain[rj]
             {
                 continue;
             }
@@ -408,6 +411,9 @@ fn extract_active_receptor(
     let mut rec_types: Vec<RecAtomTypeKey> = Vec::new();
     let mut active_rec: Vec<RecAtomCompact> = Vec::new();
     for rj in 0..ctx.rec_heavy_coords.len() {
+        if ctx.rec_heavy_flexible_sidechain[rj] {
+            continue;
+        }
         let p = ctx.rec_heavy_coords[rj];
         if p[0] < origin[0] - r_cut
             || p[0] > hi_bound[0] + r_cut
@@ -497,10 +503,8 @@ fn build_channels(
     let mut radial_f64 = vec![0.0f64; n_rec_types * n_lt * n_bins];
     for (rt, rk) in rec_types.iter().enumerate() {
         let r_rec = f64::from_bits(rk.radius_bits);
-        let r_rec_vdw = f64::from_bits(rk.vdw_bits);
         for (lt, lk) in lig_types.iter().enumerate() {
             let r_lig = f64::from_bits(lk.radius_bits);
-            let r_lig_vdw = f64::from_bits(lk.vdw_bits);
             let is_hyd = lk.is_hyd && rk.is_hyd;
             let is_metal_hb =
                 lk.is_acceptor && rk.is_metal && !params.metal_coordination;
@@ -535,18 +539,6 @@ fn build_channels(
                     let (e_metal, _) =
                         metal_coordination_pair_energy_and_deriv(r);
                     radial_value += e_metal;
-                }
-                if params.keep_binding_waters && rk.is_binding_water {
-                    let (e_bridge, _) = if lk.is_donor || lk.is_acceptor {
-                        water_bridge_pair_energy_and_deriv(r)
-                    } else {
-                        (0.0, 0.0)
-                    };
-                    let (e_displace, _) = water_displacement_pair_energy_and_deriv(
-                        r,
-                        r_lig_vdw + r_rec_vdw,
-                    );
-                    radial_value += e_bridge + e_displace;
                 }
                 radial_f64[base + bin] = radial_value;
             }
@@ -796,6 +788,79 @@ pub struct ReceptorAffinityGrid {
     pub lig_type_of_heavy: Vec<usize>,
     channels: Vec<Arc<GridChannelData>>,
     pauli_grid: Arc<FlatPauliCellGrid>,
+    binding_water_coords: Vec<[f64; 3]>,
+    binding_water_vdw: Vec<f64>,
+    grid_lig_heavy_vdw: Vec<f64>,
+    grid_lig_heavy_hbond_capable: Vec<bool>,
+    grid_lig_heavy_radii: Vec<f64>,
+    grid_lig_heavy_hyd: Vec<bool>,
+    grid_lig_heavy_donor: Vec<bool>,
+    grid_lig_heavy_acceptor: Vec<bool>,
+    flex_coords: Vec<[f64; 3]>,
+    flex_radii: Vec<f64>,
+    flex_vdw: Vec<f64>,
+    flex_hyd: Vec<bool>,
+    flex_donor: Vec<bool>,
+    flex_acceptor: Vec<bool>,
+    flex_params: FlexParams,
+}
+
+fn extract_grid_flex_metadata(
+    ctx: &NativeScorerV2Context,
+) -> (
+    Vec<[f64; 3]>,
+    Vec<f64>,
+    Vec<f64>,
+    Vec<bool>,
+    Vec<bool>,
+    Vec<bool>,
+) {
+    let mut coords = Vec::new();
+    let mut radii = Vec::new();
+    let mut vdw = Vec::new();
+    let mut hyd = Vec::new();
+    let mut donor = Vec::new();
+    let mut acceptor = Vec::new();
+    if ctx.flex_residues.is_empty() {
+        return (coords, radii, vdw, hyd, donor, acceptor);
+    }
+    for rj in 0..ctx.rec_heavy_coords.len() {
+        if !ctx.rec_heavy_flexible_sidechain[rj] {
+            continue;
+        }
+        coords.push(ctx.rec_heavy_coords[rj]);
+        radii.push(ctx.rec_heavy_radii[rj]);
+        vdw.push(ctx.rec_heavy_vdw[rj]);
+        hyd.push(ctx.rec_heavy_hyd[rj]);
+        donor.push(ctx.rec_heavy_donor[rj]);
+        acceptor.push(ctx.rec_heavy_acceptor[rj]);
+    }
+    (coords, radii, vdw, hyd, donor, acceptor)
+}
+
+fn extract_grid_water_metadata(
+    ctx: &NativeScorerV2Context,
+) -> (Vec<[f64; 3]>, Vec<f64>) {
+    let mut coords = Vec::new();
+    let mut vdw = Vec::new();
+    if !ctx.keep_binding_waters {
+        return (coords, vdw);
+    }
+    for rj in 0..ctx.rec_heavy_binding_water.len() {
+        if ctx.rec_heavy_binding_water[rj] {
+            coords.push(ctx.rec_heavy_coords[rj]);
+            vdw.push(ctx.rec_heavy_vdw[rj]);
+        }
+    }
+    (coords, vdw)
+}
+
+fn extract_grid_ligand_metadata(ctx: &NativeScorerV2Context) -> (Vec<f64>, Vec<bool>) {
+    let vdw = ctx.lig_heavy_vdw.clone();
+    let hbond_capable = (0..ctx.lig_heavy_indices.len())
+        .map(|hi| ctx.lig_heavy_donor[hi] || ctx.lig_heavy_acceptor[hi])
+        .collect();
+    (vdw, hbond_capable)
 }
 
 impl ReceptorAffinityGrid {
@@ -824,6 +889,18 @@ impl ReceptorAffinityGrid {
             pool,
         );
         let pauli_grid = Arc::new(FlatPauliCellGrid::build(ctx, origin, hi_bound));
+        let (binding_water_coords, binding_water_vdw) = extract_grid_water_metadata(ctx);
+        let (grid_lig_heavy_vdw, grid_lig_heavy_hbond_capable) =
+            extract_grid_ligand_metadata(ctx);
+        let (
+            flex_coords,
+            flex_radii,
+            flex_vdw,
+            flex_hyd,
+            flex_donor,
+            flex_acceptor,
+        ) = extract_grid_flex_metadata(ctx);
+        let flex_params = FlexParams::from_ctx(ctx);
 
         Ok(Self {
             origin,
@@ -835,6 +912,21 @@ impl ReceptorAffinityGrid {
             lig_type_of_heavy,
             channels,
             pauli_grid,
+            binding_water_coords,
+            binding_water_vdw,
+            grid_lig_heavy_vdw,
+            grid_lig_heavy_hbond_capable,
+            grid_lig_heavy_radii: ctx.lig_heavy_radii.clone(),
+            grid_lig_heavy_hyd: ctx.lig_heavy_hyd.clone(),
+            grid_lig_heavy_donor: ctx.lig_heavy_donor.clone(),
+            grid_lig_heavy_acceptor: ctx.lig_heavy_acceptor.clone(),
+            flex_coords,
+            flex_radii,
+            flex_vdw,
+            flex_hyd,
+            flex_donor,
+            flex_acceptor,
+            flex_params,
         })
     }
 
@@ -865,6 +957,64 @@ impl ReceptorAffinityGrid {
             compute_grad,
             grad,
         );
+        if !self.binding_water_coords.is_empty()
+            && !lig_heavy_indices.is_empty()
+            && self.grid_lig_heavy_vdw.len() == lig_heavy_indices.len()
+            && self.grid_lig_heavy_hbond_capable.len() == lig_heavy_indices.len()
+        {
+            for index in 0..self.binding_water_coords.len() {
+                let water_coord = self.binding_water_coords[index];
+                let water_vdw = self.binding_water_vdw[index];
+                let (bridge, displacement) = if compute_grad {
+                    eval_water_site_potential(
+                        lig_coords,
+                        lig_heavy_indices,
+                        &self.grid_lig_heavy_vdw,
+                        &self.grid_lig_heavy_hbond_capable,
+                        water_coord,
+                        water_vdw,
+                        Some(grad),
+                    )
+                } else {
+                    eval_water_site_potential(
+                        lig_coords,
+                        lig_heavy_indices,
+                        &self.grid_lig_heavy_vdw,
+                        &self.grid_lig_heavy_hbond_capable,
+                        water_coord,
+                        water_vdw,
+                        None,
+                    )
+                };
+                total += bridge + displacement;
+            }
+        }
+        if !self.flex_coords.is_empty()
+            && !lig_heavy_indices.is_empty()
+            && self.grid_lig_heavy_radii.len() == lig_heavy_indices.len()
+            && self.grid_lig_heavy_hyd.len() == lig_heavy_indices.len()
+            && self.grid_lig_heavy_donor.len() == lig_heavy_indices.len()
+            && self.grid_lig_heavy_acceptor.len() == lig_heavy_indices.len()
+        {
+            total += eval_flex_ligand_interactions(
+                lig_coords,
+                lig_heavy_indices,
+                &self.grid_lig_heavy_radii,
+                lig_heavy_vdw,
+                &self.grid_lig_heavy_hyd,
+                &self.grid_lig_heavy_donor,
+                &self.grid_lig_heavy_acceptor,
+                &self.flex_coords,
+                &self.flex_radii,
+                &self.flex_vdw,
+                &self.flex_hyd,
+                &self.flex_donor,
+                &self.flex_acceptor,
+                &self.flex_params,
+                if compute_grad { Some(grad) } else { None },
+                None,
+            );
+        }
         total
     }
 
@@ -1383,6 +1533,19 @@ impl NativeReceptorGridCache {
                     .map(|k| Arc::clone(&guard[k]))
                     .collect();
                 self.hit_count.fetch_add(1, Ordering::Relaxed);
+                let (binding_water_coords, binding_water_vdw) =
+                    extract_grid_water_metadata(ctx);
+                let (grid_lig_heavy_vdw, grid_lig_heavy_hbond_capable) =
+                    extract_grid_ligand_metadata(ctx);
+                let (
+                    flex_coords,
+                    flex_radii,
+                    flex_vdw,
+                    flex_hyd,
+                    flex_donor,
+                    flex_acceptor,
+                ) = extract_grid_flex_metadata(ctx);
+                let flex_params = FlexParams::from_ctx(ctx);
                 return Ok((
                     ReceptorAffinityGrid {
                         origin: self.origin,
@@ -1394,6 +1557,21 @@ impl NativeReceptorGridCache {
                         lig_type_of_heavy,
                         channels,
                         pauli_grid: Arc::clone(&self.pauli_grid),
+                        binding_water_coords,
+                        binding_water_vdw,
+                        grid_lig_heavy_vdw,
+                        grid_lig_heavy_hbond_capable,
+                        grid_lig_heavy_radii: ctx.lig_heavy_radii.clone(),
+                        grid_lig_heavy_hyd: ctx.lig_heavy_hyd.clone(),
+                        grid_lig_heavy_donor: ctx.lig_heavy_donor.clone(),
+                        grid_lig_heavy_acceptor: ctx.lig_heavy_acceptor.clone(),
+                        flex_coords,
+                        flex_radii,
+                        flex_vdw,
+                        flex_hyd,
+                        flex_donor,
+                        flex_acceptor,
+                        flex_params,
                     },
                     true,
                 ));
@@ -1443,6 +1621,19 @@ impl NativeReceptorGridCache {
             .collect();
         self.miss_count.fetch_add(1, Ordering::Relaxed);
 
+        let (binding_water_coords, binding_water_vdw) =
+            extract_grid_water_metadata(ctx);
+        let (grid_lig_heavy_vdw, grid_lig_heavy_hbond_capable) =
+            extract_grid_ligand_metadata(ctx);
+        let (
+            flex_coords,
+            flex_radii,
+            flex_vdw,
+            flex_hyd,
+            flex_donor,
+            flex_acceptor,
+        ) = extract_grid_flex_metadata(ctx);
+        let flex_params = FlexParams::from_ctx(ctx);
         Ok((
             ReceptorAffinityGrid {
                 origin: self.origin,
@@ -1454,6 +1645,21 @@ impl NativeReceptorGridCache {
                 lig_type_of_heavy,
                 channels,
                 pauli_grid: Arc::clone(&self.pauli_grid),
+                binding_water_coords,
+                binding_water_vdw,
+                grid_lig_heavy_vdw,
+                grid_lig_heavy_hbond_capable,
+                grid_lig_heavy_radii: ctx.lig_heavy_radii.clone(),
+                grid_lig_heavy_hyd: ctx.lig_heavy_hyd.clone(),
+                grid_lig_heavy_donor: ctx.lig_heavy_donor.clone(),
+                grid_lig_heavy_acceptor: ctx.lig_heavy_acceptor.clone(),
+                flex_coords,
+                flex_radii,
+                flex_vdw,
+                flex_hyd,
+                flex_donor,
+                flex_acceptor,
+                flex_params,
             },
             false,
         ))

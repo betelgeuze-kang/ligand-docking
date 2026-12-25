@@ -904,6 +904,17 @@ def parse_mmcif_receptor(
                 int(residue.index) for residue in water_residues
             ],
             "water_atom_indices": water_atom_indices,
+            "selection_policy": {
+                "version": "v2",
+                "max_binding_waters": 3,
+                "hard_max_binding_waters": 4,
+                "hbond_distance_cutoff_angstrom": 3.2,
+                "min_distinct_protein_residues": 2,
+                "burial_shell_angstrom": 6.0,
+                "min_protein_heavy_atoms": 8,
+                "tag_bit": 0x10,
+                "selection_stage": "scorer_v2_typing",
+            },
         }
 
     source_sha256 = hashlib.sha256(raw).hexdigest()
