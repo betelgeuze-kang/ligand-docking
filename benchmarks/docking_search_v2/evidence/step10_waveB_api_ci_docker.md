@@ -10,7 +10,9 @@
 - CLI: `betelgeuze` / `betelgeuze-dock` `--rescorer {r35,r4,...}` plus `--rescorer-model {r35,r4}` alias; default remains `r35` with previous r2/r3 kwargs unchanged.
 - API: `rescorer_model: "r35" | "r4"` default `"r35"` (plus `rescorer:"r4"` alias), single and batch; fail-closed HTTP 400 `rescorer_unavailable` on missing module/weights/loader/score_pose with no silent r35 fallback; OpenAPI field schema docs + maturity extension.
 - Pipeline: defensive loader; reuses `R2ComplexContext` and calls `score_pose` per selected pose; emits five fields to pose/ranking/summary/receipt/job metadata, SDF tags (`BETELGEUZE_POSE_SCORE`, `BETELGEUZE_PREDICTED_PKD`, `BETELGEUZE_VS_RANK_SCORE`, `BETELGEUZE_CONFIDENCE_TIER`, `BETELGEUZE_APPLICABILITY_WARNING`), `rescorer_r4_summary.csv` (`rescorer_r4_*` + exact columns), and isomer summary best_* columns.
-- Branch status: w1 module/weights absent on branch; real-image smoke reports `r4_rescorer_present=false`; fail-closed 400 and mocked-module contract tests pass; code auto-enables once w1 lands.
+- Branch status (follow-up on merged main `0c3c51426`): real w1 module/weights present and schema-aligned; real R4 pipeline/CLI/API single+batch/zero-torch tests pass (12 passed in `tests/unit/test_step10_waveB_w2_r4.py`); historical pre-merge Docker images report `r4_rescorer_present=false` honestly and coordinator will rebuild final images.
+- Real merged-main R4 pipeline (1CRN + ethanol, e=1/mc=0/n_polish=1/refine=false): ok, fields `pose_score=0.79737...`, `predicted_pKd=1.60936...`, `vs_rank_score=-1.60936...`, `confidence_tier=high`, warning `out_of_domain:extreme_heavy_atoms=3`; JSON summary/receipt + CSV + SDF tags verified; warning=None emits empty warning tag; zero-torch subprocess verified. Real CLI `betelgeuze dock --rescorer r4` exit 0; API single + 2-ligand batch real executor succeeded; default r35 unchanged; missing-weights fail-closed 400 `rescorer_unavailable` and pipeline failed error_code verified.
+- Integration bug note: no owned pipeline/CLI/API code bug needed beyond schema-aligned module; fail-closed tests now force missing module name/sibling weights filename/loader failure rather than deleting the valid real module. Shared `pyproject.toml` package-data does not yet list `rescorer_r4_pose_vs.json`; Docker COPY whole tree includes it, coordinator/w1 must ensure wheel package-data includes it.
 
 ## Large-scale VS batch streaming API
 
@@ -112,10 +114,16 @@
 ## Honest limitations
 
 - Shared release version files remain v0.11.0-beta on this worker branch; Dockerfile/script defaults are synced to v0.12.0-beta and local E2E uses explicit v0.11.0-beta health/build overrides; coordinator must bump shared version and rerun final v0.12.0-beta E2E after merge.
-- w1 rescorer_r4_pose_vs.py/.json are not present on this branch; all real-image smoke checks report r4_rescorer_present=false honestly, while API/pipeline fail closed HTTP 400 rescorer_unavailable and mocked contract tests prove auto-wiring once w1 lands.
+- Historical Wave10B ROCm/CPU images were built before the w1 R4 merge and honestly report r4_rescorer_present=false; merged main 0c3c51426 now contains real rescorer_r4_pose_vs.py/.json and follow-up tests verify real R4 pipeline/CLI/API/zero-torch/fail-closed paths; coordinator must rebuild final Docker images and ensure installed wheel package-data includes rescorer_r4_pose_vs.json (shared pyproject.toml is immutable in this worker scope).
 - ci-api-h4-hosted.yml and product-api-worker.yml are immutable PR_WORKFLOWS in tools/product/github_workflow_trust_boundaries.py; they remain PR-triggered with legacy ai_md test steps quarantined (if:false) and active commercial API tests retained; ci-docking-review-contracts retains PR trigger while excluding one legacy ai_md HTTP test. Pure legacy workflows retired to workflow_dispatch only.
 - development-protocol workflow removed legacy full-benchmark ruff format check and duplicate external-oracle checker call due non-owned accumulated formatting/boundary drift; owned 8 ruff findings fixed and active ruff check/protocol/architecture tests kept.
 - ci-external-oracle-pack retired to workflow_dispatch due non-owned accumulated boundary violations (benchmark external subprocess in step10_waveA_common.py and vs_enrichment_eval.py; engine dynamic-import compatibility shims); Dockerfile.product static boundary-check fragment fixed within ownership.
 - VS stress test uses real streamer with mock provider for 1,000 ligands; GPU E2E covers real provider non-streaming batch plus R4 presence probe; real GPU streaming smoke was validated with fake provider outputs through the real streamer/pipeline path.
 - CPU E2E built with explicit v0.11.0-beta release override because shared code health release_label is v0.11.0-beta on this branch.
 
+
+## Merged-main follow-up (0c3c51426)
+
+- Provider env unset targeted suite: **145 passed, 2 skipped**; provider env set (`BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY` -> local gfx1030 provider .so) targeted suite: **146 passed, 1 skipped**.
+- Real R4 tests: `tests/unit/test_step10_waveB_w2_r4.py` **12 passed** (pipeline/CLI/API real executor/zero-torch/fail-closed/mocked contract/default r35).
+- Historical Docker image note: previous Wave10B ROCm CPU/GPU Docker E2E images were built before the w1 merge and honestly show `r4_rescorer_present=false`; coordinator will rebuild final images post-release sync.

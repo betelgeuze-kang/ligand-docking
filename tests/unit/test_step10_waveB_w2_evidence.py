@@ -40,6 +40,21 @@ def test_wave10b_evidence_json_and_markdown_are_honest_and_complete() -> None:
     )
     assert "rescorer_unavailable" in r4["api"]["fail_closed"]
     assert "rescorer_r4_summary.csv" in r4["pipeline"]["emitted_fields"]["csv"]
+    real = r4["real_e2e_on_merged_main"]
+    assert real["main_commit"] == "0c3c514261ac49bf7339a92dd7723eaaf87c00ca"
+    assert real["pipeline"]["status"] == "ok"
+    assert set(real["pipeline"]["observed_fields"]) == {
+        "pose_score",
+        "predicted_pKd",
+        "vs_rank_score",
+        "confidence_tier",
+        "applicability_warning",
+    }
+    assert real["pipeline"]["zero_torch"]
+    assert real["cli"]["exit_code"] == 0
+    assert "rescorer_unavailable" in real["api"]["fail_closed"]
+    assert "145 passed" in real["targeted_runs"]["provider_env_unset"]
+    assert "146 passed" in real["targeted_runs"]["provider_env_set"]
     vs = evidence["vs_batch_streaming"]
     assert vs["artifacts"] == ["vs_hits.csv", "enrichment_ready.json"]
     assert vs["stress_test"]["ligand_scale"] == 1000
@@ -70,6 +85,7 @@ def test_wave10b_evidence_json_and_markdown_are_honest_and_complete() -> None:
     assert docker["rocm_gpu_e2e"]["batch"]["status"] == "succeeded"
     assert docker["rocm_gpu_e2e"]["batch"]["count"] == 3
     assert docker["rocm_gpu_e2e"]["batch"]["provider_batch"]["launch_count"] == 1
+    assert "historical" in docker["historical_premerge_image_note"].lower()
     cpu = docker["cpu_docker_e2e"]
     assert cpu["exit_code"] == 0
     assert cpu["checks_true"] == 34
@@ -81,6 +97,7 @@ def test_wave10b_evidence_json_and_markdown_are_honest_and_complete() -> None:
         "v0.11.0-beta",
         "r4_rescorer_present=false",
         "honestly",
+        "merged main",
         "external-oracle",
     ):
         assert token.lower() in limitations, token
@@ -91,6 +108,7 @@ def test_wave10b_evidence_json_and_markdown_are_honest_and_complete() -> None:
         "CI audit",
         "Required workflow zero-diff proof",
         "Docker / ROCm / CPU E2E",
+        "Merged-main follow-up",
         "Honest limitations",
     ):
         assert token.lower() in markdown.lower(), token
