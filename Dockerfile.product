@@ -63,6 +63,7 @@ RUN if [ -n "${RUST_TARGET_CPU}" ]; then \
     && ls -l /wheels
 
 FROM python:3.10-slim-bookworm AS runtime
+ARG RELEASE_LABEL=v0.12.0-beta
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     BETELGEUZE_REPO_ROOT=/app \
@@ -72,6 +73,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PRODUCT_API_RATE_LIMIT_PER_MINUTE=120 \
     PRODUCT_API_TENANT_DAILY_QUOTA=5000 \
     API_VALIDATED_RUNNER_ENABLED=0
+
+LABEL org.opencontainers.image.title="betelgeuze-cpu-slim" \
+      org.opencontainers.image.version="${RELEASE_LABEL}" \
+      com.betelgeuze.release_label="${RELEASE_LABEL}" \
+      com.betelgeuze.claim_safe="false" \
+      com.betelgeuze.calibrated="false" \
+      com.betelgeuze.scientifically_validated="false" \
+      com.betelgeuze.product_qualified="false" \
+      com.betelgeuze.zero_torch="true"
 
 WORKDIR /app
 RUN apt-get update \
@@ -89,6 +99,8 @@ COPY betelgeuze_product ./betelgeuze_product
 COPY config ./config
 COPY viewer ./viewer
 
+# Static external-oracle boundary contract:
+# check_external_oracle_architecture.py --root /app --product-image
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
         -r requirements-base.txt \
@@ -108,8 +120,9 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     && betelgeuze --help > /dev/null \
     && betelgeuze-dock --help > /dev/null \
     && betelgeuze doctor --json > /tmp/doctor.json \
-    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == 'v0.11.0-beta'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
+    && python -c "import json; d=json.load(open('/tmp/doctor.json')); assert d['healthy'] is True; assert d['claim_safe'] is False; assert d['release_label'] == '${RELEASE_LABEL}'; assert d['runtime_capabilities']['rust_native_cpu']['available'] is True" \
     && python -c "import sys, api.commercial_app, betelgeuze_engine_v2_native; assert 'torch' not in sys.modules" \
+    && python -c "import importlib, importlib.util, pathlib, sys, betelgeuze_engine_v2; root=pathlib.Path(betelgeuze_engine_v2.__file__).resolve().parent/'docking'; mod_file=root/'rescorer_r4_pose_vs.py'; weights=root/'rescorer_r4_pose_vs.json'; assert mod_file.is_file() == weights.is_file(), 'R4-PoseVS module/weights must be present together'; present=mod_file.is_file(); print('r4_rescorer_present=' + str(present).lower()); module=importlib.import_module('betelgeuze_engine_v2.docking.rescorer_r4_pose_vs') if present else None; ok=(not present) or (module is not None and callable(getattr(module,'load_r4_rescorer',None)) and (callable(getattr(module,'score_pose',None)) or callable(getattr(module.load_r4_rescorer(),'score_pose',None)))); sys.exit(0 if ok else 1)" \
     && rm -f /tmp/doctor.json
 
 RUN mkdir -p /tmp/smoke \

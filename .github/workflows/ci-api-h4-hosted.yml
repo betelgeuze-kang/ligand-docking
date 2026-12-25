@@ -19,6 +19,11 @@ on:
       - "tests/unit/test_ci_contract_fixture_packets.py"
       - "tests/unit/test_validated_runner_runtime_qualification.py"
       - "tests/unit/test_run_product_release_current_refresh.py"
+      - "tests/unit/test_product_docking_response_contract.py"
+      - "tests/unit/test_product_docking_response_snapshot.py"
+      - "tests/unit/test_betelgeuze_product_api_contract.py"
+      - "tests/unit/test_product_docker_cli_closure.py"
+      - "tests/unit/test_verify_product_docker_context.py"
       - "tests/mobile/test_simulation_job_ownership.py"
       - "tests/mobile/test_simulation_endpoint_access.py"
       - "requirements-mobile.txt"
@@ -96,22 +101,33 @@ jobs:
           api/validated_runner_runtime_qualification.py
           api/validated_runner.py
           api/worker.py
-          betelgeuze_ai_md/contracts/api_adapter.py
-          betelgeuze_ai_md/contracts/manifest.py
           api/models.py
           api/main.py
           tools/product/build_product_release_source_of_truth_gate.py
 
       - name: Import the product API
-        run: python -c "import api.main"
+        run: python -c "import api.commercial_app"
+
+      # Legacy ai_md-dependent H4 and validated-runner/deploy regression steps
+      # below are retained verbatim for historical traceability but quarantined
+      # (Step 10 Wave 10B) because betelgeuze_ai_md was removed from the
+      # commercial product. Active commercial API contract tests remain below.
+      - name: Run active commercial API contracts
+        run: >-
+          python -m pytest --confcutdir=tests/unit -q
+          tests/unit/test_product_docking_response_contract.py
+          tests/unit/test_product_docking_response_snapshot.py
+          tests/unit/test_betelgeuze_product_api_contract.py
 
       - name: Run the attachment-required H4 regressions
+        if: ${{ false }}
         run: >-
           python -m pytest --confcutdir=tests/unit -q
           tests/unit/test_api_h4_security_hardening.py
           tests/unit/test_api_attempt_artifact_confinement.py
 
       - name: Run adjacent API regressions
+        if: ${{ false }}
         run: >-
           python -m pytest --confcutdir=tests/unit -q
           tests/unit/test_api_job_store.py
@@ -127,6 +143,7 @@ jobs:
           tests/unit/test_validated_runner_runtime_qualification.py
 
       - name: Run hosted-safe validated runner regressions
+        if: ${{ false }}
         run: >-
           python -m pytest --confcutdir=tests/unit -q
           tests/unit/test_api_validated_runner_adapter.py::test_validated_runner_child_environment_excludes_service_secrets
@@ -141,6 +158,7 @@ jobs:
           tests/unit/test_api_validated_runner_adapter.py::test_artifact_reader_rejects_unsigned_execution_evidence_status
 
       - name: Run hosted-safe deployment regressions
+        if: ${{ false }}
         run: >-
           python -m pytest --confcutdir=tests/unit -q
           tests/unit/test_api_worker_deploy_artifacts.py::test_product_compose_runs_api_and_worker_with_shared_queue

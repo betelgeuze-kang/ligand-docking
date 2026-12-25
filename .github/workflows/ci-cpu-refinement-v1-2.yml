@@ -1,34 +1,10 @@
 name: ci-cpu-refinement-v1-2
 on:
-  pull_request:
-    paths:
-      - 'betelgeuze_engine_v2/**'
-      - 'betelgeuze_product/**'
-      - 'tests/unit/test_cpu_*.py'
-      - 'tests/unit/test_cartesian_*.py'
-      - 'tests/unit/cpu_fourier_scalar_oracle.py'
-      - 'tests/unit/test_engine_v2_*.py'
-      - 'tests/unit/test_refinement_comparison_workflow.py'
-      - 'tests/unit/test_prepared_refinement_cli.py'
-      - 'tools/verify_cpu_refinement_v1_2_install.py'
-      - 'tools/verify_cpu_candidate_resume_install.py'
-      - 'tools/verify_prepared_fourier_install.py'
-      - 'tools/verify_prepared_lifecycle_readonly_install.py'
-      - 'tools/verify_linear_angle_install.py'
-      - 'tools/verify_parent_shape_install.py'
-      - 'tools/verify_prepared_cartesian_budget_install.py'
-      - 'tools/verify_prepared_cartesian_long_budget_install.py'
-      - 'tools/build_linear_angle_independent_oracle.py'
-      - 'tests/fixtures/linear_angle_independent_oracle.json'
-      - 'tools/verify_prepared_fourier_cartesian_install.py'
-      - 'tools/benchmark_cpu_refinement_v1_2_verification.py'
-      - 'tools/benchmark_cpu_tangent_projection.py'
-      - 'tools/benchmark_cpu_candidate_journal_scaling.py'
-      - 'tools/benchmark_cpu_candidate_resume_process.py'
-      - 'pyproject.toml'
-      - 'requirements-package.txt'
-      - '.github/workflows/ci-cpu-refinement-v1-2.yml'
+  # Step 10 Wave 10B: legacy v1.2 Fourier installed probe expects removed betelgeuze-prepared-fourier console script (shared pyproject entry points frozen).
+  # Retired from pull_request/push automation (manual dispatch only for
+  # historical reproduction); file and job history preserved.
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
-import csv
 import hashlib
 import json
 import math
@@ -31,7 +30,6 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import statistics
-import subprocess
 import sys
 import tempfile
 import time

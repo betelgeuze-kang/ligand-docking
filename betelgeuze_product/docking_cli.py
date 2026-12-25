@@ -29,6 +29,7 @@ def main(argv=None):
         for token in (
             "--preset", "--receptor", "--receptor-path", "--ligand", "--ligand-path",
             "--scorer", "--scorer-version", "--search-engine", "--rescorer",
+            "--rescorer-model",
         )
     ):
         from betelgeuze_app.cli import _run_dock

@@ -109,6 +109,20 @@ MAX_FLEX_RESIDUES = 4
 _FLEX_RESIDUE_PATTERN = re.compile(r"^([A-Za-z0-9_]{1,8}):(-?\d+)$")
 ENGINE_VERSION = "v0.11.0-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
+R4_RESCORER_MODULE = "betelgeuze_engine_v2.docking.rescorer_r4_pose_vs"
+R4_RESCORER_WEIGHTS_FILENAME = "rescorer_r4_pose_vs.json"
+R4_RESCORER_CHOICES = ("r35", "r4")
+R4_RESCORER_FIELDS = (
+    "pose_score",
+    "predicted_pKd",
+    "vs_rank_score",
+    "confidence_tier",
+    "applicability_warning",
+)
+VS_STREAMING_ARTIFACT_SCHEMA = "betelgeuze.vs_streaming_batch/1.0.0"
+VS_HITS_CSV_FILENAME = "vs_hits.csv"
+ENRICHMENT_READY_JSON_FILENAME = "enrichment_ready.json"
+_VS_STREAM_PROVIDER_LOCK = threading.Lock()
 _ORIGINAL_SCORE_POSE_COORDINATES = None
 _LEGACY_STATE: dict[str, object] = {}
 
@@ -119,6 +133,610 @@ class DockingPipelineError(RuntimeError):
     def __init__(self, message: str, *, error_code: str | None = None) -> None:
         super().__init__(message)
         self.error_code = str(error_code) if error_code else None
+
+
+def _r4_rescorer_error(reason: str) -> DockingPipelineError:
+    return DockingPipelineError(
+        f"rescorer_unavailable: R4-PoseVS rescorer unavailable ({reason}); "
+        "fail-closed; no silent r35 fallback",
+        error_code="rescorer_unavailable",
+    )
+
+
+def _r4_rescorer_weights_path(module: Any) -> Path | None:
+    explicit = getattr(module, "WEIGHTS_PATH", None) or getattr(
+        module, "R4_WEIGHTS_PATH", None
+    )
+    if explicit is not None:
+        try:
+            return Path(str(explicit))
+        except (TypeError, ValueError):
+            return None
+    module_file = getattr(module, "__file__", None)
+    if module_file is None:
+        return None
+    try:
+        return Path(str(module_file)).with_name(R4_RESCORER_WEIGHTS_FILENAME)
+    except (TypeError, ValueError):
+        return None
+
+
+def r4_rescorer_availability() -> dict[str, Any]:
+    """Defensive probe for the w1 R4-PoseVS module + weights contract."""
+
+    result: dict[str, Any] = {
+        "available": False,
+        "error_code": "rescorer_unavailable",
+        "reason": "",
+        "module": R4_RESCORER_MODULE,
+        "weights_path": None,
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+    }
+    try:
+        module = importlib.import_module(R4_RESCORER_MODULE)
+    except Exception as exc:  # noqa: BLE001 - fail-closed probe
+        result["reason"] = (
+            f"module unavailable: {type(exc).__name__}: {exc}"
+        )
+        return result
+    loader = getattr(module, "load_r4_rescorer", None)
+    if not callable(loader):
+        result["reason"] = "load_r4_rescorer missing or non-callable"
+        return result
+    weights_path = _r4_rescorer_weights_path(module)
+    result["weights_path"] = str(weights_path) if weights_path is not None else None
+    if weights_path is None or not weights_path.is_file():
+        result["reason"] = (
+            "weights JSON missing or unreadable"
+            + (
+                f": {weights_path}"
+                if weights_path is not None
+                else ""
+            )
+        )
+        return result
+    try:
+        try:
+            model = loader()
+        except TypeError:
+            model = loader(None)
+    except Exception as exc:  # noqa: BLE001 - fail-closed loader
+        result["reason"] = (
+            f"load_r4_rescorer failed: {type(exc).__name__}: {exc}"
+        )
+        return result
+    if model is None:
+        result["reason"] = "load_r4_rescorer returned None"
+        return result
+    if not callable(getattr(model, "score_pose", None)) and not callable(
+        getattr(module, "score_pose", None)
+    ):
+        result["reason"] = "score_pose missing or non-callable"
+        return result
+    result["available"] = True
+    result["error_code"] = None
+    return result
+
+
+def _load_r4_rescorer_runtime() -> tuple[Any, Any, Path]:
+    """Load the R4-PoseVS module/weights or fail closed with a stable code."""
+
+    try:
+        module = importlib.import_module(R4_RESCORER_MODULE)
+    except Exception as exc:  # noqa: BLE001 - fail-closed loader
+        raise _r4_rescorer_error(
+            f"module unavailable: {type(exc).__name__}: {exc}"
+        ) from exc
+    loader = getattr(module, "load_r4_rescorer", None)
+    if not callable(loader):
+        raise _r4_rescorer_error("load_r4_rescorer missing or non-callable")
+    weights_path = _r4_rescorer_weights_path(module)
+    if weights_path is None or not weights_path.is_file():
+        raise _r4_rescorer_error(
+            "weights JSON missing or unreadable"
+            + (f": {weights_path}" if weights_path is not None else "")
+        )
+    try:
+        try:
+            model = loader()
+        except TypeError:
+            model = loader(None)
+    except Exception as exc:  # noqa: BLE001 - fail-closed loader
+        raise _r4_rescorer_error(
+            f"load_r4_rescorer failed: {type(exc).__name__}: {exc}"
+        ) from exc
+    if model is None:
+        raise _r4_rescorer_error("load_r4_rescorer returned None")
+    if not callable(getattr(model, "score_pose", None)) and not callable(
+        getattr(module, "score_pose", None)
+    ):
+        raise _r4_rescorer_error("score_pose missing or non-callable")
+    return module, model, weights_path
+
+
+def _validate_r4_pose_result(result: Any) -> dict[str, Any]:
+    if not isinstance(result, Mapping):
+        raise _r4_rescorer_error("score_pose result is not a mapping")
+    missing = [name for name in R4_RESCORER_FIELDS if name not in result]
+    if missing:
+        raise _r4_rescorer_error(
+            f"score_pose result missing fields: {', '.join(missing)}"
+        )
+    validated: dict[str, Any] = {}
+    for name in ("pose_score", "predicted_pKd", "vs_rank_score"):
+        value = result[name]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise _r4_rescorer_error(
+                f"score_pose field {name} must be a finite number"
+            )
+        number = float(value)
+        if not math.isfinite(number):
+            raise _r4_rescorer_error(
+                f"score_pose field {name} must be finite"
+            )
+        validated[name] = number
+    tier = result["confidence_tier"]
+    if not isinstance(tier, str) or tier not in {"high", "medium", "low"}:
+        raise _r4_rescorer_error(
+            "score_pose confidence_tier must be high|medium|low"
+        )
+    validated["confidence_tier"] = tier
+    warning = result["applicability_warning"]
+    if warning is not None and not isinstance(warning, str):
+        raise _r4_rescorer_error(
+            "score_pose applicability_warning must be str or None"
+        )
+    validated["applicability_warning"] = warning
+    return validated
+
+
+def _call_r4_score_pose(
+    module: Any,
+    model: Any,
+    r2_ctx: Any,
+    coords: Any,
+    score_terms: Mapping[str, Any],
+    *,
+    base_score: float,
+) -> dict[str, Any]:
+    scorer = getattr(model, "score_pose", None)
+    if not callable(scorer):
+        scorer = getattr(module, "score_pose", None)
+    if not callable(scorer):
+        raise _r4_rescorer_error("score_pose missing or non-callable")
+    try:
+        result = scorer(
+            r2_ctx,
+            np.asarray(coords, dtype=np.float64),
+            dict(score_terms),
+            base_score=float(base_score),
+        )
+    except DockingPipelineError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - fail-closed scoring
+        raise _r4_rescorer_error(
+            f"score_pose failed: {type(exc).__name__}: {exc}"
+        ) from exc
+    return _validate_r4_pose_result(result)
+
+
+def _r4_pose_payload_fields(item: Mapping[str, Any]) -> dict[str, Any]:
+    if not all(name in item for name in R4_RESCORER_FIELDS):
+        return {}
+    return {name: item[name] for name in R4_RESCORER_FIELDS}
+
+
+def _apply_r4_to_selected_poses(
+    evaluated_top: list[dict[str, Any]],
+    *,
+    full_pose_coords: Sequence[Any],
+    r2_ctx: Any,
+) -> dict[str, Any]:
+    module, model, weights_path = _load_r4_rescorer_runtime()
+    pose_rows: list[dict[str, Any]] = []
+    for index, item in enumerate(evaluated_top):
+        proposal_index = int(item.get("proposal_index", index))
+        if proposal_index < 0 or proposal_index >= len(full_pose_coords):
+            proposal_index = index if index < len(full_pose_coords) else 0
+        scored = _call_r4_score_pose(
+            module,
+            model,
+            r2_ctx,
+            full_pose_coords[proposal_index],
+            item.get("score_terms", {}) or {},
+            base_score=float(item.get("score", 0.0)),
+        )
+        item.update(scored)
+        item["rescorer_r4"] = dict(scored)
+        pose_rows.append(
+            {
+                "rank": index + 1,
+                "candidate_id": str(item.get("candidate_id", "")),
+                **scored,
+            }
+        )
+    top = pose_rows[0] if pose_rows else {name: None for name in R4_RESCORER_FIELDS}
+    summary: dict[str, Any] = {
+        "enabled": True,
+        "model": "r4",
+        "module": R4_RESCORER_MODULE,
+        "weights_path": str(weights_path),
+        "selected_pose_count": len(pose_rows),
+        **{name: top.get(name) for name in R4_RESCORER_FIELDS},
+        "top_pose": {
+            name: top.get(name) for name in R4_RESCORER_FIELDS
+        },
+        "poses": pose_rows,
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
+    }
+    return summary
+
+
+def _write_rescorer_r4_summary_csv(
+    path: Path,
+    ranked_poses: Sequence[Mapping[str, Any]],
+) -> str:
+    fieldnames = (
+        "rank",
+        "candidate_id",
+        "rescorer_r4_pose_score",
+        "rescorer_r4_predicted_pKd",
+        "rescorer_r4_vs_rank_score",
+        "rescorer_r4_confidence_tier",
+        "rescorer_r4_applicability_warning",
+        "pose_score",
+        "predicted_pKd",
+        "vs_rank_score",
+        "confidence_tier",
+        "applicability_warning",
+        "claim_safe",
+    )
+    temporary_path: str | None = None
+    try:
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            dir=str(path.parent),
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            for rank, pose in enumerate(ranked_poses, start=1):
+                fields = _r4_pose_payload_fields(pose)
+                if not fields:
+                    continue
+                warning = fields["applicability_warning"]
+                row = {
+                    "rank": int(pose.get("rank", rank)),
+                    "candidate_id": str(pose.get("candidate_id", "")),
+                    "rescorer_r4_pose_score": repr(
+                        float(fields["pose_score"])
+                    ),
+                    "rescorer_r4_predicted_pKd": repr(
+                        float(fields["predicted_pKd"])
+                    ),
+                    "rescorer_r4_vs_rank_score": repr(
+                        float(fields["vs_rank_score"])
+                    ),
+                    "rescorer_r4_confidence_tier": str(
+                        fields["confidence_tier"]
+                    ),
+                    "rescorer_r4_applicability_warning": (
+                        "" if warning is None else str(warning)
+                    ),
+                    "pose_score": repr(float(fields["pose_score"])),
+                    "predicted_pKd": repr(float(fields["predicted_pKd"])),
+                    "vs_rank_score": repr(float(fields["vs_rank_score"])),
+                    "confidence_tier": str(fields["confidence_tier"]),
+                    "applicability_warning": (
+                        "" if warning is None else str(warning)
+                    ),
+                    "claim_safe": "false",
+                }
+                writer.writerow(row)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, path)
+        temporary_path = None
+        return str(path)
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError:
+                pass
+
+
+def _vs_compact_score(record: Mapping[str, Any]) -> float:
+    top_k = record.get("top_k")
+    if isinstance(top_k, (list, tuple)) and top_k:
+        top = top_k[0]
+        if isinstance(top, Mapping):
+            for key in ("total_score", "grid_energy", "score"):
+                value = top.get(key)
+                if isinstance(value, (int, float)) and not isinstance(
+                    value, bool
+                ):
+                    number = float(value)
+                    if math.isfinite(number):
+                        return number
+    value = record.get("score")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if math.isfinite(number):
+            return number
+    return float("inf")
+
+
+def _vs_compact_r4_fields(record: Mapping[str, Any]) -> dict[str, Any]:
+    top_k = record.get("top_k")
+    if not (isinstance(top_k, (list, tuple)) and top_k):
+        return {}
+    top = top_k[0]
+    if not isinstance(top, Mapping):
+        return {}
+    candidates: list[Mapping[str, Any]] = [top]
+    nested = top.get("rescorer_r4")
+    if isinstance(nested, Mapping):
+        candidates.append(nested)
+    terms = top.get("score_terms")
+    if isinstance(terms, Mapping):
+        candidates.append(terms)
+    result: dict[str, Any] = {}
+    for name in R4_RESCORER_FIELDS:
+        for candidate in candidates:
+            if name in candidate and candidate[name] is not None:
+                result[name] = candidate[name]
+                break
+    return result
+
+
+def write_vs_streaming_artifacts(
+    records: Sequence[Mapping[str, Any]],
+    *,
+    vs_hits_csv_path: str | os.PathLike[str] | None,
+    enrichment_ready_path: str | os.PathLike[str] | None,
+    top_percent: float,
+    checkpoint_path: str | os.PathLike[str] | None = None,
+    checkpoint_sha256: str | None = None,
+    batches_total: int | None = None,
+    batches_executed: int | None = None,
+    batches_resumed: int | None = None,
+    n_cases: int | None = None,
+    n_completed: int | None = None,
+    completed: bool | None = None,
+    results_sha256: str | None = None,
+    extra_metadata: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Write deterministic top_percent VS hit artifacts (claim_safe=False).
+
+    The hit filter sorts by best compact pose total_score ascending (lower is
+    better), selects ceil(n * top_percent / 100) hits with at least one hit,
+    and never makes statistical enrichment or scientific validity claims.
+    """
+
+    if (
+        isinstance(top_percent, bool)
+        or not isinstance(top_percent, (int, float))
+        or not math.isfinite(float(top_percent))
+        or not (0.0 < float(top_percent) <= 100.0)
+    ):
+        raise ValueError("top_percent must be a finite number in (0, 100]")
+    percent = float(top_percent)
+    indexed = [
+        (index, dict(record))
+        for index, record in enumerate(records)
+        if isinstance(record, Mapping)
+    ]
+    indexed.sort(
+        key=lambda pair: (
+            _vs_compact_score(pair[1]),
+            str(pair[1].get("case_id", f"case_{pair[0]}")),
+        )
+    )
+    n_records = len(indexed)
+    hits_count = (
+        max(1, min(n_records, int(math.ceil(n_records * percent / 100.0))))
+        if n_records
+        else 0
+    )
+    hits: list[dict[str, Any]] = []
+    for rank, (original_index, record) in enumerate(
+        indexed[:hits_count], start=1
+    ):
+        r4 = _vs_compact_r4_fields(record)
+        hits.append(
+            {
+                "rank": rank,
+                "case_id": str(
+                    record.get("case_id") or f"case_{original_index}"
+                ),
+                "score": (
+                    None
+                    if not math.isfinite(_vs_compact_score(record))
+                    else float(_vs_compact_score(record))
+                ),
+                "top_percent": percent,
+                "result_sha256": record.get("result_sha256"),
+                "pose_score": r4.get("pose_score"),
+                "predicted_pKd": r4.get("predicted_pKd"),
+                "vs_rank_score": r4.get("vs_rank_score"),
+                "confidence_tier": r4.get("confidence_tier"),
+                "applicability_warning": r4.get("applicability_warning"),
+                "claim_safe": False,
+            }
+        )
+    csv_path = (
+        Path(vs_hits_csv_path) if vs_hits_csv_path is not None else None
+    )
+    json_path = (
+        Path(enrichment_ready_path)
+        if enrichment_ready_path is not None
+        else None
+    )
+    csv_sha256: str | None = None
+    if csv_path is not None:
+        csv_path.parent.mkdir(parents=True, exist_ok=True)
+        fieldnames = (
+            "rank",
+            "case_id",
+            "score",
+            "top_percent",
+            "result_sha256",
+            "pose_score",
+            "predicted_pKd",
+            "vs_rank_score",
+            "confidence_tier",
+            "applicability_warning",
+            "claim_safe",
+        )
+        temporary = csv_path.with_name(
+            f".{csv_path.name}.{uuid4().hex}.tmp"
+        )
+        try:
+            with temporary.open(
+                "w", encoding="utf-8", newline=""
+            ) as handle:
+                writer = csv.DictWriter(handle, fieldnames=fieldnames)
+                writer.writeheader()
+                for hit in hits:
+                    row = dict(hit)
+                    for key in (
+                        "score",
+                        "pose_score",
+                        "predicted_pKd",
+                        "vs_rank_score",
+                    ):
+                        value = row.get(key)
+                        row[key] = (
+                            SDF_MISSING_RESCORE_VALUE
+                            if value is None
+                            else repr(float(value))
+                        )
+                    row["confidence_tier"] = str(
+                        row.get("confidence_tier") or ""
+                    )
+                    row["applicability_warning"] = str(
+                        row.get("applicability_warning") or ""
+                    )
+                    row["result_sha256"] = str(
+                        row.get("result_sha256") or ""
+                    )
+                    row["claim_safe"] = "false"
+                    writer.writerow(row)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, csv_path)
+            csv_sha256 = sha256(csv_path.read_bytes()).hexdigest()
+        finally:
+            if temporary.exists():
+                try:
+                    temporary.unlink()
+                except OSError:
+                    pass
+    metadata: dict[str, Any] = {
+        "schema": VS_STREAMING_ARTIFACT_SCHEMA,
+        "enabled": True,
+        "top_percent": percent,
+        "n_cases": int(n_cases if n_cases is not None else n_records),
+        "n_completed": int(
+            n_completed if n_completed is not None else n_records
+        ),
+        "hits_count": int(hits_count),
+        "hits": hits,
+        "vs_hits_csv": (
+            csv_path.name if csv_path is not None else None
+        ),
+        "vs_hits_csv_path": str(csv_path) if csv_path is not None else None,
+        "vs_hits_csv_sha256": csv_sha256,
+        "enrichment_ready_json": (
+            json_path.name if json_path is not None else None
+        ),
+        "enrichment_ready_json_path": (
+            str(json_path) if json_path is not None else None
+        ),
+        "checkpoint_path": (
+            str(checkpoint_path) if checkpoint_path is not None else None
+        ),
+        "checkpoint_sha256": checkpoint_sha256,
+        "batches_total": (
+            int(batches_total) if batches_total is not None else None
+        ),
+        "batches_executed": (
+            int(batches_executed) if batches_executed is not None else 0
+        ),
+        "batches_resumed": (
+            int(batches_resumed) if batches_resumed is not None else 0
+        ),
+        "completed": bool(completed),
+        "results_sha256": results_sha256,
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
+        "enrichment_claim": False,
+        "note": (
+            "Top-percent hit selection is a deterministic descriptive filter; "
+            "it makes no statistical enrichment, calibration, or scientific "
+            "validity claim."
+        ),
+    }
+    metadata["counts"] = {
+        "n_cases": metadata["n_cases"],
+        "n_completed": metadata["n_completed"],
+        "batches_total": metadata["batches_total"],
+        "batches_executed": metadata["batches_executed"],
+        "batches_resumed": metadata["batches_resumed"],
+        "hits_count": metadata["hits_count"],
+    }
+    if extra_metadata:
+        metadata["extra"] = dict(extra_metadata)
+    if json_path is not None:
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            **metadata,
+            "vs_hits_csv_sha256": csv_sha256,
+            "enrichment_ready": True,
+        }
+        temporary_json = json_path.with_name(
+            f".{json_path.name}.{uuid4().hex}.tmp"
+        )
+        try:
+            temporary_json.write_text(
+                json.dumps(
+                    payload,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            os.replace(temporary_json, json_path)
+        finally:
+            if temporary_json.exists():
+                try:
+                    temporary_json.unlink()
+                except OSError:
+                    pass
+        metadata["enrichment_ready_json_sha256"] = (
+            sha256(json_path.read_bytes()).hexdigest()
+        )
+    metadata["artifacts_sha256"] = {
+        "vs_hits.csv": csv_sha256,
+        "enrichment_ready.json": metadata.get(
+            "enrichment_ready_json_sha256"
+        ),
+    }
+    return metadata
 
 
 def _scorer_v2_config_class() -> Any:
@@ -1706,6 +2324,20 @@ def _sdf_pose_properties(
         "BETELGEUZE_ENGINE_VERSION": ENGINE_VERSION,
         "BETELGEUZE_CLAIM_SAFE": "false",
     }
+    if all(name in item for name in R4_RESCORER_FIELDS):
+        for property_name, field_name in (
+            ("BETELGEUZE_POSE_SCORE", "pose_score"),
+            ("BETELGEUZE_PREDICTED_PKD", "predicted_pKd"),
+            ("BETELGEUZE_VS_RANK_SCORE", "vs_rank_score"),
+        ):
+            props[property_name] = rescore_value(field_name)
+        props["BETELGEUZE_CONFIDENCE_TIER"] = str(
+            item["confidence_tier"]
+        )
+        warning = item["applicability_warning"]
+        props["BETELGEUZE_APPLICABILITY_WARNING"] = (
+            "" if warning is None else str(warning).replace("\n", " ")
+        )
     if item.get("isomer_index") is not None:
         props["BETELGEUZE_ISOMER_INDEX"] = str(int(item["isomer_index"]))
     if item.get("isomer_smiles") is not None:
@@ -1877,6 +2509,16 @@ def _write_isomer_summary_csv(
         "best_rescore_r2",
         "best_rescore_r35",
         "best_ranking_score",
+        "best_rescorer_r4_pose_score",
+        "best_rescorer_r4_predicted_pKd",
+        "best_rescorer_r4_vs_rank_score",
+        "best_rescorer_r4_confidence_tier",
+        "best_rescorer_r4_applicability_warning",
+        "best_pose_score",
+        "best_predicted_pKd",
+        "best_vs_rank_score",
+        "best_confidence_tier",
+        "best_applicability_warning",
         "valid_pose_count",
         "pose_count",
         "best_pb_valid",
@@ -1927,6 +2569,55 @@ def _write_isomer_summary_csv(
                             SDF_MISSING_RESCORE_VALUE
                             if row.get("best_ranking_score") is None
                             else repr(float(row["best_ranking_score"]))
+                        ),
+                        "best_rescorer_r4_pose_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_rescorer_r4_pose_score") is None
+                            else repr(
+                                float(row["best_rescorer_r4_pose_score"])
+                            )
+                        ),
+                        "best_rescorer_r4_predicted_pKd": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_rescorer_r4_predicted_pKd") is None
+                            else repr(
+                                float(row["best_rescorer_r4_predicted_pKd"])
+                            )
+                        ),
+                        "best_rescorer_r4_vs_rank_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_rescorer_r4_vs_rank_score") is None
+                            else repr(
+                                float(row["best_rescorer_r4_vs_rank_score"])
+                            )
+                        ),
+                        "best_rescorer_r4_confidence_tier": str(
+                            row.get("best_rescorer_r4_confidence_tier") or ""
+                        ),
+                        "best_rescorer_r4_applicability_warning": str(
+                            row.get("best_rescorer_r4_applicability_warning")
+                            or ""
+                        ),
+                        "best_pose_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_pose_score") is None
+                            else repr(float(row["best_pose_score"]))
+                        ),
+                        "best_predicted_pKd": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_predicted_pKd") is None
+                            else repr(float(row["best_predicted_pKd"]))
+                        ),
+                        "best_vs_rank_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_vs_rank_score") is None
+                            else repr(float(row["best_vs_rank_score"]))
+                        ),
+                        "best_confidence_tier": str(
+                            row.get("best_confidence_tier") or ""
+                        ),
+                        "best_applicability_warning": str(
+                            row.get("best_applicability_warning") or ""
                         ),
                         "valid_pose_count": int(row.get("valid_pose_count", 0)),
                         "pose_count": int(row.get("pose_count", 0)),
@@ -2655,6 +3346,7 @@ def _run_stereoisomer_docking_pipeline(
     rescorer_r2_enabled: bool,
     rescorer_r2_model: Any | None,
     rescorer_r3_model: Any | None,
+    rescorer_model: str | None,
     receptor_cleaning: str | bool | None,
     receptor_altloc_policy: str | None,
     receptor_connectivity_policy: str | None,
@@ -2905,6 +3597,7 @@ def _run_stereoisomer_docking_pipeline(
             rescorer_r2_enabled=rescorer_r2_enabled,
             rescorer_r2_model=rescorer_r2_model,
             rescorer_r3_model=rescorer_r3_model,
+            rescorer_model=rescorer_model,
             receptor_cleaning=receptor_cleaning,
             receptor_altloc_policy=receptor_altloc_policy,
             receptor_connectivity_policy=receptor_connectivity_policy,
@@ -3050,6 +3743,7 @@ def _run_stereoisomer_docking_pipeline(
                 if best.get("rescorer_r3_score") is None
                 else float(best["rescorer_r3_score"])
             )
+            best_r4 = _r4_pose_payload_fields(best)
             best_ranking_score = _pose_ranking_score(best)
             valid_count = sum(
                 1 for p in poses if isinstance(p.get("validity"), Mapping) and p["validity"].get("valid") is True
@@ -3062,6 +3756,7 @@ def _run_stereoisomer_docking_pipeline(
             best_score = None
             best_r2 = None
             best_r35 = None
+            best_r4 = {}
             best_ranking_score = None
             valid_count = 0
             best_valid = False
@@ -3076,6 +3771,22 @@ def _run_stereoisomer_docking_pipeline(
                 "best_rescore_r2": best_r2,
                 "best_rescore_r35": best_r35,
                 "best_ranking_score": best_ranking_score,
+                "best_rescorer_r4_pose_score": best_r4.get("pose_score"),
+                "best_rescorer_r4_predicted_pKd": best_r4.get("predicted_pKd"),
+                "best_rescorer_r4_vs_rank_score": best_r4.get("vs_rank_score"),
+                "best_rescorer_r4_confidence_tier": best_r4.get(
+                    "confidence_tier"
+                ),
+                "best_rescorer_r4_applicability_warning": best_r4.get(
+                    "applicability_warning"
+                ),
+                "best_pose_score": best_r4.get("pose_score"),
+                "best_predicted_pKd": best_r4.get("predicted_pKd"),
+                "best_vs_rank_score": best_r4.get("vs_rank_score"),
+                "best_confidence_tier": best_r4.get("confidence_tier"),
+                "best_applicability_warning": best_r4.get(
+                    "applicability_warning"
+                ),
                 "valid_pose_count": int(valid_count),
                 "pose_count": int(len(poses)),
                 "best_pb_valid": bool(best_valid),
@@ -3087,6 +3798,12 @@ def _run_stereoisomer_docking_pipeline(
         out_path / "isomer_summary.csv",
         isomer_summary_rows,
     )
+    r4_csv_path: str | None = None
+    if rescorer_model == "r4":
+        r4_csv_path = _write_rescorer_r4_summary_csv(
+            out_path / "rescorer_r4_summary.csv",
+            unified_ranking,
+        )
     pose_payload = {
         "run_id": run_id,
         "claim_safe": False,
@@ -3220,6 +3937,11 @@ def _run_stereoisomer_docking_pipeline(
             "top_poses_pdb": "top_poses.pdb",
             "top_poses_sdf": "top_poses.sdf" if sdf_path is not None else None,
             "isomer_summary_csv": "isomer_summary.csv",
+            **(
+                {"rescorer_r4_summary_csv": "rescorer_r4_summary.csv"}
+                if r4_csv_path is not None
+                else {}
+            ),
         },
     }
     if flex_residues is not None:
@@ -3237,9 +3959,14 @@ def _run_stereoisomer_docking_pipeline(
             "binding_waters",
             "binding_water_count",
             "binding_waters_present",
+            "rescorer_model",
+            "rescorer_r4",
+            *R4_RESCORER_FIELDS,
         ):
             if key in first_ok_summary and key not in summary:
                 summary[key] = copy.deepcopy(first_ok_summary[key])
+    if rescorer_model is not None:
+        summary["rescorer_model"] = rescorer_model
     if sdf_path is None:
         summary["sdf_export_error"] = sdf_error or "SDF export failed"
     _write_json(out_path / "summary.json", summary)
@@ -3263,6 +3990,11 @@ def _run_stereoisomer_docking_pipeline(
         "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
         "top_poses_sdf_path": sdf_path,
         "isomer_summary_csv_path": isomer_csv_path,
+        **(
+            {"rescorer_r4_summary_csv_path": r4_csv_path}
+            if r4_csv_path is not None
+            else {}
+        ),
         "receipt_path": str(out_path / "receipt.json"),
         "receipt": receipt,
     }
@@ -3288,6 +4020,7 @@ def run_docking_pipeline(
     rescorer_r2_enabled: bool = False,
     rescorer_r2_model: Any | None = None,
     rescorer_r3_model: Any | None = None,
+    rescorer_model: str | None = None,
     receptor_cleaning: str | bool | None = "strict",
     receptor_altloc_policy: str | None = None,
     receptor_connectivity_policy: str | None = None,
@@ -3334,6 +4067,9 @@ def run_docking_pipeline(
     flex_refinement_summary: dict[str, Any] | None = None
     flex_sidechain_summary: dict[str, Any] | None = None
     physics_sites_summary: dict[str, Any] = {}
+    resolved_rescorer_model: str | None = None
+    rescorer_r4_summary: dict[str, Any] | None = None
+    rescorer_r4_csv_path: str | None = None
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -3369,6 +4105,24 @@ def run_docking_pipeline(
             raise ValueError("metal_coordination must be a bool")
         if not isinstance(keep_binding_waters, bool):
             raise ValueError("keep_binding_waters must be a bool")
+        if rescorer_model is not None:
+            if rescorer_model not in R4_RESCORER_CHOICES:
+                raise ValueError("rescorer_model must be 'r35' or 'r4'")
+            if rescorer_model == "r4":
+                resolved_rescorer_model = "r4"
+        if resolved_rescorer_model == "r4":
+            if scorer_version != "v2":
+                raise DockingPipelineError(
+                    "rescorer_unavailable: R4-PoseVS requires "
+                    "scorer_version='v2'; fail-closed; no silent r35 fallback",
+                    error_code="rescorer_unavailable",
+                )
+            # Validate module/weights/load contract up front (fail closed
+            # before any docking work; no silent r35 fallback).
+            _load_r4_rescorer_runtime()
+        effective_rescorer_r2_enabled = bool(rescorer_r2_enabled) or (
+            resolved_rescorer_model == "r4"
+        )
         normalized_flex_residues = normalize_flex_residues(flex_residues)
         if normalized_flex_residues is None and scorer_v2_config is not None:
             configured_flex = getattr(scorer_v2_config, "flex_residues", None)
@@ -3440,6 +4194,7 @@ def run_docking_pipeline(
                 rescorer_r2_enabled=rescorer_r2_enabled,
                 rescorer_r2_model=rescorer_r2_model,
                 rescorer_r3_model=rescorer_r3_model,
+                rescorer_model=resolved_rescorer_model,
                 receptor_cleaning=receptor_cleaning,
                 receptor_altloc_policy=receptor_altloc_policy,
                 receptor_connectivity_policy=receptor_connectivity_policy,
@@ -3463,6 +4218,12 @@ def run_docking_pipeline(
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config
         )
+        if resolved_rescorer_model == "r4" and backend != "numpy":
+            raise DockingPipelineError(
+                "rescorer_unavailable: R4-PoseVS requires the flagship v2 "
+                "numpy ScorerV2 path; fail-closed; no silent r35 fallback",
+                error_code="rescorer_unavailable",
+            )
         if normalized_flex_residues is not None and (
             backend != "numpy" or scorer_version != "v2"
         ):
@@ -4338,7 +5099,7 @@ def run_docking_pipeline(
             timings["p0_validity"] = time.perf_counter() - phase
             timings["evaluate"] = timings["p0_validity"]
 
-            if rescorer_r2_enabled:
+            if effective_rescorer_r2_enabled:
                 phase = time.perf_counter()
                 from betelgeuze_engine_v2.docking.rescorer_r2 import (
                     FEATURE_NAMES as _R2_FEATURE_NAMES,
@@ -4599,6 +5360,20 @@ def run_docking_pipeline(
                 timings["post_relax"] = time.perf_counter() - post_phase
                 post_payload["timings_sec"] = float(timings["post_relax"])
                 post_relax_summary = post_payload
+            if resolved_rescorer_model == "r4":
+                if r2_ctx is None:
+                    raise _r4_rescorer_error(
+                        "R2ComplexContext unavailable for R4-PoseVS"
+                    )
+                rescorer_r4_summary = _apply_r4_to_selected_poses(
+                    evaluated_top,
+                    full_pose_coords=full_pose_coords,
+                    r2_ctx=r2_ctx,
+                )
+                rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
+                    out_path / "rescorer_r4_summary.csv",
+                    evaluated_top,
+                )
             for item in evaluated_top:
                 item["interactions"] = analyze_pose_interactions(
                     receptor,
@@ -4643,6 +5418,7 @@ def run_docking_pipeline(
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
                         **_flex_pose_payload_fields(item),
+                        **_r4_pose_payload_fields(item),
                         **(
                             {
                                 "rescorer_r2_features": item["rescorer_r2_features"],
@@ -4681,6 +5457,7 @@ def run_docking_pipeline(
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
                         **_flex_pose_payload_fields(item),
+                        **_r4_pose_payload_fields(item),
                         **(
                             {
                                 "rescorer_r2_features": item["rescorer_r2_features"],
@@ -4938,12 +5715,24 @@ def run_docking_pipeline(
                 ),
                 **(
                     {"rescorer_r2": rescorer_r2_summary}
-                    if rescorer_r2_enabled
+                    if effective_rescorer_r2_enabled
                     else {}
                 ),
                 **(
                     {"rescorer_r3": rescorer_r3_summary}
                     if rescorer_r3_model is not None
+                    else {}
+                ),
+                **(
+                    {
+                        "rescorer_model": resolved_rescorer_model,
+                        "rescorer_r4": rescorer_r4_summary,
+                        **{
+                            name: rescorer_r4_summary.get(name)
+                            for name in R4_RESCORER_FIELDS
+                        },
+                    }
+                    if rescorer_r4_summary is not None
                     else {}
                 ),
                 "ranking": ranking,
@@ -4974,6 +5763,15 @@ def run_docking_pipeline(
                     "top_poses_json": "top_poses.json",
                     "top_poses_pdb": "top_poses.pdb",
                     "top_poses_sdf": "top_poses.sdf",
+                    **(
+                        {
+                            "rescorer_r4_summary_csv": (
+                                "rescorer_r4_summary.csv"
+                            )
+                        }
+                        if rescorer_r4_csv_path is not None
+                        else {}
+                    ),
                 },
             }
             _write_json(out_path / "top_poses.json", pose_payload)
@@ -5006,6 +5804,15 @@ def run_docking_pipeline(
                 "elapsed_sec": time.perf_counter() - started,
                 "error": None,
             }
+            if rescorer_r4_summary is not None:
+                receipt["rescorer_model"] = "r4"
+                receipt["rescorer_r4"] = rescorer_r4_summary
+                receipt.update(
+                    {
+                        name: rescorer_r4_summary.get(name)
+                        for name in R4_RESCORER_FIELDS
+                    }
+                )
             _write_json(out_path / "receipt.json", receipt)
             return {
                 **summary,
@@ -5013,6 +5820,15 @@ def run_docking_pipeline(
                 "top_poses_json_path": str(out_path / "top_poses.json"),
                 "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
                 "top_poses_sdf_path": sdf_path,
+                **(
+                    {
+                        "rescorer_r4_summary_csv_path": (
+                            rescorer_r4_csv_path
+                        )
+                    }
+                    if rescorer_r4_csv_path is not None
+                    else {}
+                ),
                 "receipt_path": str(out_path / "receipt.json"),
                 "receipt": receipt,
             }
@@ -5860,6 +6676,7 @@ def _finalize_hip_ils_batch_case(
     rescorer_r2_enabled: bool,
     rescorer_r2_model: Any,
     rescorer_r3_model: Any,
+    rescorer_model: str | None,
     receptor_cleaning_mode: str,
     resolved_altloc_policy: str,
     resolved_connectivity_policy: str,
@@ -5897,6 +6714,14 @@ def _finalize_hip_ils_batch_case(
     ref_profile = context.get("ref_profile")
     protonation_summary = dict(context["protonation_summary"])
     timings = dict(context.get("timings", {}))
+    resolved_rescorer_model = "r4" if rescorer_model == "r4" else None
+    effective_rescorer_r2_enabled = bool(rescorer_r2_enabled) or (
+        resolved_rescorer_model == "r4"
+    )
+    rescorer_r4_summary: dict[str, Any] | None = None
+    rescorer_r4_csv_path: str | None = None
+    if resolved_rescorer_model == "r4":
+        _load_r4_rescorer_runtime()
 
     poses_raw = list(ils_res.get("poses", []) or [])
     if not poses_raw:
@@ -5976,7 +6801,7 @@ def _finalize_hip_ils_batch_case(
     timings["evaluate"] = time.perf_counter() - started
     rescorer_r2_summary: dict[str, Any] = {"enabled": False}
     rescorer_r3_summary: dict[str, Any] = {"enabled": False}
-    if rescorer_r2_enabled:
+    if effective_rescorer_r2_enabled:
         phase = time.perf_counter()
         from betelgeuze_engine_v2.docking.rescorer_r2 import (
             FEATURE_NAMES as _R2_FEATURE_NAMES,
@@ -6144,6 +6969,20 @@ def _finalize_hip_ils_batch_case(
         evaluated.sort(key=_evaluated_sort_key)
     all_evaluated_count = len(evaluated)
     evaluated_top = evaluated[: min(top_k, len(evaluated))]
+    if resolved_rescorer_model == "r4":
+        if r2_ctx is None:
+            raise _r4_rescorer_error(
+                "R2ComplexContext unavailable for R4-PoseVS"
+            )
+        rescorer_r4_summary = _apply_r4_to_selected_poses(
+            evaluated_top,
+            full_pose_coords=full_pose_coords,
+            r2_ctx=r2_ctx,
+        )
+        rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
+            out_path / "rescorer_r4_summary.csv",
+            evaluated_top,
+        )
     for item in evaluated_top:
         item["interactions"] = analyze_pose_interactions(
             receptor,
@@ -6180,6 +7019,7 @@ def _finalize_hip_ils_batch_case(
                 "refined": item["refined"],
                 "coordinates": item["coordinates"],
                 "validity": item["validity"],
+                **_r4_pose_payload_fields(item),
             }
             for index, item in enumerate(evaluated_top)
         ],
@@ -6190,6 +7030,7 @@ def _finalize_hip_ils_batch_case(
                 "score": item["score"],
                 "coordinates": item["coordinates"],
                 "validity": item["validity"],
+                **_r4_pose_payload_fields(item),
             }
             for index, item in enumerate(evaluated)
         ],
@@ -6316,6 +7157,18 @@ def _finalize_hip_ils_batch_case(
             if rescorer_r3_model is not None
             else {}
         ),
+        **(
+            {
+                "rescorer_model": resolved_rescorer_model,
+                "rescorer_r4": rescorer_r4_summary,
+                **{
+                    name: rescorer_r4_summary.get(name)
+                    for name in R4_RESCORER_FIELDS
+                },
+            }
+            if rescorer_r4_summary is not None
+            else {}
+        ),
         "ranking": ranking,
         "counts": {
             "receptor_atoms": orig_receptor_count,
@@ -6348,6 +7201,11 @@ def _finalize_hip_ils_batch_case(
             "top_poses_sdf": (
                 "top_poses.sdf" if sdf_path is not None else None
             ),
+            **(
+                {"rescorer_r4_summary_csv": "rescorer_r4_summary.csv"}
+                if rescorer_r4_csv_path is not None
+                else {}
+            ),
         },
     }
     if sdf_path is None:
@@ -6365,6 +7223,154 @@ def _finalize_hip_ils_batch_case(
         "elapsed_sec": time.perf_counter() - started,
         "error": None,
     }
+    if rescorer_r4_summary is not None:
+        receipt["rescorer_model"] = "r4"
+        receipt["rescorer_r4"] = rescorer_r4_summary
+        receipt.update(
+            {
+                name: rescorer_r4_summary.get(name)
+                for name in R4_RESCORER_FIELDS
+            }
+        )
+    _write_json(out_path / "receipt.json", receipt)
+    return summary
+
+
+def _finalize_hip_ils_streaming_case(
+    context: Mapping[str, Any],
+    compact: Mapping[str, Any],
+    *,
+    top_k: int,
+    refine: bool,
+    max_conformers: int,
+) -> dict[str, Any]:
+    """Write truthful compact-result job artifacts for streamed VS batches.
+
+    The w3 streamer deliberately keeps compact score/pose descriptors without
+    full coordinates.  When raw provider results are unavailable (e.g. a
+    checkpointed/resumed compact entry or mocked streamer), this helper writes
+    score metadata only and records ``geometry_available=False`` instead of
+    fabricating pose coordinates.
+    """
+
+    out_path = Path(context["out_path"])
+    run_id = str(context["run_id"])
+    started = float(context["started"])
+    inputs_sha256 = dict(context["inputs_sha256"])
+    top_k_rows = compact.get("top_k")
+    if not isinstance(top_k_rows, (list, tuple)):
+        top_k_rows = []
+    ranking: list[dict[str, Any]] = []
+    for index, compact_pose in enumerate(
+        top_k_rows[: max(1, int(top_k))], start=1
+    ):
+        if not isinstance(compact_pose, Mapping):
+            continue
+        score = compact_pose.get(
+            "total_score", compact_pose.get("grid_energy")
+        )
+        if not isinstance(score, (int, float)) or isinstance(score, bool):
+            score = 0.0
+        fields = _vs_compact_r4_fields(
+            {"top_k": [compact_pose]}
+        )
+        ranking.append(
+            {
+                "rank": index,
+                "candidate_id": str(
+                    compact_pose.get(
+                        "candidate_id",
+                        f"stream_{index:03d}",
+                    )
+                ),
+                "score": float(score),
+                "score_terms": dict(
+                    compact_pose.get("score_terms", {}) or {}
+                ),
+                "refined": bool(refine),
+                "validity": {"valid": None, "streaming_compact_only": True},
+                "streaming_compact_only": True,
+                "geometry_available": False,
+                "coordinates_sha256": compact_pose.get(
+                    "coordinates_sha256"
+                ),
+                "translation": list(
+                    compact_pose.get("translation", []) or []
+                ),
+                "quaternion": list(
+                    compact_pose.get("quaternion", []) or []
+                ),
+                "torsions": list(
+                    compact_pose.get("torsions", []) or []
+                ),
+                **fields,
+            }
+        )
+    summary: dict[str, Any] = {
+        "run_id": run_id,
+        "status": "ok",
+        "engine_version": ENGINE_VERSION,
+        "claim_safe": False,
+        "claim_safe_reason": CLAIM_SAFE_REASON,
+        "receptor_path": str(Path(context["receptor_file"]).resolve()),
+        "ligand_path": str(Path(context["ligand_file"]).resolve()),
+        "inputs_sha256": inputs_sha256,
+        "pocket": dict(context["pocket_definition"]),
+        "top_k": int(top_k),
+        "refine": bool(refine),
+        "max_conformers": int(max_conformers),
+        "search_backend": "hip_ils",
+        "streaming_compact_only": True,
+        "geometry_available": False,
+        "geometry_unavailable_reason": (
+            "vs_streamer_compact_result_without_coordinates; "
+            "no pose geometry fabricated"
+        ),
+        "result_sha256": compact.get("result_sha256"),
+        "ranking": ranking,
+        "counts": {
+            "ranked_candidates": len(ranking),
+            "evaluated_candidates": len(ranking),
+            "valid_poses": 0,
+            "geometry_available": False,
+        },
+        "timings_sec": dict(context.get("timings", {})),
+        "elapsed_sec": max(0.0, time.perf_counter() - started),
+        "outputs": {
+            "summary": "summary.json",
+            "top_poses_json": "top_poses.json",
+            "top_poses_sdf": None,
+        },
+    }
+    _write_json(out_path / "top_poses.json", {
+        "run_id": run_id,
+        "claim_safe": False,
+        "streaming_compact_only": True,
+        "geometry_available": False,
+        "poses": [
+            {
+                "rank": index + 1,
+                "case_id": compact.get("case_id"),
+                **(
+                    dict(compact_pose)
+                    if isinstance(compact_pose, Mapping)
+                    else {}
+                ),
+            }
+            for index, compact_pose in enumerate(top_k_rows[: max(1, int(top_k))])
+        ],
+    })
+    receipt = {
+        "run_id": run_id,
+        "status": "ok",
+        "inputs_sha256": inputs_sha256,
+        "outputs": {"summary": "summary.json", "top_poses_json": "top_poses.json"},
+        "elapsed_sec": summary["elapsed_sec"],
+        "error": None,
+        "streaming_compact_only": True,
+        "geometry_available": False,
+    }
+    _write_json(out_path / "summary.json", summary)
     _write_json(out_path / "receipt.json", receipt)
     return summary
 
@@ -6388,6 +7394,7 @@ def run_hip_ils_docking_batch_pipeline(
     rescorer_r2_enabled: bool = False,
     rescorer_r2_model: Any | None = None,
     rescorer_r3_model: Any | None = None,
+    rescorer_model: str | None = None,
     receptor_cleaning: str | bool | None = "strict",
     receptor_altloc_policy: str | None = None,
     receptor_connectivity_policy: str | None = None,
@@ -6398,6 +7405,14 @@ def run_hip_ils_docking_batch_pipeline(
     guided_seeds: bool = False,
     post_relax: bool = False,
     search_backend: str = "hip_ils",
+    vs_streaming: bool = False,
+    top_percent: float = 10.0,
+    checkpoint_path: str | os.PathLike[str] | None = None,
+    vs_batch_size: int = 64,
+    vs_resume: bool = True,
+    vs_hits_csv_path: str | os.PathLike[str] | None = None,
+    enrichment_ready_path: str | os.PathLike[str] | None = None,
+    vs_max_new_batches: int | None = None,
 ) -> dict[str, Any]:
     """Run a real multi-ligand GPU HIP ILS batch via one batch entrypoint call.
 
@@ -6408,6 +7423,55 @@ def run_hip_ils_docking_batch_pipeline(
 
     if not jobs:
         return {"results": [], "provider_summary": {}}
+    if vs_streaming:
+        if (
+            isinstance(top_percent, bool)
+            or not isinstance(top_percent, (int, float))
+            or not math.isfinite(float(top_percent))
+            or not (0.0 < float(top_percent) <= 100.0)
+        ):
+            raise ValueError("top_percent must be a finite number in (0, 100]")
+        if (
+            isinstance(vs_batch_size, bool)
+            or not isinstance(vs_batch_size, int)
+            or not (1 <= vs_batch_size <= 256)
+        ):
+            raise ValueError("vs_batch_size must be an integer in [1, 256]")
+        if vs_max_new_batches is not None and (
+            isinstance(vs_max_new_batches, bool)
+            or not isinstance(vs_max_new_batches, int)
+            or vs_max_new_batches < 1
+        ):
+            raise ValueError("vs_max_new_batches must be a positive integer")
+        try:
+            streamer_module = importlib.import_module(
+                "betelgeuze_engine_v2.docking.vs_batch_streamer"
+            )
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise DockingPipelineError(
+                "hip_ils_unavailable: vs_batch_streamer module is "
+                f"unavailable: {type(exc).__name__}: {exc}; fail-closed",
+                error_code="hip_ils_unavailable",
+            ) from exc
+        if not callable(
+            getattr(streamer_module, "stream_vs_batch", None)
+        ):
+            raise DockingPipelineError(
+                "hip_ils_unavailable: vs_batch_streamer.stream_vs_batch is "
+                "missing; fail-closed",
+                error_code="hip_ils_unavailable",
+            )
+    if rescorer_model is not None and rescorer_model not in R4_RESCORER_CHOICES:
+        raise ValueError("rescorer_model must be 'r35' or 'r4'")
+    resolved_rescorer_model = "r4" if rescorer_model == "r4" else None
+    if resolved_rescorer_model == "r4":
+        if scorer_version != "v2":
+            raise DockingPipelineError(
+                "rescorer_unavailable: R4-PoseVS requires "
+                "scorer_version='v2'; fail-closed; no silent r35 fallback",
+                error_code="rescorer_unavailable",
+            )
+        _load_r4_rescorer_runtime()
     if str(search_backend) != "hip_ils":
         raise DockingPipelineError(
             "hip_ils_unavailable: run_hip_ils_docking_batch_pipeline requires "
@@ -6732,6 +7796,202 @@ def run_hip_ils_docking_batch_pipeline(
                 }
             )
 
+    stream_result: dict[str, Any] | None = None
+    if vs_streaming:
+        provider_cases_all = [
+            {
+                "case_id": str(records[record_index]["job_id"]),
+                "scorer_v2_session": records[record_index]["context"][
+                    "scorer_v2_session"
+                ],
+                "polish_ctx": records[record_index]["context"][
+                    "scorer_v2_session"
+                ]._native,
+                "ref_coords": records[record_index]["context"]["ligand"]
+                .coordinates_np[0]
+                .copy(),
+                "heavy_mask": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].heavy_mask
+                ),
+                "bonds": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].bonds
+                ),
+                "rotatable_bonds": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].rotatable_bonds
+                ),
+            }
+            for record_index in prepared_indices
+        ]
+        raw_results: dict[str, dict[str, Any]] = {}
+        raw_dir = (
+            Path(str(checkpoint_path) + ".raw")
+            if checkpoint_path is not None
+            else None
+        )
+
+        def _json_safe_value(value: Any) -> Any:
+            if isinstance(value, Mapping):
+                return {
+                    str(key): _json_safe_value(item)
+                    for key, item in value.items()
+                }
+            if isinstance(value, (list, tuple)):
+                return [_json_safe_value(item) for item in value]
+            if hasattr(value, "tolist") and not isinstance(
+                value, (str, bytes)
+            ):
+                try:
+                    return _json_safe_value(value.tolist())
+                except Exception:  # noqa: BLE001
+                    pass
+            if isinstance(
+                value, (str, int, float, bool)
+            ) or value is None:
+                return value
+            return str(value)
+
+        if raw_dir is not None and raw_dir.is_dir():
+            for sidecar in sorted(raw_dir.glob("*.json")):
+                try:
+                    payload = json.loads(sidecar.read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+                if not isinstance(payload, Mapping):
+                    continue
+                case_id = str(payload.get("case_id") or "")
+                result_payload = payload.get("result")
+                if case_id and isinstance(result_payload, Mapping):
+                    raw_results[case_id] = dict(result_payload)
+        provider_module = importlib.import_module(HIP_ILS_PROVIDER_MODULE)
+        original_execute = getattr(
+            provider_module, "execute_prepared_hip_ils", None
+        )
+
+        def _capture_execute(prepared: Any, **kwargs: Any) -> Any:
+            output = original_execute(prepared, **kwargs)
+            metas = getattr(prepared, "ligand_meta", None) or []
+            results = (
+                output.get("results", [])
+                if isinstance(output, Mapping)
+                else []
+            )
+            for meta, result_item in zip(metas, results):
+                case_id = str(
+                    meta.get("case_id") if isinstance(meta, Mapping) else ""
+                )
+                if not case_id or not isinstance(result_item, Mapping):
+                    continue
+                safe_result = _json_safe_value(dict(result_item))
+                raw_results[case_id] = safe_result
+                if raw_dir is not None:
+                    raw_dir.mkdir(parents=True, exist_ok=True)
+                    sidecar = raw_dir / (
+                        sha256(case_id.encode("utf-8")).hexdigest() + ".json"
+                    )
+                    temporary = sidecar.with_name(
+                        f".{sidecar.name}.{uuid4().hex}.tmp"
+                    )
+                    try:
+                        temporary.write_text(
+                            json.dumps(
+                                {
+                                    "case_id": case_id,
+                                    "result": safe_result,
+                                },
+                                ensure_ascii=False,
+                                sort_keys=True,
+                                allow_nan=False,
+                            )
+                            + "\n",
+                            encoding="utf-8",
+                        )
+                        os.replace(temporary, sidecar)
+                    finally:
+                        if temporary.exists():
+                            try:
+                                temporary.unlink()
+                            except OSError:
+                                pass
+            return output
+
+        try:
+            with _VS_STREAM_PROVIDER_LOCK:
+                if callable(original_execute):
+                    setattr(
+                        provider_module,
+                        "execute_prepared_hip_ils",
+                        _capture_execute,
+                    )
+                try:
+                    stream_result = streamer_module.stream_vs_batch(
+                        provider_cases_all,
+                        batch_size=int(vs_batch_size),
+                        exhaustiveness=int(ils_exhaustiveness),
+                        mc_steps=int(ils_mc_steps),
+                        n_polish=int(ils_n_polish),
+                        cluster_rmsd=1.0,
+                        master_seed=int(SEARCH_SEED),
+                        grid_spacing=float(ils_grid_spacing),
+                        grid_margin=3.0,
+                        grid_precision=str(grid_precision),
+                        thread_count=int(eff_threads),
+                        checkpoint_path=checkpoint_path,
+                        resume=bool(vs_resume),
+                        max_new_batches=vs_max_new_batches,
+                        store_top_k=max(1, int(top_k)),
+                    )
+                finally:
+                    if callable(original_execute):
+                        setattr(
+                            provider_module,
+                            "execute_prepared_hip_ils",
+                            original_execute,
+                        )
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise DockingPipelineError(
+                "hip_ils_unavailable: VS batch streamer failed: "
+                f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
+                error_code="hip_ils_unavailable",
+            ) from exc
+        if not isinstance(stream_result, Mapping):
+            raise DockingPipelineError(
+                "hip_ils_unavailable: VS batch streamer returned a "
+                "non-mapping result; fail-closed",
+                error_code="hip_ils_unavailable",
+            )
+        stream_by_case = {
+            str(record.get("case_id")): dict(record)
+            for record in stream_result.get("results", [])
+            if isinstance(record, Mapping)
+        }
+        for record_index in prepared_indices:
+            record = records[record_index]
+            case_id = str(record.get("job_id") or "")
+            if case_id in raw_results:
+                record["status"] = "provider_ok"
+                record["result"] = raw_results[case_id]
+            elif case_id in stream_by_case:
+                record["status"] = "streaming_compact"
+                record["streaming_result"] = stream_by_case[case_id]
+            else:
+                record["status"] = "provider_failed"
+                record[
+                    "error"
+                ] = (
+                    "hip_ils_invalid_result: VS streamer result missing "
+                    f"case {case_id}"
+                )
+                record["error_code"] = "hip_ils_invalid_result"
+        prepared_indices_for_loop: list[int] = []
+    else:
+        prepared_indices_for_loop = list(prepared_indices)
+
     exhaustiveness_for_chunking = max(1, int(ils_exhaustiveness))
     chunk_size = max(
         1,
@@ -6760,7 +8020,7 @@ def run_hip_ils_docking_batch_pipeline(
     batch_entrypoint_calls = 0
     chunk_count = 0
     total_workgroups = 0
-    for chunk_start in range(0, len(prepared_indices), chunk_size):
+    for chunk_start in range(0, len(prepared_indices_for_loop), chunk_size):
         chunk_record_indices = prepared_indices[
             chunk_start : chunk_start + chunk_size
         ]
@@ -6852,6 +8112,7 @@ def run_hip_ils_docking_batch_pipeline(
             total_workgroups += int(
                 result.get("exhaustiveness") or int(ils_exhaustiveness)
             )
+    stream_meta: dict[str, Any] | None = None
     provider_batch_info = {
         "entrypoint": "run_hip_ils_docking_batch",
         "batch_entrypoint": "run_hip_ils_docking_batch",
@@ -6866,10 +8127,121 @@ def run_hip_ils_docking_batch_pipeline(
         "total_workgroups": int(total_workgroups),
         "grid_precision": str(grid_precision),
     }
+    if vs_streaming:
+        assert stream_result is not None
+        executed_batches = int(
+            stream_result.get("batches_executed_this_call", 0) or 0
+        )
+        completed_batches = int(
+            stream_result.get("batches_completed", 0) or 0
+        )
+        resumed_batches = max(0, completed_batches - executed_batches)
+        stream_meta = write_vs_streaming_artifacts(
+            stream_result.get("results", []) or [],
+            vs_hits_csv_path=vs_hits_csv_path,
+            enrichment_ready_path=enrichment_ready_path,
+            top_percent=float(top_percent),
+            checkpoint_path=checkpoint_path,
+            checkpoint_sha256=stream_result.get("checkpoint_sha256"),
+            batches_total=stream_result.get("total_batches"),
+            batches_executed=executed_batches,
+            batches_resumed=resumed_batches,
+            n_cases=stream_result.get("n_cases"),
+            n_completed=stream_result.get("n_completed"),
+            completed=bool(stream_result.get("completed")),
+            results_sha256=stream_result.get("results_sha256"),
+            extra_metadata={
+                "signature_sha256": stream_result.get("signature_sha256"),
+                "streamer_schema_id": stream_result.get("schema_id"),
+                "effective_batch_size": stream_result.get(
+                    "effective_batch_size"
+                ),
+            },
+        )
+        provider_batch_info.update(
+            {
+                "entrypoint": "stream_vs_batch",
+                "batch_entrypoint": "stream_vs_batch",
+                "launch_count": int(executed_batches),
+                "batch_entrypoint_calls": int(executed_batches),
+                "chunk_count": int(completed_batches),
+                "chunk_size": int(
+                    stream_result.get(
+                        "effective_batch_size", vs_batch_size
+                    )
+                ),
+                "total_workgroups": int(
+                    stream_result.get("max_wave_workgroups", 0) or 0
+                ),
+                "streaming": True,
+                "batches_total": stream_meta["batches_total"],
+                "batches_executed": executed_batches,
+                "batches_resumed": resumed_batches,
+                "counts": dict(stream_meta["counts"]),
+                "hits": list(stream_meta["hits"]),
+                "checkpoint_path": stream_meta["checkpoint_path"],
+                "checkpoint_sha256": stream_meta["checkpoint_sha256"],
+                "vs_streaming": stream_meta,
+            }
+        )
+        import shutil as _shutil
+
+        for record_index in prepared_indices:
+            out_dir = Path(records[record_index]["out_dir"])
+            if not out_dir.is_dir():
+                continue
+            for source_path, target_name in (
+                (vs_hits_csv_path, VS_HITS_CSV_FILENAME),
+                (enrichment_ready_path, ENRICHMENT_READY_JSON_FILENAME),
+            ):
+                if source_path is None:
+                    continue
+                source = Path(source_path)
+                if source.is_file():
+                    _shutil.copy2(source, out_dir / target_name)
     final_results: list[dict[str, Any]] = []
     for record in records:
         status = str(record.get("status") or "")
         job_id = str(record.get("job_id") or "")
+        if status == "streaming_compact":
+            try:
+                summary = _finalize_hip_ils_streaming_case(
+                    record["context"],
+                    record.get("streaming_result", {}),
+                    top_k=top_k,
+                    refine=refine,
+                    max_conformers=max_conformers,
+                )
+                final_results.append(
+                    {
+                        "job_id": job_id,
+                        "status": "ok",
+                        "summary": summary,
+                        "error": None,
+                        "error_code": None,
+                    }
+                )
+            except Exception as exc:  # noqa: BLE001 - per-job failure
+                error_message = f"{type(exc).__name__}: {exc}"
+                error_code = getattr(exc, "error_code", None)
+                failed = _failed_result(
+                    Path(record["out_dir"]),
+                    str(record["run_id"]),
+                    float(record["started"]),
+                    dict(record["inputs_sha256"]),
+                    error_message,
+                    error_code=error_code,
+                )
+                final_results.append(
+                    {
+                        "job_id": job_id,
+                        "status": "failed",
+                        "summary": failed,
+                        "error": error_message,
+                        "error_code": error_code,
+                    }
+                )
+            continue
         if status == "provider_ok":
             try:
                 summary = _finalize_hip_ils_batch_case(
@@ -6881,6 +8253,7 @@ def run_hip_ils_docking_batch_pipeline(
                     rescorer_r2_enabled=rescorer_r2_enabled,
                     rescorer_r2_model=rescorer_r2_model,
                     rescorer_r3_model=rescorer_r3_model,
+                    rescorer_model=resolved_rescorer_model,
                     receptor_cleaning_mode=receptor_cleaning_mode,
                     resolved_altloc_policy=resolved_altloc_policy,
                     resolved_connectivity_policy=resolved_connectivity_policy,
@@ -6961,4 +8334,9 @@ def run_hip_ils_docking_batch_pipeline(
     return {
         "results": final_results,
         "provider_summary": provider_batch_info,
+        **(
+            {"vs_streaming": stream_meta}
+            if stream_meta is not None
+            else {}
+        ),
     }
