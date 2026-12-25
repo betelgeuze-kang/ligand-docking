@@ -12,7 +12,8 @@ Deterministic forward pass (w3 Rust native parity contract):
     y[m] = (h2 @ w3[m] + b3[m])[0] + (z @ linear_w[m] + linear_b[m])
   Ensemble means:
     raw_pose = mean_m y_pose[m]
-    raw_vs   = mean_m y_vs[m]
+    member_pkd[m] = pkd_scale[m] * y_vs[m] + pkd_bias[m]
+    predicted_pKd = mean_m member_pkd[m]
   Clash guard (feature index of ``clash_min_distance_ratio``):
     if ratio < 0.80:
         wall = wall_weight * clip((0.80 - ratio) / (0.80 - 0.75), 0, 1)
@@ -20,9 +21,9 @@ Deterministic forward pass (w3 Rust native parity contract):
         wall = 0
   Outputs:
     pose_score = anchor_base_score + alpha_max * tanh(raw_pose / alpha_max) + wall
-    predicted_pKd = pkd_bias + pkd_scale * raw_vs
+    predicted_pKd = mean_m member_pkd[m]
     vs_rank_score = -predicted_pKd
-    member_pkd_std = population std of (pkd_bias + pkd_scale * y_vs[m])
+    member_pkd_std = population std of member_pkd[m]
     pose_member_std = population std of y_pose[m]
     confidence_tier = "high" if max(member_pkd_std, pose_member_std) <= 0.5
       else "medium" if <= 1.2 else "low"
@@ -258,10 +259,28 @@ class _Member:
     b3: np.ndarray
     linear_w: np.ndarray
     linear_b: float
+    pkd_scale: float = 1.0
+    pkd_bias: float = 0.0
 
     @classmethod
-    def from_payload(cls, payload: Mapping[str, Any]) -> "_Member":
+    def from_payload(
+        cls,
+        payload: Mapping[str, Any],
+        *,
+        require_pkd: bool = False,
+    ) -> "_Member":
         mlp = payload["mlp"]
+        if require_pkd:
+            for key in ("pkd_scale", "pkd_bias"):
+                if key not in payload:
+                    raise ValueError(f"vs_affinity_head member missing {key}")
+            pkd_scale = float(payload["pkd_scale"])
+            pkd_bias = float(payload["pkd_bias"])
+            if not math.isfinite(pkd_scale) or not math.isfinite(pkd_bias):
+                raise ValueError("non-finite vs member pkd_scale/pkd_bias")
+        else:
+            pkd_scale = 1.0
+            pkd_bias = 0.0
         return cls(
             seed=int(payload.get("seed", 0)),
             feature_mean=np.asarray(payload["feature_mean"], dtype=np.float64),
@@ -276,6 +295,8 @@ class _Member:
             b3=np.asarray(mlp["b3"], dtype=np.float64),
             linear_w=np.asarray(payload["linear_w"], dtype=np.float64),
             linear_b=float(payload["linear_b"]),
+            pkd_scale=pkd_scale,
+            pkd_bias=pkd_bias,
         )
 
     def forward(self, x: np.ndarray) -> np.ndarray:
@@ -322,15 +343,17 @@ class R4PoseVSRescorer:
         if self.anchor != "b0":
             raise ValueError("pose_head.anchor must be 'b0'")
         self.alpha_max = float(ph["alpha_max"])
-        self.pose_members = [_Member.from_payload(m) for m in ph["members"]]
+        self.pose_members = [
+            _Member.from_payload(m, require_pkd=False) for m in ph["members"]
+        ]
         if len(self.pose_members) < 3:
             raise ValueError("pose_head requires >=3 ensemble members")
         vh = payload["vs_affinity_head"]
-        self.vs_members = [_Member.from_payload(m) for m in vh["members"]]
+        self.vs_members = [
+            _Member.from_payload(m, require_pkd=True) for m in vh["members"]
+        ]
         if len(self.vs_members) < 3:
             raise ValueError("vs_affinity_head requires >=3 ensemble members")
-        self.pkd_scale = float(vh["pkd_scale"])
-        self.pkd_bias = float(vh["pkd_bias"])
         ct = vh.get("confidence_thresholds", payload.get("confidence_thresholds", {}))
         self.high_max_std = float(ct.get("high_max_std", CONF_HIGH_MAX_STD))
         self.medium_max_std = float(ct.get("medium_max_std", CONF_MEDIUM_MAX_STD))
@@ -391,9 +414,14 @@ class R4PoseVSRescorer:
         if x.ndim == 1:
             x = x[None, :]
         member_raw = np.stack([m.forward(x) for m in self.vs_members], axis=0)
-        raw_mean = member_raw.mean(axis=0)
-        member_pkd = self.pkd_bias + self.pkd_scale * member_raw
-        predicted_pkd = self.pkd_bias + self.pkd_scale * raw_mean
+        member_pkd = np.stack(
+            [
+                m.pkd_scale * member_raw[idx] + m.pkd_bias
+                for idx, m in enumerate(self.vs_members)
+            ],
+            axis=0,
+        )
+        predicted_pkd = member_pkd.mean(axis=0)
         return predicted_pkd, member_pkd.std(axis=0)
 
     def predict_from_feature_vectors(

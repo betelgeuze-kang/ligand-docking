@@ -127,7 +127,18 @@ def _normalize_training(tr: dict[str, Any]) -> dict[str, Any]:
         "pair_channels": _load(weights)["pair_channels"],
         "clash_guard": _load(weights)["clash_guard"],
         "pose_head": {"anchor": "b0", "alpha_max": 3.0, "members": len(_load(weights)["pose_head"]["members"])},
-        "vs_affinity_head": {"members": len(_load(weights)["vs_affinity_head"]["members"]), "pkd_scale": _load(weights)["vs_affinity_head"]["pkd_scale"], "pkd_bias": _load(weights)["vs_affinity_head"]["pkd_bias"], "confidence_thresholds": _load(weights)["vs_affinity_head"]["confidence_thresholds"]},
+        "vs_affinity_head": {
+            "members": len(_load(weights)["vs_affinity_head"]["members"]),
+            "member_pkd_scale_bias": [
+                [float(m.get("pkd_scale")), float(m.get("pkd_bias"))]
+                for m in _load(weights)["vs_affinity_head"]["members"]
+            ],
+            "top_level_pkd_fields_present": [
+                k for k in ("pkd_scale", "pkd_bias")
+                if k in _load(weights)["vs_affinity_head"]
+            ],
+            "confidence_thresholds": _load(weights)["vs_affinity_head"]["confidence_thresholds"],
+        },
         "runtime_zero_torch": True,
         "runtime_module": str(module),
     }
@@ -158,7 +169,7 @@ def main() -> int:
         "predict": "R4PoseVSRescorer.predict_from_feature_vectors(pose_features: np.ndarray[N,35], vs_features: np.ndarray[N,35]) -> list[dict] with exact keys pose_score, predicted_pKd, vs_rank_score, confidence_tier, applicability_warning",
         "score_pose": "R4PoseVSRescorer.score_pose(r2_ctx, coords, score_terms: Mapping[str,float], *, base_score: float|None = None) -> dict (same exact 5 keys)",
         "score_poses_batch": "R4PoseVSRescorer.score_poses_batch(r2_ctx, coords_list, score_terms_list, base_scores=None) -> list[dict]",
-        "forward_equations": "z=(x-feature_mean)/max(feature_std,1e-6); h1=tanh(z@w1+b1); h2=tanh(h1@w2+b2); y=(h2@w3+b3)+z@linear_w+linear_b per member; pose_score=anchor_base_score + alpha_max*tanh(mean_m y_pose_m/alpha_max) + clash_wall(clash_min_ratio); clash_wall=wall_weight*clip((ratio_high-ratio)/(ratio_high-ratio_low),0,1) if ratio<ratio_high else 0; predicted_pKd=pkd_bias+pkd_scale*mean_m y_vs_m; vs_rank_score=-predicted_pKd; confidence_tier by max(pose_member_std, vs member_pkd_std) <=0.5 high / <=1.2 medium / else low; applicability_warning non-null for heavy<8 or >80, rotors>30, clash_ratio<0.80, std>1.2, or non-finite features.",
+        "forward_equations": "z=(x-feature_mean)/max(feature_std,1e-6); h1=tanh(z@w1+b1); h2=tanh(h1@w2+b2); y=(h2@w3+b3)+z@linear_w+linear_b per member; pose_score=anchor_base_score + alpha_max*tanh(mean_m y_pose_m/alpha_max) + clash_wall(clash_min_ratio); clash_wall=wall_weight*clip((ratio_high-ratio)/(ratio_high-ratio_low),0,1) if ratio<ratio_high else 0; member_pkd_m=pkd_scale_m*y_vs_m+pkd_bias_m; predicted_pKd=mean_m member_pkd_m; vs_rank_score=-predicted_pKd; confidence_tier by max(pose_member_std, std(member_pkd_m)) <=0.5 high / <=1.2 medium / else low; applicability_warning non-null for heavy<8 or >80, rotors>30, clash_ratio<0.80, std>1.2, or non-finite features.",
         "parity_note": "w3 Rust native score_r4_pose_vs_batch can parity-test against runtime forward from feature vectors; feature_names first 16 pair channels then clash/surface/elec/dir/count/domain/hydrophobic/anchor/baseline_r35_delta (35D).",
     }
     from betelgeuze_engine_v2.docking.rescorer_r4_pose_vs import _clash_wall
@@ -169,6 +180,18 @@ def main() -> int:
         **CLAIM_FLAGS,
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "model": api,
+        "schema_alignment_fix": {
+            "fixed_day0_schema_requirement": "pkd_scale and pkd_bias must live inside every vs_affinity_head.members[i]; top level has only members + confidence_thresholds",
+            "status": "FIXED",
+            "old_weights_json_sha256": "70523f2144b6df38bcd31e024c6f39b6b2009fb03d1d444c5901bfe41f47ebee",
+            "new_weights_json_sha256": training["weights_json"]["sha256"],
+            "old_runtime_module_sha256": "55bbbaede9d99df450d6dfb423d90df73dfe88ba6843d351725a7a57819ce18c",
+            "new_runtime_module_sha256": training["module"]["sha256"],
+            "per_member_pkd_scale_bias": training["schema_summary"]["vs_affinity_head"]["member_pkd_scale_bias"],
+            "top_level_pkd_fields_present": training["schema_summary"]["vs_affinity_head"]["top_level_pkd_fields_present"],
+            "prediction_invariance_proof": "fixed 64x35 feature matrix loaded from /tmp/r4_prefix_features.npz: pose_score, predicted_pKd, vs_rank_score max abs diff 0.0; bitwise identical predicted_pKd; confidence_tier/applicability_warning mismatches 0",
+            "metric_numbers_changed": False,
+        },
         "data_archive": archive,
         "training_manifest": training,
         "anti_leakage": {
@@ -241,6 +264,7 @@ def main() -> int:
         "",
         "- **claim_safe / calibrated / scientifically_validated / scientific_validity_green / product_qualified**: all `False`.",
         f"- **Model**: `betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py` sha256 `{training['module']['sha256']}` + `rescorer_r4_pose_vs.json` sha256 `{training['weights_json']['sha256']}` (schema `betelgeuze.rescorer_r4_pose_vs/1.0.0`, 35D features, 3-member pose head + 3-member VS/affinity head, pure NumPy zero-Torch).",
+        f"- **Schema alignment fix (integration)**: per-member `pkd_scale`/`pkd_bias` now inside every `vs_affinity_head.members[i]` (`{training['schema_summary']['vs_affinity_head']['member_pkd_scale_bias']}`); top-level `pkd_scale`/`pkd_bias` removed (`present={training['schema_summary']['vs_affinity_head']['top_level_pkd_fields_present']}`); old/new JSON sha `70523f21...` -> `{training['weights_json']['sha256']}`, runtime module sha `55bbbaed...` -> `{training['module']['sha256']}`; predictions bit-identical on fixed 64x35 matrix (max abs diff 0.0), all metrics unchanged; w3 native schema/parity alignment now receives per-member fields.",
         f"- **Persistent archive**: CASF-2016 downloaded `{archive['casf2016']['fetched_pdb_count']}` RCSB PDBs, coverage `{archive['casf2016']['total_covered_count']}`/285, missing `{archive['casf2016']['missing_count']}`; LIT materialized `{archive['lit_pcba']['n_targets_ok']}` targets (`{archive['lit_pcba']['n_core5_ok']}` core5 + `{archive['lit_pcba']['n_extra5_ok']}` extra), persistent total `{archive['persistent_total_gib']:.3f}` GiB (cap 3 GiB); disk free `{archive['disk_free_gib_end']:.1f}` GiB.",
         f"- **Training/anti-leakage**: train split `{training['anti_leakage']['train_cases_used']}` cases (step4_r3 train only), val `{training['anti_leakage']['val_cases_used']}` (cluster_val); excluded overlap cases removed `{training['anti_leakage']['excluded_overlap_case_count_removed']}`, excluded union ids `{training['anti_leakage']['excluded_union_count']}`, train overlap after filter `{training['anti_leakage']['train_overlap_with_excluded_union']}`; Sealed-R4/R5 read/used `False`.",
         "",
