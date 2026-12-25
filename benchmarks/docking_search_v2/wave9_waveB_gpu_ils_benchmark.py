@@ -31,7 +31,7 @@ for p in (str(SCRIPT_DIR), str(REPO_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import wave9_cpu_kernel_bench as waveA  # read-only benchmark helpers (zero torch)
+import wave9_cpu_kernel_bench as waveA  # noqa: E402  # read-only benchmark helpers (zero torch)
 
 SCHEMA_ID = "betelgeuze.step9_waveB_gpu_ils_benchmark/1.0.0"
 PROTOCOL_ID = "step9-waveB-gpu-ils-speed-matrix-rocm-gfx1030/1.0.0"

@@ -1,4 +1,4 @@
-"""Step 6 hotfix v0.9.5-beta: CPU-Slim runtime dependency and dock smoke contract."""
+"""Step 6 hotfix v0.10.0-beta: CPU-Slim runtime dependency and dock smoke contract."""
 
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def test_step7_clean_docker_build_and_container_api_e2e() -> None:
     )
     if info.returncode != 0:
         pytest.skip("docker daemon is unavailable")
-    image = "micf-api:v0.9.5-beta"
+    image = "micf-api:v0.10.0-beta"
     build = subprocess.run(
         [
             docker,

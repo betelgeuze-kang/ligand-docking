@@ -4,6 +4,64 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.10.0-beta — Step9 Wave C (water v2, metal strata, flexible sidechains, GPU-ILS 4× optimization, Dockerfile.rocm)
+
+- **Binding-water v2 (`keep_binding_waters` default off):** deterministic filter
+  (H-bond <=3.2 Å to >=2 distinct protein residues, burial >=8 heavy atoms
+  within 6.0 Å, max 3 waters/pocket hard cap 4) + bounded C1 energy (bridge
+  <=0.5 kcal/mol/water, displacement <=3.0 kcal/mol/water). Same 12-case
+  CASF-85 A/B: Top-1 `7/12` off -> `6/12` on (-1, McNemar p=1.0), Top-1 RMSD
+  median/mean `1.925/4.107 -> 2.098/2.992 Å` (mean improved; Wave B was
+  `5/12`, median 3.650 Å, bridge sum -426.66), PB Chem-Valid `12/12` &
+  `60/60` both (0 regressions); 3 waters/case, bridge sum bounded -19.17,
+  displacement 0/12. Keep opt-in default off (still -1 Top-1 vs off).
+- **Metal proximal strata (Wave B 22 cases):** active-site proximal <=4.0 Å
+  N=3: Top-1 `0/3 -> 2/3`, RMSD median `3.652 -> 1.570 Å`, PB `3/3`/`15/15`
+  both, metal-coord dist median `2.163 -> 2.305 Å`, 1.8–2.6 Å `100%`; remote
+  N=19 `13/19 -> 12/19`, PB `19/19`/`95/95` both, 0 regressions.
+- **Selective flexible sidechains (`flex_residues` default off):** new
+  `flex_sidechains.py` + `rust_engine_v2/src/flex_sidechains.rs` (1–4
+  `CHAIN:RESSEQ`, chi1–chi4, fixed backbone; flex atoms excluded from static
+  3D grid, dynamic exact f64 ligand-flex/flex-background pair terms + joint
+  ligand pose/chi optimization; invalid/missing/>4 -> `flex_residues_invalid`).
+  Default-off bit-exact `1gpk/1h23/3ag9 max|Δscore|=0.0`. CLI `--flex-residues`,
+  API single/batch, real pipeline hook `ScorerV2Session.joint_refine_poses`;
+  metadata `flex_residues`/`flex_sidechains`/`flex_refinement`/
+  `geometry_validation`/`chi_angles`. 10-case rotamer-perturbed flagship A/B:
+  rigid vs flex Top-1 `0/10` vs `0/10` (honest no gain from wrapper refinement),
+  PB Chem-Valid `10/10`/`50/50` both (0 regressions), max bond/angle/chirality
+  deviations `5.97e-14 Å`/`3.89e-12 deg`/`0.0 Å³`, max chi change 60.5°,
+  wall mean `10.018 -> 12.887 s` (joint refine mean 0.145 s). Keep opt-in
+  default off.
+- **GPU-ILS optimization (ROCm gfx1030):** Rayon `polish_basins_batch_parallel`
+  (GIL released, single native call) cuts N=200 polish `24.24 -> 4.84 s`
+  (~5.0×); register-tiled grid fill (N50 11.05 ms, N200 16.29 ms; exact
+  parity preserved); restored 1-walker/64-lane search with optimized
+  Pauli/FK/projection/BFGS ops (N200 search `43.02 -> 11.29 s`, N50
+  `11.73 -> 3.04 s`). Clean speed (`cpu_avx2_ms / gpu_e2e_ms`, control =
+  Wave A/B AVX2 4-thread, E2E incl H2D+grid+search+D2H+CPU polish): e64
+  single 10-case `85.88 -> 23.36 s` **3.677×** (Wave B 1.626×); flagship
+  N50 `27.41 -> 4.46 s` **6.146×** (Wave B 1.478×; monitor-on 3.969×);
+  N200 `117.73 -> 16.33 s` **7.210×** (Wave B 1.742×; monitor-on 4.384×);
+  fast e4/p8 N50 `5.46 -> 2.72 s` **2.007×** (Wave B 0.471×), N200
+  `23.29 -> 5.44 s` **4.285×** (Wave B 1.099×). Parity grid `5.72e-6`,
+  fixed-pose `<=5.15e-5`, batch==single/repeat bit-identical; accuracy
+  CASF-85 30 cases `18/30` both, median RMSD `1.7295 -> 1.7243 Å`, PB
+  `30/30` both, 0 regressions; VRAM peak `1.84 GiB`. Honest limits: search
+  target met (11.29 s), N50 grid met, N200 grid 16.29 ms slightly over
+  15 ms, polish 4.84 s slightly over 4 s, overall 8–20× not fully reached
+  (6.15×/7.21×); rocm-smi polling inside timing slows kernels ~1.7× so VRAM
+  probe runs separately (monitor-on Wave C reference recorded).
+- **API GPU-ILS single batch launch + `Dockerfile.rocm` + viewer physics metadata:**
+  `/api/v1/docking/batches` `hip_ils` same-receptor route launches one
+  `run_hip_ils_docking_batch` call per <=4096 WG chunk (mock 20-ligand and
+  real 3-ligand gfx1030 launch_count=1, all artifacts generated); fail-closed
+  `hip_ils_unsupported_physics`/`hip_ils_unavailable`/`flex_residues_invalid`
+  HTTP 400; CLI/API `--flex-residues`; `Dockerfile.rocm` ROCm 6.0.2 gfx1030
+  two-stage Zero-Torch image (static contract + `docker build --check` pass;
+  full image build not executed due host limits); existing CPU Docker E2E
+  34/34 unchanged; viewer metal/water/flex badges + toggles.
+
 ## v0.9.5-beta — Step9 Wave B (metal coordination, binding waters, grid cache batch, ROCm GPU-ILS)
 
 - **Opt-in metal coordination (`metal_coordination=False` default off):** smooth

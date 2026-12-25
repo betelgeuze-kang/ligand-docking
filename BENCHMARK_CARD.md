@@ -1,6 +1,35 @@
-# Betelgeuze v0.9.5-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.10.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.9.5-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave B built on the `v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.10.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave C built on the `v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.10.0-beta Step9 Wave C diagnostic note (sealed evidence unchanged)
+
+Wave C adds bounded binding-water v2, metal proximal strata, opt-in selective
+flexible sidechains, API GPU-ILS single batch launch, ROCm kernel/grid/polish
+optimizations, `Dockerfile.rocm`, and viewer physics metadata; **all sealed
+tables/numbers below are unchanged**, all claim flags `False`. New Wave C
+diagnostics (diagnostic only, not sealed table replacements):
+
+- Water v2 12-case A/B: Top-1 `7/12 -> 6/12`, RMSD median/mean
+  `1.925/4.107 -> 2.098/2.992 Å`, bridge sum bounded `-19.17` (Wave B
+  `-426.66`), PB `12/12`/`60/60` both, 0 regressions; keep default off.
+- Metal proximal strata: N=3 proximal Top-1 `0/3 -> 2/3`, RMSD median
+  `3.652 -> 1.570 Å`, PB `3/3`/`15/15` both; remote N=19 `13/19 -> 12/19`,
+  PB `19/19`/`95/95` both, 0 regressions.
+- Flex sidechains 10-case rotamer-perturbed A/B: Top-1 `0/10` both, PB
+  `10/10`/`50/50` both 0 regressions, geometry max bond `5.97e-14 Å`,
+  default-off bit-exact `max|Δscore|=0.0`; keep default off.
+- GPU-ILS clean speed (`cpu_avx2_ms / gpu_e2e_ms`): e64 single 10-case
+  **3.677×** (Wave B 1.626×), flagship N50 **6.146×** (Wave B 1.478×),
+  N200 **7.210×** (Wave B 1.742×; search `43.02 -> 11.29 s`, polish
+  `24.24 -> 4.84 s`, grid `11.05/16.29 ms`), fast N50 **2.007×** / N200
+  **4.285×**; parity grid `5.72e-6`, fixed-pose `<=5.15e-5`; accuracy
+  CASF-85 `18/30` both, median RMSD `1.7295 -> 1.7243 Å`, PB `30/30` both;
+  VRAM peak `1.84 GiB`. Honest limits: N200 grid 16.29 ms slightly over
+  15 ms, polish 4.84 s slightly over 4 s, overall 8–20× not fully reached.
+
+Reports: `benchmarks/docking_search_v2/evidence/step9_waveC_flex_water_ab.{json,md}`,
+`step9_waveC_gpu_ils_speedup.{json,md}`.
 
 ## v0.9.5-beta Step9 Wave B diagnostic note (sealed evidence unchanged)
 
@@ -341,6 +370,54 @@ replace any sealed table in this card**.
 - Evidence: `benchmarks/docking_search_v2/evidence/step9_waveB_gpu_ils_rocm_report.{json,md}`
   (all claim flags False).
 
+## 3g. Step 9 Wave C diagnostics (`v0.10.0-beta`; NOT sealed table replacements)
+
+### 3g-1. Water v2 + metal proximal strata + flex sidechains
+
+| Subset / comparison | Arm | Top-1 | Top-1 RMSD med/mean (Å) | PB Chem-Valid top1 / all poses | Notes |
+|---|---|---:|---:|---:|---|
+| Water N=12 (same Wave B subset) | off | 7/12 (58.3%) | 1.925 / 4.107 | 12/12 / 60/60 | baseline |
+| Water N=12 | `keep_binding_waters` v2 | 6/12 (50.0%) | 2.098 / 2.992 | 12/12 / 60/60 | 3 waters/case, bridge sum −19.17, displacement 0/12 |
+| Metal proximal N=3 (`<=4.0 Å`) | off | 0/3 | 3.652 / 4.109 | 3/3 / 15/15 | 4gr0,4tmn,5tmn |
+| Metal proximal N=3 | on | 2/3 (66.7%) | 1.570 / 1.758 | 3/3 / 15/15 | metal-coord med 2.163→2.305 Å, 1.8–2.6 Å 100% |
+| Metal remote N=19 | off / on | 13/19 / 12/19 | 1.284/1.713 / 1.395/2.131 | 19/19 / 19/19 (95/95) | 0 PB regressions |
+| Flex 10-case rotamer-perturbed | rigid / flex | 0/10 / 0/10 | 7.516/7.085 / 7.569/7.240 | 10/10 (50/50) both | max bond/angle/chiral dev 5.97e-14 Å / 3.89e-12° / 0.0 Å³; wall mean 10.018→12.887 s |
+
+- Default-off water/metal/flex bit-exact gate on `1gpk`/`1h23`/`3ag9`:
+  `max |Δscore| = 0.0`. All three features remain opt-in default off
+  (uncalibrated geometric potentials); honest negative flex Top-1 and water
+  −1 Top-1 reported.
+- Evidence: `benchmarks/docking_search_v2/evidence/step9_waveC_flex_water_ab.{json,md}`.
+
+### 3g-2. ROCm gfx1030 GPU-ILS optimized speed (Wave B vs Wave C, clean timing)
+
+Control = Wave A/B Optimized-AVX2 4-thread (`x86-64-v3`), `speedup =
+cpu_avx2_ms / gpu_e2e_ms`; GPU E2E includes H2D + grid build + batch search +
+D2H + CPU exact f64 polish (Rayon `polish_basins_batch_parallel`). Wave B
+figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
+(polling inside timing slows ROCm kernels ~1.7×; separate VRAM probe run).
+
+| Workload | CPU AVX2 ms | Wave B GPU ms (speedup) | Wave C GPU ms (speedup) | Wave C phase grid / search / polish ms |
+|---|---:|---:|---:|---:|
+| single high-e e64, 10 cases | 85,880 | 52,941.8 (1.626×) | 23,360 (**3.677×**) | grid 46.97 / search 21,330 / polish 722 |
+| flagship e16/p32 N=50 ESR1_ago | 27,410 | 18,516.2 (1.478×) | 4,460 (**6.146×**) | 11.05 / 3,036 / 1,331 |
+| flagship e16/p32 N=200 ESR1_ant | 117,730 | 67,728.1 (1.742×) | 16,330 (**7.210×**) | 16.29 / 11,292 / 4,843 |
+| fast e4/p8 N=50 ESR1_ago | 5,460 | 11,692.2 (0.471×) | 2,720 (**2.007×**) | 11.13 / 2,370 / 335 |
+| fast e4/p8 N=200 ESR1_ant | 23,290 | 21,316.3 (1.099×) | 5,440 (**4.285×**) | 15.93 / 4,002 / 1,400 |
+
+- Parity (Rust f32 grid oracle): grid smooth 1a30 `max|ΔE|=5.72e-6`,
+  synthetic `#5A` rec_flags bit3/bit4 <=1e-4 + flag roundtrip exact,
+  fixed-pose `<=5.15e-5`, repeated runs & batch==single bit-identical,
+  zero-torch. Accuracy CASF-85 first 30 flagship e16/p32 + exact CPU polish:
+  CPU AVX2 `18/30` (60.0%), GPU-ILS `18/30` (60.0%), median RMSD
+  `1.7295 -> 1.7243 Å`, PB Chem-Valid `30/30` both, 0 regressions.
+- VRAM peak `1.84 GiB` (<=12.8 GiB). Honest limits: search target
+  `43→<=8–12 s` MET (11.29 s), N50 grid target <=15 ms MET (11.05 ms), N200
+  grid 16.29 ms slightly over, polish 4.84 s slightly over <=4 s target,
+  overall 8–20× not fully reached (flagship 6.15×/7.21×; monitor-on Wave C
+  reference 3.969×/4.384× vs Wave B). Reported as-is; all claim flags False.
+- Evidence: `benchmarks/docking_search_v2/evidence/step9_waveC_gpu_ils_speedup.{json,md}`.
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -358,4 +435,4 @@ replace any sealed table in this card**.
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.9.5-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A and Wave B diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.10.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A, B and C diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

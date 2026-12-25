@@ -8,7 +8,7 @@ def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments in (["--version"], ["-V"]):
         sys.stdout.write(
-            "betelgeuze-dock v0.9.5-beta (Public Beta, claim_safe=False; "
+            "betelgeuze-dock v0.10.0-beta (Public Beta, claim_safe=False; "
             "flagship preset beta-r35 = v2 + Rust ILS + R3.5-MC-B0)\n"
         )
         return 0
@@ -46,7 +46,7 @@ def main(argv=None):
             prog="betelgeuze-dock",
             description="Claim-blocked standalone CPU docking over canonical prepared inputs.",
             epilog=(
-                "Betelgeuze v0.9.5-beta Public Beta (claim_safe=False). "
+                "Betelgeuze v0.10.0-beta Public Beta (claim_safe=False). "
                 "Flagship docking: betelgeuze-dock dock ... (default beta-v0.5 profile: "
                 "v2 + Rust ILS + R3.5-MC-B0). "
                 "Installed prepared-molecule research: "

@@ -757,7 +757,6 @@ def _evaluate_arm(
 def process_case_entry(task: Mapping[str, Any]) -> dict[str, Any]:
     case = dict(task["case"])
     work_root = Path(task["work_root"])
-    eval_config = dict(task.get("eval_config", EVAL_CONFIG))
     case_dir = work_root / f"{case['case_id']}_scratch"
     if case_dir.exists():
         shutil.rmtree(case_dir, ignore_errors=True)
@@ -1067,7 +1066,6 @@ def _summarize_pair(
 
 def run_default_off_verification(work_dir: Path, baseline_site: str | None) -> dict[str, Any]:
     """Compare new wheel default-off vs Wave A baseline native on 1gpk/1h23/3ag9."""
-    from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
     import betelgeuze_engine_v2_native as new_native
 
     new_site = Path(new_native.__file__).resolve().parents[1]

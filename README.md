@@ -1,8 +1,8 @@
-# Betelgeuze v0.9.5-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.10.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
 [한국어 README](README.ko.md)
 
-**Betelgeuze v0.9.5-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step9 Wave B release built on the `v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
+**Betelgeuze v0.10.0-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step9 Wave C release built on the `v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
 
 **Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations. Headline public results:
 - Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
@@ -10,6 +10,23 @@
 - `N=200` tracking set: **114/200 (57.0%)** vs smina 108/200 (54.0%) — **+3.0%p**; PB Chem-Valid 196/200 (98.0%).
 - One-shot untouched `Sealed-R4-Drug N=120`: **62/120 (51.67%)** vs smina **47/120 (39.17%)** — **+12.50%p**, p=0.00813; PB Chem-Valid 119/120 (99.17%); **4.04× faster** (5.549 s vs 22.438 s mean).
 - Known loss: **`CASF-85` 45/85 (52.9%) vs smina 47/85 (55.3%) — −2.4%p** (reported honestly, not hidden).
+
+## v0.10.0-beta Step9 Wave C scope (sealed evidence unchanged)
+
+The `v0.10.0-beta` release adds Step9 Wave C bounded binding-water v2, metal proximal stratification, selective flexible sidechains (`--flex-residues`), API GPU-ILS single batch launch, `Dockerfile.rocm`, ROCm GPU kernel optimizations (parallel Rayon polish + faster grid/search), and viewer physics metadata visualization without changing sealed benchmark tables/numbers, model weights, or `claim_safe=False` boundaries:
+
+- **Binding-site water v2 (`keep_binding_waters=False` default off):** stricter deterministic filter (pocket water H-bond ≤3.2 Å to ≥2 distinct protein residues, ≥8 protein heavy atoms within 6.0 Å, capped at **3 waters/pocket**, hard cap 4) plus bounded two-scale energy (water bridge ≤0.5 kcal/mol per water, displacement ≤3.0 kcal/mol per water, saturated C1). Same 12-case CASF-85 subset flagship A/B: `water_off` Top-1 `7/12 (58.3%)` vs `water_on_v2` `6/12 (50.0%)` (−1; 1 improvement/2 regressions, McNemar `p=1.0`), Top-1 RMSD median/mean `1.925/4.107 Å → 2.098/2.992 Å` (mean improved −1.114 Å; Wave B was `5/12`, median 3.650 Å, bridge sum −426.66), PoseBusters Chem-Valid `12/12` top-1 and `60/60` all-pose both arms (0 regressions); retained waters exactly 3/case (total 36), bridge sum bounded **−19.17** kcal/mol, displacement 0/12. **Decision: keep opt-in default off** (still −1 Top-1 vs off; uncalibrated).
+- **Metal coordination proximal stratification (Wave B 22-case subset):** active-site proximal metals (`metal–crystal ligand <=4.0 Å`) N=3 (`4gr0,4tmn,5tmn`): Top-1 `0/3` off → `2/3 (66.7%)` on, Top-1 RMSD median `3.652 → 1.570 Å`, PB Chem-Valid `3/3` and `15/15` both, metal-coord min distance median `2.163 → 2.305 Å`, 1.8–2.6 Å fraction `100%`; remote N=19 Top-1 `13/19` → `12/19`, PB `19/19`/`95/95` both (0 regressions). Metal feature remains opt-in default off.
+- **Selective flexible sidechains (`#5B`, `flex_residues=None` default off):** new `betelgeuze_engine_v2/docking/flex_sidechains.py` + `rust_engine_v2/src/flex_sidechains.rs` supporting 1–4 residues (`CHAIN:RESSEQ`), χ1–χ4 torsions with fixed backbone N/CA/C/O; flexible sidechain atoms excluded from static 3D affinity grid (fixed background grid) and evaluated dynamically with exact f64 ligand–flex / flex–background terms + simultaneous ligand 6-DOF/torsion + sidechain χ joint optimization; invalid/missing/>4 -> fail-closed `flex_residues_invalid`. Default-off bit-exact on `1gpk`/`1h23`/`3ag9`: `max |Δscore| = 0.0`. Real pipeline/API/CLI wiring (`--flex-residues A:120,A:145`) completes with metadata (`flex_residues`, `flex_sidechains`, `flex_refinement`, `geometry_validation`, `chi_angles`) and refine hook `ScorerV2Session.joint_refine_poses`. 10-case rotamer-perturbed holo flagship A/B (predeclared selection): rigid vs flex Top-1 `0/10` vs `0/10` (honest no Top-1 gain from wrapper refinement on severe clashes), PB Chem-Valid `10/10` top-1 & `50/50` all poses both (0 regressions), sidechain geometry max bond dev `5.97e-14 Å` / angle `3.89e-12 deg` / chirality `0.0 Å³`, max χ change `60.5°`, pipeline wall mean `10.018 → 12.887 s` (joint refine mean `0.145 s`). **Keep opt-in default off; honest negative Top-1 result reported.**
+- **GPU-ILS v1 optimization (RX 6900 XT gfx1030):** Rust Rayon batch exact f64 polish (`polish_basins_batch_parallel`, GIL-released single native call) cuts N=200 CPU polish `24.24 → 4.84 s` (~5.0×); GPU grid fill register-tiled (N50 `11.05 ms`, N200 `16.29 ms`, exact parity preserved), search restores 1-walker/64-lane floor with optimized Pauli/FK/projection/BFGS row ops (N200 search `43.02 → 11.29 s`, N50 `11.73 → 3.04 s`); `rocm-smi` polling inside timing was found to slow kernels ~1.7× and is now done in a separate call. Parity: grid smooth `max|ΔE|=5.72e-6` (<=1e-4), synthetic rec_flags bit3/bit4 <=1e-4 + flag roundtrip exact, fixed-pose `<=5.15e-5` (<=1e-3), batch==single and repeated runs bit-identical, zero-torch. Accuracy (CASF-85 first 30 flagship e16/p32 + exact CPU polish): CPU AVX2 `18/30` vs GPU-ILS `18/30`, median RMSD `1.7295 → 1.7243 Å`, PB Chem-Valid `30/30` both, 0 regressions. **Clean speed (`speedup = cpu_avx2_ms / gpu_e2e_ms`, control = Wave A/B AVX2 4-thread, E2E includes H2D+grid+search+D2H+CPU polish):**
+  - single high-e `e=64` 10-case: `85.88 s → 23.36 s` **3.677×** (Wave B 1.626×; per-case median 2.659×)
+  - flagship `e=16/p=32` N=50 `ESR1_ago`: `27.41 s → 4.46 s` **6.146×** (Wave B 1.478×; monitor-on 3.969×)
+  - flagship `e=16/p=32` N=200 `ESR1_ant`: `117.73 s → 16.33 s` **7.210×** (Wave B 1.742×; monitor-on 4.384×)
+  - fast screening `e=4/p=8` N=50: `5.46 s → 2.72 s` **2.007×** (Wave B 0.471×); N=200: `23.29 s → 5.44 s` **4.285×** (Wave B 1.099×)
+  - Honest limits: search target `43→<=8–12 s` MET (11.29 s), grid N50 MET (11.05 ms) / N200 `16.29 ms` slightly over <=15 ms, polish `4.84 s` narrowly over <=4 s, overall 8–20× target not fully reached (flagship 6.15×/7.21×); VRAM peak `1.84 GiB` (<=12.8 GiB). Evidence `benchmarks/docking_search_v2/evidence/step9_waveC_gpu_ils_speedup.json` + `.md`.
+- **API GPU-ILS single batch launch + options + `Dockerfile.rocm`:** `/api/v1/docking/batches` with `search_backend="hip_ils"` and same receptor routes the whole batch through one `run_hip_ils_docking_batch` call per ≤4096 WG chunk (mock 20-ligand batch launch count = 1; real 3-ligand gfx1030 test launch count = 1, all artifacts `top_poses.sdf`/`summary.json` generated). `hip_ils` + metal/water/flex fails closed HTTP 400 `hip_ils_unsupported_physics`; unavailable provider 400 `hip_ils_unavailable` no CPU fallback; invalid flex 400 `flex_residues_invalid`. Existing CPU Docker E2E 34/34 preserved; new `Dockerfile.rocm` two-stage ROCm 6.0.2 `gfx1030` image (`BG_ENABLE_HIP=ON`, rdkit==2022.9.5, Zero-Torch, non-root, provider lib+env) passes syntax (`docker build --check`) and static contract tests; full ROCm image build not run on this host (no local base image/disk constraint).
+- **Viewer physics metadata:** metal ions/binding waters/flexible residues color badges and interactive toggles from result metadata (graceful absence, no innerHTML/localStorage) + integration test.
+- Wave B evidence updated with bounded water v2/flex/metal strata; **all sealed tables/numbers unchanged; all claim flags False.**
 
 ## v0.9.5-beta Step9 Wave B scope (sealed evidence unchanged)
 
@@ -73,7 +90,7 @@ Step7 adds user-facing ligand SMILES preparation, a real ROCm/HIP gfx1030 build 
 The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: `scorer_v2`, Rust ILS, the 23-feature R2 context, and the R3.5-MC-B0 ensemble run with **NumPy + Rust CPU only** and do **not** import `torch`.
 
 - `python -c "import betelgeuze_app.cli, sys; assert 'torch' not in sys.modules"` succeeds.
-- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.9.5-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, `hip_batch`, and `hip_ils`; `rust_native_cpu.build_info` exposes the active `arch_profile` and `target_features`.
+- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.10.0-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, `hip_batch`, and `hip_ils`; `rust_native_cpu.build_info` exposes the active `arch_profile` and `target_features`.
 - The CPU-Slim product image (`Dockerfile.product`, multi-stage Rust builder + Python 3.10 runtime) installs `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt` with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt` and optional `train`/`gpu` extras, never installed in the CPU-Slim image.
 - Numeric parity vs `v0.5.0-alpha` (`torch` path) on `1gpk`, `1h23`, `3ag9`: `max |Δscore| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |Δcoordinates| = 0.0` (bit-exact in compared poses). `1gpk` single-docking cold-start median: **1149.78 ms** vs alpha **2633.03 ms** (5-run fresh subprocess).
 
@@ -82,7 +99,7 @@ The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: 
 ```bash
 python3 -m pip install .
 betelgeuze doctor --json
-# flagship v0.9.5-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
+# flagship v0.10.0-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
 betelgeuze dock --receptor receptor.pdb --ligand ligand.sdf --out-dir out \
   --preset beta-v0.5 --pocket '{"center": [0,0,0], "size": [20,20,20]}'
 # SMILES + pH 7.4 heuristic preparation (uncalibrated research input)
@@ -96,7 +113,7 @@ Engine profiles:
 - **`v2+ils+r35`** (`beta-v0.5` / `beta-r35`, default): `scorer_version="v2"`, `search_engine="ils"`, `ils_exhaustiveness=16`, `ils_n_polish=32`, `ils_grid_spacing=0.30`, `ils_thread_count=4`, `rescorer_r2_enabled=True`, `rescorer_r2_model="default"`, `rescorer_r3_model="r35"`.
 - **`v1+halton`** (`legacy-v1`): historical `v1`/Halton compatibility path.
 
-Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.9.5-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
+Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.10.0-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
 
 ## Wave 4 opt-in features (uncalibrated research controls)
 
