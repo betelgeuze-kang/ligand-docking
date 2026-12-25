@@ -285,6 +285,46 @@ def _dock_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--grid-precision",
+        dest="grid_precision",
+        choices=("f64", "f32"),
+        default="f64",
+        help=(
+            "receptor affinity-grid search precision (f64 default; exact "
+            "final polish remains f64)"
+        ),
+    )
+    parser.add_argument(
+        "--metal-coordination",
+        dest="metal_coordination",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to ScorerV2Config metal coordination handling "
+            "(fail-closed when unsupported on this branch; default: off)"
+        ),
+    )
+    parser.add_argument(
+        "--keep-binding-waters",
+        dest="keep_binding_waters",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to ScorerV2Config binding-water retention "
+            "(fail-closed when unsupported on this branch; default: off)"
+        ),
+    )
+    parser.add_argument(
+        "--search-backend",
+        dest="search_backend",
+        choices=("rust_ils", "hip_ils"),
+        default="rust_ils",
+        help=(
+            "ILS search backend (rust_ils default; hip_ils is opt-in and "
+            "fails closed with no CPU fallback when unavailable)"
+        ),
+    )
+    parser.add_argument(
         "--receptor-altloc-policy",
         dest="receptor_altloc_policy",
         choices=("reject", "first", "highest_occupancy"),
@@ -641,10 +681,27 @@ def _fallback_runtime_features(detail: str) -> dict[str, Any]:
         "detail": f"{detail}; fail-closed; no CPU fallback",
         **claim_flags,
     }
+    hip_ils = {
+        "available": False,
+        "status": "fail_closed",
+        "module": "betelgeuze_engine_v2.docking.hip_ils_provider",
+        "module_importable": False,
+        "backend_status": "fail_closed_unavailable",
+        "fail_closed": True,
+        "error_code": "hip_ils_provider_missing",
+        "error": detail,
+        "provider_probe": {},
+        "no_cpu_fallback": True,
+        "opt_in": True,
+        "default_enabled": False,
+        "detail": f"{detail}; HIP ILS provider unavailable; fail-closed; no CPU fallback",
+        **claim_flags,
+    }
     return {
         "guided_seeds": guided,
         "post_relax": post_relax,
         "hip_batch": hip_batch,
+        "hip_ils": hip_ils,
     }
 
 
@@ -672,7 +729,7 @@ def _runtime_feature_capabilities() -> dict[str, Any]:
 
 def _runtime_feature_booleans(features: Mapping[str, Any]) -> dict[str, bool]:
     result: dict[str, bool] = {}
-    for name in ("guided_seeds", "post_relax", "hip_batch"):
+    for name in ("guided_seeds", "post_relax", "hip_batch", "hip_ils"):
         feature = features.get(name)
         result[name] = bool(
             isinstance(feature, Mapping) and feature.get("available") is True
@@ -1135,6 +1192,55 @@ def _run_dock(argv: list[str]) -> int:
                 category="dependency_unavailable",
             )
         call_kwargs["post_relax"] = True
+    grid_precision = str(getattr(arguments, "grid_precision", "f64"))
+    metal_coordination = bool(getattr(arguments, "metal_coordination", False))
+    keep_binding_waters = bool(getattr(arguments, "keep_binding_waters", False))
+    search_backend = str(getattr(arguments, "search_backend", "rust_ils"))
+    if grid_precision not in {"f64", "f32"}:
+        raise FacadeError(
+            "invalid_grid_precision",
+            "grid_precision must be 'f64' or 'f32'",
+            category="invalid_input",
+        )
+    if grid_precision != "f64" and not _supports_keyword(
+        run_docking_pipeline, "grid_precision"
+    ):
+        raise FacadeError(
+            "grid_precision_unsupported",
+            "docking pipeline does not support grid_precision; fail closed",
+            category="dependency_unavailable",
+        )
+    if _supports_keyword(run_docking_pipeline, "grid_precision"):
+        call_kwargs["grid_precision"] = grid_precision
+    for name, requested in (
+        ("metal_coordination", metal_coordination),
+        ("keep_binding_waters", keep_binding_waters),
+    ):
+        if requested and not _supports_keyword(run_docking_pipeline, name):
+            raise FacadeError(
+                f"{name}_unsupported",
+                f"docking pipeline does not support {name}; fail closed",
+                category="dependency_unavailable",
+            )
+        if _supports_keyword(run_docking_pipeline, name):
+            call_kwargs[name] = bool(requested)
+    if search_backend not in {"rust_ils", "hip_ils"}:
+        raise FacadeError(
+            "invalid_search_backend",
+            "search_backend must be 'rust_ils' or 'hip_ils'",
+            category="invalid_input",
+        )
+    if search_backend == "hip_ils" and not _supports_keyword(
+        run_docking_pipeline, "search_backend"
+    ):
+        raise FacadeError(
+            "hip_ils_unavailable",
+            "docking pipeline does not support search_backend='hip_ils'; "
+            "fail closed; no CPU fallback",
+            category="dependency_unavailable",
+        )
+    if _supports_keyword(run_docking_pipeline, "search_backend"):
+        call_kwargs["search_backend"] = search_backend
     engine_kwargs: dict[str, Any] = {}
     if (
         arguments.preset in FLAGSHIP_PROFILE_ALIASES
@@ -1366,7 +1472,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "runtime_features: "
                     f"guided_seeds={'on' if capabilities.get('guided_seeds') else 'off'} "
                     f"post_relax={'on' if capabilities.get('post_relax') else 'off'} "
-                    f"hip_batch={'on' if capabilities.get('hip_batch') else 'off'}\n"
+                    f"hip_batch={'on' if capabilities.get('hip_batch') else 'off'} "
+                    f"hip_ils={'on' if capabilities.get('hip_ils') else 'off'}\n"
                 )
             return 0 if result["healthy"] else 1
         if arguments.command in _PASS_THROUGH_COMMANDS:

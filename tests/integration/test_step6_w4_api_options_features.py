@@ -190,9 +190,14 @@ def test_health_exposes_feature_schema_booleans_and_claim_safety(tmp_path: Path)
         assert health["status"] == "ok"
         assert health["claim_safe"] is False
         _assert_claim_flags_false(health)
-        assert set(health["features"]) == {"guided_seeds", "post_relax", "hip_batch"}
+        assert set(health["features"]) == {
+            "guided_seeds",
+            "post_relax",
+            "hip_batch",
+            "hip_ils",
+        }
         _all_claim_flags_false(health["features"])
-        for name in ("guided_seeds", "post_relax", "hip_batch"):
+        for name in ("guided_seeds", "post_relax", "hip_batch", "hip_ils"):
             assert isinstance(health[name], bool)
             assert health[name] is health["features"][name]["available"]
         # guided_seeds is already supported on this branch; post_relax is
@@ -202,6 +207,10 @@ def test_health_exposes_feature_schema_booleans_and_claim_safety(tmp_path: Path)
         assert health["features"]["hip_batch"]["available"] is False
         assert health["features"]["hip_batch"]["fail_closed"] is True
         assert health["features"]["hip_batch"]["backend_status"]
+        assert health["hip_ils"] is False
+        assert health["features"]["hip_ils"]["available"] is False
+        assert health["features"]["hip_ils"]["fail_closed"] is True
+        assert health["features"]["hip_ils"]["backend_status"]
         hip_feature = health["features"]["hip_batch"]
         assert hip_feature["scope"] == "grid_scoring_only"
         assert hip_feature["accelerates_docking_search"] is False
@@ -229,9 +238,14 @@ def test_doctor_and_capabilities_expose_features_and_zero_torch(capsys) -> None:
     assert doctor["healthy"] is True
     assert doctor["claim_safe"] is False
     _assert_claim_flags_false(doctor)
-    assert set(doctor["features"]) == {"guided_seeds", "post_relax", "hip_batch"}
+    assert set(doctor["features"]) == {
+        "guided_seeds",
+        "post_relax",
+        "hip_batch",
+        "hip_ils",
+    }
     _all_claim_flags_false(doctor["features"])
-    for name in ("guided_seeds", "post_relax", "hip_batch"):
+    for name in ("guided_seeds", "post_relax", "hip_batch", "hip_ils"):
         assert isinstance(doctor[name], bool)
         assert doctor[name] is doctor["features"][name]["available"]
         assert doctor["runtime_capabilities"][name] is doctor[name]
@@ -243,9 +257,14 @@ def test_doctor_and_capabilities_expose_features_and_zero_torch(capsys) -> None:
 
     assert app_cli.main(["capabilities"]) == 0
     capabilities = json.loads(capsys.readouterr().out)
-    assert set(capabilities["features"]) == {"guided_seeds", "post_relax", "hip_batch"}
+    assert set(capabilities["features"]) == {
+        "guided_seeds",
+        "post_relax",
+        "hip_batch",
+        "hip_ils",
+    }
     _all_claim_flags_false(capabilities["features"])
-    for name in ("guided_seeds", "post_relax", "hip_batch"):
+    for name in ("guided_seeds", "post_relax", "hip_batch", "hip_ils"):
         assert isinstance(capabilities[name], bool)
         assert capabilities[name] is capabilities["features"][name]["available"]
 
@@ -258,7 +277,7 @@ def test_doctor_and_capabilities_expose_features_and_zero_torch(capsys) -> None:
         "    rc = main(['doctor', '--json'])\n"
         "assert rc == 0, rc\n"
         "payload = json.loads(buf.getvalue())\n"
-        "assert set(payload['features']) == {'guided_seeds', 'post_relax', 'hip_batch'}\n"
+        "assert set(payload['features']) == {'guided_seeds', 'post_relax', 'hip_batch', 'hip_ils'}\n"
         "_runtime_feature_capabilities()\n"
         "assert 'torch' not in sys.modules, sorted(m for m in sys.modules if m.startswith('torch'))\n"
         "print(json.dumps({'torch_imported': 'torch' in sys.modules, 'ok': True}))\n"
