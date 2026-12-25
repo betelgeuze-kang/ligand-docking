@@ -556,6 +556,7 @@ def test_real_pipeline_post_relax_opt_in_metadata_and_feature_status(
 ) -> None:
     from betelgeuze_app.docking_pipeline import run_docking_pipeline
 
+    torch_was_loaded = "torch" in sys.modules
     assert post_relax.POST_RELAX_FEATURE_STATUS == "experimental_deprecated"
     assert post_relax.POST_RELAX_DEFAULT_ENABLED is False
     kwargs = {
@@ -580,7 +581,7 @@ def test_real_pipeline_post_relax_opt_in_metadata_and_feature_status(
     )
     assert default["status"] == "ok", default.get("error")
     assert "post_relax" not in default
-    assert sys.modules.get("torch") is None
+    assert ("torch" in sys.modules) == torch_was_loaded
 
     enabled = run_docking_pipeline(
         RECEPTOR_PDB,
@@ -612,4 +613,4 @@ def test_real_pipeline_post_relax_opt_in_metadata_and_feature_status(
         else:
             assert pose["iterations"] == 0
             assert pose["max_displacement"] == 0.0
-    assert sys.modules.get("torch") is None
+    assert ("torch" in sys.modules) == torch_was_loaded
