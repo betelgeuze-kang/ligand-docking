@@ -1,13 +1,13 @@
-"""Product-facing engine profile labels for the v0.10.0-beta Public Beta."""
+"""Product-facing engine profile labels for the v0.11.0-beta Public Beta."""
 
 from __future__ import annotations
 
-RELEASE_LABEL = "v0.10.0-beta"
+RELEASE_LABEL = "v0.11.0-beta"
 DEFAULT_PROFILE_ID = "v2+ils+r35"
 PRODUCT_STATUS = "public_beta"
 CLAIM_SAFE = False
 PRODUCT_DISPLAY_NAME = (
-    "Betelgeuze v0.10.0-beta — Fast Native Rust + Physics/NN-Residual "
+    "Betelgeuze v0.11.0-beta — Fast Native Rust + Physics/NN-Residual "
     "Docking Engine (Public Beta)"
 )
 
@@ -34,7 +34,7 @@ FLAGSHIP_PIPELINE_KWARGS: dict[str, object] = {
 def resolve_engine_profile(profile_id: str | None = None) -> dict[str, object]:
     """Resolve a product engine profile name into honest, explicit metadata.
 
-    ``None`` selects the v0.10.0-beta flagship profile (``v2+ils+r35``).
+    ``None`` selects the v0.11.0-beta flagship profile (``v2+ils+r35``).
     Legacy aliases select the historical ``v1+halton`` path without any
     rescorer. Unknown names raise ``ValueError``.
     """

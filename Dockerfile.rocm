@@ -9,7 +9,7 @@
 # logic.
 #
 # Build (example):
-#   docker build --build-arg RELEASE_LABEL=v0.10.0-beta \
+#   docker build --build-arg RELEASE_LABEL=v0.11.0-beta \
 #     -f Dockerfile.rocm -t betelgeuze-hip-ils:rocm6.0.2-gfx1030 .
 #
 # Environment contract:
@@ -130,7 +130,7 @@ RUN test -x /opt/rocm/bin/hipcc \
 # ---------- API worker runtime stage ----------
 FROM rocm/dev-ubuntu-22.04:6.0.2 AS runtime
 
-ARG RELEASE_LABEL=v0.10.0-beta
+ARG RELEASE_LABEL=v0.11.0-beta
 ARG HIP_GPU_ARCH=gfx1030
 
 ENV DEBIAN_FRONTEND=noninteractive \

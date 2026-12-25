@@ -42,7 +42,7 @@ Options:
   --expected-image-release-label L   Expected image label release (default: v0.11.0-beta)
   --expected-health-release-label L  Optional expected /api/v1/health release_label;
                                      default records observed value without asserting
-                                     (code constant stays v0.10.0-beta until release sync)
+                                     (code constant stays v0.11.0-beta until release sync)
   --skip-gpu-slot-gate               Do not require slot1_done/slot2_done markers
   --keep-container                   Keep the container on exit for debugging
   -h, --help                         Show this help

@@ -4,6 +4,62 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.11.0-beta — Step10 Wave 10A (CASF-2016/LIT-PCBA audits, Flex-in-ILS rotamers, GPU streamer, ROCm E2E, CI/maturity)
+
+- **CASF-2016 local baseline (N=25/285 receptors available):** 285 affinity
+  labels/ligands + 22,777 decoys in archive, only 25 receptor/complex PDBs
+  locally present (260 gap, no fabrication). Reduced budget e4/p8:
+  scoring Pearson r B0 `0.5596`, R3.5-MC-B0 `0.4624`, smina `0.4556`;
+  docking power Top-1 B0 `11/25`, R3.5 `11/25`, smina `20/25`, PB top-1
+  `24/25` each; ranking local 17 sequence-clustered groups (small n, mixed).
+  Sealed CASF-85 cited separately.
+- **Uncapped LIT-PCBA ESR1_ant (only local runnable target):** 4,980 ligands
+  (100 actives/4,880 decoys, prevalence 0.02008), 4,979 scored (1 prep fail),
+  CPU AVX2 fallback e4/p8: R3.5 EF1 `2.988`, EF5 `1.200`, BEDROC `0.048`,
+  ROC `0.612`, PR `0.032`; paired smina subset N=200 prevalence 0.50 EF1
+  `2.000`, EF5 `1.600`, BEDROC `0.877`, ROC `0.661`, PR `0.662` vs R3.5
+  paired `2.000/1.000/0.749/0.637/0.617`; 14 targets not locally runnable;
+  TP53 EF1=0 Step7 diagnosis chance-level false positives (179/179 scored).
+- **Pose ranking-gap audit:** gaps Drug-like `81/398 (20.4% all; 24.3% of
+  Best-Pol<=2)`, CASF-85 `25/85 (29.4%; 35.7%)`, Source C `34/87 (39.1%;
+  63.0%)`; categories (fragment/hydrophobic/polar/high-rotor/clash proxy)
+  and R4-PoseVS recommendations documented.
+- **Metal-proximal cohort N=32 (31 paired, `<=4.0 Å`):** Top-1 `9/31 -> 7/31`
+  (delta -2, McNemar p=.6875), top-5 `16/31 -> 19/31`, PB top-1
+  `24/31 -> 25/31`, all-pose `116/155 -> 127/155`, **3 PB regressions →
+  zero-regression gate FAIL**; metal distance med `2.384 -> 2.328 Å`,
+  1.8–2.6 Å frac `0.774 -> 0.968`. Honest failure; default off.
+- **Flex-in-ILS:** compact approximate rotamer table
+  (`betelgeuze.compact_rotamer_library/1.0.0`, exact_dunbrack_2010=False,
+  17 types excl GLY/ALA/PRO, 12×12 bins, zero external files) integrated in
+  `ils_search.rs` (multi-rotamer seeding, discrete+continuous chi MC, joint
+  exact f64 BFGS ligand+sidechain). Default-off bit-exact
+  `max|Δscore|=0.0` on 1gpk/1h23/3ag9. 10-case A/B: rigid/wrapper/flex-ILS
+  Top-1 `0/10` all; RMSD med `7.516/7.573 -> 5.971 Å`, wall mean
+  `8.25/12.92 -> 1.69 s`; geometry max bond `2.15e-14 Å`, angle
+  `1.08e-12°`, chirality `2.22e-15 Å³`. **PB Chem-Valid target 10/10 &
+  50/50 NOT met** (raw 1/10 top-1, 10/50; restrained-MMFF 8/10 top-1,
+  28/50, RMSD 7.942 Å). Default off; honest gap.
+- **GPU VS batch streamer:** `vs_batch_streamer.py` (`stream_vs_batch`, ≤4096
+  WG/wave, JSONL checkpoint/torn-line repair/resume). Real RX 6900 XT
+  10,000-case (one real CASF 3zdg complex repeated for scale/index test):
+  full `209.62 s` (40 batches, max WG 256, max VRAM 0.948 GiB); partial
+  2,560 `52.96 s` + resume `150.62 s` identical results SHA/output bytes;
+  second resume `0.37 s`.
+- **N=200 polish profile:** reconstructed batch `4.676 s` (Wave C baseline
+  4.843 s on different dataset documented); BFGS `4,434.9 ms (95.6%,
+  328,794 evals, ~51.4/basin)`, prescreen `173.9 ms (3.7%)`, ScorerV2
+  `0.0708 ms/eval` 99.5% of exact phase; Wave 10B roadmap to >=10×.
+- **ROCm Docker + CI + maturity:** disk prune 44→70 GiB; real clean
+  `Dockerfile.rocm` build succeeded (`betelgeuze-hip-ils:v0.11.0-beta`,
+  2 build bugfixes); GPU passthrough E2E 19/19 (hip_ils available gfx1030,
+  auth 401/Bearer 200, batch 3-ligand 1CRN launch_count 1, SDF downloads,
+  pip check clean, zero-torch, fail-closed 400 metal/flex); CPU E2E 34/34.
+  PR #649 CI audit: 13 Category A (4 workflow pin/matrix fixes, 9 non-owned
+  escalated), Category B 1 + 49 macOS legacy workflows retired to
+  `workflow_dispatch`; **required 9 workflows/20 contexts diff 0**.
+  Maturity metadata on health/doctor/capabilities/OpenAPI.
+
 ## v0.10.0-beta — Step9 Wave C (water v2, metal strata, flexible sidechains, GPU-ILS 4× optimization, Dockerfile.rocm)
 
 - **Binding-water v2 (`keep_binding_waters` default off):** deterministic filter

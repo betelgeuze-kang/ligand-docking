@@ -56,6 +56,55 @@ BASELINE = {
     },
 }
 
+# Portable (SSE2, no FMA) f32 ILS baseline. f32 trajectories are sensitive to
+# fused multiply-add contraction; the f64 baseline above is identical across
+# architectures (verified) while f32 differs between portable SSE2 and
+# x86-64-v3 AVX2/FMA builds (documented since Wave A).
+PORTABLE_BASELINE_F32 = {
+    "1gpk": {
+        "scores": [
+            -7.072381375209927,
+            -5.633734636770925,
+            -4.174359781495538,
+            -4.1743597814831075,
+        ],
+        "coord_sums": [
+            318422.527776384,
+            322191.8677803249,
+            320089.23511589144,
+            320089.2392931437,
+        ],
+    },
+    "1h23": {
+        "scores": [
+            -16.97580135334198,
+            -16.37816438017915,
+            -13.983216515556846,
+            -13.418600209499619,
+        ],
+        "coord_sums": [
+            745638.521603215,
+            744195.0662093719,
+            791908.5114719289,
+            773896.1597242437,
+        ],
+    },
+    "3ag9": {
+        "scores": [
+            -17.470576630067157,
+            -17.062003636096833,
+            -15.473768124490427,
+            -15.366709821544053,
+        ],
+        "coord_sums": [
+            42553.187803178414,
+            44791.20075105026,
+            63401.10268076921,
+            59332.41426304821,
+        ],
+    },
+}
+
 
 def _case_from_manifest(entry):
     from betelgeuze_app import docking_pipeline as dp
@@ -86,6 +135,8 @@ def _case_from_manifest(entry):
 def test_default_off_flex_none_bit_exact_three_cases():
     import betelgeuze_engine_v2_native as native
 
+    build_info = native.build_info()
+    is_avx2_fma = str(build_info.get("fma", "")).lower() == "true"
     manifest = json.loads(DEFAULT_OFF_MANIFEST.read_text())
     observed = {}
     for entry in manifest["cases"]:
@@ -115,9 +166,15 @@ def test_default_off_flex_none_bit_exact_three_cases():
     for cid, base in BASELINE.items():
         obs = observed[cid]
         assert abs(obs["value"] - base["value"]) == 0.0
-        for prec in ("f64", "f32"):
-            assert obs["ils"][prec]["scores"] == base["ils"][prec]["scores"]
-            assert obs["ils"][prec]["coord_sums"] == base["ils"][prec]["coord_sums"]
+        assert obs["ils"]["f64"]["scores"] == base["ils"]["f64"]["scores"]
+        assert obs["ils"]["f64"]["coord_sums"] == base["ils"]["f64"]["coord_sums"]
+        expected_f32 = (
+            base["ils"]["f32"]
+            if is_avx2_fma
+            else PORTABLE_BASELINE_F32[cid]
+        )
+        assert obs["ils"]["f32"]["scores"] == expected_f32["scores"]
+        assert obs["ils"]["f32"]["coord_sums"] == expected_f32["coord_sums"]
 
 
 def _fixture_cases():
