@@ -886,6 +886,14 @@
       if (requestId !== state.dockingOverlayRequestId) return false;
       if (!state.lastJob || state.lastJob.job_id !== job.job_id) return false;
       if (state.compareActive) return false;
+      const metadata = job?.summary || job || {};
+      if (typeof viewerApi.setPhysicsMetadata === 'function') {
+        try {
+          viewerApi.setPhysicsMetadata({ metadata, job, pdbText });
+        } catch (error) {
+          console.warn('physics metadata sync failed', error);
+        }
+      }
       const result = viewerApi.setDockingInteractions({
         jobId: job.job_id,
         poseRank: pose.rank ?? rank ?? 1,
@@ -895,6 +903,8 @@
         score: pose.score,
         validity: pose.validity,
         refined: pose.refined,
+        metadata,
+        job,
       });
       return Boolean(result?.ok);
     } catch (error) {
@@ -1268,6 +1278,14 @@
 
   function renderJob(job) {
     state.lastJob = job;
+    try {
+      const viewerApi = window.BetelgeuzeViewer;
+      if (viewerApi && typeof viewerApi.setPhysicsMetadata === 'function') {
+        viewerApi.setPhysicsMetadata({ metadata: job?.summary || job || {}, job });
+      }
+    } catch (error) {
+      console.warn('physics metadata render sync failed', error);
+    }
     state.jobId = job?.job_id || null;
     const incomingJobId = job?.job_id || null;
     const isNewJob = incomingJobId !== state.selectedPoseJobId;

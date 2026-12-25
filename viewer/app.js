@@ -107,6 +107,8 @@ const state = {
     interactionOverlayFrame: 0,
     autoInteractionSegments: [],
     dockingInteractions: null,
+    physicsMetadata: null,
+    physicsVisibility: { metal: true, water: true, flex: true },
     dockingOverlaySegments: [],
     overlayInteractionSegments: new Map(),
     residueHighlightRef: '',
@@ -141,6 +143,7 @@ const dom = {};
 
 document.addEventListener('DOMContentLoaded', async () => {
     cacheDom();
+    initPhysicsMetadataControls();
     state.smokePreset = getRequestedSmokePreset();
     setSessionStateBadge('session: idle', 'muted');
     setSmokeStateBadge('smoke: idle', 'muted');
@@ -208,6 +211,13 @@ function cacheDom() {
         'measurementStatus',
         'measurementList',
         'interactionLegend',
+        'physicsMetadataPanel',
+        'physicsMetadataBadges',
+        'physicsMetadataToggles',
+        'toggleMetalIons',
+        'toggleBindingWaters',
+        'toggleFlexResidues',
+        'physicsMetadataEmpty',
         'viewerContainer',
         'viewerOverlay',
         'compareSplitLayout',
@@ -8297,6 +8307,222 @@ function clearDockingInteractions() {
     return { ok: true, cleared: hadDocking };
 }
 
+
+const PHYSICS_METAL_NAMES = new Set(['ZN', 'MG', 'CA', 'MN', 'FE', 'CU', 'CO', 'NI', 'CD', 'HG', 'NA', 'K', 'SR', 'BA', 'LI', 'AL', 'CR', 'MO', 'W', 'V', 'RU', 'RH', 'PD', 'AG', 'AU', 'PT', 'IR', 'OS', 'CS', 'RB']);
+const PHYSICS_WATER_NAMES = new Set(['HOH', 'WAT', 'H2O', 'DOD', 'D2O', 'TIP3', 'TIP3P', 'SOL', 'BETELGEUZE_WATER', 'BWAT']);
+
+function physicsMetadataItems(value) {
+    if (value == null || value === false) return [];
+    if (typeof value === 'string') return value.trim() ? [value.trim()] : [];
+    if (Array.isArray(value)) {
+        const out = [];
+        for (const item of value) {
+            if (item == null || item === false) continue;
+            if (typeof item === 'string' || typeof item === 'number') {
+                const text = String(item).trim();
+                if (text) out.push(text);
+            } else if (typeof item === 'object') {
+                const label = item.label ?? item.name ?? item.residue ?? item.residue_name ?? item.id ?? item.ion ?? item.atom ?? item.chain_residue ?? item.key;
+                const extra = [];
+                if (item.chain != null) extra.push(`chain ${item.chain}`);
+                if (item.resseq != null) extra.push(`res ${item.resseq}`);
+                if (item.chi_index != null) extra.push(`chi${item.chi_index}`);
+                if (item.chi_angle_deg != null) extra.push(`${Number(item.chi_angle_deg).toFixed(1)} deg`);
+                const text = [label, ...extra].filter((x) => x != null && String(x).trim()).join(' ');
+                if (text) out.push(text);
+            }
+        }
+        return out;
+    }
+    if (typeof value === 'object') {
+        if (value.present === false || value.enabled === false) return [];
+        const entries = [];
+        for (const key of ['items', 'sites', 'residues', 'waters', 'ions', 'metals', 'chi', 'chi_angles', 'highlights', 'records']) {
+            if (key in value) entries.push(...physicsMetadataItems(value[key]));
+        }
+        if (entries.length) return entries;
+        if (value.count != null && Number(value.count) > 0) return [`${Number(value.count)} reported`];
+        if (value.supported === true && value.present === true) return ['present'];
+    }
+    return [];
+}
+
+function physicsMetadataPdbItems(pdbText) {
+    const metal = [];
+    const water = [];
+    const lines = String(pdbText || '').split(/\r?\n/);
+    for (const line of lines) {
+        const raw = line.replace(/\r$/, '');
+        if (!/^(HETATM|ATOM)/i.test(raw.trim())) continue;
+        const resname = raw.slice(17, 21).trim().toUpperCase();
+        const atomName = raw.slice(12, 16).trim().toUpperCase();
+        const chain = raw.slice(21, 22).trim();
+        const resseq = raw.slice(22, 26).trim();
+        const element = (raw.length >= 78 ? raw.slice(76, 78) : atomName.replace(/[^A-Z]/g, '').slice(0, 2)).trim().toUpperCase();
+        const label = `${resname}${chain ? ` ${chain}:${resseq}` : resseq ? ` ${resseq}` : ''}`;
+        if (PHYSICS_WATER_NAMES.has(resname)) {
+            if (!water.includes(label)) water.push(label);
+        } else if (PHYSICS_METAL_NAMES.has(element) || PHYSICS_METAL_NAMES.has(resname)) {
+            if (!metal.includes(label)) metal.push(label);
+        }
+    }
+    return { metal, water };
+}
+
+function normalizePhysicsMetadata(input = {}) {
+    const sources = [];
+    const addSource = (value) => { if (value && typeof value === 'object') sources.push(value); };
+    if (input && typeof input === 'object') {
+        addSource(input);
+        addSource(input.metadata);
+        addSource(input.summary);
+        addSource(input.job);
+        addSource(input.job?.summary);
+        addSource(input.job?.result);
+        addSource(input.pose);
+        addSource(input.physics_metadata);
+        addSource(input.physicsMetadata);
+    }
+    const pdbText = String(input?.pdbText ?? input?.structureText ?? input?.pdb ?? '');
+    const pdbItems = physicsMetadataPdbItems(pdbText);
+    const collect = (keys) => {
+        const out = [];
+        for (const source of sources) {
+            for (const key of keys) {
+                if (key in source) {
+                    for (const item of physicsMetadataItems(source[key])) {
+                        if (!out.includes(item)) out.push(item);
+                    }
+                }
+            }
+        }
+        return out;
+    };
+    const metalKeys = ['metal_ions', 'metals', 'preserved_metals', 'metal_coordination_sites', 'metal_coordination'];
+    const waterKeys = ['binding_waters', 'preserved_waters', 'waters', 'keep_binding_waters', 'BETELGEUZE_WATER', 'betelgeuze_water'];
+    const flexKeys = ['flex_residues', 'flexible_residues', 'flex_sidechains', 'flexible_sidechains', 'chi_highlights'];
+    let metal = collect(metalKeys);
+    let water = collect(waterKeys);
+    const flex = collect(flexKeys);
+    let metalDeclared = false;
+    let waterDeclared = false;
+    for (const source of sources) {
+        if (source.metal_coordination === true) metalDeclared = true;
+        if (source.keep_binding_waters === true || source.binding_waters_present === true) waterDeclared = true;
+        if (Array.isArray(source.metal_coordination) && source.metal_coordination.length) metalDeclared = true;
+        if (Array.isArray(source.binding_waters) && source.binding_waters.length) waterDeclared = true;
+    }
+    if (!metal.length && pdbItems.metal.length) metal = pdbItems.metal;
+    if (!water.length && pdbItems.water.length) water = pdbItems.water;
+    if (!metal.length && metalDeclared) metal = ['declared'];
+    if (!water.length && waterDeclared) water = ['declared'];
+    const chiCount = sources.reduce((count, source) => {
+        const value = source.chi_angles ?? source.chi_highlights ?? source.chi_count;
+        if (Array.isArray(value)) return count + value.length;
+        if (typeof value === 'number' && Number.isFinite(value)) return Math.max(count, value);
+        return count;
+    }, 0);
+    const present = metal.length > 0 || water.length > 0 || flex.length > 0;
+    return {
+        present,
+        metal: { present: metal.length > 0, count: metal.length, items: metal, color: '#f97316' },
+        water: { present: water.length > 0, count: water.length, items: water, color: '#38bdf8' },
+        flex: { present: flex.length > 0, count: flex.length, items: flex, chiCount, color: '#a855f7' },
+    };
+}
+
+function renderPhysicsMetadataPanel() {
+    const meta = state.physicsMetadata;
+    const panel = dom.physicsMetadataPanel;
+    if (!panel) return;
+    if (!meta || !meta.present) {
+        panel.hidden = true;
+        panel.style.display = 'none';
+        if (dom.physicsMetadataBadges) dom.physicsMetadataBadges.textContent = '';
+        if (dom.physicsMetadataToggles) dom.physicsMetadataToggles.classList.add('is-empty');
+        if (dom.physicsMetadataEmpty) dom.physicsMetadataEmpty.style.display = '';
+        return;
+    }
+    panel.hidden = false;
+    panel.style.display = '';
+    if (dom.physicsMetadataEmpty) dom.physicsMetadataEmpty.style.display = 'none';
+    if (dom.physicsMetadataToggles) dom.physicsMetadataToggles.classList.remove('is-empty');
+    const badges = dom.physicsMetadataBadges;
+    if (badges) {
+        badges.textContent = '';
+        const specs = [
+            ['metal', meta.metal, 'Metal ions'],
+            ['water', meta.water, 'Binding waters'],
+            ['flex', meta.flex, 'Flexible sidechains'],
+        ];
+        for (const [kind, data, label] of specs) {
+            if (!data.present) continue;
+            if (!state.physicsVisibility[kind]) continue;
+            const badge = document.createElement('span');
+            badge.className = `physics-badge physics-badge-${kind}`;
+            badge.dataset.physicsKind = kind;
+            badge.textContent = `${label}: ${data.count}${kind === 'flex' && data.chiCount ? ` (chi ${data.chiCount})` : ''}`;
+            badge.title = data.items.slice(0, 8).join(', ');
+            badges.appendChild(badge);
+        }
+        if (!badges.childNodes.length) {
+            const empty = document.createElement('span');
+            empty.className = 'status-banner muted';
+            empty.textContent = 'All physics categories hidden.';
+            badges.appendChild(empty);
+        }
+    }
+}
+
+function setPhysicsMetadata(payload = {}) {
+    try {
+        const normalized = normalizePhysicsMetadata(payload);
+        state.physicsMetadata = normalized;
+        renderPhysicsMetadataPanel();
+        return {
+            ok: true,
+            present: normalized.present,
+            metalCount: normalized.metal.count,
+            waterCount: normalized.water.count,
+            flexCount: normalized.flex.count,
+            chiCount: normalized.flex.chiCount,
+            visibility: { ...state.physicsVisibility },
+        };
+    } catch (error) {
+        console.warn('physics metadata update failed', error);
+        return { ok: false, present: false, reason: String(error?.message || error) };
+    }
+}
+
+function clearPhysicsMetadata() {
+    state.physicsMetadata = null;
+    renderPhysicsMetadataPanel();
+    return { ok: true };
+}
+
+function setPhysicsCategoryVisibility(kind, visible) {
+    if (!(kind in state.physicsVisibility)) return { ok: false, reason: 'unknown_kind' };
+    state.physicsVisibility[kind] = Boolean(visible);
+    renderPhysicsMetadataPanel();
+    return { ok: true, kind, visible: state.physicsVisibility[kind], visibility: { ...state.physicsVisibility } };
+}
+
+function initPhysicsMetadataControls() {
+    const bindings = [
+        ['toggleMetalIons', 'metal'],
+        ['toggleBindingWaters', 'water'],
+        ['toggleFlexResidues', 'flex'],
+    ];
+    for (const [id, kind] of bindings) {
+        const node = dom[id];
+        if (!node || !node.addEventListener) continue;
+        node.checked = Boolean(state.physicsVisibility[kind]);
+        node.addEventListener('change', (event) => {
+            setPhysicsCategoryVisibility(kind, Boolean(event?.target?.checked));
+        });
+    }
+}
+
 function setDockingInteractions(payload = {}) {
     try {
         const pdbText = String(payload?.pdbText ?? payload?.structureText ?? payload?.pdb ?? '');
@@ -8304,6 +8530,9 @@ function setDockingInteractions(payload = {}) {
             ? payload.interactions
             : {};
         const poseRank = payload?.poseRank ?? payload?.rank ?? 1;
+        if (payload && (payload.metadata || payload.job || payload.summary || payload.physics_metadata || payload.pdbText)) {
+            setPhysicsMetadata({ ...payload, pdbText });
+        }
         if (state.viewerMode !== 'single') {
             state.dockingInteractions = null;
             state.dockingOverlaySegments = [];
@@ -9670,6 +9899,15 @@ window.BetelgeuzeViewer = {
     clearCompareSplit,
     setDockingInteractions,
     clearDockingInteractions,
+    setPhysicsMetadata,
+    clearPhysicsMetadata,
+    normalizePhysicsMetadata,
+    setPhysicsCategoryVisibility,
+    getPhysicsMetadataState: () => ({
+        present: Boolean(state.physicsMetadata?.present),
+        metadata: state.physicsMetadata,
+        visibility: { ...state.physicsVisibility },
+    }),
     splitPdbModelBlocks,
     parseDockingPoseModels,
     selectDockingPoseModel,

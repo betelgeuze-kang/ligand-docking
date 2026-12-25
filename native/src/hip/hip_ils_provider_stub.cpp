@@ -75,6 +75,27 @@ bg_hip_status bg_hip_ils_eval_fixed_pose(
   return stub_fail(err_buf, err_buf_len, "hip_ils provider unavailable: fail-closed stub (no CPU fallback)");
 }
 
+int32_t bg_hip_ils_query_kernel_occupancy(
+    uint32_t, uint32_t *single_blocks, uint32_t *single_regs, uint32_t *single_local,
+    uint32_t, uint32_t *packed_blocks, uint32_t *packed_regs, uint32_t *packed_local) {
+  if (single_blocks) *single_blocks = 0;
+  if (single_regs) *single_regs = 0;
+  if (single_local) *single_local = 0;
+  if (packed_blocks) *packed_blocks = 0;
+  if (packed_regs) *packed_regs = 0;
+  if (packed_local) *packed_local = 0;
+  return BG_HIP_ERR_UNAVAILABLE;
+}
+
+void bg_hip_ils_get_last_schedule_stats(
+    uint32_t *pack_factor, uint32_t *packed_blocks,
+    uint32_t *single_blocks, uint32_t *launch_blocks) {
+  if (pack_factor) *pack_factor = 1;
+  if (packed_blocks) *packed_blocks = 0;
+  if (single_blocks) *single_blocks = 0;
+  if (launch_blocks) *launch_blocks = 0;
+}
+
 void bg_hip_ils_get_last_stats(
     uint64_t *total_mc_evals, double *h2d_ms, double *search_kernel_ms,
     double *merge_ms, double *d2h_ms, double *host_ms,

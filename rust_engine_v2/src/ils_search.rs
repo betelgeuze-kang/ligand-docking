@@ -1,7 +1,8 @@
 use crate::affinity_grid::{GridPrecision, NativeReceptorGridCache, ReceptorAffinityGrid};
 use crate::scorer_v2::{pair_base_terms, switch_and_deriv, NativeScorerV2Context, ScoreBreakdown};
 use crate::torsion_tree::{
-    dot3, quat_exp, quat_mul, quat_normalize, sub3, TorsionScratch, TorsionState, TorsionTree,
+    dot3, quat_exp, quat_mul, quat_normalize, sub3, NativeTorsionTree, TorsionScratch,
+    TorsionState, TorsionTree,
 };
 use numpy::{PyArray1, PyArray2, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
@@ -847,6 +848,408 @@ struct PolishedPose {
     polish_evals: usize,
 }
 
+/// Internal input candidate for the Wave C parallel batch exact polish API.
+#[derive(Clone, Debug)]
+struct PolishCandidate {
+    state: TorsionState,
+    grid_energy: f64,
+    worker_id: usize,
+    step_id: usize,
+}
+
+/// Pointer wrapper for frozen pyclass data shared with Rayon workers after GIL release.
+/// The Python objects are kept alive by the caller's argument sequence for the entire
+/// duration of the GIL-released section; the underlying data is immutable (frozen).
+#[derive(Clone, Copy)]
+struct SharedPtr<T>(*const T);
+unsafe impl<T> Send for SharedPtr<T> {}
+unsafe impl<T> Sync for SharedPtr<T> {}
+impl<T> SharedPtr<T> {
+    #[inline]
+    fn get(&self) -> &T {
+        unsafe { &*self.0 }
+    }
+}
+
+struct BatchPolishLigand {
+    ctx: SharedPtr<NativeScorerV2Context>,
+    tree: SharedPtr<TorsionTree>,
+    candidates: Vec<PolishCandidate>,
+}
+
+struct BatchPolishTask {
+    lig_idx: usize,
+    candidate_idx: usize,
+    state: TorsionState,
+    grid_energy: f64,
+    worker_id: usize,
+    step_id: usize,
+}
+
+/// Deterministic candidate selection: sort by (exact single-point score, worker_id,
+/// step_id, original candidate index), then keep at most `n_polish`.
+fn select_polish_candidate_indices(
+    candidates: &[PolishCandidate],
+    scores: &[f64],
+    n_polish: usize,
+) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..candidates.len()).collect();
+    order.sort_by(|&a, &b| {
+        scores[a]
+            .total_cmp(&scores[b])
+            .then_with(|| candidates[a].worker_id.cmp(&candidates[b].worker_id))
+            .then_with(|| candidates[a].step_id.cmp(&candidates[b].step_id))
+            .then_with(|| a.cmp(&b))
+    });
+    order.truncate(n_polish.min(order.len()));
+    order
+}
+
+/// Run exact BFGS polish for one state using a caller-provided exact evaluator closure.
+/// The closure contract is identical to `run_rust_ils_docking` Stage 3: it evaluates
+/// exact f64 ScorerV2 energy and projects Cartesian gradients into tangent qgrad.
+#[allow(clippy::type_complexity)]
+fn polish_state_with_eval<F>(
+    initial_state: &TorsionState,
+    tree: &TorsionTree,
+    polish_bfgs_iters: usize,
+    mut eval_exact: F,
+) -> (TorsionState, Vec<[f64; 3]>, usize)
+where
+    F: FnMut(&TorsionState, &mut TorsionScratch, &mut [[f64; 3]], &mut [f64]) -> f64,
+{
+    let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+    let mut ws = BfgsWorkspace::new(6 + tree.n_rot, tree.n_atoms);
+    let (opt_state, _opt_e, evs) = bfgs_minimize(
+        initial_state,
+        tree,
+        &mut scratch,
+        &mut ws,
+        polish_bfgs_iters,
+        1.0e-5,
+        10,
+        &mut eval_exact,
+    );
+    tree.forward_kinematics(&opt_state, &mut scratch);
+    (opt_state, scratch.coords.clone(), evs)
+}
+
+struct BatchPolishedResult {
+    lig_idx: usize,
+    pose: PolishedPose,
+}
+
+/// Wave C parallel exact f64 ScorerV2 candidate pre-screen + BFGS polish for a batch.
+///
+/// Python input format (a sequence, one dict per ligand):
+///     {
+///       "scorer_ctx": NativeScorerV2Context,   # frozen native ScorerV2 context
+///       "tree": NativeTorsionTree,             # matching native TorsionTree
+///       "candidates": [
+///           (translation[3], quaternion[4], torsions[n_rot],
+///            grid_energy, worker_id, step_id), ...
+///       ],
+///     }
+/// A single Python call releases the GIL and parallelizes both the exact single-point
+/// pre-screen and the exact BFGS polish over the globally cached Rayon pool.  For each
+/// ligand the top `n_polish` candidates by (prescreen_score, worker_id, step_id) are
+/// polished, then poses are sorted by (total_score, worker_id, step_id) and returned as
+/// a list of per-ligand lists of standard provider pose dicts.
+#[pyfunction]
+#[pyo3(signature = (contexts_and_basins, *, n_polish=32, polish_bfgs_iters=120, thread_count=4))]
+fn polish_basins_batch_parallel<'py>(
+    py: Python<'py>,
+    contexts_and_basins: &'py PyAny,
+    n_polish: usize,
+    polish_bfgs_iters: usize,
+    thread_count: usize,
+) -> PyResult<&'py PyList> {
+    if n_polish == 0 || n_polish > 256 {
+        return Err(PyValueError::new_err("n_polish must be in [1, 256]"));
+    }
+    if polish_bfgs_iters == 0 || polish_bfgs_iters > 10_000 {
+        return Err(PyValueError::new_err("polish_bfgs_iters must be in [1, 10000]"));
+    }
+    if thread_count == 0 || thread_count > 64 {
+        return Err(PyValueError::new_err("thread_count must be in [1, 64]"));
+    }
+    let pool = get_or_create_thread_pool(thread_count).map_err(PyValueError::new_err)?;
+    let items: Vec<PyObject> = contexts_and_basins
+        .extract::<Vec<PyObject>>()
+        .map_err(|_| PyValueError::new_err("contexts_and_basins must be a sequence of ligand dicts"))?;
+    let mut ligands: Vec<BatchPolishLigand> = Vec::with_capacity(items.len());
+    for (lig_idx, item_obj) in items.iter().enumerate() {
+        let item = item_obj.as_ref(py);
+        let ctx_obj = item.get_item("scorer_ctx").map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: missing scorer_ctx"))
+        })?;
+        let tree_obj = item.get_item("tree").map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: missing tree"))
+        })?;
+        let ctx_ref: PyRef<NativeScorerV2Context> = ctx_obj.extract().map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: scorer_ctx must be NativeScorerV2Context"))
+        })?;
+        let tree_ref: PyRef<NativeTorsionTree> = tree_obj.extract().map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: tree must be NativeTorsionTree"))
+        })?;
+        if ctx_ref.n_lig_total != tree_ref.inner.n_atoms {
+            return Err(PyValueError::new_err(format!(
+                "ligand {lig_idx}: scorer_ctx.n_lig_total ({}) != tree.n_atoms ({})",
+                ctx_ref.n_lig_total, tree_ref.inner.n_atoms
+            )));
+        }
+        if ctx_ref.lig_heavy_indices.len() != tree_ref.inner.heavy_indices.len() {
+            return Err(PyValueError::new_err(format!(
+                "ligand {lig_idx}: scorer_ctx heavy count != tree heavy count"
+            )));
+        }
+        let ctx_ptr = SharedPtr(&*ctx_ref as *const NativeScorerV2Context);
+        let tree_ptr = SharedPtr(&tree_ref.inner as *const TorsionTree);
+        let n_rot = tree_ref.inner.n_rot;
+        let cands_obj = item.get_item("candidates").map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: missing candidates"))
+        })?;
+        let raw_cands: Vec<PyObject> = cands_obj.extract().map_err(|_| {
+            PyValueError::new_err(format!("ligand {lig_idx}: candidates must be a sequence"))
+        })?;
+        if raw_cands.is_empty() {
+            ligands.push(BatchPolishLigand {
+                ctx: ctx_ptr,
+                tree: tree_ptr,
+                candidates: Vec::new(),
+            });
+            continue;
+        }
+        let mut candidates = Vec::with_capacity(raw_cands.len());
+        for (ci, cand_obj) in raw_cands.iter().enumerate() {
+            let cand = cand_obj.as_ref(py);
+            let (translation, quaternion, torsions, grid_energy, worker_id, step_id):
+                (Vec<f64>, Vec<f64>, Vec<f64>, f64, usize, usize) = cand.extract().map_err(|_| {
+                    PyValueError::new_err(format!(
+                        "ligand {lig_idx} candidate {ci}: expected 6-tuple (translation[3], quaternion[4], torsions[n_rot], grid_energy, worker_id, step_id)"
+                    ))
+                })?;
+            if translation.len() != 3 || quaternion.len() != 4 || torsions.len() != n_rot {
+                return Err(PyValueError::new_err(format!(
+                    "ligand {lig_idx} candidate {ci}: state shape mismatch (got {}/{}/{} expected 3/4/{n_rot})",
+                    translation.len(), quaternion.len(), torsions.len()
+                )));
+            }
+            if !translation.iter().all(|v| v.is_finite())
+                || !quaternion.iter().all(|v| v.is_finite())
+                || !torsions.iter().all(|v| v.is_finite())
+                || !grid_energy.is_finite()
+            {
+                return Err(PyValueError::new_err(format!(
+                    "ligand {lig_idx} candidate {ci}: non-finite state value"
+                )));
+            }
+            let qnorm = (quaternion[0] * quaternion[0]
+                + quaternion[1] * quaternion[1]
+                + quaternion[2] * quaternion[2]
+                + quaternion[3] * quaternion[3])
+                .sqrt();
+            if !(qnorm.is_finite() && qnorm > 1.0e-15) {
+                return Err(PyValueError::new_err(format!(
+                    "ligand {lig_idx} candidate {ci}: degenerate quaternion"
+                )));
+            }
+            let state = TorsionState {
+                translation: [translation[0], translation[1], translation[2]],
+                quaternion: quat_normalize([
+                    quaternion[0],
+                    quaternion[1],
+                    quaternion[2],
+                    quaternion[3],
+                ]),
+                torsions,
+            };
+            candidates.push(PolishCandidate {
+                state,
+                grid_energy,
+                worker_id,
+                step_id,
+            });
+        }
+        ligands.push(BatchPolishLigand {
+            ctx: ctx_ptr,
+            tree: tree_ptr,
+            candidates,
+        });
+    }
+
+    let results_by_ligand: Vec<(Vec<PolishedPose>, usize)> = py.allow_threads(|| {
+        // 1) Exact single-point pre-screen over all candidates of all ligands in parallel.
+        let mut index_jobs: Vec<(usize, usize)> = Vec::new();
+        for (li, lig) in ligands.iter().enumerate() {
+            for ci in 0..lig.candidates.len() {
+                index_jobs.push((li, ci));
+            }
+        }
+        let prescores: Vec<f64> = pool.install(|| {
+            index_jobs
+                .par_iter()
+                .with_min_len(8)
+                .map(|&(li, ci)| {
+                    let lig = &ligands[li];
+                    let tree = lig.tree.get();
+                    let ctx = lig.ctx.get();
+                    let state = &lig.candidates[ci].state;
+                    let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+                    tree.forward_kinematics(state, &mut scratch);
+                    let bd = ctx.eval_core_into(&scratch.coords, false, None);
+                    bd.total_score
+                })
+                .collect()
+        });
+        let mut score_cursor = 0usize;
+        let mut per_ligand_scores: Vec<Vec<f64>> = Vec::with_capacity(ligands.len());
+        for lig in &ligands {
+            let len = lig.candidates.len();
+            per_ligand_scores.push(prescores[score_cursor..score_cursor + len].to_vec());
+            score_cursor += len;
+        }
+
+        // 2) Deterministic per-ligand top-n_polish selection by exact single-point score.
+        let mut tasks: Vec<BatchPolishTask> = Vec::new();
+        for (li, lig) in ligands.iter().enumerate() {
+            let selected =
+                select_polish_candidate_indices(&lig.candidates, &per_ligand_scores[li], n_polish);
+            for ci in selected {
+                let c = &lig.candidates[ci];
+                tasks.push(BatchPolishTask {
+                    lig_idx: li,
+                    candidate_idx: ci,
+                    state: c.state.clone(),
+                    grid_energy: c.grid_energy,
+                    worker_id: c.worker_id,
+                    step_id: c.step_id,
+                });
+            }
+        }
+
+        // 3) Exact f64 BFGS polish of all selected basins in parallel across all ligands.
+        let mut polished_tasks: Vec<BatchPolishedResult> = pool.install(|| {
+            tasks
+                .par_iter()
+                .with_min_len(4)
+                .map(|task| {
+                    let lig = &ligands[task.lig_idx];
+                    let tree = lig.tree.get();
+                    let ctx = lig.ctx.get();
+                    let eval_exact =
+                        |st: &TorsionState,
+                         sc: &mut TorsionScratch,
+                         cgrad: &mut [[f64; 3]],
+                         qgrad: &mut [f64]|
+                         -> f64 {
+                            tree.forward_kinematics(st, sc);
+                            let bd = ctx.eval_core_into(&sc.coords, false, Some(cgrad));
+                            tree.project_gradient(st, cgrad, sc, qgrad);
+                            bd.total_score
+                        };
+                    let (opt_state, coords, evs) =
+                        polish_state_with_eval(&task.state, tree, polish_bfgs_iters, eval_exact);
+                    let breakdown = ctx.eval_core_into(&coords, false, None);
+                    let pose = PolishedPose {
+                        coords,
+                        state: opt_state,
+                        breakdown,
+                        grid_energy: task.grid_energy,
+                        worker_id: task.worker_id,
+                        step_id: task.step_id,
+                        polish_evals: evs,
+                    };
+                    let _ = task.candidate_idx;
+                    BatchPolishedResult {
+                        lig_idx: task.lig_idx,
+                        pose,
+                    }
+                })
+                .collect()
+        });
+
+        // 4) Deterministic per-ligand sort: exact total_score, worker_id, step_id.
+        let mut grouped: Vec<Vec<PolishedPose>> = (0..ligands.len()).map(|_| Vec::new()).collect();
+        for r in polished_tasks.drain(..) {
+            grouped[r.lig_idx].push(r.pose);
+        }
+        for poses in &mut grouped {
+            poses.sort_by(|a, b| {
+                a.breakdown
+                    .total_score
+                    .total_cmp(&b.breakdown.total_score)
+                    .then_with(|| a.worker_id.cmp(&b.worker_id))
+                    .then_with(|| a.step_id.cmp(&b.step_id))
+            });
+        }
+        grouped
+            .into_iter()
+            .enumerate()
+            .map(|(li, poses)| (poses, ligands[li].candidates.len()))
+            .collect()
+    });
+
+    let out = PyList::empty(py);
+    for (lig_poses, _n_candidates) in results_by_ligand {
+        let py_poses = PyList::empty(py);
+        for (idx, pose) in lig_poses.into_iter().enumerate() {
+            let n_atoms = pose.coords.len();
+            let mut flat = Vec::with_capacity(n_atoms * 3);
+            for pt in &pose.coords {
+                flat.push(pt[0]);
+                flat.push(pt[1]);
+                flat.push(pt[2]);
+            }
+            let coords_arr: &PyArray2<f64> =
+                PyArray1::from_vec(py, flat).reshape([n_atoms, 3])?;
+            let pdict = PyDict::new(py);
+            pdict.set_item("index", idx)?;
+            pdict.set_item("coordinates", coords_arr)?;
+            pdict.set_item("translation", pose.state.translation)?;
+            pdict.set_item("quaternion", pose.state.quaternion)?;
+            pdict.set_item("torsions", pose.state.torsions)?;
+            pdict.set_item("grid_energy", pose.grid_energy)?;
+            pdict.set_item("worker_id", pose.worker_id)?;
+            pdict.set_item("step_id", pose.step_id)?;
+            pdict.set_item("polish_evals", pose.polish_evals)?;
+            let terms = PyDict::new(py);
+            let bd = pose.breakdown;
+            terms.set_item("gauss1", bd.gauss1)?;
+            terms.set_item("gauss2", bd.gauss2)?;
+            terms.set_item("repulsion", bd.repulsion)?;
+            terms.set_item("hydrophobic", bd.hydrophobic)?;
+            terms.set_item("hbond", bd.hbond)?;
+            terms.set_item("elec", bd.elec)?;
+            terms.set_item("internal", bd.internal)?;
+            terms.set_item("box_wall", bd.box_wall)?;
+            // metal/water terms are present in exact breakdown; include if enabled on any ligand context
+            if bd.metal_coordination != 0.0
+                || bd.water_bridge != 0.0
+                || bd.water_displacement != 0.0
+                || ligands
+                    .iter()
+                    .any(|l| l.ctx.get().metal_coordination || l.ctx.get().keep_binding_waters)
+            {
+                terms.set_item("metal_coordination", bd.metal_coordination)?;
+                terms.set_item("water_bridge", bd.water_bridge)?;
+                terms.set_item("water_displacement", bd.water_displacement)?;
+            }
+            terms.set_item("total_score", bd.total_score)?;
+            terms.set_item("hbond_count", bd.hbond_count)?;
+            terms.set_item("hydrophobic_count", bd.hydrophobic_count)?;
+            terms.set_item("clash_count", bd.clash_count)?;
+            pdict.set_item("score_terms", terms)?;
+            pdict.set_item("total_score", bd.total_score)?;
+            py_poses.append(pdict)?;
+        }
+        out.append(py_poses)?;
+    }
+    // Keep Python input objects (scorer_ctx/tree) alive until all output construction is done.
+    drop(items);
+    Ok(out)
+}
+
 #[pyfunction]
 #[pyo3(signature = (
     scorer_ctx,
@@ -1307,6 +1710,7 @@ fn run_rust_ils_docking<'py>(
 pub fn register(module: &PyModule) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_rust_ils_docking, module)?)?;
     module.add_function(wrap_pyfunction!(cached_thread_pool_sizes, module)?)?;
+    module.add_function(wrap_pyfunction!(polish_basins_batch_parallel, module)?)?;
     Ok(())
 }
 
@@ -1353,5 +1757,108 @@ mod tests {
         assert!(Arc::ptr_eq(&pool_a, &pool_b));
         assert!(get_or_create_thread_pool(0).is_err());
         assert!(get_or_create_thread_pool(65).is_err());
+    }
+
+    #[test]
+    fn polish_selection_is_deterministic_with_tie_break() {
+        let make_cand = |worker: usize, step: usize, energy: f64| PolishCandidate {
+            state: TorsionState {
+                translation: [0.0, 0.0, 0.0],
+                quaternion: [1.0, 0.0, 0.0, 0.0],
+                torsions: vec![0.0],
+            },
+            grid_energy: energy,
+            worker_id: worker,
+            step_id: step,
+        };
+        let candidates = vec![
+            make_cand(2, 1, 0.0),
+            make_cand(1, 2, 0.0),
+            make_cand(1, 1, -0.5),
+            make_cand(3, 0, 1.0),
+            make_cand(1, 0, 0.0),
+        ];
+        let scores = vec![0.0, 0.0, -1.0, 2.0, 0.0];
+        let first = select_polish_candidate_indices(&candidates, &scores, 4);
+        let second = select_polish_candidate_indices(&candidates, &scores, 4);
+        assert_eq!(first, second);
+        assert_eq!(first, vec![2, 4, 1, 0]);
+        assert_eq!(select_polish_candidate_indices(&candidates, &scores, 2), vec![2, 4]);
+    }
+
+    #[test]
+    fn parallel_polish_core_is_bit_deterministic() {
+        let ref_coords = vec![
+            [0.0, 0.0, 0.0],
+            [1.5, 0.0, 0.0],
+            [2.3, 1.2, 0.1],
+            [3.7, 1.4, -0.3],
+            [4.5, 2.6, 0.2],
+            [5.8, 2.4, 0.8],
+            [2.1, 2.5, 0.7],
+            [3.0, 3.6, 1.1],
+            [0.4, -1.3, 0.5],
+            [-0.8, 0.7, -0.9],
+        ];
+        let heavy = vec![true; ref_coords.len()];
+        let bonds = vec![
+            (0, 1), (0, 8), (0, 9), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6), (6, 7),
+        ];
+        let rot_bonds = vec![(1, 2), (2, 3), (3, 4), (2, 6)];
+        let tree = TorsionTree::build(&ref_coords, &heavy, &bonds, &rot_bonds).unwrap();
+        let init = TorsionState {
+            translation: [0.3, -0.4, 0.2],
+            quaternion: quat_normalize([0.9, 0.1, -0.2, 0.3]),
+            torsions: vec![0.1, -0.2, 0.3, -0.1],
+        };
+        let target = {
+            let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+            tree.forward_kinematics(&init, &mut scratch);
+            scratch.coords
+        };
+        let run_once = |pool: &Arc<ThreadPool>| -> Vec<(TorsionState, Vec<[f64; 3]>, usize)> {
+            pool.install(|| {
+                (0..16)
+                    .into_par_iter()
+                    .map(|_| {
+                        let tree_ref = &tree;
+                        let target_ref = &target;
+                        let eval = |st: &TorsionState,
+                                    sc: &mut TorsionScratch,
+                                    cgrad: &mut [[f64; 3]],
+                                    qgrad: &mut [f64]|
+                         -> f64 {
+                            tree_ref.forward_kinematics(st, sc);
+                            let mut e = 0.0;
+                            for (i, c) in sc.coords.iter().enumerate() {
+                                let dx = [c[0] - target_ref[i][0], c[1] - target_ref[i][1], c[2] - target_ref[i][2]];
+                                cgrad[i] = dx;
+                                e += 0.5 * dot3(dx, dx);
+                            }
+                            tree_ref.project_gradient(st, cgrad, sc, qgrad);
+                            e
+                        };
+                        polish_state_with_eval(&init, tree_ref, 40, eval)
+                    })
+                    .collect()
+            })
+        };
+        let pool = get_or_create_thread_pool(4).unwrap();
+        let first = run_once(&pool);
+        let second = run_once(&pool);
+        assert_eq!(first.len(), second.len());
+        for (a, b) in first.iter().zip(second.iter()) {
+            assert_eq!(a.0.translation.map(f64::to_bits), b.0.translation.map(f64::to_bits));
+            assert_eq!(a.0.quaternion.map(f64::to_bits), b.0.quaternion.map(f64::to_bits));
+            assert_eq!(a.0.torsions.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                       b.0.torsions.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+            assert_eq!(a.1.len(), b.1.len());
+            for (ca, cb) in a.1.iter().zip(b.1.iter()) {
+                for k in 0..3 {
+                    assert_eq!(ca[k].to_bits(), cb[k].to_bits());
+                }
+            }
+            assert_eq!(a.2, b.2);
+        }
     }
 }

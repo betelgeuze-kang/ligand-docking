@@ -208,6 +208,18 @@ bg_hip_status bg_hip_ils_eval_fixed_pose(
     uint32_t* out_n_atoms,
     char* err_buf, size_t err_buf_len);
 
+int32_t bg_hip_ils_query_kernel_occupancy(
+    uint32_t single_shared,
+    uint32_t* single_blocks, uint32_t* single_regs, uint32_t* single_local,
+    uint32_t packed_shared,
+    uint32_t* packed_blocks, uint32_t* packed_regs, uint32_t* packed_local);
+
+void bg_hip_ils_get_last_schedule_stats(
+    uint32_t* pack_factor,
+    uint32_t* packed_blocks,
+    uint32_t* single_blocks,
+    uint32_t* launch_blocks);
+
 void bg_hip_ils_get_last_stats(
     uint64_t* total_mc_evals,
     double* h2d_ms,
