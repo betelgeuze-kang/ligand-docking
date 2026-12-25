@@ -227,6 +227,9 @@
         <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
         <div id="dockingSummary" class="docking-summary"></div>
         <div id="dockingPoseDetail" class="docking-pose-detail" aria-live="polite"></div>
+        <div id="r4AffinityDisplay" class="r4-affinity-display" aria-live="polite"></div>
+        <label class="docking-checkbox-label"><input type="checkbox" id="flexBeforeAfterToggle" checked/> Flex sidechain before/after</label>
+        <div id="flexBeforeAfterPanel" class="flex-before-after" aria-live="polite"></div>
         <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
         <div id="dockingArtifactList" class="docking-artifact-list" data-primary-sdf="top_poses.sdf" data-primary-sdf-label="SDF 다운로드 (결합차수·점수 포함)"></div>
         <div class="measure-tools docking-compare-tools">
@@ -271,6 +274,11 @@
                   <th scope="col">Charge</th>
                   <th scope="col">Stereoisomers</th>
                   <th scope="col">Top-1 score</th>
+                  <th scope="col">Pose score</th>
+                  <th scope="col">Predicted pKd</th>
+                  <th scope="col">VS rank score</th>
+                  <th scope="col">Confidence</th>
+                  <th scope="col">Applicability warning</th>
                   <th scope="col">Status</th>
                   <th scope="col">Job</th>
                 </tr>

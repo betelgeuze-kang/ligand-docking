@@ -1887,6 +1887,113 @@ struct JointBfgsBufs {
     vec6: BfgsWorkspace,
 }
 
+struct FlexChemGuard {
+    pairs: Vec<(usize, usize, f64)>,
+}
+
+impl FlexChemGuard {
+    fn build(
+        ref_pts: &[[f64; 3]],
+        heavy_mask: &[bool],
+        bonds: &[(usize, usize)],
+        ctx: &NativeScorerV2Context,
+    ) -> Self {
+        let n = ref_pts.len();
+        let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for &(a, b) in bonds {
+            if a < n && b < n && a != b {
+                adj[a].push(b);
+                adj[b].push(a);
+            }
+        }
+        let mut pairs = Vec::new();
+        let n_lh = ctx.lig_heavy_indices.len();
+        let mut dist = vec![usize::MAX; n];
+        for i in 0..n {
+            if i >= heavy_mask.len() || !heavy_mask[i] {
+                continue;
+            }
+            dist.fill(usize::MAX);
+            let mut q = std::collections::VecDeque::new();
+            dist[i] = 0;
+            q.push_back(i);
+            while let Some(u) = q.pop_front() {
+                for &v in &adj[u] {
+                    if dist[v] == usize::MAX {
+                        dist[v] = dist[u] + 1;
+                        q.push_back(v);
+                    }
+                }
+            }
+            for j in (i + 1)..n {
+                if j >= heavy_mask.len() || !heavy_mask[j] {
+                    continue;
+                }
+                let gd = dist[j];
+                if gd == usize::MAX || gd < 4 {
+                    continue;
+                }
+                let hi = match ctx.lig_heavy_indices.iter().position(|&x| x == i) {
+                    Some(v) => v,
+                    None => continue,
+                };
+                let hj = match ctx.lig_heavy_indices.iter().position(|&x| x == j) {
+                    Some(v) => v,
+                    None => continue,
+                };
+                let _ = n_lh;
+                let r_min = 0.85 * (ctx.lig_heavy_vdw[hi] + ctx.lig_heavy_vdw[hj]);
+                pairs.push((i, j, r_min));
+            }
+        }
+        Self { pairs }
+    }
+
+    #[inline]
+    fn energy_and_grad(
+        &self,
+        coords: &[[f64; 3]],
+        mut grad: Option<&mut [[f64; 3]]>,
+    ) -> f64 {
+        let k = 100.0f64;
+        let mut energy = 0.0f64;
+        for &(i, j, r_min) in &self.pairs {
+            let pi = coords[i];
+            let pj = coords[j];
+            let dx = pi[0] - pj[0];
+            let dy = pi[1] - pj[1];
+            let dz = pi[2] - pj[2];
+            let r2 = dx * dx + dy * dy + dz * dz;
+            if r2 >= r_min * r_min {
+                continue;
+            }
+            let r = r2.sqrt();
+            let pen = r_min - r;
+            energy += k * pen * pen;
+            if let Some(g) = grad.as_deref_mut() {
+                if r > 1.0e-12 {
+                    let coeff = -2.0 * k * pen / r;
+                    let gx = coeff * dx;
+                    let gy = coeff * dy;
+                    let gz = coeff * dz;
+                    g[i][0] += gx;
+                    g[i][1] += gy;
+                    g[i][2] += gz;
+                    g[j][0] -= gx;
+                    g[j][1] -= gy;
+                    g[j][2] -= gz;
+                }
+            }
+        }
+        energy
+    }
+
+    #[inline]
+    fn energy(&self, coords: &[[f64; 3]]) -> f64 {
+        self.energy_and_grad(coords, None)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn eval_joint_energy(
     ctx: &NativeScorerV2Context,
@@ -1898,12 +2005,13 @@ fn eval_joint_energy(
     state: &TorsionState,
     chis: &[f64],
     scratch: &mut TorsionScratch,
+    guard: &FlexChemGuard,
 ) -> f64 {
     tree.forward_kinematics(state, scratch);
     let flex_coords = build_flex_coords(initial_flex, defs, initial_chis_rad, chis);
     let bd = ctx.eval_core_into(&scratch.coords, false, None);
     let flex_e = evaluator.eval_core(&scratch.coords, &flex_coords, None, None);
-    bd.total_score + flex_e
+    bd.total_score + flex_e + guard.energy(&scratch.coords)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1920,17 +2028,19 @@ fn eval_joint_energy_grad(
     cgrad: &mut [[f64; 3]],
     flex_grad: &mut [[f64; 3]],
     qgrad: &mut [f64],
+    guard: &FlexChemGuard,
 ) -> f64 {
     tree.forward_kinematics(state, scratch);
     let flex_coords = build_flex_coords(initial_flex, defs, initial_chis_rad, chis);
     let bd = ctx.eval_core_into(&scratch.coords, false, Some(cgrad));
     for g in flex_grad.iter_mut() { *g = [0.0; 3]; }
     let flex_e = evaluator.eval_core(&scratch.coords, &flex_coords, Some(cgrad), Some(flex_grad));
+    let guard_e = guard.energy_and_grad(&scratch.coords, Some(cgrad));
     let n_lig_dim = 6 + tree.n_rot;
     tree.project_gradient(state, cgrad, scratch, &mut qgrad[..n_lig_dim]);
     let side_grad = sidechain_projected_gradient(&flex_coords, flex_grad, defs);
     qgrad[n_lig_dim..].copy_from_slice(&side_grad);
-    bd.total_score + flex_e
+    bd.total_score + flex_e + guard_e
 }
 
 fn apply_joint_step(
@@ -1965,6 +2075,7 @@ fn joint_bfgs_minimize(
     max_iters: usize,
     grad_tol: f64,
     bufs: &mut JointBfgsBufs,
+    guard: &FlexChemGuard,
 ) -> (TorsionState, Vec<f64>, f64, usize) {
     let d_lig = 6 + tree.n_rot;
     let n_chi = defs.len();
@@ -1977,6 +2088,7 @@ fn joint_bfgs_minimize(
     let mut f = eval_joint_energy_grad(
         ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
         &state, &chis, &mut bufs.scratch, &mut bufs.cgrad, &mut bufs.flex_grad, &mut bufs.qgrad,
+        guard,
     );
     let mut evals = 1usize;
     if !f.is_finite() { return (state, chis, f, evals); }
@@ -2019,7 +2131,7 @@ fn joint_bfgs_minimize(
             let (cs, cc) = apply_joint_step(&state, &chis, &bufs.vec6.p[..d], alpha, tree.n_rot, n_chi);
             let fc = eval_joint_energy(
                 ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
-                &cs, &cc, &mut bufs.scratch,
+                &cs, &cc, &mut bufs.scratch, guard,
             );
             evals += 1;
             if fc.is_finite() && fc <= f + 1.0e-4 * alpha * dg {
@@ -2044,7 +2156,7 @@ fn joint_bfgs_minimize(
                 let (cs, cc) = apply_joint_step(&state, &chis, &bufs.vec6.p[..d], a_sd, tree.n_rot, n_chi);
                 let fc = eval_joint_energy(
                     ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
-                    &cs, &cc, &mut bufs.scratch,
+                    &cs, &cc, &mut bufs.scratch, guard,
                 );
                 evals += 1;
                 if fc.is_finite() && fc < f {
@@ -2063,7 +2175,7 @@ fn joint_bfgs_minimize(
         let _fcheck = eval_joint_energy_grad(
             ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
             &cand_state, &cand_chis, &mut bufs.scratch, &mut bufs.cgrad,
-            &mut bufs.flex_grad, &mut bufs.qgrad,
+            &mut bufs.flex_grad, &mut bufs.qgrad, guard,
         );
         evals += 1;
         bufs.vec6.g_new.copy_from_slice(&bufs.qgrad[..d]);
@@ -2234,6 +2346,7 @@ fn run_flex_ils_docking<'py>(
     }
     let tree = TorsionTree::build(&ref_pts, &heavy_mask, &bonds, &rotatable_bonds)
         .map_err(PyValueError::new_err)?;
+    let chem_guard = FlexChemGuard::build(&ref_pts, &heavy_mask, &bonds, scorer_ctx);
     let center = [box_center[0], box_center[1], box_center[2]];
     let half = [box_half[0], box_half[1], box_half[2]];
     let mut parsed_seed_states: Vec<TorsionState> = Vec::new();
@@ -2304,7 +2417,7 @@ fn run_flex_ils_docking<'py>(
         // initial joint BFGS refine
         let (mut st, mut ch, mut f, _ev) = joint_bfgs_minimize(
             scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
-            &state, &chis, mc_bfgs_iters.max(1), 1.0e-4, &mut bufs,
+            &state, &chis, mc_bfgs_iters.max(1), 1.0e-4, &mut bufs, &chem_guard,
         );
         state = st.clone();
         chis = ch.clone();
@@ -2340,7 +2453,7 @@ fn run_flex_ils_docking<'py>(
             }
             let cand_e = eval_joint_energy(
                 scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
-                &cand_state, &cand_chis, &mut bufs.scratch,
+                &cand_state, &cand_chis, &mut bufs.scratch, &chem_guard,
             );
             let accept = if !cand_e.is_finite() {
                 false
@@ -2352,7 +2465,7 @@ fn run_flex_ils_docking<'py>(
             if accept {
                 let (refined_st, refined_ch, refined_f, _) = joint_bfgs_minimize(
                     scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
-                    &cand_state, &cand_chis, mc_bfgs_iters.max(1).min(8), 1.0e-4, &mut bufs,
+                    &cand_state, &cand_chis, mc_bfgs_iters.max(1).min(8), 1.0e-4, &mut bufs, &chem_guard,
                 );
                 if refined_f.is_finite() && refined_f <= f + 1.0e-9 {
                     state = refined_st;

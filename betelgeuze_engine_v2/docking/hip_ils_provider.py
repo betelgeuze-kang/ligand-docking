@@ -2092,6 +2092,135 @@ def _pose_public_dict(p: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def search_prepared_hip_ils(
+    pb: _PreparedBatch,
+    *,
+    grid: HipReceptorGridSession | None = None,
+    use_grid_cache: bool = False,
+    single_wrapper: bool = False,
+) -> dict[str, Any]:
+    """GPU search stage only (for deterministic async pipeline overlap)."""
+    loaded, _probe_status = _require_library()
+    grid_owned = False
+    grid_cache_hit = False
+    if grid is None:
+        grid, grid_cache_hit = _grid_session_for_prepared(
+            pb, pb.grid_spacing, pb.grid_margin, use_cache=use_grid_cache
+        )
+        grid_owned = not grid_cache_hit
+    grid_build_ms = 0.0 if grid_cache_hit else float(grid.build_ms)
+    invocation = invoke_search_abi_for_test(pb, grid, single_wrapper=single_wrapper)
+    return {
+        "grid": grid,
+        "grid_owned": bool(grid_owned),
+        "grid_cache_hit": bool(grid_cache_hit),
+        "grid_build_ms": float(grid_build_ms),
+        "raw": invocation["raw"],
+        "stats": invocation["stats"],
+        "search_call_ms": float(invocation["call_wall_ms"]),
+    }
+
+
+def finalize_prepared_hip_ils(
+    pb: _PreparedBatch,
+    search_state: dict[str, Any],
+    *,
+    polish: bool = True,
+) -> dict[str, Any]:
+    """CPU exact-polish + public result assembly from a search_prepared_hip_ils state."""
+    t_start = time.perf_counter()
+    grid = search_state["grid"]
+    grid_owned = bool(search_state["grid_owned"])
+    grid_cache_hit = bool(search_state["grid_cache_hit"])
+    grid_build_ms = float(search_state["grid_build_ms"])
+    raw = search_state["raw"]
+    stats = search_state["stats"]
+    search_call_ms = float(search_state["search_call_ms"])
+    poses_by_ligand: list[list[dict[str, Any]]] = [[] for _ in range(pb.num_ligands)]
+    polish_ms_by_ligand = [0.0] * pb.num_ligands
+    if polish:
+        poses_by_ligand, polish_ms_by_ligand = _polish_selected_basins(pb, raw)
+    total_polish_ms = float(sum(polish_ms_by_ligand))
+    grid_dims = [int(x) for x in grid.metadata["dims"]]
+    results: list[dict[str, Any]] = []
+    for li, meta in enumerate(pb.ligand_meta):
+        guided_count = min(int(meta.get("n_guided", 0)), int(meta["effective_exhaustiveness"]))
+        res: dict[str, Any] = {
+            "grid_build_ms": float(grid_build_ms),
+            "grid_cache_hit": bool(grid_cache_hit),
+            "grid_precision": "f32",
+            "ils_mc_bfgs_ms": float(stats["search_kernel_ms"] + stats["merge_ms"]),
+            "exact_polish_ms": float(polish_ms_by_ligand[li]),
+            "grid_dims": grid_dims,
+            "grid_n_lig_types": int(grid.n_lt),
+            "n_rot": int(meta["n_rot"]),
+            "exhaustiveness": int(meta["effective_exhaustiveness"]),
+            "mc_steps_per_worker": int(meta["effective_mc_steps"]),
+            "total_mc_evals": int(stats["total_mc_evals"]) if pb.num_ligands == 1 else None,
+            "thread_count": int(pb.thread_count),
+            "poses": [_pose_public_dict(p) for p in poses_by_ligand[li]],
+            "backend": BACKEND,
+            "gpu_timings_ms": {
+                "grid_build_ms": float(grid_build_ms),
+                "h2d_ms": float(stats["h2d_ms"]),
+                "search_kernel_ms": float(stats["search_kernel_ms"]),
+                "merge_ms": float(stats["merge_ms"]),
+                "d2h_ms": float(stats["d2h_ms"]),
+                "host_compaction_ms": float(stats["host_compaction_ms"]),
+                "search_batch_call_ms": float(search_call_ms),
+                "cpu_polish_ms": float(polish_ms_by_ligand[li]),
+                "gpu_e2e_ms": float(grid_build_ms + search_call_ms + polish_ms_by_ligand[li]),
+                "launch_count": int(stats["launch_count"]),
+                "total_workgroups": int(stats["total_workgroups"]),
+                "pack_factor": int(stats.get("pack_factor", 1)),
+                "packed_blocks": int(stats.get("packed_blocks", 0)),
+                "single_blocks": int(stats.get("single_blocks", 0)),
+                "launch_blocks": int(stats.get("launch_blocks", 0)),
+                "grid_bytes": int(grid.grid_bytes),
+            },
+            **CLAIM_FLAGS,
+        }
+        if guided_count > 0:
+            res["guided_seed_count"] = int(guided_count)
+            res["guided_seed_worker_ids"] = list(range(guided_count))
+        results.append(res)
+    summary = {
+        "schema_id": SCHEMA_ID,
+        "backend": BACKEND,
+        "num_ligands": pb.num_ligands,
+        "total_workgroups": int(pb.total_workgroups),
+        "grid_build_ms": float(grid_build_ms),
+        "grid_cache_hit": bool(grid_cache_hit),
+        "grid_dims": grid_dims,
+        "grid_n_lig_types": int(grid.n_lt),
+        "grid_bytes": int(grid.grid_bytes),
+        "search_batch_call_ms": float(search_call_ms),
+        "h2d_ms": float(stats["h2d_ms"]),
+        "search_kernel_ms": float(stats["search_kernel_ms"]),
+        "merge_ms": float(stats["merge_ms"]),
+        "d2h_ms": float(stats["d2h_ms"]),
+        "host_compaction_ms": float(stats["host_compaction_ms"]),
+        "total_cpu_polish_ms": total_polish_ms,
+        "cpu_polish_ms_per_ligand": polish_ms_by_ligand,
+        "gpu_e2e_ms": float(grid_build_ms + search_call_ms + total_polish_ms),
+        "search_plus_grid_ms": float(grid_build_ms + search_call_ms),
+        "total_mc_evals": int(stats["total_mc_evals"]),
+        "launch_count": int(stats["launch_count"]),
+        "pack_factor": int(stats.get("pack_factor", 1)),
+        "packed_blocks": int(stats.get("packed_blocks", 0)),
+        "single_blocks": int(stats.get("single_blocks", 0)),
+        "launch_blocks": int(stats.get("launch_blocks", 0)),
+        "raw_num_basins_total": int(raw["num_basins_total"]),
+        "wall_ms": float((time.perf_counter() - t_start) * 1000.0),
+        "grid_metadata": dict(grid.metadata),
+        "claim_flags": dict(CLAIM_FLAGS),
+        "torch_imported": False,
+    }
+    if grid_owned:
+        grid.close()
+    return {"results": results, "summary": summary, "raw": raw}
+
+
 def execute_prepared_hip_ils(
     pb: _PreparedBatch,
     *,
