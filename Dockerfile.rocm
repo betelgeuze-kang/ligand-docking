@@ -197,7 +197,7 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install --no-cache-dir --no-deps /wheels/*.whl . \
     && rm -rf /wheels \
     && /opt/venv/bin/python -m pip check \
-    && /opt/venv/bin/python -c "import importlib.util, rdkit, betelgeuze_engine_v2_native as n; assert rdkit.__version__ == '2022.9.5'; assert hasattr(n, 'polish_basins_batch_parallel'); assert hasattr(n, 'NativeScorerV2Context'); assert hasattr(n, 'NativeTorsionTree'); assert importlib.util.find_spec('torch') is None"
+    && /opt/venv/bin/python -c "import importlib.metadata as md, importlib.util, rdkit, betelgeuze_engine_v2_native as n; assert md.version('rdkit') == '2022.9.5'; assert rdkit.__version__ in {'2022.9.5', '2022.09.5'}; assert hasattr(n, 'polish_basins_batch_parallel'); assert hasattr(n, 'NativeScorerV2Context'); assert hasattr(n, 'NativeTorsionTree'); assert importlib.util.find_spec('torch') is None"
 
 COPY --from=hip-builder /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
     /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so
@@ -207,7 +207,7 @@ RUN useradd --create-home --home-dir /home/betelgeuze \
     && mkdir -p /app/logs /app/runs \
     && chown -R betelgeuze:betelgeuze /app /opt/betelgeuze /home/betelgeuze \
     && test -f /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
-    && /opt/venv/bin/python -c "import sys, importlib.util; import betelgeuze_engine_v2_native as n, api.commercial_app, betelgeuze_engine_v2.docking.hip_ils_provider as p; assert hasattr(n, 'polish_basins_batch_parallel'); assert 'torch' not in sys.modules; assert importlib.util.find_spec('torch') is None; assert p.probe().get('claim_safe') is False; assert p.probe().get('no_cpu_fallback') is True"
+    && /opt/venv/bin/python -c "import sys, importlib.util; import betelgeuze_engine_v2_native as n, api.commercial_app, betelgeuze_engine_v2.docking.hip_ils_provider as p; assert hasattr(n, 'polish_basins_batch_parallel'); assert 'torch' not in sys.modules; assert importlib.util.find_spec('torch') is None; assert p.probe().get('claim_safe') is False; assert p.probe().get('fallback_to_cpu') is False"
 
 USER betelgeuze
 

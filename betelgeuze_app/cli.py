@@ -18,7 +18,6 @@ from .engine_profiles import (
     CLAIM_SAFE,
     FLAGSHIP_PIPELINE_KWARGS,
     FLAGSHIP_PROFILE_ALIASES,
-    LEGACY_PROFILE_ALIASES,
     PRODUCT_STATUS,
     RELEASE_LABEL,
 )
@@ -51,6 +50,18 @@ Delegate prepared-input generation to the Engine v2 standalone CLI:
 
 Run `betelgeuze prepare <verb> --help` for the Engine v2 options.
 """
+FEATURE_MATURITY = {
+    "post_relax": "experimental_deprecated",
+    "guided_seeds": "experimental",
+    "metal_coordination": "experimental",
+    "keep_binding_waters": "experimental",
+    "flex_residues": "experimental",
+    "rust_ils": "beta_default",
+    "r35": "beta_default",
+    "smiles_prep": "beta",
+    "stereoisomers": "beta",
+    "hip_ils": "beta",
+}
 
 
 class _StrictArgumentParser(argparse.ArgumentParser):
@@ -698,6 +709,7 @@ def _fallback_runtime_features(detail: str) -> dict[str, Any]:
         "opt_in": True,
         "default_enabled": False,
         "detail": detail,
+        "maturity": FEATURE_MATURITY["guided_seeds"],
         **claim_flags,
     }
     post_relax = {
@@ -713,6 +725,7 @@ def _fallback_runtime_features(detail: str) -> dict[str, Any]:
         "opt_in": True,
         "default_enabled": False,
         "detail": detail,
+        "maturity": FEATURE_MATURITY["post_relax"],
         **claim_flags,
     }
     hip_batch = {
@@ -727,6 +740,7 @@ def _fallback_runtime_features(detail: str) -> dict[str, Any]:
         "opt_in": True,
         "default_enabled": False,
         "detail": f"{detail}; fail-closed; no CPU fallback",
+        "maturity": "experimental",
         **claim_flags,
     }
     hip_ils = {
@@ -743,6 +757,7 @@ def _fallback_runtime_features(detail: str) -> dict[str, Any]:
         "opt_in": True,
         "default_enabled": False,
         "detail": f"{detail}; HIP ILS provider unavailable; fail-closed; no CPU fallback",
+        "maturity": FEATURE_MATURITY["hip_ils"],
         **claim_flags,
     }
     return {
@@ -806,6 +821,7 @@ def runtime_capabilities(
         "slim_api": slim_api,
         "molstar_viewer": viewer,
         "features": feature_payload,
+        "maturity": dict(FEATURE_MATURITY),
         **_runtime_feature_booleans(feature_payload),
         "rust_native_cpu_available": bool(rust["available"]),
         "rdkit_available": bool(rdkit["available"]),
@@ -1485,6 +1501,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             payload = dict(facade.capabilities())
             features = _runtime_feature_capabilities()
             payload["features"] = features
+            payload["maturity"] = dict(FEATURE_MATURITY)
             payload.update(_runtime_feature_booleans(features))
             payload.setdefault("claim_safe", False)
             payload.setdefault("calibrated", False)
@@ -1502,6 +1519,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result["packaging"] = packaging_manifest()
             result["runtime_capabilities"] = runtime_capabilities(features)
             result["features"] = features
+            result["maturity"] = dict(FEATURE_MATURITY)
             result.update(_runtime_feature_booleans(features))
             result["release_label"] = RELEASE_LABEL
             result["product_status"] = PRODUCT_STATUS

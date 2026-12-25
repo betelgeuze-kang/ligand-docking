@@ -86,6 +86,7 @@ def test_rocm_dockerfile_static_contract() -> None:
             assert "torch" not in line.lower()
     assert "find_spec('torch') is None" in text
     assert "'torch' not in sys.modules" in text
+    assert "p.probe().get('fallback_to_cpu') is False" in text
     # Runtime stage must not copy tests, benchmarks, or tools into the image.
     for forbidden in ("COPY tests", "COPY benchmarks", "COPY tools"):
         assert forbidden not in text
@@ -162,7 +163,8 @@ def test_requirements_and_pip_check_contract() -> None:
         and "-r requirements-api.txt" in rocm_text
     )
     assert "/opt/venv/bin/python -m pip check" in rocm_text
-    assert "rdkit.__version__ == '2022.9.5'" in rocm_text
+    assert "md.version('rdkit') == '2022.9.5'" in rocm_text
+    assert "rdkit.__version__ in {'2022.9.5', '2022.09.5'}" in rocm_text
 
 
 def test_dockerignore_allows_rocm_build_inputs_but_keeps_cpu_allowlist() -> None:
