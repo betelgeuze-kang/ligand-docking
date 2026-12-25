@@ -1287,6 +1287,11 @@ fn run_rust_ils_docking<'py>(
         terms.set_item("elec", bd.elec)?;
         terms.set_item("internal", bd.internal)?;
         terms.set_item("box_wall", bd.box_wall)?;
+        if scorer_ctx.metal_coordination || scorer_ctx.keep_binding_waters {
+            terms.set_item("metal_coordination", bd.metal_coordination)?;
+            terms.set_item("water_bridge", bd.water_bridge)?;
+            terms.set_item("water_displacement", bd.water_displacement)?;
+        }
         terms.set_item("total_score", bd.total_score)?;
         terms.set_item("hbond_count", bd.hbond_count)?;
         terms.set_item("hydrophobic_count", bd.hydrophobic_count)?;

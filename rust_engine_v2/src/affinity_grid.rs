@@ -1,5 +1,9 @@
 use crate::ils_search::get_or_create_thread_pool;
-use crate::scorer_v2::{pair_base_terms, switch_and_deriv, NativeScorerV2Context};
+use crate::scorer_v2::{
+    metal_coordination_pair_energy_and_deriv, pair_base_terms, switch_and_deriv,
+    water_bridge_pair_energy_and_deriv, water_displacement_pair_energy_and_deriv,
+    NativeScorerV2Context,
+};
 use numpy::{PyArray2, PyReadonlyArray2};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -60,60 +64,71 @@ impl GridPrecision {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct LigAtomTypeKey {
     radius_bits: u64,
+    vdw_bits: u64,
     is_hyd: bool,
     is_donor: bool,
     is_acceptor: bool,
+    is_metal_coordinating: bool,
 }
 
 /// Standard ScorerV2/Vina organic ligand heavy-atom palette covering C/N/O/S/P/F/Cl/Br/I/B/Si/Se.
 /// Exotic ligand types outside this palette are lazily built on first encounter and cached.
 fn standard_ligand_palette() -> Vec<LigAtomTypeKey> {
-    const SPECS: &[(f64, bool, bool, bool)] = &[
+    const SPECS: &[(f64, f64, bool, bool, bool)] = &[
         // Carbon: hydrophobic & polar
-        (1.90, true, false, false),
-        (1.90, false, false, false),
+        (1.90, 1.70, true, false, false),
+        (1.90, 1.70, false, false, false),
         // Nitrogen: DA, D, A, none
-        (1.80, false, true, true),
-        (1.80, false, true, false),
-        (1.80, false, false, true),
-        (1.80, false, false, false),
+        (1.80, 1.60, false, true, true),
+        (1.80, 1.60, false, true, false),
+        (1.80, 1.60, false, false, true),
+        (1.80, 1.60, false, false, false),
         // Oxygen: DA, A, D, none
-        (1.70, false, true, true),
-        (1.70, false, false, true),
-        (1.70, false, true, false),
-        (1.70, false, false, false),
-        // Sulfur (also covers Br=2.00 hyd, Se=2.00 polar)
-        (2.00, true, false, false),
-        (2.00, false, false, false),
-        (2.00, false, true, false),
-        (2.00, false, false, true),
-        (2.00, false, true, true),
+        (1.70, 1.55, false, true, true),
+        (1.70, 1.55, false, false, true),
+        (1.70, 1.55, false, true, false),
+        (1.70, 1.55, false, false, false),
+        // Sulfur
+        (2.00, 1.80, true, false, false),
+        (2.00, 1.80, false, false, false),
+        (2.00, 1.80, false, true, false),
+        (2.00, 1.80, false, false, true),
+        (2.00, 1.80, false, true, true),
+        // Bromine hydride-style & Selenium (radius 2.00 / vdw 1.90)
+        (2.00, 1.90, true, false, false),
         // Phosphorus / Silicon
-        (2.10, false, false, false),
+        (2.10, 1.95, false, false, false),
+        (2.10, 2.10, false, false, false),
         // Halogens & Boron: F, Cl, I, B
-        (1.50, false, false, false),
-        (1.80, true, false, false),
-        (2.20, true, false, false),
-        (1.92, false, false, false),
+        (1.50, 1.50, false, false, false),
+        (1.80, 1.80, true, false, false),
+        (2.20, 2.10, true, false, false),
+        (1.92, 1.92, false, false, false),
     ];
     SPECS
         .iter()
-        .map(|&(radius, is_hyd, is_donor, is_acceptor)| LigAtomTypeKey {
+        .map(
+            |&(radius, vdw, is_hyd, is_donor, is_acceptor)| LigAtomTypeKey {
             radius_bits: radius.to_bits(),
+            vdw_bits: vdw.to_bits(),
             is_hyd,
             is_donor,
             is_acceptor,
-        })
+            is_metal_coordinating: false,
+        },
+        )
         .collect()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct RecAtomTypeKey {
     radius_bits: u64,
+    vdw_bits: u64,
     is_hyd: bool,
     is_donor: bool,
     is_acceptor: bool,
     is_metal: bool,
+    is_binding_water: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -132,6 +147,8 @@ struct ScorerGridParams {
     w_hyd: f64,
     w_hb: f64,
     soft_rep_scale: f64,
+    metal_coordination: bool,
+    keep_binding_waters: bool,
 }
 
 impl ScorerGridParams {
@@ -145,6 +162,8 @@ impl ScorerGridParams {
             w_hyd: ctx.w_hyd,
             w_hb: ctx.w_hb,
             soft_rep_scale: ctx.soft_rep_scale,
+            metal_coordination: ctx.metal_coordination,
+            keep_binding_waters: ctx.keep_binding_waters,
         }
     }
 }
@@ -193,7 +212,9 @@ impl FlatPauliCellGrid {
         // Collect non-metal receptor heavy atoms inside padded grid box
         let mut raw: Vec<(usize, PauliRecAtom)> = Vec::new();
         for rj in 0..ctx.rec_heavy_coords.len() {
-            if ctx.rec_heavy_metal[rj] {
+            if ctx.rec_heavy_metal[rj]
+                || (ctx.keep_binding_waters && ctx.rec_heavy_binding_water[rj])
+            {
                 continue;
             }
             let p = ctx.rec_heavy_coords[rj];
@@ -399,10 +420,13 @@ fn extract_active_receptor(
         }
         let rkey = RecAtomTypeKey {
             radius_bits: ctx.rec_heavy_radii[rj].to_bits(),
+            vdw_bits: ctx.rec_heavy_vdw[rj].to_bits(),
             is_hyd: ctx.rec_heavy_hyd[rj],
             is_donor: ctx.rec_heavy_donor[rj],
             is_acceptor: ctx.rec_heavy_acceptor[rj],
             is_metal: ctx.rec_heavy_metal[rj],
+            is_binding_water: ctx.keep_binding_waters
+                && ctx.rec_heavy_binding_water[rj],
         };
         let rt = *rec_type_map.entry(rkey).or_insert_with(|| {
             let id = rec_types.len();
@@ -422,9 +446,12 @@ fn deduplicate_ligand_types(ctx: &NativeScorerV2Context) -> (Vec<LigAtomTypeKey>
     for hi in 0..n_lh {
         let key = LigAtomTypeKey {
             radius_bits: ctx.lig_heavy_radii[hi].to_bits(),
+            vdw_bits: ctx.lig_heavy_vdw[hi].to_bits(),
             is_hyd: ctx.lig_heavy_hyd[hi],
             is_donor: ctx.lig_heavy_donor[hi],
             is_acceptor: ctx.lig_heavy_acceptor[hi],
+            is_metal_coordinating: ctx.metal_coordination
+                && ctx.lig_heavy_metal_coordinating[hi],
         };
         let tid = *lig_type_map.entry(key).or_insert_with(|| {
             let id = lig_types.len();
@@ -470,10 +497,13 @@ fn build_channels(
     let mut radial_f64 = vec![0.0f64; n_rec_types * n_lt * n_bins];
     for (rt, rk) in rec_types.iter().enumerate() {
         let r_rec = f64::from_bits(rk.radius_bits);
+        let r_rec_vdw = f64::from_bits(rk.vdw_bits);
         for (lt, lk) in lig_types.iter().enumerate() {
             let r_lig = f64::from_bits(lk.radius_bits);
+            let r_lig_vdw = f64::from_bits(lk.vdw_bits);
             let is_hyd = lk.is_hyd && rk.is_hyd;
-            let is_metal_hb = lk.is_acceptor && rk.is_metal;
+            let is_metal_hb =
+                lk.is_acceptor && rk.is_metal && !params.metal_coordination;
             let is_l_don_r_acc = lk.is_donor && rk.is_acceptor;
             let is_r_don_l_acc = lk.is_acceptor && rk.is_donor && !rk.is_metal;
             let is_hb = is_metal_hb || is_l_don_r_acc || is_r_don_l_acc;
@@ -497,7 +527,28 @@ fn build_channels(
                     false,
                     params.soft_rep_scale,
                 );
-                radial_f64[base + bin] = s * f_tot;
+                let mut radial_value = s * f_tot;
+                if params.metal_coordination
+                    && rk.is_metal
+                    && lk.is_metal_coordinating
+                {
+                    let (e_metal, _) =
+                        metal_coordination_pair_energy_and_deriv(r);
+                    radial_value += e_metal;
+                }
+                if params.keep_binding_waters && rk.is_binding_water {
+                    let (e_bridge, _) = if lk.is_donor || lk.is_acceptor {
+                        water_bridge_pair_energy_and_deriv(r)
+                    } else {
+                        (0.0, 0.0)
+                    };
+                    let (e_displace, _) = water_displacement_pair_energy_and_deriv(
+                        r,
+                        r_lig_vdw + r_rec_vdw,
+                    );
+                    radial_value += e_bridge + e_displace;
+                }
+                radial_f64[base + bin] = radial_value;
             }
         }
     }
