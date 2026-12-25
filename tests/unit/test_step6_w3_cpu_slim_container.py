@@ -419,7 +419,7 @@ def test_conditional_clean_docker_build_and_container_smoke() -> None:
     payload = json.loads(doctor.stdout)
     assert payload["healthy"] is True
     assert payload["claim_safe"] is False
-    assert payload["release_label"] == "v0.11.0-beta"
+    assert payload["release_label"] == "v0.12.0-beta"
     assert payload["runtime_capabilities"]["rust_native_cpu"]["available"] is True
 
     probe = (

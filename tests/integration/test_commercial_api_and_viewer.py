@@ -17,6 +17,7 @@ EXPECTED_PATHS = {
     "/", "/api/v1/health", "/api/v1/docking/jobs", "/api/v1/docking/jobs/{job_id}",
     "/api/v1/docking/jobs/{job_id}/artifacts/{filename}", "/api/v1/docking/jobs/{job_id}/cancel",
     "/api/v1/docking/batches",
+    "/api/v1/docking/batches/{batch_id}/artifacts/{filename}",
 }
 
 def make_executor(seen_pockets=None):

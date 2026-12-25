@@ -41,7 +41,7 @@ Options:
   --host-port PORT                   Host localhost port mapped to container 8000
   --expected-image-release-label L   Expected image label release (default: v0.12.0-beta)
   --expected-health-release-label L  Expected /api/v1/health release_label
-                                     (default: v0.12.0-beta; pass v0.11.0-beta locally
+                                     (default: v0.12.0-beta; pass v0.12.0-beta locally
                                      until coordinator syncs shared code version)
   --skip-gpu-slot-gate               Do not require slot1_done/slot2_done markers
   --keep-container                   Keep the container on exit for debugging

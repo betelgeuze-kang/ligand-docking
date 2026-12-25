@@ -29,7 +29,7 @@ Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
   --image TAG                      Image tag (default: micf-api:v0.12.0-beta).
   --release-label LABEL            Build-arg RELEASE_LABEL passed to Dockerfile.product
-                                   (default: v0.12.0-beta; use v0.11.0-beta locally
+                                   (default: v0.12.0-beta; use v0.12.0-beta locally
                                    until shared code version is synced).
   --expected-release-label LABEL   Expected /api/v1/health release_label
                                    (default: v0.12.0-beta).

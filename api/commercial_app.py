@@ -986,7 +986,7 @@ def default_docking_executor(
     receptor_grid_cache: Any | None = None,
     flex_residues: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Lazy production binding to the v0.11.0-beta docking pipeline.
+    """Lazy production binding to the v0.12.0-beta docking pipeline.
 
     Production calls default to the flagship ``v2+ils+r35`` profile; legacy
     callers may explicitly request ``v1+halton``. Keyword forwarding is guarded

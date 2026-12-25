@@ -446,12 +446,14 @@ def test_batch_api_payload_feeds_viewer_table_node_vm(tmp_path, monkeypatch):
     assert default_rows[0][4] == "-9.200"
     assert default_rows[1][4] == "-7.500"
     assert default_rows[2][4] == "-6.100"
-    assert default_rows[3][5] == "failed"
-    # Column values: ligand name, SMILES, charge, stereoisomers, Top-1 score, status, job.
+    # Wave 10B viewer inserts five R4-PoseVS columns between Top-1 score and status.
+    assert default_rows[3][10] == "failed"
+    # Column values: ligand name, SMILES, charge, stereoisomers, Top-1 score,
+    # R4 pose/pKd/vs_rank/confidence/warning, status, job.
     assert default_rows[0][1] == "C[C@H](N)C(=O)O"
     assert default_rows[0][2] == "0"
     assert default_rows[0][3] == "4"
-    assert default_rows[0][5] == "succeeded"
+    assert default_rows[0][10] == "succeeded"
     assert default_rows[1][2] == "-1"
     assert default_rows[1][3] == "1"
     assert default_rows[2][2] == "1"
@@ -459,7 +461,7 @@ def test_batch_api_payload_feeds_viewer_table_node_vm(tmp_path, monkeypatch):
     assert "배치 1개" in result["filterStatusText"]
     # Status filter.
     assert len(result["filteredFailed"]) == 1
-    assert result["filteredFailed"][0][5] == "failed"
+    assert result["filteredFailed"][0][10] == "failed"
     assert result["filteredFailed"][0][0] == "prepared_ligand.sdf" or result["filteredFailed"][0][1] == "CCN"
     assert len(result["filteredSucceeded"]) == 3
     # Sort descending and by name.
