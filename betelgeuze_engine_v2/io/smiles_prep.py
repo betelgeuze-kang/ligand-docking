@@ -27,6 +27,8 @@ SMILES_PREP_SCHEMA_ID = "betelgeuze.engine_v2.smiles_prep/1.0.0"
 PREPARATION_POLICIES = ("off", "ph74_heuristic")
 PH_MIN = 0.0
 PH_MAX = 14.0
+DEFAULT_MAX_STEREOISOMERS = 8
+MAX_ALLOWED_STEREOISOMERS = 64
 PKA_APPROXIMATION_NOTE = (
     "uncalibrated heuristic SMARTS approximation, not validated pKa/"
     "free-energy prediction"
@@ -1530,15 +1532,28 @@ def _format_sdf(
     return mol_block.rstrip("\n") + "\n$$$$\n"
 
 
-def prepare_ligand_from_smiles(
-    smiles: str,
-    *,
-    ph: float = 7.4,
-    protonation_policy: str = "off",
-    seed: int = 2026,
-) -> dict[str, Any]:
-    """Prepare a ligand from SMILES deterministically (zero-torch RDKit only)."""
+def _validate_max_stereoisomers(max_stereoisomers: Any) -> int:
+    if (
+        not isinstance(max_stereoisomers, int)
+        or isinstance(max_stereoisomers, bool)
+        or max_stereoisomers < 1
+        or max_stereoisomers > MAX_ALLOWED_STEREOISOMERS
+    ):
+        raise ValueError(
+            f"max_stereoisomers must be an integer in [1, {MAX_ALLOWED_STEREOISOMERS}]"
+        )
+    return int(max_stereoisomers)
 
+
+def _validate_prep_arguments(
+    smiles: Any,
+    ph: Any,
+    protonation_policy: Any,
+    seed: Any,
+    *,
+    enumerate_stereoisomers: Any = False,
+    max_stereoisomers: Any = DEFAULT_MAX_STEREOISOMERS,
+) -> tuple[float, int, bool, int]:
     if not isinstance(smiles, str):
         raise ValueError("smiles must be a str")
     if (
@@ -1563,8 +1578,278 @@ def prepare_ligand_from_smiles(
         or seed > 2147483647
     ):
         raise ValueError("seed must be an integer in [0, 2147483647]")
-    ph_float = float(ph)
-    seed_int = int(seed)
+    if not isinstance(enumerate_stereoisomers, bool):
+        raise ValueError("enumerate_stereoisomers must be a bool")
+    max_iso = _validate_max_stereoisomers(max_stereoisomers)
+    return float(ph), int(seed), bool(enumerate_stereoisomers), max_iso
+
+
+def _enumerate_unassigned_stereoisomers(
+    mol: Any,
+    *,
+    max_stereoisomers: int,
+) -> tuple[list[str], int, bool, int]:
+    """Enumerate unassigned tetrahedral and E/Z stereoisomers with fail-closed cap.
+
+    Returns ``(sorted_unique_isomeric_smiles, observed_count, exceeded, theoretical_count)``.
+    Assigned stereocenters and E/Z bonds are strictly preserved.
+    """
+
+    from rdkit import Chem
+    from rdkit.Chem.EnumerateStereoisomers import (
+        EnumerateStereoisomers,
+        GetStereoisomerCount,
+        StereoEnumerationOptions,
+    )
+
+    # Re-parse canonical isomeric SMILES so stale stereochemistry flags cached
+    # by TautomerEnumerator.Canonicalize() never mask unassigned chiral centers.
+    clean_mol = Chem.MolFromSmiles(_canonical_smiles(mol), sanitize=True)
+    target_mol = clean_mol if clean_mol is not None else mol
+
+    options = StereoEnumerationOptions(
+        tryEmbedding=False,
+        unique=True,
+        onlyUnassigned=True,
+        maxIsomers=int(max_stereoisomers) + 1,
+    )
+    theoretical_count = int(GetStereoisomerCount(target_mol, options=options))
+    # Fail closed immediately on combinatorial explosions (e.g., 2^25 centers)
+    # without enumerating. Even maximally symmetric chains with >1024
+    # theoretical combinations exceed max_stereoisomers (<=64).
+    fast_fail_threshold = max(1024, int(max_stereoisomers) * 64)
+    if theoretical_count > fast_fail_threshold:
+        return [], theoretical_count, True, theoretical_count
+
+    raw_isomers = list(EnumerateStereoisomers(target_mol, options=options))
+    unique_smiles = sorted(
+        {
+            Chem.MolToSmiles(isomer_mol, isomericSmiles=True, canonical=True)
+            for isomer_mol in raw_isomers
+            if isomer_mol is not None and isomer_mol.GetNumAtoms() > 0
+        }
+    )
+    observed_count = max(len(unique_smiles), len(raw_isomers))
+    if observed_count > int(max_stereoisomers):
+        return [], observed_count, True, theoretical_count
+    if not unique_smiles:
+        unique_smiles = [_canonical_smiles(mol)]
+    return unique_smiles, len(unique_smiles), False, theoretical_count
+
+
+def enumerate_smiles_stereoisomers(
+    smiles: str,
+    *,
+    ph: float = 7.4,
+    protonation_policy: str = "off",
+    seed: int = 2026,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
+) -> dict[str, Any]:
+    """Deterministically enumerate unassigned stereoisomers and prepare each one.
+
+    Enumerates only unassigned tetrahedral chiral centers and unassigned E/Z
+    double bonds (preserving all assigned stereochemistry), sorts isomers
+    deterministically by canonical isomeric SMILES, fails closed with
+    ``error_code="stereoisomer_limit_exceeded"`` if the enumerated count
+    exceeds ``max_stereoisomers``, and runs every isomer through the exact same
+    pH protonation + 3D ETKDGv3 embedding + MMFF94s minimization pipeline.
+    """
+
+    ph_float, seed_int, _, max_iso = _validate_prep_arguments(
+        smiles,
+        ph,
+        protonation_policy,
+        seed,
+        enumerate_stereoisomers=True,
+        max_stereoisomers=max_stereoisomers,
+    )
+
+    def _enum_failure(
+        error_code: str,
+        error: str,
+        *,
+        stereoisomer_count: int | None = None,
+        theoretical_count: int | None = None,
+        canonical_smiles: str | None = None,
+    ) -> dict[str, Any]:
+        record = _failure_record(
+            input_smiles=smiles,
+            error_code=error_code,
+            error=error,
+            protonation_policy=protonation_policy,
+            ph=ph_float,
+            seed=seed_int,
+        )
+        record["canonical_smiles"] = canonical_smiles
+        record["enumerate_stereoisomers"] = True
+        record["max_stereoisomers"] = max_iso
+        record["stereoisomer_count"] = stereoisomer_count
+        record["theoretical_stereoisomer_count"] = theoretical_count
+        record["isomer_smiles"] = []
+        record["isomers"] = []
+        return record
+
+    stripped = smiles.strip()
+    if not stripped:
+        return _enum_failure(
+            "empty_smiles",
+            "SMILES input is empty or whitespace-only",
+        )
+
+    from rdkit import Chem
+
+    try:
+        mol = Chem.MolFromSmiles(stripped, sanitize=True)
+    except Exception as exc:
+        mol = None
+        parse_error = f"{type(exc).__name__}: {exc}"
+    else:
+        parse_error = "RDKit failed to parse SMILES"
+    if mol is None or mol.GetNumAtoms() == 0:
+        return _enum_failure("rdkit_parse_failed", parse_error)
+
+    try:
+        stripped_mol, salt_stripped, salt_removed, salt_error = (
+            _strip_salt_fragment(mol)
+        )
+    except Exception as exc:
+        return _enum_failure("salt_strip_failed", f"{type(exc).__name__}: {exc}")
+    if stripped_mol is None:
+        return _enum_failure(
+            "salt_strip_failed",
+            str(salt_error or "salt stripping failed"),
+        )
+    mol = stripped_mol
+    try:
+        mol, tautomer_normalized = _canonicalize_tautomer(mol)
+    except Exception:
+        tautomer_normalized = False
+    parent_canonical_smiles = _canonical_smiles(mol)
+
+    try:
+        enum_smiles, observed_count, exceeded, theoretical_count = (
+            _enumerate_unassigned_stereoisomers(
+                mol,
+                max_stereoisomers=max_iso,
+            )
+        )
+    except Exception as exc:
+        return _enum_failure(
+            "stereoisomer_enumeration_failed",
+            f"{type(exc).__name__}: {exc}",
+            canonical_smiles=parent_canonical_smiles,
+        )
+    if exceeded:
+        reported_count = (
+            theoretical_count
+            if theoretical_count > max_iso
+            else observed_count
+        )
+        return _enum_failure(
+            "stereoisomer_limit_exceeded",
+            (
+                f"enumerated stereoisomer count ({reported_count}) exceeds "
+                f"max_stereoisomers ({max_iso}); specify stereochemistry or "
+                "increase max_stereoisomers"
+            ),
+            stereoisomer_count=int(reported_count),
+            theoretical_count=int(theoretical_count),
+            canonical_smiles=parent_canonical_smiles,
+        )
+
+    prepared_by_smiles: dict[str, dict[str, Any]] = {}
+    for iso_smiles in enum_smiles:
+        prepared = prepare_ligand_from_smiles(
+            iso_smiles,
+            ph=ph_float,
+            protonation_policy=protonation_policy,
+            seed=seed_int,
+            enumerate_stereoisomers=False,
+        )
+        if prepared.get("status") != "ok":
+            return _enum_failure(
+                str(prepared.get("error_code") or "smiles_prep_failed"),
+                str(prepared.get("error") or "stereoisomer preparation failed"),
+                stereoisomer_count=len(enum_smiles),
+                theoretical_count=int(theoretical_count),
+                canonical_smiles=parent_canonical_smiles,
+            )
+        if salt_stripped:
+            prepared["salt_stripped"] = True
+            prepared["salt_fragment_removed"] = salt_removed
+        if tautomer_normalized:
+            prepared["tautomer_normalized"] = True
+        final_smiles = str(prepared.get("prepared_smiles") or iso_smiles)
+        prepared_by_smiles.setdefault(final_smiles, prepared)
+
+    sorted_smiles = sorted(prepared_by_smiles.keys())
+    if len(sorted_smiles) > max_iso:
+        return _enum_failure(
+            "stereoisomer_limit_exceeded",
+            (
+                f"enumerated stereoisomer count ({len(sorted_smiles)}) exceeds "
+                f"max_stereoisomers ({max_iso})"
+            ),
+            stereoisomer_count=len(sorted_smiles),
+            theoretical_count=int(theoretical_count),
+            canonical_smiles=parent_canonical_smiles,
+        )
+
+    isomers: list[dict[str, Any]] = []
+    for isomer_index, final_smiles in enumerate(sorted_smiles):
+        entry = dict(prepared_by_smiles[final_smiles])
+        entry["isomer_index"] = int(isomer_index)
+        entry["isomer_smiles"] = final_smiles
+        entry["input_smiles"] = smiles
+        isomers.append(entry)
+
+    primary = dict(isomers[0])
+    primary.update(
+        {
+            "input_smiles": smiles,
+            "canonical_smiles": parent_canonical_smiles,
+            "enumerate_stereoisomers": True,
+            "max_stereoisomers": max_iso,
+            "stereoisomer_count": len(isomers),
+            "theoretical_stereoisomer_count": int(theoretical_count),
+            "isomer_smiles": [iso["isomer_smiles"] for iso in isomers],
+            "isomers": isomers,
+            "claim_safe": False,
+            "calibrated": False,
+            "scientifically_validated": False,
+            "pka_approximation_note": PKA_APPROXIMATION_NOTE,
+        }
+    )
+    return primary
+
+
+def prepare_ligand_from_smiles(
+    smiles: str,
+    *,
+    ph: float = 7.4,
+    protonation_policy: str = "off",
+    seed: int = 2026,
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
+) -> dict[str, Any]:
+    """Prepare a ligand from SMILES deterministically (zero-torch RDKit only)."""
+
+    ph_float, seed_int, enum_enabled, max_iso = _validate_prep_arguments(
+        smiles,
+        ph,
+        protonation_policy,
+        seed,
+        enumerate_stereoisomers=enumerate_stereoisomers,
+        max_stereoisomers=max_stereoisomers,
+    )
+    if enum_enabled:
+        return enumerate_smiles_stereoisomers(
+            smiles,
+            ph=ph_float,
+            protonation_policy=protonation_policy,
+            seed=seed_int,
+            max_stereoisomers=max_iso,
+        )
     stripped = smiles.strip()
     if not stripped:
         return _failure_record(
@@ -1789,12 +2074,15 @@ def validate_smiles_prep_payload(payload: dict[str, Any]) -> None:
 
 
 __all__ = [
+    "DEFAULT_MAX_STEREOISOMERS",
+    "MAX_ALLOWED_STEREOISOMERS",
     "PH_MAX",
     "PH_MIN",
     "PKA_APPROXIMATION_NOTE",
     "PREPARATION_POLICIES",
     "SMILES_PREP_SCHEMA_ID",
     "SmilesPreparationError",
+    "enumerate_smiles_stereoisomers",
     "prepare_ligand_from_smiles",
     "validate_smiles_prep_payload",
 ]
