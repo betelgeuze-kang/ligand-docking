@@ -1457,6 +1457,15 @@ __global__ void grid_radial_kernel(
   }
 }
 
+// Coalesced register-accumulating tiled grid fill (Wave C).
+// Grid: blockIdx.x = iz * ny_tiles + y_tile, blockIdx.y = lt * nx_tiles + x_tile.
+// Each thread owns one fixed x column and TILE_Y contiguous y rows, accumulating
+// contributions in f32 registers in ascending active-receptor-atom order (identical
+// to the Rust f32 grid build), then applies the saturation cap and writes coalesced
+// channel-major voxels once to VRAM.  No global read-modify-write traffic in the
+// atom loop and no FP64 math on the hot path.
+constexpr uint32_t kGridFillTileY = 8;
+
 __global__ void grid_fill_kernel(
     const double *rec_x,
     const double *rec_y,
@@ -1470,88 +1479,90 @@ __global__ void grid_fill_kernel(
     uint32_t nx,
     uint32_t ny,
     uint32_t nz,
-    double origin_x,
-    double origin_y,
-    double origin_z,
-    double spacing,
-    double r_cut,
+    double origin_x_d,
+    double origin_y_d,
+    double origin_z_d,
+    double spacing_d,
+    double r_cut_d,
+    uint32_t ny_tiles,
+    uint32_t nx_tiles,
     float *channels) {
   (void)n_rt;
-  const uint32_t iz = blockIdx.x;
-  const uint32_t lt = blockIdx.y;
-  const float inv_h_f = (float)(1.0 / spacing);
-  const double r_cut_sq = r_cut * r_cut;
-  const double inv_h = 1.0 / spacing;
-  const int max_bin = (int)n_bins - 2;
-  const float r_cut_sq_f = (float)r_cut_sq;
-  const float inv_dr_f = (float)(1.0 / kRadialTableDr);
-  const float spacing_f = (float)spacing;
-  const float ox_f = (float)origin_x;
-  const double zg = origin_z + (double)iz * spacing;
-  const size_t slice_voxels = (size_t)ny * (size_t)nx;
-  (void)inv_h_f;
-  for (uint32_t iy = threadIdx.x; iy < ny; iy += blockDim.x) {
-    const double yg = origin_y + (double)iy * spacing;
-    const size_t row_off = ((size_t)lt * (size_t)nz + (size_t)iz) * slice_voxels + (size_t)iy * (size_t)nx;
-    float *row = channels + row_off;
-    for (uint32_t ai = 0; ai < n_active; ++ai) {
-      const double dz = zg - rec_z[ai];
-      const double dz2 = dz * dz;
-      if (dz2 >= r_cut_sq) continue;
-      const double rem_y = sqrt(r_cut_sq - dz2);
-      int iy_min = (int)ceil((rec_y[ai] - rem_y - origin_y) * inv_h);
-      if (iy_min < 0) iy_min = 0;
-      if (iy_min > (int)ny - 1) iy_min = (int)ny - 1;
-      int iy_max = (int)floor((rec_y[ai] + rem_y - origin_y) * inv_h);
-      if (iy_max > (int)ny - 1) iy_max = (int)ny - 1;
-      if (iy_max < -1) iy_max = -1;
-      if (iy_max < iy_min) continue;
-      if ((int)iy < iy_min || (int)iy > iy_max) continue;
-      const double dy = yg - rec_y[ai];
-      const double dzy2 = dz2 + dy * dy;
-      if (dzy2 >= r_cut_sq) continue;
-      const double rem_x = sqrt(r_cut_sq - dzy2);
-      int ix_min = (int)ceil((rec_x[ai] - rem_x - origin_x) * inv_h);
-      if (ix_min < 0) ix_min = 0;
-      if (ix_min > (int)nx - 1) ix_min = (int)nx - 1;
-      int ix_max = (int)floor((rec_x[ai] + rem_x - origin_x) * inv_h);
-      if (ix_max > (int)nx - 1) ix_max = (int)nx - 1;
-      if (ix_max < -1) ix_max = -1;
-      if (ix_max < ix_min) continue;
-      const uint32_t rt = rec_type[ai];
-      const float *tbl = radial + ((size_t)rt * (size_t)n_lt + (size_t)lt) * (size_t)n_bins;
-      const float dzy2_f = (float)dzy2;
-      const float ax_f = (float)rec_x[ai];
-      for (int ix = ix_min; ix <= ix_max; ++ix) {
-        const float dx = (ox_f + (float)ix * spacing_f) - ax_f;
-        const float r2 = fmaf(dx, dx, dzy2_f);
-        if (r2 >= r_cut_sq_f) continue;
-        const float r = sqrtf(r2);
-        const float pos = r * inv_dr_f;
-        int bin = (int)pos;
-        if (bin > max_bin) bin = max_bin;
-        if (bin < 0) bin = 0;
-        const float frac = pos - (float)bin;
-        const float v0 = tbl[bin];
-        const float v1 = tbl[bin + 1];
-        row[ix] += fmaf(frac, v1 - v0, v0);
-      }
-        }
-  }
-  // Saturation cap is applied by grid_fill_cap_kernel after accumulation.
-}
+  const uint32_t bx = blockIdx.x;
+  const uint32_t by = blockIdx.y;
+  const uint32_t iz = bx / ny_tiles;
+  const uint32_t y_tile = bx - iz * ny_tiles;
+  const uint32_t lt = by / nx_tiles;
+  const uint32_t x_tile = by - lt * nx_tiles;
+  const uint32_t x = x_tile * 64u + threadIdx.x;
+  if (x >= nx) return;
+  const uint32_t y0 = y_tile * kGridFillTileY;
+  if (y0 >= ny) return;
+  const uint32_t y1 = (y0 + kGridFillTileY < ny) ? (y0 + kGridFillTileY) : ny;
+  const uint32_t n_rows = y1 - y0;
+  float acc[kGridFillTileY];
+  #pragma unroll
+  for (uint32_t r = 0; r < kGridFillTileY; ++r) acc[r] = 0.0f;
 
-__global__ void grid_fill_cap_kernel(
-    uint32_t n_lt, uint32_t nx, uint32_t ny, uint32_t nz, float *channels) {
-  const size_t total = (size_t)n_lt * (size_t)nx * (size_t)ny * (size_t)nz;
-  for (size_t idx = (size_t)blockIdx.x * blockDim.x + threadIdx.x; idx < total;
-       idx += (size_t)gridDim.x * blockDim.x) {
-    float v = channels[idx];
+  const float inv_h_f = (float)(1.0 / spacing_d);
+  const float inv_dr_f = (float)(1.0 / kRadialTableDr);
+  const float r_cut_sq_f = (float)(r_cut_d * r_cut_d);
+  const double r_cut_sq_d = r_cut_d * r_cut_d;
+  const int max_bin = (int)n_bins - 2;
+  const double zg = origin_z_d + (double)iz * spacing_d;
+  const float spacing_f = (float)spacing_d;
+  const float ox_f = (float)origin_x_d;
+  const float xg_f = ox_f + (float)x * spacing_f;
+  const double yg_base = origin_y_d + (double)y0 * spacing_d;
+  const size_t channel_stride = (size_t)nx * (size_t)ny * (size_t)nz;
+  float *channel = channels + (size_t)lt * channel_stride + (size_t)iz * (size_t)ny * (size_t)nx;
+  for (uint32_t ai = 0; ai < n_active; ++ai) {
+    const double dz = zg - rec_z[ai];
+    const double dz2 = dz * dz;
+    if (dz2 >= r_cut_sq_d) continue;
+    const float rem_y = sqrtf((float)(r_cut_sq_d - dz2));
+    const float ry = (float)rec_y[ai];
+    const float oy = (float)origin_y_d;
+    int iy_min = (int)ceilf((ry - rem_y - oy) * inv_h_f);
+    if (iy_min < 0) iy_min = 0;
+    if (iy_min > (int)ny - 1) iy_min = (int)ny - 1;
+    int iy_max = (int)floorf((ry + rem_y - oy) * inv_h_f);
+    if (iy_max > (int)ny - 1) iy_max = (int)ny - 1;
+    if (iy_max < -1) iy_max = -1;
+    if (iy_max < iy_min) continue;
+    int lo = iy_min > (int)y0 ? iy_min : (int)y0;
+    int hi = iy_max < (int)y1 - 1 ? iy_max : (int)y1 - 1;
+    if (hi < lo) continue;
+    const float dx = xg_f - (float)rec_x[ai];
+    const uint32_t rt = rec_type[ai];
+    const float *tbl = radial + ((size_t)rt * (size_t)n_lt + (size_t)lt) * (size_t)n_bins;
+    for (int iy = lo; iy <= hi; ++iy) {
+      const double dy = yg_base + (double)(iy - (int)y0) * spacing_d - rec_y[ai];
+      const double dzy2_d = dz2 + dy * dy;
+      if (dzy2_d >= r_cut_sq_d) continue;
+      const float dzy2 = (float)dzy2_d;
+      const float r2 = fmaf(dx, dx, dzy2);
+      if (r2 >= r_cut_sq_f) continue;
+      const float r = sqrtf(r2);
+      const float pos = r * inv_dr_f;
+      int bin = (int)pos;
+      if (bin > max_bin) bin = max_bin;
+      if (bin < 0) bin = 0;
+      const float frac = pos - (float)bin;
+      const float v0 = tbl[bin];
+      const float v1 = tbl[bin + 1];
+      acc[iy - (int)y0] += fmaf(frac, v1 - v0, v0);
+    }
+  }
+  #pragma unroll
+  for (uint32_t r = 0; r < kGridFillTileY; ++r) {
+    if (r >= n_rows) break;
+    float v = acc[r];
     if ((double)v > kCapStart) {
       const double excess = ((double)v - kCapStart) / kCapSpan;
       v = (float)(kCapStart + kCapSpan * tanh(excess));
-      channels[idx] = v;
     }
+    channel[(size_t)(y0 + r) * (size_t)nx + (size_t)x] = v;
   }
 }
 
@@ -2565,6 +2576,680 @@ __global__ void __launch_bounds__(64) ils_search_kernel(IlsKernelArgs a) {
   __syncthreads();
 }
 
+
+// ---------------------------------------------------------------------------
+// Wave C sub-warp multi-walker packing: 1 WG(64T) = 4 Walkers x 16 lanes
+// ---------------------------------------------------------------------------
+struct SubCtrl {
+  double lane_energy[16];
+  double energy;
+  double bfgs_f;
+  double f_new;
+  double alpha;
+  double dg;
+  uint32_t stop;
+  uint32_t ls_acc;
+  uint32_t steep_acc;
+  uint32_t fail;
+  uint32_t df_stop;
+  uint32_t bfgs_evals;
+};
+
+__device__ inline void sub_mem_fence() {
+  __threadfence_block();
+}
+
+__device__ inline double sub_shfl_sum_double(double v) {
+  v += __shfl_down(v, 8u, 16);
+  v += __shfl_down(v, 4u, 16);
+  v += __shfl_down(v, 2u, 16);
+  v += __shfl_down(v, 1u, 16);
+  return v;
+}
+
+__device__ inline size_t sub_shared_bytes_one(
+    uint32_t max_atoms, uint32_t max_heavy, uint32_t max_nodes,
+    uint32_t max_rot, uint32_t max_d, uint32_t sst) {
+  (void)max_rot;
+  size_t off = 0;
+  auto add_f = [&](size_t count) {
+    off = (off + 3u) & ~(size_t)3u;
+    off += count * sizeof(float);
+  };
+  auto add_u = [&](size_t count) {
+    off = (off + 3u) & ~(size_t)3u;
+    off += count * sizeof(uint32_t);
+  };
+  auto add_d = [&](size_t count) {
+    off = (off + 7u) & ~(size_t)7u;
+    off += count * sizeof(double);
+  };
+  const size_t atoms3 = (size_t)max_atoms * 3u;
+  const size_t nodes3 = (size_t)max_nodes * 3u;
+  add_f(atoms3); // coords
+  add_f(atoms3); // ref_local
+  add_f(atoms3); // cart_grad
+  add_f((size_t)max_nodes * 9u);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f((size_t)max_d * max_d);
+  add_f(6u * (size_t)max_d);
+  add_u((size_t)max_heavy);
+  add_d(3u * (size_t)sst);
+  off = (off + 7u) & ~(size_t)7u;
+  off += sizeof(SubCtrl);
+  off = (off + 7u) & ~(size_t)7u;
+  return off;
+}
+
+__device__ inline void fk_heavy_sub_f32(
+    const LigandView &lv, const double *state, const CoopWS &ws) {
+  float q[4] = {(float)state[3], (float)state[4], (float)state[5], (float)state[6]};
+  float r0[9];
+  quat_to_mat3_f32(q, r0);
+  const float o0[3] = {(float)state[0], (float)state[1], (float)state[2]};
+  for (int i = 0; i < 9; ++i) ws.r_nodes[i] = r0[i];
+  ws.o_nodes[0] = o0[0]; ws.o_nodes[1] = o0[1]; ws.o_nodes[2] = o0[2];
+  {
+    const uint32_t gnode = lv.node_base;
+    const uint32_t begin = lv.node_atom_offsets[gnode];
+    const uint32_t end = lv.node_atom_offsets[gnode + 1u];
+    for (uint32_t idx = begin; idx < end; ++idx) {
+      const uint32_t ga = lv.node_atom_indices[idx];
+      if (!lv.heavy_mask[ga]) continue;
+      const uint32_t li = ga - lv.atom_base;
+      const float v[3] = {ws.ref_local[li * 3 + 0], ws.ref_local[li * 3 + 1], ws.ref_local[li * 3 + 2]};
+      float rv[3];
+      mat3_mul_vec_f32(r0, v, rv);
+      ws.coords[li * 3 + 0] = rv[0] + o0[0];
+      ws.coords[li * 3 + 1] = rv[1] + o0[1];
+      ws.coords[li * 3 + 2] = rv[2] + o0[2];
+    }
+  }
+  for (uint32_t u = 1u; u < lv.n_nodes; ++u) {
+    const uint32_t gnode = lv.node_base + u;
+    const uint32_t p = lv.node_parent[gnode] - lv.node_base;
+    const float *rp = ws.r_nodes + (size_t)p * 9u;
+    const float *op = ws.o_nodes + (size_t)p * 3u;
+    const uint32_t aa = lv.node_axis_a[gnode] - lv.atom_base;
+    const uint32_t ab = lv.node_axis_b[gnode] - lv.atom_base;
+    const float va[3] = {ws.ref_local[aa * 3 + 0], ws.ref_local[aa * 3 + 1], ws.ref_local[aa * 3 + 2]};
+    const float vb[3] = {ws.ref_local[ab * 3 + 0], ws.ref_local[ab * 3 + 1], ws.ref_local[ab * 3 + 2]};
+    float rva[3], rvb[3], pa[3], pb[3], dv[3];
+    mat3_mul_vec_f32(rp, va, rva);
+    mat3_mul_vec_f32(rp, vb, rvb);
+    for (int k = 0; k < 3; ++k) { pa[k] = rva[k] + op[k]; pb[k] = rvb[k] + op[k]; dv[k] = pb[k] - pa[k]; }
+    const float d2 = dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2];
+    const float inv_len = 1.0f / sqrtf(d2);
+    const float u_hat[3] = {dv[0] * inv_len, dv[1] * inv_len, dv[2] * inv_len};
+    float *ua = ws.u_axes + (size_t)u * 3u;
+    ua[0] = u_hat[0]; ua[1] = u_hat[1]; ua[2] = u_hat[2];
+    float r_rel[9];
+    rodrigues_mat3_f32(u_hat, (float)state[7 + (u - 1u)], r_rel);
+    float ru[9];
+    mat3_mul_mat_f32(r_rel, rp, ru);
+    const float op_minus_pa[3] = {op[0] - pa[0], op[1] - pa[1], op[2] - pa[2]};
+    float rot_delta[3];
+    mat3_mul_vec_f32(r_rel, op_minus_pa, rot_delta);
+    const float ou[3] = {pa[0] + rot_delta[0], pa[1] + rot_delta[1], pa[2] + rot_delta[2]};
+    float *ru_dst = ws.r_nodes + (size_t)u * 9u;
+    float *ou_dst = ws.o_nodes + (size_t)u * 3u;
+    for (int i = 0; i < 9; ++i) ru_dst[i] = ru[i];
+    ou_dst[0] = ou[0]; ou_dst[1] = ou[1]; ou_dst[2] = ou[2];
+    const uint32_t begin = lv.node_atom_offsets[gnode];
+    const uint32_t end = lv.node_atom_offsets[gnode + 1u];
+    for (uint32_t idx = begin; idx < end; ++idx) {
+      const uint32_t ga = lv.node_atom_indices[idx];
+      if (!lv.heavy_mask[ga]) continue;
+      const uint32_t li = ga - lv.atom_base;
+      const float v[3] = {ws.ref_local[li * 3 + 0], ws.ref_local[li * 3 + 1], ws.ref_local[li * 3 + 2]};
+      float rv[3];
+      mat3_mul_vec_f32(ru, v, rv);
+      ws.coords[li * 3 + 0] = rv[0] + ou[0];
+      ws.coords[li * 3 + 1] = rv[1] + ou[1];
+      ws.coords[li * 3 + 2] = rv[2] + ou[2];
+    }
+  }
+}
+
+__device__ inline void project_gradient_sub_f32(
+    const LigandView &lv, const double *state, const CoopWS &ws, float *qgrad) {
+  float *forces = ws.forces;
+  float *torques = ws.torques;
+  for (uint32_t u = 0; u < lv.n_nodes; ++u) {
+    const uint32_t gnode = lv.node_base + u;
+    const uint32_t begin = lv.node_atom_offsets[gnode];
+    const uint32_t end = lv.node_atom_offsets[gnode + 1u];
+    float f[3] = {0.0f, 0.0f, 0.0f};
+    float m[3] = {0.0f, 0.0f, 0.0f};
+    for (uint32_t idx = begin; idx < end; ++idx) {
+      const uint32_t ga = lv.node_atom_indices[idx];
+      if (!lv.heavy_mask[ga]) continue;
+      const uint32_t li = ga - lv.atom_base;
+      const float gx = ws.cart_grad[li * 3 + 0];
+      const float gy = ws.cart_grad[li * 3 + 1];
+      const float gz = ws.cart_grad[li * 3 + 2];
+      const float x = ws.coords[li * 3 + 0];
+      const float y = ws.coords[li * 3 + 1];
+      const float z = ws.coords[li * 3 + 2];
+      float cc[3];
+      cross3f(x, y, z, gx, gy, gz, cc);
+      f[0] += gx; f[1] += gy; f[2] += gz;
+      m[0] += cc[0]; m[1] += cc[1]; m[2] += cc[2];
+    }
+    forces[u * 3 + 0] = f[0]; forces[u * 3 + 1] = f[1]; forces[u * 3 + 2] = f[2];
+    torques[u * 3 + 0] = m[0]; torques[u * 3 + 1] = m[1]; torques[u * 3 + 2] = m[2];
+  }
+  for (int u = (int)lv.n_nodes - 1; u >= 1; --u) {
+    const uint32_t gnode = lv.node_base + (uint32_t)u;
+    const float fu[3] = {forces[u * 3 + 0], forces[u * 3 + 1], forces[u * 3 + 2]};
+    const float mu[3] = {torques[u * 3 + 0], torques[u * 3 + 1], torques[u * 3 + 2]};
+    const uint32_t a_local = lv.node_axis_a[gnode] - lv.atom_base;
+    const float pa[3] = {ws.coords[a_local * 3 + 0], ws.coords[a_local * 3 + 1], ws.coords[a_local * 3 + 2]};
+    float cc[3];
+    cross3f(pa[0], pa[1], pa[2], fu[0], fu[1], fu[2], cc);
+    const float tp[3] = {mu[0] - cc[0], mu[1] - cc[1], mu[2] - cc[2]};
+    const float *ua = ws.u_axes + (size_t)u * 3u;
+    qgrad[6 + (u - 1)] = ua[0] * tp[0] + ua[1] * tp[1] + ua[2] * tp[2];
+    const uint32_t p = lv.node_parent[gnode] - lv.node_base;
+    forces[p * 3 + 0] += fu[0]; forces[p * 3 + 1] += fu[1]; forces[p * 3 + 2] += fu[2];
+    torques[p * 3 + 0] += mu[0]; torques[p * 3 + 1] += mu[1]; torques[p * 3 + 2] += mu[2];
+  }
+  const float f0[3] = {forces[0], forces[1], forces[2]};
+  const float m0[3] = {torques[0], torques[1], torques[2]};
+  float c0[3];
+  cross3f((float)state[0], (float)state[1], (float)state[2], f0[0], f0[1], f0[2], c0);
+  qgrad[0] = f0[0]; qgrad[1] = f0[1]; qgrad[2] = f0[2];
+  qgrad[3] = m0[0] - c0[0]; qgrad[4] = m0[1] - c0[1]; qgrad[5] = m0[2] - c0[2];
+}
+
+__device__ inline void eval_from_coords_sub_f32(
+    const IlsKernelArgs &a, const LigandView &lv, const CoopWS &ws,
+    const double *state, float *qgrad, SubCtrl *ctrl, uint32_t lane) {
+  if (lane == 0u) fk_heavy_sub_f32(lv, state, ws);
+  sub_mem_fence();
+  double e_lane = 0.0;
+  for (uint32_t hi = lane; hi < lv.n_heavy; hi += 16u) {
+    e_lane += eval_heavy_atom_coop_f32(a, lv, ws, hi);
+    const uint32_t li = ws.heavy_idx[hi];
+    float gx = ws.cart_grad[li * 3 + 0];
+    float gy = ws.cart_grad[li * 3 + 1];
+    float gz = ws.cart_grad[li * 3 + 2];
+    const uint32_t ebegin = ws.incidence_offsets[hi];
+    const uint32_t eend = ws.incidence_offsets[hi + 1u];
+    for (uint32_t ei = ebegin; ei < eend; ++ei) {
+      const uint32_t enc = ws.incidence_entries[ei];
+      const uint32_t kind = (enc >> 31u) & 1u;
+      const float sign = ((enc >> 30u) & 1u) ? -1.0f : 1.0f;
+      const bool is_i = ((enc >> 29u) & 1u) != 0u;
+      const uint32_t idx = enc & 0x1fffffffu;
+      if (kind == 0u) {
+        const uint32_t p = lv.internal_begin + idx;
+        const uint32_t ai = lv.internal_pair_i[p] - lv.atom_base;
+        const uint32_t ak = lv.internal_pair_j[p] - lv.atom_base;
+        const float ux = ws.coords[ai * 3 + 0] - ws.coords[ak * 3 + 0];
+        const float uy = ws.coords[ai * 3 + 1] - ws.coords[ak * 3 + 1];
+        const float uz = ws.coords[ai * 3 + 2] - ws.coords[ak * 3 + 2];
+        const float r2 = fmaf(ux, ux, fmaf(uy, uy, uz * uz));
+        if (r2 >= lv.r_cut_sq) continue;
+        const float r = sqrtf(r2);
+        const float pos = r * lv.inv_dr;
+        uint32_t bin = (uint32_t)pos;
+        if (bin > lv.max_bin) bin = lv.max_bin;
+        const float frac = pos - (float)bin;
+        const uint32_t tidx = lv.internal_pair_table_base[p] + bin;
+        const float e0 = lv.table_e[tidx], e1 = lv.table_e[tidx + 1];
+        const float g0 = lv.table_de[tidx], g1 = lv.table_de[tidx + 1];
+        const float e_val = fmaf(frac, e1 - e0, e0);
+        if (is_i) e_lane += (double)e_val;
+        if (r > 1.0e-6f) {
+          const float de_val = fmaf(frac, g1 - g0, g0);
+          const float coeff = de_val / r;
+          gx += sign * coeff * ux;
+          gy += sign * coeff * uy;
+          gz += sign * coeff * uz;
+        }
+      } else {
+        const uint32_t p = lv.pair14_begin + idx;
+        const uint32_t ai = lv.pair14_i[p] - lv.atom_base;
+        const uint32_t ak = lv.pair14_j[p] - lv.atom_base;
+        const float ux = ws.coords[ai * 3 + 0] - ws.coords[ak * 3 + 0];
+        const float uy = ws.coords[ai * 3 + 1] - ws.coords[ak * 3 + 1];
+        const float uz = ws.coords[ai * 3 + 2] - ws.coords[ak * 3 + 2];
+        const float r2 = ux * ux + uy * uy + uz * uz;
+        const float r_core = lv.pair14_r_core[p];
+        if (r2 >= r_core * r_core) continue;
+        const float r = sqrtf(r2);
+        const float pen = r_core - r;
+        const float w_core = (float)a.p_w_core;
+        if (is_i) e_lane += (double)(w_core * pen * pen);
+        if (r > 1.0e-6f) {
+          const float coeff = (-2.0f * w_core * pen) / r;
+          gx += sign * coeff * ux;
+          gy += sign * coeff * uy;
+          gz += sign * coeff * uz;
+        }
+      }
+    }
+    ws.cart_grad[li * 3 + 0] = gx;
+    ws.cart_grad[li * 3 + 1] = gy;
+    ws.cart_grad[li * 3 + 2] = gz;
+  }
+  sub_mem_fence();
+  const double e_sum = sub_shfl_sum_double(e_lane);
+  if (lane == 0u) {
+    ctrl->energy = e_sum;
+    project_gradient_sub_f32(lv, state, ws, qgrad);
+  }
+}
+
+__device__ inline void bfgs_minimize_sub_f32(
+    const IlsKernelArgs &a, const LigandView &lv, const CoopWS &ws,
+    double *state_io, uint32_t max_iters, double grad_tol,
+    uint32_t max_ls_steps, SubCtrl *ctrl, uint32_t lane) {
+  const uint32_t d = 6u + lv.n_rot;
+  const uint32_t sst = a.sst;
+  double *cand = state_io + sst;
+  float *h = ws.h_inv;
+  float *g = ws.vec;
+  float *g_new = ws.vec + a.max_d;
+  float *p = ws.vec + 2u * a.max_d;
+  float *s_v = ws.vec + 3u * a.max_d;
+  float *y_v = ws.vec + 4u * a.max_d;
+  float *hy = ws.vec + 5u * a.max_d;
+  double f = 0.0;
+  uint32_t evals = 0u;
+  if (lane == 0u) {
+    for (uint32_t i = 0; i < d * d; ++i) h[i] = 0.0f;
+    for (uint32_t i = 0; i < d; ++i) h[i * d + i] = 1.0f;
+    for (uint32_t i = 0; i < 6u + a.max_rot; ++i) g[i] = 0.0f;
+    ctrl->stop = 0u; ctrl->fail = 0u; ctrl->df_stop = 0u; ctrl->bfgs_evals = 0u;
+  }
+  sub_mem_fence();
+  eval_from_coords_sub_f32(a, lv, ws, state_io, g, ctrl, lane);
+  sub_mem_fence();
+  f = ctrl->energy;
+  if (lane == 0u) {
+    evals = 1u;
+    ctrl->bfgs_f = f;
+    if (!isfinite(f)) ctrl->fail = 1u;
+  }
+  sub_mem_fence();
+  if (!ctrl->fail) {
+    for (uint32_t iter = 0; iter < max_iters; ++iter) {
+      if (lane == 0u) {
+        float g_inf = 0.0f;
+        for (uint32_t i = 0; i < d; ++i) {
+          const float ag = fabsf(g[i]);
+          if (ag > g_inf) g_inf = ag;
+        }
+        ctrl->stop = ((double)g_inf < grad_tol) ? 1u : 0u;
+        if (!ctrl->stop) {
+          float dg = 0.0f;
+          for (uint32_t i = 0; i < d; ++i) {
+            float sum = 0.0f;
+            const uint32_t row = i * d;
+            for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * g[j];
+            p[i] = -sum;
+            dg += g[i] * p[i];
+          }
+          if (!isfinite(dg) || dg >= 0.0f) {
+            for (uint32_t i = 0; i < d * d; ++i) h[i] = 0.0f;
+            for (uint32_t i = 0; i < d; ++i) h[i * d + i] = 1.0f;
+            dg = 0.0f;
+            for (uint32_t i = 0; i < d; ++i) { p[i] = -g[i]; dg += g[i] * p[i]; }
+            if (dg >= 0.0f) ctrl->stop = 1u;
+          }
+          if (!ctrl->stop) {
+            const float trans_norm = sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            const float rot_norm = sqrtf(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
+            float tors_max = 0.0f;
+            for (uint32_t k = 6; k < d; ++k) {
+              const float av = fabsf(p[k]);
+              if (av > tors_max) tors_max = av;
+            }
+            float max_ratio = trans_norm / 2.0f;
+            if (rot_norm > max_ratio) max_ratio = rot_norm;
+            if (tors_max > max_ratio) max_ratio = tors_max;
+            ctrl->alpha = (double)(max_ratio > 1.0f ? 1.0f / max_ratio : 1.0f);
+            ctrl->dg = (double)dg;
+          }
+        }
+      }
+      sub_mem_fence();
+      if (ctrl->stop) break;
+      if (lane == 0u) { ctrl->ls_acc = 0u; ctrl->fail = 0u; }
+      sub_mem_fence();
+      for (uint32_t ls = 0; ls < max_ls_steps; ++ls) {
+        if (lane == 0u) {
+          const double alpha = ctrl->alpha;
+          cand[0] = state_io[0] + alpha * (double)p[0];
+          cand[1] = state_io[1] + alpha * (double)p[1];
+          cand[2] = state_io[2] + alpha * (double)p[2];
+          const double domega[3] = {alpha * (double)p[3], alpha * (double)p[4], alpha * (double)p[5]};
+          double qexp[4], qm[4], qn[4];
+          quat_exp(domega, qexp);
+          quat_mul(qexp, state_io + 3, qm);
+          quat_normalize(qm, qn);
+          cand[3] = qn[0]; cand[4] = qn[1]; cand[5] = qn[2]; cand[6] = qn[3];
+          for (uint32_t k = 0; k < lv.n_rot; ++k) cand[7 + k] = state_io[7 + k] + alpha * (double)p[6 + k];
+        }
+        eval_from_coords_sub_f32(a, lv, ws, cand, g_new, ctrl, lane);
+        sub_mem_fence();
+        if (lane == 0u) {
+          ++evals;
+          const double fc = ctrl->energy;
+          if (isfinite(fc) && fc <= f + 1.0e-4 * ctrl->alpha * ctrl->dg) {
+            ctrl->ls_acc = 1u;
+            ctrl->f_new = fc;
+            copy_state_slot(state_io, cand, sst);
+          } else {
+            ctrl->alpha *= 0.5;
+          }
+        }
+        sub_mem_fence();
+        if (ctrl->ls_acc) break;
+      }
+      if (!ctrl->ls_acc) {
+        if (lane == 0u) {
+          for (uint32_t i = 0; i < d * d; ++i) h[i] = 0.0f;
+          for (uint32_t i = 0; i < d; ++i) h[i * d + i] = 1.0f;
+          for (uint32_t i = 0; i < d; ++i) p[i] = -g[i];
+          const float tn = sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+          const float rn = sqrtf(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
+          float tm = 0.0f;
+          for (uint32_t k = 6; k < d; ++k) { const float av = fabsf(p[k]); if (av > tm) tm = av; }
+          float mr = tn;
+          if (rn / 0.5f > mr) mr = rn / 0.5f;
+          if (tm / 0.5f > mr) mr = tm / 0.5f;
+          ctrl->alpha = (double)(mr > 1.0f ? 1.0f / mr : 1.0f);
+          ctrl->steep_acc = 0u;
+        }
+        sub_mem_fence();
+        for (uint32_t ls = 0; ls < 5u; ++ls) {
+          if (lane == 0u) {
+            const double alpha = ctrl->alpha;
+            cand[0] = state_io[0] + alpha * (double)p[0];
+            cand[1] = state_io[1] + alpha * (double)p[1];
+            cand[2] = state_io[2] + alpha * (double)p[2];
+            const double domega[3] = {alpha * (double)p[3], alpha * (double)p[4], alpha * (double)p[5]};
+            double qexp[4], qm[4], qn[4];
+            quat_exp(domega, qexp);
+            quat_mul(qexp, state_io + 3, qm);
+            quat_normalize(qm, qn);
+            cand[3] = qn[0]; cand[4] = qn[1]; cand[5] = qn[2]; cand[6] = qn[3];
+            for (uint32_t k = 0; k < lv.n_rot; ++k) cand[7 + k] = state_io[7 + k] + alpha * (double)p[6 + k];
+          }
+          eval_from_coords_sub_f32(a, lv, ws, cand, g_new, ctrl, lane);
+          sub_mem_fence();
+          if (lane == 0u) {
+            ++evals;
+            const double fc = ctrl->energy;
+            if (isfinite(fc) && fc < f) {
+              ctrl->steep_acc = 1u; ctrl->f_new = fc;
+              copy_state_slot(state_io, cand, sst);
+            } else {
+              ctrl->alpha *= 0.5;
+            }
+          }
+          sub_mem_fence();
+          if (ctrl->steep_acc) break;
+        }
+        if (!ctrl->steep_acc) break;
+      }
+      if (lane == 0u) {
+        const float alpha = (float)ctrl->alpha;
+        float sy = 0.0f;
+        for (uint32_t i = 0; i < d; ++i) {
+          s_v[i] = alpha * p[i];
+          y_v[i] = g_new[i] - g[i];
+          sy += s_v[i] * y_v[i];
+        }
+        if (sy > 1.0e-12f) {
+          const float rho = 1.0f / sy;
+          float y_h_y = 0.0f;
+          for (uint32_t i = 0; i < d; ++i) {
+            const uint32_t row = i * d;
+            float sum = 0.0f;
+            for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * y_v[j];
+            hy[i] = sum;
+            y_h_y += y_v[i] * sum;
+          }
+          const float c1 = (sy + y_h_y) * rho * rho;
+          for (uint32_t i = 0; i < d; ++i) {
+            const uint32_t row = i * d;
+            const float si = s_v[i], hyi = hy[i];
+            for (uint32_t j = 0; j < d; ++j) {
+              h[row + j] += c1 * si * s_v[j] - rho * (hyi * s_v[j] + si * hy[j]);
+            }
+          }
+        }
+        const double df = fabs(f - ctrl->f_new);
+        f = ctrl->f_new;
+        for (uint32_t i = 0; i < d; ++i) g[i] = g_new[i];
+        ctrl->df_stop = (df < 1.0e-7) ? 1u : 0u;
+      }
+      sub_mem_fence();
+      if (ctrl->df_stop) break;
+    }
+  }
+  if (lane == 0u) {
+    for (uint32_t k = 0; k < lv.n_rot; ++k) {
+      double phi = state_io[7 + k];
+      phi = fmod(phi + kPi, 2.0 * kPi);
+      if (phi < 0.0) phi += 2.0 * kPi;
+      state_io[7 + k] = phi - kPi;
+    }
+    ctrl->bfgs_f = f;
+    ctrl->bfgs_evals = evals;
+  }
+  sub_mem_fence();
+}
+
+__global__ void __launch_bounds__(64) ils_search_subwarp_kernel(IlsKernelArgs a) {
+  extern __shared__ char smem[];
+  const uint32_t tid = threadIdx.x;
+  const uint32_t group = tid >> 4u;
+  const uint32_t lane = tid & 15u;
+  const uint32_t wg = a.wave_offset + blockIdx.x * 4u + group;
+  if (wg >= a.total_workgroups) return;
+  const bg_hip_ils_batch_params_v1 &p = *a.params;
+  const bg_hip_ils_ligand_soa_v1 &lg = *a.lig;
+  const uint32_t l = p.walker_ligand_id[wg];
+  const uint32_t walker_local = p.walker_local_id[wg];
+  const uint32_t mc_steps_l = p.per_ligand_mc_steps[l];
+  const uint32_t local_cap = a.local_archive_cap;
+  const uint32_t sst = a.sst;
+  LigandView lv = make_ligand_view(a, p, lg, l);
+
+  const size_t per_walker = sub_shared_bytes_one(
+      a.max_atoms, a.max_heavy, a.max_nodes, a.max_rot, a.max_d, sst);
+  char *base = smem + (size_t)group * per_walker;
+  size_t off = 0;
+  auto take_f = [&](size_t count) -> float * {
+    off = (off + 3u) & ~(size_t)3u;
+    float *ptr = reinterpret_cast<float *>(base + off);
+    off += count * sizeof(float);
+    return ptr;
+  };
+  auto take_u = [&](size_t count) -> uint32_t * {
+    off = (off + 3u) & ~(size_t)3u;
+    uint32_t *ptr = reinterpret_cast<uint32_t *>(base + off);
+    off += count * sizeof(uint32_t);
+    return ptr;
+  };
+  auto take_d = [&](size_t count) -> double * {
+    off = (off + 7u) & ~(size_t)7u;
+    double *ptr = reinterpret_cast<double *>(base + off);
+    off += count * sizeof(double);
+    return ptr;
+  };
+  const size_t atoms3 = (size_t)a.max_atoms * 3u;
+  const size_t nodes3 = (size_t)a.max_nodes * 3u;
+  float *s_coords = take_f(atoms3);
+  float *s_ref = take_f(atoms3);
+  float *s_grad = take_f(atoms3);
+  float *s_rnodes = take_f((size_t)a.max_nodes * 9u);
+  float *s_onodes = take_f(nodes3);
+  float *s_uaxes = take_f(nodes3);
+  float *s_forces = take_f(nodes3);
+  float *s_torques = take_f(nodes3);
+  float *s_h = take_f((size_t)a.max_d * a.max_d);
+  float *s_vec = take_f(6u * (size_t)a.max_d);
+  uint32_t *s_heavy_idx = take_u((size_t)a.max_heavy);
+  double *s_states = take_d(3u * (size_t)sst);
+  off = (off + 7u) & ~(size_t)7u;
+  SubCtrl *ctrl = reinterpret_cast<SubCtrl *>(base + off);
+
+  CoopWS ws = make_coopws(a, wg, s_coords, s_ref, s_grad, s_rnodes, s_onodes,
+                          s_uaxes, s_forces, s_torques, s_heavy_idx);
+  ws.h_inv = s_h;
+  ws.vec = s_vec;
+  ws.states = s_states;
+
+  double gyration_radius = 1.0;
+  if (lane == 0u) {
+    double sum[3] = {0.0, 0.0, 0.0};
+    for (uint32_t i = 0; i < lv.n_atoms; ++i) {
+      const uint32_t gi = lv.atom_base + i;
+      if (lv.heavy_mask[gi]) {
+        sum[0] += (double)lv.heavy_coords_init[gi * 3 + 0];
+        sum[1] += (double)lv.heavy_coords_init[gi * 3 + 1];
+        sum[2] += (double)lv.heavy_coords_init[gi * 3 + 2];
+      }
+    }
+    const double inv_h = 1.0 / (double)(lv.n_heavy == 0 ? 1 : lv.n_heavy);
+    const double ro[3] = {sum[0] * inv_h, sum[1] * inv_h, sum[2] * inv_h};
+    double r2_sum = 0.0;
+    uint32_t hi = 0;
+    for (uint32_t i = 0; i < lv.n_atoms; ++i) {
+      const uint32_t gi = lv.atom_base + i;
+      const double dx = (double)lv.heavy_coords_init[gi * 3 + 0] - ro[0];
+      const double dy = (double)lv.heavy_coords_init[gi * 3 + 1] - ro[1];
+      const double dz = (double)lv.heavy_coords_init[gi * 3 + 2] - ro[2];
+      s_ref[i * 3 + 0] = (float)dx;
+      s_ref[i * 3 + 1] = (float)dy;
+      s_ref[i * 3 + 2] = (float)dz;
+      if (lv.heavy_mask[gi]) {
+        s_heavy_idx[hi++] = i;
+        r2_sum += dx * dx + dy * dy + dz * dz;
+      }
+    }
+    const double gyr = sqrt(r2_sum * inv_h);
+    gyration_radius = gyr > 1.0 ? gyr : 1.0;
+    for (size_t i = 0; i < atoms3; ++i) { s_coords[i] = 0.0f; s_grad[i] = 0.0f; }
+    for (size_t i = 0; i < 3u * sst; ++i) s_states[i] = 0.0;
+    for (uint32_t i = 0; i < lv.n_atoms; ++i) ws.atom_to_heavy[i] = 0xFFFFFFFFu;
+    for (uint32_t h = 0; h < lv.n_heavy; ++h) ws.atom_to_heavy[s_heavy_idx[h]] = h;
+    for (uint32_t h = 0; h <= lv.n_heavy; ++h) ws.incidence_offsets[h] = 0u;
+    for (uint32_t pp = lv.internal_begin; pp < lv.internal_end; ++pp) {
+      const uint32_t hi2 = ws.atom_to_heavy[lv.internal_pair_i[pp] - lv.atom_base];
+      const uint32_t hk2 = ws.atom_to_heavy[lv.internal_pair_j[pp] - lv.atom_base];
+      ws.incidence_offsets[hi2] += 1u;
+      ws.incidence_offsets[hk2] += 1u;
+    }
+    for (uint32_t pp = lv.pair14_begin; pp < lv.pair14_end; ++pp) {
+      const uint32_t hi2 = ws.atom_to_heavy[lv.pair14_i[pp] - lv.atom_base];
+      const uint32_t hk2 = ws.atom_to_heavy[lv.pair14_j[pp] - lv.atom_base];
+      ws.incidence_offsets[hi2] += 1u;
+      ws.incidence_offsets[hk2] += 1u;
+    }
+    uint32_t total_inc = 0u;
+    for (uint32_t h = 0; h <= lv.n_heavy; ++h) {
+      const uint32_t c = ws.incidence_offsets[h];
+      ws.incidence_offsets[h] = total_inc;
+      total_inc += c;
+    }
+    for (uint32_t h = 0; h < lv.n_heavy; ++h) {
+      const uint32_t local_atom = s_heavy_idx[h];
+      uint32_t pos = ws.incidence_offsets[h];
+      for (uint32_t pp = lv.internal_begin; pp < lv.internal_end; ++pp) {
+        const uint32_t ai = lv.internal_pair_i[pp] - lv.atom_base;
+        const uint32_t ak = lv.internal_pair_j[pp] - lv.atom_base;
+        if (ai == local_atom) ws.incidence_entries[pos++] = (pp - lv.internal_begin) | (1u << 29u);
+        else if (ak == local_atom) ws.incidence_entries[pos++] = (pp - lv.internal_begin) | (1u << 30u);
+      }
+      for (uint32_t pp = lv.pair14_begin; pp < lv.pair14_end; ++pp) {
+        const uint32_t ai = lv.pair14_i[pp] - lv.atom_base;
+        const uint32_t ak = lv.pair14_j[pp] - lv.atom_base;
+        if (ai == local_atom) ws.incidence_entries[pos++] = (pp - lv.pair14_begin) | (1u << 31u) | (1u << 29u);
+        else if (ak == local_atom) ws.incidence_entries[pos++] = (pp - lv.pair14_begin) | (1u << 31u) | (1u << 30u);
+      }
+    }
+    *ws.arch_count = 0u;
+    *ws.eval_count = 0u;
+  }
+  sub_mem_fence();
+  double *state0 = s_states;
+  double *state1 = s_states + sst;
+
+  SplitMix64 rng;
+  if (lane == 0u) {
+    rng.state = worker_seed_device(p.master_seed, walker_local);
+    bool guided = false;
+    if (p.guided_seed_offsets != nullptr && p.guided_seeds != nullptr) {
+      const uint32_t gbegin = p.guided_seed_offsets[l];
+      const uint32_t gend = p.guided_seed_offsets[l + 1u];
+      if (walker_local < gend - gbegin) {
+        const float *gs = p.guided_seeds + (size_t)(gbegin + walker_local) * 7u;
+        state1[0] = (double)gs[0]; state1[1] = (double)gs[1]; state1[2] = (double)gs[2];
+        double qraw[4] = {(double)gs[3], (double)gs[4], (double)gs[5], (double)gs[6]};
+        double qn[4];
+        quat_normalize(qraw, qn);
+        state1[3] = qn[0]; state1[4] = qn[1]; state1[5] = qn[2]; state1[6] = qn[3];
+        for (uint32_t k = 0; k < lv.n_rot; ++k) state1[7 + k] = 0.0;
+        guided = true;
+      }
+    }
+    if (!guided) random_initial_state_device(rng, lv, state1, sst);
+  }
+  sub_mem_fence();
+
+  bfgs_minimize_sub_f32(a, lv, ws, state1, p.mc_bfgs_iters, 1.0e-4, 8u, ctrl, lane);
+  double curr_e = 0.0;
+  uint32_t eval_total = 0u;
+  const double cluster_cutoff = (double)p.cluster_rmsd_milli / 1000.0;
+  if (lane == 0u) {
+    curr_e = ctrl->bfgs_f;
+    eval_total = ctrl->bfgs_evals;
+    copy_state_slot(state0, state1, sst);
+    fk_full_f32_lane0(lv, state0, ws);
+    insert_archive_f32(a, lv, ws, state0, ws.coords, curr_e, walker_local, 0u, cluster_cutoff);
+  }
+  sub_mem_fence();
+  for (uint32_t step = 1u; step <= mc_steps_l; ++step) {
+    if (lane == 0u) mutate_state_device(lv, state0, rng, gyration_radius, state1);
+    sub_mem_fence();
+    bfgs_minimize_sub_f32(a, lv, ws, state1, p.mc_bfgs_iters, 1.0e-4, 8u, ctrl, lane);
+    if (lane == 0u) {
+      const double opt_e = ctrl->bfgs_f;
+      eval_total += ctrl->bfgs_evals;
+      bool accept = false;
+      if (opt_e <= curr_e) accept = true;
+      else {
+        const double prob = exp(-(opt_e - curr_e) / kKBtKcal);
+        accept = rng.next_f64() < prob;
+      }
+      if (accept) { curr_e = opt_e; copy_state_slot(state0, state1, sst); }
+      const uint32_t count = *ws.arch_count;
+      bool should_try = count < local_cap;
+      if (!should_try && count > 0u) {
+        double max_e = -1.0e300;
+        for (uint32_t e = 0; e < count; ++e) if (ws.arch_energy[e] > max_e) max_e = ws.arch_energy[e];
+        should_try = opt_e < max_e;
+      }
+      if (should_try) {
+        fk_full_f32_lane0(lv, state1, ws);
+        insert_archive_f32(a, lv, ws, state1, ws.coords, opt_e, walker_local, step, cluster_cutoff);
+      }
+    }
+    sub_mem_fence();
+  }
+  if (lane == 0u) *ws.eval_count = eval_total;
+}
+
 __device__ inline bool tuple_gt(double e, uint32_t w, uint32_t s, double le, uint32_t lw, uint32_t ls) {
   if (e != le) return e > le;
   if (w != lw) return w > lw;
@@ -2817,6 +3502,10 @@ double g_last_host_ms = 0.0;
 uint32_t g_last_launch_count = 0;
 uint32_t g_last_total_wg = 0;
 uint64_t g_last_total_evals = 0;
+uint32_t g_last_pack_factor = 1;
+uint32_t g_last_packed_blocks = 0;
+uint32_t g_last_single_blocks = 0;
+uint32_t g_last_launch_blocks = 0;
 
 inline double now_ms() {
   using namespace std::chrono;
@@ -3106,22 +3795,14 @@ bg_hip_status bg_hip_grid_build(
         params->r_on, r_cut, params->w_g1, params->w_g2, params->w_rep,
         params->w_hyd, params->w_hb, params->soft_rep_scale, d_radial);
   }
-  herr = hipMemset(d_channels, 0, (size_t)channels_bytes64);
-  if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "channels memset"); }
-  if (n_active > 0) {
-    hipLaunchKernelGGL(grid_fill_kernel, dim3(nz, n_lt), dim3(64), 0, 0,
+  {
+    const uint32_t ny_tiles = (ny + kGridFillTileY - 1u) / kGridFillTileY;
+    const uint32_t nx_tiles = (nx + 63u) / 64u;
+    const dim3 grid(nz * ny_tiles, n_lt * nx_tiles, 1);
+    hipLaunchKernelGGL(grid_fill_kernel, grid, dim3(64), 0, 0,
         d_rec_x, d_rec_y, d_rec_z, d_rec_t, n_active, n_rt, n_lt, d_radial, n_bins,
         nx, ny, nz, params->origin[0], params->origin[1], params->origin[2],
-        params->spacing, r_cut, d_channels);
-  }
-  {
-    const size_t total_vox = (size_t)n_lt * voxels;
-    const uint32_t threads = 256;
-    uint32_t blocks = (uint32_t)((total_vox + threads - 1) / threads);
-    if (blocks == 0) blocks = 1;
-    if (blocks > 65535) blocks = 65535;
-    hipLaunchKernelGGL(grid_fill_cap_kernel, dim3(blocks), dim3(threads), 0, 0,
-        n_lt, nx, ny, nz, d_channels);
+        params->spacing, r_cut, ny_tiles, nx_tiles, d_channels);
   }
   herr = hipDeviceSynchronize();
   if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "grid build kernel"); }
@@ -3899,6 +4580,40 @@ bg_hip_ils_batch_result_v1 *compact_result_from_staging(
 
 extern "C" {
 
+size_t sub_shared_bytes_one_host(const BatchMeta &m) {
+  size_t off = 0;
+  auto add_f = [&](size_t count) {
+    off = (off + 3u) & ~(size_t)3u;
+    off += count * sizeof(float);
+  };
+  auto add_u = [&](size_t count) {
+    off = (off + 3u) & ~(size_t)3u;
+    off += count * sizeof(uint32_t);
+  };
+  auto add_d = [&](size_t count) {
+    off = (off + 7u) & ~(size_t)7u;
+    off += count * sizeof(double);
+  };
+  const size_t atoms3 = (size_t)m.max_atoms * 3u;
+  const size_t nodes3 = (size_t)m.max_nodes * 3u;
+  add_f(atoms3);
+  add_f(atoms3);
+  add_f(atoms3);
+  add_f((size_t)m.max_nodes * 9u);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f(nodes3);
+  add_f((size_t)m.max_d * m.max_d);
+  add_f(6u * (size_t)m.max_d);
+  add_u((size_t)m.max_heavy);
+  add_d(3u * (size_t)m.sst);
+  off = (off + 7u) & ~(size_t)7u;
+  off += sizeof(SubCtrl);
+  off = (off + 7u) & ~(size_t)7u;
+  return off;
+}
+
 size_t coop_shared_bytes(const BatchMeta &m, bool *bfgs_shared_out) {
   size_t off = 0;
   auto add_f = [&](size_t count) {
@@ -3986,13 +4701,37 @@ bg_hip_status bg_hip_ils_search_batch(
     if (hipEventCreate(&ev2) != hipSuccess) ev2 = nullptr;
   }
   const bool use_events = ev0 != nullptr && ev1 != nullptr && ev2 != nullptr;
+  const size_t sub_one_shmem = sub_shared_bytes_one_host(m);
+  const size_t sub_block_shmem = 4u * sub_one_shmem;
+  const bool subwarp_fits = sub_block_shmem <= 65536u;
+  if (subwarp_fits && sub_block_shmem > 48u * 1024u) {
+    herr = hipFuncSetAttribute(reinterpret_cast<const void *>(ils_search_subwarp_kernel),
+                               hipFuncAttributeMaxDynamicSharedMemorySize, 65536);
+    if (herr != hipSuccess) {
+      return fail_hip(herr, err_buf, err_buf_len, "hipFuncSetAttribute subwarp search kernel");
+    }
+  }
   if (use_events) (void)hipEventRecord(ev0, nullptr);
   uint32_t launches = 0;
+  uint32_t packed_blocks_total = 0;
+  uint32_t single_blocks_total = 0;
+  uint32_t launch_blocks_total = 0;
+  uint32_t pack_factor_used = subwarp_fits ? 4u : 1u;
   for (uint32_t offset = 0; offset < twg; offset += BG_HIP_ILS_MAX_BATCH_WORKGROUPS) {
     uint32_t wave_n = twg - offset;
     if (wave_n > BG_HIP_ILS_MAX_BATCH_WORKGROUPS) wave_n = BG_HIP_ILS_MAX_BATCH_WORKGROUPS;
     args.wave_offset = offset;
-    hipLaunchKernelGGL(ils_search_kernel, dim3(wave_n), dim3(64), coop_shmem, 0, args);
+    if (subwarp_fits && wave_n >= 256u) {
+      const uint32_t n_blocks = (wave_n + 3u) / 4u;
+      hipLaunchKernelGGL(ils_search_subwarp_kernel, dim3(n_blocks), dim3(64), sub_block_shmem, 0, args);
+      packed_blocks_total += n_blocks;
+      launch_blocks_total += n_blocks;
+    } else {
+      hipLaunchKernelGGL(ils_search_kernel, dim3(wave_n), dim3(64), coop_shmem, 0, args);
+      single_blocks_total += wave_n;
+      launch_blocks_total += wave_n;
+      pack_factor_used = 1u;
+    }
     ++launches;
   }
   if (use_events) (void)hipEventRecord(ev1, nullptr);
@@ -4027,6 +4766,10 @@ bg_hip_status bg_hip_ils_search_batch(
   g_last_host_ms = host_ms;
   g_last_launch_count = launches;
   g_last_total_wg = twg;
+  g_last_pack_factor = pack_factor_used;
+  g_last_packed_blocks = packed_blocks_total;
+  g_last_single_blocks = single_blocks_total;
+  g_last_launch_blocks = launch_blocks_total;
   *out_result = res;
   return BG_HIP_OK;
 }
@@ -4245,6 +4988,41 @@ bg_hip_status bg_hip_ils_eval_fixed_pose(
   *out_energy = energy;
   *out_n_atoms = nat;
   return BG_HIP_OK;
+}
+
+int32_t bg_hip_ils_query_kernel_occupancy(
+    uint32_t single_shared,
+    uint32_t *single_blocks, uint32_t *single_regs, uint32_t *single_local,
+    uint32_t packed_shared,
+    uint32_t *packed_blocks, uint32_t *packed_regs, uint32_t *packed_local) {
+  hipFuncAttributes attr_single, attr_packed;
+  if (hipFuncGetAttributes(&attr_single, reinterpret_cast<const void *>(ils_search_kernel)) != hipSuccess) {
+    return BG_HIP_ERR_HIP;
+  }
+  if (hipFuncGetAttributes(&attr_packed, reinterpret_cast<const void *>(ils_search_subwarp_kernel)) != hipSuccess) {
+    return BG_HIP_ERR_HIP;
+  }
+  int nb_single = 0, nb_packed = 0;
+  (void)hipOccupancyMaxActiveBlocksPerMultiprocessor(&nb_single, ils_search_kernel, 64, single_shared);
+  (void)hipOccupancyMaxActiveBlocksPerMultiprocessor(&nb_packed, ils_search_subwarp_kernel, 64, packed_shared);
+  if (single_blocks) *single_blocks = (uint32_t)nb_single;
+  if (single_regs) *single_regs = (uint32_t)attr_single.numRegs;
+  if (single_local) *single_local = (uint32_t)attr_single.localSizeBytes;
+  if (packed_blocks) *packed_blocks = (uint32_t)nb_packed;
+  if (packed_regs) *packed_regs = (uint32_t)attr_packed.numRegs;
+  if (packed_local) *packed_local = (uint32_t)attr_packed.localSizeBytes;
+  return BG_HIP_OK;
+}
+
+void bg_hip_ils_get_last_schedule_stats(
+    uint32_t *pack_factor,
+    uint32_t *packed_blocks,
+    uint32_t *single_blocks,
+    uint32_t *launch_blocks) {
+  if (pack_factor != nullptr) *pack_factor = g_last_pack_factor;
+  if (packed_blocks != nullptr) *packed_blocks = g_last_packed_blocks;
+  if (single_blocks != nullptr) *single_blocks = g_last_single_blocks;
+  if (launch_blocks != nullptr) *launch_blocks = g_last_launch_blocks;
 }
 
 void bg_hip_ils_get_last_stats(

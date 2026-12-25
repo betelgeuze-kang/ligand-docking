@@ -304,6 +304,16 @@
         </div>
       </div>
 
+      <div class="panel-section" id="physicsMetadataPanel" hidden>
+        <h3 class="panel-title">Physics metadata (Wave B/C)</h3>
+        <div id="physicsMetadataBadges" class="physics-metadata-badges"></div>
+        <div id="physicsMetadataToggles" class="physics-metadata-toggles">
+          <label class="docking-checkbox-label"><input type="checkbox" id="toggleMetalIons" checked/> Metal ions <span class="physics-dot physics-dot-metal"></span></label>
+          <label class="docking-checkbox-label"><input type="checkbox" id="toggleBindingWaters" checked/> Binding waters <span class="physics-dot physics-dot-water"></span></label>
+          <label class="docking-checkbox-label"><input type="checkbox" id="toggleFlexResidues" checked/> Flexible sidechains / chi <span class="physics-dot physics-dot-flex"></span></label>
+        </div>
+        <div id="physicsMetadataEmpty" class="status-banner muted">No physics metadata reported for this result.</div>
+      </div>
       <div class="panel-section" id="interactionLegendPanel">
         <h3 class="panel-title">결합 유형 범례</h3>
         <div id="interactionLegend" class="legend-scale">

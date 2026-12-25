@@ -3262,3 +3262,16 @@ input[type="range"]::-moz-range-track {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Wave C physics metadata badges and interactive toggles */
+.physics-metadata-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.physics-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
+.physics-badge-metal { background: rgba(249, 115, 22, 0.16); border-color: #f97316; color: #fb923c; }
+.physics-badge-water { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc; }
+.physics-badge-flex { background: rgba(168, 85, 247, 0.16); border-color: #a855f7; color: #d8b4fe; }
+.physics-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+.physics-dot-metal { background: #f97316; }
+.physics-dot-water { background: #38bdf8; }
+.physics-dot-flex { background: #a855f7; }
+.physics-metadata-toggles { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.physics-metadata-toggles.is-empty { display: none; }

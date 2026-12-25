@@ -368,6 +368,7 @@ def _base_probe_dict(library_path: str | None = None, library_sha256: str | None
         "fallback_to_cpu": False,
         "metal_coordination_supported": False,
         "keep_binding_waters_supported": False,
+        "flex_residues_supported": False,
         "requires_rocm": QUALIFIED_ROCM_RELEASE,
         "numpy_only": True,
         "torch_imported": False,
@@ -1239,6 +1240,7 @@ def prepare_hip_ils_batch(
     guided_seeds: Any = None,
     metal_coordination: bool = False,
     keep_binding_waters: bool = False,
+    flex_residues: Any = None,
     grid_spacing: float = 0.30,
     grid_margin: float = 3.0,
     grid_precision: str = "f32",
@@ -1250,12 +1252,13 @@ def prepare_hip_ils_batch(
         raise ValueError(f"len(cases) cannot exceed {MAX_BATCH_LIGANDS}")
     if str(grid_precision).lower() not in {"f32", "fp32", "float32"}:
         raise ValueError("hip_ils GPU provider supports grid_precision='f32' only")
-    if bool(metal_coordination) or bool(keep_binding_waters):
+    if bool(metal_coordination) or bool(keep_binding_waters) or flex_residues is not None:
         unsupported = [
             name
             for name, flag in (
                 ("metal_coordination", bool(metal_coordination)),
                 ("keep_binding_waters", bool(keep_binding_waters)),
+                ("flex_residues", flex_residues is not None),
             )
             if flag
         ]
@@ -1700,6 +1703,18 @@ def _make_batch_params(pb: _PreparedBatch, grid: HipReceptorGridSession, lig_soa
     return p
 
 
+def _get_last_schedule_stats(lib: ctypes.CDLL) -> dict[str, Any]:
+    if not hasattr(lib, "bg_hip_ils_get_last_schedule_stats"):
+        return {"pack_factor": 1, "packed_blocks": 0, "single_blocks": 0, "launch_blocks": 0}
+    fn = lib.bg_hip_ils_get_last_schedule_stats
+    fn.argtypes = [ctypes.POINTER(ctypes.c_uint32)] * 4
+    fn.restype = None
+    pf = ctypes.c_uint32(1); pb = ctypes.c_uint32(0); sb = ctypes.c_uint32(0); lb = ctypes.c_uint32(0)
+    fn(ctypes.byref(pf), ctypes.byref(pb), ctypes.byref(sb), ctypes.byref(lb))
+    return {"pack_factor": int(pf.value), "packed_blocks": int(pb.value),
+            "single_blocks": int(sb.value), "launch_blocks": int(lb.value)}
+
+
 def _get_last_stats(lib: ctypes.CDLL) -> dict[str, Any]:
     total_evals = ctypes.c_uint64(0)
     h2d = ctypes.c_double(0.0)
@@ -1789,6 +1804,7 @@ def invoke_search_abi_for_test(
         if out_ptr.value:
             loaded.lib.bg_hip_ils_batch_result_destroy(out_ptr)
     stats = _get_last_stats(loaded.lib)
+    stats.update(_get_last_schedule_stats(loaded.lib))
     return {
         "raw": raw,
         "stats": stats,
@@ -1952,78 +1968,90 @@ def _polish_one_basin(
 
 
 def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[list[list[dict[str, Any]]], list[float]]:
-    """Exact single-point pre-screen of C-ABI candidate basins + n_polish BFGS polishes.
+    """Single native PyO3 call: parallel exact pre-screen + BFGS polish for all ligands.
 
-    The GPU merge retains up to candidate_n_polish distinct basins per ligand
-    (default max(n_polish, min(64, 2*n_polish))).  This provider evaluates the
-    authoritative exact ScorerV2 total_score at each candidate state once
-    (cheap native single-point evaluation, no optimization), selects the top
-    requested n_polish basins deterministically, and runs the exact f64 BFGS
-    polish on those n_polish basins.  Returned pose count is <= n_polish.
+    Calls ``betelgeuze_engine_v2_native.polish_basins_batch_parallel`` once with the
+    per-ligand native scorer contexts, native TorsionTrees, and C-ABI candidate basins.
+    The native function releases the GIL and parallelizes both exact single-point
+    pre-screening and top-``n_polish`` exact f64 BFGS polish across the globally cached
+    Rayon pool.  Exact single-point score selection and final pose ordering are
+    deterministic.  When multiple ligands are polished in this one parallel batch call,
+    the per-ligand ``exact_polish_ms`` is the amortized mean share of the shared wall
+    time so that summing per-ligand values equals the measured parallel wall time.
     """
-    poses_by_ligand: list[list[dict[str, Any]]] = []
-    polish_ms_by_ligand: list[float] = []
+    t0 = time.perf_counter()
+    native = _import_native()
+    polish_fn = getattr(native, "polish_basins_batch_parallel", None)
+    if polish_fn is None:
+        raise RuntimeError(
+            "native module is missing polish_basins_batch_parallel; rebuild the "
+            "Wave C native extension (isolated /tmp build) before running GPU ILS polish"
+        )
     lig_offsets = raw["ligand_basin_offsets"]
     tors_offsets = raw["basin_torsion_offsets"]
+    payload: list[dict[str, Any]] = []
     for li, meta in enumerate(pb.ligand_meta):
-        t0 = time.perf_counter()
-        tree = pb.native_tree(li)
         ctx = meta.get("polish_ctx")
         if ctx is None:
             ctx = meta["session"]._native
         ctx = getattr(ctx, "_native", ctx)
         n_rot = int(meta["n_rot"])
-        candidates: list[dict[str, Any]] = []
+        candidates: list[tuple[list[float], list[float], list[float], float, int, int]] = []
         for bi in range(int(lig_offsets[li]), int(lig_offsets[li + 1])):
-            trans = raw["basin_translation"][bi].tolist()
-            quat = _normalize_quat_vec(raw["basin_quaternion"][bi].tolist())
+            trans = [float(x) for x in raw["basin_translation"][bi]]
+            quat = [float(x) for x in raw["basin_quaternion"][bi]]
             tors_start = int(tors_offsets[bi])
-            tors = raw["basin_torsions"][tors_start: tors_start + n_rot].tolist()
-            t_arr = np.ascontiguousarray(trans, dtype=np.float64)
-            q_arr = np.ascontiguousarray(quat, dtype=np.float64)
-            p_arr = np.ascontiguousarray(tors, dtype=np.float64)
-            coords = tree.forward_kinematics(t_arr, q_arr, p_arr)
-            terms = dict(ctx.score_terms(np.ascontiguousarray(coords, dtype=np.float64), False))
-            candidates.append({
-                "raw_index": int(bi),
-                "prescreen_score": float(terms["total_score"]),
-                "worker_id": int(raw["basin_worker_id"][bi]),
-                "step_id": int(raw["basin_step_id"][bi]),
-                "translation": trans,
-                "quaternion": quat,
-                "torsions": tors,
-                "grid_energy": float(raw["basin_grid_energy"][bi]),
-            })
-        candidates.sort(key=lambda c: (c["prescreen_score"], c["worker_id"], c["step_id"]))
-        selected = candidates[: pb.n_polish]
+            tors = [float(x) for x in raw["basin_torsions"][tors_start: tors_start + n_rot]]
+            candidates.append((
+                trans,
+                quat,
+                tors,
+                float(raw["basin_grid_energy"][bi]),
+                int(raw["basin_worker_id"][bi]),
+                int(raw["basin_step_id"][bi]),
+            ))
+        payload.append({
+            "scorer_ctx": ctx,
+            "tree": pb.native_tree(li),
+            "candidates": candidates,
+        })
+    polished = polish_fn(
+        payload,
+        n_polish=int(pb.n_polish),
+        polish_bfgs_iters=int(pb.polish_bfgs_iters),
+        thread_count=int(pb.thread_count),
+    )
+    if len(polished) != pb.num_ligands:
+        raise RuntimeError(
+            f"polish_basins_batch_parallel returned {len(polished)} ligands for {pb.num_ligands}"
+        )
+    poses_by_ligand: list[list[dict[str, Any]]] = []
+    for li in range(pb.num_ligands):
         poses: list[dict[str, Any]] = []
-        for cand in selected:
-            polished = _polish_one_basin(
-                tree, ctx, cand["translation"], cand["quaternion"], cand["torsions"],
-                max_iters=pb.polish_bfgs_iters,
-            )
-            terms = dict(polished["score_terms"])
+        for pose in polished[li]:
+            pdict = dict(pose)
+            terms = dict(pdict.get("score_terms", {}))
             for key in ("hbond_count", "hydrophobic_count", "clash_count"):
                 if key in terms:
                     terms[key] = int(terms[key])
-            polished["score_terms"] = terms
-            polished["grid_energy"] = float(cand["grid_energy"])
-            polished["worker_id"] = int(cand["worker_id"])
-            polished["step_id"] = int(cand["step_id"])
-            polished["prescreen_score"] = float(cand["prescreen_score"])
-            poses.append(polished)
-        poses.sort(key=lambda p: (
-            float(p["total_score"]), int(p["worker_id"]), int(p["step_id"])
-        ))
-        for idx, pose in enumerate(poses):
-            pose["index"] = idx
-            pose["grid_energy"] = float(pose["grid_energy"])
-            pose["worker_id"] = int(pose["worker_id"])
-            pose["step_id"] = int(pose["step_id"])
-            pose["polish_evals"] = int(pose["polish_evals"])
-            pose["total_score"] = float(pose["total_score"])
+            pdict["score_terms"] = terms
+            pdict["coordinates"] = np.ascontiguousarray(pdict["coordinates"], dtype=np.float64)
+            pdict["translation"] = [float(x) for x in pdict["translation"]]
+            pdict["quaternion"] = [float(x) for x in pdict["quaternion"]]
+            pdict["torsions"] = [float(x) for x in pdict["torsions"]]
+            pdict["grid_energy"] = float(pdict["grid_energy"])
+            pdict["worker_id"] = int(pdict["worker_id"])
+            pdict["step_id"] = int(pdict["step_id"])
+            pdict["polish_evals"] = int(pdict["polish_evals"])
+            pdict["total_score"] = float(pdict["total_score"])
+            poses.append(pdict)
         poses_by_ligand.append(poses)
-        polish_ms_by_ligand.append((time.perf_counter() - t0) * 1000.0)
+    total_ms = (time.perf_counter() - t0) * 1000.0
+    # execute_prepared_hip_ils sums cpu_polish_ms_per_ligand into total_cpu_polish_ms;
+    # amortize the single parallel native batch wall time across ligands so the sum
+    # equals the measured wall time exactly (per-ligand value is the mean share).
+    n_lig = max(1, pb.num_ligands)
+    polish_ms_by_ligand = [float(total_ms) / float(n_lig)] * pb.num_ligands
     return poses_by_ligand, polish_ms_by_ligand
 
 
@@ -2109,6 +2137,10 @@ def execute_prepared_hip_ils(
                 "gpu_e2e_ms": float(grid_build_ms + search_call_ms + polish_ms_by_ligand[li]),
                 "launch_count": int(stats["launch_count"]),
                 "total_workgroups": int(stats["total_workgroups"]),
+                "pack_factor": int(stats.get("pack_factor", 1)),
+                "packed_blocks": int(stats.get("packed_blocks", 0)),
+                "single_blocks": int(stats.get("single_blocks", 0)),
+                "launch_blocks": int(stats.get("launch_blocks", 0)),
                 "grid_bytes": int(grid.grid_bytes),
             },
             **CLAIM_FLAGS,
@@ -2140,6 +2172,10 @@ def execute_prepared_hip_ils(
         "search_plus_grid_ms": float(grid_build_ms + search_call_ms),
         "total_mc_evals": int(stats["total_mc_evals"]),
         "launch_count": int(stats["launch_count"]),
+        "pack_factor": int(stats.get("pack_factor", 1)),
+        "packed_blocks": int(stats.get("packed_blocks", 0)),
+        "single_blocks": int(stats.get("single_blocks", 0)),
+        "launch_blocks": int(stats.get("launch_blocks", 0)),
         "raw_num_basins_total": int(raw["num_basins_total"]),
         "wall_ms": float((time.perf_counter() - t_start) * 1000.0),
         "grid_metadata": dict(grid.metadata),
@@ -2205,6 +2241,7 @@ def run_hip_ils_docking(
     receptor_grid_cache: Any = None,
     metal_coordination: bool = False,
     keep_binding_waters: bool = False,
+    flex_residues: Any = None,
 ) -> dict[str, Any]:
     """Drop-in GPU ILS entry point mirroring native ``run_rust_ils_docking``."""
     _require_library()
@@ -2224,6 +2261,7 @@ def run_hip_ils_docking(
         guided_seeds=guided_seeds,
         metal_coordination=metal_coordination,
         keep_binding_waters=keep_binding_waters,
+        flex_residues=flex_residues,
         grid_spacing=grid_spacing,
         grid_margin=grid_margin,
         grid_precision=grid_precision,
@@ -2264,6 +2302,7 @@ def run_hip_ils_docking_batch(
     polish: bool = True,
     metal_coordination: bool = False,
     keep_binding_waters: bool = False,
+    flex_residues: Any = None,
 ) -> list[dict[str, Any]]:
     """Batch entry point: one grid build + one wave-split search launch."""
     _require_library()
@@ -2289,6 +2328,7 @@ def run_hip_ils_docking_batch(
         guided_seeds=guided_seeds,
         metal_coordination=metal_coordination,
         keep_binding_waters=keep_binding_waters,
+        flex_residues=flex_residues,
         grid_spacing=grid_spacing,
         grid_margin=grid_margin,
         grid_precision=grid_precision,
@@ -2332,6 +2372,7 @@ def eval_fixed_pose_hip(
     use_grid_cache: bool = False,
     metal_coordination: bool = False,
     keep_binding_waters: bool = False,
+    flex_residues: Any = None,
 ) -> dict[str, Any]:
     """Diagnostic GPU fixed-pose FK + energy/gradient evaluation (f32 grid/table)."""
     loaded, _ = _require_library()
@@ -2345,6 +2386,7 @@ def eval_fixed_pose_hip(
         grid_precision=grid_precision,
         metal_coordination=metal_coordination,
         keep_binding_waters=keep_binding_waters,
+        flex_residues=flex_residues,
     )
     meta = pb.ligand_meta[0]
     n_rot = int(meta["n_rot"])
