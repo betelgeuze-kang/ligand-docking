@@ -12,11 +12,8 @@ CPU exact f64 polish.  All claim flags remain False.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
-import math
-import os
 from pathlib import Path
 import re
 import statistics
@@ -145,7 +142,6 @@ def _sha(arr) -> str:
 
 
 def _cpu_single(native, data, settings, *, prebuild_palette: bool):
-    from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
     # warmup same as Wave A: tiny run with cache excluded from timing
     small = dict(settings, exhaustiveness=2, mc_steps=2, n_polish=1)
     try:

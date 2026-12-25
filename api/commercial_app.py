@@ -1569,6 +1569,12 @@ def _hip_ils_feature() -> dict[str, Any]:
         "no_cpu_fallback": True,
         "detail": detail,
     }
+    feature["metal_coordination_supported"] = bool(
+        provider_probe.get("metal_coordination_supported", False)
+    )
+    feature["keep_binding_waters_supported"] = bool(
+        provider_probe.get("keep_binding_waters_supported", False)
+    )
     for key in (
         "library_path",
         "device",
@@ -1785,6 +1791,23 @@ def _validate_job_feature_options(
     )
     if search_backend == "hip_ils":
         feature = features.get("hip_ils")
+        unsupported_physics = [
+            name
+            for name, cap_key in (
+                ("metal_coordination", "metal_coordination_supported"),
+                ("keep_binding_waters", "keep_binding_waters_supported"),
+            )
+            if options.get(name) is True
+            and isinstance(feature, Mapping)
+            and feature.get(cap_key) is False
+        ]
+        if unsupported_physics:
+            raise _FeatureUnavailableError(
+                "hip_ils_unsupported_physics: search_backend='hip_ils' does "
+                f"not yet support {', '.join(unsupported_physics)}; "
+                "fail-closed (no silent ignore and no CPU fallback)",
+                "hip_ils_unsupported_physics",
+            )
         backend_status = (
             feature.get("backend_status")
             if isinstance(feature, Mapping)

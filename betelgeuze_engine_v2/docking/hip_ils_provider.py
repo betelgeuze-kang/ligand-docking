@@ -366,6 +366,8 @@ def _base_probe_dict(library_path: str | None = None, library_sha256: str | None
         "max_local_archive": MAX_LOCAL_ARCHIVE,
         "max_n_polish": MAX_N_POLISH,
         "fallback_to_cpu": False,
+        "metal_coordination_supported": False,
+        "keep_binding_waters_supported": False,
         "requires_rocm": QUALIFIED_ROCM_RELEASE,
         "numpy_only": True,
         "torch_imported": False,
@@ -1248,6 +1250,20 @@ def prepare_hip_ils_batch(
         raise ValueError(f"len(cases) cannot exceed {MAX_BATCH_LIGANDS}")
     if str(grid_precision).lower() not in {"f32", "fp32", "float32"}:
         raise ValueError("hip_ils GPU provider supports grid_precision='f32' only")
+    if bool(metal_coordination) or bool(keep_binding_waters):
+        unsupported = [
+            name
+            for name, flag in (
+                ("metal_coordination", bool(metal_coordination)),
+                ("keep_binding_waters", bool(keep_binding_waters)),
+            )
+            if flag
+        ]
+        raise ValueError(
+            "hip_ils_unsupported_physics: GPU-resident HIP ILS kernels do not "
+            f"yet implement {', '.join(unsupported)}; fail-closed (no silent "
+            "ignore and no CPU fallback)"
+        )
     requested_e = int(exhaustiveness)
     if requested_e < 1 or requested_e > MAX_WALKERS_PER_LIGAND:
         raise ValueError(f"exhaustiveness must be in [1, {MAX_WALKERS_PER_LIGAND}]")

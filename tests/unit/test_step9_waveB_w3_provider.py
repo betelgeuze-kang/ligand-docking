@@ -216,3 +216,68 @@ def test_speedup_arithmetic_invariants():
     assert len(mod.COHORT_10) == 10
     assert {"1gpk", "1h23", "3ag9"}.issubset(set(mod.COHORT_10))
     assert mod.VRAM_LIMIT_BYTES == int(12.8 * 1024 ** 3)
+
+
+def test_hip_ils_rejects_unsupported_metal_and_water_physics_fail_closed(tmp_path):
+    """Adversarial regression guard: hip_ils must fail closed (never silently
+    ignore) when metal_coordination=True or keep_binding_waters=True is requested.
+    """
+    from fastapi.testclient import TestClient
+
+    from api.commercial_app import create_app
+    from betelgeuze_app import docking_pipeline as dp
+    from betelgeuze_engine_v2.docking import hip_ils_provider as mod
+
+    info = mod.probe()
+    assert info["metal_coordination_supported"] is False
+    assert info["keep_binding_waters_supported"] is False
+
+    # 1. Provider prepare_hip_ils_batch rejects metal_coordination=True / keep_binding_waters=True
+    for flag_name in ("metal_coordination", "keep_binding_waters"):
+        with pytest.raises(ValueError, match="hip_ils_unsupported_physics"):
+            mod.prepare_hip_ils_batch(
+                [{"scorer_v2_session": object()}],
+                **{flag_name: True},
+            )
+
+    # 2. Pipeline run_docking_pipeline fails closed with hip_ils_unsupported_physics
+    fixture_dir = ROOT / "tests" / "fixtures" / "prepared_peptide_v1"
+    receptor = fixture_dir / "asg_heavy.pdb"
+    ligand = fixture_dir / "ethanol_explicit.sdf"
+    pocket = {"center": [0.0, 0.0, 0.0], "size": [12.0, 12.0, 12.0]}
+    for flag_name in ("metal_coordination", "keep_binding_waters"):
+        res = dp.run_docking_pipeline(
+            receptor,
+            ligand,
+            tmp_path / f"pipe-{flag_name}",
+            pocket=pocket,
+            scorer_version="v2",
+            search_engine="ils",
+            search_backend="hip_ils",
+            top_k=1,
+            refine=False,
+            max_conformers=1,
+            **{flag_name: True},
+        )
+        assert res["status"] == "failed"
+        assert res["error_code"] == "hip_ils_unsupported_physics"
+        assert flag_name in str(res["error"])
+
+    # 3. Commercial API rejects with HTTP 400 hip_ils_unsupported_physics
+    with TestClient(create_app(work_dir=tmp_path / "api")) as client:
+        for flag_name in ("metal_coordination", "keep_binding_waters"):
+            resp = client.post(
+                "/api/v1/docking/jobs",
+                json={
+                    "receptor": {
+                        "filename": "asg_heavy.pdb",
+                        "content": receptor.read_text(encoding="utf-8"),
+                    },
+                    "ligand_smiles": "CCO",
+                    "search_backend": "hip_ils",
+                    flag_name: True,
+                },
+            )
+            assert resp.status_code == 400, resp.text
+            assert "hip_ils_unsupported_physics" in resp.text
+            assert flag_name in resp.text

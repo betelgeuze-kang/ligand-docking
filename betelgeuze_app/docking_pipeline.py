@@ -2765,6 +2765,21 @@ def run_docking_pipeline(
                 error_code="metal_water_option_unsupported",
             )
         if search_backend == "hip_ils":
+            if metal_coordination or keep_binding_waters:
+                unsupported = [
+                    name
+                    for name, enabled in (
+                        ("metal_coordination", metal_coordination),
+                        ("keep_binding_waters", keep_binding_waters),
+                    )
+                    if enabled
+                ]
+                raise DockingPipelineError(
+                    "hip_ils_unsupported_physics: search_backend='hip_ils' "
+                    f"does not yet support {', '.join(unsupported)}; "
+                    "fail-closed (no silent ignore and no CPU fallback)",
+                    error_code="hip_ils_unsupported_physics",
+                )
             if scorer_version != "v2":
                 raise DockingPipelineError(
                     "hip_ils_unavailable: search_backend='hip_ils' requires "

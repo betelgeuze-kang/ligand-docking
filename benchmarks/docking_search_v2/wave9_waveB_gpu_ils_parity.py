@@ -283,7 +283,6 @@ def _heavy_only_oracle(case):
 def _fixed_pose_parity(provider, case) -> dict:
     import betelgeuze_engine_v2_native as native
     from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
-    import dataclasses
     sess = case["sess"]
     native, ctxh, agh, heavy_idx = _heavy_only_oracle(case)
     nt = native.NativeTorsionTree(case["ref_coords"], case["heavy_mask"], case["bonds"], case["rotatable_bonds"])
