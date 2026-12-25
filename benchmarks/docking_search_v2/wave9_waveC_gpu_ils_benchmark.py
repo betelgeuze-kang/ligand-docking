@@ -2,7 +2,7 @@
 """Step 9 Wave C GPU-resident ILS speed matrix + VRAM probe (ROCm gfx1030).
 
 Control = Wave C isolated rebuilt Optimized-AVX2 x86-64-v3 native module (same run_rust_ils_docking path), 4 threads, f32 grid.
-GPU = Wave C ROCm gfx1030 provider (hip grid build + wave-split ILS batch +
+GPU = Wave C follow-up ROCm gfx1030 provider (hip grid build + wave-split ILS batch +
 D2H final basins + CPU exact f64 rust-native ScorerV2 polish).
 
 Speedup convention (never inverted): speedup = cpu_avx2_ms / gpu_e2e_ms,
@@ -497,8 +497,6 @@ def _run_batch_workload(args, native, provider, *, label: str, settings, dataset
     ):
         if len(data_list) < (50 if n_label == "N50" else 200):
             raise RuntimeError("insufficient ligand data")
-        monkey = VramMonitor()
-        monkey.start()
         cpu = _cpu_batch(native, data_list, settings)
         cases = [
             {
@@ -518,6 +516,11 @@ def _run_batch_workload(args, native, provider, *, label: str, settings, dataset
             grid_precision="f32",
         )
         gpu = _gpu_batch(pb, provider)
+        # VRAM probe is measured in a separate call so rocm-smi polling cannot perturb
+        # the timed GPU execution (rocm-smi subprocess polling slows ROCm kernels).
+        monkey = VramMonitor()
+        monkey.start()
+        _ = _gpu_batch(pb, provider)
         vram = monkey.stop()
         speed = _speedup(cpu["wall_ms"], gpu["gpu_e2e_ms"])
         n_lig = len(data_list)
@@ -565,6 +568,7 @@ def _run_batch_workload(args, native, provider, *, label: str, settings, dataset
         "settings": settings,
         "description": (
             f"{label}: exhaustiveness={settings['exhaustiveness']}, mc_steps={settings['mc_steps']} (native auto heuristic), "
+            f"timed calls have NO rocm-smi polling (separate VRAM probe call); "
             f"n_polish={settings['n_polish']}, thread_count=4, grid f32; same-receptor batch; 1 timed sample after tiny warmup"
         ),
         "datasets": {
@@ -608,7 +612,7 @@ def main() -> int:
         "generated_at_unix": time.time(),
         "speedup_definition": "speedup = cpu_avx2_ms / gpu_e2e_ms (never inverted); gpu_e2e_ms = H2D + hip_grid_build + hip_ils_search_batch + D2H + CPU exact f64 polish",
         "control": {
-            "backend": "Wave C isolated rebuilt Optimized-AVX2 x86-64-v3 native module (same run_rust_ils_docking path)",
+            "backend": "Wave C follow-up merged-main x86-64-v3 native module (isolated rebuild; same run_rust_ils_docking path)",
             "native_module": getattr(native, "__file__", None),
             "build_info": build_info,
             "thread_count": 4,

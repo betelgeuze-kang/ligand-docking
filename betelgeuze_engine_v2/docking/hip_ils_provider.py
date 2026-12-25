@@ -1990,25 +1990,31 @@ def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[li
     lig_offsets = raw["ligand_basin_offsets"]
     tors_offsets = raw["basin_torsion_offsets"]
     payload: list[dict[str, Any]] = []
+    all_trans = raw["basin_translation"].tolist()
+    all_quat = raw["basin_quaternion"].tolist()
+    all_tors = raw["basin_torsions"].tolist()
+    all_ge = raw["basin_grid_energy"].tolist()
+    all_worker = raw["basin_worker_id"].tolist()
+    all_step = raw["basin_step_id"].tolist()
+    tors_offsets_list = tors_offsets.tolist()
     for li, meta in enumerate(pb.ligand_meta):
         ctx = meta.get("polish_ctx")
         if ctx is None:
             ctx = meta["session"]._native
         ctx = getattr(ctx, "_native", ctx)
         n_rot = int(meta["n_rot"])
+        o0 = int(lig_offsets[li])
+        o1 = int(lig_offsets[li + 1])
         candidates: list[tuple[list[float], list[float], list[float], float, int, int]] = []
-        for bi in range(int(lig_offsets[li]), int(lig_offsets[li + 1])):
-            trans = [float(x) for x in raw["basin_translation"][bi]]
-            quat = [float(x) for x in raw["basin_quaternion"][bi]]
-            tors_start = int(tors_offsets[bi])
-            tors = [float(x) for x in raw["basin_torsions"][tors_start: tors_start + n_rot]]
+        for bi in range(o0, o1):
+            ts = int(tors_offsets_list[bi])
             candidates.append((
-                trans,
-                quat,
-                tors,
-                float(raw["basin_grid_energy"][bi]),
-                int(raw["basin_worker_id"][bi]),
-                int(raw["basin_step_id"][bi]),
+                all_trans[bi],
+                all_quat[bi],
+                all_tors[ts: ts + n_rot],
+                float(all_ge[bi]),
+                int(all_worker[bi]),
+                int(all_step[bi]),
             ))
         payload.append({
             "scorer_ctx": ctx,
@@ -2025,27 +2031,9 @@ def _polish_selected_basins(pb: _PreparedBatch, raw: dict[str, Any]) -> tuple[li
         raise RuntimeError(
             f"polish_basins_batch_parallel returned {len(polished)} ligands for {pb.num_ligands}"
         )
-    poses_by_ligand: list[list[dict[str, Any]]] = []
-    for li in range(pb.num_ligands):
-        poses: list[dict[str, Any]] = []
-        for pose in polished[li]:
-            pdict = dict(pose)
-            terms = dict(pdict.get("score_terms", {}))
-            for key in ("hbond_count", "hydrophobic_count", "clash_count"):
-                if key in terms:
-                    terms[key] = int(terms[key])
-            pdict["score_terms"] = terms
-            pdict["coordinates"] = np.ascontiguousarray(pdict["coordinates"], dtype=np.float64)
-            pdict["translation"] = [float(x) for x in pdict["translation"]]
-            pdict["quaternion"] = [float(x) for x in pdict["quaternion"]]
-            pdict["torsions"] = [float(x) for x in pdict["torsions"]]
-            pdict["grid_energy"] = float(pdict["grid_energy"])
-            pdict["worker_id"] = int(pdict["worker_id"])
-            pdict["step_id"] = int(pdict["step_id"])
-            pdict["polish_evals"] = int(pdict["polish_evals"])
-            pdict["total_score"] = float(pdict["total_score"])
-            poses.append(pdict)
-        poses_by_ligand.append(poses)
+    # Native Rust already returns contiguous float64 numpy coordinates, Python lists and
+    # builtin numeric fields; avoid redundant per-pose conversions/copies under the GIL.
+    poses_by_ligand: list[list[dict[str, Any]]] = [list(poses) for poses in polished]
     total_ms = (time.perf_counter() - t0) * 1000.0
     # execute_prepared_hip_ils sums cpu_polish_ms_per_ligand into total_cpu_polish_ms;
     # amortize the single parallel native batch wall time across ligands so the sum
