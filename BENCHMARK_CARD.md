@@ -1,6 +1,33 @@
-# Betelgeuze v0.10.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.11.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.10.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave C built on the `v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.11.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step10 Wave 10A built on the `v0.10.0-beta`/`v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.11.0-beta Step10 Wave 10A diagnostic note (sealed evidence unchanged)
+
+Wave 10A adds empirical baseline/audit evidence, Flex-in-ILS compact-rotamer
+search, a 10k-case GPU VS streamer, real ROCm Docker GPU E2E, CI legacy
+workflow remediation, and feature maturity metadata; **all sealed tables and
+numbers below are unchanged**, all claim flags `False`. New Wave 10A
+diagnostics (NOT sealed-table replacements):
+
+- CASF-2016 local coverage N=25/285 receptors (285 labels/ligands; 260
+  receptor PDB gap): docking power Top-1 B0 `11/25`, R3.5 `11/25`, smina
+  `20/25`; scoring r `0.5596`/`0.4624`/`0.4556`.
+- Uncapped LIT-PCBA ESR1_ant 4,980 ligands (100 actives/4,880 decoys):
+  R3.5 EF1 `2.988`, EF5 `1.200`, BEDROC `0.048`, ROC `0.612`, PR `0.032`;
+  paired smina subset N=200 prevalence 0.50 smina EF1 `2.000`, BEDROC
+  `0.877` vs R3.5 paired BEDROC `0.749` (prevalence not conflated).
+- Ranking-gap audit: Drug-like `81/398 (20.4%)`, CASF-85 `25/85 (29.4%)`,
+  Source C `34/87 (39.1%)`.
+- Metal-proximal N=32 (31 paired): Top-1 `9/31 -> 7/31` (p=.6875), PB
+  top-1 `24/31 -> 25/31`, **3 PB regressions (zero-regression gate FAIL)**.
+- Flex-in-ILS 10-case: rigid/wrapper/flex Top-1 `0/10` all; RMSD med
+  `7.516/7.573 -> 5.971 Å`; **PB target 10/10 & 50/50 NOT met** (raw
+  1/10, 10/50; restrained-MMFF 8/10, 28/50). Default-off `max|Δscore|=0.0`.
+- Streamer 10k-case real GPU full `209.62 s`, resume identical; N=200
+  polish phase BFGS `95.6%` (`4,434.9 ms`), ScorerV2 `99.5%` of exact eval.
+
+Reports: `benchmarks/docking_search_v2/evidence/step10_waveA_*.{json,md}`.
 
 ## v0.10.0-beta Step9 Wave C diagnostic note (sealed evidence unchanged)
 
@@ -418,6 +445,23 @@ figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
   reference 3.969×/4.384× vs Wave B). Reported as-is; all claim flags False.
 - Evidence: `benchmarks/docking_search_v2/evidence/step9_waveC_gpu_ils_speedup.{json,md}`.
 
+## 3h. Step 10 Wave 10A diagnostics (`v0.11.0-beta`; NOT sealed table replacements)
+
+| Diagnostic | Result (honest, local coverage / gaps) |
+|---|---|
+| CASF-2016 local baseline | 25/285 receptors locally present (260 missing); docking Top-1 B0 `11/25`, R3.5 `11/25`, smina `20/25`; PB top-1 `24/25` each; scoring r `0.5596/0.4624/0.4556`; e4/p8 diagnostic |
+| LIT-PCBA uncapped ESR1_ant | 4,980 ligands (100 actives/4,880 decoys, prevalence 0.02008), 4,979 scored; R3.5 EF1 `2.988`, EF5 `1.200`, BEDROC `0.048`, ROC `0.612`, PR `0.032`; paired smina N=200 prevalence 0.50 EF1 `2.000`, EF5 `1.600`, BEDROC `0.877`, ROC `0.661`, PR `0.662`; 14 targets gap |
+| Ranking-gap audit | Drug-like `81/398 (20.4% all; 24.3% of Best-Pol<=2)`, CASF-85 `25/85 (29.4%; 35.7%)`, Source C `34/87 (39.1%; 63.0%)`; structural categories & R4-PoseVS recommendations in report |
+| Metal-proximal N=32 (31 paired) | Top-1 `9/31 -> 7/31` (-2, p=.6875), Top-5 `16/31 -> 19/31`, PB top-1 `24/31 -> 25/31`, all-pose `116/155 -> 127/155`, **3 PB regressions (gate FAIL)**; metal dist median `2.384 -> 2.328 Å`, 1.8–2.6 Å `0.774 -> 0.968` |
+| Flex-in-ILS 10-case | Top-1 `0/10` rigid/wrapper/flex; RMSD median `7.516/7.573 -> 5.971 Å`; geometry max bond `2.15e-14 Å`, angle `1.08e-12°`, chirality `2.22e-15 Å³`; **PB 1/10 top-1, 10/50 poses (target 10/10 & 50/50 NOT met)**; restrained-MMFF 8/10 top-1, 28/50 (RMSD 7.942 Å); default-off bit-exact `0.0` |
+| GPU VS streamer / polish profile | 10k-case (one real CASF 3zdg complex repeated) full `209.62 s`, partial 2,560 `52.96 s` + resume `150.62 s` identical results; max WG 256, VRAM 0.948 GiB; N=200 polish BFGS `4,434.9 ms (95.6%)`, ScorerV2 `0.0708 ms/eval` 99.5% exact phase |
+
+- ROCm Docker real clean build + GPU E2E 19/19 (`hip_ils` available gfx1030,
+  auth 401/Bearer 200, 3-ligand 1CRN batch launch_count 1, fail-closed 400
+  metal/flex, pip check clean, zero-torch); CPU Docker E2E 34/34; CI audit
+  required 9 workflows/20 contexts diff 0; feature maturity metadata added.
+- All claim flags remain `False`; no push.
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -435,4 +479,4 @@ figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.10.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A, B and C diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.11.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A, B, C and 10A diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

@@ -2,6 +2,7 @@
 
 mod affinity_grid;
 mod complete_fixed64_pipeline;
+mod rotamer_library;
 mod rescorer_r2_features;
 mod rescorer_r3_pair_nn;
 mod docking_v2;
@@ -1007,6 +1008,7 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     torsion_tree::register(module)?;
     affinity_grid::register(module)?;
     ils_search::register(module)?;
+    rotamer_library::register(module)?;
     rescorer_r2_features::register(module)?;
     rescorer_r3_pair_nn::register(module)?;
     Ok(())

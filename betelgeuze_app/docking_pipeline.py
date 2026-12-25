@@ -1,3 +1,4 @@
+# ruff: noqa: E402, F401, F821, F841 — legacy optional-torch globals and lazy imports in the frozen pipeline surface
 """Single-call end-to-end docking pipeline (research prototype).
 
 Composes the ported P0 modules into one deterministic execution path:
@@ -106,7 +107,7 @@ SEARCH_BACKEND_CHOICES = ("rust_ils", "hip_ils")
 HIP_ILS_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_ils_provider"
 MAX_FLEX_RESIDUES = 4
 _FLEX_RESIDUE_PATTERN = re.compile(r"^([A-Za-z0-9_]{1,8}):(-?\d+)$")
-ENGINE_VERSION = "v0.10.0-beta"
+ENGINE_VERSION = "v0.11.0-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
 _LEGACY_STATE: dict[str, object] = {}

@@ -1,0 +1,5726 @@
+{
+  "calibrated": false,
+  "claim_safe": false,
+  "dataset": {
+    "affinity_metadata": {
+      "n_targets": 285,
+      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/pdb_to_affinity.txt.original",
+      "sha256": "caa5306b6ada7f8e93d23bb4b525886820163a49ec810f00466cbac4f97e3ac8",
+      "units": "pKd/pKi (negative log10 molar affinity as provided by PDBbind/CASF-2016 source file; source does not separate Kd vs Ki)"
+    },
+    "affinity_values_count": 285,
+    "archives": [
+      {
+        "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/CASF-2016_docking.tar.xz",
+        "sha256": "e8db14f6c3ea7971341cb2a90cd633c98c919280ace3c11dada602c44d093776",
+        "size_bytes": 13698052
+      },
+      {
+        "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/CASF-2016_scoring.tar.xz",
+        "sha256": "03befa5b077f6bc7aa12ecb77543472929ef3031fd0dd2c26442fb13cfa6c815",
+        "size_bytes": 584872
+      }
+    ],
+    "complete_cases": [
+      "1gpk",
+      "1nvq",
+      "1r5y",
+      "1s38",
+      "1syi",
+      "2cbv",
+      "2j7h",
+      "2xb8",
+      "3b27",
+      "3bgz",
+      "3dx1",
+      "3f3e",
+      "3fv1",
+      "3g0w",
+      "3n7a",
+      "3n86",
+      "3rr4",
+      "3udh",
+      "3uo4",
+      "4de1",
+      "4e5w",
+      "4ivb",
+      "4ivc",
+      "4j28",
+      "4k77"
+    ],
+    "coverage_note": "Local permanent archive provides 285 CASF-2016 affinity labels and 285 ligand reference pickles + 22,777 docking decoy pickles, but only 25 per-PDB receptor/complex PDB structures are locally present (in data/public_benchmarks/pdbbind_casf_pose_affinity). All structure-dependent baselines below are therefore reported on the exact locally obtainable N=25 subset; the 260 missing receptor coordinates are an explicit coverage gap, not imputed.",
+    "data_5_sdf_list_metadata": {
+      "n_entries": 22777,
+      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/data_5_sdf.list",
+      "sha256": "3ebb291126a5e594741831b24d622855970de4d30f47ff6753dd16b95d516497"
+    },
+    "dataset_root": "/mnt/193005ba-8531-4d0b-87c2-43c01ee2ce25/capacity-offload/2026-08-29/data/molecular-dynamics/data/public_benchmarks/pdbbind_casf_pose_affinity",
+    "missing_receptor_pdb_count": 260,
+    "receptor_complex_pdb_count_available_locally": 25,
+    "reference_ligand_pickle_count": 285,
+    "unique_core_pdb_ids_available_for_ligands_affinity": 285
+  },
+  "docking_coverage": {
+    "failures": [],
+    "n_attempted": 25,
+    "n_ok": 25
+  },
+  "docking_outcomes": [
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.830202888000258,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.22732654965204324,
+              "score": -8.717335342280473,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 1.3575537277467828,
+              "score": -8.674243052370407,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 4.73513378029063,
+              "score": -8.424603024360131,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 3.5226691532339536,
+              "score": -7.721278701586992,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.68443749080105,
+              "score": -7.6689943052520295,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.22732654965204324,
+          "top1_score": -8.717335342280473,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.7906523770002423
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.2959837099997458,
+          "poses": [
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -9.235713220949016,
+              "rmsd": 1.3575537277467828,
+              "score": -8.674243052370407,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -9.144450482809088,
+              "rmsd": 3.5226691532339536,
+              "score": -7.721278701586992,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -8.854818999321658,
+              "rmsd": 0.22732654965204324,
+              "score": -8.717335342280473,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -8.79385022368215,
+              "rmsd": 4.73513378029063,
+              "score": -8.424603024360131,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -8.042147382826581,
+              "rmsd": 4.68443749080105,
+              "score": -7.6689943052520295,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -9.235713220949016,
+          "top1_rmsd": 1.3575537277467828,
+          "top1_score": -8.674243052370407,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.8475721820000217
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.5738290869999219,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.2181719034258185,
+              "score": -10.79822,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 3.622708629066258,
+              "score": -10.69124,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 4.742576207084081,
+              "score": -10.42977,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 1.6319563040514684,
+              "score": -10.21526,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 4.893812659028405,
+              "score": -9.10129,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.2181719034258185,
+          "top1_score": -10.79822,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.8954981299998508
+        }
+      },
+      "error": null,
+      "pdb_id": "1gpk",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.076609673999883,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.20574555604381473,
+              "score": -12.621105343472328,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 2.780816563840528,
+              "score": -10.509284954380304,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 1.827061088791307,
+              "score": -10.249273420818914,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 4.335990116096685,
+              "score": -9.224410298207056,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 9.684043622850124,
+              "score": -7.04007335173206,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.20574555604381473,
+          "top1_score": -12.621105343472328,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.7115581869998095
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.0732299229998716,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -15.782410728680283,
+              "rmsd": 0.20574555604381473,
+              "score": -12.621105343472328,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -11.420560305135364,
+              "rmsd": 2.780816563840528,
+              "score": -10.509284954380304,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -10.8034452039919,
+              "rmsd": 1.827061088791307,
+              "score": -10.249273420818914,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -8.540158418243111,
+              "rmsd": 4.335990116096685,
+              "score": -9.224410298207056,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.073763002902071,
+              "rmsd": 9.684043622850124,
+              "score": -7.04007335173206,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -15.782410728680283,
+          "top1_rmsd": 0.20574555604381473,
+          "top1_score": -12.621105343472328,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.731954210999902
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 1,
+          "pb_eval_sec": 0.866979813999933,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.196980497483606,
+              "score": -14.02067,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.196980497483606,
+          "top1_score": -14.02067,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 4.772268052000072
+        }
+      },
+      "error": null,
+      "pdb_id": "1nvq",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.4224552809996567,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 4.572343543196496,
+              "score": -5.462802329524213,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 6.052797278952649,
+              "score": -5.223710972361306,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 5.268855866462787,
+              "score": -5.222804760631405,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 5.340995731849521,
+              "score": -5.112711802780146,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 5.608252713862949,
+              "score": -4.992593381129551,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 4.572343543196496,
+          "top1_score": -5.462802329524213,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.0815427779998572
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.280167017000167,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -5.611910318943761,
+              "rmsd": 4.572343543196496,
+              "score": -5.462802329524213,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -4.805919111761746,
+              "rmsd": 5.608252713862949,
+              "score": -4.992593381129551,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -4.641665061084223,
+              "rmsd": 6.052797278952649,
+              "score": -5.223710972361306,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -4.62130134394281,
+              "rmsd": 5.268855866462787,
+              "score": -5.222804760631405,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.478820392913251,
+              "rmsd": 5.340995731849521,
+              "score": -5.112711802780146,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -5.611910318943761,
+          "top1_rmsd": 4.572343543196496,
+          "top1_score": -5.462802329524213,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.0279639189998306
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7318943619998208,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.19428425447900152,
+              "score": -7.8418,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 4.997161427635309,
+              "score": -7.20528,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 5.5113962723405425,
+              "score": -6.42858,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 5.349040106267809,
+              "score": -6.24683,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 5.658152954399926,
+              "score": -6.20948,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.19428425447900152,
+          "top1_score": -7.8418,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.228424131000338
+        }
+      },
+      "error": null,
+      "pdb_id": "1r5y",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.3474267780002265,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 4.526742149916463,
+              "score": -5.457513002335945,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 4.920356539932149,
+              "score": -5.225550021237811,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 5.675112877805162,
+              "score": -4.991019880745408,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 5.928016083141645,
+              "score": -4.930698403890143,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.117721651835817,
+              "score": -4.821501145981733,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 4.526742149916463,
+          "top1_score": -5.457513002335945,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.0547634179997658
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7620643719997133,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -6.60687356797913,
+              "rmsd": 4.526742149916463,
+              "score": -5.457513002335945,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -4.782737133771752,
+              "rmsd": 4.920356539932149,
+              "score": -5.225550021237811,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -4.701562812782512,
+              "rmsd": 4.117721651835817,
+              "score": -4.821501145981733,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -4.475850025923238,
+              "rmsd": 6.1419782408720565,
+              "score": -4.813340312007527,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.258158887368,
+              "rmsd": 5.430836097396291,
+              "score": -4.818801492486878,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -6.60687356797913,
+          "top1_rmsd": 4.526742149916463,
+          "top1_score": -5.457513002335945,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.6530221200000597
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7449330059998829,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.14909355606979943,
+              "score": -8.32518,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 4.852073098409347,
+              "score": -6.32401,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 6.964573741719312,
+              "score": -5.95409,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 7.695874281667468,
+              "score": -5.85077,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 5.424690788635577,
+              "score": -5.80827,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.14909355606979943,
+          "top1_score": -8.32518,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.21378400399999
+        }
+      },
+      "error": null,
+      "pdb_id": "1s38",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.2623778890001631,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 10.887810784945943,
+              "score": -5.026119963746969,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 12.006037541837458,
+              "score": -4.620202877878234,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 12.304762597994962,
+              "score": -4.264910847553177,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 12.938202957745988,
+              "score": -3.7396417174162386,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 12.400219381552738,
+              "score": -3.537373162330468,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 10.887810784945943,
+          "top1_score": -5.026119963746969,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.7668307740000273
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.1571385929996723,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -4.009347144802953,
+              "rmsd": 10.887810784945943,
+              "score": -5.026119963746969,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -2.7868584907381084,
+              "rmsd": 12.006037541837458,
+              "score": -4.620202877878234,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -1.548922051412371,
+              "rmsd": 12.304762597994962,
+              "score": -4.264910847553177,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -1.4802848199091039,
+              "rmsd": 12.938202957745988,
+              "score": -3.7396417174162386,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -0.8345206696693248,
+              "rmsd": 13.65658065517618,
+              "score": -3.385617607540821,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -4.009347144802953,
+          "top1_rmsd": 10.887810784945943,
+          "top1_score": -5.026119963746969,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.7412059519997456
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 2,
+          "pb_eval_sec": 0.5254808700001377,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.1412047303823517,
+              "score": -9.33781,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 2.0074224969289522,
+              "score": -6.66214,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.1412047303823517,
+          "top1_score": -9.33781,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 3.2742141629996695
+        }
+      },
+      "error": null,
+      "pdb_id": "1syi",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 4.275641532000009,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 8.845782183694578,
+              "score": -6.0987574521221575,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 7.85763971546992,
+              "score": -5.800680575180572,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 9.987097911512334,
+              "score": -5.613666725936334,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 8.828828895949359,
+              "score": -5.556888684520475,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 8.013297831232885,
+              "score": -5.454237172445998,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 8.845782183694578,
+          "top1_score": -6.0987574521221575,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.469519752999986
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 5.156110161000015,
+          "poses": [
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -4.7271299602452945,
+              "rmsd": 7.85763971546992,
+              "score": -5.800680575180572,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -4.268247640645577,
+              "rmsd": 8.845782183694578,
+              "score": -6.0987574521221575,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_008_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -3.384866319830724,
+              "rmsd": 9.089009999104462,
+              "score": -5.4129015186947615,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -3.294533548933783,
+              "rmsd": 8.013297831232885,
+              "score": -5.454237172445998,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.211913153037135,
+              "rmsd": 8.828828895949359,
+              "score": -5.556888684520475,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -4.7271299602452945,
+          "top1_rmsd": 7.85763971546992,
+          "top1_score": -5.800680575180572,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.8331993790002343
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.596528405999834,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.3980796455066079,
+              "score": -8.05314,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 8.84337578845507,
+              "score": -7.19068,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 9.381320804351947,
+              "score": -6.83543,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 8.861178241774622,
+              "score": -6.74731,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 9.237117918214533,
+              "score": -6.50886,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.3980796455066079,
+          "top1_score": -8.05314,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.8395497199999227
+        }
+      },
+      "error": null,
+      "pdb_id": "2cbv",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.9623894030000884,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 2.591024172369771,
+              "score": -6.622985245073992,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 2.0918766038910706,
+              "score": -6.3225627700935565,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 3.43126270237004,
+              "score": -6.2167850225218375,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 3.3822817829527856,
+              "score": -6.115398987529149,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 2.5843663273765642,
+              "score": -6.100680424052033,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 2.591024172369771,
+          "top1_score": -6.622985245073992,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.369261911999729
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 4.6280698549999215,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -7.612540006062121,
+              "rmsd": 2.591024172369771,
+              "score": -6.622985245073992,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -7.095592212995686,
+              "rmsd": 2.0918766038910706,
+              "score": -6.3225627700935565,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -6.895474037765606,
+              "rmsd": 3.7994440344527827,
+              "score": -6.081528459570667,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c2_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -6.637949173651652,
+              "rmsd": 3.43126270237004,
+              "score": -6.2167850225218375,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -6.490061373774841,
+              "rmsd": 3.3822817829527856,
+              "score": -6.115398987529149,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -7.612540006062121,
+          "top1_rmsd": 2.591024172369771,
+          "top1_score": -6.622985245073992,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 3.2716994130000785
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.5310621970002103,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 2.551559802552157,
+              "score": -6.74955,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 3.376796933189794,
+              "score": -6.64369,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 1.8734943931061014,
+              "score": -6.49161,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 3.9445510640629307,
+              "score": -6.26082,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 3.934895912854621,
+              "score": -6.0702,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.551559802552157,
+          "top1_score": -6.74955,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.922212467999998
+        }
+      },
+      "error": null,
+      "pdb_id": "2j7h",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.6500302109998302,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.281914891425267,
+              "score": -11.59104473382846,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.497710332717754,
+              "score": -11.430877505325556,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 1.2866705384629968,
+              "score": -9.957728409327824,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 7.228384555265848,
+              "score": -9.126605270113254,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 7.192315964162665,
+              "score": -9.041622354959575,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.281914891425267,
+          "top1_score": -11.59104473382846,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.2042415860000801
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.4952151130000857,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -10.413942676208658,
+              "rmsd": 0.281914891425267,
+              "score": -11.59104473382846,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -10.113113565432773,
+              "rmsd": 0.497710332717754,
+              "score": -11.430877505325556,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -8.26411425431347,
+              "rmsd": 1.2866705384629968,
+              "score": -9.957728409327824,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -7.363627254266328,
+              "rmsd": 7.192315964162665,
+              "score": -9.041622354959575,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -7.336189906282185,
+              "rmsd": 7.228384555265848,
+              "score": -9.126605270113254,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -10.413942676208658,
+          "top1_rmsd": 0.281914891425267,
+          "top1_score": -11.59104473382846,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.2017247889998544
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 2,
+          "pb_eval_sec": 0.32123429300008866,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.3806574289066459,
+              "score": -10.80476,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 7.299611676066313,
+              "score": -8.47277,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.3806574289066459,
+          "top1_score": -10.80476,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.8403288869999415
+        }
+      },
+      "error": null,
+      "pdb_id": "2xb8",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.5552178960001584,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 4.612894747952502,
+              "score": -6.921233472924724,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.48588535236355684,
+              "score": -6.76380066732886,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 4.808198071731846,
+              "score": -6.563314370513466,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 1.867104767933164,
+              "score": -6.460017009459968,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 6.109239819380096,
+              "score": -6.137016312860816,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 4.612894747952502,
+          "top1_score": -6.921233472924724,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.5192211809999208
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.49621922500000437,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -8.200681929316609,
+              "rmsd": 4.612894747952502,
+              "score": -6.921233472924724,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -7.541418087284108,
+              "rmsd": 0.48588535236355684,
+              "score": -6.76380066732886,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -6.995591102031179,
+              "rmsd": 3.6308126438246258,
+              "score": -6.120946624103885,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -6.888269378043256,
+              "rmsd": 4.808198071731846,
+              "score": -6.563314370513466,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -6.7551360021566484,
+              "rmsd": 3.5773561337563917,
+              "score": -5.907189444597704,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -8.200681929316609,
+          "top1_rmsd": 4.612894747952502,
+          "top1_score": -6.921233472924724,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.5620877559999826
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.5063646369999333,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.40674821296472813,
+              "score": -7.28886,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 4.609114997616136,
+              "score": -7.02062,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 3.772727244149781,
+              "score": -6.46189,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 3.157230473255001,
+              "score": -6.39273,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 2.3657275986998165,
+              "score": -6.15251,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.40674821296472813,
+          "top1_score": -7.28886,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.8311747369998557
+        }
+      },
+      "error": null,
+      "pdb_id": "3b27",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.9065690219999851,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.4166099359174811,
+              "score": -11.793188412435708,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.41784972947343313,
+              "score": -11.656664358579851,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 0.4178529034247605,
+              "score": -11.634573644330619,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 0.9479609322131505,
+              "score": -10.853134085839441,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 0.913810431932185,
+              "score": -10.622247198672227,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.4166099359174811,
+          "top1_score": -11.793188412435708,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.5883929299998272
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7713182500001494,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -14.852596671625921,
+              "rmsd": 0.4166099359174811,
+              "score": -11.793188412435708,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -14.659089167385664,
+              "rmsd": 0.41784972947343313,
+              "score": -11.656664358579851,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -14.426459279693775,
+              "rmsd": 0.4178529034247605,
+              "score": -11.634573644330619,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -12.793701147100286,
+              "rmsd": 0.913810431932185,
+              "score": -10.622247198672227,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -12.70191907655251,
+              "rmsd": 0.9479609322131505,
+              "score": -10.853134085839441,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -14.852596671625921,
+          "top1_rmsd": 0.4166099359174811,
+          "top1_score": -11.793188412435708,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.6607837929996094
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8168444379998618,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.4455031560868378,
+              "score": -10.95065,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 6.050907041510388,
+              "score": -9.99827,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 4.319478336558709,
+              "score": -9.66409,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 5.700719042768494,
+              "score": -9.5881,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 4.245742775367265,
+              "score": -9.30987,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.4455031560868378,
+          "top1_score": -10.95065,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.870753820000118
+        }
+      },
+      "error": null,
+      "pdb_id": "3bgz",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 3.4192096359997777,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 3.245743185238038,
+              "score": -5.497436699319735,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 2.9916133337630186,
+              "score": -5.142571577267602,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 3.1013938011066915,
+              "score": -4.6981394543824315,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 3.063921484926664,
+              "score": -4.55597799700491,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 2.5121155902959442,
+              "score": -4.18964618147154,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 3.245743185238038,
+          "top1_score": -5.497436699319735,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.301509168999928
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 3.732652853000218,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -6.719302157756432,
+              "rmsd": 3.245743185238038,
+              "score": -5.497436699319735,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -5.37203559560929,
+              "rmsd": 2.9916133337630186,
+              "score": -5.142571577267602,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -5.070123212816235,
+              "rmsd": 3.063921484926664,
+              "score": -4.55597799700491,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -5.047754790011288,
+              "rmsd": 2.5121155902959442,
+              "score": -4.18964618147154,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.041696744829603,
+              "rmsd": 3.1013938011066915,
+              "score": -4.6981394543824315,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -6.719302157756432,
+          "top1_rmsd": 3.245743185238038,
+          "top1_score": -5.497436699319735,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.2337054889999308
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 4,
+          "pb_eval_sec": 2.5319656400001804,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.3790256323786017,
+              "score": -7.87565,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 2.421610597423862,
+              "score": -6.6445,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 3.442225916790214,
+              "score": -6.20655,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 2.899073470764218,
+              "score": -5.04913,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.3790256323786017,
+          "top1_score": -7.87565,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.59032596499992
+        }
+      },
+      "error": null,
+      "pdb_id": "3dx1",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.3655124599999908,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.8242243831167835,
+              "score": -7.184946646394371,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.7283487259231741,
+              "score": -7.11663147792561,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 0.5082879220889693,
+              "score": -7.079794246384383,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 0.7244480152479357,
+              "score": -7.056151891676261,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 0.2964674151781953,
+              "score": -7.01256196484156,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.8242243831167835,
+          "top1_score": -7.184946646394371,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.6530542740001692
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.3704731530001482,
+          "poses": [
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -6.220925657164156,
+              "rmsd": 0.2964674151781953,
+              "score": -7.01256196484156,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -5.973923860346205,
+              "rmsd": 0.5082879220889693,
+              "score": -7.079794246384383,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -5.848656546336112,
+              "rmsd": 0.8242243831167835,
+              "score": -7.184946646394371,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -5.73429247324038,
+              "rmsd": 0.7244480152479357,
+              "score": -7.056151891676261,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_007_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -5.729596705310765,
+              "rmsd": 1.2287564793696963,
+              "score": -6.507082020124039,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -6.220925657164156,
+          "top1_rmsd": 0.2964674151781953,
+          "top1_score": -7.01256196484156,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.0456988030000502
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.0824850330000118,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.49570487187438494,
+              "score": -7.06982,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 2.7219135201381963,
+              "score": -5.51651,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 9.099713298597196,
+              "score": -4.7975,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 3.9358073935202786,
+              "score": -4.67422,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 3.936722520066661,
+              "score": -4.53704,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.49570487187438494,
+          "top1_score": -7.06982,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.880270051000025
+        }
+      },
+      "error": null,
+      "pdb_id": "3f3e",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.4873329130000457,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.15893085753708805,
+              "score": -12.003414318179269,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.7412445664447845,
+              "score": -9.132564340912406,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 1.242018631887018,
+              "score": -8.186675409085002,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 0.809695120355046,
+              "score": -6.598970420237094,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.885365112206108,
+              "score": -6.231683719723085,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.15893085753708805,
+          "top1_score": -12.003414318179269,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.7959795309998299
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.2579335959999298,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -9.934386384009919,
+              "rmsd": 0.15893085753708805,
+              "score": -12.003414318179269,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -6.875419511125148,
+              "rmsd": 0.7412445664447845,
+              "score": -9.132564340912406,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -5.114745236987452,
+              "rmsd": 0.809695120355046,
+              "score": -6.598970420237094,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -5.0552546868851,
+              "rmsd": 1.242018631887018,
+              "score": -8.186675409085002,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.973360480525104,
+              "rmsd": 1.5345415198006973,
+              "score": -6.09653987366285,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -9.934386384009919,
+          "top1_rmsd": 0.15893085753708805,
+          "top1_score": -12.003414318179269,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.8286544709999362
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 1,
+          "pb_eval_sec": 0.4149378660004004,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.17604066629752385,
+              "score": -10.68304,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.17604066629752385,
+          "top1_score": -10.68304,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 4.253584385999602
+        }
+      },
+      "error": null,
+      "pdb_id": "3fv1",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.884142993000296,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 13.829838754072485,
+              "score": -5.286492332817676,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 13.92384190452104,
+              "score": -4.969238784846467,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 14.229558999489972,
+              "score": -4.579880147974652,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 14.229794061989379,
+              "score": -4.4804600581261305,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 14.41585824353095,
+              "score": -4.387867316849574,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 13.829838754072485,
+          "top1_score": -5.286492332817676,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.708965987999818
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7161128330003521,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -3.480342920970993,
+              "rmsd": 13.829838754072485,
+              "score": -5.286492332817676,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -2.628890123646099,
+              "rmsd": 15.797202345824035,
+              "score": -4.352725565900528,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -2.3972189762839884,
+              "rmsd": 13.92384190452104,
+              "score": -4.969238784846467,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -2.2697502944820087,
+              "rmsd": 14.229558999489972,
+              "score": -4.579880147974652,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -1.9424202217252726,
+              "rmsd": 14.229794061989379,
+              "score": -4.4804600581261305,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -3.480342920970993,
+          "top1_rmsd": 13.829838754072485,
+          "top1_score": -5.286492332817676,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.7120435490001
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 4,
+          "pb_eval_sec": 0.7157000470001549,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 6.870520212533642,
+              "score": -7.43694,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 7.421863782995032,
+              "score": -7.06403,
+              "success": false
+            },
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "minimum_distance_to_protein"
+              ],
+              "rank": 3,
+              "rmsd": 3.5760533345668466,
+              "score": -6.73725,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 6.907925115251081,
+              "score": -4.82719,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.870520212533642,
+          "top1_score": -7.43694,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 5.57125205400007
+        }
+      },
+      "error": null,
+      "pdb_id": "3g0w",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 24.222578988999885,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 8.579061349767292,
+              "score": -6.085662355610787,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 8.753337691051309,
+              "score": -6.045401128673552,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 8.589027431616897,
+              "score": -6.0358115468341484,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 4.372708497212014,
+              "score": -5.830643174862052,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 8.383107424382212,
+              "score": -5.811306327650359,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 8.579061349767292,
+          "top1_score": -6.085662355610787,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.635220902999663
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 24.473992515999726,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -4.424491489168447,
+              "rmsd": 8.579061349767292,
+              "score": -6.085662355610787,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -4.296308474427098,
+              "rmsd": 4.372708497212014,
+              "score": -5.830643174862052,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_008_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -4.263030177404738,
+              "rmsd": 8.232480862833212,
+              "score": -5.596006731374246,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -4.14102402398934,
+              "rmsd": 8.003476641454315,
+              "score": -5.801707530570281,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.063742299351645,
+              "rmsd": 8.753337691051309,
+              "score": -6.045401128673552,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -4.424491489168447,
+          "top1_rmsd": 8.579061349767292,
+          "top1_score": -6.085662355610787,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.3983341850002944
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 24.562767871000233,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.3496727887134869,
+              "score": -8.15265,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 8.665444092918722,
+              "score": -6.72581,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 8.606335882989539,
+              "score": -6.71306,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 7.959131561713669,
+              "score": -6.51185,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 5.980418543184638,
+              "score": -6.27602,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.3496727887134869,
+          "top1_score": -8.15265,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 5.804191645000174
+        }
+      },
+      "error": null,
+      "pdb_id": "3n7a",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 25.173065917000258,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.22553882712613746,
+              "score": -13.68717547889755,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.21182917673515164,
+              "score": -13.523308945238254,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 1.2617106817102715,
+              "score": -9.55055988589819,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c1_w4",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 12.92334554303512,
+              "score": -7.195178308221349,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_008_c1_w4",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 13.111872520410417,
+              "score": -7.162883178787932,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.22553882712613746,
+          "top1_score": -13.68717547889755,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 3.16014640100002
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 24.811673288000293,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 1,
+              "rescorer_r3_score": -15.869767654880325,
+              "rmsd": 0.22553882712613746,
+              "score": -13.68717547889755,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 2,
+              "rescorer_r3_score": -15.608130737909203,
+              "rmsd": 0.21182917673515164,
+              "score": -13.523308945238254,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_flatness"
+              ],
+              "rank": 3,
+              "rescorer_r3_score": -11.74097083919667,
+              "rmsd": 1.2617106817102715,
+              "score": -9.55055988589819,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c1_w4",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -5.48452824668157,
+              "rmsd": 12.92334554303512,
+              "score": -7.195178308221349,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_008_c1_w4",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.941168313242201,
+              "rmsd": 13.111872520410417,
+              "score": -7.162883178787932,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rescorer_r3_score": -15.869767654880325,
+          "top1_rmsd": 0.22553882712613746,
+          "top1_score": -13.68717547889755,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.949799235000228
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 4,
+          "pb_eval_sec": 19.696942874999877,
+          "poses": [
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_stereochemistry"
+              ],
+              "rank": 1,
+              "rmsd": 8.397067181877045,
+              "score": -9.32439,
+              "success": false
+            },
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_stereochemistry"
+              ],
+              "rank": 2,
+              "rmsd": 2.937875402469408,
+              "score": -8.01664,
+              "success": false
+            },
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_stereochemistry"
+              ],
+              "rank": 3,
+              "rmsd": 12.189167268361157,
+              "score": -6.96868,
+              "success": false
+            },
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "double_bond_stereochemistry"
+              ],
+              "rank": 4,
+              "rmsd": 12.142702719508033,
+              "score": -6.36274,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 8.397067181877045,
+          "top1_score": -9.32439,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 10.032681854999737
+        }
+      },
+      "error": null,
+      "pdb_id": "3n86",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8526626179996128,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 6.082009995234125,
+              "score": -7.1570072094991355,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 4.794127384597134,
+              "score": -6.958456664664375,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 7.427558042678511,
+              "score": -6.7033716280937385,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 3.026230100917124,
+              "score": -6.5918043194576335,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.313094634944269,
+              "score": -6.55215138691501,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 6.082009995234125,
+          "top1_score": -7.1570072094991355,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.5747193319998587
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.7859387099997548,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -8.489090103257144,
+              "rmsd": 6.082009995234125,
+              "score": -7.1570072094991355,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -7.378687396325818,
+              "rmsd": 4.794127384597134,
+              "score": -6.958456664664375,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -6.937515654161904,
+              "rmsd": 6.81866337007796,
+              "score": -6.535241539298287,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -6.549556545942773,
+              "rmsd": 4.313094634944269,
+              "score": -6.55215138691501,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -6.452491420135485,
+              "rmsd": 3.026230100917124,
+              "score": -6.5918043194576335,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -8.489090103257144,
+          "top1_rmsd": 6.082009995234125,
+          "top1_score": -7.1570072094991355,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 0.6128031650000594
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8413679850000335,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.4908409790010072,
+              "score": -8.95323,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 4.754944864033652,
+              "score": -7.80539,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 2.744925282630153,
+              "score": -7.33726,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 7.457434021051299,
+              "score": -7.27166,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 3.6056808876179454,
+              "score": -7.10017,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.4908409790010072,
+          "top1_score": -8.95323,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.7282568089999586
+        }
+      },
+      "error": null,
+      "pdb_id": "3rr4",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.9041544120000253,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.2926185081713253,
+              "score": -6.378959943649738,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 3.907483038150323,
+              "score": -5.654556403622909,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 4.681852471045914,
+              "score": -5.6200404541419715,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 4.781423989903031,
+              "score": -5.529328877755465,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.7294251022193885,
+              "score": -5.476390434376614,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.2926185081713253,
+          "top1_score": -6.378959943649738,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.5258975540000392
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8866492440001821,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -9.410551858980075,
+              "rmsd": 0.2926185081713253,
+              "score": -6.378959943649738,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_007_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -5.444459596372871,
+              "rmsd": 4.352385369996613,
+              "score": -5.381776401058203,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -5.08193329731696,
+              "rmsd": 4.681852471045914,
+              "score": -5.6200404541419715,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -5.065790981399404,
+              "rmsd": 3.1949554151717763,
+              "score": -5.392145426930302,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -4.769252851196811,
+              "rmsd": 4.7294251022193885,
+              "score": -5.476390434376614,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -9.410551858980075,
+          "top1_rmsd": 0.2926185081713253,
+          "top1_score": -6.378959943649738,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.6009349860000839
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8510727789998782,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.2117614459716406,
+              "score": -7.60591,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 3.187491650969458,
+              "score": -6.7365,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 3.906722795296041,
+              "score": -6.68016,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 4.7413944071639635,
+              "score": -6.663,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 3.2851496030296268,
+              "score": -6.59615,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.2117614459716406,
+          "top1_score": -7.60591,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.0035378669999773
+        }
+      },
+      "error": null,
+      "pdb_id": "3udh",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.0195308270003807,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.5368152336860095,
+              "score": -11.691804464428872,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 8.706339004794874,
+              "score": -11.606855722370653,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 8.539884304316153,
+              "score": -11.441610135279413,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 8.541769223160108,
+              "score": -11.40133223287513,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 8.539501546744049,
+              "score": -11.380634614644144,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.5368152336860095,
+          "top1_score": -11.691804464428872,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.8023132899998018
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.8492942549996769,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -13.502079972889904,
+              "rmsd": 0.5368152336860095,
+              "score": -11.691804464428872,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_007_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -12.868506908226735,
+              "rmsd": 1.843645573180254,
+              "score": -11.354841023639842,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_006_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -12.793460469435137,
+              "rmsd": 1.8542641491183496,
+              "score": -11.370638046225295,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -11.971906741822023,
+              "rmsd": 8.706339004794874,
+              "score": -11.606855722370653,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -11.526240890569985,
+              "rmsd": 8.539501546744049,
+              "score": -11.380634614644144,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -13.502079972889904,
+          "top1_rmsd": 0.5368152336860095,
+          "top1_score": -11.691804464428872,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.8590495040002679
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 0.9892388930002198,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 8.668655459380552,
+              "score": -10.72037,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 1.959010478136418,
+              "score": -10.37376,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 3.043588178903089,
+              "score": -10.25929,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 8.160288456256332,
+              "score": -10.25307,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 0.48319968314673345,
+              "score": -10.15322,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 8.668655459380552,
+          "top1_score": -10.72037,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 4.718847046000064
+        }
+      },
+      "error": null,
+      "pdb_id": "3uo4",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.3297986250004215,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.7759417176208026,
+              "score": -8.133476177536814,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 1.447661228883504,
+              "score": -7.629808490356231,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 5.972782327193117,
+              "score": -7.425892143431013,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 7.881987875978482,
+              "score": -7.415505197836024,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 1.6534245107355539,
+              "score": -7.349063360362529,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.7759417176208026,
+          "top1_score": -8.133476177536814,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.7084369210001569
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.2536462779999056,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -5.942621985639496,
+              "rmsd": 0.7759417176208026,
+              "score": -8.133476177536814,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_008_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -4.346212868983278,
+              "rmsd": 12.105989873203876,
+              "score": -7.244496456084496,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -3.650775102048532,
+              "rmsd": 7.881987875978482,
+              "score": -7.415505197836024,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -3.2906715978364183,
+              "rmsd": 1.447661228883504,
+              "score": -7.629808490356231,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_006_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.0838505232769933,
+              "rmsd": 1.6534245107355539,
+              "score": -7.349063360362529,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -5.942621985639496,
+          "top1_rmsd": 0.7759417176208026,
+          "top1_score": -8.133476177536814,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 0.7201579389998187
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.2930246870000701,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.32462387064309417,
+              "score": -8.99839,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 7.756345402370215,
+              "score": -8.60485,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 2.492588087929283,
+              "score": -7.70723,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 4.465563335659075,
+              "score": -7.67009,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 2.194157019964813,
+              "score": -7.50603,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.32462387064309417,
+          "top1_score": -8.99839,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.984700415000134
+        }
+      },
+      "error": null,
+      "pdb_id": "4de1",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.1047660709996308,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 2.7631788897706016,
+              "score": -9.185198214019358,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 3.2078218259947247,
+              "score": -9.085578379904577,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 2.5218956710759843,
+              "score": -8.34960129382372,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 3.682533924914144,
+              "score": -7.540536823470115,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 6.423653391470657,
+              "score": -6.874329946392598,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 2.7631788897706016,
+          "top1_score": -9.185198214019358,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.192352995999954
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.6757659499999136,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -11.330796073679032,
+              "rmsd": 2.7631788897706016,
+              "score": -9.185198214019358,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -10.734092758310547,
+              "rmsd": 3.2078218259947247,
+              "score": -9.085578379904577,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -10.486459574350572,
+              "rmsd": 2.5218956710759843,
+              "score": -8.34960129382372,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c1_w6",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -8.281408665227385,
+              "rmsd": 3.682533924914144,
+              "score": -7.540536823470115,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.822952465943522,
+              "rmsd": 6.423653391470657,
+              "score": -6.874329946392598,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -11.330796073679032,
+          "top1_rmsd": 2.7631788897706016,
+          "top1_score": -9.185198214019358,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.1986009480001485
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 1,
+          "pb_eval_sec": 0.6839660330001607,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.19101797222849354,
+              "score": -10.54865,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.19101797222849354,
+          "top1_score": -10.54865,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 4.947440506000021
+        }
+      },
+      "error": null,
+      "pdb_id": "4e5w",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.7453212499999609,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 4.20361997730596,
+              "score": -7.965966559754637,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 6.520912224085717,
+              "score": -7.268659037515635,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 4.531766698305077,
+              "score": -6.842216046186436,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 6.805891431314486,
+              "score": -6.676968990640962,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 4.58443767471186,
+              "score": -6.296313469113973,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 4.20361997730596,
+          "top1_score": -7.965966559754637,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.3194877219998489
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.5543270839998513,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -7.9755177535780275,
+              "rmsd": 4.20361997730596,
+              "score": -7.965966559754637,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -6.409327015316749,
+              "rmsd": 4.531766698305077,
+              "score": -6.842216046186436,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -5.44593148849199,
+              "rmsd": 4.58443767471186,
+              "score": -6.296313469113973,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -4.596751794569688,
+              "rmsd": 4.941626886287164,
+              "score": -6.12963923931685,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -3.986194449565452,
+              "rmsd": 6.520912224085717,
+              "score": -7.268659037515635,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -7.9755177535780275,
+          "top1_rmsd": 4.20361997730596,
+          "top1_score": -7.965966559754637,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.2543441429997984
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.6379449410001143,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.3325580478914786,
+              "score": -9.73581,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 4.204129391753862,
+              "score": -8.16592,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 2.1164927048221105,
+              "score": -7.94073,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 4.232713114745568,
+              "score": -7.20339,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 6.334776222086542,
+              "score": -6.92966,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.3325580478914786,
+          "top1_score": -9.73581,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.981363844000043
+        }
+      },
+      "error": null,
+      "pdb_id": "4ivb",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.8379892489997474,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 1.0804995567749829,
+              "score": -9.134224984914828,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.619719482809938,
+              "score": -8.948448622468835,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 1.2012412885571582,
+              "score": -8.896150690635821,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 0.810178090057232,
+              "score": -8.544096511110116,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_005_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 7.457284876026417,
+              "score": -8.255038283164062,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 1.0804995567749829,
+          "top1_score": -9.134224984914828,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.9748505819998172
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.55720839300011,
+          "poses": [
+            {
+              "candidate_id": "ils_002_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -9.296807007760384,
+              "rmsd": 0.619719482809938,
+              "score": -8.948448622468835,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_001_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -9.289118461784385,
+              "rmsd": 1.0804995567749829,
+              "score": -9.134224984914828,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -8.954243427546718,
+              "rmsd": 1.2012412885571582,
+              "score": -8.896150690635821,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -8.790810640036344,
+              "rmsd": 0.810178090057232,
+              "score": -8.544096511110116,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_007_c2_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -7.8208867002092255,
+              "rmsd": 1.6186066679519127,
+              "score": -7.916978005447265,
+              "success": true
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -9.296807007760384,
+          "top1_rmsd": 0.619719482809938,
+          "top1_score": -8.948448622468835,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.8767255130001104
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.7231617659999756,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 0.1374467972829249,
+              "score": -9.79482,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 2.3188572376819585,
+              "score": -8.31381,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 4.333018760729445,
+              "score": -7.39184,
+              "success": false
+            },
+            {
+              "pb_chem_valid": false,
+              "pb_fails": [
+                "internal_energy"
+              ],
+              "rank": 4,
+              "rmsd": 7.769895268411495,
+              "score": -7.19165,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 7.267977343456708,
+              "score": -7.15919,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.1374467972829249,
+          "top1_score": -9.79482,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 4.465041283000119
+        }
+      },
+      "error": null,
+      "pdb_id": "4ivc",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.794047648000287,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 0.9630668566107823,
+              "score": -7.536262915234433,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 0.9957888254132379,
+              "score": -7.511447816760068,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 2.1427753951250286,
+              "score": -6.942516771105125,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 2.6802243774105574,
+              "score": -6.778754080771192,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 2.2355382454330113,
+              "score": -6.738614244743781,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 0.9630668566107823,
+          "top1_score": -7.536262915234433,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.2847427309998238
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.6091316050001296,
+          "poses": [
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -8.501340225610688,
+              "rmsd": 0.9957888254132379,
+              "score": -7.511447816760068,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_001_c0_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -8.44510914439939,
+              "rmsd": 0.9630668566107823,
+              "score": -7.536262915234433,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_003_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -7.407649409040655,
+              "rmsd": 2.1427753951250286,
+              "score": -6.942516771105125,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -7.352464116418959,
+              "rmsd": 0.646449573243544,
+              "score": -6.651080404964895,
+              "success": true
+            },
+            {
+              "candidate_id": "ils_004_c0_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -7.199865591513221,
+              "rmsd": 2.6802243774105574,
+              "score": -6.778754080771192,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -8.501340225610688,
+          "top1_rmsd": 0.9957888254132379,
+          "top1_score": -7.511447816760068,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 1.3031460229999539
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 2.624290493999979,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 1.0085016008036523,
+              "score": -7.88435,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 1.4411201990935016,
+              "score": -7.30012,
+              "success": true
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 3.025765864158342,
+              "score": -6.98525,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 3.0553235155554117,
+              "score": -6.91976,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 6.061837170994207,
+              "score": -6.65941,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.0085016008036523,
+          "top1_score": -7.88435,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "torch_imported": false,
+          "wall_sec": 2.2453736590000517
+        }
+      },
+      "error": null,
+      "pdb_id": "4j28",
+      "status": "ok"
+    },
+    {
+      "arms": {
+        "B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.5082136299997728,
+          "poses": [
+            {
+              "candidate_id": "ils_001_c2_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": null,
+              "rmsd": 12.733748792158252,
+              "score": -7.6699905010544835,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": null,
+              "rmsd": 3.1560325935944373,
+              "score": -7.567541180123404,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_003_c1_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": null,
+              "rmsd": 6.342689811765445,
+              "score": -7.495338928404334,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": null,
+              "rmsd": 13.038545278904698,
+              "score": -7.4371798791032555,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c1_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": null,
+              "rmsd": 2.3300320367616485,
+              "score": -7.370370293768504,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": null,
+          "top1_rmsd": 12.733748792158252,
+          "top1_score": -7.6699905010544835,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.3851807040000494
+        },
+        "R3.5-MC-B0": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.417647246999877,
+          "poses": [
+            {
+              "candidate_id": "ils_002_c0_w3",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rescorer_r3_score": -7.96427951531776,
+              "rmsd": 3.1560325935944373,
+              "score": -7.567541180123404,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_005_c1_w2",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rescorer_r3_score": -7.937103035413218,
+              "rmsd": 2.3300320367616485,
+              "score": -7.370370293768504,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_007_c2_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rescorer_r3_score": -6.9722879326915885,
+              "rmsd": 2.505930422182335,
+              "score": -7.322477390536162,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_001_c2_w1",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rescorer_r3_score": -6.685637515537336,
+              "rmsd": 12.733748792158252,
+              "score": -7.6699905010544835,
+              "success": false
+            },
+            {
+              "candidate_id": "ils_004_c0_w0",
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rescorer_r3_score": -6.418735821090808,
+              "rmsd": 13.038545278904698,
+              "score": -7.4371798791032555,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rescorer_r3_score": -7.96427951531776,
+          "top1_rmsd": 3.1560325935944373,
+          "top1_score": -7.567541180123404,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 1.3900912419999258
+        },
+        "smina": {
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "pb_eval_sec": 1.4638830799999596,
+          "poses": [
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 1,
+              "rmsd": 3.0913711990887727,
+              "score": -8.12619,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 2,
+              "rmsd": 2.387464927374734,
+              "score": -7.94779,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 3,
+              "rmsd": 6.25820244181808,
+              "score": -7.82379,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 4,
+              "rmsd": 7.756339134468586,
+              "score": -7.58855,
+              "success": false
+            },
+            {
+              "pb_chem_valid": true,
+              "pb_fails": [],
+              "rank": 5,
+              "rmsd": 6.613592233927539,
+              "score": -7.42815,
+              "success": false
+            }
+          ],
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 3.0913711990887727,
+          "top1_score": -8.12619,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "torch_imported": false,
+          "wall_sec": 2.2751825300001656
+        }
+      },
+      "error": null,
+      "pdb_id": "4k77",
+      "status": "ok"
+    }
+  ],
+  "docking_power": {
+    "B0": {
+      "all_poses_pb_chem_valid": {
+        "n": 125,
+        "pct": 97.6,
+        "rate": 0.976,
+        "success": 122
+      },
+      "n_ok": 25,
+      "top1_pb_chem_valid": {
+        "n": 25,
+        "pct": 96.0,
+        "rate": 0.96,
+        "success": 24
+      },
+      "top1_rmsd": {
+        "max": 13.829838754072485,
+        "mean": 3.7385212559722008,
+        "median": 2.591024172369771,
+        "min": 0.15893085753708805,
+        "n": 25,
+        "p95": 12.733748792158252,
+        "sum": 93.46303139930504
+      },
+      "top1_success": {
+        "n": 25,
+        "pct": 44.0,
+        "rate": 0.44,
+        "success": 11
+      },
+      "top3_success": {
+        "n": 25,
+        "pct": 48.0,
+        "rate": 0.48,
+        "success": 12
+      },
+      "top5_success": {
+        "n": 25,
+        "pct": 48.0,
+        "rate": 0.48,
+        "success": 12
+      },
+      "wall_sec": {
+        "max": 3.16014640100002,
+        "mean": 1.183153719759921,
+        "median": 1.0547634179997658,
+        "min": 0.5192211809999208,
+        "n": 25,
+        "p95": 2.635220902999663,
+        "sum": 29.578842993998023
+      }
+    },
+    "R3.5-MC-B0": {
+      "all_poses_pb_chem_valid": {
+        "n": 125,
+        "pct": 97.6,
+        "rate": 0.976,
+        "success": 122
+      },
+      "n_ok": 25,
+      "top1_pb_chem_valid": {
+        "n": 25,
+        "pct": 96.0,
+        "rate": 0.96,
+        "success": 24
+      },
+      "top1_rmsd": {
+        "max": 13.829838754072485,
+        "mean": 3.3228633935004046,
+        "median": 2.591024172369771,
+        "min": 0.15893085753708805,
+        "n": 25,
+        "p95": 10.887810784945943,
+        "sum": 83.07158483751012
+      },
+      "top1_success": {
+        "n": 25,
+        "pct": 44.0,
+        "rate": 0.44,
+        "success": 11
+      },
+      "top3_success": {
+        "n": 25,
+        "pct": 48.0,
+        "rate": 0.48,
+        "success": 12
+      },
+      "top5_success": {
+        "n": 25,
+        "pct": 48.0,
+        "rate": 0.48,
+        "success": 12
+      },
+      "wall_sec": {
+        "max": 3.2716994130000785,
+        "mean": 1.260612108360001,
+        "median": 1.0279639189998306,
+        "min": 0.5620877559999826,
+        "n": 25,
+        "p95": 2.949799235000228,
+        "sum": 31.515302709000025
+      }
+    },
+    "smina": {
+      "all_poses_pb_chem_valid": {
+        "n": 104,
+        "pct": 94.23076923076923,
+        "rate": 0.9423076923076923,
+        "success": 98
+      },
+      "n_ok": 25,
+      "top1_pb_chem_valid": {
+        "n": 25,
+        "pct": 96.0,
+        "rate": 0.96,
+        "success": 24
+      },
+      "top1_rmsd": {
+        "max": 8.668655459380552,
+        "mean": 1.448283676552954,
+        "median": 0.3790256323786017,
+        "min": 0.1374467972829249,
+        "n": 25,
+        "p95": 8.397067181877045,
+        "sum": 36.20709191382386
+      },
+      "top1_success": {
+        "n": 25,
+        "pct": 80.0,
+        "rate": 0.8,
+        "success": 20
+      },
+      "top3_success": {
+        "n": 25,
+        "pct": 88.0,
+        "rate": 0.88,
+        "success": 22
+      },
+      "top5_success": {
+        "n": 25,
+        "pct": 88.0,
+        "rate": 0.88,
+        "success": 22
+      },
+      "wall_sec": {
+        "max": 10.032681854999737,
+        "mean": 3.286810321079993,
+        "median": 2.8403288869999415,
+        "min": 1.0035378669999773,
+        "n": 25,
+        "p95": 5.804191645000174,
+        "sum": 82.17025802699982
+      }
+    }
+  },
+  "generated_at_utc": "2026-12-25T15:44:15Z",
+  "limitations": [
+    "Only 25/285 CASF-2016 receptor/complex PDB structures are locally available; 260 missing receptor structures are an explicit gap.",
+    "Reduced fast budget (e4/p8/refine=False; smina exhaustiveness 4) is not sealed-e16/p32 comparable.",
+    "Ranking groups derived by local receptor sequence identity >=0.85 (4 multi-ligand groups, 13 singletons); original CASF target grouping metadata absent locally.",
+    "R3.5-MC-B0 crystal-pose score uses single-pose R2 feature normalization; local crystal-ligand/extraction reconstruction may differ slightly from sealed manifests.",
+    "All claim flags False; diagnostic only, no claim promotion."
+  ],
+  "manifest_path": "/tmp/step10_waveA/w1/casf2016/manifest.json",
+  "manifest_sha256": "9cb79c6db59147673ef9ce3ba286aa443debc8df4b90ed370af5cfab171f8b54",
+  "product_qualified": false,
+  "protocol": {
+    "budget_label": "reduced_fast_screening_not_sealed_comparable",
+    "docking_definition": "pipeline B0 arm has R2/R3 disabled; pipeline R3.5 arm has R2/R3 enabled; smina --cpu 4; Top-1/Top-3/Top-5 success = PB Chem-Valid & symmetry-corrected heavy-atom RMSD <=2.0 A",
+    "input_perturbation": "deterministic rigid quaternion+translation perturbation around crystal ligand centroid (seed from case_id; max translation 1.5 A); same input SDF used for all arms",
+    "parallel_execution": {
+      "threads_per_worker": 4,
+      "workers": 2
+    },
+    "pipeline_budget": {
+      "B0": {
+        "ils_exhaustiveness": 4,
+        "ils_grid_spacing": 0.3,
+        "ils_mc_steps": 0,
+        "ils_n_polish": 8,
+        "ils_thread_count": 4,
+        "refine": false,
+        "rescorer_r2_enabled": false,
+        "rescorer_r2_model": "default",
+        "rescorer_r3_model": null,
+        "scorer_version": "v2",
+        "search_engine": "ils",
+        "top_k": 5
+      },
+      "R3.5-MC-B0": {
+        "ils_exhaustiveness": 4,
+        "ils_grid_spacing": 0.3,
+        "ils_mc_steps": 0,
+        "ils_n_polish": 8,
+        "ils_thread_count": 4,
+        "refine": false,
+        "rescorer_r2_enabled": true,
+        "rescorer_r2_model": "default",
+        "rescorer_r3_model": "r35",
+        "scorer_version": "v2",
+        "search_engine": "ils",
+        "top_k": 5
+      }
+    },
+    "scoring_definition": {
+      "B0": "scorer_v2 total_score on crystal pose",
+      "R3.5-MC-B0": "B0 + R3.5 Multichannel Pair/Pose residual delta (single-pose R2 feature normalization)",
+      "calibration": "binding_strength=-score; affinity = intercept + slope * binding_strength OLS; RMSE/SD in pKd/pKi units",
+      "smina": "smina.static --scoring vina --score_only on crystal pose"
+    },
+    "smina_dock": {
+      "cpu": 4,
+      "exhaustiveness": 4,
+      "num_modes": 5,
+      "scoring": "vina",
+      "seed": 7
+    }
+  },
+  "ranking_power": {
+    "eligibility": "connected components under pairwise longest-chain receptor sequence difflib matching-block identity >= 0.85; Spearman/Kendall computed within each group with >=2 cases (binding strength = -score)",
+    "groups": [
+      {
+        "members": [
+          "4e5w",
+          "4ivb",
+          "4ivc",
+          "4k77"
+        ],
+        "sequence_lengths": {
+          "4e5w": 292,
+          "4ivb": 291,
+          "4ivc": 291,
+          "4k77": 282
+        },
+        "size": 4
+      },
+      {
+        "members": [
+          "1r5y",
+          "1s38",
+          "3rr4"
+        ],
+        "sequence_lengths": {
+          "1r5y": 361,
+          "1s38": 364,
+          "3rr4": 368
+        },
+        "size": 3
+      },
+      {
+        "members": [
+          "2xb8",
+          "3n7a",
+          "3n86"
+        ],
+        "sequence_lengths": {
+          "2xb8": 141,
+          "3n7a": 141,
+          "3n86": 144
+        },
+        "size": 3
+      },
+      {
+        "members": [
+          "2cbv",
+          "2j7h"
+        ],
+        "sequence_lengths": {
+          "2cbv": 443,
+          "2j7h": 442
+        },
+        "size": 2
+      },
+      {
+        "members": [
+          "1gpk"
+        ],
+        "sequence_lengths": {
+          "1gpk": 529
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "1nvq"
+        ],
+        "sequence_lengths": {
+          "1nvq": 264
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "1syi"
+        ],
+        "sequence_lengths": {
+          "1syi": 259
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3b27"
+        ],
+        "sequence_lengths": {
+          "3b27": 215
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3bgz"
+        ],
+        "sequence_lengths": {
+          "3bgz": 267
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3dx1"
+        ],
+        "sequence_lengths": {
+          "3dx1": 1016
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3f3e"
+        ],
+        "sequence_lengths": {
+          "3f3e": 509
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3fv1"
+        ],
+        "sequence_lengths": {
+          "3fv1": 256
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3g0w"
+        ],
+        "sequence_lengths": {
+          "3g0w": 249
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3udh"
+        ],
+        "sequence_lengths": {
+          "3udh": 394
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "3uo4"
+        ],
+        "sequence_lengths": {
+          "3uo4": 266
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "4de1"
+        ],
+        "sequence_lengths": {
+          "4de1": 262
+        },
+        "size": 1
+      },
+      {
+        "members": [
+          "4j28"
+        ],
+        "sequence_lengths": {
+          "4j28": 438
+        },
+        "size": 1
+      }
+    ],
+    "methods": {
+      "B0": {
+        "eligible_groups_ge2": 4,
+        "eligible_groups_ge3": 3,
+        "groups": [
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "4e5w",
+              "4ivb",
+              "4ivc",
+              "4k77"
+            ],
+            "n": 4,
+            "spearman_rho": 0.39999999999999997
+          },
+          {
+            "kendall_tau_b": -0.3333333333333333,
+            "members": [
+              "1r5y",
+              "1s38",
+              "3rr4"
+            ],
+            "n": 3,
+            "spearman_rho": -0.5
+          },
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "2xb8",
+              "3n7a",
+              "3n86"
+            ],
+            "n": 3,
+            "spearman_rho": 0.5
+          },
+          {
+            "kendall_tau_b": -1.0,
+            "members": [
+              "2cbv",
+              "2j7h"
+            ],
+            "n": 2,
+            "spearman_rho": -0.9999999999999999
+          }
+        ],
+        "n_cases": 12,
+        "n_groups": 4
+      },
+      "R3.5-MC-B0": {
+        "eligible_groups_ge2": 4,
+        "eligible_groups_ge3": 3,
+        "groups": [
+          {
+            "kendall_tau_b": 0.0,
+            "members": [
+              "4e5w",
+              "4ivb",
+              "4ivc",
+              "4k77"
+            ],
+            "n": 4,
+            "spearman_rho": 0.19999999999999998
+          },
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "1r5y",
+              "1s38",
+              "3rr4"
+            ],
+            "n": 3,
+            "spearman_rho": 0.5
+          },
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "2xb8",
+              "3n7a",
+              "3n86"
+            ],
+            "n": 3,
+            "spearman_rho": 0.5
+          },
+          {
+            "kendall_tau_b": 1.0,
+            "members": [
+              "2cbv",
+              "2j7h"
+            ],
+            "n": 2,
+            "spearman_rho": 0.9999999999999999
+          }
+        ],
+        "n_cases": 12,
+        "n_groups": 4
+      },
+      "smina": {
+        "eligible_groups_ge2": 4,
+        "eligible_groups_ge3": 3,
+        "groups": [
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "4e5w",
+              "4ivb",
+              "4ivc",
+              "4k77"
+            ],
+            "n": 4,
+            "spearman_rho": 0.39999999999999997
+          },
+          {
+            "kendall_tau_b": -0.3333333333333333,
+            "members": [
+              "1r5y",
+              "1s38",
+              "3rr4"
+            ],
+            "n": 3,
+            "spearman_rho": -0.5
+          },
+          {
+            "kendall_tau_b": 0.3333333333333333,
+            "members": [
+              "2xb8",
+              "3n7a",
+              "3n86"
+            ],
+            "n": 3,
+            "spearman_rho": 0.5
+          },
+          {
+            "kendall_tau_b": -1.0,
+            "members": [
+              "2cbv",
+              "2j7h"
+            ],
+            "n": 2,
+            "spearman_rho": -0.9999999999999999
+          }
+        ],
+        "n_cases": 12,
+        "n_groups": 4
+      }
+    },
+    "n_groups_ge2": 4,
+    "n_groups_ge3": 3
+  },
+  "schema_id": "betelgeuze.step10_waveA_casf2016_baseline/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "scoring_power": {
+    "affinity_label_stats": {
+      "max": 10.0,
+      "mean": 6.415237867397857,
+      "median": 6.259637310505756,
+      "min": 2.853871964321762,
+      "n": 25,
+      "p95": 9.522878745280337,
+      "sum": 160.38094668494645
+    },
+    "affinity_units": "pKd/pKi",
+    "methods": {
+      "B0": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.36,
+        "n": 25,
+        "ols_affinity_on_binding_strength": {
+          "intercept": 2.464433333617,
+          "residual_rmse_affinity_units": 1.5169134809438698,
+          "residual_sd_affinity_units": 1.548193338442306,
+          "slope": 0.4756238405593275
+        },
+        "pearson_r_binding_strength_vs_affinity": 0.5596125788103486,
+        "pearson_r_score_vs_affinity": -0.5596125788103486,
+        "prediction_stats": {
+          "max": -5.460194034335687,
+          "mean": -8.306573802387117,
+          "median": -7.498022215304513,
+          "min": -12.92071550350399,
+          "n": 25,
+          "p95": -5.699244321555464,
+          "sum": -207.66434505967788
+        },
+        "rmse": 1.5169134809438698,
+        "score_units": "scorer_v2/R3.5 kcal/mol-like arbitrary units",
+        "sd": 1.548193338442306,
+        "spearman_rho_binding_strength_vs_affinity": 0.5069230769230769,
+        "target_sd": 1.868096801962377
+      },
+      "R3.5-MC-B0": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.3,
+        "n": 25,
+        "ols_affinity_on_binding_strength": {
+          "intercept": 3.1955401947938924,
+          "residual_rmse_affinity_units": 1.6228883439859731,
+          "residual_sd_affinity_units": 1.656353480115008,
+          "slope": 0.37792143869533806
+        },
+        "pearson_r_binding_strength_vs_affinity": 0.46243551272645783,
+        "pearson_r_score_vs_affinity": -0.46243551272645783,
+        "prediction_stats": {
+          "max": -3.997348878758312,
+          "mean": -8.519489351329256,
+          "median": -8.325718120698824,
+          "min": -12.839007775496956,
+          "n": 25,
+          "p95": -5.48653090811952,
+          "sum": -212.98723378323135
+        },
+        "rmse": 1.6228883439859731,
+        "score_units": "scorer_v2/R3.5 kcal/mol-like arbitrary units",
+        "sd": 1.656353480115008,
+        "spearman_rho_binding_strength_vs_affinity": 0.4646153846153846,
+        "target_sd": 1.868096801962377
+      },
+      "smina": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.3,
+        "n": 25,
+        "ols_affinity_on_binding_strength": {
+          "intercept": 2.529803908039438,
+          "residual_rmse_affinity_units": 1.6293340993904135,
+          "residual_sd_affinity_units": 1.6629321516765356,
+          "slope": 0.44569844529279135
+        },
+        "pearson_r_binding_strength_vs_affinity": 0.45561973752026724,
+        "pearson_r_score_vs_affinity": -0.45561973752026724,
+        "prediction_stats": {
+          "max": -6.16768,
+          "mean": -8.7176296,
+          "median": -8.59667,
+          "min": -13.54733,
+          "n": 25,
+          "p95": -6.20554,
+          "sum": -217.94074
+        },
+        "rmse": 1.6293340993904135,
+        "score_units": "kcal/mol (smina Vina affinity)",
+        "sd": 1.6629321516765356,
+        "spearman_rho_binding_strength_vs_affinity": 0.4038461538461539,
+        "target_sd": 1.868096801962377
+      }
+    },
+    "n": 25
+  },
+  "scoring_rows": {
+    "1gpk": {
+      "B0": -8.254214264835873,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -7.626109676662095,
+      "R3_5_delta": 0.6281045881737787,
+      "affinity": 5.366531544420414,
+      "smina": -10.43348,
+      "smina_error": null
+    },
+    "1nvq": {
+      "B0": -12.093572840177375,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -12.839007775496956,
+      "R3_5_delta": -0.7454349353195812,
+      "affinity": 8.2518119729938,
+      "smina": -13.54733,
+      "smina_error": null
+    },
+    "1r5y": {
+      "B0": -6.706359166507092,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -8.598769751330767,
+      "R3_5_delta": -1.8924105848236756,
+      "affinity": 6.455931955649724,
+      "smina": -7.34855,
+      "smina_error": null
+    },
+    "1s38": {
+      "B0": -7.498022215304513,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -9.095217243979377,
+      "R3_5_delta": -1.597195028674865,
+      "affinity": 5.154901959985743,
+      "smina": -8.15028,
+      "smina_error": null
+    },
+    "1syi": {
+      "B0": -9.026777116737833,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -8.173133256299877,
+      "R3_5_delta": 0.853643860437956,
+      "affinity": 5.444905551421681,
+      "smina": -8.99811,
+      "smina_error": null
+    },
+    "2cbv": {
+      "B0": -6.025222403610492,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -6.408071944107109,
+      "R3_5_delta": -0.3828495404966164,
+      "affinity": 5.481486060122113,
+      "smina": -7.27714,
+      "smina_error": null
+    },
+    "2j7h": {
+      "B0": -5.460194034335687,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -6.5403402585994135,
+      "R3_5_delta": -1.0801462242637265,
+      "affinity": 7.187086643357144,
+      "smina": -6.20554,
+      "smina_error": null
+    },
+    "2xb8": {
+      "B0": -9.85001776750159,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -8.414651584566956,
+      "R3_5_delta": 1.4353661829346347,
+      "affinity": 7.585026652029182,
+      "smina": -9.45902,
+      "smina_error": null
+    },
+    "3b27": {
+      "B0": -6.293620954383143,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -7.546481855054915,
+      "R3_5_delta": -1.2528609006717717,
+      "affinity": 5.161150909262744,
+      "smina": -6.89202,
+      "smina_error": null
+    },
+    "3bgz": {
+      "B0": -10.483959793197615,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -12.746356075409613,
+      "R3_5_delta": -2.262396282211999,
+      "affinity": 6.259637310505756,
+      "smina": -10.53186,
+      "smina_error": null
+    },
+    "3dx1": {
+      "B0": -5.758396505539104,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -6.926291935956503,
+      "R3_5_delta": -1.1678954304173992,
+      "affinity": 3.576754126063192,
+      "smina": -6.63267,
+      "smina_error": null
+    },
+    "3f3e": {
+      "B0": -6.773681930262964,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -5.596501474259002,
+      "R3_5_delta": 1.1771804560039625,
+      "affinity": 7.698970004336019,
+      "smina": -6.52923,
+      "smina_error": null
+    },
+    "3fv1": {
+      "B0": -11.720585795692145,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -9.902264640688674,
+      "R3_5_delta": 1.8183211550034712,
+      "affinity": 9.301029995663981,
+      "smina": -10.27761,
+      "smina_error": null
+    },
+    "3g0w": {
+      "B0": -10.020490094459047,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -10.785938916435068,
+      "R3_5_delta": -0.765448821976021,
+      "affinity": 9.522878745280337,
+      "smina": -10.34908,
+      "smina_error": null
+    },
+    "3n7a": {
+      "B0": -7.026718240957414,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -5.48653090811952,
+      "R3_5_delta": 1.5401873328378939,
+      "affinity": 3.6989700043360187,
+      "smina": -7.73347,
+      "smina_error": null
+    },
+    "3n86": {
+      "B0": -12.92071550350399,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -11.82101210099614,
+      "R3_5_delta": 1.0997034025078498,
+      "affinity": 5.638272163982407,
+      "smina": -12.21726,
+      "smina_error": null
+    },
+    "3rr4": {
+      "B0": -7.015675769305981,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -8.325718120698824,
+      "R3_5_delta": -1.3100423513928432,
+      "affinity": 4.55206713440782,
+      "smina": -7.49758,
+      "smina_error": null
+    },
+    "3udh": {
+      "B0": -5.7418548242983,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -6.82896223318692,
+      "R3_5_delta": -1.0871074088886201,
+      "affinity": 2.853871964321762,
+      "smina": -7.11568,
+      "smina_error": null
+    },
+    "3uo4": {
+      "B0": -9.586696430201926,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -10.477971935119232,
+      "R3_5_delta": -0.8912755049173064,
+      "affinity": 6.52432881167557,
+      "smina": -8.96708,
+      "smina_error": null
+    },
+    "4de1": {
+      "B0": -7.478575401772905,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -3.997348878758312,
+      "R3_5_delta": 3.481226523014593,
+      "affinity": 5.958607314841775,
+      "smina": -8.59667,
+      "smina_error": null
+    },
+    "4e5w": {
+      "B0": -10.321652902501535,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -10.533895416263308,
+      "R3_5_delta": -0.21224251376177247,
+      "affinity": 7.657577319177793,
+      "smina": -10.32317,
+      "smina_error": null
+    },
+    "4ivb": {
+      "B0": -9.521427245120305,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -10.340926015095679,
+      "R3_5_delta": -0.819498769975374,
+      "affinity": 8.721246399047171,
+      "smina": -9.54714,
+      "smina_error": null
+    },
+    "4ivc": {
+      "B0": -9.624176879778355,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -9.629951510930795,
+      "R3_5_delta": -0.005774631152439998,
+      "affinity": 10.0,
+      "smina": -9.57922,
+      "smina_error": null
+    },
+    "4j28": {
+      "B0": -5.699244321555464,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -6.605398509001148,
+      "R3_5_delta": -0.9061541874456838,
+      "affinity": 5.698970004336019,
+      "smina": -6.16768,
+      "smina_error": null
+    },
+    "4k77": {
+      "B0": -6.762492658137262,
+      "R2_delta": 9.708247958074835e-16,
+      "R3.5-MC-B0": -7.740381766215172,
+      "R3_5_delta": -0.9778891080779109,
+      "affinity": 6.628932137728263,
+      "smina": -7.56387,
+      "smina_error": null
+    }
+  },
+  "sealed_reference": {
+    "casf85_A0": {
+      "rmsd_mean": 2.872674721976099,
+      "rmsd_median": 1.943102524817291,
+      "top1_pct": 52.94117647058824,
+      "top1_success": 45,
+      "top3_success": 56,
+      "top5_success": 62
+    },
+    "source_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.json",
+    "source_sha256": "2bd50562efe130551474b6afe35a6458a6d6421009e413da742608f5fcfcfa1c"
+  }
+}

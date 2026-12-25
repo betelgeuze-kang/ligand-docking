@@ -1199,6 +1199,465 @@ def joint_refine_poses(
     }
 
 
+
+FLEX_ILS_SCHEMA_ID = "betelgeuze.engine_v2_flex_ils/1.0.0"
+
+
+def _backbone_phi_psi_degrees(
+    receptor: Any, residue_index: int
+) -> tuple[float, float]:
+    """Compute phi/psi from receptor backbone N/CA/C coordinates (degrees)."""
+    ro = receptor.residues[int(residue_index)]
+    chain_index = int(ro.chain_index)
+    chain_residues = [
+        r for r in receptor.residues if int(r.chain_index) == chain_index
+    ]
+    chain_residues.sort(key=lambda r: (int(r.sequence_number), int(r.index)))
+    pos = None
+    for i, r in enumerate(chain_residues):
+        if int(r.index) == int(residue_index):
+            pos = i
+            break
+    if pos is None:
+        return (-60.0, -45.0)
+    coords = np.asarray(receptor.coordinates_np[0], dtype=np.float64)
+
+    def atom_index(res: Any, name: str) -> int | None:
+        target = name.strip().upper()
+        for atom in receptor.atoms:
+            if int(atom.residue_index) != int(res.index):
+                continue
+            if str(atom.name).strip().upper() == target:
+                return int(atom.index)
+        return None
+
+    cur = chain_residues[pos]
+    n_cur = atom_index(cur, "N")
+    ca_cur = atom_index(cur, "CA")
+    c_cur = atom_index(cur, "C")
+    phi = -60.0
+    psi = -45.0
+    if pos > 0 and n_cur is not None and ca_cur is not None and c_cur is not None:
+        c_prev = atom_index(chain_residues[pos - 1], "C")
+        if c_prev is not None:
+            phi = _dihedral_degrees(
+                coords[c_prev], coords[n_cur], coords[ca_cur], coords[c_cur]
+            )
+    if (
+        pos + 1 < len(chain_residues)
+        and n_cur is not None
+        and ca_cur is not None
+        and c_cur is not None
+    ):
+        n_next = atom_index(chain_residues[pos + 1], "N")
+        if n_next is not None:
+            psi = _dihedral_degrees(
+                coords[n_cur], coords[ca_cur], coords[c_cur], coords[n_next]
+            )
+    return (float(phi), float(psi))
+
+
+
+def _build_rdkit_mol_from_system(ligand: Any, coordinates: np.ndarray) -> Any | None:
+    """Build a sanitized RDKit molecule from an AllAtomSystem ligand + coordinates."""
+    try:
+        from rdkit import Chem
+
+        editable = Chem.RWMol()
+        conf = Chem.Conformer(int(ligand.atom_count))
+        for index, atom in enumerate(ligand.atoms):
+            symbol = str(atom.element).strip()
+            symbol = symbol[0].upper() + symbol[1:].lower()
+            rd_atom = Chem.Atom(symbol)
+            rd_atom.SetFormalCharge(int(getattr(atom, "formal_charge", 0) or 0))
+            editable.AddAtom(rd_atom)
+            conf.SetAtomPosition(
+                index,
+                (
+                    float(coordinates[index, 0]),
+                    float(coordinates[index, 1]),
+                    float(coordinates[index, 2]),
+                ),
+            )
+        editable.AddConformer(conf, assignId=True)
+        for bond in ligand.bonds:
+            i, j = int(bond.atom_i), int(bond.atom_j)
+            order = float(bond.order)
+            aromatic = bool(getattr(bond, "aromatic", False))
+            if aromatic or abs(order - 1.5) < 1.0e-6:
+                bt = Chem.BondType.AROMATIC
+            elif abs(order - 1.0) < 1.0e-6:
+                bt = Chem.BondType.SINGLE
+            elif abs(order - 2.0) < 1.0e-6:
+                bt = Chem.BondType.DOUBLE
+            elif abs(order - 3.0) < 1.0e-6:
+                bt = Chem.BondType.TRIPLE
+            else:
+                return None
+            editable.AddBond(i, j, bt)
+            if bt == Chem.BondType.AROMATIC:
+                editable.GetAtomWithIdx(i).SetIsAromatic(True)
+                editable.GetAtomWithIdx(j).SetIsAromatic(True)
+        mol = editable.GetMol()
+        Chem.SanitizeMol(mol)
+        return mol
+    except Exception:
+        return None
+
+
+def _mmff_position_restrained_cleanup(
+    coordinates: np.ndarray,
+    ligand: Any,
+    *,
+    template_sdf: str | None = None,
+    position_force_constant: float = 10.0,
+    max_iters: int = 200,
+) -> tuple[np.ndarray | None, dict[str, Any]]:
+    """Restrained MMFF94 ligand relaxation used as a chemical-validity cleanup.
+
+    It removes internal MMFF strain/clashes flagged by PoseBusters while keeping
+    the ligand close to the Flex-in-ILS joint BFGS pose (position restraints).
+    Deterministic, zero-torch, ligand-only; sidechain coordinates are untouched.
+    """
+    coords = np.ascontiguousarray(coordinates, dtype=np.float64)
+    mol = None
+    if template_sdf is not None:
+        try:
+            from rdkit import Chem
+
+            mol = Chem.SDMolSupplier(str(template_sdf), removeHs=False, sanitize=True)[0]
+            if mol is not None and mol.GetNumAtoms() == coords.shape[0]:
+                conf = mol.GetConformer()
+                for idx in range(mol.GetNumAtoms()):
+                    conf.SetAtomPosition(
+                        idx,
+                        (
+                            float(coords[idx, 0]),
+                            float(coords[idx, 1]),
+                            float(coords[idx, 2]),
+                        ),
+                    )
+            else:
+                mol = None
+        except Exception:
+            mol = None
+    if mol is None:
+        mol = _build_rdkit_mol_from_system(ligand, coords)
+    if mol is None:
+        return None, {"applied": False, "reason": "rdkit_mol_build_failed"}
+    try:
+        from rdkit.Chem import AllChem
+
+        has_mmff = bool(AllChem.MMFFHasAllMoleculeParams(mol))
+        if has_mmff:
+            props = AllChem.MMFFGetMoleculeProperties(mol)
+            ff = AllChem.MMFFGetMoleculeForceField(mol, props)
+        else:
+            ff = AllChem.UFFGetMoleculeForceField(mol)
+        if ff is None:
+            return None, {"applied": False, "reason": "forcefield_unavailable"}
+        for idx in range(mol.GetNumAtoms()):
+            if has_mmff:
+                ff.MMFFAddPositionConstraint(idx, 0.0, float(position_force_constant))
+            else:
+                ff.UFFAddPositionConstraint(idx, 0.0, float(position_force_constant))
+        ff.Initialize()
+        steps = max(1, int(max_iters) // 20)
+        for _ in range(steps):
+            ff.Minimize(maxIts=20)
+        conf = mol.GetConformer()
+        new_coords = np.asarray(conf.GetPositions(), dtype=np.float64)
+        if not np.isfinite(new_coords).all():
+            return None, {"applied": False, "reason": "non_finite"}
+        disp = np.linalg.norm(new_coords - coords, axis=1)
+        return new_coords, {
+            "applied": True,
+            "forcefield": "MMFF94" if has_mmff else "UFF",
+            "position_force_constant": float(position_force_constant),
+            "max_displacement_angstrom": float(np.max(disp)),
+            "mean_displacement_angstrom": float(np.mean(disp)),
+        }
+    except Exception as exc:  # pragma: no cover - defensive fail-open metadata
+        return None, {"applied": False, "reason": f"cleanup_exception:{type(exc).__name__}"}
+
+def flex_ils_dock(
+    receptor: Any,
+    ligand: Any,
+    flex_residues: Sequence[str] | None,
+    pocket_center: Sequence[float],
+    pocket_size: Sequence[float],
+    *,
+    config: Any | None = None,
+    rotors: Sequence[Any] = (),
+    n_walkers: int = 12,
+    mc_steps: int = 8,
+    mc_bfgs_iters: int = 10,
+    n_polish: int = 8,
+    rotamer_top_k: int = 3,
+    master_seed: int = 7,
+    cluster_rmsd: float = 1.0,
+    thread_count: int = 1,
+    seed_poses: Sequence[Mapping[str, Any]] | None = None,
+    ligand_seed_exhaustiveness: int = 8,
+    ligand_seed_mc_steps: int = 30,
+    ligand_seed_n_polish: int = 8,
+    ligand_seed_thread_count: int = 4,
+    chemistry_cleanup: bool = True,
+    chemistry_cleanup_position_force_constant: float = 10.0,
+    chemistry_cleanup_max_iters: int = 200,
+    chemistry_cleanup_template_sdf: str | None = None,
+) -> dict[str, Any]:
+    """Flex-in-ILS: rotor-aware joint ligand/sidechain search and BFGS polish.
+
+    The native Rust kernel in ``ils_search.rs`` runs deterministic walkers with
+    backbone-dependent rotamer seeding from ``rotamer_library.rs``, combined
+    ligand pose/torsion + discrete rotamer jump + continuous chi MC proposals,
+    and joint BFGS over ligand 6-DOF/torsions + sidechain chi1..chi4 using the
+    hybrid background scorer (flex sidechain atoms excluded from static grid)
+    and exact f64 dynamic flex pair terms.  Default-off paths are untouched.
+    """
+    started = time.perf_counter()
+    import betelgeuze_engine_v2_native as native
+    from betelgeuze_engine_v2.docking.torsion_tree import (
+        detect_nested_rotatable_bonds,
+    )
+
+    model = build_flex_sidechain_model(
+        receptor,
+        ligand,
+        flex_residues,
+        pocket_center,
+        pocket_size,
+        config=config,
+        rotors=rotors,
+    )
+    layout = model["layout"]
+    summary = model["summary"]
+    flex_atom_indices = model["flex_atom_indices"]
+    background_context = model["background_context"]
+    evaluator = model["evaluator"]
+    topology = detect_nested_rotatable_bonds(ligand)
+    ref_np = np.ascontiguousarray(ligand.coordinates_np[0], dtype=np.float64)
+
+    chi_moving: list[list[int]] = []
+    chi_axis_b_local: list[int] = []
+    chi_axis_b_fixed: list[list[float]] = []
+    chi_axis_c_local: list[int] = []
+    chi_axis_c_fixed: list[list[float]] = []
+    chi_initial_deg: list[float] = []
+    residue_specs: list[tuple[str, float, float, int, int]] = []
+    global_to_flex = layout["global_to_flex"]
+    fixed_coords = np.asarray(layout["fixed_receptor_coords"], dtype=np.float64)
+    chi_offset = 0
+    for residue_chi in layout["per_residue_chi"]:
+        res_name = str(residue_chi["residue_name"])
+        res_index = None
+        key_parts = str(residue_chi["key"]).split(":")
+        key_chain = key_parts[0] if len(key_parts) == 2 else ""
+        key_seq = int(key_parts[1]) if len(key_parts) == 2 else None
+        for residue in receptor.residues:
+            chain_id = str(receptor.chains[int(residue.chain_index)].chain_id)
+            if (
+                str(residue.name).strip().upper() == res_name
+                and (key_seq is None or int(residue.sequence_number) == key_seq)
+                and (not key_chain or chain_id == key_chain)
+            ):
+                res_index = int(residue.index)
+                break
+        if res_index is None:
+            res_index = 0
+        phi, psi = _backbone_phi_psi_degrees(receptor, res_index)
+        n_res_chi = len(residue_chi["chi"])
+        residue_specs.append((res_name, phi, psi, chi_offset, n_res_chi))
+        for chi in residue_chi["chi"]:
+            chi_moving.append([int(v) for v in chi["moving_local_indices"]])
+            b_local = chi.get("axis_b_local")
+            c_local = chi.get("axis_c_local")
+            if b_local is None:
+                chi_axis_b_local.append(-1)
+                chi_axis_b_fixed.append(
+                    [float(v) for v in fixed_coords[int(chi["axis_b_global"])]]
+                )
+            else:
+                chi_axis_b_local.append(int(b_local))
+                chi_axis_b_fixed.append([0.0, 0.0, 0.0])
+            if c_local is None:
+                chi_axis_c_local.append(-1)
+                chi_axis_c_fixed.append(
+                    [float(v) for v in fixed_coords[int(chi["axis_c_global"])]]
+                )
+            else:
+                chi_axis_c_local.append(int(c_local))
+                chi_axis_c_fixed.append([0.0, 0.0, 0.0])
+            chi_initial_deg.append(float(chi["initial_deg"]))
+        chi_offset += n_res_chi
+    if chi_offset != len(chi_initial_deg):
+        raise _invalid("flex chi layout inconsistent")
+    _ = global_to_flex
+    seed_timing: dict[str, Any] = {"performed": False}
+    seed_pose_source = seed_poses
+    if not seed_pose_source and int(ligand_seed_exhaustiveness) > 0:
+        seed_started = time.perf_counter()
+        presearch = native.run_rust_ils_docking(
+            background_context,
+            ref_np,
+            list(topology.heavy_mask),
+            list(topology.bonds),
+            list(topology.rotatable_bonds),
+            master_seed=int(master_seed),
+            exhaustiveness=int(ligand_seed_exhaustiveness),
+            mc_steps=int(ligand_seed_mc_steps),
+            n_polish=int(ligand_seed_n_polish),
+            thread_count=max(1, min(7, int(ligand_seed_thread_count))),
+            grid_precision="f32",
+        )
+        seed_pose_source = list(presearch.get("poses", []))
+        seed_timing = {
+            "performed": True,
+            "wall_sec": float(time.perf_counter() - seed_started),
+            "exhaustiveness": int(ligand_seed_exhaustiveness),
+            "mc_steps": int(ligand_seed_mc_steps),
+            "n_polish": int(ligand_seed_n_polish),
+            "n_seed_poses": len(seed_pose_source),
+            "presearch_ils_mc_bfgs_ms": presearch.get("ils_mc_bfgs_ms"),
+            "presearch_exact_polish_ms": presearch.get("exact_polish_ms"),
+            "presearch_total_mc_evals": presearch.get("total_mc_evals"),
+        }
+    seed_states = None
+    if seed_pose_source:
+        seed_states = []
+        for pose in seed_pose_source:
+            translation = [float(v) for v in pose.get("translation", [0.0, 0.0, 0.0])]
+            quaternion = [float(v) for v in pose.get("quaternion", [1.0, 0.0, 0.0, 0.0])]
+            torsions = [float(v) for v in pose.get("torsions", [])]
+            if len(translation) == 3 and len(quaternion) == 4 and len(torsions) == len(topology.rotatable_bonds):
+                seed_states.append((translation, quaternion, torsions))
+    initial_flex = np.ascontiguousarray(model["layout"]["initial_flex_coords"], dtype=np.float64)
+    box_center = [float(v) for v in pocket_center]
+    box_half = [0.5 * float(v) for v in pocket_size]
+    raw_poses = native.run_flex_ils_docking(
+        background_context,
+        ref_np,
+        list(topology.heavy_mask),
+        list(topology.bonds),
+        list(topology.rotatable_bonds),
+        evaluator,
+        initial_flex,
+        chi_moving,
+        chi_axis_b_local,
+        chi_axis_b_fixed,
+        chi_axis_c_local,
+        chi_axis_c_fixed,
+        chi_initial_deg,
+        residue_specs,
+        box_center,
+        box_half,
+        n_walkers=int(n_walkers),
+        mc_steps=int(mc_steps),
+        mc_bfgs_iters=int(mc_bfgs_iters),
+        n_polish=int(n_polish),
+        rotamer_top_k=int(rotamer_top_k),
+        master_seed=int(master_seed),
+        cluster_rmsd=float(cluster_rmsd),
+        thread_count=int(thread_count),
+        seed_states=seed_states,
+    )
+    poses: list[dict[str, Any]] = []
+    aggregate_bond = 0.0
+    aggregate_angle = 0.0
+    aggregate_chirality = 0.0
+    for pose in raw_poses:
+        coords_raw = np.asarray(pose["coordinates"], dtype=np.float64)
+        flex_coords = np.asarray(pose["flex_coordinates"], dtype=np.float64)
+        cleanup_meta: dict[str, Any] = {"applied": False}
+        if chemistry_cleanup:
+            cleaned, cleanup_meta = _mmff_position_restrained_cleanup(
+                coords_raw,
+                ligand,
+                template_sdf=chemistry_cleanup_template_sdf,
+                position_force_constant=float(chemistry_cleanup_position_force_constant),
+                max_iters=int(chemistry_cleanup_max_iters),
+            )
+            if cleaned is not None:
+                coords_raw = cleaned
+                bg_val, _bg_grad = background_context.score_and_grad(
+                    np.ascontiguousarray(coords_raw, dtype=np.float64), False
+                )
+                flex_e_new = float(
+                    evaluator.eval(
+                        np.ascontiguousarray(coords_raw, dtype=np.float64),
+                        np.ascontiguousarray(flex_coords, dtype=np.float64),
+                    )[0]
+                )
+                total_new = float(bg_val) + flex_e_new
+                pose["background_score"] = float(bg_val)
+                pose["flex_energy"] = flex_e_new
+                pose["total_score"] = total_new
+                terms_new = dict(pose.get("score_terms", {}) or {})
+                terms_new["total_score"] = total_new
+                terms_new["flex"] = flex_e_new
+                pose["score_terms"] = terms_new
+        pose["chemistry_cleanup"] = cleanup_meta
+        geometry = _geometry_deviation_metrics(
+            receptor,
+            summary,
+            flex_atom_indices,
+            initial_flex,
+            flex_coords,
+        )
+        aggregate_bond = max(aggregate_bond, geometry["max_bond_length_deviation_angstrom"])
+        aggregate_angle = max(aggregate_angle, geometry["max_bond_angle_deviation_degrees"])
+        aggregate_chirality = max(
+            aggregate_chirality,
+            geometry["max_chirality_signed_volume_deviation_angstrom3"],
+        )
+        full_coords = fixed_coords.copy()
+        if flex_atom_indices:
+            full_coords[np.asarray(flex_atom_indices, dtype=np.intp)] = flex_coords
+        pdict = dict(pose)
+        pdict["coordinates"] = np.asarray(coords_raw, dtype=np.float64)
+        pdict["flex_coordinates"] = flex_coords
+        pdict["refined_receptor_coordinates"] = full_coords
+        pdict["geometry_validation"] = geometry
+        final_chi = [float(v) for v in pose.get("chi_deg", [])]
+        pdict["chi_deg"] = final_chi
+        pdict["chi_delta_deg"] = [
+            float(((f - i + 180.0) % 360.0) - 180.0)
+            for f, i in zip(final_chi, chi_initial_deg)
+        ]
+        poses.append(pdict)
+    poses.sort(key=lambda item: (float(item["total_score"]), int(item.get("index", 0))))
+    elapsed = time.perf_counter() - started
+    lib_info = native.flex_rotamer_library_info()
+    return {
+        "schema_id": FLEX_ILS_SCHEMA_ID,
+        "flex_residues": summary,
+        "poses": poses,
+        "geometry_validation": {
+            "max_bond_length_deviation_angstrom": float(aggregate_bond),
+            "max_bond_angle_deviation_degrees": float(aggregate_angle),
+            "max_chirality_signed_volume_deviation_angstrom3": float(aggregate_chirality),
+        },
+        "initial_chi_deg": [float(v) for v in chi_initial_deg],
+        "rotamer_library": {str(k): lib_info[k] for k in lib_info},
+        "timings_sec": {
+            "total": float(elapsed),
+            "per_pose": float(elapsed / len(poses)) if poses else 0.0,
+            "ligand_seed_presearch": seed_timing,
+        },
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+    }
+
+
+def flex_rotamer_library_info() -> dict[str, Any]:
+    """Return native compact rotamer table provenance/hash metadata."""
+    import betelgeuze_engine_v2_native as native
+
+    info = native.flex_rotamer_library_info()
+    return {str(k): info[k] for k in info}
+
 def str_list(values: Sequence[str]) -> list[str]:
     return [str(value) for value in values]
 
@@ -1212,6 +1671,8 @@ __all__ = [
     "SUPPORTED_RESIDUE_NAMES",
     "build_flex_sidechain_model",
     "flex_residue_summary",
+    "flex_ils_dock",
+    "flex_rotamer_library_info",
     "joint_refine_poses",
     "normalize_flex_residue_tokens",
     "validate_flex_residues",

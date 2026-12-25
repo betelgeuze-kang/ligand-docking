@@ -1,45 +1,10 @@
 name: ci-local-research
 on:
-  pull_request:
-    paths:
-      - 'betelgeuze_engine/product/**'
-      - 'betelgeuze_product/local_research_workflow.py'
-      - 'betelgeuze_product/json_output.py'
-      - 'pyproject.toml'
-      - 'requirements-package.txt'
-      - 'tools/product/verify_installed_local_research.py'
-      - 'tests/unit/test_verify_installed_local_research.py'
-      - 'betelgeuze_product/rocm_diagnostic.py'
-      - 'betelgeuze_product/local_research_verify.py'
-      - 'tests/unit/test_local_research_delivery.py'
-      - 'betelgeuze_product/native_backend_diagnostic.py'
-      - 'tests/unit/test_local_research_native_boundary.py'
-      - 'betelgeuze_engine_v2/**'
-      - 'tools/product/score_prepared_cross_interactions.py'
-      - 'tests/unit/test_local_research_workflow.py'
-      - 'tests/unit/test_empty_shadow_catalogue.py'
-      - 'tests/unit/test_prepared_pose_resume.py'
-      - 'tests/unit/test_public_assay_selector_shadow.py'
-      - '.github/workflows/ci-local-research.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'betelgeuze_engine/product/**'
-      - 'betelgeuze_product/local_research_workflow.py'
-      - 'betelgeuze_product/json_output.py'
-      - 'pyproject.toml'
-      - 'requirements-package.txt'
-      - 'tools/product/verify_installed_local_research.py'
-      - 'tests/unit/test_verify_installed_local_research.py'
-      - 'betelgeuze_product/rocm_diagnostic.py'
-      - 'betelgeuze_product/local_research_verify.py'
-      - 'tests/unit/test_local_research_delivery.py'
-      - 'betelgeuze_product/native_backend_diagnostic.py'
-      - 'tests/unit/test_local_research_native_boundary.py'
-      - 'tests/unit/test_local_research_workflow.py'
-      - 'tests/unit/test_empty_shadow_catalogue.py'
-      - '.github/workflows/ci-local-research.yml'
+  # Step 10 Wave 10A: legacy local-research workflow depends on the
+  # quarantined betelgeuze_engine tree (excluded from the product wheel);
+  # retired from PR/push automation, manual dispatch only for history.
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

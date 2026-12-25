@@ -9,7 +9,6 @@ served under ``claim_safe=False`` and zero-torch runtime boundaries.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -131,7 +130,7 @@ def test_api_smiles_ph74_real_job_artifacts_and_download(
     with TestClient(app) as client:
         health = client.get("/api/v1/health")
         assert health.status_code == 200
-        assert health.json()["release_label"] == "v0.10.0-beta"
+        assert health.json()["release_label"] == "v0.11.0-beta"
         assert health.json()["claim_safe"] is False
         submitted = client.post("/api/v1/docking/jobs", json=payload)
         assert submitted.status_code == 202, submitted.text
@@ -145,7 +144,7 @@ def test_api_smiles_ph74_real_job_artifacts_and_download(
             time.sleep(0.02)
         assert job["status"] == "succeeded", job.get("error")
         assert job["claim_safe"] is False
-        assert job["release_label"] == "v0.10.0-beta"
+        assert job["release_label"] == "v0.11.0-beta"
         prep = job["preparation"]
         assert prep["status"] == "ok"
         assert prep["protonation_policy"] == "ph74_heuristic"
