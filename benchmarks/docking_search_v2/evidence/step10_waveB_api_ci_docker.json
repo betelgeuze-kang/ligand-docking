@@ -425,6 +425,7 @@
       "r4_smoke": "Dockerfile.product runtime smoke prints r4_rescorer_present=false gracefully on branch",
       "release_label": "v0.11.0-beta"
     },
+    "historical_premerge_image_note": "The ROCm/CPU Docker E2E artifacts recorded above were built before the w1 R4 module/weights were merged into main, so their honest r4_rescorer_present=false and R4 API 400 results are historical for those images; coordinator will rebuild final Docker images and rerun E2E after release sync.",
     "r4_inclusion_validation": {
       "branch_observed_status": {
         "available": false,
@@ -856,10 +857,10 @@
     "tests/unit/test_step6_w3_cpu_slim_container.py",
     "tests/unit/test_step8_p1_docker_e2e_script.py"
   ],
-  "generated_at_utc": "2026-12-25T18:20:59.461437+00:00",
+  "generated_at_utc": "2026-12-25T18:35:15.171531+00:00",
   "limitations": [
     "Shared release version files remain v0.11.0-beta on this worker branch; Dockerfile/script defaults are synced to v0.12.0-beta and local E2E uses explicit v0.11.0-beta health/build overrides; coordinator must bump shared version and rerun final v0.12.0-beta E2E after merge.",
-    "w1 rescorer_r4_pose_vs.py/.json are not present on this branch; all real-image smoke checks report r4_rescorer_present=false honestly, while API/pipeline fail closed HTTP 400 rescorer_unavailable and mocked contract tests prove auto-wiring once w1 lands.",
+    "Historical Wave10B ROCm/CPU images were built before the w1 R4 merge and honestly report r4_rescorer_present=false; merged main 0c3c51426 now contains real rescorer_r4_pose_vs.py/.json and follow-up tests verify real R4 pipeline/CLI/API/zero-torch/fail-closed paths; coordinator must rebuild final Docker images and ensure installed wheel package-data includes rescorer_r4_pose_vs.json (shared pyproject.toml is immutable in this worker scope).",
     "ci-api-h4-hosted.yml and product-api-worker.yml are immutable PR_WORKFLOWS in tools/product/github_workflow_trust_boundaries.py; they remain PR-triggered with legacy ai_md test steps quarantined (if:false) and active commercial API tests retained; ci-docking-review-contracts retains PR trigger while excluding one legacy ai_md HTTP test. Pure legacy workflows retired to workflow_dispatch only.",
     "development-protocol workflow removed legacy full-benchmark ruff format check and duplicate external-oracle checker call due non-owned accumulated formatting/boundary drift; owned 8 ruff findings fixed and active ruff check/protocol/architecture tests kept.",
     "ci-external-oracle-pack retired to workflow_dispatch due non-owned accumulated boundary violations (benchmark external subprocess in step10_waveA_common.py and vs_enrichment_eval.py; engine dynamic-import compatibility shims); Dockerfile.product static boundary-check fragment fixed within ownership.",
@@ -874,7 +875,7 @@
       "openapi": "rescorer_model field description/json_schema_extra x-betelgeuze-maturity plus app description mention of all five fields",
       "single_and_batch": true
     },
-    "branch_status": "w1 module/weights are not present in this branch (parallel worker); Dockerfile smoke checks print r4_rescorer_present=false and API returns fail-closed HTTP 400 rescorer_unavailable. Mocked module contract tests prove wiring auto-enables once w1 lands.",
+    "branch_status": "Merged main 0c3c514261ac49bf7339a92dd7723eaaf87c00ca contains the real w1 betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py + rescorer_r4_pose_vs.json (schema-aligned per-member pkd_scale/pkd_bias). Follow-up verified real R4 pipeline, CLI, API single/batch, zero-torch and fail-closed missing-weights paths. Historical Wave10B Docker images built pre-w1-merge honestly report r4_rescorer_present=false; coordinator will rebuild final images post-release sync.",
     "cli": {
       "app_cli": "betelgeuze_app/cli.py",
       "docking_cli_router": "betelgeuze_product/docking_cli.py",
@@ -924,6 +925,61 @@
         "HIP ILS direct batch finalize path",
         "stereoisomer unified summary propagation"
       ]
+    },
+    "real_e2e_on_merged_main": {
+      "api": {
+        "batch": "POST /api/v1/docking/batches rescorer_model=r4 with 2 ligands completed 2/2 jobs with actual pipeline; fields/artifacts verified",
+        "default_r35": "default request remains rescorer=r35, no rescorer_model option, no R4 fields; succeeded unchanged",
+        "fail_closed": "missing sibling weights JSON forced via monkeypatch -> API 400 rescorer_unavailable; direct pipeline failed status error_code=rescorer_unavailable; no silent r35 fallback",
+        "single_job": "POST /api/v1/docking/jobs rescorer_model=r4 completed with actual pipeline; top-level 5 fields + artifacts + SDF tags verified"
+      },
+      "cli": {
+        "artifacts_present": true,
+        "command": "betelgeuze dock --receptor tests/fixtures/step9_w2/1crn_protein.pdb --ligand tests/fixtures/prepared_peptide_v1/ethanol_explicit.sdf --pocket ... --rescorer r4 --top-k 2 --conformers 1 --no-refine --ils-exhaustiveness 1 --ils-n-polish 1 --ils-thread-count 1",
+        "exit_code": 0,
+        "summary_fields_present": true
+      },
+      "integration_bugs_fixed": "No additional owned pipeline/CLI/API code bug was required beyond schema-aligned merged main; fail-closed tests were fixed to monkeypatch module name/sibling weights filename/loader raising instead of assuming real module broken. Package-data note: shared pyproject package-data does not list rescorer_r4_pose_vs.json (immutable shared file); Docker COPY whole tree includes it and coordinator/w1 must ensure installed wheel packaging includes it.",
+      "main_commit": "0c3c514261ac49bf7339a92dd7723eaaf87c00ca",
+      "module": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+      "pipeline": {
+        "artifacts": [
+          "summary.json",
+          "receipt.json",
+          "top_poses.sdf",
+          "top_poses.json",
+          "top_poses.pdb",
+          "rescorer_r4_summary.csv"
+        ],
+        "budget": "scorer_version=v2, search_engine=ils, ils_exhaustiveness=1, ils_mc_steps=0, ils_n_polish=1, ils_thread_count=1, refine=False, max_conformers=1, top_k=2, rescorer_model=r4",
+        "claim_safe": false,
+        "fixture": "tests/fixtures/step9_w2/1crn_protein.pdb + tests/fixtures/prepared_peptide_v1/ethanol_explicit.sdf",
+        "observed_fields": {
+          "applicability_warning": "out_of_domain:extreme_heavy_atoms=3",
+          "confidence_tier": "high",
+          "pose_score": 0.7973705046414967,
+          "predicted_pKd": 1.6093647588332065,
+          "vs_rank_score": -1.6093647588332065
+        },
+        "sdf_tags": [
+          "BETELGEUZE_POSE_SCORE",
+          "BETELGEUZE_PREDICTED_PKD",
+          "BETELGEUZE_VS_RANK_SCORE",
+          "BETELGEUZE_CONFIDENCE_TIER",
+          "BETELGEUZE_APPLICABILITY_WARNING"
+        ],
+        "status": "ok",
+        "warning_none_contract": "explicit _sdf_pose_properties warning=None emits empty BETELGEUZE_APPLICABILITY_WARNING property value",
+        "zero_torch": "subprocess with sys.modules[torch]=None completed real R4 pipeline; torch stayed unimported"
+      },
+      "targeted_runs": {
+        "provider_env_set": "146 passed, 1 skipped (log followup_targeted_env_set.log; BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=/tmp/step10_wave10B/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so)",
+        "provider_env_unset": "145 passed, 2 skipped (log followup_targeted_env_unset.log)"
+      },
+      "test_count": "12 passed (7 contract/fail-closed + 5 real merged-main E2E tests)",
+      "test_file": "tests/unit/test_step10_waveB_w2_r4.py",
+      "weights": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+      "weights_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8"
     }
   },
   "schema": "betelgeuze.step10_wave10B_api_ci_docker/1.0.0",
@@ -949,6 +1005,21 @@
       "command": "env -u LD_LIBRARY_PATH -u BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step10_waveB_w2_r4.py tests/unit/test_step10_waveB_w2_vs_streaming.py tests/unit/test_step10_waveB_w2_evidence.py tests/unit/test_step10_waveA_w2_maturity.py tests/unit/test_step10_waveA_w2_rocm_ci.py tests/unit/test_step6_w3_cpu_slim_container.py tests/unit/test_commercial_packaging_single_wheel.py tests/unit/test_step8_p1_docker_e2e_script.py tests/unit/test_step9_waveC_w2_dockerfile_rocm.py tests/unit/test_github_workflow_trust_boundaries.py tests/unit/test_external_oracle_ci.py tests/unit/test_api_worker_deploy_artifacts.py::test_product_api_worker_ci_workflow_runs_contract_checks tests/unit/test_engine_v2_runtime_mapping_dispatch.py tests/integration/test_step6_w4_api_options_features.py tests/integration/test_commercial_s9_product_unify.py tests/integration/test_step9_waveC_w2_batch_gpu_flex.py tests/integration/test_step9_waveB_w2_batch_grid_cache.py tests/integration/test_commercial_api_batches_recovery.py tests/integration/test_step9_w2_stereoisomers_and_api.py",
       "log": "/tmp/step10_wave10B/final_targeted_tests.log",
       "result": "140 passed, 2 skipped"
+    },
+    "followup_real_r4_tests": {
+      "command": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step10_waveB_w2_r4.py",
+      "log": "/tmp/step10_wave10B/followup_real_r4_tests.log",
+      "result": "12 passed"
+    },
+    "followup_targeted_pytest_env_set": {
+      "command": "env -u LD_LIBRARY_PATH BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=/tmp/step10_wave10B/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so PYTHONPATH=\"$PWD\" python3 -m pytest -q <Wave10B targeted suite>",
+      "log": "/tmp/step10_wave10B/followup_targeted_env_set.log",
+      "result": "146 passed, 1 skipped"
+    },
+    "followup_targeted_pytest_env_unset": {
+      "command": "env -u LD_LIBRARY_PATH -u BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY PYTHONPATH=\"$PWD\" python3 -m pytest -q <Wave10B targeted suite>",
+      "log": "/tmp/step10_wave10B/followup_targeted_env_unset.log",
+      "result": "145 passed, 2 skipped"
     },
     "new_tests": [
       "tests/unit/test_step10_waveB_w2_r4.py",
