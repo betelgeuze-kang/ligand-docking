@@ -5,6 +5,9 @@ use pyo3::types::PyDict;
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 
+#[path = "flex_sidechains.rs"]
+pub(crate) mod flex_sidechains;
+
 const COULOMB_CONST_DIV_4: f64 = 332.0637 / 4.0;
 const R_SAFE_EPS: f64 = 1.0e-12;
 const REC_FLAG_HYD: u8 = 1 << 0;
@@ -24,13 +27,15 @@ const METAL_COORD_REP_DEPTH: f64 = 12.0;
 const METAL_COORD_CUTOFF_ON: f64 = 4.0;
 const METAL_COORD_CUTOFF_OFF: f64 = 5.0;
 
-// Uncalibrated opt-in binding-water bridge/substitution constants.
+// Uncalibrated opt-in binding-water v2 two-scale constants (bridge <=0.5
+// kcal/mol per water; finite displacement <=3.0 kcal/mol per water).
 const WATER_BRIDGE_R0: f64 = 2.85;
-const WATER_BRIDGE_SIGMA: f64 = 0.55;
-const WATER_BRIDGE_WELL_DEPTH: f64 = 1.5;
-const WATER_BRIDGE_CUTOFF_ON: f64 = 4.0;
-const WATER_BRIDGE_CUTOFF_OFF: f64 = 5.0;
-const WATER_DISPLACE_DEPTH: f64 = 12.0;
+const WATER_BRIDGE_SIGMA: f64 = 0.45;
+const WATER_BRIDGE_CONTACT_DEPTH: f64 = 1.0;
+const WATER_BRIDGE_CAP: f64 = 0.5;
+const WATER_BRIDGE_CUTOFF_ON: f64 = 3.0;
+const WATER_BRIDGE_CUTOFF_OFF: f64 = 3.2;
+const WATER_DISPLACE_CAP: f64 = 3.0;
 const WATER_DISPLACE_HI_FRACTION: f64 = 0.85;
 const WATER_DISPLACE_FLOOR_FRACTION: f64 = 0.45;
 
@@ -114,25 +119,36 @@ pub(crate) fn metal_coordination_pair_energy_and_deriv(r: f64) -> (f64, f64) {
 }
 
 #[inline]
-pub(crate) fn water_bridge_pair_energy_and_deriv(r: f64) -> (f64, f64) {
+pub(crate) fn water_bridge_contact_weight_and_deriv(r: f64) -> (f64, f64) {
     if r >= WATER_BRIDGE_CUTOFF_OFF {
         return (0.0, 0.0);
     }
     let z = (r - WATER_BRIDGE_R0) / WATER_BRIDGE_SIGMA;
     let gaussian = (-0.5 * z * z).exp();
-    let attraction = -WATER_BRIDGE_WELL_DEPTH * gaussian;
-    let d_attraction =
-        WATER_BRIDGE_WELL_DEPTH * gaussian * z / WATER_BRIDGE_SIGMA;
+    let d_gaussian = -gaussian * z / WATER_BRIDGE_SIGMA;
     let (cutoff, d_cutoff) =
         smoothstep_down(r, WATER_BRIDGE_CUTOFF_ON, WATER_BRIDGE_CUTOFF_OFF);
     (
-        cutoff * attraction,
-        d_cutoff * attraction + cutoff * d_attraction,
+        gaussian * cutoff,
+        d_gaussian * cutoff + gaussian * d_cutoff,
     )
 }
 
 #[inline]
-pub(crate) fn water_displacement_pair_energy_and_deriv(
+pub(crate) fn water_bridge_saturation_energy_and_deriv(
+    total_strength: f64,
+) -> (f64, f64) {
+    if WATER_BRIDGE_CAP <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let x = total_strength / WATER_BRIDGE_CAP;
+    let t = x.tanh();
+    let sech_sq = 1.0 - t * t;
+    (-WATER_BRIDGE_CAP * t, -sech_sq)
+}
+
+#[inline]
+pub(crate) fn water_displacement_contact_weight_and_deriv(
     r: f64,
     vdw_sum: f64,
 ) -> (f64, f64) {
@@ -153,10 +169,124 @@ pub(crate) fn water_displacement_pair_energy_and_deriv(
     }
     let val = t * t * (3.0 - 2.0 * t);
     let dval = 6.0 * t * (1.0 - t);
-    (
-        WATER_DISPLACE_DEPTH * val,
-        WATER_DISPLACE_DEPTH * dval * (-1.0 / span),
-    )
+    let deriv = if t > 0.0 && t < 1.0 {
+        dval * (-1.0 / span)
+    } else {
+        0.0
+    };
+    (val, deriv)
+}
+
+#[inline]
+pub(crate) fn water_displacement_saturation_energy_and_deriv(
+    total_overlap: f64,
+) -> (f64, f64) {
+    if WATER_DISPLACE_CAP <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let t = total_overlap.tanh();
+    let sech_sq = 1.0 - t * t;
+    (WATER_DISPLACE_CAP * t, WATER_DISPLACE_CAP * sech_sq)
+}
+
+/// Evaluate one retained structural water's bounded bridge + displacement
+/// terms against all ligand heavy atoms.  Returns ``(bridge, displacement)``
+/// and optionally adds the analytic ligand gradient into ``lig_grad``.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn eval_water_site_potential(
+    lig_coords: &[[f64; 3]],
+    lig_heavy_indices: &[usize],
+    lig_heavy_vdw: &[f64],
+    lig_heavy_hbond_capable: &[bool],
+    water_coord: [f64; 3],
+    water_vdw: f64,
+    mut lig_grad: Option<&mut [[f64; 3]]>,
+) -> (f64, f64) {
+    let n_lh = lig_heavy_indices.len();
+    if n_lh == 0 {
+        return (0.0, 0.0);
+    }
+    let mut distances = vec![0.0f64; n_lh];
+    let mut unit_x = vec![0.0f64; n_lh];
+    let mut unit_y = vec![0.0f64; n_lh];
+    let mut unit_z = vec![0.0f64; n_lh];
+    for local in 0..n_lh {
+        let li = lig_heavy_indices[local];
+        let dx = lig_coords[li][0] - water_coord[0];
+        let dy = lig_coords[li][1] - water_coord[1];
+        let dz = lig_coords[li][2] - water_coord[2];
+        let r = (dx * dx + dy * dy + dz * dz).sqrt();
+        distances[local] = r;
+        if r > R_SAFE_EPS {
+            let inv = 1.0 / r;
+            unit_x[local] = dx * inv;
+            unit_y[local] = dy * inv;
+            unit_z[local] = dz * inv;
+        }
+    }
+    let mut bridge_weights = vec![0.0f64; n_lh];
+    let mut bridge_derivs = vec![0.0f64; n_lh];
+    let mut bridge_strength = 0.0f64;
+    for local in 0..n_lh {
+        if !lig_heavy_hbond_capable[local] {
+            continue;
+        }
+        let (weight, d_weight) =
+            water_bridge_contact_weight_and_deriv(distances[local]);
+        bridge_weights[local] = weight;
+        bridge_derivs[local] = d_weight;
+        bridge_strength += WATER_BRIDGE_CONTACT_DEPTH * weight;
+    }
+    let (bridge_energy, d_bridge_d_strength) =
+        water_bridge_saturation_energy_and_deriv(bridge_strength);
+    if d_bridge_d_strength != 0.0 {
+        if let Some(g) = lig_grad.as_deref_mut() {
+            for local in 0..n_lh {
+                let d_weight = bridge_derivs[local];
+                if d_weight == 0.0 {
+                    continue;
+                }
+                let factor = d_bridge_d_strength
+                    * WATER_BRIDGE_CONTACT_DEPTH
+                    * d_weight;
+                let li = lig_heavy_indices[local];
+                g[li][0] += factor * unit_x[local];
+                g[li][1] += factor * unit_y[local];
+                g[li][2] += factor * unit_z[local];
+            }
+        }
+    }
+    let mut overlap_weights = vec![0.0f64; n_lh];
+    let mut overlap_derivs = vec![0.0f64; n_lh];
+    let mut overlap_total = 0.0f64;
+    for local in 0..n_lh {
+        let vdw_sum = lig_heavy_vdw[local] + water_vdw;
+        let (weight, d_weight) =
+            water_displacement_contact_weight_and_deriv(distances[local], vdw_sum);
+        overlap_weights[local] = weight;
+        overlap_derivs[local] = d_weight;
+        overlap_total += weight;
+    }
+    let (displacement_energy, d_disp_d_overlap) =
+        water_displacement_saturation_energy_and_deriv(overlap_total);
+    if d_disp_d_overlap != 0.0 {
+        if let Some(g) = lig_grad.as_deref_mut() {
+            for local in 0..n_lh {
+                let d_weight = overlap_derivs[local];
+                if d_weight == 0.0 {
+                    continue;
+                }
+                let factor = d_disp_d_overlap * d_weight;
+                let li = lig_heavy_indices[local];
+                g[li][0] += factor * unit_x[local];
+                g[li][1] += factor * unit_y[local];
+                g[li][2] += factor * unit_z[local];
+            }
+        }
+    }
+    let _ = bridge_weights;
+    let _ = overlap_weights;
+    (bridge_energy, displacement_energy)
 }
 
 #[inline]
@@ -552,6 +682,8 @@ fn compute_receptor_grid_fingerprint(
     rec_heavy_acceptor: &[bool],
     rec_heavy_metal: &[bool],
     rec_heavy_binding_water: &[bool],
+    rec_heavy_flexible_sidechain: &[bool],
+    flex_residues: &[String],
     box_center: [f64; 3],
     box_half: [f64; 3],
     r_on: f64,
@@ -621,6 +753,21 @@ fn compute_receptor_grid_fingerprint(
             keep_binding_waters as u8,
         ]);
     }
+    if !flex_residues.is_empty() {
+        hasher.update(b"betelgeuze.scorer_v2.flex_sidechains/v1 ");
+        hasher.update((flex_residues.len() as u64).to_le_bytes());
+        for item in flex_residues {
+            hasher.update((item.len() as u64).to_le_bytes());
+            hasher.update(item.as_bytes());
+        }
+        for &flag in rec_heavy_flexible_sidechain {
+            hasher.update([flag as u8]);
+        }
+        hasher.update([
+            metal_coordination as u8,
+            keep_binding_waters as u8,
+        ]);
+    }
     let digest = hasher.finalize();
     let mut out = [0u8; 32];
     out.copy_from_slice(&digest);
@@ -668,6 +815,8 @@ pub struct NativeScorerV2Context {
     pub(crate) rec_heavy_donor: Vec<bool>,
     pub(crate) rec_heavy_acceptor: Vec<bool>,
     pub(crate) rec_heavy_metal: Vec<bool>,
+    pub(crate) rec_heavy_flexible_sidechain: Vec<bool>,
+    pub(crate) flex_residues: Vec<String>,
     // For each receptor heavy atom index `rj`, list of attached polar H coordinates
     pub(crate) rec_heavy_donor_h_coords: Vec<Vec<[f64; 3]>>,
     rec_heavy_grid: HeavyFlatSpatialGrid,
@@ -985,20 +1134,6 @@ impl NativeScorerV2Context {
                             bd.metal_coordination += e_metal;
                             extra_deriv += de_metal;
                         }
-                        if rec_water {
-                            let bridge_enabled = l_don || l_acc;
-                            let vdw_sum = l_vdw + h_vdw[idx];
-                            let (e_bridge, de_bridge) = if bridge_enabled {
-                                water_bridge_pair_energy_and_deriv(r)
-                            } else {
-                                (0.0, 0.0)
-                            };
-                            let (e_displace, de_displace) =
-                                water_displacement_pair_energy_and_deriv(r, vdw_sum);
-                            bd.water_bridge += e_bridge;
-                            bd.water_displacement += e_displace;
-                            extra_deriv += de_bridge + de_displace;
-                        }
                         if is_hyd && d < 1.5 {
                             bd.hydrophobic_count += 1;
                         }
@@ -1141,6 +1276,54 @@ impl NativeScorerV2Context {
                 g[li][0] += gli_x;
                 g[li][1] += gli_y;
                 g[li][2] += gli_z;
+            }
+        }
+
+        // 1b. Retained structural-water bounded site potentials (v2)
+        if self.keep_binding_waters {
+            let n_lh_water = self.lig_heavy_indices.len();
+            let mut any_water = false;
+            for flag in &self.rec_heavy_binding_water {
+                if *flag {
+                    any_water = true;
+                    break;
+                }
+            }
+            if any_water && n_lh_water > 0 {
+                let lig_hbond_capable: Vec<bool> = (0..n_lh_water)
+                    .map(|hi| self.lig_heavy_donor[hi] || self.lig_heavy_acceptor[hi])
+                    .collect();
+                let use_grad = compute_grad;
+                for rj in 0..self.rec_heavy_binding_water.len() {
+                    if !self.rec_heavy_binding_water[rj] {
+                        continue;
+                    }
+                    let water_coord = self.rec_heavy_coords[rj];
+                    let water_vdw = self.rec_heavy_vdw[rj];
+                    let (bridge, displacement) = if use_grad {
+                        eval_water_site_potential(
+                            lig_coords,
+                            &self.lig_heavy_indices,
+                            &self.lig_heavy_vdw,
+                            &lig_hbond_capable,
+                            water_coord,
+                            water_vdw,
+                            grad.as_deref_mut(),
+                        )
+                    } else {
+                        eval_water_site_potential(
+                            lig_coords,
+                            &self.lig_heavy_indices,
+                            &self.lig_heavy_vdw,
+                            &lig_hbond_capable,
+                            water_coord,
+                            water_vdw,
+                            None,
+                        )
+                    };
+                    bd.water_bridge += bridge;
+                    bd.water_displacement += displacement;
+                }
             }
         }
 
@@ -1362,6 +1545,8 @@ impl NativeScorerV2Context {
         keep_binding_waters = false,
         lig_heavy_metal_coordinating = None,
         rec_heavy_binding_water = None,
+        flex_residues = None,
+        rec_heavy_flexible_sidechain = None,
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -1405,6 +1590,8 @@ impl NativeScorerV2Context {
         keep_binding_waters: bool,
         lig_heavy_metal_coordinating: Option<Vec<bool>>,
         rec_heavy_binding_water: Option<Vec<bool>>,
+        flex_residues: Option<Vec<String>>,
+        rec_heavy_flexible_sidechain: Option<Vec<bool>>,
     ) -> PyResult<Self> {
         let n_lh = lig_heavy_indices.len();
         if lig_heavy_radii.len() != n_lh
@@ -1488,6 +1675,19 @@ impl NativeScorerV2Context {
                 *value = false;
             }
         }
+        let flex_residues_vec = flex_residues.unwrap_or_default();
+        let mut rec_flex_vec = rec_heavy_flexible_sidechain
+            .unwrap_or_else(|| vec![false; n_rh]);
+        if rec_flex_vec.len() != n_rh {
+            return Err(PyValueError::new_err(
+                "rec_heavy_flexible_sidechain length mismatch",
+            ));
+        }
+        if flex_residues_vec.is_empty() {
+            for value in &mut rec_flex_vec {
+                *value = false;
+            }
+        }
         let mut rh_vec = Vec::with_capacity(n_rh);
         for i in 0..n_rh {
             rh_vec.push([rh_arr[[i, 0]], rh_arr[[i, 1]], rh_arr[[i, 2]]]);
@@ -1535,6 +1735,8 @@ impl NativeScorerV2Context {
             &rec_heavy_acceptor,
             &rec_heavy_metal,
             &rec_water_vec,
+            &rec_flex_vec,
+            &flex_residues_vec,
             box_center,
             box_half,
             r_on,
@@ -1599,6 +1801,8 @@ impl NativeScorerV2Context {
             keep_binding_waters,
             lig_heavy_metal_coordinating: lig_coord_vec,
             rec_heavy_binding_water: rec_water_vec,
+            rec_heavy_flexible_sidechain: rec_flex_vec,
+            flex_residues: flex_residues_vec,
         })
     }
 
@@ -1728,6 +1932,21 @@ impl NativeScorerV2Context {
     }
 
     #[getter]
+    fn flex_residues(&self) -> Vec<String> {
+        self.flex_residues.clone()
+    }
+
+    #[getter]
+    fn flex_enabled(&self) -> bool {
+        !self.flex_residues.is_empty()
+    }
+
+    #[getter]
+    fn rec_heavy_flexible_sidechain_flags(&self) -> Vec<bool> {
+        self.rec_heavy_flexible_sidechain.clone()
+    }
+
+    #[getter]
     fn receptor_grid_fingerprint_hex(&self) -> String {
         self.receptor_grid_fingerprint
             .iter()
@@ -1739,6 +1958,7 @@ impl NativeScorerV2Context {
 
 pub fn register(module: &PyModule) -> PyResult<()> {
     module.add_class::<NativeScorerV2Context>()?;
+    flex_sidechains::register(module)?;
     Ok(())
 }
 
