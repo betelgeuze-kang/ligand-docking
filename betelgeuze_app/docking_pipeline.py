@@ -26,7 +26,9 @@ charges, not a calibrated binding free energy or affinity estimate.
 from __future__ import annotations
 
 from hashlib import sha256
+import copy
 import csv
+import dataclasses
 import importlib
 import inspect
 import json
@@ -34,8 +36,9 @@ import math
 import os
 from pathlib import Path
 import tempfile
+import threading
 import time
-from typing import Any, Mapping, Sequence
+from typing import Any, Literal, Mapping, Sequence
 from uuid import uuid4
 
 import numpy as np
@@ -67,6 +70,8 @@ from betelgeuze_engine_v2.io.writers import (
 from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
+_ORIGINAL_SCORER_V2_CONFIG = ScorerV2Config
+
 from betelgeuze_app.docking_interactions import analyze_pose_interactions
 from betelgeuze_app.docking_scoring import (
     MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
@@ -93,10 +98,469 @@ MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
 DEFAULT_MAX_STEREOISOMERS = 8
 MAX_PIPELINE_STEREOISOMERS = 64
+DEFAULT_GRID_PRECISION = "f64"
+GRID_PRECISION_CHOICES = ("f64", "f32")
+DEFAULT_SEARCH_BACKEND = "rust_ils"
+SEARCH_BACKEND_CHOICES = ("rust_ils", "hip_ils")
+HIP_ILS_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_ils_provider"
 ENGINE_VERSION = "v0.9.0-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
 _LEGACY_STATE: dict[str, object] = {}
+
+
+class DockingPipelineError(RuntimeError):
+    """Pipeline error carrying a stable machine-readable ``error_code``."""
+
+    def __init__(self, message: str, *, error_code: str | None = None) -> None:
+        super().__init__(message)
+        self.error_code = str(error_code) if error_code else None
+
+
+def _scorer_v2_config_class() -> Any:
+    """Resolve the active ScorerV2Config class (supports test/W1 patching)."""
+
+    import betelgeuze_engine_v2.docking.scorer_v2 as scorer_v2_module
+
+    module_attr = getattr(
+        scorer_v2_module, "ScorerV2Config", _ORIGINAL_SCORER_V2_CONFIG
+    )
+    pipeline_attr = globals().get("ScorerV2Config", _ORIGINAL_SCORER_V2_CONFIG)
+    if pipeline_attr is not _ORIGINAL_SCORER_V2_CONFIG:
+        return pipeline_attr
+    return module_attr
+
+
+def scorer_v2_option_support() -> dict[str, Any]:
+    """Probe whether ``ScorerV2Config`` supports Wave B metal/water fields.
+
+    The Wave B w1 fields are optional on this branch.  The probe is
+    intentionally fail-closed: callers must not silently drop requested
+    ``metal_coordination`` / ``keep_binding_waters`` flags when the config
+    class does not declare them.
+    """
+
+    config_cls = _scorer_v2_config_class()
+    field_names: set[str] = set()
+    if dataclasses.is_dataclass(config_cls):
+        try:
+            field_names.update(
+                field.name for field in dataclasses.fields(config_cls)
+            )
+        except TypeError:
+            pass
+    try:
+        signature = inspect.signature(config_cls)
+    except (TypeError, ValueError):
+        signature = None
+    if signature is not None:
+        for name, parameter in signature.parameters.items():
+            if parameter.kind in (
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                inspect.Parameter.KEYWORD_ONLY,
+            ):
+                field_names.add(name)
+    for name in ("metal_coordination", "keep_binding_waters"):
+        if hasattr(config_cls, name):
+            field_names.add(name)
+    supported = {
+        name: name in field_names
+        for name in ("metal_coordination", "keep_binding_waters")
+    }
+    missing = [name for name, present in supported.items() if not present]
+    return {
+        "config_class": getattr(config_cls, "__name__", str(config_cls)),
+        "supported": supported,
+        "metal_coordination_supported": supported["metal_coordination"],
+        "keep_binding_waters_supported": supported["keep_binding_waters"],
+        "all_supported": not missing,
+        "missing": missing,
+        "detail": (
+            "ScorerV2Config supports metal_coordination/keep_binding_waters"
+            if not missing
+            else "ScorerV2Config lacks Wave B fields: " + ", ".join(missing)
+        ),
+    }
+
+
+def _apply_scorer_v2_option_flags(
+    config: Any,
+    *,
+    metal_coordination: bool,
+    keep_binding_waters: bool,
+) -> Any:
+    if not metal_coordination and not keep_binding_waters:
+        return config
+    support = scorer_v2_option_support()
+    unsupported = [
+        name
+        for name, requested in (
+            ("metal_coordination", metal_coordination),
+            ("keep_binding_waters", keep_binding_waters),
+        )
+        if requested and not support["supported"].get(name, False)
+    ]
+    if unsupported:
+        raise DockingPipelineError(
+            "metal_water_option_unsupported: "
+            + ", ".join(unsupported)
+            + " requested but ScorerV2Config on this branch lacks the field(s); "
+            "fail-closed (no silent ignore)",
+            error_code="metal_water_option_unsupported",
+        )
+    updates = {
+        name: True
+        for name, requested in (
+            ("metal_coordination", metal_coordination),
+            ("keep_binding_waters", keep_binding_waters),
+        )
+        if requested
+    }
+    try:
+        if dataclasses.is_dataclass(config) and not isinstance(config, type):
+            return dataclasses.replace(config, **updates)
+        new_config = copy.copy(config)
+        for name, value in updates.items():
+            if not hasattr(new_config, name):
+                raise AttributeError(
+                    f"config object lacks requested field {name!r}"
+                )
+            try:
+                object.__setattr__(new_config, name, value)
+            except Exception:
+                setattr(new_config, name, value)
+        return new_config
+    except Exception as exc:
+        raise DockingPipelineError(
+            "metal_water_option_unsupported: unable to apply requested "
+            f"ScorerV2Config option(s) {sorted(updates)}: "
+            f"{type(exc).__name__}: {exc}; fail-closed",
+            error_code="metal_water_option_unsupported",
+        ) from exc
+
+
+def _scorer_v2_effective_flags(
+    config: Any | None,
+    *,
+    metal_coordination: bool,
+    keep_binding_waters: bool,
+) -> tuple[bool, bool]:
+    effective_metal = bool(metal_coordination)
+    effective_waters = bool(keep_binding_waters)
+    if config is not None:
+        if getattr(config, "metal_coordination", None) is True:
+            effective_metal = True
+        if getattr(config, "keep_binding_waters", None) is True:
+            effective_waters = True
+    return effective_metal, effective_waters
+
+
+def _scorer_v2_config_fingerprint(config: Any | None) -> dict[str, Any]:
+    if config is None:
+        return {}
+    if dataclasses.is_dataclass(config) and not isinstance(config, type):
+        return {
+            str(field.name): repr(getattr(config, field.name, None))
+            for field in dataclasses.fields(config)
+        }
+    if isinstance(config, Mapping):
+        return {str(key): repr(value) for key, value in sorted(config.items())}
+    return {"repr": repr(config)}
+
+
+class ReceptorGridCacheRegistry:
+    """Thread-safe lazily populated registry of NativeReceptorGridCache objects.
+
+    Jobs in the same batch share one registry.  The first job to reach the
+    native ILS stage creates the cache from its existing
+    ``ScorerV2Session._native`` context (``prebuild_palette=True``); concurrent
+    jobs with the same cache key block on the registry lock and reuse that
+    cache instead of rebuilding the receptor affinity grid.
+    """
+
+    def __init__(self, *, label: str = "") -> None:
+        self.label = str(label or "")
+        self._lock = threading.Lock()
+        self._caches: dict[str, Any] = {}
+        self._creation_count = 0
+        self._last_key: str | None = None
+
+    def get_or_create(
+        self,
+        *,
+        key: str,
+        scorer_ctx: Any,
+        spacing: float,
+        margin: float,
+        grid_precision: str,
+        thread_count: int,
+        prebuild_palette: bool = True,
+    ) -> tuple[Any, bool]:
+        normalized_key = str(key)
+        if not normalized_key:
+            raise ValueError("receptor grid cache key must be non-empty")
+        with self._lock:
+            existing = self._caches.get(normalized_key)
+            if existing is not None:
+                self._last_key = normalized_key
+                return existing, False
+            try:
+                import betelgeuze_engine_v2_native as native
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                raise DockingPipelineError(
+                    "receptor_grid_cache_unavailable: unable to import "
+                    f"betelgeuze_engine_v2_native: {type(exc).__name__}: {exc}; "
+                    "fail-closed",
+                    error_code="receptor_grid_cache_unavailable",
+                ) from exc
+            cache_cls = getattr(native, "NativeReceptorGridCache", None)
+            if cache_cls is None:
+                raise DockingPipelineError(
+                    "receptor_grid_cache_unavailable: installed native binding "
+                    "lacks NativeReceptorGridCache; fail-closed",
+                    error_code="receptor_grid_cache_unavailable",
+                )
+            cache = cache_cls(
+                scorer_ctx,
+                spacing=float(spacing),
+                margin=float(margin),
+                grid_precision=str(grid_precision),
+                thread_count=int(thread_count),
+                prebuild_palette=bool(prebuild_palette),
+            )
+            self._caches[normalized_key] = cache
+            self._creation_count += 1
+            self._last_key = normalized_key
+            return cache, True
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "label": self.label,
+                "entries": len(self._caches),
+                "creations": self._creation_count,
+                "last_key": self._last_key,
+            }
+
+    def clear(self) -> None:
+        with self._lock:
+            self._caches.clear()
+
+
+def _grid_cache_key(
+    *,
+    receptor_sha256: str | None,
+    pocket_center: Sequence[float],
+    pocket_size: Sequence[float],
+    scorer_config: Any | None,
+    grid_precision: str,
+    grid_spacing: float,
+    grid_margin: float,
+    thread_count: int,
+    metal_coordination: bool,
+    keep_binding_waters: bool,
+    receptor_cleaning_mode: str | None = None,
+    receptor_altloc_policy: str | None = None,
+    receptor_connectivity_policy: str | None = None,
+) -> str:
+    payload = {
+        "schema": "betelgeuze.receptor_grid_cache_key/1.0.0",
+        "receptor_sha256": str(receptor_sha256 or ""),
+        "pocket_center": [float(value) for value in pocket_center],
+        "pocket_size": [float(value) for value in pocket_size],
+        "scorer_config": _scorer_v2_config_fingerprint(scorer_config),
+        "grid_precision": str(grid_precision),
+        "grid_spacing": float(grid_spacing),
+        "grid_margin": float(grid_margin),
+        "thread_count": int(thread_count),
+        "metal_coordination": bool(metal_coordination),
+        "keep_binding_waters": bool(keep_binding_waters),
+        "receptor_cleaning_mode": receptor_cleaning_mode,
+        "receptor_altloc_policy": receptor_altloc_policy,
+        "receptor_connectivity_policy": receptor_connectivity_policy,
+    }
+    encoded = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    return sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _resolve_native_grid_cache(
+    receptor_grid_cache: Any | None,
+    *,
+    cache_key: str,
+    scorer_ctx: Any,
+    spacing: float,
+    margin: float,
+    grid_precision: str,
+    thread_count: int,
+) -> Any | None:
+    if receptor_grid_cache is None:
+        return None
+    get_or_create = getattr(receptor_grid_cache, "get_or_create", None)
+    if callable(get_or_create):
+        cache, _created = get_or_create(
+            key=cache_key,
+            scorer_ctx=scorer_ctx,
+            spacing=float(spacing),
+            margin=float(margin),
+            grid_precision=str(grid_precision),
+            thread_count=int(thread_count),
+            prebuild_palette=True,
+        )
+        return cache
+    # Support callers that pass a pre-built NativeReceptorGridCache directly.
+    cache_precision = getattr(receptor_grid_cache, "grid_precision", None)
+    cache_spacing = getattr(receptor_grid_cache, "spacing", None)
+    cache_margin = getattr(receptor_grid_cache, "margin", None)
+    if cache_precision is not None and str(cache_precision) != str(grid_precision):
+        raise DockingPipelineError(
+            "grid_precision does not match receptor_grid_cache precision "
+            f"({grid_precision!r} != {cache_precision!r})",
+            error_code="grid_precision_mismatch",
+        )
+    if cache_spacing is not None and abs(float(cache_spacing) - float(spacing)) > 1.0e-9:
+        raise DockingPipelineError(
+            "grid_spacing does not match receptor_grid_cache spacing "
+            f"({spacing!r} != {cache_spacing!r})",
+            error_code="grid_cache_mismatch",
+        )
+    if cache_margin is not None and abs(float(cache_margin) - float(margin)) > 1.0e-9:
+        raise DockingPipelineError(
+            "grid_margin does not match receptor_grid_cache margin "
+            f"({margin!r} != {cache_margin!r})",
+            error_code="grid_cache_mismatch",
+        )
+    return receptor_grid_cache
+
+
+def _hip_ils_provider_supports_guided_seeds(
+    runner: Any,
+    probe: Mapping[str, Any],
+) -> bool:
+    for key in (
+        "guided_seeds_supported",
+        "supports_guided_seeds",
+        "guided_seeds",
+    ):
+        if key in probe and probe.get(key) is False:
+            return False
+    supported_options = probe.get("supported_options")
+    if isinstance(supported_options, Mapping):
+        if supported_options.get("guided_seeds") is False:
+            return False
+    elif isinstance(supported_options, (list, tuple, set, frozenset)):
+        if "guided_seeds" not in {str(item) for item in supported_options}:
+            return False
+    return _callable_accepts_keyword(runner, "guided_seeds")
+
+
+def _load_hip_ils_provider(*, guided_seeds: bool) -> Any:
+    try:
+        module = importlib.import_module(HIP_ILS_PROVIDER_MODULE)
+    except Exception as exc:  # noqa: BLE001 - fail closed; no CPU fallback
+        raise DockingPipelineError(
+            "hip_ils_unavailable: Cannot import HIP ILS provider "
+            f"{HIP_ILS_PROVIDER_MODULE}: {type(exc).__name__}: {exc}; "
+            "fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        ) from exc
+    probe_fn = getattr(module, "probe", None)
+    if not callable(probe_fn):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider lacks probe(); "
+            "fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    try:
+        probe_result = probe_fn()
+    except Exception as exc:  # noqa: BLE001 - fail closed
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider probe() failed: "
+            f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        ) from exc
+    if not isinstance(probe_result, Mapping):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider probe() must return a "
+            "mapping; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    available = probe_result.get("available") is True
+    fail_closed = bool(probe_result.get("fail_closed", not available))
+    if not available or fail_closed:
+        backend_status = str(
+            probe_result.get("backend_status") or "fail_closed_unavailable"
+        )
+        error_code = str(
+            probe_result.get("error_code") or "hip_ils_unavailable"
+        )
+        error = str(probe_result.get("error") or "")
+        detail = (
+            "hip_ils_unavailable: HIP ILS provider unavailable "
+            f"(backend_status={backend_status}, error_code={error_code}, "
+            f"error={error}); fail-closed; no CPU fallback"
+        )
+        raise DockingPipelineError(detail, error_code="hip_ils_unavailable")
+    is_available = getattr(module, "is_available", None)
+    if callable(is_available):
+        try:
+            available_flag = bool(is_available())
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise DockingPipelineError(
+                "hip_ils_unavailable: HIP ILS provider is_available() failed: "
+                f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
+                error_code="hip_ils_unavailable",
+            ) from exc
+        if not available_flag:
+            raise DockingPipelineError(
+                "hip_ils_unavailable: HIP ILS provider is_available() returned "
+                "False; fail-closed; no CPU fallback",
+                error_code="hip_ils_unavailable",
+            )
+    runner = getattr(module, "run_hip_ils_docking", None)
+    if not callable(runner):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider lacks "
+            "run_hip_ils_docking(); fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    for required_keyword in (
+        "scorer_v2_session",
+        "master_seed",
+        "exhaustiveness",
+        "mc_steps",
+        "grid_spacing",
+        "grid_margin",
+        "n_polish",
+        "cluster_rmsd",
+        "thread_count",
+        "mc_bfgs_iters",
+        "polish_bfgs_iters",
+        "grid_precision",
+        "receptor_grid_cache",
+    ):
+        if not _callable_accepts_keyword(runner, required_keyword):
+            raise DockingPipelineError(
+                "hip_ils_unavailable: HIP ILS provider run_hip_ils_docking "
+                f"does not accept required keyword {required_keyword!r}; "
+                "fail-closed; no CPU fallback",
+                error_code="hip_ils_unavailable",
+            )
+    if guided_seeds and not _hip_ils_provider_supports_guided_seeds(
+        runner, probe_result
+    ):
+        raise DockingPipelineError(
+            "hip_ils_guided_seeds_unsupported: guided_seeds=True requested but "
+            "HIP ILS provider does not declare/accept guided_seeds support; "
+            "fail-closed (no silent ignore)",
+            error_code="hip_ils_guided_seeds_unsupported",
+        )
+    return module, runner, dict(probe_result)
 
 
 def _ensure_legacy_loaded() -> None:
@@ -1542,10 +2006,11 @@ def _resolve_coordinate_backend(
 ) -> str:
     if scorer_version != "v2":
         return "torch"
+    config_cls = _scorer_v2_config_class()
     cfg = (
         scorer_v2_config
-        if isinstance(scorer_v2_config, ScorerV2Config)
-        else ScorerV2Config()
+        if isinstance(scorer_v2_config, config_cls)
+        else config_cls()
     )
     want_ils = search_engine == "ils" or (
         search_engine is None
@@ -1617,6 +2082,11 @@ def _run_stereoisomer_docking_pipeline(
     prepare_ph: float,
     protonation_policy: str,
     prepared_isomers: Sequence[Mapping[str, Any]] | None,
+    grid_precision: str = DEFAULT_GRID_PRECISION,
+    metal_coordination: bool = False,
+    keep_binding_waters: bool = False,
+    search_backend: str = DEFAULT_SEARCH_BACKEND,
+    receptor_grid_cache: Any | None = None,
 ) -> dict[str, Any]:
     if (
         not isinstance(max_stereoisomers, int)
@@ -1815,6 +2285,11 @@ def _run_stereoisomer_docking_pipeline(
     all_candidates: list[dict[str, Any]] = []
     isomer_systems: dict[int, AllAtomSystem] = {}
     first_ok_summary: dict[str, Any] | None = None
+    grid_cache_hits_total = 0
+    grid_cache_misses_total = 0
+    resolved_grid_precision = str(grid_precision)
+    effective_metal_coordination = bool(metal_coordination)
+    effective_keep_binding_waters = bool(keep_binding_waters)
 
     for iso in resolved_isomers:
         iso_idx = int(iso["isomer_index"])
@@ -1852,7 +2327,25 @@ def _run_stereoisomer_docking_pipeline(
             guided_seeds=guided_seeds,
             post_relax=post_relax,
             enumerate_stereoisomers=False,
+            grid_precision=grid_precision,
+            metal_coordination=metal_coordination,
+            keep_binding_waters=keep_binding_waters,
+            search_backend=search_backend,
+            receptor_grid_cache=receptor_grid_cache,
         )
+        if isinstance(iso_result, Mapping):
+            grid_cache_hits_total += int(
+                iso_result.get("grid_cache_hits", 0) or 0
+            )
+            grid_cache_misses_total += int(
+                iso_result.get("grid_cache_misses", 0) or 0
+            )
+            if iso_result.get("grid_precision"):
+                resolved_grid_precision = str(iso_result["grid_precision"])
+            if iso_result.get("metal_coordination"):
+                effective_metal_coordination = True
+            if iso_result.get("keep_binding_waters"):
+                effective_keep_binding_waters = True
         if iso_result.get("status") != "ok":
             isomer_runs.append(
                 {
@@ -1860,6 +2353,7 @@ def _run_stereoisomer_docking_pipeline(
                     "isomer_smiles": iso_smiles,
                     "status": "failed",
                     "error": str(iso_result.get("error") or "docking failed"),
+                    "error_code": iso_result.get("error_code"),
                     "formal_charge": int(formal_charge),
                     "poses": [],
                 }
@@ -1909,7 +2403,18 @@ def _run_stereoisomer_docking_pipeline(
             for r in isomer_runs
             if r.get("status") != "ok"
         )
-        raise RuntimeError(f"all stereoisomer docking runs failed ({errors})")
+        first_error_code = next(
+            (
+                str(r["error_code"])
+                for r in isomer_runs
+                if r.get("status") != "ok" and r.get("error_code")
+            ),
+            None,
+        )
+        raise DockingPipelineError(
+            f"all stereoisomer docking runs failed ({errors})",
+            error_code=first_error_code,
+        )
 
     all_candidates.sort(key=_stereoisomer_sort_key)
     succeeded_runs = [r for r in isomer_runs if r["status"] == "ok" and r["poses"]]
@@ -2083,6 +2588,18 @@ def _run_stereoisomer_docking_pipeline(
         "max_conformers": int(max_conformers),
         "enumerate_stereoisomers": True,
         "max_stereoisomers": int(max_stereoisomers),
+        "search_backend": str(search_backend),
+        "grid_precision": str(resolved_grid_precision),
+        "grid_cache_hits": int(grid_cache_hits_total),
+        "grid_cache_misses": int(grid_cache_misses_total),
+        "grid_cache_hit_rate": (
+            float(grid_cache_hits_total)
+            / float(grid_cache_hits_total + grid_cache_misses_total)
+            if (grid_cache_hits_total + grid_cache_misses_total) > 0
+            else 0.0
+        ),
+        "metal_coordination": bool(effective_metal_coordination),
+        "keep_binding_waters": bool(effective_keep_binding_waters),
         "stereoisomer_count": len(resolved_isomers),
         "stereoisomers": stereoisomers_summary,
         **_receptor_cleaning_summary(
@@ -2178,6 +2695,11 @@ def run_docking_pipeline(
     prepare_ph: float = 7.4,
     protonation_policy: str = "ph74_heuristic",
     prepared_isomers: Sequence[Mapping[str, Any]] | None = None,
+    grid_precision: Literal["f64", "f32"] = DEFAULT_GRID_PRECISION,
+    metal_coordination: bool = False,
+    keep_binding_waters: bool = False,
+    search_backend: Literal["rust_ils", "hip_ils"] = DEFAULT_SEARCH_BACKEND,
+    receptor_grid_cache: Any | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -2194,6 +2716,13 @@ def run_docking_pipeline(
     receptor_file = Path(receptor_path)
     ligand_file = Path(ligand_path) if ligand_path is not None else None
     inputs_sha256: dict[str, str | None] = {"receptor": None, "ligand": None}
+    grid_cache_hits = 0
+    grid_cache_misses = 0
+    resolved_grid_precision = str(grid_precision)
+    effective_metal_coordination = bool(metal_coordination)
+    effective_keep_binding_waters = bool(keep_binding_waters)
+    native_grid_cache: Any | None = None
+    v2_cfg: Any | None = None
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -2215,6 +2744,41 @@ def run_docking_pipeline(
             )
         if not isinstance(enumerate_stereoisomers, bool):
             raise ValueError("enumerate_stereoisomers must be a bool")
+        if (
+            not isinstance(grid_precision, str)
+            or grid_precision not in GRID_PRECISION_CHOICES
+        ):
+            raise ValueError("grid_precision must be 'f64' or 'f32'")
+        if (
+            not isinstance(search_backend, str)
+            or search_backend not in SEARCH_BACKEND_CHOICES
+        ):
+            raise ValueError("search_backend must be 'rust_ils' or 'hip_ils'")
+        if not isinstance(metal_coordination, bool):
+            raise ValueError("metal_coordination must be a bool")
+        if not isinstance(keep_binding_waters, bool):
+            raise ValueError("keep_binding_waters must be a bool")
+        if (metal_coordination or keep_binding_waters) and scorer_version != "v2":
+            raise DockingPipelineError(
+                "metal_water_option_unsupported: metal_coordination/"
+                "keep_binding_waters require scorer_version='v2'; fail-closed",
+                error_code="metal_water_option_unsupported",
+            )
+        if search_backend == "hip_ils":
+            if scorer_version != "v2":
+                raise DockingPipelineError(
+                    "hip_ils_unavailable: search_backend='hip_ils' requires "
+                    "scorer_version='v2'; fail-closed; no CPU fallback",
+                    error_code="hip_ils_unavailable",
+                )
+            if search_engine not in (None, "ils"):
+                raise DockingPipelineError(
+                    "hip_ils_unavailable: search_backend='hip_ils' requires "
+                    "search_engine='ils' (flagship profile); fail-closed; "
+                    "no CPU fallback",
+                    error_code="hip_ils_unavailable",
+                )
+        resolved_grid_precision = str(grid_precision)
         if enumerate_stereoisomers:
             return _run_stereoisomer_docking_pipeline(
                 receptor_file,
@@ -2248,6 +2812,11 @@ def run_docking_pipeline(
                 prepare_ph=prepare_ph,
                 protonation_policy=protonation_policy,
                 prepared_isomers=prepared_isomers,
+                grid_precision=grid_precision,
+                metal_coordination=metal_coordination,
+                keep_binding_waters=keep_binding_waters,
+                search_backend=search_backend,
+                receptor_grid_cache=receptor_grid_cache,
             )
         if ligand_file is None:
             raise ValueError("ligand_path is required when enumerate_stereoisomers=False")
@@ -2425,20 +2994,40 @@ def run_docking_pipeline(
         if use_scorer_v2:
             from betelgeuze_engine_v2.docking.scorer_v2 import (
                 SCORER_V2_BACKEND_ID,
-                ScorerV2Config,
                 ScorerV2Session,
             )
 
+            config_cls = _scorer_v2_config_class()
             v2_cfg = (
                 scorer_v2_config
-                if isinstance(scorer_v2_config, ScorerV2Config)
-                else ScorerV2Config()
+                if isinstance(scorer_v2_config, config_cls)
+                else config_cls()
+            )
+            v2_cfg = _apply_scorer_v2_option_flags(
+                v2_cfg,
+                metal_coordination=bool(metal_coordination),
+                keep_binding_waters=bool(keep_binding_waters),
+            )
+            (
+                effective_metal_coordination,
+                effective_keep_binding_waters,
+            ) = _scorer_v2_effective_flags(
+                v2_cfg,
+                metal_coordination=bool(metal_coordination),
+                keep_binding_waters=bool(keep_binding_waters),
             )
             want_ils = search_engine == "ils" or (
                 search_engine is None
                 and v2_cfg.hbond_mode == "nondirectional"
                 and v2_cfg.w_elec == 0.0
             )
+            if search_backend == "hip_ils" and not want_ils:
+                raise DockingPipelineError(
+                    "hip_ils_unavailable: search_backend='hip_ils' requires "
+                    "the flagship v2 Rust ILS path (scorer_version='v2', "
+                    "search_engine='ils'); fail-closed; no CPU fallback",
+                    error_code="hip_ils_unavailable",
+                )
             if want_ils:
                 from betelgeuze_engine_v2.docking.torsion_tree import (
                     detect_nested_rotatable_bonds,
@@ -2614,8 +3203,15 @@ def run_docking_pipeline(
                 else:
                     eff_threads = max(1, min(4, int(os.cpu_count() or 4)))
 
+            hip_runner: Any | None = None
+            hip_probe: dict[str, Any] | None = None
+            if search_backend == "hip_ils":
+                _hip_module, hip_runner, hip_probe = _load_hip_ils_provider(
+                    guided_seeds=bool(guided_seeds)
+                )
+
             if guided_seeds:
-                if not _native_binding_supports_guided_seeds(
+                if search_backend != "hip_ils" and not _native_binding_supports_guided_seeds(
                     _native_v2.run_rust_ils_docking
                 ):
                     raise RuntimeError(
@@ -2640,6 +3236,67 @@ def run_docking_pipeline(
                 guided_seed_tuples(guided_payload)
                 timings["guided_seeds"] = time.perf_counter() - guided_phase
 
+            native_supports_grid_precision = _callable_accepts_keyword(
+                _native_v2.run_rust_ils_docking, "grid_precision"
+            )
+            native_supports_grid_cache = _callable_accepts_keyword(
+                _native_v2.run_rust_ils_docking, "receptor_grid_cache"
+            )
+            if search_backend == "rust_ils":
+                if grid_precision != "f64" and not native_supports_grid_precision:
+                    raise DockingPipelineError(
+                        "grid_precision_unsupported: installed native "
+                        "run_rust_ils_docking does not support grid_precision; "
+                        "fail-closed",
+                        error_code="grid_precision_unsupported",
+                    )
+                if receptor_grid_cache is not None and not native_supports_grid_cache:
+                    raise DockingPipelineError(
+                        "receptor_grid_cache_unavailable: installed native "
+                        "run_rust_ils_docking does not support "
+                        "receptor_grid_cache; fail-closed",
+                        error_code="receptor_grid_cache_unavailable",
+                    )
+            if search_backend == "hip_ils" and hip_runner is not None:
+                for option_name, requested_value in (
+                    ("metal_coordination", effective_metal_coordination),
+                    ("keep_binding_waters", effective_keep_binding_waters),
+                ):
+                    if requested_value and not _callable_accepts_keyword(
+                        hip_runner, option_name
+                    ):
+                        raise DockingPipelineError(
+                            "hip_ils_unavailable: HIP ILS provider "
+                            f"run_hip_ils_docking does not accept {option_name!r}; "
+                            "fail-closed; no CPU fallback",
+                            error_code="hip_ils_unavailable",
+                        )
+            if receptor_grid_cache is not None:
+                grid_cache_key_value = _grid_cache_key(
+                    receptor_sha256=inputs_sha256.get("receptor"),
+                    pocket_center=pocket_definition["center"],
+                    pocket_size=pocket_definition["size"],
+                    scorer_config=v2_cfg,
+                    grid_precision=str(grid_precision),
+                    grid_spacing=float(ils_grid_spacing),
+                    grid_margin=3.0,
+                    thread_count=int(eff_threads),
+                    metal_coordination=bool(effective_metal_coordination),
+                    keep_binding_waters=bool(effective_keep_binding_waters),
+                    receptor_cleaning_mode=receptor_cleaning_mode,
+                    receptor_altloc_policy=resolved_altloc_policy,
+                    receptor_connectivity_policy=resolved_connectivity_policy,
+                )
+                native_grid_cache = _resolve_native_grid_cache(
+                    receptor_grid_cache,
+                    cache_key=grid_cache_key_value,
+                    scorer_ctx=scorer_v2_session._native,
+                    spacing=float(ils_grid_spacing),
+                    margin=3.0,
+                    grid_precision=str(grid_precision),
+                    thread_count=int(eff_threads),
+                )
+
             phase = time.perf_counter()
             n_conf = len(conformer_coordinates)
             grid_build_ms_total = 0.0
@@ -2658,51 +3315,121 @@ def run_docking_pipeline(
                 ref_np = np.ascontiguousarray(
                     to_numpy(c_tensor, dtype=np.float64), dtype=np.float64
                 )
-                if guided_seeds:
-                    assert guided_payload is not None
-                    ils_res = _native_v2.run_rust_ils_docking(
-                        scorer_v2_session._native,
-                        ref_np,
-                        list(nested_topology.heavy_mask),
-                        list(nested_topology.bonds),
-                        list(nested_topology.rotatable_bonds),
-                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
-                        exhaustiveness=conf_exh,
-                        mc_steps=int(ils_mc_steps),
-                        grid_spacing=float(ils_grid_spacing),
-                        grid_margin=3.0,
-                        n_polish=int(ils_n_polish),
-                        cluster_rmsd=1.0,
-                        thread_count=eff_threads,
-                        mc_bfgs_iters=30,
-                        polish_bfgs_iters=120 if refine else 1,
-                        guided_seeds=[
+                common_native_kwargs = {
+                    "master_seed": int(SEARCH_SEED) + c_idx * 7919,
+                    "exhaustiveness": conf_exh,
+                    "mc_steps": int(ils_mc_steps),
+                    "grid_spacing": float(ils_grid_spacing),
+                    "grid_margin": 3.0,
+                    "n_polish": int(ils_n_polish),
+                    "cluster_rmsd": 1.0,
+                    "thread_count": eff_threads,
+                    "mc_bfgs_iters": 30,
+                    "polish_bfgs_iters": 120 if refine else 1,
+                }
+                if search_backend == "hip_ils":
+                    assert hip_runner is not None
+                    hip_kwargs: dict[str, Any] = {
+                        **common_native_kwargs,
+                        "scorer_v2_session": scorer_v2_session,
+                        "grid_precision": str(grid_precision),
+                        "receptor_grid_cache": native_grid_cache,
+                    }
+                    if _callable_accepts_keyword(
+                        hip_runner, "metal_coordination"
+                    ):
+                        hip_kwargs["metal_coordination"] = bool(
+                            effective_metal_coordination
+                        )
+                    if _callable_accepts_keyword(
+                        hip_runner, "keep_binding_waters"
+                    ):
+                        hip_kwargs["keep_binding_waters"] = bool(
+                            effective_keep_binding_waters
+                        )
+                    if guided_seeds:
+                        assert guided_payload is not None
+                        hip_kwargs["guided_seeds"] = [
                             [float(value) for value in seed]
                             for seed in guided_payload["seeds"]
-                        ],
+                        ]
+                    ils_res = hip_runner(
+                        scorer_v2_session._native,
+                        ref_np,
+                        list(nested_topology.heavy_mask),
+                        list(nested_topology.bonds),
+                        list(nested_topology.rotatable_bonds),
+                        **hip_kwargs,
                     )
                 else:
+                    native_kwargs: dict[str, Any] = dict(common_native_kwargs)
+                    if native_supports_grid_precision:
+                        native_kwargs["grid_precision"] = str(grid_precision)
+                    if native_grid_cache is not None:
+                        native_kwargs["receptor_grid_cache"] = native_grid_cache
+                    if guided_seeds:
+                        assert guided_payload is not None
+                        native_kwargs["guided_seeds"] = [
+                            [float(value) for value in seed]
+                            for seed in guided_payload["seeds"]
+                        ]
                     ils_res = _native_v2.run_rust_ils_docking(
                         scorer_v2_session._native,
                         ref_np,
                         list(nested_topology.heavy_mask),
                         list(nested_topology.bonds),
                         list(nested_topology.rotatable_bonds),
-                        master_seed=int(SEARCH_SEED) + c_idx * 7919,
-                        exhaustiveness=conf_exh,
-                        mc_steps=int(ils_mc_steps),
-                        grid_spacing=float(ils_grid_spacing),
-                        grid_margin=3.0,
-                        n_polish=int(ils_n_polish),
-                        cluster_rmsd=1.0,
-                        thread_count=eff_threads,
-                        mc_bfgs_iters=30,
-                        polish_bfgs_iters=120 if refine else 1,
+                        **native_kwargs,
                     )
-                grid_build_ms_total += float(ils_res["grid_build_ms"])
-                ils_mc_bfgs_ms_total += float(ils_res["ils_mc_bfgs_ms"])
-                exact_polish_ms_total += float(ils_res["exact_polish_ms"])
-                total_mc_evals += int(ils_res["total_mc_evals"])
+                if not isinstance(ils_res, Mapping):
+                    raise DockingPipelineError(
+                        (
+                            "hip_ils_invalid_result: "
+                            if search_backend == "hip_ils"
+                            else "native_ils_invalid_result: "
+                        )
+                        + "ILS backend returned a non-mapping result; "
+                        "fail-closed",
+                        error_code=(
+                            "hip_ils_invalid_result"
+                            if search_backend == "hip_ils"
+                            else "native_ils_invalid_result"
+                        ),
+                    )
+                if search_backend == "hip_ils":
+                    missing_ils_keys = [
+                        key
+                        for key in (
+                            "grid_build_ms",
+                            "ils_mc_bfgs_ms",
+                            "exact_polish_ms",
+                            "total_mc_evals",
+                            "poses",
+                        )
+                        if key not in ils_res
+                    ]
+                    if missing_ils_keys:
+                        raise DockingPipelineError(
+                            "hip_ils_invalid_result: HIP ILS provider result "
+                            f"missing keys {missing_ils_keys}; "
+                            "fail-closed",
+                            error_code="hip_ils_invalid_result",
+                        )
+                grid_hit = bool(ils_res.get("grid_cache_hit", False))
+                if grid_hit:
+                    grid_cache_hits += 1
+                else:
+                    grid_cache_misses += 1
+                if ils_res.get("grid_precision"):
+                    resolved_grid_precision = str(ils_res["grid_precision"])
+                grid_build_ms_total += float(ils_res.get("grid_build_ms", 0.0))
+                ils_mc_bfgs_ms_total += float(
+                    ils_res.get("ils_mc_bfgs_ms", 0.0)
+                )
+                exact_polish_ms_total += float(
+                    ils_res.get("exact_polish_ms", 0.0)
+                )
+                total_mc_evals += int(ils_res.get("total_mc_evals", 0))
                 if guided_seeds:
                     guided_native_seed_count = max(
                         guided_native_seed_count,
@@ -2715,8 +3442,8 @@ def run_docking_pipeline(
                             )
                         ),
                     )
-                last_ils_meta = ils_res
-                for pose in ils_res["poses"]:
+                last_ils_meta = dict(ils_res)
+                for pose in ils_res.get("poses", []):
                     pose["conformer_index"] = c_idx
                     all_rust_poses.append(pose)
 
@@ -3238,7 +3965,11 @@ def run_docking_pipeline(
                 "receptor_crop": dict(receptor_crop),
                 "protonation": protonation_summary,
                 "backend": {
-                    "search": "rust_torsion_tree_3d_grid_ils",
+                    "search": (
+                        "hip_ils"
+                        if search_backend == "hip_ils"
+                        else "rust_torsion_tree_3d_grid_ils"
+                    ),
                     "scoring": SCORER_V2_BACKEND_ID,
                     "refinement": "rust_torsion_tree_bfgs_exact_v2" if refine else None,
                     "validity": "p0_validity.sparse",
@@ -3255,8 +3986,24 @@ def run_docking_pipeline(
                     "candidate_failure_count": 0,
                     "candidate_failures": [],
                 },
+                "search_backend": str(search_backend),
+                "grid_precision": str(resolved_grid_precision),
+                "grid_cache_hits": int(grid_cache_hits),
+                "grid_cache_misses": int(grid_cache_misses),
+                "grid_cache_hit_rate": (
+                    float(grid_cache_hits)
+                    / float(grid_cache_hits + grid_cache_misses)
+                    if (grid_cache_hits + grid_cache_misses) > 0
+                    else 0.0
+                ),
+                "metal_coordination": bool(effective_metal_coordination),
+                "keep_binding_waters": bool(effective_keep_binding_waters),
                 "search": {
-                    "backend": "rust_torsion_tree_3d_grid_ils",
+                    "backend": (
+                        "hip_ils"
+                        if search_backend == "hip_ils"
+                        else "rust_torsion_tree_3d_grid_ils"
+                    ),
                     "seed": SEARCH_SEED,
                     "exhaustiveness": int(ils_exhaustiveness),
                     "mc_steps_per_worker": int(
@@ -3265,6 +4012,15 @@ def run_docking_pipeline(
                     "total_mc_evals": int(total_mc_evals),
                     "thread_count": int(eff_threads),
                     "grid_spacing": float(ils_grid_spacing),
+                    "grid_precision": str(resolved_grid_precision),
+                    "grid_cache_hits": int(grid_cache_hits),
+                    "grid_cache_misses": int(grid_cache_misses),
+                    "grid_cache_hit_rate": (
+                        float(grid_cache_hits)
+                        / float(grid_cache_hits + grid_cache_misses)
+                        if (grid_cache_hits + grid_cache_misses) > 0
+                        else 0.0
+                    ),
                     "grid_dims": list(last_ils_meta.get("grid_dims", [])),
                     "grid_n_lig_types": int(
                         last_ils_meta.get("grid_n_lig_types", 0)
@@ -3933,6 +4689,18 @@ def run_docking_pipeline(
             "top_k": top_k,
             "refine": refine,
             "max_conformers": int(max_conformers),
+            "search_backend": str(search_backend),
+            "grid_precision": str(resolved_grid_precision),
+            "grid_cache_hits": int(grid_cache_hits),
+            "grid_cache_misses": int(grid_cache_misses),
+            "grid_cache_hit_rate": (
+                float(grid_cache_hits)
+                / float(grid_cache_hits + grid_cache_misses)
+                if (grid_cache_hits + grid_cache_misses) > 0
+                else 0.0
+            ),
+            "metal_coordination": bool(effective_metal_coordination),
+            "keep_binding_waters": bool(effective_keep_binding_waters),
             **_receptor_cleaning_summary(
                 receptor_cleaning_mode,
                 resolved_altloc_policy,
@@ -4131,4 +4899,5 @@ def run_docking_pipeline(
             started,
             inputs_sha256,
             f"{type(exc).__name__}: {exc}",
+            error_code=getattr(exc, "error_code", None),
         )

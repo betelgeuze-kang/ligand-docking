@@ -215,3 +215,59 @@ def test_script_production_scenario_uses_real_multi_residue_protein_fixture() ->
         assert token in text, token
     assert "charged_heavy.pdb" not in text
     assert "tests/fixtures/prepared_peptide_v1/asg_heavy.pdb" in text
+
+
+def test_script_production_scenario_adds_mmcif_and_ssbond_cleaning_and_hip_ils() -> None:
+    text = _text()
+    fixtures = ROOT / "tests/fixtures/step9_waveB_w2"
+    cif_fixture = fixtures / "1crn_protein.cif"
+    pdb_fixture = fixtures / "1crn_ssbond.pdb"
+    provenance = fixtures / "PROVENANCE.md"
+    for path in (cif_fixture, pdb_fixture, provenance):
+        assert path.is_file(), path
+    cif_text = cif_fixture.read_text(encoding="utf-8")
+    pdb_text = pdb_fixture.read_text(encoding="utf-8")
+    cif_atoms = [
+        line for line in cif_text.splitlines() if line.startswith(("ATOM ", "HETATM "))
+    ]
+    pdb_atoms = [
+        line for line in pdb_text.splitlines() if line.startswith("ATOM  ")
+    ]
+    assert len(cif_atoms) == 327
+    assert len(pdb_atoms) == 327
+    assert "_struct_conn.id" in cif_text
+    assert sum(1 for line in pdb_text.splitlines() if line.startswith("SSBOND")) == 3
+    assert sum(1 for line in pdb_text.splitlines() if line.startswith("CONECT")) == 6
+    assert cif_fixture.stat().st_size == 67302
+    assert pdb_fixture.stat().st_size == 26439
+    provenance_text = provenance.read_text(encoding="utf-8")
+    for token in (
+        "CC0 1.0 Universal",
+        "6615f5696b5e46c80e15e90646cac18ab8f229f8fb537a25e98d320761bba25e",
+        "70d220e4a130cf78e31aca7007324fd5917e2a2b7136bf7b8b15f360e1c95fd3",
+        "23787562c427d7c1abe5420e86d5f1d0a6c7007dec1e8ce85645a6d69c32e8ba",
+        "42199a30a0701864a2a5cc76cd7f35cc544cd0e65fbcf63e03c166543249b811",
+    ):
+        assert token in provenance_text, token
+    for token in (
+        "tests/fixtures/step9_waveB_w2/1crn_protein.cif",
+        "tests/fixtures/step9_waveB_w2/1crn_ssbond.pdb",
+        "run_clean_receptor_scenario",
+        "mmcif_clean_scenario",
+        "ssbond_clean_scenario",
+        "clean_rcsb_receptor",
+        "rcsb_opt_in",
+        "record_unrepresented",
+        "receptor_connectivity_records",
+        "top_poses_sdf_http_status",
+        "prod_mmcif_clean_job_succeeded",
+        "prod_mmcif_receptor_metadata_verified",
+        "prod_mmcif_top_poses_sdf_downloaded",
+        "prod_ssbond_clean_job_succeeded",
+        "prod_ssbond_receptor_metadata_verified",
+        "prod_ssbond_top_poses_sdf_downloaded",
+        "prod_hip_ils_fail_closed_400",
+        '"search_backend": "hip_ils"',
+        "no cpu fallback",
+    ):
+        assert token in text, token
