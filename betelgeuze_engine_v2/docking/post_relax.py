@@ -1,7 +1,8 @@
 """Bounded deterministic zero-torch post-docking relaxation (GBSA proxy).
 
-This optional post-processing pass works on the original ligand coordinates of
-ranked poses.  It evaluates an explicitly uncalibrated proxy objective:
+This optional, opt-in post-processing pass works on the original ligand
+coordinates of ranked poses.  It evaluates an explicitly uncalibrated proxy
+objective:
 
     E_proxy = (scorer_v2 or smooth contact/vdW proxy)
               + gb_weight * E_fixed_born_polar_GB
@@ -13,10 +14,26 @@ The proxy is a relaxation surrogate only; it is not a calibrated binding free
 energy, and all outputs remain claim-blocked: ``claim_safe=False``,
 ``calibrated=False``, ``scientifically_validated=False``.
 
-The bounded damped step is available through an optional ctypes C ABI loader
-for the native ``bg_post_relax_damped_step_v1`` helper when a built shared
-library is present, with a mathematically equivalent deterministic NumPy step
-fallback otherwise.  A missing library never fails this module.
+The relaxation search is performed in **internal coordinates**: rigid-body
+translation (3 DOF), rigid-body rotation (3 DOF) and torsion rotations about
+acyclic heavy-atom single rotatable bonds (N_rot DOF).  Covalent bond lengths,
+bond angles, rings and chirality are preserved *structurally* by construction
+(every internal move is a composition of proper rigid rotations of bond
+subtrees and a global rigid-body transform), and the strict chemistry gate is
+still applied as a final verify-or-rollback guard.  The Cartesian gradient of
+the proxy objective is projected onto the internal-coordinate tangent space;
+a normalized projected direction with deterministic backtracking line search
+and the bounded ``max_displacement_angstrom`` trust region drives the updates.
+
+The legacy Cartesian damped step remains available through
+``numpy_damped_step`` and the optional ctypes C ABI loader
+``bg_post_relax_damped_step_v1`` for backwards compatibility, but it is not
+used by ``run_post_relax_top_k``.  A missing native library never fails this
+module.  ``--post-relax`` / ``post_relax=True`` remains opt-in (default off)
+and is documented as ``experimental_deprecated``: the internal-coordinate
+implementation genuinely moves coordinates, preserves chemistry/validity and
+meets the timing budget, but on the 30-case CASF-85 diagnostic it produced no
+meaningful Top-1 success or RMSD gain over the default off path.
 """
 
 from __future__ import annotations
@@ -46,6 +63,11 @@ DEFAULT_ITERATIONS_BUDGET = 8
 DEFAULT_MAX_DISPLACEMENT_ANGSTROM = 0.5
 DEFAULT_INITIAL_STEP_SIZE = 0.05
 DEFAULT_MAX_COORDINATE_BOUND_ANGSTROM = 10000.0
+POST_RELAX_FEATURE_STATUS = "experimental_deprecated"
+POST_RELAX_DEFAULT_ENABLED = False
+INTERNAL_COORDINATE_REPRESENTATION_ID = (
+    "betelgeuze.engine_v2_post_relax_internal_coordinates_rigid6_torsions/1.0.0"
+)
 POST_RELAX_CHEMISTRY_GATE_SCHEMA_ID = (
     "betelgeuze.engine_v2_post_relax_chemistry_gate/1.0.0"
 )
@@ -771,7 +793,11 @@ def evaluate_post_relax_proxy(
                 receptor_radii=receptor_radii_array,
             )
             proxy_source = "contact_vdw"
-    gb_energy, gb_gradient = _gb_term(coords, charges, radii)
+    if weight > 0.0:
+        gb_energy, gb_gradient = _gb_term(coords, charges, radii)
+    else:
+        gb_energy = 0.0
+        gb_gradient = np.zeros_like(coords, dtype=np.float64)
     total_energy = float(proxy_energy + weight * gb_energy)
     total_gradient = np.ascontiguousarray(
         proxy_gradient + weight * gb_gradient, dtype=np.float64
@@ -954,12 +980,67 @@ def _reference_bond_angles(
     return angles
 
 
+def _build_nonbonded_pair_template(
+    topology: Mapping[str, Any],
+    elements: Sequence[str],
+) -> dict[str, Any]:
+    """Topology-only nonbonded pair indices/radii sums (pose-independent)."""
+
+    atom_count = int(topology["atom_count"])
+    adjacency = topology["adjacency"]
+    angle_pairs: set[tuple[int, int]] = set()
+    for neighbors in adjacency:
+        for first_pos in range(len(neighbors)):
+            for second_pos in range(first_pos + 1, len(neighbors)):
+                angle_pairs.add(
+                    tuple(
+                        sorted((neighbors[first_pos], neighbors[second_pos]))
+                    )
+                )
+    blocked = set(topology["bond_map"].keys()) | angle_pairs
+    if atom_count > 0:
+        pair_i, pair_j = np.triu_indices(atom_count, k=1)
+        if blocked:
+            blocked_matrix = np.zeros((atom_count, atom_count), dtype=bool)
+            for pair in blocked:
+                first, second = int(pair[0]), int(pair[1])
+                blocked_matrix[first, second] = True
+                blocked_matrix[second, first] = True
+            keep = ~blocked_matrix[pair_i, pair_j]
+            pair_i = pair_i[keep]
+            pair_j = pair_j[keep]
+        radii = np.asarray(
+            [
+                float(
+                    VDW_RADII_ANGSTROM.get(
+                        str(element).upper(),
+                        DEFAULT_EFFECTIVE_BORN_RADIUS_ANGSTROM,
+                    )
+                )
+                for element in elements
+            ],
+            dtype=np.float64,
+        )
+        vdw_sum = radii[pair_i] + radii[pair_j]
+    else:
+        pair_i = np.zeros(0, dtype=np.int64)
+        pair_j = np.zeros(0, dtype=np.int64)
+        vdw_sum = np.zeros(0, dtype=np.float64)
+    return {
+        "atom_i": np.asarray(pair_i, dtype=np.int64),
+        "atom_j": np.asarray(pair_j, dtype=np.int64),
+        "vdw_sum": np.asarray(vdw_sum, dtype=np.float64),
+    }
+
+
 def _build_geometry_reference(
     coordinates: np.ndarray,
     elements: Sequence[str],
     topology: Mapping[str, Any] | None,
     *,
     check_rdkit: bool = True,
+    nonbonded_template: Mapping[str, Any] | None = None,
+    materialize_nonbonded_list: bool = True,
 ) -> dict[str, Any] | None:
     if topology is None:
         return None
@@ -992,15 +1073,6 @@ def _build_geometry_reference(
                 "theta": theta,
             }
         )
-    angle_pairs: set[tuple[int, int]] = set()
-    for neighbors in adjacency:
-        for first_pos in range(len(neighbors)):
-            for second_pos in range(first_pos + 1, len(neighbors)):
-                pair = tuple(
-                    sorted((neighbors[first_pos], neighbors[second_pos]))
-                )
-                angle_pairs.add(pair)
-    bonded_pairs = set(topology["bond_map"].keys())
     chiral_centers = []
     planar_centers = []
     atom_count = int(coordinates.shape[0])
@@ -1043,32 +1115,56 @@ def _build_geometry_reference(
                         "abs_volume": volume,
                     }
                 )
-    nonbonded = []
-    for i in range(atom_count):
-        for j in range(i + 1, atom_count):
-            if (i, j) in bonded_pairs or (i, j) in angle_pairs:
-                continue
-            distance = float(np.linalg.norm(coordinates[i] - coordinates[j]))
-            radius_i = VDW_RADII_ANGSTROM.get(
-                str(elements[i]).upper(), DEFAULT_EFFECTIVE_BORN_RADIUS_ANGSTROM
+    # Vectorized nonbonded reference construction (bonded and 1-3 angle
+    # pairs excluded) keeping the same deterministic pair ordering as the
+    # original i<j nested loops.  Pair topology can be reused across poses.
+    template = (
+        nonbonded_template
+        if isinstance(nonbonded_template, Mapping)
+        else _build_nonbonded_pair_template(topology, elements)
+    )
+    pair_i = np.asarray(template["atom_i"], dtype=np.int64)
+    pair_j = np.asarray(template["atom_j"], dtype=np.int64)
+    if pair_i.size:
+        nonbonded_distance = np.sqrt(
+            np.sum(
+                (coordinates[pair_i] - coordinates[pair_j]) ** 2,
+                axis=1,
             )
-            radius_j = VDW_RADII_ANGSTROM.get(
-                str(elements[j]).upper(), DEFAULT_EFFECTIVE_BORN_RADIUS_ANGSTROM
+        )
+    else:
+        nonbonded_distance = np.zeros(0, dtype=np.float64)
+    nonbonded_vdw_sum = np.asarray(template["vdw_sum"], dtype=np.float64)
+    if materialize_nonbonded_list:
+        nonbonded = [
+            {
+                "atom_i": int(i),
+                "atom_j": int(j),
+                "distance": float(distance),
+                "vdw_sum": float(vdw_sum),
+            }
+            for i, j, distance, vdw_sum in zip(
+                pair_i,
+                pair_j,
+                nonbonded_distance,
+                nonbonded_vdw_sum,
             )
-            nonbonded.append(
-                {
-                    "atom_i": i,
-                    "atom_j": j,
-                    "distance": distance,
-                    "vdw_sum": float(radius_i + radius_j),
-                }
-            )
+        ]
+    else:
+        nonbonded = []
+    nonbonded_arrays = {
+        "atom_i": pair_i,
+        "atom_j": pair_j,
+        "distance": np.asarray(nonbonded_distance, dtype=np.float64),
+        "vdw_sum": nonbonded_vdw_sum,
+    }
     reference = {
         "bonds": bond_entries,
         "angles": angle_entries,
         "chiral_centers": chiral_centers,
         "planar_centers": planar_centers,
         "nonbonded": nonbonded,
+        "nonbonded_arrays": nonbonded_arrays,
         "elements": [str(element) for element in elements],
         "formal_charges": list(topology["formal_charges"]),
         "topology": topology,
@@ -1430,21 +1526,75 @@ def strict_chemistry_gate(
                 ),
                 "rdkit_checked": False,
             }
-    for pair in reference["nonbonded"]:
-        i = int(pair["atom_i"])
-        j = int(pair["atom_j"])
-        distance = float(np.linalg.norm(candidate[i] - candidate[j]))
-        threshold = float(steric_clash_vdw_scale) * float(pair["vdw_sum"])
-        if distance < threshold:
-            return {
-                "ok": False,
-                "reason": "steric_clash_violation",
-                "max_bond_deviation_angstrom": float(max_bond_deviation),
-                "max_bond_angle_deviation_degrees": float(
-                    max_angle_deviation_degrees
-                ),
-                "rdkit_checked": False,
-            }
+    # Steric-clash check: reject new violations and meaningful worsening of
+    # pre-existing sub-threshold contacts.  Poses that already contain a
+    # borderline contact (common for H-H 1-4 pairs) must not make the gate
+    # reject an identical or geometry-preserving coordinate set; a small
+    # relative tolerance (5% of vdw_sum) is allowed for pre-existing contacts,
+    # while any pair that was above threshold is held to the strict threshold.
+    nonbonded_arrays = reference.get("nonbonded_arrays")
+    scale = float(steric_clash_vdw_scale)
+    if isinstance(nonbonded_arrays, Mapping):
+        pair_i = np.asarray(nonbonded_arrays["atom_i"], dtype=np.int64)
+        pair_j = np.asarray(nonbonded_arrays["atom_j"], dtype=np.int64)
+        original_distance = np.asarray(
+            nonbonded_arrays["distance"], dtype=np.float64
+        )
+        vdw_sum = np.asarray(nonbonded_arrays["vdw_sum"], dtype=np.float64)
+        if pair_i.size:
+            ci = candidate[pair_i]
+            cj = candidate[pair_j]
+            distance = np.sqrt(
+                np.sum((ci - cj) * (ci - cj), axis=1)
+            )
+            threshold = scale * vdw_sum
+            relative_floor = original_distance - 0.05 * vdw_sum
+            floor = np.where(
+                original_distance >= threshold,
+                threshold,
+                np.minimum(threshold, relative_floor),
+            )
+            if bool(np.any(distance < floor)):
+                return {
+                    "ok": False,
+                    "reason": "steric_clash_violation",
+                    "max_bond_deviation_angstrom": float(
+                        max_bond_deviation
+                    ),
+                    "max_bond_angle_deviation_degrees": float(
+                        max_angle_deviation_degrees
+                    ),
+                    "rdkit_checked": False,
+                }
+    else:
+        for pair in reference["nonbonded"]:
+            i = int(pair["atom_i"])
+            j = int(pair["atom_j"])
+            distance = float(np.linalg.norm(candidate[i] - candidate[j]))
+            vdw_sum_value = float(pair["vdw_sum"])
+            threshold = scale * vdw_sum_value
+            original_distance_value = float(
+                pair.get("distance", threshold + 1.0)
+            )
+            if original_distance_value >= threshold:
+                floor = threshold
+            else:
+                floor = min(
+                    threshold,
+                    original_distance_value - 0.05 * vdw_sum_value,
+                )
+            if distance < floor:
+                return {
+                    "ok": False,
+                    "reason": "steric_clash_violation",
+                    "max_bond_deviation_angstrom": float(
+                        max_bond_deviation
+                    ),
+                    "max_bond_angle_deviation_degrees": float(
+                        max_angle_deviation_degrees
+                    ),
+                    "rdkit_checked": False,
+                }
     rdkit_checked = False
     if check_rdkit and reference.get("rdkit_available"):
         rdkit_checked = True
@@ -1553,6 +1703,453 @@ def _validity_preserved(
         if after.get("complete") is not True:
             return False
     return True
+
+
+def _edge_in_cycle(adjacency: Sequence[Sequence[int]], i: int, j: int) -> bool:
+    """Return True when undirected edge (i, j) lies on at least one cycle."""
+
+    visited = {int(i)}
+    stack = [int(nb) for nb in adjacency[i] if int(nb) != int(j)]
+    while stack:
+        node = stack.pop()
+        if node == int(j):
+            return True
+        if node in visited:
+            continue
+        visited.add(node)
+        for nb in adjacency[node]:
+            nb_int = int(nb)
+            if (node == int(i) and nb_int == int(j)) or (
+                node == int(j) and nb_int == int(i)
+            ):
+                continue
+            if nb_int not in visited:
+                stack.append(nb_int)
+    return False
+
+
+def _component_without_edge(
+    adjacency: Sequence[Sequence[int]],
+    root: int,
+    blocked_i: int,
+    blocked_j: int,
+) -> list[int]:
+    seen = {int(root)}
+    stack = [int(root)]
+    while stack:
+        node = stack.pop()
+        for nb in adjacency[node]:
+            nb_int = int(nb)
+            if (node == blocked_i and nb_int == blocked_j) or (
+                node == blocked_j and nb_int == blocked_i
+            ):
+                continue
+            if nb_int not in seen:
+                seen.add(nb_int)
+                stack.append(nb_int)
+    return sorted(seen)
+
+
+def detect_rotatable_bonds_for_relaxation(
+    topology: Mapping[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Perceive acyclic heavy-atom rotatable single bonds from normalized topology.
+
+    Follows the flagship torsion-tree rules: excludes ring/cycle bonds,
+    non-single/aromatic bonds, terminal bonds where either endpoint has fewer
+    than two heavy neighbours, linear sp bonds adjacent to triple bonds, and
+    planar resonant amide/thioamide/urea/carbamate C(=O/S)-N bonds.  Each
+    returned entry also carries the deterministic moving-side atom list used
+    for rigid-subtree torsion rotation.
+    """
+
+    if not isinstance(topology, Mapping):
+        return []
+    atom_count = int(topology.get("atom_count", 0))
+    elements = [str(element).strip().upper() for element in topology.get("elements", [])]
+    if atom_count <= 0 or len(elements) != atom_count:
+        return []
+    heavy = [symbol not in {"H", "D", ""} for symbol in elements]
+    adjacency = [
+        [int(nb) for nb in neighbors]
+        for neighbors in topology.get("adjacency", [])
+    ]
+    if len(adjacency) != atom_count:
+        return []
+    bond_map: dict[tuple[int, int], dict[str, Any]] = {}
+    raw_bonds: list[tuple[int, int]] = []
+    for bond in topology.get("bonds", []):
+        i = int(bond["atom_i"])
+        j = int(bond["atom_j"])
+        key = (min(i, j), max(i, j))
+        bond_map[key] = bond
+        raw_bonds.append(key)
+    heavy_degree = [
+        sum(1 for nb in adjacency[i] if heavy[nb]) for i in range(atom_count)
+    ]
+
+    def bond_order(u: int, v: int) -> float:
+        entry = bond_map.get((min(u, v), max(u, v)))
+        if entry is None:
+            return 0.0
+        return float(entry.get("order", 0.0))
+
+    def is_linear_sp_bond(a: int, b: int) -> bool:
+        for endpoint in (a, b):
+            for nb in adjacency[endpoint]:
+                if bond_order(endpoint, nb) >= 2.5:
+                    return True
+        return False
+
+    def is_planar_amide_like(a: int, b: int) -> bool:
+        symbols = {elements[a], elements[b]}
+        if symbols != {"C", "N"}:
+            return False
+        carbon = a if elements[a] == "C" else b
+        nitrogen = b if carbon == a else a
+        if len(adjacency[nitrogen]) >= 4:
+            return False
+        for nb in adjacency[carbon]:
+            if nb == nitrogen:
+                continue
+            if elements[nb] in {"O", "S"} and bond_order(carbon, nb) >= 1.5:
+                return True
+        return False
+
+    rotatable: list[dict[str, Any]] = []
+    for key in sorted(set(raw_bonds)):
+        i, j = key
+        entry = bond_map[key]
+        if _edge_in_cycle(adjacency, i, j):
+            continue
+        if bool(entry.get("aromatic", False)):
+            continue
+        if not math.isclose(
+            float(entry.get("order", 0.0)),
+            1.0,
+            rel_tol=0.0,
+            abs_tol=1.0e-6,
+        ):
+            continue
+        if not heavy[i] or not heavy[j]:
+            continue
+        if heavy_degree[i] < 2 or heavy_degree[j] < 2:
+            continue
+        if is_linear_sp_bond(i, j):
+            continue
+        if is_planar_amide_like(i, j):
+            continue
+        component_j = _component_without_edge(adjacency, j, i, j)
+        component_i = _component_without_edge(adjacency, i, i, j)
+        if len(component_j) <= len(component_i):
+            moving = component_j
+        else:
+            moving = component_i
+        moving_atoms = tuple(
+            sorted(atom for atom in moving if atom not in {i, j})
+        )
+        if not moving_atoms:
+            continue
+        rotatable.append(
+            {
+                "atom_i": int(i),
+                "atom_j": int(j),
+                "moving_atoms": moving_atoms,
+                "moving_atom_count": len(moving_atoms),
+            }
+        )
+    return rotatable
+
+
+def _rotation_matrix_axis_angle(
+    axis: Sequence[float], angle: float
+) -> np.ndarray:
+    if abs(float(angle)) <= 1.0e-15:
+        return np.eye(3, dtype=np.float64)
+    cosine = math.cos(angle)
+    sine = math.sin(angle)
+    one_minus = 1.0 - cosine
+    x, y, z = float(axis[0]), float(axis[1]), float(axis[2])
+    return np.array(
+        [
+            [
+                cosine + one_minus * x * x,
+                one_minus * x * y - sine * z,
+                one_minus * x * z + sine * y,
+            ],
+            [
+                one_minus * x * y + sine * z,
+                cosine + one_minus * y * y,
+                one_minus * y * z - sine * x,
+            ],
+            [
+                one_minus * x * z - sine * y,
+                one_minus * y * z + sine * x,
+                cosine + one_minus * z * z,
+            ],
+        ],
+        dtype=np.float64,
+    )
+
+
+def _rotation_matrix_from_vector(vector: Sequence[float]) -> np.ndarray:
+    omega = np.asarray(vector, dtype=np.float64)
+    angle = float(np.sqrt(np.sum(omega * omega)))
+    if angle <= 1.0e-15:
+        return np.eye(3, dtype=np.float64)
+    return _rotation_matrix_axis_angle(omega / angle, angle)
+
+
+def _rotate_points_about_axis(
+    points: np.ndarray,
+    origin: np.ndarray,
+    axis: np.ndarray,
+    angle: float,
+) -> np.ndarray:
+    """Rotate row vectors ``points`` about a unit axis through ``origin``."""
+
+    relative = points - origin
+    cosine = math.cos(angle)
+    sine = math.sin(angle)
+    return (
+        origin
+        + relative * cosine
+        + np.cross(axis, relative) * sine
+        + np.outer(relative @ axis, axis) * (1.0 - cosine)
+    )
+
+
+def _moving_indices(spec: Mapping[str, Any]) -> np.ndarray:
+    cached = spec.get("moving_indices")
+    if isinstance(cached, np.ndarray):
+        return cached
+    return np.asarray(spec["moving_atoms"], dtype=np.intp)
+
+
+def _build_torsion_batch(
+    rotatable_specs: Sequence[Mapping[str, Any]],
+    atom_count: int,
+) -> dict[str, Any] | None:
+    if not rotatable_specs:
+        return None
+    max_moving = max(
+        int(len(spec["moving_atoms"])) for spec in rotatable_specs
+    )
+    if max_moving <= 0:
+        return None
+    count = len(rotatable_specs)
+    moving_indices = np.full(
+        (count, max_moving), int(atom_count), dtype=np.intp
+    )
+    moving_mask = np.zeros((count, max_moving), dtype=np.float64)
+    atom_i = np.empty(count, dtype=np.intp)
+    atom_j = np.empty(count, dtype=np.intp)
+    for index, spec in enumerate(rotatable_specs):
+        moving = _moving_indices(spec)
+        length = int(moving.size)
+        moving_indices[index, :length] = moving
+        moving_mask[index, :length] = 1.0
+        atom_i[index] = int(spec["atom_i"])
+        atom_j[index] = int(spec["atom_j"])
+    return {
+        "moving_indices": moving_indices,
+        "moving_mask": moving_mask,
+        "atom_i": atom_i,
+        "atom_j": atom_j,
+    }
+
+
+def _project_gradient_to_internal_coordinates(
+    coordinates: np.ndarray,
+    gradient: np.ndarray,
+    rotatable_specs: Sequence[Mapping[str, Any]],
+    *,
+    torsion_batch: Mapping[str, Any] | None = None,
+) -> tuple[np.ndarray, np.ndarray, float, list[float]]:
+    """Project a Cartesian energy gradient onto rigid-body + torsion DOFs.
+
+    Returns ``(q_gradient, pivot, rotation_lever_scale, torsion_lever_scales)``
+    where all generalized steps are expressed in Angstrom-equivalent units so
+    that translation, rotation and torsion components can be combined and
+    normalized deterministically.
+    """
+
+    atom_count = int(coordinates.shape[0])
+    if atom_count == 0:
+        return (
+            np.zeros(6 + len(rotatable_specs), dtype=np.float64),
+            np.zeros(3, dtype=np.float64),
+            1.0,
+            [1.0] * len(rotatable_specs),
+        )
+    pivot = coordinates.mean(axis=0)
+    relative = coordinates - pivot
+    g_translation = gradient.sum(axis=0)
+    g_rotation = np.sum(np.cross(relative, gradient), axis=0)
+    rot_rms = float(np.sqrt(np.mean(np.sum(relative * relative, axis=1))))
+    rotation_lever = max(rot_rms, 0.5)
+    parts: list[np.ndarray] = [
+        np.asarray(g_translation, dtype=np.float64),
+        np.asarray(g_rotation, dtype=np.float64) / rotation_lever,
+    ]
+    if torsion_batch is not None and rotatable_specs:
+        moving_indices = torsion_batch["moving_indices"]
+        moving_mask = torsion_batch["moving_mask"]
+        atom_i_array = torsion_batch["atom_i"]
+        atom_j_array = torsion_batch["atom_j"]
+        extended_coordinates = np.empty(
+            (atom_count + 1, 3), dtype=np.float64
+        )
+        extended_coordinates[:atom_count] = coordinates
+        extended_coordinates[atom_count] = 0.0
+        extended_gradient = np.empty((atom_count + 1, 3), dtype=np.float64)
+        extended_gradient[:atom_count] = gradient
+        extended_gradient[atom_count] = 0.0
+        axis_vectors = (
+            coordinates[atom_j_array] - coordinates[atom_i_array]
+        )
+        axis_norms = np.sqrt(np.sum(axis_vectors * axis_vectors, axis=1))
+        safe_norms = np.where(axis_norms > 1.0e-12, axis_norms, 1.0)
+        axes = axis_vectors / safe_norms[:, None]
+        relative = (
+            extended_coordinates[moving_indices]
+            - coordinates[atom_i_array][:, None, :]
+        )
+        relative = relative * moving_mask[:, :, None]
+        along = np.sum(relative * axes[:, None, :], axis=2)
+        perpendicular = (
+            relative - along[:, :, None] * axes[:, None, :]
+        )
+        squared_perpendicular = np.sum(
+            perpendicular * perpendicular, axis=2
+        )
+        counts = moving_mask.sum(axis=1)
+        valid = (axis_norms > 1.0e-12) & (counts > 0.0)
+        levers = np.sqrt(
+            np.sum(squared_perpendicular, axis=1)
+            / np.maximum(counts, 1.0)
+        )
+        levers = np.where(valid, np.maximum(levers, 0.5), 1.0)
+        velocity = np.cross(axes[:, None, :], relative)
+        g_torsions = np.sum(
+            extended_gradient[moving_indices]
+            * velocity
+            * moving_mask[:, :, None],
+            axis=(1, 2),
+        )
+        g_torsions = np.where(valid, g_torsions / levers, 0.0)
+        torsion_levers = [float(value) for value in levers]
+        parts.append(np.asarray(g_torsions, dtype=np.float64))
+    else:
+        torsion_levers = []
+        for spec in rotatable_specs:
+            atom_i = int(spec["atom_i"])
+            atom_j = int(spec["atom_j"])
+            moving = _moving_indices(spec)
+            axis_vector = coordinates[atom_j] - coordinates[atom_i]
+            axis_norm = float(np.linalg.norm(axis_vector))
+            if axis_norm <= 1.0e-12 or moving.size == 0:
+                torsion_levers.append(1.0)
+                parts.append(np.zeros(1, dtype=np.float64))
+                continue
+            axis = axis_vector / axis_norm
+            relative_moving = coordinates[moving] - coordinates[atom_i]
+            perpendicular = relative_moving - np.outer(
+                relative_moving @ axis, axis
+            )
+            lever = float(
+                np.sqrt(
+                    np.mean(np.sum(perpendicular * perpendicular, axis=1))
+                )
+            )
+            lever = max(lever, 0.5)
+            torsion_levers.append(lever)
+            velocity = np.cross(axis, relative_moving)
+            g_torsion = float(np.sum(gradient[moving] * velocity))
+            parts.append(np.array([g_torsion / lever], dtype=np.float64))
+    projected = np.concatenate(parts).astype(np.float64, copy=False)
+    return projected, pivot, rotation_lever, torsion_levers
+
+
+def _apply_internal_coordinate_step(
+    coordinates: np.ndarray,
+    direction: np.ndarray,
+    step_scale: float,
+    *,
+    pivot: np.ndarray,
+    rotation_lever: float,
+    torsion_levers: Sequence[float],
+    rotatable_specs: Sequence[Mapping[str, Any]],
+) -> np.ndarray:
+    """Apply one rigid-body + torsion update preserving covalent geometry."""
+
+    q_step = np.asarray(direction, dtype=np.float64) * float(step_scale)
+    translation = q_step[:3]
+    rotation_vector = q_step[3:6] / max(float(rotation_lever), 1.0e-12)
+    if float(np.sqrt(np.sum(rotation_vector * rotation_vector))) > 1.0e-15:
+        rotation_matrix = _rotation_matrix_from_vector(rotation_vector)
+        updated = (coordinates - pivot) @ rotation_matrix.T + pivot
+    else:
+        updated = coordinates.copy()
+    if bool((translation != 0.0).any()):
+        updated = updated + translation
+    for index, spec in enumerate(rotatable_specs):
+        angle = float(q_step[6 + index]) / max(
+            float(torsion_levers[index]), 1.0e-12
+        )
+        if abs(angle) <= 1.0e-15:
+            continue
+        atom_i = int(spec["atom_i"])
+        atom_j = int(spec["atom_j"])
+        moving = _moving_indices(spec)
+        if moving.size == 0:
+            continue
+        axis_vector = updated[atom_j] - updated[atom_i]
+        axis_norm = float(np.linalg.norm(axis_vector))
+        if axis_norm <= 1.0e-12:
+            continue
+        axis = axis_vector / axis_norm
+        torsion_matrix = _rotation_matrix_axis_angle(axis, angle)
+        relative_moving = updated[moving] - updated[atom_i]
+        updated[moving] = (
+            relative_moving @ torsion_matrix.T + updated[atom_i]
+        )
+    return updated
+
+
+def _lbfgs_direction(
+    gradient: np.ndarray,
+    s_history: Sequence[np.ndarray],
+    y_history: Sequence[np.ndarray],
+) -> np.ndarray:
+    """Deterministic two-loop L-BFGS direction for internal coordinates."""
+
+    q = np.asarray(gradient, dtype=np.float64)
+    if not s_history or not y_history:
+        return -q
+    valid: list[tuple[np.ndarray, np.ndarray, float, float]] = []
+    for s_vec, y_vec in zip(reversed(s_history), reversed(y_history)):
+        sy = float(np.dot(y_vec, s_vec))
+        if sy <= 1.0e-12:
+            continue
+        rho = 1.0 / sy
+        alpha = rho * float(np.dot(s_vec, q))
+        q = q - alpha * y_vec
+        valid.append((s_vec, y_vec, rho, alpha))
+    if not valid:
+        return -q
+    s_last, y_last, _, _ = valid[0]
+    sy_last = float(np.dot(y_last, s_last))
+    yy_last = float(np.dot(y_last, y_last))
+    if sy_last > 1.0e-12 and yy_last > 1.0e-12:
+        gamma = sy_last / yy_last
+    else:
+        gamma = 1.0
+    r = q * gamma
+    for s_vec, y_vec, rho, alpha in reversed(valid):
+        beta = rho * float(np.dot(y_vec, r))
+        r = r + s_vec * (alpha - beta)
+    return -r
 
 
 def run_post_relax_top_k(
@@ -1698,11 +2295,30 @@ def run_post_relax_top_k(
             receptor_elements = ["C"] * int(receptor_coords.shape[0])
         receptor_radii = effective_born_radii_angstrom(receptor_elements)
     backend = step_backend or select_post_relax_backend()
+    backend_name = "native_c_abi" if backend.name == "native_c_abi" else "numpy_fallback"
+    rotatable_specs = (
+        detect_rotatable_bonds_for_relaxation(topology)
+        if topology is not None
+        else []
+    )
+    prepared_specs = []
+    for spec in rotatable_specs:
+        prepared = dict(spec)
+        prepared["moving_indices"] = np.asarray(
+            spec["moving_atoms"], dtype=np.intp
+        )
+        prepared_specs.append(prepared)
+    torsion_batch = _build_torsion_batch(prepared_specs, ligand_atom_count)
+    nonbonded_template = (
+        _build_nonbonded_pair_template(topology, ligand_elements)
+        if topology is not None
+        else None
+    )
+    degrees_of_freedom = 6 + len(rotatable_specs)
     pose_results: list[dict[str, Any]] = []
     accepted_count = 0
     rejected_count = 0
     rejected_chemistry_count = 0
-    backends_used: set[str] = set()
     for rank, item in enumerate(items, start=1):
         original_coordinates = np.asarray(
             item.get("coordinates"), dtype=np.float64
@@ -1727,105 +2343,135 @@ def run_post_relax_top_k(
                 ligand_elements,
                 topology,
                 check_rdkit=True,
+                nonbonded_template=nonbonded_template,
+                materialize_nonbonded_list=False,
             )
             if topology is not None
             else None
         )
         reject_reason: str | None = None
-        try:
-            initial_eval = _evaluate_pose_objective(
-                original_coordinates,
-                reference_geometry=reference_geometry,
-                charge_array=charge_array,
-                ligand_radii=ligand_radii,
-                receptor_coords=receptor_coords,
-                receptor_radii=receptor_radii,
-                scorer_and_grad=scorer_and_grad,
-                gb_weight=weight,
-                bond_restraint_k=float(bond_restraint_k),
-                angle_restraint_k=float(angle_restraint_k),
-            )
-            energy_before = float(initial_eval["energy"])
-            gb_before = float(initial_eval["gb_energy"])
-        except Exception:
-            energy_before = 0.0
-            gb_before = 0.0
-        current_coordinates = original_coordinates.copy()
-        current_validity = dict(before_validity)
-        current_eval: dict[str, Any] | None = None
-        accepted_position = False
+        accepted = False
         iterations = 0
         pose_max_displacement = 0.0
-        accepted = False
+        pose_rms_displacement = 0.0
+        energy_before = 0.0
+        energy_after = 0.0
+        gb_before = 0.0
+        gb_after = 0.0
+        pb_valid_after = pb_valid_before
         try:
-            if not math.isfinite(energy_before):
+            def _proxy_eval(point: np.ndarray) -> dict[str, Any]:
+                return evaluate_post_relax_proxy(
+                    point,
+                    ligand_charges=charge_array,
+                    ligand_radii=ligand_radii,
+                    receptor_coordinates=receptor_coords,
+                    receptor_radii=receptor_radii,
+                    scorer_and_grad=scorer_and_grad,
+                    gb_weight=weight,
+                )
+
+            initial_eval = _proxy_eval(original_coordinates)
+            energy_before = float(initial_eval["energy"])
+            gb_before = float(initial_eval["gb_energy"])
+            if not math.isfinite(energy_before) or not math.isfinite(gb_before):
                 raise PostRelaxError("non-finite initial proxy energy")
             if bool(
                 (np.abs(original_coordinates) > max_coordinate_bound_angstrom).any()
             ):
                 raise PostRelaxError("initial pose exceeds coordinate bound")
-            current_eval = _evaluate_pose_objective(
-                current_coordinates,
-                reference_geometry=reference_geometry,
-                charge_array=charge_array,
-                ligand_radii=ligand_radii,
-                receptor_coords=receptor_coords,
-                receptor_radii=receptor_radii,
-                scorer_and_grad=scorer_and_grad,
-                gb_weight=weight,
-                bond_restraint_k=float(bond_restraint_k),
-                angle_restraint_k=float(angle_restraint_k),
-            )
-            current_energy = float(current_eval["energy"])
-            current_gb = float(current_eval["gb_energy"])
-            step_size = initial_step
+            current_coordinates = original_coordinates.copy()
+            current_eval = initial_eval
+            current_energy = energy_before
+            current_gb = gb_before
+            accepted_steps = 0
+            s_history: list[np.ndarray] = []
+            y_history: list[np.ndarray] = []
+            pending_s: np.ndarray | None = None
+            previous_projected: np.ndarray | None = None
             for _iteration in range(iterations_budget):
-                if iterations >= iterations_budget:
-                    break
-                current_gradient = np.asarray(
+                gradient = np.asarray(
                     current_eval["gradient"], dtype=np.float64
                 )
-                remaining = max_displacement_limit - _max_displacement_between(
+                if gradient.shape != current_coordinates.shape or not bool(
+                    np.isfinite(gradient).all()
+                ):
+                    raise PostRelaxError(
+                        "non-finite internal-coordinate gradient"
+                    )
+                (
+                    projected_gradient,
+                    pivot,
+                    rotation_lever,
+                    torsion_levers,
+                ) = _project_gradient_to_internal_coordinates(
+                    current_coordinates,
+                    gradient,
+                    prepared_specs,
+                    torsion_batch=torsion_batch,
+                )
+                if pending_s is not None and previous_projected is not None:
+                    y_vec = projected_gradient - previous_projected
+                    sy = float(np.dot(pending_s, y_vec))
+                    if sy > 1.0e-12:
+                        s_history.append(pending_s)
+                        y_history.append(y_vec)
+                        if len(s_history) > 8:
+                            s_history.pop(0)
+                            y_history.pop(0)
+                pending_s = None
+                previous_projected = projected_gradient.copy()
+                gradient_norm = float(np.linalg.norm(projected_gradient))
+                if not math.isfinite(gradient_norm):
+                    raise PostRelaxError(
+                        "non-finite internal-coordinate gradient norm"
+                    )
+                if gradient_norm <= 1.0e-12:
+                    break
+                # projected_gradient is dE/dq; use deterministic L-BFGS.
+                direction = _lbfgs_direction(
+                    projected_gradient, s_history, y_history
+                )
+                direction_norm = float(np.linalg.norm(direction))
+                if not math.isfinite(direction_norm) or direction_norm <= 1.0e-12:
+                    s_history.clear()
+                    y_history.clear()
+                    direction = -projected_gradient
+                    direction_norm = gradient_norm
+                slope = float(np.dot(projected_gradient, direction))
+                if not math.isfinite(slope) or slope >= 0.0:
+                    s_history.clear()
+                    y_history.clear()
+                    direction = -projected_gradient
+                    slope = -gradient_norm * gradient_norm
+                if direction_norm > 4.0:
+                    direction = direction * (4.0 / direction_norm)
+                    direction_norm = 4.0
+                    slope = float(np.dot(projected_gradient, direction))
+                current_displacement = _max_displacement_between(
                     current_coordinates, original_coordinates
                 )
-                if remaining <= 0.0:
+                remaining = max_displacement_limit - current_displacement
+                if remaining <= 1.0e-9:
                     break
+                trial_scale = 1.0
                 step_accepted = False
-                for _backtrack in range(24):
-                    if step_size <= 1.0e-8:
+                for _backtrack in range(28):
+                    if trial_scale <= 1.0e-10:
                         break
                     try:
-                        step_result = backend.step(
+                        candidate = _apply_internal_coordinate_step(
                             current_coordinates,
-                            current_gradient,
-                            step_size=step_size,
-                            max_displacement_angstrom=remaining,
-                            max_iterations=1,
-                            gradient_tolerance=0.0,
+                            direction,
+                            trial_scale,
+                            pivot=pivot,
+                            rotation_lever=rotation_lever,
+                            torsion_levers=torsion_levers,
+                            rotatable_specs=prepared_specs,
                         )
                     except Exception:
-                        # A native call failure falls back to the equivalent
-                        # NumPy step and records the fallback backend.
-                        step_result = numpy_damped_step(
-                            current_coordinates,
-                            current_gradient,
-                            step_size=step_size,
-                            max_displacement_angstrom=remaining,
-                            max_iterations=1,
-                            gradient_tolerance=0.0,
-                        )
-                    backend_used = str(
-                        step_result.get(
-                            "backend_used",
-                            "native_c_abi"
-                            if backend.name == "native_c_abi"
-                            else "numpy_fallback",
-                        )
-                    )
-                    backends_used.add(backend_used)
-                    candidate = np.asarray(
-                        step_result["coordinates"], dtype=np.float64
-                    )
+                        trial_scale *= 0.5
+                        continue
                     if (
                         candidate.shape != original_coordinates.shape
                         or not bool(np.isfinite(candidate).all())
@@ -1836,132 +2482,104 @@ def run_post_relax_top_k(
                             ).any()
                         )
                     ):
-                        step_size *= 0.5
+                        trial_scale *= 0.5
                         continue
-                    total_displacement = float(
-                        np.max(
-                            np.sqrt(
+                    candidate_displacement = _max_displacement_between(
+                        candidate, original_coordinates
+                    )
+                    if (
+                        not math.isfinite(candidate_displacement)
+                        or candidate_displacement
+                        > max_displacement_limit + 1.0e-9
+                    ):
+                        if (
+                            math.isfinite(candidate_displacement)
+                            and candidate_displacement > 0.0
+                        ):
+                            ratio = (
+                                max_displacement_limit
+                                / candidate_displacement
+                            )
+                            trial_scale = min(
+                                trial_scale * 0.5,
+                                trial_scale * ratio * 0.98,
+                            )
+                        else:
+                            trial_scale *= 0.5
+                        continue
+                    try:
+                        candidate_eval = _proxy_eval(candidate)
+                    except Exception:
+                        trial_scale *= 0.5
+                        continue
+                    candidate_energy = float(candidate_eval["energy"])
+                    if not math.isfinite(candidate_energy):
+                        trial_scale *= 0.5
+                        continue
+                    armijo_bound = current_energy + 1.0e-4 * trial_scale * slope
+                    if (
+                        candidate_energy > armijo_bound
+                        or candidate_energy >= current_energy - 1.0e-12
+                    ):
+                        trial_scale *= 0.5
+                        continue
+                    # Commit this bounded internal-coordinate step.
+                    pending_s = direction * trial_scale
+                    current_coordinates = candidate
+                    current_eval = candidate_eval
+                    current_energy = candidate_energy
+                    current_gb = float(candidate_eval["gb_energy"])
+                    if not math.isfinite(current_gb):
+                        raise PostRelaxError("non-finite GB proxy energy")
+                    accepted_steps += 1
+                    iterations += 1
+                    pose_max_displacement = candidate_displacement
+                    step_accepted = True
+                    break
+                if not step_accepted:
+                    break
+            if accepted_steps > 0:
+                final_coordinates = np.asarray(
+                    current_coordinates, dtype=np.float64
+                )
+                final_energy = float(current_energy)
+                final_gb = float(current_gb)
+                final_displacement = _max_displacement_between(
+                    final_coordinates, original_coordinates
+                )
+                final_rms_displacement = (
+                    float(
+                        np.sqrt(
+                            np.mean(
                                 np.sum(
-                                    (candidate - original_coordinates) ** 2,
+                                    (final_coordinates - original_coordinates)
+                                    ** 2,
                                     axis=1,
                                 )
                             )
                         )
                     )
-                    if total_displacement > max_displacement_limit + 1.0e-9:
-                        step_size *= 0.5
-                        continue
-                    try:
-                        candidate_eval = _evaluate_pose_objective(
-                            candidate,
-                            reference_geometry=reference_geometry,
-                            charge_array=charge_array,
-                            ligand_radii=ligand_radii,
-                            receptor_coords=receptor_coords,
-                            receptor_radii=receptor_radii,
-                            scorer_and_grad=scorer_and_grad,
-                            gb_weight=weight,
-                            bond_restraint_k=float(bond_restraint_k),
-                            angle_restraint_k=float(angle_restraint_k),
-                        )
-                    except Exception:
-                        step_size *= 0.5
-                        continue
-                    candidate_energy = float(candidate_eval["energy"])
-                    if not math.isfinite(candidate_energy):
-                        step_size *= 0.5
-                        continue
-                    if not candidate_energy < current_energy:
-                        step_size *= 0.5
-                        continue
-                    if reference_geometry is not None:
-                        chemistry_gate = strict_chemistry_gate(
-                            original_coordinates,
-                            candidate,
-                            ligand_elements=ligand_elements,
-                            ligand_atom_count=ligand_atom_count,
-                            reference=reference_geometry,
-                            bond_length_tolerance_angstrom=float(
-                                bond_length_tolerance_angstrom
-                            ),
-                            bond_angle_tolerance_degrees=float(
-                                bond_angle_tolerance_degrees
-                            ),
-                            steric_clash_vdw_scale=float(
-                                steric_clash_vdw_scale
-                            ),
-                            check_rdkit=False,
-                        )
-                        if not chemistry_gate.get("ok"):
-                            reject_reason = str(
-                                chemistry_gate.get("reason")
-                                or "chemistry_gate_step_rejected"
-                            )
-                            step_size *= 0.5
-                            continue
-                    candidate_validity = current_validity
-                    if validity_evaluator is not None:
-                        try:
-                            evaluated_validity = validity_evaluator(candidate)
-                        except Exception:
-                            step_size *= 0.5
-                            continue
-                        if not isinstance(evaluated_validity, Mapping):
-                            step_size *= 0.5
-                            continue
-                        candidate_validity = dict(evaluated_validity)
-                        if not _validity_preserved(
-                            before_validity, candidate_validity
-                        ):
-                            reject_reason = "validity_not_preserved"
-                            step_size *= 0.5
-                            continue
-                    # Commit this bounded accepted step.
-                    current_coordinates = candidate
-                    current_eval = candidate_eval
-                    current_energy = candidate_energy
-                    current_gb = float(candidate_eval["gb_energy"])
-                    current_validity = dict(candidate_validity)
-                    iterations += 1
-                    accepted_position = True
-                    step_accepted = True
-                    pose_max_displacement = max(
-                        pose_max_displacement, total_displacement
-                    )
-                    break
-                if not step_accepted:
-                    break
-            if accepted_position and isinstance(current_eval, dict):
-                final_coordinates = np.asarray(
-                    current_coordinates, dtype=np.float64
+                    if ligand_atom_count > 0
+                    else 0.0
                 )
-                final_energy = float(current_eval["energy"])
-                final_gb = float(current_eval["gb_energy"])
-                final_validity = dict(current_validity)
-                final_displacement = float(
-                    np.max(
-                        np.sqrt(
-                            np.sum(
-                                (final_coordinates - original_coordinates) ** 2,
-                                axis=1,
-                            )
-                        )
-                    )
-                )
+                final_validity = dict(before_validity)
                 valid_ok = True
                 if validity_evaluator is not None:
                     try:
                         recomputed = validity_evaluator(final_coordinates)
-                        if not isinstance(recomputed, Mapping) or not _validity_preserved(
+                    except Exception:
+                        valid_ok = False
+                        reject_reason = "validity_evaluation_failed"
+                    else:
+                        if not isinstance(
+                            recomputed, Mapping
+                        ) or not _validity_preserved(
                             before_validity, recomputed
                         ):
                             valid_ok = False
                             reject_reason = "validity_not_preserved"
                         else:
                             final_validity = dict(recomputed)
-                    except Exception:
-                        valid_ok = False
-                        reject_reason = "validity_evaluation_failed"
                 if valid_ok and reference_geometry is not None:
                     final_gate = strict_chemistry_gate(
                         original_coordinates,
@@ -2007,6 +2625,7 @@ def run_post_relax_top_k(
                         final_validity.get("valid") is True
                     )
                     pose_max_displacement = final_displacement
+                    pose_rms_displacement = final_rms_displacement
                 else:
                     accepted = False
                     if reject_reason is None:
@@ -2038,6 +2657,7 @@ def run_post_relax_top_k(
             pb_valid_after = pb_valid_before
             iterations = 0
             pose_max_displacement = 0.0
+            pose_rms_displacement = 0.0
         if not all(
             math.isfinite(float(value))
             for value in (
@@ -2064,19 +2684,20 @@ def run_post_relax_top_k(
                 "pb_valid_after": bool(pb_valid_after),
                 "iterations": int(iterations),
                 "max_displacement": float(pose_max_displacement),
+                "rms_displacement": float(pose_rms_displacement),
                 "reject_reason": None if accepted else reject_reason,
                 "chemistry_gate_enabled": bool(topology is not None),
+                "relaxation_space": "internal_coordinates",
+                "internal_coordinate_representation": (
+                    INTERNAL_COORDINATE_REPRESENTATION_ID
+                ),
             }
         )
-    if backends_used == {"native_c_abi"}:
-        backend_name = "native_c_abi"
-    elif not backends_used and backend.name == "native_c_abi":
-        backend_name = "native_c_abi"
-    else:
-        backend_name = "numpy_fallback"
     return {
         "schema_id": POST_RELAX_SCHEMA_ID,
         "policy_id": POST_RELAX_PROXY_POLICY_ID,
+        "feature_status": POST_RELAX_FEATURE_STATUS,
+        "default_enabled": bool(POST_RELAX_DEFAULT_ENABLED),
         "enabled": True,
         "top_k": len(items),
         "relaxed_count": len(items),
@@ -2084,6 +2705,22 @@ def run_post_relax_top_k(
         "rejected_count": int(rejected_count),
         "gb_weight": float(weight),
         "backend": backend_name,
+        "backend_role": "legacy_c_abi_probe_compatibility_only",
+        "optimizer": "projected_gradient_internal_coordinates",
+        "relaxation_space": "internal_coordinates:rigid_body_6dof+torsions",
+        "internal_coordinate_representation": (
+            INTERNAL_COORDINATE_REPRESENTATION_ID
+        ),
+        "degrees_of_freedom": int(degrees_of_freedom),
+        "rotatable_bond_count": len(rotatable_specs),
+        "rotatable_bonds": [
+            {
+                "atom_i": int(spec["atom_i"]),
+                "atom_j": int(spec["atom_j"]),
+                "moving_atom_count": int(spec["moving_atom_count"]),
+            }
+            for spec in rotatable_specs
+        ],
         "gb_model": POST_RELAX_GB_MODEL_ID,
         "iterations_budget": int(iterations_budget),
         "max_displacement_angstrom": float(max_displacement_limit),
@@ -2133,9 +2770,12 @@ __all__ = [
     "DEFAULT_MAX_DISPLACEMENT_ANGSTROM",
     "DEFAULT_STERIC_CLASH_VDW_SCALE",
     "EFFECTIVE_BORN_RADII_ANGSTROM",
+    "INTERNAL_COORDINATE_REPRESENTATION_ID",
     "MAX_POST_RELAX_CONTACT_PAIRS",
     "MAX_POST_RELAX_LIGAND_ATOMS",
     "MAX_POST_RELAX_RECEPTOR_ATOMS",
+    "POST_RELAX_DEFAULT_ENABLED",
+    "POST_RELAX_FEATURE_STATUS",
     "POST_RELAX_GB_MODEL_ID",
     "POST_RELAX_CHEMISTRY_GATE_SCHEMA_ID",
     "POST_RELAX_PROXY_POLICY_ID",
@@ -2144,6 +2784,7 @@ __all__ = [
     "PostRelaxStepBackend",
     "apply_post_relax_top_k",
     "damped_step_numpy",
+    "detect_rotatable_bonds_for_relaxation",
     "effective_born_radii_angstrom",
     "evaluate_post_relax_proxy",
     "normalize_ligand_topology",
