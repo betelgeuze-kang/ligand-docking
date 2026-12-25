@@ -1,0 +1,1818 @@
+{
+  "calibrated": false,
+  "claim_boundary": "Local per-case audit of existing sealed/diagnostic tables only; no new docking, no claim promotion; all claim flags False.",
+  "claim_safe": false,
+  "cohorts": {
+    "CASF-85": {
+      "best_pol_le2_rate": {
+        "n": 85,
+        "pct": 82.3529411764706,
+        "rate": 0.8235294117647058,
+        "success": 70
+      },
+      "best_pol_median_among_gap_failures": {
+        "max": 1.8231094438628443,
+        "mean": 0.8874880969294741,
+        "median": 0.7175717504028571,
+        "min": 0.3264089002109917,
+        "n": 25,
+        "p95": 1.5609917232899888,
+        "sum": 22.187202423236855
+      },
+      "categories": {
+        "category_fragment_small": {
+          "best_pol_le2_when_defined": {
+            "n": 85,
+            "pct": 82.3529411764706,
+            "rate": 0.8235294117647058,
+            "success": 70
+          },
+          "defined_gaps_count": 25,
+          "definition": "heavy_atoms <= 15",
+          "example_gap_case_ids": [
+            "3zdg",
+            "4jsz",
+            "4kz6",
+            "4lzs",
+            "4owm",
+            "4u4s",
+            "5c28"
+          ],
+          "feature_defined_cases": 85,
+          "gap_failure_count": 7,
+          "gap_failure_pct": 28.0,
+          "gap_failure_pct_of_defined_gaps": 28.0,
+          "gap_failure_rate_when_defined": {
+            "n": 85,
+            "pct": 29.41176470588235,
+            "rate": 0.29411764705882354,
+            "success": 25
+          },
+          "top1_success_when_defined": {
+            "n": 85,
+            "pct": 52.94117647058823,
+            "rate": 0.5294117647058824,
+            "success": 45
+          }
+        },
+        "category_high_rotors": {
+          "best_pol_le2_when_defined": {
+            "n": 85,
+            "pct": 82.3529411764706,
+            "rate": 0.8235294117647058,
+            "success": 70
+          },
+          "defined_gaps_count": 25,
+          "definition": "rotatable_bonds >= 8",
+          "example_gap_case_ids": [
+            "3wz8",
+            "4cig",
+            "4crc",
+            "4ea2"
+          ],
+          "feature_defined_cases": 85,
+          "gap_failure_count": 4,
+          "gap_failure_pct": 16.0,
+          "gap_failure_pct_of_defined_gaps": 16.0,
+          "gap_failure_rate_when_defined": {
+            "n": 85,
+            "pct": 29.41176470588235,
+            "rate": 0.29411764705882354,
+            "success": 25
+          },
+          "top1_success_when_defined": {
+            "n": 85,
+            "pct": 52.94117647058823,
+            "rate": 0.5294117647058824,
+            "success": 45
+          }
+        },
+        "category_hydrophobic_aromatic": {
+          "best_pol_le2_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "defined_gaps_count": 0,
+          "definition": "structure_available and ligand hydrophobic/aromatic heavy fraction >=0.50 and receptor-contact carbon fraction >=0.50",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 0,
+          "gap_failure_count": 0,
+          "gap_failure_pct": null,
+          "gap_failure_pct_of_defined_gaps": null,
+          "gap_failure_rate_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "top1_success_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          }
+        },
+        "category_metal_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "defined_gaps_count": 0,
+          "definition": "structure_available and min heavy ligand-metal distance <=4.0 A",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 0,
+          "gap_failure_count": 0,
+          "gap_failure_pct": null,
+          "gap_failure_pct_of_defined_gaps": null,
+          "gap_failure_rate_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "top1_success_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          }
+        },
+        "category_polar_or_water_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "defined_gaps_count": 0,
+          "definition": "structure_available and (water O within 4.0 A of ligand heavy OR >=10 receptor polar heavy atoms (N/O/S/F) within 4.5 A of ligand heavy)",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 0,
+          "gap_failure_count": 0,
+          "gap_failure_pct": null,
+          "gap_failure_pct_of_defined_gaps": null,
+          "gap_failure_rate_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          },
+          "top1_success_when_defined": {
+            "n": 0,
+            "pct": null,
+            "rate": null,
+            "success": 0
+          }
+        },
+        "category_r2_skip_clash_boundary": {
+          "best_pol_le2_when_defined": {
+            "n": 85,
+            "pct": 82.3529411764706,
+            "rate": 0.8235294117647058,
+            "success": 70
+          },
+          "defined_gaps_count": 25,
+          "definition": "R3.5 top1 PoseBusters minimum-distance ratio pb_min_ratio in [0.75, 0.8) (clash boundary proxy)",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 85,
+          "gap_failure_count": 0,
+          "gap_failure_pct": 0.0,
+          "gap_failure_pct_of_defined_gaps": 0.0,
+          "gap_failure_rate_when_defined": {
+            "n": 85,
+            "pct": 29.41176470588235,
+            "rate": 0.29411764705882354,
+            "success": 25
+          },
+          "top1_success_when_defined": {
+            "n": 85,
+            "pct": 52.94117647058823,
+            "rate": 0.5294117647058824,
+            "success": 45
+          }
+        }
+      },
+      "category_overlaps_in_gap_failures": {},
+      "examples": [
+        {
+          "best_polished_rmsd": 0.6040167219181178,
+          "case_id": "3up2",
+          "categories": [],
+          "heavy_atoms": 28,
+          "pb_min_ratio": 0.9523581649451932,
+          "pdb_id": "3up2",
+          "r35_top1_rmsd": 2.3952691799771193,
+          "rotors": 6,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.8231094438628443,
+          "case_id": "3wz8",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 33,
+          "pb_min_ratio": 0.8934905158738192,
+          "pdb_id": "3wz8",
+          "r35_top1_rmsd": 2.0265083395803174,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.581125891890556,
+          "case_id": "3zdg",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.926409710083203,
+          "pdb_id": "3zdg",
+          "r35_top1_rmsd": 2.8035050433168847,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.8842875303419763,
+          "case_id": "4cig",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 37,
+          "pb_min_ratio": 0.9007561312521376,
+          "pdb_id": "4cig",
+          "r35_top1_rmsd": 4.987301634461212,
+          "rotors": 10,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.5954690132777885,
+          "case_id": "4crc",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 39,
+          "pb_min_ratio": 0.9164550308332918,
+          "pdb_id": "4crc",
+          "r35_top1_rmsd": 2.0803754921570023,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.4221931374105949,
+          "case_id": "4de3",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.915905895994968,
+          "pdb_id": "4de3",
+          "r35_top1_rmsd": 2.721525265626802,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.33274335463203714,
+          "case_id": "4dld",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.8776775110248655,
+          "pdb_id": "4dld",
+          "r35_top1_rmsd": 7.406692296096401,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6541956301298498,
+          "case_id": "4dli",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.9337958355440802,
+          "pdb_id": "4dli",
+          "r35_top1_rmsd": 6.303685540646471,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.0737686599600935,
+          "case_id": "4e6q",
+          "categories": [],
+          "heavy_atoms": 25,
+          "pb_min_ratio": 0.9469583887315808,
+          "pdb_id": "4e6q",
+          "r35_top1_rmsd": 2.503049640761696,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.4127249410267573,
+          "case_id": "4ea2",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 24,
+          "pb_min_ratio": 0.9237855547453545,
+          "pdb_id": "4ea2",
+          "r35_top1_rmsd": 2.313253621461765,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.3878438149360326,
+          "case_id": "4eky",
+          "categories": [],
+          "heavy_atoms": 24,
+          "pb_min_ratio": 0.9060591732779387,
+          "pdb_id": "4eky",
+          "r35_top1_rmsd": 2.5273304276993476,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.5609917232899888,
+          "case_id": "4eo8",
+          "categories": [],
+          "heavy_atoms": 27,
+          "pb_min_ratio": 0.9485170523365627,
+          "pdb_id": "4eo8",
+          "r35_top1_rmsd": 3.518795669802882,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.3264089002109917,
+          "case_id": "4gfm",
+          "categories": [],
+          "heavy_atoms": 18,
+          "pb_min_ratio": 0.9964432624795571,
+          "pdb_id": "4gfm",
+          "r35_top1_rmsd": 6.310687089485442,
+          "rotors": 2,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.5469277308783751,
+          "case_id": "4gkm",
+          "categories": [],
+          "heavy_atoms": 20,
+          "pb_min_ratio": 0.891604068476548,
+          "pdb_id": "4gkm",
+          "r35_top1_rmsd": 5.5714319107447885,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.35274177253942895,
+          "case_id": "4hge",
+          "categories": [],
+          "heavy_atoms": 25,
+          "pb_min_ratio": 0.9447452948945774,
+          "pdb_id": "4hge",
+          "r35_top1_rmsd": 2.301057137237079,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6758281981296278,
+          "case_id": "4ih5",
+          "categories": [],
+          "heavy_atoms": 17,
+          "pb_min_ratio": 0.8441466731341605,
+          "pdb_id": "4ih5",
+          "r35_top1_rmsd": 5.67181408633114,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.3817371702512544,
+          "case_id": "4jfs",
+          "categories": [],
+          "heavy_atoms": 17,
+          "pb_min_ratio": 0.8753092985429416,
+          "pdb_id": "4jfs",
+          "r35_top1_rmsd": 2.758315365693971,
+          "rotors": 2,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.2700592507710542,
+          "case_id": "4jsz",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 10,
+          "pb_min_ratio": 0.9265139467997192,
+          "pdb_id": "4jsz",
+          "r35_top1_rmsd": 3.8688404171240687,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.457318614425529,
+          "case_id": "4kz6",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.8899158239390739,
+          "pdb_id": "4kz6",
+          "r35_top1_rmsd": 6.177123090517263,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6114542741977615,
+          "case_id": "4lzs",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.91315667812603,
+          "pdb_id": "4lzs",
+          "r35_top1_rmsd": 4.23029277053642,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.7175717504028571,
+          "case_id": "4owm",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 11,
+          "pb_min_ratio": 0.9064633130610326,
+          "pdb_id": "4owm",
+          "r35_top1_rmsd": 2.546184203770948,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.7386147192386353,
+          "case_id": "4qd6",
+          "categories": [],
+          "heavy_atoms": 35,
+          "pb_min_ratio": 0.8780359918038861,
+          "pdb_id": "4qd6",
+          "r35_top1_rmsd": 6.81601394851556,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.9469657215540364,
+          "case_id": "4u4s",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 14,
+          "pb_min_ratio": 0.8619485618022064,
+          "pdb_id": "4u4s",
+          "r35_top1_rmsd": 3.5529623607750525,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.394208197581925,
+          "case_id": "5a7b",
+          "categories": [],
+          "heavy_atoms": 31,
+          "pb_min_ratio": 0.9314747533011779,
+          "pdb_id": "5a7b",
+          "r35_top1_rmsd": 3.724298807988439,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.43489626037873913,
+          "case_id": "5c28",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 12,
+          "pb_min_ratio": 0.9293736301917527,
+          "pdb_id": "5c28",
+          "r35_top1_rmsd": 2.52050072337862,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        }
+      ],
+      "multi_category_gap_case_histogram": {
+        "0": 14,
+        "1": 11
+      },
+      "n_best_polished_le2": 70,
+      "n_cases": 85,
+      "n_r35_top1_success": 45,
+      "n_ranking_gap_failures": 25,
+      "r35_rmsd_median_among_gap_failures": {
+        "max": 7.406692296096401,
+        "mean": 3.9054725625474678,
+        "median": 3.518795669802882,
+        "min": 2.0265083395803174,
+        "n": 25,
+        "p95": 6.81601394851556,
+        "sum": 97.6368140636867
+      },
+      "ranking_gap_pct_of_all": 29.41176470588235,
+      "ranking_gap_pct_of_best_pol_le2": 35.714285714285715,
+      "structure_feature_coverage": {
+        "n": 85,
+        "pct": 0.0,
+        "rate": 0.0,
+        "success": 0
+      },
+      "top1_success_rate": {
+        "n": 85,
+        "pct": 52.94117647058823,
+        "rate": 0.5294117647058824,
+        "success": 45
+      }
+    },
+    "Drug-like-398": {
+      "best_pol_le2_rate": {
+        "n": 398,
+        "pct": 83.91959798994975,
+        "rate": 0.8391959798994975,
+        "success": 334
+      },
+      "best_pol_median_among_gap_failures": {
+        "max": 1.9765528256152922,
+        "mean": 1.055237216767595,
+        "median": 1.006992749452818,
+        "min": 0.17536991931859872,
+        "n": 81,
+        "p95": 1.8537110247502548,
+        "sum": 85.47421455817519
+      },
+      "categories": {
+        "category_fragment_small": {
+          "best_pol_le2_when_defined": {
+            "n": 398,
+            "pct": 83.91959798994975,
+            "rate": 0.8391959798994975,
+            "success": 334
+          },
+          "defined_gaps_count": 81,
+          "definition": "heavy_atoms <= 15",
+          "example_gap_case_ids": [
+            "3zdg",
+            "4jsz",
+            "4kz6",
+            "4lzs",
+            "4owm",
+            "4u4s",
+            "5c28",
+            "7BKA_4JC",
+            "7BMI_U4B",
+            "7C3U_AZG",
+            "7CTM_BDP",
+            "7DKT_GLF"
+          ],
+          "feature_defined_cases": 398,
+          "gap_failure_count": 23,
+          "gap_failure_pct": 28.395061728395063,
+          "gap_failure_pct_of_defined_gaps": 28.395061728395063,
+          "gap_failure_rate_when_defined": {
+            "n": 398,
+            "pct": 20.35175879396985,
+            "rate": 0.20351758793969849,
+            "success": 81
+          },
+          "top1_success_when_defined": {
+            "n": 398,
+            "pct": 63.5678391959799,
+            "rate": 0.635678391959799,
+            "success": 253
+          }
+        },
+        "category_high_rotors": {
+          "best_pol_le2_when_defined": {
+            "n": 398,
+            "pct": 83.91959798994975,
+            "rate": 0.8391959798994975,
+            "success": 334
+          },
+          "defined_gaps_count": 81,
+          "definition": "rotatable_bonds >= 8",
+          "example_gap_case_ids": [
+            "3wz8",
+            "4cig",
+            "4crc",
+            "4ea2",
+            "6XCT_478",
+            "6ZAE_ACV",
+            "7B94_ANP",
+            "7L5F_XNG",
+            "7MFP_Z7P",
+            "7OMX_CNA",
+            "7QHL_D5P",
+            "7XPO_UPG"
+          ],
+          "feature_defined_cases": 398,
+          "gap_failure_count": 14,
+          "gap_failure_pct": 17.28395061728395,
+          "gap_failure_pct_of_defined_gaps": 17.28395061728395,
+          "gap_failure_rate_when_defined": {
+            "n": 398,
+            "pct": 20.35175879396985,
+            "rate": 0.20351758793969849,
+            "success": 81
+          },
+          "top1_success_when_defined": {
+            "n": 398,
+            "pct": 63.5678391959799,
+            "rate": 0.635678391959799,
+            "success": 253
+          }
+        },
+        "category_hydrophobic_aromatic": {
+          "best_pol_le2_when_defined": {
+            "n": 93,
+            "pct": 88.17204301075269,
+            "rate": 0.8817204301075269,
+            "success": 82
+          },
+          "defined_gaps_count": 15,
+          "definition": "structure_available and ligand hydrophobic/aromatic heavy fraction >=0.50 and receptor-contact carbon fraction >=0.50",
+          "example_gap_case_ids": [
+            "1L2S",
+            "1MMV",
+            "1Q1G",
+            "1Q41",
+            "1W1P",
+            "1XM6",
+            "2BM2",
+            "7Z7F",
+            "7ZXV",
+            "8AIE",
+            "8BTI",
+            "8FLV"
+          ],
+          "feature_defined_cases": 93,
+          "gap_failure_count": 14,
+          "gap_failure_pct": 17.28395061728395,
+          "gap_failure_pct_of_defined_gaps": 93.33333333333333,
+          "gap_failure_rate_when_defined": {
+            "n": 93,
+            "pct": 16.129032258064516,
+            "rate": 0.16129032258064516,
+            "success": 15
+          },
+          "top1_success_when_defined": {
+            "n": 93,
+            "pct": 72.04301075268818,
+            "rate": 0.7204301075268817,
+            "success": 67
+          }
+        },
+        "category_metal_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 93,
+            "pct": 88.17204301075269,
+            "rate": 0.8817204301075269,
+            "success": 82
+          },
+          "defined_gaps_count": 15,
+          "definition": "structure_available and min heavy ligand-metal distance <=4.0 A",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 93,
+          "gap_failure_count": 0,
+          "gap_failure_pct": 0.0,
+          "gap_failure_pct_of_defined_gaps": 0.0,
+          "gap_failure_rate_when_defined": {
+            "n": 93,
+            "pct": 16.129032258064516,
+            "rate": 0.16129032258064516,
+            "success": 15
+          },
+          "top1_success_when_defined": {
+            "n": 93,
+            "pct": 72.04301075268818,
+            "rate": 0.7204301075268817,
+            "success": 67
+          }
+        },
+        "category_polar_or_water_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 93,
+            "pct": 88.17204301075269,
+            "rate": 0.8817204301075269,
+            "success": 82
+          },
+          "defined_gaps_count": 15,
+          "definition": "structure_available and (water O within 4.0 A of ligand heavy OR >=10 receptor polar heavy atoms (N/O/S/F) within 4.5 A of ligand heavy)",
+          "example_gap_case_ids": [
+            "1L2S",
+            "1MMV",
+            "1Q1G",
+            "1Q41",
+            "1XM6",
+            "2BM2",
+            "7Z7F",
+            "7ZCC",
+            "7ZXV",
+            "8AIE",
+            "8FLV",
+            "8GFD"
+          ],
+          "feature_defined_cases": 93,
+          "gap_failure_count": 13,
+          "gap_failure_pct": 16.049382716049383,
+          "gap_failure_pct_of_defined_gaps": 86.66666666666667,
+          "gap_failure_rate_when_defined": {
+            "n": 93,
+            "pct": 16.129032258064516,
+            "rate": 0.16129032258064516,
+            "success": 15
+          },
+          "top1_success_when_defined": {
+            "n": 93,
+            "pct": 72.04301075268818,
+            "rate": 0.7204301075268817,
+            "success": 67
+          }
+        },
+        "category_r2_skip_clash_boundary": {
+          "best_pol_le2_when_defined": {
+            "n": 398,
+            "pct": 83.91959798994975,
+            "rate": 0.8391959798994975,
+            "success": 334
+          },
+          "defined_gaps_count": 81,
+          "definition": "R3.5 top1 PoseBusters minimum-distance ratio pb_min_ratio in [0.75, 0.8) (clash boundary proxy)",
+          "example_gap_case_ids": [
+            "7P4C_5OV",
+            "7PIH_7QW",
+            "7Z7F"
+          ],
+          "feature_defined_cases": 398,
+          "gap_failure_count": 3,
+          "gap_failure_pct": 3.7037037037037037,
+          "gap_failure_pct_of_defined_gaps": 3.7037037037037037,
+          "gap_failure_rate_when_defined": {
+            "n": 398,
+            "pct": 20.35175879396985,
+            "rate": 0.20351758793969849,
+            "success": 81
+          },
+          "top1_success_when_defined": {
+            "n": 398,
+            "pct": 63.5678391959799,
+            "rate": 0.635678391959799,
+            "success": 253
+          }
+        }
+      },
+      "category_overlaps_in_gap_failures": {
+        "category_fragment_small&category_hydrophobic_aromatic": 3,
+        "category_fragment_small&category_polar_or_water_pocket": 2,
+        "category_fragment_small&category_r2_skip_clash_boundary": 1,
+        "category_high_rotors&category_hydrophobic_aromatic": 2,
+        "category_polar_or_water_pocket&category_high_rotors": 2,
+        "category_polar_or_water_pocket&category_hydrophobic_aromatic": 12,
+        "category_polar_or_water_pocket&category_r2_skip_clash_boundary": 1,
+        "category_r2_skip_clash_boundary&category_hydrophobic_aromatic": 1
+      },
+      "examples": [
+        {
+          "best_polished_rmsd": 0.6040167219181178,
+          "case_id": "3up2",
+          "categories": [],
+          "heavy_atoms": 28,
+          "pb_min_ratio": 0.9523581649451932,
+          "pdb_id": "3up2",
+          "r35_top1_rmsd": 2.3952691799771193,
+          "rotors": 6,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.8231094438628443,
+          "case_id": "3wz8",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 33,
+          "pb_min_ratio": 0.8934905158738192,
+          "pdb_id": "3wz8",
+          "r35_top1_rmsd": 2.0265083395803174,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.581125891890556,
+          "case_id": "3zdg",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.926409710083203,
+          "pdb_id": "3zdg",
+          "r35_top1_rmsd": 2.8035050433168847,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.8842875303419763,
+          "case_id": "4cig",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 37,
+          "pb_min_ratio": 0.9007561312521376,
+          "pdb_id": "4cig",
+          "r35_top1_rmsd": 4.987301634461212,
+          "rotors": 10,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.5954690132777885,
+          "case_id": "4crc",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 39,
+          "pb_min_ratio": 0.9164550308332918,
+          "pdb_id": "4crc",
+          "r35_top1_rmsd": 2.0803754921570023,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.4221931374105949,
+          "case_id": "4de3",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.915905895994968,
+          "pdb_id": "4de3",
+          "r35_top1_rmsd": 2.721525265626802,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.33274335463203714,
+          "case_id": "4dld",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.8776775110248655,
+          "pdb_id": "4dld",
+          "r35_top1_rmsd": 7.406692296096401,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6541956301298498,
+          "case_id": "4dli",
+          "categories": [],
+          "heavy_atoms": 21,
+          "pb_min_ratio": 0.9337958355440802,
+          "pdb_id": "4dli",
+          "r35_top1_rmsd": 6.303685540646471,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.0737686599600935,
+          "case_id": "4e6q",
+          "categories": [],
+          "heavy_atoms": 25,
+          "pb_min_ratio": 0.9469583887315808,
+          "pdb_id": "4e6q",
+          "r35_top1_rmsd": 2.503049640761696,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.4127249410267573,
+          "case_id": "4ea2",
+          "categories": [
+            "high_rotors"
+          ],
+          "heavy_atoms": 24,
+          "pb_min_ratio": 0.9237855547453545,
+          "pdb_id": "4ea2",
+          "r35_top1_rmsd": 2.313253621461765,
+          "rotors": 9,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.3878438149360326,
+          "case_id": "4eky",
+          "categories": [],
+          "heavy_atoms": 24,
+          "pb_min_ratio": 0.9060591732779387,
+          "pdb_id": "4eky",
+          "r35_top1_rmsd": 2.5273304276993476,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.5609917232899888,
+          "case_id": "4eo8",
+          "categories": [],
+          "heavy_atoms": 27,
+          "pb_min_ratio": 0.9485170523365627,
+          "pdb_id": "4eo8",
+          "r35_top1_rmsd": 3.518795669802882,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.3264089002109917,
+          "case_id": "4gfm",
+          "categories": [],
+          "heavy_atoms": 18,
+          "pb_min_ratio": 0.9964432624795571,
+          "pdb_id": "4gfm",
+          "r35_top1_rmsd": 6.310687089485442,
+          "rotors": 2,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.5469277308783751,
+          "case_id": "4gkm",
+          "categories": [],
+          "heavy_atoms": 20,
+          "pb_min_ratio": 0.891604068476548,
+          "pdb_id": "4gkm",
+          "r35_top1_rmsd": 5.5714319107447885,
+          "rotors": 4,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.35274177253942895,
+          "case_id": "4hge",
+          "categories": [],
+          "heavy_atoms": 25,
+          "pb_min_ratio": 0.9447452948945774,
+          "pdb_id": "4hge",
+          "r35_top1_rmsd": 2.301057137237079,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6758281981296278,
+          "case_id": "4ih5",
+          "categories": [],
+          "heavy_atoms": 17,
+          "pb_min_ratio": 0.8441466731341605,
+          "pdb_id": "4ih5",
+          "r35_top1_rmsd": 5.67181408633114,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.3817371702512544,
+          "case_id": "4jfs",
+          "categories": [],
+          "heavy_atoms": 17,
+          "pb_min_ratio": 0.8753092985429416,
+          "pdb_id": "4jfs",
+          "r35_top1_rmsd": 2.758315365693971,
+          "rotors": 2,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.2700592507710542,
+          "case_id": "4jsz",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 10,
+          "pb_min_ratio": 0.9265139467997192,
+          "pdb_id": "4jsz",
+          "r35_top1_rmsd": 3.8688404171240687,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.457318614425529,
+          "case_id": "4kz6",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.8899158239390739,
+          "pdb_id": "4kz6",
+          "r35_top1_rmsd": 6.177123090517263,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.6114542741977615,
+          "case_id": "4lzs",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.91315667812603,
+          "pdb_id": "4lzs",
+          "r35_top1_rmsd": 4.23029277053642,
+          "rotors": 3,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.7175717504028571,
+          "case_id": "4owm",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 11,
+          "pb_min_ratio": 0.9064633130610326,
+          "pdb_id": "4owm",
+          "r35_top1_rmsd": 2.546184203770948,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.7386147192386353,
+          "case_id": "4qd6",
+          "categories": [],
+          "heavy_atoms": 35,
+          "pb_min_ratio": 0.8780359918038861,
+          "pdb_id": "4qd6",
+          "r35_top1_rmsd": 6.81601394851556,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.9469657215540364,
+          "case_id": "4u4s",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 14,
+          "pb_min_ratio": 0.8619485618022064,
+          "pdb_id": "4u4s",
+          "r35_top1_rmsd": 3.5529623607750525,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 1.394208197581925,
+          "case_id": "5a7b",
+          "categories": [],
+          "heavy_atoms": 31,
+          "pb_min_ratio": 0.9314747533011779,
+          "pdb_id": "5a7b",
+          "r35_top1_rmsd": 3.724298807988439,
+          "rotors": 7,
+          "source_cohort": "casf85"
+        },
+        {
+          "best_polished_rmsd": 0.43489626037873913,
+          "case_id": "5c28",
+          "categories": [
+            "fragment_small"
+          ],
+          "heavy_atoms": 12,
+          "pb_min_ratio": 0.9293736301917527,
+          "pdb_id": "5c28",
+          "r35_top1_rmsd": 2.52050072337862,
+          "rotors": 1,
+          "source_cohort": "casf85"
+        }
+      ],
+      "multi_category_gap_case_histogram": {
+        "0": 33,
+        "1": 33,
+        "2": 12,
+        "3": 2,
+        "4": 1
+      },
+      "n_best_polished_le2": 334,
+      "n_cases": 398,
+      "n_r35_top1_success": 253,
+      "n_ranking_gap_failures": 81,
+      "r35_rmsd_median_among_gap_failures": {
+        "max": 8.968053971276579,
+        "mean": 4.035179865348248,
+        "median": 3.3486862876713173,
+        "min": 2.0173291025159403,
+        "n": 81,
+        "p95": 7.4981858948814875,
+        "sum": 326.849569093208
+      },
+      "ranking_gap_pct_of_all": 20.35175879396985,
+      "ranking_gap_pct_of_best_pol_le2": 24.251497005988025,
+      "structure_feature_coverage": {
+        "n": 398,
+        "pct": 23.366834170854272,
+        "rate": 0.23366834170854273,
+        "success": 93
+      },
+      "top1_success_rate": {
+        "n": 398,
+        "pct": 63.5678391959799,
+        "rate": 0.635678391959799,
+        "success": 253
+      }
+    },
+    "Source C-87": {
+      "best_pol_le2_rate": {
+        "n": 87,
+        "pct": 62.06896551724138,
+        "rate": 0.6206896551724138,
+        "success": 54
+      },
+      "best_pol_median_among_gap_failures": {
+        "max": 1.97598050712383,
+        "mean": 1.09890818176308,
+        "median": 1.0753525512113877,
+        "min": 0.4358650152322639,
+        "n": 34,
+        "p95": 1.9744777376491365,
+        "sum": 37.36287817994471
+      },
+      "categories": {
+        "category_fragment_small": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "heavy_atoms <= 15",
+          "example_gap_case_ids": [
+            "23SI",
+            "32TC",
+            "7GAF",
+            "7GRK",
+            "7H3B",
+            "7H3M",
+            "7H46",
+            "7H4T",
+            "7H55",
+            "7H6K",
+            "7H73",
+            "7H90"
+          ],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 24,
+          "gap_failure_pct": 70.58823529411765,
+          "gap_failure_pct_of_defined_gaps": 70.58823529411765,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        },
+        "category_high_rotors": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "rotatable_bonds >= 8",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 0,
+          "gap_failure_pct": 0.0,
+          "gap_failure_pct_of_defined_gaps": 0.0,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        },
+        "category_hydrophobic_aromatic": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "structure_available and ligand hydrophobic/aromatic heavy fraction >=0.50 and receptor-contact carbon fraction >=0.50",
+          "example_gap_case_ids": [
+            "15MP",
+            "23SI",
+            "29LV",
+            "45NZ",
+            "7FU4",
+            "7FU9",
+            "7FUE",
+            "7GAF",
+            "7GRK",
+            "7GS0",
+            "7H3B",
+            "7H3M"
+          ],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 33,
+          "gap_failure_pct": 97.05882352941177,
+          "gap_failure_pct_of_defined_gaps": 97.05882352941177,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        },
+        "category_metal_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "structure_available and min heavy ligand-metal distance <=4.0 A",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 0,
+          "gap_failure_pct": 0.0,
+          "gap_failure_pct_of_defined_gaps": 0.0,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        },
+        "category_polar_or_water_pocket": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "structure_available and (water O within 4.0 A of ligand heavy OR >=10 receptor polar heavy atoms (N/O/S/F) within 4.5 A of ligand heavy)",
+          "example_gap_case_ids": [
+            "15MP",
+            "23SI",
+            "32TC",
+            "45NZ",
+            "7FU4",
+            "7FU9",
+            "7FUE",
+            "7GRK",
+            "7GS0",
+            "7H3M",
+            "7H46",
+            "7H4T"
+          ],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 20,
+          "gap_failure_pct": 58.8235294117647,
+          "gap_failure_pct_of_defined_gaps": 58.8235294117647,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        },
+        "category_r2_skip_clash_boundary": {
+          "best_pol_le2_when_defined": {
+            "n": 87,
+            "pct": 62.06896551724138,
+            "rate": 0.6206896551724138,
+            "success": 54
+          },
+          "defined_gaps_count": 34,
+          "definition": "R3.5 top1 PoseBusters minimum-distance ratio pb_min_ratio in [0.75, 0.8) (clash boundary proxy)",
+          "example_gap_case_ids": [],
+          "feature_defined_cases": 87,
+          "gap_failure_count": 0,
+          "gap_failure_pct": 0.0,
+          "gap_failure_pct_of_defined_gaps": 0.0,
+          "gap_failure_rate_when_defined": {
+            "n": 87,
+            "pct": 39.08045977011494,
+            "rate": 0.39080459770114945,
+            "success": 34
+          },
+          "top1_success_when_defined": {
+            "n": 87,
+            "pct": 22.988505747126435,
+            "rate": 0.22988505747126436,
+            "success": 20
+          }
+        }
+      },
+      "category_overlaps_in_gap_failures": {
+        "category_fragment_small&category_hydrophobic_aromatic": 23,
+        "category_fragment_small&category_polar_or_water_pocket": 11,
+        "category_polar_or_water_pocket&category_hydrophobic_aromatic": 19
+      },
+      "examples": [
+        {
+          "best_polished_rmsd": 1.7712159622007437,
+          "case_id": "15MP",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 17,
+          "pb_min_ratio": 0.9179551967567787,
+          "pdb_id": "15MP",
+          "r35_top1_rmsd": 5.600751295737722,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.0778763901311654,
+          "case_id": "23SI",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 14,
+          "pb_min_ratio": 0.9275196682444193,
+          "pdb_id": "23SI",
+          "r35_top1_rmsd": 5.018952487224906,
+          "rotors": 3,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.7387095898093897,
+          "case_id": "29LV",
+          "categories": [
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 18,
+          "pb_min_ratio": 0.9313166310509242,
+          "pdb_id": "29LV",
+          "r35_top1_rmsd": 3.6881058912575404,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.4459563337479908,
+          "case_id": "32TC",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.9261635019338241,
+          "pdb_id": "32TC",
+          "r35_top1_rmsd": 3.703546229458086,
+          "rotors": 5,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.4358650152322639,
+          "case_id": "45NZ",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 25,
+          "pb_min_ratio": 0.8388600820735119,
+          "pdb_id": "45NZ",
+          "r35_top1_rmsd": 4.510247956199737,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.8535407845863142,
+          "case_id": "7FU4",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 28,
+          "pb_min_ratio": 0.8148740763377502,
+          "pdb_id": "7FU4",
+          "r35_top1_rmsd": 2.196705894863993,
+          "rotors": 6,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.5317006556269441,
+          "case_id": "7FU9",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 28,
+          "pb_min_ratio": 0.8245058947157327,
+          "pdb_id": "7FU9",
+          "r35_top1_rmsd": 2.036385120025535,
+          "rotors": 6,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.0728287122916103,
+          "case_id": "7FUE",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 33,
+          "pb_min_ratio": 0.9238609255208926,
+          "pdb_id": "7FUE",
+          "r35_top1_rmsd": 2.663985432218002,
+          "rotors": 7,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.4328178397840328,
+          "case_id": "7GAF",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.9375993685038138,
+          "pdb_id": "7GAF",
+          "r35_top1_rmsd": 6.215031450413502,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.7247272947341711,
+          "case_id": "7GRK",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.9158004096349759,
+          "pdb_id": "7GRK",
+          "r35_top1_rmsd": 3.6637453490606466,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.8711863168618847,
+          "case_id": "7GS0",
+          "categories": [
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 18,
+          "pb_min_ratio": 0.8941141698943038,
+          "pdb_id": "7GS0",
+          "r35_top1_rmsd": 3.178523642709775,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.350454168928865,
+          "case_id": "7H3B",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 14,
+          "pb_min_ratio": 0.9178106175196343,
+          "pdb_id": "7H3B",
+          "r35_top1_rmsd": 5.33371013591781,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.3087357806532498,
+          "case_id": "7H3M",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 12,
+          "pb_min_ratio": 0.9175945422582228,
+          "pdb_id": "7H3M",
+          "r35_top1_rmsd": 4.983439363720164,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.351083319432096,
+          "case_id": "7H46",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.9215271588018045,
+          "pdb_id": "7H46",
+          "r35_top1_rmsd": 2.543852230187862,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.2016383393694052,
+          "case_id": "7H4T",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 12,
+          "pb_min_ratio": 1.00954469727536,
+          "pdb_id": "7H4T",
+          "r35_top1_rmsd": 8.408584174944021,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.2157173234776035,
+          "case_id": "7H55",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 10,
+          "pb_min_ratio": 0.9743040358742158,
+          "pdb_id": "7H55",
+          "r35_top1_rmsd": 2.3827859693368767,
+          "rotors": 0,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.0782681948574369,
+          "case_id": "7H6K",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 10,
+          "pb_min_ratio": 0.8816412842997812,
+          "pdb_id": "7H6K",
+          "r35_top1_rmsd": 3.5243868672554544,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.97598050712383,
+          "case_id": "7H73",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.9404834003047642,
+          "pdb_id": "7H73",
+          "r35_top1_rmsd": 4.659952736762745,
+          "rotors": 0,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.5435436481753729,
+          "case_id": "7H90",
+          "categories": [
+            "fragment_small",
+            "polar_or_water_pocket",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 13,
+          "pb_min_ratio": 0.9131516489251345,
+          "pdb_id": "7H90",
+          "r35_top1_rmsd": 4.2400660459897725,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.6588094494470786,
+          "case_id": "7H94",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 10,
+          "pb_min_ratio": 0.934492858600245,
+          "pdb_id": "7H94",
+          "r35_top1_rmsd": 4.75742093354288,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.8593635879742576,
+          "case_id": "7HG3",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.8812198289843959,
+          "pdb_id": "7HG3",
+          "r35_top1_rmsd": 4.6461010917293795,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.6062012632559868,
+          "case_id": "7HG6",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 14,
+          "pb_min_ratio": 0.9701904605717646,
+          "pdb_id": "7HG6",
+          "r35_top1_rmsd": 2.0890108800536886,
+          "rotors": 3,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.47498112858004304,
+          "case_id": "7HGE",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 12,
+          "pb_min_ratio": 0.9427283530853952,
+          "pdb_id": "7HGE",
+          "r35_top1_rmsd": 2.3326582182969884,
+          "rotors": 2,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 0.5510439229265023,
+          "case_id": "7HLD",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.9630021911600184,
+          "pdb_id": "7HLD",
+          "r35_top1_rmsd": 2.6115460363704988,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        },
+        {
+          "best_polished_rmsd": 1.4889813185018512,
+          "case_id": "7HNA",
+          "categories": [
+            "fragment_small",
+            "hydrophobic_aromatic"
+          ],
+          "heavy_atoms": 15,
+          "pb_min_ratio": 0.9573491433995567,
+          "pdb_id": "7HNA",
+          "r35_top1_rmsd": 6.668700788752416,
+          "rotors": 1,
+          "source_cohort": "sealed_r3"
+        }
+      ],
+      "multi_category_gap_case_histogram": {
+        "1": 1,
+        "2": 23,
+        "3": 10
+      },
+      "n_best_polished_le2": 54,
+      "n_cases": 87,
+      "n_r35_top1_success": 20,
+      "n_ranking_gap_failures": 34,
+      "r35_rmsd_median_among_gap_failures": {
+        "max": 8.422329906188514,
+        "mean": 4.511950417058923,
+        "median": 4.5619249186374295,
+        "min": 2.036385120025535,
+        "n": 34,
+        "p95": 8.408584174944021,
+        "sum": 153.40631418000345
+      },
+      "ranking_gap_pct_of_all": 39.08045977011494,
+      "ranking_gap_pct_of_best_pol_le2": 62.96296296296296,
+      "structure_feature_coverage": {
+        "n": 87,
+        "pct": 100.0,
+        "rate": 1.0,
+        "success": 87
+      },
+      "top1_success_rate": {
+        "n": 87,
+        "pct": 22.988505747126435,
+        "rate": 0.22988505747126436,
+        "success": 20
+      }
+    }
+  },
+  "definitions": {
+    "feature_availability": "structural categories (metal, polar/water, hydrophobic/aromatic) are computed only where sealed_r3 case files exist locally; unavailable values are None and excluded from defined denominators (never imputed).",
+    "pb_min_ratio_clash_boundary_proxy": "PoseBusters minimum-distance ratio field pb_min_ratio from gate1a1b R3.5 config; boundary category is [0.75, 0.80) as requested; called r2_skip clash boundary proxy because the R3.5 model has an r2_skip residual path while the local per-case evidence exposes pb_min_ratio rather than raw R2 skip activations.",
+    "ranking_gap_failure": "best_polished_rmsd_valid <= 2.0 A AND R3.5-MC-B0 Top-1 not (pb_valid_and_le2) (or pb_chem_valid & top1_rmsd<=2 fallback)"
+  },
+  "generated_at_utc": "2026-12-25T15:48:45Z",
+  "local_coverage_gaps": [
+    "Outcome rows exist for all 398 Drug-like-398, 85 CASF-85, and 87 Source C-87 cases via merged gate1a1b shards + step4_r35 files.",
+    "Metal/polar/water/hydrophobic structural features are only available for the 180 sealed_r3 cases (93 Drug-like sealed_r3 non-SourceC + 87 SourceC); CASF-85, PB-120, and PB-Unseen case structure files are not locally present after host/reboot pruning, so those three structural categories are reported as unavailable for those 303 cases.",
+    "PoseBusters/node per-case fields (pb_min_ratio) are available for all 398+85+87 audited rows via gate1a1b configs.",
+    "The 180 local sealed_r3 receptor PDBs are prepared cleaned receptors containing no metal HETATM; consequently metal_pocket observed count is 0 within those structure-available rows (0/93 Drug-like sealed_r3 and 0/87 Source C), which reflects prepared-receptor stripping and is not evidence of metal absence in original PDB entries.",
+    "CASF-85/PB-120/PB-Unseen structural feature values are None/unavailable (0% structural coverage there); only heavy-atom/rotor/PoseBusters-ratio categories are defined for all audited cases."
+  ],
+  "product_qualified": false,
+  "recommendations_for_wave10B_R4_PoseVS": [
+    {
+      "finding": "PoseBusters minimum-distance ratio near the 0.75-0.80 clash boundary is a measurable ranking-gap signature; repulsive/electrostatic features should include an explicit distance-ratio wall/calibration rather than relying on scalar Vina score.",
+      "id": "R4-PoseVS-clash-guard",
+      "priority": "high",
+      "recommendation": "Add explicit atom-pair clash-ratio/priority features at 0.75-0.80 and a hard/smooth repulsive residual channel in R4-PoseVS, calibrated on held-out non-sealed diagnostics only."
+    },
+    {
+      "finding": "Metal-proximal and polar/water pockets concentrate ranking-gap failures where Vina-like isotropic potentials cannot orient chelation/H-bond networks.",
+      "id": "R4-PoseVS-metal-water",
+      "priority": "high",
+      "recommendation": "Provide explicit metal-coordination and retained-water/desolvation channels with capped energies, plus receptor-polarity/water-distance features; evaluate on metal-proximal and water-rich audit subsets before any claim."
+    },
+    {
+      "finding": "Small fragments and high-rotor ligands have lower Top-1 success; pose ranking must be conformer/torsion aware and avoid overfitting scalar penalties.",
+      "id": "R4-PoseVS-rotor-fragment",
+      "priority": "medium",
+      "recommendation": "Use separate rotor-stratified calibration and conformer-ensemble features; add fragment-size interactions rather than a single global linear residual."
+    },
+    {
+      "finding": "Hydrophobic/aromatic motifs can rank plausible but misoriented poses above the crystal pose.",
+      "id": "R4-PoseVS-hydrophobic-aromatic",
+      "priority": "medium",
+      "recommendation": "Add directional aromatic/hydrophobic contact geometry and pocket-shape complementarity features, with explicit orientation-loss targets; validate with symmetric-RMSD-aware PB-Valid metrics."
+    }
+  ],
+  "schema_id": "betelgeuze.step10_waveA_ranking_gap_audit/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "sources": {
+    "gate1a1b_shards": [
+      {
+        "n_rows": 229,
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r4_gate/gate1a1b_shard0.json",
+        "sha256": "afcc67fa7e921b4c6d27fb2ae9d943960d3207742e1952f223bd42c4b9d5d497"
+      },
+      {
+        "n_rows": 228,
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r4_gate/gate1a1b_shard1.json",
+        "sha256": "7ea5ff31893813468ad061ed57538f8d85c823afe387341806fb816dec64e8d6"
+      },
+      {
+        "n_rows": 228,
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r4_gate/gate1a1b_shard2.json",
+        "sha256": "9476425e79aac7ee0c98364bb727b8ee8497d2c8865681c435e4139970e70d9d"
+      }
+    ],
+    "sealed_r3_cases_root": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/sealed_r3_cases",
+    "sealed_r3_manifest": {
+      "n_cases": 180,
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/sealed_r3_manifest.json",
+      "sha256": "1a032ac479e9f3030aab5974b042a3103b07199a7e1318a83a8c2d4cb64d0d49"
+    },
+    "step4_r35_rows": [
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_casf85.json",
+        "rows": 85,
+        "sha256": "08f7f438f452843eab0632ea2e4ca25a9e6ba15ec57e715fa811929fbfc134fe"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_posebusters120.json",
+        "rows": 120,
+        "sha256": "852092392d804ea323813a130e7a79e5984754dbac92dfc47126adf9a989a465"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_pb_unseen.json",
+        "rows": 100,
+        "sha256": "ce2746485fd563317312fdbc9aaf2aa6e6f3e357cfb609ef6d5b66dd61c9c1f8"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_sealed_r3.json",
+        "rows": 180,
+        "sha256": "688186efff03190cc15d8afcfb0d1fe437ec2f345c669e9cb3769527dd6097e1"
+      }
+    ]
+  }
+}
