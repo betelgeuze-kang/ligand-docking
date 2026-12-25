@@ -206,7 +206,7 @@
       const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
       const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
       const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
-      const release = detail.release_label || 'v0.8.1-beta';
+      const release = detail.release_label || 'v0.9.0-beta';
       const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
       const scorer = detail.scorer_version || 'v2';
       const search = detail.search_engine || 'ils';
@@ -611,7 +611,7 @@
     const conformerCount = summaryConformerCount(summary);
     const scorerBackend = summaryScorerBackend(summary);
     const claimSafe = summary.claim_safe === true ? 'true' : 'false';
-    const release = summary.release_label || job?.release_label || 'v0.8.1-beta';
+    const release = summary.release_label || job?.release_label || 'v0.9.0-beta';
     const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
     const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
     const searchEngine = summary.search_engine || job?.search_engine || 'ils';

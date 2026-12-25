@@ -610,7 +610,7 @@ def default_docking_executor(
     max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
     prepared_isomers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Lazy production binding to the v0.8.1-beta docking pipeline.
+    """Lazy production binding to the v0.9.0-beta docking pipeline.
 
     Production calls default to the flagship ``v2+ils+r35`` profile; legacy
     callers may explicitly request ``v1+halton``. Keyword forwarding is guarded

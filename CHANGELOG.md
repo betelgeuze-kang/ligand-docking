@@ -4,6 +4,71 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.9.0-beta — Step9 Wave A (CPU kernels/AVX2, stereoisomers, Docker E2E, diagnostics)
+
+- **Flagship e=16/p=32 `guided_seeds` A/B (full 185 cases, zero-spin):**
+  `CASF-85` (N=85) + `PB-Unseen-100` (N=100), 185/185 complete, 0 failures,
+  fixed seed, 4 threads. `A0` (default) vs `A1` (`guided_seeds=True`): Top-1
+  `PB-Valid & RMSD <= 2.0 Å` `45/85` vs `45/85` on CASF-85, `55/100` vs
+  `55/100` on PB-Unseen-100, pooled `100/185` (54.1%) vs `100/185`; exact
+  two-sided McNemar `p=1.0`; PB Chem-Valid top-1 `185/185` both arms; mean
+  wall overhead `~78 ms` (paired; `guided_seeds` phase mean `67.8 ms`).
+  The CASF-85 gap vs smina (`47/85`, `-2.4%p`) is **not closed**
+  (`p=0.8318`). **Decision:** keep `guided_seeds` opt-in (default off);
+  default promotion not supported. Evidence
+  `benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.json`/`.md`.
+- **Internal-coordinate `post_relax` replaces Cartesian No-Op:** rigid-body
+  6-DOF + rotatable-torsion projected-gradient L-BFGS preserving bond
+  lengths/angles/rings/chirality structurally, with strict geometry/RDKit
+  gate + rollback. 30 CASF-85 flagship-budget cases: median Top-1 max-atom
+  displacement `0.0578 Å` (all top-k `0.1028 Å`, gate `>= 0.05 Å` PASS),
+  external PoseBusters Chem-Valid `30/30 -> 30/30` (0 regressions; 150/150
+  poses), overhead mean `82.9 ms` / median `68.7 ms` / max `239.7 ms`
+  (`<= 250 ms` PASS), Top-1 success flat `15/30 -> 15/30`, RMSD median
+  `1.987 -> 1.983 Å` (mixed/tiny, no meaningful gain). **Honest outcome:**
+  documented `experimental_deprecated`, default off. Evidence
+  `benchmarks/docking_search_v2/evidence/step9_waveA_post_relax_internal.json`/`.md`.
+- **Racemic/undefined stereoisomer enumeration:** opt-in
+  `enumerate_stereoisomers` / `max_stereoisomers` in
+  `betelgeuze_engine_v2/io/smiles_prep.py` (RDKit only-unassigned centers,
+  deterministic canonical ordering, fail-closed
+  `stereoisomer_limit_exceeded`), CLI `--enumerate-stereoisomers` /
+  `--max-stereoisomers`, single-job + batch API unified ranking with
+  `BETELGEUZE_ISOMER_INDEX` / `BETELGEUZE_ISOMER_SMILES` tags and
+  `isomer_summary.csv` / `summary.json`. Racemic ibuprofen (pH 7.4) docks
+  both R/S isomers; the 14-molecule × 4-pH (56-case) heterocycle truth table
+  is unchanged.
+- **Production Docker E2E + portable build arg:**
+  `scripts/verify_product_docker_e2e.sh` adds `PRODUCT_API_AUTH_REQUIRED=1`
+  (unauthenticated 401 + Bearer success), `refine=True`, real multi-residue
+  protein, racemic ibuprofen pH 7.4 (2 stereoisomers), unified
+  `top_poses.sdf` + `isomer_summary.csv` downloads.
+  `Dockerfile.product` adds `ARG RUST_TARGET_CPU=""` (default portable
+  x86-64 baseline SSE2; `--build-arg RUST_TARGET_CPU=x86-64-v3` enables
+  AVX2/FMA).
+- **CPU kernel optimizations (Rust):** flat CSR 3D cell grid + SoA
+  coordinates, global cached Rayon thread pools, `NativeReceptorGridCache`,
+  `grid_precision="f32"|"f64"` (default `f64`; exact polish always `f64`),
+  and `x86-64-v3` AVX2/FMA build profile via
+  `scripts/build_native_wheel.sh`; `doctor --json`
+  `rust_native_cpu.build_info` exposes `arch_profile`/`target_features`.
+  Parity on 10 cases (incl. `1gpk`, `1h23`, `3ag9`): `max |Δscore| = 0.0`.
+  Measured `speedup = baseline_ms / optimized_ms`: 10-case single set
+  `1.297×` portable / `1.386×` AVX2; 50-ligand same-receptor batch
+  `5.207×` portable / `5.665×` AVX2; `f32` search + `f64` polish and AVX2
+  diagnostic Top-1/RMSD non-regression (n=10: 3/10 baseline vs 5/10 both
+  optimized arms). Evidence
+  `benchmarks/docking_search_v2/evidence/step9_waveA_cpu_kernel_speedup.json`.
+- **Viewer batch results table:** ligand/SMILES, charge, stereoisomer count,
+  Top-1 score, status filter/sort, row-click pose switching, bulk CSV and
+  unified SDF download for `/api/v1/docking/batches`.
+- **ROCm pivot ADR:** `ADR-0001` marked `Superseded by ADR-0002`;
+  `docs/adr/ADR-0002-gpu-resident-ils-rocm.md` specifies RX 6900 XT
+  (`gfx1030`) `hip_grid_build` + `hip_ils_search` GPU-resident ILS design.
+- **Boundary:** sealed benchmark tables/numbers, model weights,
+  `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`,
+  `scientific_validity_green=False`, `product_qualified=False` unchanged.
+
 ## v0.8.1-beta — Step8-P1 adversarial fixes (sealed evidence unchanged)
 
 - **`post_relax` chemistry-preserving gate:** added covalent bond-length/angle/

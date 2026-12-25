@@ -1,6 +1,31 @@
-# Betelgeuze v0.8.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.9.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.8.1-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step8-P1 adversarial fix built on the `v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.9.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave A built on the `v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.9.0-beta Step9 Wave A diagnostic note (sealed evidence unchanged)
+
+Wave A adds new diagnostics and runtime/UX features only; **all sealed tables
+and numbers below are unchanged**, and all claim flags remain `False`.
+New Wave A evidence (explicitly NOT replacements for the sealed
+`e=16/p=32` tables above):
+
+- **`guided_seeds` full flagship A/B (185/185):** CASF-85 + PB-Unseen-100,
+  `A0` (default) vs `A1` (`guided_seeds=True`) both `45/85` and `55/100`
+  Top-1 (`PB-Valid & RMSD <= 2.0 Å`), pooled `100/185` (54.1%) vs `100/185`,
+  McNemar `p=1.0`; CASF-85 `-2.4%p` gap vs smina not closed
+  (`p=0.8318`); mean wall overhead `~78 ms`. Keep opt-in default off.
+- **Internal-coordinate `post_relax` (30 CASF-85 cases):** median Top-1
+  max-atom displacement `0.0578 Å` (`>= 0.05 Å`), PB Chem-Valid
+  `30/30 -> 30/30`, overhead mean `82.9 ms` (`<= 250 ms`), Top-1 success
+  flat `15/30 -> 15/30`, RMSD median `1.987 -> 1.983 Å`; documented
+  `experimental_deprecated`, default off.
+- **CPU kernel speedup (10 cases / 50-ligand batch):** parity
+  `max |Δscore| = 0.0`; single `1.297×` portable / `1.386×` AVX2; 50-ligand
+  batch `5.207×` portable / `5.665×` AVX2 (`baseline_ms / optimized_ms`).
+
+Reports: `benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.{json,md}`,
+`step9_waveA_post_relax_internal.{json,md}`,
+`step9_waveA_cpu_kernel_speedup.json`.
 
 ## v0.8.1-beta Step8-P1 adversarial-fix note (sealed evidence unchanged)
 
@@ -121,6 +146,56 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 
 - **Limits / zero-spin:** only 5 deterministic targets from the bounded local subset (not all 15 LIT-PCBA targets); decoy capping inflates prevalence; both engines use reduced fast screening budgets, not the sealed e16/p32 or smina exh8/modes9 configurations; pooled metrics concatenate raw top-1 scores across targets, which may not be calibrated across targets, so **per-target tables are the primary diagnostic** and pooled metrics are diagnostic only. Metric definitions: PR-AUC is average precision (step integral); deterministic ties broken by `ligand_id`; EF uses `ceil(N*1%)`/`ceil(N*5%)` with a minimum of one compound. Uncalibrated research prototype: no default/affinity/product claim promotion; all scientific claim flags remain `False`; sealed tables/numbers above are unchanged.
 
+## 3e. Step 9 Wave A diagnostics (`v0.9.0-beta`; NOT sealed table replacements)
+
+These Wave A diagnostics are run on the frozen flagship budget
+(`e=16/p=32`, 4 threads, fixed seed, `v2+ils+r35`) and **do not alter or
+replace any sealed table in this card**.
+
+### 3e-1. `guided_seeds` A/B on full `CASF-85` (N=85) + `PB-Unseen-100` (N=100), 185/185
+
+| Cohort | Config | Top-1 PB-Valid & <=2 Å | Top-3 | Top-5 | PB Chem-Valid top-1 | Top-1 RMSD med/mean (Å) |
+|---|---|---:|---:|---:|---:|---:|
+| CASF-85 | `A0` default | 45/85 (52.9%) | 56/85 | 62/85 | 85/85 | 1.943 / 2.873 |
+| CASF-85 | `A1` guided_seeds | 45/85 (52.9%) | 56/85 | 62/85 | 85/85 | 1.943 / 2.796 |
+| CASF-85 | `smina` (cached) | 47/85 (55.3%) | n/a | n/a | 85/85 | 1.807 / 3.010 |
+| PB-Unseen-100 | `A0` default | 55/100 (55.0%) | 65/100 | 68/100 | 100/100 | 1.806 / 2.816 |
+| PB-Unseen-100 | `A1` guided_seeds | 55/100 (55.0%) | 64/100 | 67/100 | 100/100 | 1.806 / 2.781 |
+| PB-Unseen-100 | `smina` (cached) | 46/100 (46.0%) | n/a | n/a | 93/100 | 2.100 / 3.291 |
+| Pooled-185 | `A0` default | 100/185 (54.1%) | 121/185 | 130/185 | 185/185 | 1.809 / 2.842 |
+| Pooled-185 | `A1` guided_seeds | 100/185 (54.1%) | 120/185 | 129/185 | 185/185 | 1.814 / 2.788 |
+| Pooled-185 | `smina` (cached) | 93/185 (50.3%) | n/a | n/a | 178/185 | 1.982 / 3.162 |
+
+- Exact two-sided McNemar (Top-1): `A1 vs A0` `p=1.0` (pooled, 4 vs 4 discordant);
+  `A1 vs smina` CASF-85 `p=0.831812`, PB-Unseen-100 `p=0.136046`, pooled
+  `p=0.401062`. Mean wall overhead `A1-A0` pooled `0.078 s` (`guided_seeds`
+  phase mean `67.8 ms` / median `63.2 ms`). **Decision:** gap not closed;
+  keep opt-in default off. `claim_safe=False`.
+
+### 3e-2. Internal-coordinate `post_relax` (30 CASF-85 cases)
+
+- Non-No-Op displacement: median Top-1 max-atom `0.0578 Å`, median all-top-k
+  max-atom `0.1028 Å` (gate `>= 0.05 Å` PASS); PB Chem-Valid `30/30 -> 30/30`
+  top-1 and `150/150 -> 150/150` all poses (0 regressions); overhead mean
+  `82.9 ms`, median `68.7 ms`, max `239.7 ms` (`<= 250 ms` PASS); Top-1
+  success `15/30 -> 15/30`, Top-1 RMSD median `1.987 -> 1.983 Å` (mixed/tiny,
+  no meaningful gain). **Decision:** documented `experimental_deprecated`,
+  default off. `claim_safe=False`.
+
+### 3e-3. CPU kernel parity and speed (diagnostic)
+
+- 10-case parity vs frozen baseline (incl. `1gpk`, `1h23`, `3ag9`):
+  `max |Δscore| = 0.0` for portable/AVX2 `f64` and exact `f64` polish at
+  `f32`-selected poses. `f32` search + `f64` polish diagnostic Top-1
+  non-regression (n=10): baseline `3/10`, portable `f32` `5/10`, AVX2 `f32`
+  `5/10`.
+- Measured `speedup = baseline_ms / optimized_ms`:
+
+| Workload | Baseline (SSE2/HashMap) | Optimized-Portable | Optimized-AVX2 |
+|---|---:|---:|---:|
+| 10-case single-ligand total of medians | 1741.102 ms | 1342.188 ms (**1.297×**) | 1256.178 ms (**1.386×**) |
+| 50-ligand ESR1_ago same-receptor batch median | 6346.119 ms | 1218.786 ms (**5.207×**) | 1120.195 ms (**5.665×**) |
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -138,4 +213,4 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.8.1-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.9.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

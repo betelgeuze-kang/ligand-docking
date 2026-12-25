@@ -1,8 +1,8 @@
-# Betelgeuze v0.8.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.9.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
 [한국어 README](README.ko.md)
 
-**Betelgeuze v0.8.1-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step8-P1 adversarial-fix release built on the `v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
+**Betelgeuze v0.9.0-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`). It is the Step9 Wave A release built on the `v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
 
 **Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations. Headline public results:
 - Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
@@ -10,6 +10,18 @@
 - `N=200` tracking set: **114/200 (57.0%)** vs smina 108/200 (54.0%) — **+3.0%p**; PB Chem-Valid 196/200 (98.0%).
 - One-shot untouched `Sealed-R4-Drug N=120`: **62/120 (51.67%)** vs smina **47/120 (39.17%)** — **+12.50%p**, p=0.00813; PB Chem-Valid 119/120 (99.17%); **4.04× faster** (5.549 s vs 22.438 s mean).
 - Known loss: **`CASF-85` 45/85 (52.9%) vs smina 47/85 (55.3%) — −2.4%p** (reported honestly, not hidden).
+
+## v0.9.0-beta Step9 Wave A scope (sealed evidence unchanged)
+
+The `v0.9.0-beta` release adds Step9 Wave A empirical diagnostics, stereoisomer preparation/API/CLI UX, production Docker E2E verification, and CPU/Rust kernel speedups without changing any sealed benchmark table/number, model weight, or `claim_safe=False` boundary:
+
+- **Flagship e=16/p=32 `guided_seeds` A/B (full 185 cases, zero-spin):** `CASF-85` (N=85) + `PB-Unseen-100` (N=100), 185/185 completed, 0 failures, fixed seed, 4 threads. `A0` default vs `A1` `guided_seeds=True`: feasibility Top-1 (`PB-Valid & RMSD <= 2.0 Å`) is identical `45/85` (`CASF-85`, 52.9%) and `55/100` (`PB-Unseen-100`, 55.0%), pooled `100/185` (54.1%) vs `100/185`, exact two-sided McNemar `p=1.0`; PB Chem-Valid Top-1 `185/185` both arms. The `CASF-85` `-2.4%p` gap vs smina (`47/85`) is **not closed** (`p=0.8318`); mean wall overhead `~0.08 s` (`guided_seeds` phase ~`67.8 ms` mean). **Decision: keep `guided_seeds` opt-in (default off); promote to default not supported.** Evidence: `benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.json` + `.md`.
+- **Internal-coordinate `post_relax` (replaces 0.00004 Å Cartesian spring No-Op):** rigid-body 6-DOF + rotatable-torsion projected-gradient L-BFGS preserving covalent bond lengths/angles/rings/chirality by construction, with strict geometry/RDKit gate + rollback. 30 CASF-85 cases on the frozen flagship budget: median Top-1 max-atom displacement `0.0578 Å` (all top-k `0.1028 Å`, gate `>= 0.05 Å` PASS), external PoseBusters Chem-Valid `30/30 -> 30/30` (0 regressions; all 150/150 poses), overhead mean `82.9 ms` / median `68.7 ms` / max `239.7 ms` (gate `<= 250 ms` PASS), Top-1 success flat `15/30 -> 15/30` and RMSD median `1.987 -> 1.983 Å` (mixed/tiny; no meaningful gain). **Decision: documented `experimental_deprecated`, default off, honestly reported.** Evidence: `benchmarks/docking_search_v2/evidence/step9_waveA_post_relax_internal.json` + `.md`.
+- **Stereoisomer enumeration and unified ranking:** opt-in `enumerate_stereoisomers` / `max_stereoisomers` (default off, max default 8, RDKit only-unassigned stereocenters, deterministic canonical ordering, fail-closed `stereoisomer_limit_exceeded`) in `smiles_prep`; CLI `--enumerate-stereoisomers` / `--max-stereoisomers`; single-job and batch API support; all isomers docked into a unified ranking with `BETELGEUZE_ISOMER_INDEX` / `BETELGEUZE_ISOMER_SMILES` tags plus `isomer_summary.csv` / `summary.json`. Racemic ibuprofen (`CC(C)Cc1ccc(C(C)C(=O)O)cc1`, pH 7.4) enumerates/docks both R/S isomers; existing 14-molecule × 4-pH (56-case) heterocycle truth table is preserved.
+- **Production Docker E2E + portable build control:** `scripts/verify_product_docker_e2e.sh` now verifies both the simplified smoke path and a production scenario (`PRODUCT_API_AUTH_REQUIRED=1` with unauthenticated 401 + Bearer success, `refine=True`, multi-residue protein, racemic ibuprofen pH 7.4, 2 stereoisomers, unified `top_poses.sdf` + `isomer_summary.csv` downloads). `Dockerfile.product` adds `ARG RUST_TARGET_CPU=""` (default portable x86-64 baseline SSE2 to prevent `SIGILL`; explicit `--build-arg RUST_TARGET_CPU=x86-64-v3` enables AVX2/FMA).
+- **CPU kernel optimizations (Rust):** flat CSR 3D cell grid + SoA coordinates (removes HashMap 27-cell hashing), global cached Rayon thread pools, `NativeReceptorGridCache` (reuse per-receptor affinity grid across ligands), `grid_precision="f32"|"f64"` (default `f64`, exact final polish always `f64`), and `x86-64-v3` AVX2/FMA build profile via `scripts/build_native_wheel.sh` (default portable). Numeric parity vs frozen baseline on 10 cases (incl. `1gpk`, `1h23`, `3ag9`): `max |Δscore| = 0.0`. Measured `speedup = baseline_ms / optimized_ms`: 10-case single set `1.297×` portable / `1.386×` AVX2; 50-ligand same-receptor batch `5.207×` portable / `5.665×` AVX2. `f32` search + `f64` polish and AVX2 builds show no Top-1/RMSD regression (diagnostic n=10: baseline 3/10, portable `f32` 5/10, AVX2 `f32` 5/10). Evidence: `benchmarks/docking_search_v2/evidence/step9_waveA_cpu_kernel_speedup.json`.
+- **Viewer batch results table:** ligand name/SMILES, charge, stereoisomer count, Top-1 score, status filter/sort, row-click pose switching, bulk CSV and unified SDF download for `/api/v1/docking/batches`.
+- **ROCm pivot ADR:** `docs/adr/ADR-0001-persistent-receptor-grid-gpu-batch.md` is `Superseded by ADR-0002`; new `docs/adr/ADR-0002-gpu-resident-ils-rocm.md` specifies the RX 6900 XT (`gfx1030`) GPU-resident ILS design (`hip_grid_build` + `hip_ils_search` one-workgroup-per-walker, `f32` 3D grid resident in VRAM/LDS, zero host round-trips, parity oracle = Rust `f32` grid evaluator).
 
 ## v0.8.1-beta Step8-P1 adversarial-fix scope (sealed evidence unchanged)
 
@@ -47,7 +59,7 @@ Step7 adds user-facing ligand SMILES preparation, a real ROCm/HIP gfx1030 build 
 The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: `scorer_v2`, Rust ILS, the 23-feature R2 context, and the R3.5-MC-B0 ensemble run with **NumPy + Rust CPU only** and do **not** import `torch`.
 
 - `python -c "import betelgeuze_app.cli, sys; assert 'torch' not in sys.modules"` succeeds.
-- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.8.1-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`.
+- `betelgeuze doctor --json` and `betelgeuze-dock doctor --json` report honest `release_label="v0.9.0-beta"`, `product_status="public_beta"`, `claim_safe=False`, `engine_profile="v2+ils+r35"`, plus `features` and top-level booleans for `guided_seeds`, `post_relax`, and `hip_batch`; `rust_native_cpu.build_info` exposes the active `arch_profile` and `target_features`.
 - The CPU-Slim product image (`Dockerfile.product`, multi-stage Rust builder + Python 3.10 runtime) installs `requirements-base.txt`/`requirements-api.txt`/`requirements-package.txt` with torch removed; `torch==2.6.0` is isolated in `requirements-torch.txt` and optional `train`/`gpu` extras, never installed in the CPU-Slim image.
 - Numeric parity vs `v0.5.0-alpha` (`torch` path) on `1gpk`, `1h23`, `3ag9`: `max |Δscore| = 0.0`, `max |ΔR3.5 delta| = 0.0`, `max |Δcoordinates| = 0.0` (bit-exact in compared poses). `1gpk` single-docking cold-start median: **1149.78 ms** vs alpha **2633.03 ms** (5-run fresh subprocess).
 
@@ -56,7 +68,7 @@ The production `v2 + Rust ILS + R3.5-MC-B0` inference path is **Zero-PyTorch**: 
 ```bash
 python3 -m pip install .
 betelgeuze doctor --json
-# flagship v0.8.1-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
+# flagship v0.9.0-beta profile (v2 + Rust ILS + R3.5-MC-B0, claim_safe=False)
 betelgeuze dock --receptor receptor.pdb --ligand ligand.sdf --out-dir out \
   --preset beta-v0.5 --pocket '{"center": [0,0,0], "size": [20,20,20]}'
 # SMILES + pH 7.4 heuristic preparation (uncalibrated research input)
@@ -70,12 +82,12 @@ Engine profiles:
 - **`v2+ils+r35`** (`beta-v0.5` / `beta-r35`, default): `scorer_version="v2"`, `search_engine="ils"`, `ils_exhaustiveness=16`, `ils_n_polish=32`, `ils_grid_spacing=0.30`, `ils_thread_count=4`, `rescorer_r2_enabled=True`, `rescorer_r2_model="default"`, `rescorer_r3_model="r35"`.
 - **`v1+halton`** (`legacy-v1`): historical `v1`/Halton compatibility path.
 
-Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.8.1-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
+Surface entrypoints: `betelgeuze` CLI (`doctor`, `dock`, `prepare`, `report`, `benchmark`, `serve`), `betelgeuze-dock` product CLI (`doctor`, `dock`, `prepared-refine`, `prepared-jobs`), FastAPI slim API (`/api/v1/health`, docking jobs), and the 3D viewer (`viewer/index.html` + `commercial_bridge.js`). `claim_safe=False` and `v0.9.0-beta · Public Beta` are exposed in CLI doctor, API health/job metadata, and viewer badges.
 
 ## Wave 4 opt-in features (uncalibrated research controls)
 
 - **`guided_seeds`** (`--guided-seeds` CLI; API/batch option `guided_seeds=false` default): deterministic guided-anchor seed injection for the Rust ILS search via `betelgeuze_engine_v2.docking.guided_anchors`.
-- **`post_relax`** (`--post-relax` CLI; API/batch option `post_relax=false` default): opt-in GBSA-proxy post-relaxation via `betelgeuze_engine_v2.physics.gb_numpy`. It is an **uncalibrated GBSA proxy**, not a calibrated binding free energy or affinity claim; requests fail closed when unavailable.
+- **`post_relax`** (`--post-relax` CLI; API/batch option `post_relax=false` default): opt-in internal-coordinate relaxation (rigid 6-DOF + rotatable torsions, geometry/chirality preserving with rollback) documented as `experimental_deprecated` — it genuinely moves coordinates (`median >= 0.05 Å`) and preserves PB Chem-Valid `30/30`, but shows no measurable Top-1/RMSD gain, so it remains default off. The internal energy proxy is **uncalibrated GBSA**, not a calibrated binding free energy or affinity claim; requests fail closed when unavailable.
 - **`hip_batch`** (API/batch option `hip_batch=false` default): opt-in HIP **ScorerV2 3D affinity-grid scoring batch provider only** (`betelgeuze_engine_v2.docking.hip_affinity_provider`; does not accelerate ILS docking search/conformer generation) for `hip_safe` binary64 and `hip_fast` multi-ligand score batch with `BG_ENABLE_HIP=ON`. CPU-only environments expose a fail-closed stub (`available=false`, `fail_closed=true`, `backend_status="fail_closed_stub"`) with **no CPU fallback**; `hip_batch=true` fails closed with HTTP 400 when unavailable.
 - `/api/v1/health` and `betelgeuze doctor --json` expose structured `features` plus top-level `guided_seeds`/`post_relax`/`hip_batch` booleans; all feature claim flags remain `False`, and no new validated affinity claims are made.
 
