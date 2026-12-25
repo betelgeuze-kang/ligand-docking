@@ -294,9 +294,10 @@ Device work:
   `mc_steps_l = params->per_ligand_mc_steps[ligand_index]`.
   O(1) table lookup per workgroup eliminates uniform-`E` divisibility
   assumptions and matches Rust CPU's heterogeneous auto-promotion verbatim.
-  Each walker is deterministic from `master_seed`, `ligand_index` and
-  `walker_id` using the Rust `worker_seed` SplitMix64 mixing (including ligand
-  identity), so results are invariant to CTA scheduling and wave count.
+  Each walker is deterministic from `master_seed` and `walker_id` using the
+  exact Rust `worker_seed(master_seed, walker_id)` SplitMix64 mixing (no extra
+  ligand-index mixing, so a ligand's walkers match the Rust CPU per-ligand
+  stream), so results are invariant to CTA scheduling and wave count.
 - Occupancy: 256–1,024 workgroups fill 80 CUs with 3.2–12.8 workgroups/CU;
   multi-wave batches sustain high occupancy. LDS per workgroup is ~8.6–16.3 KB
   (target ≤ 40 KB) allowing multiple resident workgroups per CU depending on
@@ -566,7 +567,11 @@ void bg_hip_grid_destroy(bg_hip_receptor_grid* grid);
  * local atom index = global atom index - ligand_offsets[l];
  * local node index = global node index - node_offsets[l].
  * heavy_coords_init is all-atom initial reference coordinates indexed by
- * global atom index; heavy_mask marks heavy atoms. lig_heavy_vdw and
+ * global atom index; heavy_mask marks heavy atoms. The GPU derives the Rust
+ * TorsionTree root_origin (heavy-atom centroid; all atoms if heavy_mask is
+ * empty), ref_local = heavy_coords_init - root_origin, and gyration_radius =
+ * max(1.0, sqrt(mean_heavy |ref_local|^2)) exactly as torsion_tree.rs builds
+ * them. lig_heavy_vdw and
  * lig_type_of_heavy are indexed by global heavy-atom ordinal. node_parent is
  * the global node index of the parent, or UINT32_MAX for each ligand's root
  * node (node_offsets[l] is the root appended first in DFS preorder);
@@ -652,7 +657,10 @@ typedef struct {
    *   In uniform-E batches this reduces to gridDim.x = num_ligands * exhaustiveness.
    *   Host resolves Rust ils_search.rs rules before launch:
    *     E_l = (req_mc_steps==0 && req_E>=12 && n_rot[l]>=6) ? max(req_E, 24) : req_E;
-   *     mc_steps_l = resolved effective_mc_steps(req_mc_steps, n_rot[l], n_heavy[l]). */
+   *     mc_steps_l = req_mc_steps>0 ? req_mc_steps :
+   *       n_rot<=2 ? clamp(160+25*n_rot+2*n_heavy,160,320) :
+   *       n_rot<=5 ? clamp(220+50*n_rot+3*n_heavy,320,700) :
+   *                  clamp(300+85*n_rot+4*n_heavy,800,1500). */
   uint32_t total_workgroups;               /* gridDim.x <= BG_HIP_ILS_MAX_BATCH_WORKGROUPS (4096) */
   const uint32_t* per_ligand_exhaustiveness; /* [num_ligands] E_l in [1, 256] */
   const uint32_t* per_ligand_mc_steps;       /* [num_ligands] resolved effective_mc_steps_l >= 1 */
@@ -974,3 +982,47 @@ Acceptance criteria:
 *ADR-0002 is a design proposal for Wave B; Phase 1 evidence and Wave A CPU
 benchmarks remain the qualified state. No scientific or affinity claim is
 asserted; all claim flags remain `False`.*
+
+
+## 10. Wave B implementation status (as-built notes)
+
+The Wave B native provider (`native/src/hip/hip_ils_provider.{h,hip}`,
+stub `hip_ils_provider_stub.cpp`) and Python provider
+(`betelgeuze_engine_v2/docking/hip_ils_provider.py`) implement the v3 ABI
+with these as-built details and documented deviations from the design text:
+
+- **Search kernel**: one workgroup (64 threads) per walker; cooperative
+  f32 geometry/FK/projection, f32 BFGS inverse-Hessian/vectors in LDS,
+  f32 linear FastInternalTable F32 evaluation (matching
+  `rust_engine_v2/src/ils_search.rs` verbatim), f32 3D trilinear grid,
+  f32 flat-cell Pauli core, deterministic SplitMix64 RNG and fixed-order
+  lane reductions.  Workgroups are split deterministically into waves of
+  <=4096 `gridDim.x` when needed.
+- **Fixed-pose diagnostic kernel**: keeps f64 geometry/FK/projection and
+  reconstructs internal energies/gradients with C1 cubic Hermite from the
+  same f32 `(E, dE/dr)` table values; this is used only by the diagnostic
+  `bg_hip_ils_eval_fixed_pose` parity path (Rust f32 grid evaluator
+  tolerance <=1e-3 kcal/mol) and does not change the search objective.
+- **Grid build**: GPU radial-table kernel + f32 smooth 3D grid fill/cap
+  kernels; the Pauli CSR flat-cell grid is constructed once on the host
+  from receptor typing and uploaded to VRAM.  Single-case warm grid build
+  is ~10 ms (not the <2 ms design target); see the Wave B evidence report
+  for measured timings and limitations.
+- **Polish**: selected basins are polished on CPU via the authoritative
+  exact f64 rust-native ScorerV2 BFGS (zero torch).  The provider requests
+  up to `candidate_n_polish = min(256, max(n_polish, min(64,
+  2*n_polish)))` distinct basins from GPU merge, performs a cheap exact
+  single-point ScorerV2 total_score pre-screen, selects the top `n_polish`
+  deterministically, and polishes exactly those `n_polish` basins; returned
+  pose count is <= `n_polish`.  This prescreen time is included in exact
+  polish timing.
+- **#5A flags**: `rec_flags` bits 0..3 (hyd/donor/acceptor/metal) follow the
+  existing Rust grid semantics; bit4 (`binding_water`) is uploaded,
+  round-tripped, and preserved as metadata with default-off physics (no
+  Rust water oracle exists on this branch).  `metal_coordination` and
+  `keep_binding_waters` keywords are accepted compatibly; `w_elec != 0`,
+  directional hbond, and `w_box != 1.0` fail closed with ValueError.
+- **Evidence**: `benchmarks/docking_search_v2/evidence/
+  step9_waveB_gpu_ils_rocm_report.{json,md}` records parity, CASF-85 30-case
+  accuracy/PoseBusters, speed matrix, VRAM, hashes and all limitations with
+  all claim flags `False`.

@@ -1,5 +1,6 @@
 *
 
+!CMakeLists.txt
 !Dockerfile.product
 !pyproject.toml
 !LICENSE
@@ -13,6 +14,9 @@
 !include
 !include/**
 !native
+!native/CMakeLists.txt
+!native/betelgeuze_engine.exports
+!native/betelgeuze_engine.map
 !native/src
 !native/src/**
 !api

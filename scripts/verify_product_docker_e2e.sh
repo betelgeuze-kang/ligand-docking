@@ -8,8 +8,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}"
-EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.9.0-beta}"
+PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.10.0-beta}"
+EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.10.0-beta}"
 EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"
 NO_BUILD="${PRODUCT_DOCKER_E2E_NO_BUILD:-0}"
 CLEANUP_IMAGE="${PRODUCT_DOCKER_E2E_CLEANUP_IMAGE:-0}"
@@ -26,7 +26,7 @@ Usage: scripts/verify_product_docker_e2e.sh [options]
 
 Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
-  --image TAG                      Image tag (default: micf-api:v0.9.0-beta).
+  --image TAG                      Image tag (default: micf-api:v0.10.0-beta).
   --expected-release-label LABEL   Expected /api/v1/health release_label.
   --evidence-out PATH              Evidence JSON output path
                                    (default: /tmp/step8_p1_docker_e2e_evidence.json).
@@ -117,7 +117,7 @@ trap cleanup EXIT
 
 if [[ "$NO_BUILD" != "1" ]]; then
   echo "[step8-p1] clean build: docker build --no-cache -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
-  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}" .)
+  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.10.0-beta}" .)
   DID_BUILD=1
 else
   echo "[step8-p1] reusing image (--no-build): ${PRODUCT_IMAGE}"
@@ -663,6 +663,8 @@ export STEP9_PROD_CONTAINER_NAME="$PROD_CONTAINER_NAME"
 export STEP9_PROD_HOST_PORT="$PROD_HOST_PORT"
 export STEP9_PROD_REPO_ROOT="${REPO_ROOT}"
 export STEP9_PROD_RECEPTOR_FIXTURE="${REPO_ROOT}/tests/fixtures/step9_w2/1crn_protein.pdb"
+export STEP9_PROD_MMCIF_FIXTURE="${REPO_ROOT}/tests/fixtures/step9_waveB_w2/1crn_protein.cif"
+export STEP9_PROD_SSBOND_FIXTURE="${REPO_ROOT}/tests/fixtures/step9_waveB_w2/1crn_ssbond.pdb"
 export STEP8_P1_EVIDENCE_OUT="$EVIDENCE_OUT"
 export STEP8_P1_EXPECTED_RELEASE_LABEL="$EXPECTED_RELEASE_LABEL"
 
@@ -689,8 +691,12 @@ API_TOKEN = os.environ["STEP9_PROD_API_TOKEN"]
 CONTAINER_NAME = os.environ["STEP9_PROD_CONTAINER_NAME"]
 HOST_PORT = int(os.environ["STEP9_PROD_HOST_PORT"])
 RECEPTOR_FIXTURE = Path(os.environ["STEP9_PROD_RECEPTOR_FIXTURE"])
+MMCIF_FIXTURE = Path(os.environ["STEP9_PROD_MMCIF_FIXTURE"])
+SSBOND_FIXTURE = Path(os.environ["STEP9_PROD_SSBOND_FIXTURE"])
 REPO_ROOT = Path(os.environ["STEP9_PROD_REPO_ROOT"]).resolve()
 RECEPTOR_RELATIVE_PATH = RECEPTOR_FIXTURE.resolve().relative_to(REPO_ROOT).as_posix()
+MMCIF_RELATIVE_PATH = MMCIF_FIXTURE.resolve().relative_to(REPO_ROOT).as_posix()
+SSBOND_RELATIVE_PATH = SSBOND_FIXTURE.resolve().relative_to(REPO_ROOT).as_posix()
 EVIDENCE_OUT = Path(os.environ["STEP8_P1_EVIDENCE_OUT"]).expanduser()
 EXPECTED_RELEASE_LABEL = os.environ["STEP8_P1_EXPECTED_RELEASE_LABEL"]
 
@@ -806,6 +812,294 @@ def parse_pdb_receptor_summary(pdb_text: str) -> dict:
         "chain_ids": sorted(chain_ids),
         "center": center,
     }
+
+
+def parse_cif_receptor_summary(cif_text: str) -> dict:
+    atom_rows = [
+        line.split()
+        for line in cif_text.splitlines()
+        if line.startswith(("ATOM ", "HETATM "))
+    ]
+    if not atom_rows:
+        fail("mmCIF receptor fixture contains no ATOM/HETATM rows")
+    residues: set[tuple[str, str, str, str]] = set()
+    residue_names: set[str] = set()
+    chain_ids: set[str] = set()
+    coordinates: list[tuple[float, float, float]] = []
+    for row in atom_rows:
+        if len(row) < 13:
+            fail(f"mmCIF fixture has malformed atom_site row: {row!r}")
+        try:
+            x = float(row[10])
+            y = float(row[11])
+            z = float(row[12])
+        except ValueError:
+            fail(f"mmCIF fixture has non-numeric coordinates: {row!r}")
+        if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
+            fail(f"mmCIF fixture has non-finite coordinates: {row!r}")
+        comp = row[5]
+        chain = row[6]
+        seq = row[8]
+        insertion = row[9]
+        residues.add((chain, seq, insertion, comp))
+        residue_names.add(comp)
+        chain_ids.add(chain)
+        coordinates.append((x, y, z))
+    count = len(coordinates)
+    center = [
+        round(sum(coord[axis] for coord in coordinates) / count, 3)
+        for axis in range(3)
+    ]
+    connectivity_records = 0
+    in_struct_conn = False
+    for raw_line in cif_text.splitlines():
+        stripped = raw_line.strip()
+        if stripped == "_struct_conn.id":
+            in_struct_conn = True
+            continue
+        if in_struct_conn:
+            if stripped == "#":
+                break
+            if not stripped or stripped.startswith("_"):
+                continue
+            connectivity_records += 1
+    return {
+        "format": "cif",
+        "atom_count": len(atom_rows),
+        "residue_count": len(residues),
+        "residue_name_count": len(residue_names),
+        "chain_ids": sorted(chain_ids),
+        "center": center,
+        "connectivity_records": connectivity_records,
+    }
+
+
+def pdb_connectivity_counts(pdb_text: str) -> dict[str, int]:
+    lines = pdb_text.splitlines()
+    ssbond = sum(1 for line in lines if line.startswith("SSBOND"))
+    link = sum(1 for line in lines if line.startswith("LINK"))
+    conect = sum(1 for line in lines if line.startswith("CONECT"))
+    return {
+        "ssbond": ssbond,
+        "link": link,
+        "conect": conect,
+        "total": ssbond + link + conect,
+    }
+
+
+def run_clean_receptor_scenario(
+    *,
+    scenario_name: str,
+    fixture_path: Path,
+    relative_path: str,
+    connectivity_records: int,
+) -> dict:
+    if not fixture_path.is_file():
+        fail(f"{scenario_name} receptor fixture missing: {fixture_path}")
+    receptor_text = fixture_path.read_text(encoding="utf-8")
+    if fixture_path.suffix.lower() in {".cif", ".mmcif"}:
+        receptor_summary = parse_cif_receptor_summary(receptor_text)
+        format_name = "cif"
+        connectivity_records = int(
+            receptor_summary.get("connectivity_records", connectivity_records)
+        )
+        connectivity_counts = {}
+    else:
+        receptor_summary = parse_pdb_receptor_summary(receptor_text)
+        format_name = "pdb"
+        connectivity_counts = pdb_connectivity_counts(receptor_text)
+        connectivity_records = int(
+            connectivity_counts["ssbond"] + connectivity_counts["link"]
+        )
+    residue_count = int(receptor_summary["residue_count"])
+    atom_count = int(receptor_summary["atom_count"])
+    if residue_count <= 30 or atom_count < 300:
+        fail(
+            f"{scenario_name} receptor is not a real multi-residue protein: "
+            f"{residue_count} residues/{atom_count} atoms ({relative_path})"
+        )
+    if connectivity_records < 1:
+        fail(
+            f"{scenario_name} receptor fixture lacks connectivity records "
+            f"(expected LINK/SSBOND/_struct_conn): {relative_path}"
+        )
+    scenario_pocket = {
+        "center": list(receptor_summary["center"]),
+        "size": [24.0, 24.0, 24.0],
+    }
+    scenario_payload = {
+        "receptor": {"filename": fixture_path.name, "content": receptor_text},
+        "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
+        "prepare_ph": 7.4,
+        "protonation_policy": "ph74_heuristic",
+        "enumerate_stereoisomers": True,
+        "max_stereoisomers": 8,
+        "top_k": 2,
+        "refine": True,
+        "max_conformers": 1,
+        "pocket": scenario_pocket,
+        "clean_rcsb_receptor": True,
+    }
+    submit_status, _headers, submitted = http_json(
+        "POST",
+        "/api/v1/docking/jobs",
+        scenario_payload,
+        bearer_token=API_TOKEN,
+        timeout=60.0,
+    )
+    if submit_status != 202:
+        fail(
+            f"{scenario_name} submit expected HTTP 202, got "
+            f"{submit_status}: {submitted!r}"
+        )
+    job_id = str(submitted.get("job_id") or "")
+    if not job_id:
+        fail(f"{scenario_name} submit response missing job_id: {submitted!r}")
+    if submitted.get("claim_safe") is not False:
+        fail(f"{scenario_name} submit claim_safe must be false")
+    if submitted.get("clean_rcsb_receptor") is not True:
+        fail(
+            f"{scenario_name} submit clean_rcsb_receptor must be true: "
+            f"{submitted.get('clean_rcsb_receptor')!r}"
+        )
+    deadline = time.monotonic() + 240.0
+    job: dict | None = None
+    while time.monotonic() < deadline:
+        status_code, _headers, payload = http_json(
+            "GET",
+            f"/api/v1/docking/jobs/{job_id}",
+            bearer_token=API_TOKEN,
+            timeout=30.0,
+        )
+        if status_code != 200:
+            fail(
+                f"{scenario_name} poll job {job_id} returned HTTP "
+                f"{status_code}: {payload!r}"
+            )
+        job = payload
+        if isinstance(job.get("progress"), dict) and job["progress"].get("terminal"):
+            break
+        time.sleep(0.5)
+    else:
+        fail(f"{scenario_name} job {job_id} did not reach terminal state within 240s")
+    assert job is not None
+    if job.get("status") != "succeeded":
+        fail(
+            f"{scenario_name} job {job_id} failed: status={job.get('status')!r} "
+            f"error={job.get('error')!r}"
+        )
+    if job.get("error") is not None:
+        fail(f"{scenario_name} job {job_id} reported error={job.get('error')!r}")
+    if job.get("claim_safe") is not False:
+        fail(f"{scenario_name} job claim_safe must be false")
+    summary = job.get("summary")
+    if not isinstance(summary, dict):
+        fail(f"{scenario_name} job missing summary payload")
+    if summary.get("status") != "ok":
+        fail(f"{scenario_name} summary status must be ok: {summary.get('status')!r}")
+    if summary.get("receptor_cleaning") != "rcsb_opt_in":
+        fail(
+            f"{scenario_name} expected receptor_cleaning='rcsb_opt_in', got "
+            f"{summary.get('receptor_cleaning')!r}"
+        )
+    if summary.get("receptor_connectivity_policy") != "record_unrepresented":
+        fail(
+            f"{scenario_name} expected connectivity policy "
+            f"'record_unrepresented', got "
+            f"{summary.get('receptor_connectivity_policy')!r}"
+        )
+    summary_counts = summary.get("counts")
+    if not isinstance(summary_counts, dict) or summary_counts.get("receptor_atoms") != atom_count:
+        fail(
+            f"{scenario_name} receptor atom count mismatch: "
+            f"{summary_counts!r} != {atom_count}"
+        )
+    sdf_status, sdf_headers, sdf_bytes = http_request(
+        "GET",
+        f"/api/v1/docking/jobs/{job_id}/artifacts/top_poses.sdf",
+        bearer_token=API_TOKEN,
+    )
+    if sdf_status != 200:
+        fail(f"{scenario_name} top_poses.sdf download expected 200, got {sdf_status}")
+    sdf_content_type = sdf_headers.get("content-type", "")
+    if "chemical/x-mdl-sdfile" not in sdf_content_type:
+        fail(
+            f"{scenario_name} top_poses.sdf unexpected content-type: "
+            f"{sdf_content_type!r}"
+        )
+    records = parse_sdf_records(sdf_bytes.decode("utf-8"))
+    if len(records) < 2:
+        fail(
+            f"{scenario_name} expected at least 2 poses in top_poses.sdf, got "
+            f"{len(records)}"
+        )
+    seen_indices: set[str] = set()
+    seen_smiles: set[str] = set()
+    for idx, props in enumerate(records, start=1):
+        for required_tag in (
+            "BETELGEUZE_RANK",
+            "BETELGEUZE_ISOMER_INDEX",
+            "BETELGEUZE_ISOMER_SMILES",
+            "BETELGEUZE_CLAIM_SAFE",
+        ):
+            if required_tag not in props or not props[required_tag]:
+                fail(
+                    f"{scenario_name} top_poses.sdf record {idx} missing tag "
+                    f"{required_tag}: {props!r}"
+                )
+        if props["BETELGEUZE_CLAIM_SAFE"] != "false":
+            fail(
+                f"{scenario_name} top_poses.sdf record {idx} "
+                "BETELGEUZE_CLAIM_SAFE must be false"
+            )
+        seen_indices.add(props["BETELGEUZE_ISOMER_INDEX"])
+        seen_smiles.add(props["BETELGEUZE_ISOMER_SMILES"])
+    if seen_indices != {"0", "1"}:
+        fail(
+            f"{scenario_name} top_poses.sdf expected both isomer indices "
+            f"{{'0', '1'}}, got {seen_indices!r}"
+        )
+    if len(seen_smiles) != 2 or not (
+        any("[C@H]" in s for s in seen_smiles)
+        and any("[C@@H]" in s for s in seen_smiles)
+    ):
+        fail(
+            f"{scenario_name} top_poses.sdf must contain both R and S "
+            f"ibuprofen isomers, got {seen_smiles!r}"
+        )
+    evidence = {
+        "scenario": scenario_name,
+        "auth_required": True,
+        "health_release_label": EXPECTED_RELEASE_LABEL,
+        "receptor_fixture": relative_path,
+        "receptor_filename": fixture_path.name,
+        "receptor_format": format_name,
+        "receptor_residue_count": residue_count,
+        "receptor_atom_count": atom_count,
+        "receptor_residue_type_count": int(receptor_summary["residue_name_count"]),
+        "receptor_connectivity_records": connectivity_records,
+        "receptor_connectivity_counts": connectivity_counts,
+        "receptor_cleaning": "rcsb_opt_in",
+        "receptor_connectivity_policy": "record_unrepresented",
+        "clean_rcsb_receptor": True,
+        "pocket": scenario_pocket,
+        "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
+        "prepare_ph": 7.4,
+        "refine": True,
+        "enumerate_stereoisomers": True,
+        "stereoisomer_count": 2,
+        "isomer_smiles": sorted(seen_smiles),
+        "submit_http_status": submit_status,
+        "job_id": job_id,
+        "job_status": job.get("status"),
+        "top_poses_sdf_http_status": sdf_status,
+        "top_poses_sdf_content_type": sdf_content_type,
+        "top_poses_sdf_pose_count": len(records),
+        "top_poses_sdf_bytes": len(sdf_bytes),
+        "top_poses_sdf_sha256": hashlib.sha256(sdf_bytes).hexdigest(),
+        "claim_safe": False,
+    }
+    return evidence
 
 
 # 1. Wait for /api/v1/health on authenticated production container.
@@ -1012,8 +1306,50 @@ for row in csv_rows:
     if not math.isfinite(float(row["best_score"])):
         fail(f"isomer_summary.csv non-finite best_score: {row!r}")
 
+# 7. Additional production scenario: real mmCIF receptor with _struct_conn
+#    disulfides + deterministic RCSB cleaning (AUTH=1, Bearer token).
+mmcif_scenario = run_clean_receptor_scenario(
+    scenario_name="mmcif_clean",
+    fixture_path=MMCIF_FIXTURE,
+    relative_path=MMCIF_RELATIVE_PATH,
+    connectivity_records=3,
+)
+
+# 8. Additional production scenario: real PDB receptor with SSBOND/CONECT
+#    connectivity records + deterministic RCSB cleaning (AUTH=1, Bearer token).
+ssbond_scenario = run_clean_receptor_scenario(
+    scenario_name="ssbond_clean",
+    fixture_path=SSBOND_FIXTURE,
+    relative_path=SSBOND_RELATIVE_PATH,
+    connectivity_records=3,
+)
+
+# 9. CPU container must fail closed (HTTP 400, no CPU fallback) for hip_ils.
+hip_ils_payload = {**prod_job_payload, "search_backend": "hip_ils"}
+hip_ils_status, _hip_headers, hip_ils_body = http_json(
+    "POST",
+    "/api/v1/docking/jobs",
+    hip_ils_payload,
+    bearer_token=API_TOKEN,
+)
+hip_ils_body_text = json.dumps(hip_ils_body, sort_keys=True).lower()
+if (
+    hip_ils_status != 400
+    or "hip_ils" not in hip_ils_body_text
+    or "no cpu fallback" not in hip_ils_body_text
+    or not (hip_ils_body.get("error_code") == "hip_ils_unavailable"
+            or "fail-closed" in hip_ils_body_text)
+):
+    fail(
+        "search_backend='hip_ils' in CPU container expected HTTP 400 "
+        "fail-closed hip_ils_unavailable with no CPU fallback, got "
+        f"{hip_ils_status}: {hip_ils_body!r}"
+    )
+
 # Merge production scenario evidence into EVIDENCE_OUT atomically.
 existing = json.loads(EVIDENCE_OUT.read_text(encoding="utf-8"))
+existing["mmcif_clean_scenario"] = mmcif_scenario
+existing["ssbond_clean_scenario"] = ssbond_scenario
 existing["production_scenario"] = {
     "auth_required": True,
     "container_name": CONTAINER_NAME,
@@ -1055,6 +1391,9 @@ existing["production_scenario"] = {
     "isomer_summary_csv_sha256": hashlib.sha256(csv_bytes).hexdigest(),
     "pip_check_ok": True,
     "zero_torch_ok": True,
+    "hip_ils_fail_closed_status": hip_ils_status,
+    "hip_ils_fail_closed_error_code": hip_ils_body.get("error_code"),
+    "hip_ils_fail_closed_detail": hip_ils_body.get("detail"),
     "claim_safe": False,
 }
 existing["checks"].update(
@@ -1072,6 +1411,13 @@ existing["checks"].update(
         "prod_racemic_ibuprofen_2_isomers": True,
         "prod_top_poses_sdf_both_r_and_s": True,
         "prod_isomer_summary_csv_valid": True,
+        "prod_hip_ils_fail_closed_400": True,
+        "prod_mmcif_clean_job_succeeded": True,
+        "prod_mmcif_receptor_metadata_verified": True,
+        "prod_mmcif_top_poses_sdf_downloaded": True,
+        "prod_ssbond_clean_job_succeeded": True,
+        "prod_ssbond_receptor_metadata_verified": True,
+        "prod_ssbond_top_poses_sdf_downloaded": True,
         "pip_check_zero_conflicts": True,
         "zero_torch_installed": True,
     }
@@ -1091,6 +1437,13 @@ print(
             "receptor_fixture": RECEPTOR_RELATIVE_PATH,
             "receptor_residues": receptor_residue_count,
             "receptor_atoms": receptor_atom_count,
+            "mmcif_job_id": mmcif_scenario["job_id"],
+            "mmcif_receptor_residues": mmcif_scenario["receptor_residue_count"],
+            "mmcif_receptor_atoms": mmcif_scenario["receptor_atom_count"],
+            "ssbond_job_id": ssbond_scenario["job_id"],
+            "ssbond_receptor_residues": ssbond_scenario["receptor_residue_count"],
+            "ssbond_receptor_atoms": ssbond_scenario["receptor_atom_count"],
+            "hip_ils_400": hip_ils_status,
             "limit_400": limit_body.get("error_code"),
             "isomers": sorted(seen_smiles),
             "sdf_poses": len(records),

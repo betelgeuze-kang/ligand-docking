@@ -1,0 +1,2708 @@
+{
+  "calibrated": false,
+  "claim_safe": false,
+  "default_off_regression": {
+    "baseline_config": {
+      "keep_binding_waters": false,
+      "metal_coordination": false
+    },
+    "baseline_native_file": "/tmp/step9_waveB_w1_site_waveA_baseline/betelgeuze_engine_v2_native/__init__.py",
+    "baseline_site": "/tmp/step9_waveB_w1_site_waveA_baseline",
+    "cases": {
+      "1gpk": {
+        "max_abs_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_grid_f64_f32_diff": 0.0,
+        "max_abs_ils_f64_f32_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "n_ils_poses": 4,
+        "pass_bit_exact": true
+      },
+      "1h23": {
+        "max_abs_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_grid_f64_f32_diff": 0.0,
+        "max_abs_ils_f64_f32_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "n_ils_poses": 4,
+        "pass_bit_exact": true
+      },
+      "3ag9": {
+        "max_abs_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_grid_f64_f32_diff": 0.0,
+        "max_abs_ils_f64_f32_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "n_ils_poses": 4,
+        "pass_bit_exact": true
+      }
+    },
+    "metric": "max |\u0394score| (terms/value/gradient, grid f64/f32 energy+gradient, small ILS f64/f32 pose scores/coord sums)",
+    "new_native_file": "/tmp/step9_waveB_w1_site_portable/betelgeuze_engine_v2_native/__init__.py",
+    "overall_max_abs_diff": 0.0,
+    "pass_max_abs_score_diff_zero": true,
+    "status": "ok"
+  },
+  "environment": {
+    "module_files": {
+      "betelgeuze_app.docking_pipeline": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_app/docking_pipeline.py",
+      "betelgeuze_engine_v2": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/__init__.py",
+      "betelgeuze_engine_v2.docking.scorer_v2": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/scorer_v2.py",
+      "betelgeuze_engine_v2_native": "/tmp/step9_waveB_w1_site_portable/betelgeuze_engine_v2_native/__init__.py"
+    },
+    "native_build_info": {
+      "arch_profile": "portable",
+      "avx2": "false",
+      "backend_id": "rust_cpu_required",
+      "backend_version": "0.2.0-rc.6",
+      "build_debug": "false",
+      "build_flags": "profile=release,opt-level=3,debug=false,release-profile=unattested,rustflags-sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "build_opt_level": "3",
+      "build_panic": "unattested",
+      "build_profile": "release",
+      "build_script_cfg_panic": "unwind",
+      "build_script_sha256": "0442f3a362e9187f477c0b9d2dc0df339e6f64b3f3e86241dbed9bad66b75162",
+      "build_wrapper_control": "direct_cargo_unattested",
+      "cargo_lock_sha256": "a2e829876b2c23fb3b4ae454f5abaf5247d92a2560f75242bdf3d73c43c89ae2",
+      "cargo_manifest_sha256": "7babe881df4d0fc7fe3c49b63a5ddc08a0b4b07735ad747d3a7e0f157a67cf29",
+      "crate_name": "betelgeuze-engine-v2-native",
+      "fma": "false",
+      "geometric_admission_metrics_kernel_id": "betelgeuze.engine_v2_native_geometric_admission_metrics_one/1.0.0",
+      "geometric_admission_pair_traversal_order": "full_cartesian_ligand_index_major_receptor_index_minor",
+      "host_triple": "x86_64-unknown-linux-gnu",
+      "implicit_fallback_allowed": "false",
+      "native_build_wrapper_sha256": "3d3692aa6866c3742ee3e8187a29179fc4698b008ce3d0204c452d17c0da2438",
+      "native_pyproject_sha256": "8498bb2eb04a89678450e1383c0596bb7ca42ed177e5fd891419cbd5d88cb4bd",
+      "release_codegen_units": "unattested",
+      "release_debug_assertions": "unattested",
+      "release_incremental": "unattested",
+      "release_lto": "unattested",
+      "release_overflow_checks": "unattested",
+      "release_panic": "unattested",
+      "release_strip": "unattested",
+      "rust_lib_sha256": "c8877fc332a558bbba551722934caec259f3ffc4e9f8215725a2226dca326d78",
+      "rustc_executable_sha256": "d32249a7c3bfcfc67b471460386e46323accae7125e344567a12d5664d99bb57",
+      "rustc_verbose_sha256": "a8d93365194b081bd07ccb5c7db5c4dfc843a7f04b9b5895779a90bdb3880604",
+      "rustc_version": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "rustflags_count": "0",
+      "rustflags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_arch": "x86_64",
+      "target_env": "gnu",
+      "target_features": "fxsr,sse,sse2",
+      "target_os": "linux",
+      "target_triple": "x86_64-unknown-linux-gnu"
+    },
+    "native_so_sha256": "7e345a1326b64143095230f13512fc18d1a3f0c76449360a69e8afc6e099c2a9",
+    "platform": "Linux-6.5.0-26-generic-x86_64-with-glibc2.35",
+    "python_version": "3.10.12",
+    "repo_root": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1",
+    "script_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/wave9_waveB_metal_water_ab.py",
+    "script_sha256": "941b62cef8fc20ff73ff5cdaaf40f2414fb44cf99e9c5df68dcefa432acaa1d6",
+    "torch_imported_at_startup": false
+  },
+  "generated_at_utc": "2026-12-25T07:58:50Z",
+  "git_head": "caacfdd20a7c044748a8c0fd36124663d6de80b3",
+  "inputs": {
+    "all_cases_completed": true,
+    "completed_case_count": 33,
+    "failures": [],
+    "missing_or_failed_count": 0,
+    "selected_case_count": 33,
+    "selection": {
+      "manifest_path": "/tmp/betelgeuze_casf85/manifest.json",
+      "manifest_sha256": "bbb8f578d1088377a0b956ec264791acbebd22525e9b79a1112e317c5afe89a2",
+      "metal_subset": {
+        "case_ids": [
+          "3uuo",
+          "4abg",
+          "4agn",
+          "4agp",
+          "4agq",
+          "4ea2",
+          "4f9w",
+          "4gkm",
+          "4gr0",
+          "4ih7",
+          "4j21",
+          "4j3l",
+          "4jsz",
+          "4kzq",
+          "4kzu",
+          "4owm",
+          "4tmn",
+          "5a7b",
+          "5aba",
+          "5c28",
+          "5c2h",
+          "5tmn"
+        ],
+        "count": 22,
+        "element_totals": {
+          "CA": 12,
+          "FE": 0,
+          "MG": 15,
+          "ZN": 30
+        },
+        "selection_rule": "exhaustive CASF-85 cases whose raw RCSB cache receptor PDB contains >=1 ATOM/HETATM atom with element Zn/Mg/Fe/Ca in columns 77-78 (or atom-name fallback); case_id ascending."
+      },
+      "raw_cache_dir": "/tmp/betelgeuze_casf85/_rcsb_cache",
+      "selected_unique_case_count": 33,
+      "water_subset": {
+        "case_ids": [
+          "1a30",
+          "3ag9",
+          "3bv9",
+          "3up2",
+          "3uri",
+          "3utu",
+          "3uuo",
+          "3wtj",
+          "3wz8",
+          "3zdg",
+          "3zso",
+          "3zsx"
+        ],
+        "ordered_qualifying_count": 85,
+        "overlap_with_metal_subset": [
+          "3uuo"
+        ],
+        "sample_size": 12,
+        "selection_rule": "deterministic first 12 CASF-85 cases (case_id ascending) whose raw RCSB cache receptor PDB contains >=1 HETATM HOH/WAT/DOD/H2O oxygen within the manifest pocket radius = 0.5 * ||pocket_size|| (distance <= radius + 1e-9 from pocket center).",
+        "water_in_pocket_counts": {
+          "1a30": 34,
+          "3ag9": 47,
+          "3bv9": 58,
+          "3up2": 24,
+          "3uri": 110,
+          "3utu": 44,
+          "3uuo": 19,
+          "3wtj": 20,
+          "3wz8": 65,
+          "3zdg": 15,
+          "3zso": 38,
+          "3zsx": 20
+        }
+      }
+    }
+  },
+  "metal_subset": {
+    "arms": {
+      "metal_off": {
+        "all_poses_pb_chem_valid": {
+          "n": 110,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 110
+        },
+        "arm": "metal_off",
+        "metal_distance_top1": {
+          "defined_cases": 15,
+          "in_1.8_2.6_count": 3,
+          "in_1.8_2.6_fraction_of_defined": 0.2,
+          "max": 23.752522709915006,
+          "mean": 13.575623726575595,
+          "median": 16.5718208878143,
+          "min": 2.1326652702300843,
+          "n": 15,
+          "p95": 23.752522709915006,
+          "sum": 203.63435589863394
+        },
+        "n_cases": 22,
+        "n_failed": 0,
+        "n_ok": 22,
+        "new_term_keys_present_cases": 0,
+        "new_term_nonzero_cases": 0,
+        "new_terms_top5_sum": {
+          "metal_coordination": 0.0,
+          "water_bridge": 0.0,
+          "water_displacement": 0.0
+        },
+        "pb_eval_sec": {
+          "max": 3.8123208540055202,
+          "mean": 1.5433164156367474,
+          "median": 1.4856900765007595,
+          "min": 0.4982292100030463,
+          "n": 22,
+          "p95": 2.225914057009504,
+          "sum": 33.95296114400844
+        },
+        "top1_pb_chem_valid": {
+          "n": 22,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 22
+        },
+        "top1_rmsd": {
+          "max": 6.152542123333867,
+          "mean": 2.0396678868363782,
+          "median": 1.5334649606329274,
+          "min": 0.17252591072308132,
+          "n": 22,
+          "p95": 5.5714319624078055,
+          "sum": 44.87269351040032
+        },
+        "top1_success": {
+          "n": 22,
+          "pct": 59.09090909090909,
+          "rate": 0.5909090909090909,
+          "success": 13
+        },
+        "top3_success": {
+          "n": 22,
+          "pct": 72.72727272727273,
+          "rate": 0.7272727272727273,
+          "success": 16
+        },
+        "top5_success": {
+          "n": 22,
+          "pct": 72.72727272727273,
+          "rate": 0.7272727272727273,
+          "success": 16
+        },
+        "wall_sec": {
+          "max": 6.534068969995133,
+          "mean": 2.359139923590357,
+          "median": 1.470772004002356,
+          "min": 0.39667151399771683,
+          "n": 22,
+          "p95": 6.454389282007469,
+          "sum": 51.90107831898786
+        },
+        "water_metrics_top1": {
+          "bridge_contact_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "cases_with_bridge_contact": 0,
+          "cases_with_displaced_water": 0,
+          "displaced_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "min_water_ligand_distance_angstrom": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null,
+            "n": 0,
+            "p95": null,
+            "sum": 0.0
+          },
+          "retained_binding_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          }
+        },
+        "zero_torch_cases": 22
+      },
+      "metal_on": {
+        "all_poses_pb_chem_valid": {
+          "n": 110,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 110
+        },
+        "arm": "metal_on",
+        "metal_distance_top1": {
+          "defined_cases": 15,
+          "in_1.8_2.6_count": 4,
+          "in_1.8_2.6_fraction_of_defined": 0.26666666666666666,
+          "max": 23.752522709915006,
+          "mean": 13.264257053403519,
+          "median": 16.5718208878143,
+          "min": 2.276635200503067,
+          "n": 15,
+          "p95": 23.752522709915006,
+          "sum": 198.9638558010528
+        },
+        "n_cases": 22,
+        "n_failed": 0,
+        "n_ok": 22,
+        "new_term_keys_present_cases": 22,
+        "new_term_nonzero_cases": 6,
+        "new_terms_top5_sum": {
+          "metal_coordination": -143.6378373867167,
+          "water_bridge": 0.0,
+          "water_displacement": 0.0
+        },
+        "pb_eval_sec": {
+          "max": 3.704640071009635,
+          "mean": 1.2374391988639466,
+          "median": 1.1407908239998505,
+          "min": 0.45474671700503677,
+          "n": 22,
+          "p95": 2.0068341990117915,
+          "sum": 27.223662375006825
+        },
+        "top1_pb_chem_valid": {
+          "n": 22,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 22
+        },
+        "top1_rmsd": {
+          "max": 8.553033929955733,
+          "mean": 2.0800049483142407,
+          "median": 1.4826735122817474,
+          "min": 0.17252591072308132,
+          "n": 22,
+          "p95": 5.5714319624078055,
+          "sum": 45.760108862913285
+        },
+        "top1_success": {
+          "n": 22,
+          "pct": 63.63636363636363,
+          "rate": 0.6363636363636364,
+          "success": 14
+        },
+        "top3_success": {
+          "n": 22,
+          "pct": 77.27272727272727,
+          "rate": 0.7727272727272727,
+          "success": 17
+        },
+        "top5_success": {
+          "n": 22,
+          "pct": 77.27272727272727,
+          "rate": 0.7727272727272727,
+          "success": 17
+        },
+        "wall_sec": {
+          "max": 6.4640822899964405,
+          "mean": 2.323422171045174,
+          "median": 1.4518584385004942,
+          "min": 0.39265478499874007,
+          "n": 22,
+          "p95": 6.240847707987996,
+          "sum": 51.11528776299383
+        },
+        "water_metrics_top1": {
+          "bridge_contact_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "cases_with_bridge_contact": 0,
+          "cases_with_displaced_water": 0,
+          "displaced_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "min_water_ligand_distance_angstrom": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null,
+            "n": 0,
+            "p95": null,
+            "sum": 0.0
+          },
+          "retained_binding_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 22,
+            "p95": 0.0,
+            "sum": 0.0
+          }
+        },
+        "zero_torch_cases": 22
+      }
+    },
+    "case_count": 22,
+    "case_summaries": [
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 5,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 8.648121513053326
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.5801936393660845,
+            "top1_success": true,
+            "wall_sec": 1.767034363001585
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 5,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 8.648120496340958
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -30.5445077563734,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 4,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.5801939885985922,
+            "top1_success": true,
+            "wall_sec": 1.4655940950033255
+          }
+        },
+        "case_id": "3uuo",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 5,
+        "raw_metal_counts": {
+          "MG": 2,
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 1,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 23.752522709915006
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.5802405698155351,
+            "top1_success": true,
+            "wall_sec": 1.0287502900027903
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 1,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 23.752522709915006
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.5802405698155351,
+            "top1_success": true,
+            "wall_sec": 0.9228879990114365
+          }
+        },
+        "case_id": "4abg",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 1,
+        "raw_metal_counts": {
+          "CA": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.2843299725959516,
+            "top1_success": true,
+            "wall_sec": 1.7418031840061303
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.2843299725959516,
+            "top1_success": true,
+            "wall_sec": 1.6275089779956033
+          }
+        },
+        "case_id": "4agn",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.8260745556913747,
+            "top1_success": true,
+            "wall_sec": 4.479462251998484
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.8260745556913747,
+            "top1_success": true,
+            "wall_sec": 4.693613520008512
+          }
+        },
+        "case_id": "4agp",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.4565993669591455,
+            "top1_success": false,
+            "wall_sec": 4.178108500986127
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.4565993669591455,
+            "top1_success": false,
+            "wall_sec": 3.8565344140079105
+          }
+        },
+        "case_id": "4agq",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 0,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.3124307678653673,
+            "top1_success": false,
+            "wall_sec": 3.1000615030061454
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 0,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.3124307678653673,
+            "top1_success": false,
+            "wall_sec": 2.821289915998932
+          }
+        },
+        "case_id": "4ea2",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 0,
+        "raw_metal_counts": {
+          "MG": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 4,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 16.5718208878143
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.3108539225788548,
+            "top1_success": true,
+            "wall_sec": 1.1893992210098077
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 4,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 16.5718208878143
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.3108539225788548,
+            "top1_success": true,
+            "wall_sec": 1.0193175780004822
+          }
+        },
+        "case_id": "4f9w",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 4,
+        "raw_metal_counts": {
+          "ZN": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 5,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 12.592345422167055
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.5714319624078055,
+            "top1_success": false,
+            "wall_sec": 1.0906764599931194
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 5,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 12.592345422167055
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.5714319624078055,
+            "top1_success": false,
+            "wall_sec": 1.2010902089969022
+          }
+        },
+        "case_id": "4gkm",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 5,
+        "raw_metal_counts": {
+          "MG": 4
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 7,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 5,
+              "min_distance_angstrom": 2.2652005244735425
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 3.651988915685927,
+            "top1_success": false,
+            "wall_sec": 6.534068969995133
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 7,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 5,
+              "min_distance_angstrom": 2.276635200503067
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -23.58338479567049,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.569877428132775,
+            "top1_success": true,
+            "wall_sec": 6.4640822899964405
+          }
+        },
+        "case_id": "4gr0",
+        "cropped_metal_count": 5,
+        "ligand_coordinating_atom_count": 7,
+        "raw_metal_counts": {
+          "CA": 3,
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 1,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.3701641242042741,
+            "top1_success": true,
+            "wall_sec": 1.1997408239985816
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 1,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.3701641242042741,
+            "top1_success": true,
+            "wall_sec": 1.438122781997663
+          }
+        },
+        "case_id": "4ih7",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 1,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.96061985862385
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.29083835887155274,
+            "top1_success": true,
+            "wall_sec": 0.6835625139938202
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.96061985862385
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.29083835887155274,
+            "top1_success": true,
+            "wall_sec": 0.6858503719995497
+          }
+        },
+        "case_id": "4j21",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.733971825505467
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.3954695964307198,
+            "top1_success": true,
+            "wall_sec": 1.0834825299971271
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.733971825505467
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.3954695964307198,
+            "top1_success": true,
+            "wall_sec": 1.1161289589945227
+          }
+        },
+        "case_id": "4j3l",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 3,
+        "raw_metal_counts": {
+          "ZN": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.777741541500635
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 3.8688404171240687,
+            "top1_success": false,
+            "wall_sec": 0.39667151399771683
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.777741541500635
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 3.8688404171240687,
+            "top1_success": false,
+            "wall_sec": 0.39265478499874007
+          }
+        },
+        "case_id": "4jsz",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 3,
+        "raw_metal_counts": {
+          "ZN": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.936244769897673
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.17468086453824178,
+            "top1_success": true,
+            "wall_sec": 0.713127627997892
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 1,
+              "min_distance_angstrom": 19.936244769897673
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.17468086453824178,
+            "top1_success": true,
+            "wall_sec": 0.7486902530072257
+          }
+        },
+        "case_id": "4kzq",
+        "cropped_metal_count": 1,
+        "ligand_coordinating_atom_count": 3,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 20.184925624679202
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.17252591072308132,
+            "top1_success": true,
+            "wall_sec": 0.7561133870040067
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 20.184925624679202
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.17252591072308132,
+            "top1_success": true,
+            "wall_sec": 0.7078616419894388
+          }
+        },
+        "case_id": "4kzu",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 19.603911881878265
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.546184203770948,
+            "top1_success": false,
+            "wall_sec": 0.6876662169961492
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 19.603911881878265
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.546184203770948,
+            "top1_success": false,
+            "wall_sec": 0.7197037849982735
+          }
+        },
+        "case_id": "4owm",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 3,
+        "raw_metal_counts": {
+          "MG": 4
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 8,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 4,
+              "min_distance_angstrom": 2.162891398796713
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 6.152542123333867,
+            "top1_success": false,
+            "wall_sec": 6.454389282007469
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 8,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 4,
+              "min_distance_angstrom": 2.3050758719875795
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -27.39917890068755,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.2550345017255762,
+            "top1_success": true,
+            "wall_sec": 6.240847707987996
+          }
+        },
+        "case_id": "4tmn",
+        "cropped_metal_count": 4,
+        "ligand_coordinating_atom_count": 8,
+        "raw_metal_counts": {
+          "CA": 4,
+          "ZN": 1
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.671460324835135,
+            "top1_success": true,
+            "wall_sec": 3.1119626889994834
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.671460324835135,
+            "top1_success": true,
+            "wall_sec": 3.5043981060007354
+          }
+        },
+        "case_id": "5a7b",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.9995341750048844,
+            "top1_success": true,
+            "wall_sec": 1.865503811990493
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 2,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 0,
+              "min_distance_angstrom": null
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.9995341750048844,
+            "top1_success": true,
+            "wall_sec": 1.8667196780006634
+          }
+        },
+        "case_id": "5aba",
+        "cropped_metal_count": 0,
+        "ligand_coordinating_atom_count": 2,
+        "raw_metal_counts": {
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 8.968407788313625
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.520516439153079,
+            "top1_success": false,
+            "wall_sec": 0.8582224590063561
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 3,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 8.968407872911047
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -11.926092957529178,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 2,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.520516417589842,
+            "top1_success": false,
+            "wall_sec": 0.918841467006132
+          }
+        },
+        "case_id": "5c28",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 3,
+        "raw_metal_counts": {
+          "MG": 2,
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 6,
+              "in_1.8_2.6_angstrom": false,
+              "metal_count": 2,
+              "min_distance_angstrom": 7.342964881785176
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.6131957865433902,
+            "top1_success": true,
+            "wall_sec": 3.921163991006324
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 6,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 2,
+              "min_distance_angstrom": 2.3010217487409856
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -28.690778466473013,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 8.553033929955733,
+            "top1_success": false,
+            "wall_sec": 3.761620093995589
+          }
+        },
+        "case_id": "5c2h",
+        "cropped_metal_count": 2,
+        "ligand_coordinating_atom_count": 6,
+        "raw_metal_counts": {
+          "MG": 2,
+          "ZN": 2
+        }
+      },
+      {
+        "arms": {
+          "metal_off": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 8,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 4,
+              "min_distance_angstrom": 2.1326652702300843
+            },
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.5225975129010325,
+            "top1_success": false,
+            "wall_sec": 5.060106727993116
+          },
+          "metal_on": {
+            "metal_metrics_top1": {
+              "coordinating_atom_count": 8,
+              "in_1.8_2.6_angstrom": true,
+              "metal_count": 4,
+              "min_distance_angstrom": 2.350490088587694
+            },
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": -21.493894509983072,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.449793503493837,
+            "top1_success": false,
+            "wall_sec": 4.941929132997757
+          }
+        },
+        "case_id": "5tmn",
+        "cropped_metal_count": 4,
+        "ligand_coordinating_atom_count": 8,
+        "raw_metal_counts": {
+          "CA": 4,
+          "ZN": 1
+        }
+      }
+    ],
+    "cases_with_cropped_metal": 16,
+    "cases_with_ligand_coordinating_atoms": 21,
+    "option_effect": {
+      "off_new_term_keys_present_cases": 0,
+      "on_metal_coordination_term_total_top5": -143.6378373867167,
+      "on_new_term_keys_present_cases": 22,
+      "on_nonzero_new_term_cases": 6
+    },
+    "paired": {
+      "all_poses_pb_chem_valid": {
+        "off": {
+          "n": 110,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 110
+        },
+        "on": {
+          "n": 110,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 110
+        }
+      },
+      "n_paired": 22,
+      "off_success": {
+        "n": 22,
+        "pct": 59.09090909090909,
+        "rate": 0.5909090909090909,
+        "success": 13
+      },
+      "paired_on_success": {
+        "n": 22,
+        "pct": 63.63636363636363,
+        "rate": 0.6363636363636364,
+        "success": 14
+      },
+      "pb_chem_valid_improvements": 0,
+      "pb_chem_valid_regression_case_ids": [],
+      "pb_chem_valid_regressions": 0,
+      "success_delta_count": 1,
+      "success_improvements": 2,
+      "success_regressions": 1,
+      "top1_rmsd_delta_on_minus_off": {
+        "max": 7.939838143412342,
+        "mean": 0.04033706147786248,
+        "median": 0.0,
+        "min": -4.897507621608291,
+        "n": 22,
+        "p95": 3.4923250769036684e-07,
+        "sum": 0.8874153525129742
+      },
+      "top1_success_mcnemar": {
+        "discordant_first_only": 2,
+        "discordant_second_only": 1,
+        "method": "exact two-sided McNemar binomial test",
+        "n_paired": 22,
+        "p_value": 1.0
+      },
+      "wall_overhead_sec": {
+        "max": 0.39243541700125206,
+        "mean": -0.035717752545183015,
+        "median": -0.02613423700677231,
+        "min": -0.32157408697821666,
+        "n": 22,
+        "p95": 0.23838195799908135,
+        "sum": -0.7857905559940264
+      }
+    },
+    "raw_metal_element_totals": {
+      "CA": 12,
+      "FE": 0,
+      "MG": 15,
+      "ZN": 30
+    },
+    "verdict": {
+      "metal_term_nonzero_cases": 6,
+      "note": "metal_coordination remains opt-in default off; uncalibrated chelation potential; report empirical deltas honestly, no claim flags.",
+      "off_top1_success": 13,
+      "on_top1_success": 14,
+      "pb_chem_valid_regressions": 0,
+      "pb_zero_regression_gate_pass": true,
+      "recommendation": "keep_default_off_opt_in_experimental",
+      "top1_success_delta": 1
+    }
+  },
+  "product_qualified": false,
+  "protocol": {
+    "budget": "frozen_flagship_e16_p32_thread4",
+    "eval_config": {
+      "ils_exhaustiveness": 16,
+      "ils_grid_spacing": 0.3,
+      "ils_mc_steps": 0,
+      "ils_n_polish": 32,
+      "ils_thread_count": 4,
+      "refine": true,
+      "rescorer_r2_enabled": true,
+      "rescorer_r2_model": "default",
+      "rescorer_r3_model": "r35",
+      "scorer_version": "v2",
+      "search_engine": "ils",
+      "top_k": 5
+    },
+    "option_visibility_check": "enabled arms must output score_terms metal_coordination/water_bridge/water_displacement keys; disabled default-off arms must omit them and match Wave A bit-exactly.",
+    "parallel_execution": {
+      "nominal_total_threads": 16,
+      "threads_per_worker": 4,
+      "workers": 4
+    },
+    "pb_audit": "external PoseBusters 0.3.1 redock on all available top-5 poses per case/arm against crystal ligand and the standard manifest prepared receptor PDB, following the Wave A PB audit convention (pipeline docking itself uses the raw RCSB-derived receptor PDB retaining metals/waters).",
+    "raw_receptor_handling": "raw RCSB cache PDB cleaned to polymer ATOM records (excluding any atom within 0.5 A of a crystal-ligand heavy atom, following the prepared-receptor convention) PLUS raw HETATM metal (Zn/Mg/Fe/Ca) and water (HOH/WAT/DOD/H2O) records; other organic HETATM ligand/cofactor records excluded; parsed through the pipeline with receptor_cleaning='rcsb_opt_in' (highest_occupancy altloc, record_unrepresented connectivity)."
+  },
+  "protocol_id": "step9-waveB-metal-coordination-and-binding-water-flagship-e16-p32-ab/1.0.0",
+  "schema_id": "betelgeuze.step9_waveB_metal_water_ab_report/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "water_subset": {
+    "arms": {
+      "water_off": {
+        "all_poses_pb_chem_valid": {
+          "n": 60,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 60
+        },
+        "arm": "water_off",
+        "metal_distance_top1": {
+          "defined_cases": 0,
+          "in_1.8_2.6_count": 0,
+          "in_1.8_2.6_fraction_of_defined": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "n": 0,
+          "p95": null,
+          "sum": 0.0
+        },
+        "n_cases": 12,
+        "n_failed": 0,
+        "n_ok": 12,
+        "new_term_keys_present_cases": 0,
+        "new_term_nonzero_cases": 0,
+        "new_terms_top5_sum": {
+          "metal_coordination": 0.0,
+          "water_bridge": 0.0,
+          "water_displacement": 0.0
+        },
+        "pb_eval_sec": {
+          "max": 38.72418372100219,
+          "mean": 5.926445547165106,
+          "median": 2.532511021498067,
+          "min": 1.136942162993364,
+          "n": 12,
+          "p95": 38.72418372100219,
+          "sum": 71.11734656598128
+        },
+        "top1_pb_chem_valid": {
+          "n": 12,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 12
+        },
+        "top1_rmsd": {
+          "max": 15.786269475119079,
+          "mean": 4.106626014353686,
+          "median": 1.925116417659993,
+          "min": 0.5801936393660845,
+          "n": 12,
+          "p95": 15.786269475119079,
+          "sum": 49.27951217224422
+        },
+        "top1_success": {
+          "n": 12,
+          "pct": 58.333333333333336,
+          "rate": 0.5833333333333334,
+          "success": 7
+        },
+        "top3_success": {
+          "n": 12,
+          "pct": 66.66666666666667,
+          "rate": 0.6666666666666666,
+          "success": 8
+        },
+        "top5_success": {
+          "n": 12,
+          "pct": 66.66666666666667,
+          "rate": 0.6666666666666666,
+          "success": 8
+        },
+        "wall_sec": {
+          "max": 20.800560564006446,
+          "mean": 8.408299865584317,
+          "median": 4.341345369495684,
+          "min": 1.25059709699417,
+          "n": 12,
+          "p95": 20.800560564006446,
+          "sum": 100.89959838701179
+        },
+        "water_metrics_top1": {
+          "bridge_contact_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 12,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "cases_with_bridge_contact": 0,
+          "cases_with_displaced_water": 0,
+          "displaced_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 12,
+            "p95": 0.0,
+            "sum": 0.0
+          },
+          "min_water_ligand_distance_angstrom": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "min": null,
+            "n": 0,
+            "p95": null,
+            "sum": 0.0
+          },
+          "retained_binding_water_count": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 12,
+            "p95": 0.0,
+            "sum": 0.0
+          }
+        },
+        "zero_torch_cases": 12
+      },
+      "water_on": {
+        "all_poses_pb_chem_valid": {
+          "n": 60,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 60
+        },
+        "arm": "water_on",
+        "metal_distance_top1": {
+          "defined_cases": 0,
+          "in_1.8_2.6_count": 0,
+          "in_1.8_2.6_fraction_of_defined": null,
+          "max": null,
+          "mean": null,
+          "median": null,
+          "min": null,
+          "n": 0,
+          "p95": null,
+          "sum": 0.0
+        },
+        "n_cases": 12,
+        "n_failed": 0,
+        "n_ok": 12,
+        "new_term_keys_present_cases": 12,
+        "new_term_nonzero_cases": 11,
+        "new_terms_top5_sum": {
+          "metal_coordination": 0.0,
+          "water_bridge": -426.66153541845694,
+          "water_displacement": 0.06454413149607499
+        },
+        "pb_eval_sec": {
+          "max": 37.81334285099001,
+          "mean": 4.790562670747022,
+          "median": 1.605247135492391,
+          "min": 0.6574620379979024,
+          "n": 12,
+          "p95": 37.81334285099001,
+          "sum": 57.48675204896426
+        },
+        "top1_pb_chem_valid": {
+          "n": 12,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 12
+        },
+        "top1_rmsd": {
+          "max": 12.026971523639313,
+          "mean": 4.5659103376005,
+          "median": 3.650419659183399,
+          "min": 0.34559058273160165,
+          "n": 12,
+          "p95": 12.026971523639313,
+          "sum": 54.79092405120601
+        },
+        "top1_success": {
+          "n": 12,
+          "pct": 41.666666666666664,
+          "rate": 0.4166666666666667,
+          "success": 5
+        },
+        "top3_success": {
+          "n": 12,
+          "pct": 50.0,
+          "rate": 0.5,
+          "success": 6
+        },
+        "top5_success": {
+          "n": 12,
+          "pct": 50.0,
+          "rate": 0.5,
+          "success": 6
+        },
+        "wall_sec": {
+          "max": 19.831490700002178,
+          "mean": 7.9001566463315,
+          "median": 4.742115682995063,
+          "min": 1.2580175710027106,
+          "n": 12,
+          "p95": 19.831490700002178,
+          "sum": 94.801879755978
+        },
+        "water_metrics_top1": {
+          "bridge_contact_count": {
+            "max": 10.0,
+            "mean": 5.333333333333333,
+            "median": 6.5,
+            "min": 0.0,
+            "n": 12,
+            "p95": 10.0,
+            "sum": 64.0
+          },
+          "cases_with_bridge_contact": 11,
+          "cases_with_displaced_water": 2,
+          "displaced_water_count": {
+            "max": 1.0,
+            "mean": 0.16666666666666666,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 12,
+            "p95": 1.0,
+            "sum": 2.0
+          },
+          "min_water_ligand_distance_angstrom": {
+            "max": 4.850600630811781,
+            "mean": 3.063088361194559,
+            "median": 2.921636865404748,
+            "min": 2.660128898217735,
+            "n": 12,
+            "p95": 4.850600630811781,
+            "sum": 36.75706033433471
+          },
+          "retained_binding_water_count": {
+            "max": 46.0,
+            "mean": 20.916666666666668,
+            "median": 14.0,
+            "min": 10.0,
+            "n": 12,
+            "p95": 46.0,
+            "sum": 251.0
+          }
+        },
+        "zero_torch_cases": 12
+      }
+    },
+    "case_count": 12,
+    "case_summaries": [
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.743479746763257,
+            "top1_success": false,
+            "wall_sec": 4.374725417001173,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -55.11330573004581,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.537935307200791,
+            "top1_success": false,
+            "wall_sec": 4.791134052997222,
+            "water_metrics_top1": {
+              "bridge_contact_count": 7,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.9078781975931896,
+              "retained_water_count": 15
+            }
+          }
+        },
+        "case_id": "1a30",
+        "raw_water_in_pocket_count": 34,
+        "retained_binding_water_count": 15,
+        "water_identification": {
+          "candidate_water_count": 183,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            8.7288,
+            25.6188,
+            4.6823
+          ],
+          "pocket_radius_angstrom": 14.495293741332045,
+          "selected_water_count": 15
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 8.365441981201078,
+            "top1_success": false,
+            "wall_sec": 19.975498170999344,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -57.14843073272533,
+              "water_displacement": 0.0077161294591120335
+            },
+            "nonzero_new_term_poses": 6,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 12.026971523639313,
+            "top1_success": false,
+            "wall_sec": 19.831490700002178,
+            "water_metrics_top1": {
+              "bridge_contact_count": 8,
+              "displaced_water_count": 1,
+              "min_water_ligand_distance_angstrom": 2.7433736440879573,
+              "retained_water_count": 30
+            }
+          }
+        },
+        "case_id": "3ag9",
+        "raw_water_in_pocket_count": 47,
+        "retained_binding_water_count": 30,
+        "water_identification": {
+          "candidate_water_count": 134,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            14.1767,
+            8.749,
+            6.9806
+          ],
+          "pocket_radius_angstrom": 23.68235502753052,
+          "selected_water_count": 30
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.6452886596993723,
+            "top1_success": true,
+            "wall_sec": 17.686532306004665,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -50.92108740597234,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.1706163996079186,
+            "top1_success": false,
+            "wall_sec": 18.772526664994075,
+            "water_metrics_top1": {
+              "bridge_contact_count": 8,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.7112966627051622,
+              "retained_water_count": 29
+            }
+          }
+        },
+        "case_id": "3bv9",
+        "raw_water_in_pocket_count": 58,
+        "retained_binding_water_count": 29,
+        "water_identification": {
+          "candidate_water_count": 175,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            13.4312,
+            16.8991,
+            16.0155
+          ],
+          "pocket_radius_angstrom": 17.130758422644337,
+          "selected_water_count": 29
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.6202077428605693,
+            "top1_success": true,
+            "wall_sec": 3.0132028050138615,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -26.495450663107725,
+              "water_displacement": 0.000960300701014768
+            },
+            "nonzero_new_term_poses": 6,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.284482079587435,
+            "top1_success": true,
+            "wall_sec": 3.3975601389975054,
+            "water_metrics_top1": {
+              "bridge_contact_count": 5,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.9353955332163064,
+              "retained_water_count": 13
+            }
+          }
+        },
+        "case_id": "3up2",
+        "raw_water_in_pocket_count": 24,
+        "retained_binding_water_count": 13,
+        "water_identification": {
+          "candidate_water_count": 60,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            4.9824,
+            31.1048,
+            5.3956
+          ],
+          "pocket_radius_angstrom": 14.452607697747837,
+          "selected_water_count": 13
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 15.786269475119079,
+            "top1_success": false,
+            "wall_sec": 20.800560564006446,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -66.96113270203836,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 9.861696874430802,
+            "top1_success": false,
+            "wall_sec": 16.847340688007534,
+            "water_metrics_top1": {
+              "bridge_contact_count": 8,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.8584321063911076,
+              "retained_water_count": 46
+            }
+          }
+        },
+        "case_id": "3uri",
+        "raw_water_in_pocket_count": 110,
+        "retained_binding_water_count": 46,
+        "water_identification": {
+          "candidate_water_count": 286,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            2.8964,
+            31.6942,
+            16.7074
+          ],
+          "pocket_radius_angstrom": 22.325601248398666,
+          "selected_water_count": 46
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 7.710022794726628,
+            "top1_success": false,
+            "wall_sec": 12.808974936997402,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -57.360920150879394,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 9.513919731077808,
+            "top1_success": false,
+            "wall_sec": 9.780478586995741,
+            "water_metrics_top1": {
+              "bridge_contact_count": 10,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 3.026015333185417,
+              "retained_water_count": 30
+            }
+          }
+        },
+        "case_id": "3utu",
+        "raw_water_in_pocket_count": 44,
+        "retained_binding_water_count": 30,
+        "water_identification": {
+          "candidate_water_count": 99,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            16.5199,
+            -14.7813,
+            23.2347
+          ],
+          "pocket_radius_angstrom": 17.36235028121193,
+          "selected_water_count": 30
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.5801936393660845,
+            "top1_success": true,
+            "wall_sec": 1.767034363001585,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -59.09098147507149,
+              "water_displacement": 0.05586770133594819
+            },
+            "nonzero_new_term_poses": 10,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 6.784089808051136,
+            "top1_success": false,
+            "wall_sec": 1.5260316659987438,
+            "water_metrics_top1": {
+              "bridge_contact_count": 9,
+              "displaced_water_count": 1,
+              "min_water_ligand_distance_angstrom": 2.660128898217735,
+              "retained_water_count": 13
+            }
+          }
+        },
+        "case_id": "3uuo",
+        "raw_water_in_pocket_count": 19,
+        "retained_binding_water_count": 13,
+        "water_identification": {
+          "candidate_water_count": 54,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            4.6714,
+            12.8101,
+            43.7232
+          ],
+          "pocket_radius_angstrom": 13.085308789058056,
+          "selected_water_count": 13
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.3161329076525123,
+            "top1_success": true,
+            "wall_sec": 1.25059709699417,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -4.127567850710708,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 3,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.34559058273160165,
+            "top1_success": true,
+            "wall_sec": 1.2580175710027106,
+            "water_metrics_top1": {
+              "bridge_contact_count": 1,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 3.0885958163794744,
+              "retained_water_count": 13
+            }
+          }
+        },
+        "case_id": "3wtj",
+        "raw_water_in_pocket_count": 20,
+        "retained_binding_water_count": 13,
+        "water_identification": {
+          "candidate_water_count": 86,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            30.5348,
+            -26.6636,
+            -28.8648
+          ],
+          "pocket_radius_angstrom": 13.99124677217867,
+          "selected_water_count": 13
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.8768838643940091,
+            "top1_success": true,
+            "wall_sec": 3.8984008230036125,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -38.05041607795996,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 5.1302229187588795,
+            "top1_success": false,
+            "wall_sec": 4.693097312992904,
+            "water_metrics_top1": {
+              "bridge_contact_count": 6,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.965586135760879,
+              "retained_water_count": 27
+            }
+          }
+        },
+        "case_id": "3wz8",
+        "raw_water_in_pocket_count": 65,
+        "retained_binding_water_count": 27,
+        "water_identification": {
+          "candidate_water_count": 363,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            23.5214,
+            3.3803,
+            58.5984
+          ],
+          "pocket_radius_angstrom": 15.7368216679862,
+          "selected_water_count": 27
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 2.8035050433168847,
+            "top1_success": false,
+            "wall_sec": 3.5006179890042404,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -4.474778322087389,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 4,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.6145292884345437,
+            "top1_success": true,
+            "wall_sec": 3.1355643779970706,
+            "water_metrics_top1": {
+              "bridge_contact_count": 1,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 2.8688213136203484,
+              "retained_water_count": 12
+            }
+          }
+        },
+        "case_id": "3zdg",
+        "raw_water_in_pocket_count": 15,
+        "retained_binding_water_count": 12,
+        "water_identification": {
+          "candidate_water_count": 93,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            -101.1143,
+            38.0729,
+            26.0822
+          ],
+          "pocket_radius_angstrom": 12.25723244139965,
+          "selected_water_count": 12
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 1.973348970925977,
+            "top1_success": true,
+            "wall_sec": 7.515488592995098,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.7133149686419427,
+            "top1_success": true,
+            "wall_sec": 6.654959631996462,
+            "water_metrics_top1": {
+              "bridge_contact_count": 0,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 4.850600630811781,
+              "retained_water_count": 13
+            }
+          }
+        },
+        "case_id": "3zso",
+        "raw_water_in_pocket_count": 38,
+        "retained_binding_water_count": 13,
+        "water_identification": {
+          "candidate_water_count": 98,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            -10.0952,
+            46.0225,
+            1.3942
+          ],
+          "pocket_radius_angstrom": 16.72937549357417,
+          "selected_water_count": 13
+        }
+      },
+      {
+        "arms": {
+          "water_off": {
+            "new_term_keys_present": false,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": 0.0,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 0,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.8587373462187733,
+            "top1_success": true,
+            "wall_sec": 4.307965321990196,
+            "water_metrics_top1": {}
+          },
+          "water_on": {
+            "new_term_keys_present": true,
+            "new_terms_top5_sum": {
+              "metal_coordination": 0.0,
+              "water_bridge": -6.917464307858478,
+              "water_displacement": 0.0
+            },
+            "nonzero_new_term_poses": 5,
+            "pb_chem_valid_pose_count": 5,
+            "status": "ok",
+            "top1_pb_chem_valid": true,
+            "top1_rmsd": 0.8075545690438283,
+            "top1_success": true,
+            "wall_sec": 4.113678363995859,
+            "water_metrics_top1": {
+              "bridge_contact_count": 1,
+              "displaced_water_count": 0,
+              "min_water_ligand_distance_angstrom": 3.1409360623653506,
+              "retained_water_count": 10
+            }
+          }
+        },
+        "case_id": "3zsx",
+        "raw_water_in_pocket_count": 20,
+        "retained_binding_water_count": 10,
+        "water_identification": {
+          "candidate_water_count": 80,
+          "hbond_distance_cutoff_angstrom": 3.5,
+          "min_receptor_hbonds": 2,
+          "pocket_center": [
+            -10.9189,
+            46.0192,
+            1.077
+          ],
+          "pocket_radius_angstrom": 14.992994239477317,
+          "selected_water_count": 10
+        }
+      }
+    ],
+    "option_effect": {
+      "off_new_term_keys_present_cases": 0,
+      "on_new_term_keys_present_cases": 12,
+      "on_nonzero_new_term_cases": 11,
+      "on_water_bridge_term_total_top5": -426.66153541845694,
+      "on_water_displacement_term_total_top5": 0.06454413149607499
+    },
+    "paired": {
+      "all_poses_pb_chem_valid": {
+        "off": {
+          "n": 60,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 60
+        },
+        "on": {
+          "n": 60,
+          "pct": 100.0,
+          "rate": 1.0,
+          "success": 60
+        }
+      },
+      "n_paired": 12,
+      "off_success": {
+        "n": 12,
+        "pct": 58.333333333333336,
+        "rate": 0.5833333333333334,
+        "success": 7
+      },
+      "paired_on_success": {
+        "n": 12,
+        "pct": 41.666666666666664,
+        "rate": 0.4166666666666667,
+        "success": 5
+      },
+      "pb_chem_valid_improvements": 0,
+      "pb_chem_valid_regression_case_ids": [],
+      "pb_chem_valid_regressions": 0,
+      "success_delta_count": -2,
+      "success_improvements": 1,
+      "success_regressions": 3,
+      "top1_rmsd_delta_on_minus_off": {
+        "max": 6.203896168685052,
+        "mean": 0.4592843232468145,
+        "median": 0.23707248136680065,
+        "min": -5.924572600688277,
+        "n": 12,
+        "p95": 6.203896168685052,
+        "sum": 5.511411878961773
+      },
+      "top1_success_mcnemar": {
+        "discordant_first_only": 1,
+        "discordant_second_only": 3,
+        "method": "exact two-sided McNemar binomial test",
+        "n_paired": 12,
+        "p_value": 0.625
+      },
+      "wall_overhead_sec": {
+        "max": 1.08599435898941,
+        "mean": -0.5081432192528155,
+        "median": -0.16914721449575154,
+        "min": -3.9532198759989114,
+        "n": 12,
+        "p95": 1.08599435898941,
+        "sum": -6.097718631033786
+      }
+    },
+    "verdict": {
+      "note": "keep_binding_waters remains opt-in default off; geometric water definitions are uncalibrated; report empirical deltas honestly, no claim flags.",
+      "off_top1_success": 7,
+      "on_top1_success": 5,
+      "pb_chem_valid_regressions": 0,
+      "pb_zero_regression_gate_pass": true,
+      "preserved_binding_water_total": 251,
+      "recommendation": "keep_default_off_opt_in_experimental",
+      "top1_success_delta": -2,
+      "water_term_nonzero_cases": 11
+    }
+  }
+}

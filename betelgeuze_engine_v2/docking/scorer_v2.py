@@ -77,6 +77,51 @@ _HYDROPHOBIC_HALOGENS = frozenset({"CL", "BR", "I"})
 _COULOMB_CONST_DIV_4 = 332.0637 / 4.0
 _R_SAFE_EPS = 1.0e-12
 
+# Receptor flag bitmap layout (shared with Rust REC_FLAG_* bits).
+RECEPTOR_FLAG_HYDROPHOBIC = 0x01
+RECEPTOR_FLAG_DONOR = 0x02
+RECEPTOR_FLAG_ACCEPTOR = 0x04
+RECEPTOR_FLAG_METAL = 0x08
+RECEPTOR_FLAG_BINDING_WATER = 0x10
+
+BINDING_WATER_RESIDUE_NAMES: frozenset[str] = frozenset(
+    {"HOH", "WAT", "DOD", "H2O"}
+)
+
+# Uncalibrated opt-in metal-coordination chelation well constants (Angstrom /
+# kcal/mol).  Chosen for a smooth finite C1 well centered at 2.15 A with a
+# short-range bounded repulsive wall and finite cutoff; not a calibrated force
+# field or affinity claim.
+METAL_COORDINATION_R0_ANGSTROM = 2.15
+METAL_COORDINATION_SIGMA_ANGSTROM = 0.55
+METAL_COORDINATION_WELL_DEPTH_KCAL = 2.5
+METAL_COORDINATION_REP_START_ANGSTROM = 1.95
+METAL_COORDINATION_REP_FLOOR_ANGSTROM = 1.20
+METAL_COORDINATION_REP_DEPTH_KCAL = 12.0
+METAL_COORDINATION_CUTOFF_ON_ANGSTROM = 4.0
+METAL_COORDINATION_CUTOFF_OFF_ANGSTROM = 5.0
+
+# Uncalibrated opt-in binding-water v2 constants: stricter structural filter
+# (max 3 waters, hard cap 4; <=3.2 A H-bonds to >=2 distinct protein residues;
+# >=8 protein heavy atoms within a 6.0 A burial shell) and two-scale bounded
+# energies (bridge <=0.5 kcal/mol per water; finite displacement <=3.0 kcal/mol
+# per water).
+BINDING_WATER_MAX_WATERS = 3
+BINDING_WATER_HARD_MAX_WATERS = 4
+WATER_HBOND_DISTANCE_CUTOFF_ANGSTROM = 3.2
+WATER_MIN_DISTINCT_PROTEIN_RESIDUES = 2
+WATER_BURIAL_SHELL_ANGSTROM = 6.0
+WATER_MIN_PROTEIN_HEAVY_ATOMS = 8
+WATER_BRIDGE_R0_ANGSTROM = 2.85
+WATER_BRIDGE_SIGMA_ANGSTROM = 0.45
+WATER_BRIDGE_CONTACT_DEPTH_KCAL = 1.0
+WATER_BRIDGE_CAP_KCAL = 0.5
+WATER_BRIDGE_CUTOFF_ON_ANGSTROM = 3.0
+WATER_BRIDGE_CUTOFF_OFF_ANGSTROM = 3.2
+WATER_DISPLACE_CAP_KCAL = 3.0
+WATER_DISPLACE_HI_FRACTION = 0.85
+WATER_DISPLACE_FLOOR_FRACTION = 0.45
+
 
 def scorer_v2_heavy_radius(element: str) -> float:
     """Return calibrated heavy-atom radius in Angstrom; fail-closed on unknown elements."""
@@ -106,6 +151,9 @@ class ScorerV2Config:
     core_vdw_ratio: float = 0.77
     w_core: float = 80.0
     hbond_mode: Literal["nondirectional", "directional"] = "nondirectional"
+    metal_coordination: bool = False
+    keep_binding_waters: bool = False
+    flex_residues: Sequence[str] | None = None
 
     def __post_init__(self) -> None:
         if self.hbond_mode not in {"nondirectional", "directional"}:
@@ -114,6 +162,16 @@ class ScorerV2Config:
             raise ValueError("require 0 < r_on < r_cut")
         if not (0.0 < self.soft_rep_scale <= 1.0):
             raise ValueError("soft_rep_scale must be in (0, 1]")
+        if not isinstance(self.metal_coordination, bool):
+            raise ValueError("metal_coordination must be a bool")
+        if not isinstance(self.keep_binding_waters, bool):
+            raise ValueError("keep_binding_waters must be a bool")
+        from betelgeuze_engine_v2.docking import flex_sidechains
+
+        normalized_flex = flex_sidechains.normalize_flex_residue_tokens(
+            self.flex_residues
+        )
+        object.__setattr__(self, "flex_residues", normalized_flex)
 
 
 @dataclass(frozen=True)
@@ -145,6 +203,10 @@ class ScorerV2Typing:
 
     internal_pairs: tuple[tuple[int, int], ...]  # strictly upper-triangular heavy indices hi < hk
     internal_rep_only_pairs: tuple[tuple[int, int, float], ...]  # (li, lk, r_core) pure repulsive guard
+    # Opt-in feature typing (appended for backwards compatibility).
+    lig_heavy_metal_coordinating: tuple[bool, ...] = ()
+    rec_heavy_binding_water: tuple[bool, ...] = ()
+    rec_heavy_flexible_sidechain: tuple[bool, ...] = ()
 
 
 def _build_bond_adjacency(system: AllAtomSystem) -> tuple[list[list[int]], dict[tuple[int, int], float]]:
@@ -447,12 +509,336 @@ def _build_internal_pairs(
     return tuple(heavy_pairs), tuple(rep_only_pairs)
 
 
+def identify_binding_waters(
+    receptor: AllAtomSystem,
+    *,
+    pocket_center: Sequence[float] | None = None,
+    pocket_radius_angstrom: float | None = None,
+    pocket_size: Sequence[float] | None = None,
+    max_waters: int = BINDING_WATER_MAX_WATERS,
+    hbond_distance_cutoff_angstrom: float = WATER_HBOND_DISTANCE_CUTOFF_ANGSTROM,
+    min_distinct_protein_residues: int = WATER_MIN_DISTINCT_PROTEIN_RESIDUES,
+    burial_shell_angstrom: float = WATER_BURIAL_SHELL_ANGSTROM,
+    min_protein_heavy_atoms: int = WATER_MIN_PROTEIN_HEAVY_ATOMS,
+) -> dict[str, Any]:
+    """Deterministically identify up to ``max_waters`` structural pocket waters.
+
+    v2 structural filter (all criteria deterministic):
+
+    * candidate water is an oxygen atom in a ``HOH/WAT/DOD/H2O`` residue inside
+      the pocket radius (explicit radius or half-diagonal of the pocket box);
+    * it forms H-bonds (distance <= ``hbond_distance_cutoff_angstrom``, default
+      3.2 A) with polar N/O/S/F atoms belonging to at least
+      ``min_distinct_protein_residues`` (default 2) distinct polymer protein
+      residues;
+    * it is buried: at least ``min_protein_heavy_atoms`` (default 8) polymer
+      protein heavy atoms lie within ``burial_shell_angstrom`` (default 6.0 A).
+
+    Qualifying waters are ranked deterministically by
+    ``(pocket_distance, -hbond_residue_count, -burial_heavy_atom_count,
+    atom_index)`` (pocket-center proximity first, then stronger H-bond/burial
+    network) and capped at ``max_waters`` (default 3, hard cap 4).  This
+    is an uncalibrated geometric selection rule, not a validated water
+    thermodynamics claim.
+    """
+
+    if not isinstance(receptor, AllAtomSystem):
+        raise TypeError("receptor must be an AllAtomSystem")
+    if (
+        not isinstance(max_waters, int)
+        or isinstance(max_waters, bool)
+        or max_waters < 1
+        or max_waters > BINDING_WATER_HARD_MAX_WATERS
+    ):
+        raise ValueError(
+            f"max_waters must be an integer in [1, {BINDING_WATER_HARD_MAX_WATERS}]"
+        )
+    if not (
+        isinstance(hbond_distance_cutoff_angstrom, (int, float))
+        and not isinstance(hbond_distance_cutoff_angstrom, bool)
+        and math.isfinite(float(hbond_distance_cutoff_angstrom))
+        and float(hbond_distance_cutoff_angstrom) > 0.0
+    ):
+        raise ValueError("hbond_distance_cutoff_angstrom must be finite and positive")
+    if (
+        not isinstance(min_distinct_protein_residues, int)
+        or isinstance(min_distinct_protein_residues, bool)
+        or min_distinct_protein_residues < 1
+    ):
+        raise ValueError("min_distinct_protein_residues must be a positive integer")
+    if (
+        not isinstance(burial_shell_angstrom, (int, float))
+        or isinstance(burial_shell_angstrom, bool)
+        or not math.isfinite(float(burial_shell_angstrom))
+        or float(burial_shell_angstrom) <= 0.0
+    ):
+        raise ValueError("burial_shell_angstrom must be finite and positive")
+    if (
+        not isinstance(min_protein_heavy_atoms, int)
+        or isinstance(min_protein_heavy_atoms, bool)
+        or min_protein_heavy_atoms < 0
+    ):
+        raise ValueError("min_protein_heavy_atoms must be a non-negative integer")
+    if pocket_radius_angstrom is None and pocket_size is not None:
+        size_values = [float(value) for value in pocket_size]
+        if len(size_values) != 3 or any(
+            not math.isfinite(value) or value <= 0.0 for value in size_values
+        ):
+            raise ValueError("pocket_size must contain three finite positive numbers")
+        resolved_radius: float | None = 0.5 * math.sqrt(
+            sum(value * value for value in size_values)
+        )
+    elif pocket_radius_angstrom is not None:
+        resolved_radius = float(pocket_radius_angstrom)
+        if not math.isfinite(resolved_radius) or resolved_radius <= 0.0:
+            raise ValueError("pocket_radius_angstrom must be finite and positive")
+    else:
+        resolved_radius = None
+    center_array: np.ndarray | None = None
+    if pocket_center is not None:
+        center_values = [float(value) for value in pocket_center]
+        if len(center_values) != 3 or not all(
+            math.isfinite(value) for value in center_values
+        ):
+            raise ValueError("pocket_center must contain three finite numbers")
+        center_array = np.asarray(center_values, dtype=np.float64)
+
+    coords = np.asarray(receptor.coordinates_np[0], dtype=np.float64)
+    polar_coords: list[tuple[float, float, float]] = []
+    polar_indices: list[int] = []
+    polar_residues: list[int] = []
+    protein_heavy_coords: list[tuple[float, float, float]] = []
+    protein_heavy_residues: list[int] = []
+    for atom in receptor.atoms:
+        elem = str(atom.element).upper()
+        if elem in _HYDROGEN_ELEMENTS:
+            continue
+        residue = (
+            receptor.residues[int(atom.residue_index)]
+            if 0 <= int(atom.residue_index) < len(receptor.residues)
+            else None
+        )
+        res_name = (
+            str(residue.name).strip().upper() if residue is not None else ""
+        )
+        if res_name in BINDING_WATER_RESIDUE_NAMES:
+            continue
+        is_protein = bool(
+            residue is not None
+            and str(residue.entity_type).strip().lower() == "polymer"
+        )
+        if not is_protein:
+            continue
+        row = coords[int(atom.index)]
+        xyz = (float(row[0]), float(row[1]), float(row[2]))
+        if elem in SCORER_V2_METAL_ELEMENTS:
+            continue
+        protein_heavy_coords.append(xyz)
+        protein_heavy_residues.append(int(atom.residue_index))
+        if elem in {"N", "O", "S", "F"}:
+            polar_indices.append(int(atom.index))
+            polar_coords.append(xyz)
+            polar_residues.append(int(atom.residue_index))
+    polar_arr = (
+        np.asarray(polar_coords, dtype=np.float64).reshape(-1, 3)
+        if polar_coords
+        else np.zeros((0, 3), dtype=np.float64)
+    )
+    protein_arr = (
+        np.asarray(protein_heavy_coords, dtype=np.float64).reshape(-1, 3)
+        if protein_heavy_coords
+        else np.zeros((0, 3), dtype=np.float64)
+    )
+    polar_residue_arr = np.asarray(polar_residues, dtype=np.int64)
+    cutoff_sq = float(hbond_distance_cutoff_angstrom) ** 2
+    burial_sq = float(burial_shell_angstrom) ** 2
+
+    residue_atom_lists = {
+        int(residue.index): tuple(int(v) for v in residue.atom_indices)
+        for residue in receptor.residues
+    }
+    candidates: list[dict[str, Any]] = []
+    for residue in sorted(receptor.residues, key=lambda item: int(item.index)):
+        res_name = str(residue.name).strip().upper()
+        if res_name not in BINDING_WATER_RESIDUE_NAMES:
+            continue
+        for atom_index in residue_atom_lists[int(residue.index)]:
+            atom = receptor.atoms[atom_index]
+            if str(atom.element).upper() != "O":
+                continue
+            position = coords[atom_index]
+            pocket_distance: float | None = None
+            if center_array is not None:
+                diff = position - center_array
+                pocket_distance = float(math.sqrt(float(np.dot(diff, diff))))
+            in_pocket = True
+            if pocket_distance is not None and resolved_radius is not None:
+                in_pocket = bool(
+                    pocket_distance <= float(resolved_radius) + 1.0e-9
+                )
+            partner_indices: list[int] = []
+            distinct_partner_residues: list[int] = []
+            if polar_arr.shape[0] > 0:
+                delta = polar_arr - position[None, :]
+                distance_squared = np.sum(delta * delta, axis=1)
+                hits = np.flatnonzero(distance_squared <= cutoff_sq)
+                partner_indices = [int(polar_indices[int(k)]) for k in hits]
+                distinct_partner_residues = sorted(
+                    {int(polar_residue_arr[int(k)]) for k in hits}
+                )
+            burial_heavy_atom_count = 0
+            if protein_arr.shape[0] > 0:
+                delta_b = protein_arr - position[None, :]
+                burial_heavy_atom_count = int(
+                    np.count_nonzero(np.sum(delta_b * delta_b, axis=1) <= burial_sq)
+                )
+            qualifies = bool(
+                in_pocket
+                and len(distinct_partner_residues)
+                >= int(min_distinct_protein_residues)
+                and burial_heavy_atom_count >= int(min_protein_heavy_atoms)
+            )
+            entry = {
+                "residue_index": int(residue.index),
+                "residue_name": res_name,
+                "atom_index": int(atom_index),
+                "coordinates": [
+                    float(position[0]),
+                    float(position[1]),
+                    float(position[2]),
+                ],
+                "pocket_distance_angstrom": pocket_distance,
+                "in_pocket": bool(in_pocket),
+                "receptor_hbond_partner_indices": partner_indices,
+                "receptor_hbond_count": int(len(partner_indices)),
+                "receptor_hbond_residue_indices": distinct_partner_residues,
+                "receptor_hbond_residue_count": int(
+                    len(distinct_partner_residues)
+                ),
+                "burial_heavy_atom_count": int(burial_heavy_atom_count),
+                "qualifies": qualifies,
+            }
+            candidates.append(entry)
+    candidates.sort(key=lambda item: item["atom_index"])
+    qualifying = [entry for entry in candidates if entry["qualifies"]]
+    qualifying.sort(
+        key=lambda item: (
+            (
+                float("inf")
+                if item["pocket_distance_angstrom"] is None
+                else float(item["pocket_distance_angstrom"])
+            ),
+            -int(item["receptor_hbond_residue_count"]),
+            -int(item["burial_heavy_atom_count"]),
+            int(item["atom_index"]),
+        )
+    )
+    selected = qualifying[: int(max_waters)]
+    return {
+        "schema_id": "betelgeuze.engine_v2_binding_water_identification/2.0.0",
+        "pocket_center": (
+            None
+            if center_array is None
+            else [float(value) for value in center_array.tolist()]
+        ),
+        "pocket_radius_angstrom": resolved_radius,
+        "hbond_distance_cutoff_angstrom": float(
+            hbond_distance_cutoff_angstrom
+        ),
+        "min_distinct_protein_residues": int(min_distinct_protein_residues),
+        # Backward-compatible key for Wave B report runners/tools; v2 uses
+        # distinct protein residues (not raw H-bond contact count).
+        "min_receptor_hbonds": int(min_distinct_protein_residues),
+        "burial_shell_angstrom": float(burial_shell_angstrom),
+        "min_protein_heavy_atoms": int(min_protein_heavy_atoms),
+        "max_waters": int(max_waters),
+        "hard_max_waters": int(BINDING_WATER_HARD_MAX_WATERS),
+        "water_residue_names": sorted(BINDING_WATER_RESIDUE_NAMES),
+        "candidate_water_count": int(len(candidates)),
+        "qualifying_water_count": int(len(qualifying)),
+        "selected_water_count": int(len(selected)),
+        "selected_atom_indices": [int(item["atom_index"]) for item in selected],
+        "candidates": candidates,
+        "selected": selected,
+    }
+
+def _ligand_is_metal_coordinating(
+    ligand: AllAtomSystem,
+    atom_index: int,
+    *,
+    element: str,
+    is_acceptor: bool,
+    attached_h: Sequence[int],
+    adjacency: Sequence[Sequence[int]],
+) -> bool:
+    atom = ligand.atoms[atom_index]
+    formal_charge = int(atom.formal_charge)
+    elem = str(element).upper()
+    if elem == "O":
+        return bool(formal_charge <= 0)
+    if elem == "S":
+        return bool(formal_charge < 0 or is_acceptor)
+    if elem == "N":
+        if formal_charge > 0:
+            return False
+        heavy_neighbors = [
+            nb
+            for nb in adjacency[atom_index]
+            if str(ligand.atoms[int(nb)].element).upper() not in _HYDROGEN_ELEMENTS
+        ]
+        if len(heavy_neighbors) + len(attached_h) >= 4:
+            return False
+        if is_acceptor:
+            return True
+        # Hydroxamate-like unprotonated/neutral N bonded to O.
+        return any(
+            str(ligand.atoms[int(nb)].element).upper() == "O"
+            for nb in heavy_neighbors
+        )
+    return False
+
+
 def derive_scorer_v2_typing(
     receptor: AllAtomSystem,
     ligand: AllAtomSystem,
     rotors: Sequence[P0TorsionRotor] = (),
+    *,
+    metal_coordination: bool = False,
+    keep_binding_waters: bool = False,
+    pocket_center: Sequence[float] | None = None,
+    pocket_size: Sequence[float] | None = None,
+    pocket_radius_angstrom: float | None = None,
+    flex_residues: Sequence[str] | None = None,
+    exclude_receptor_atom_indices: Sequence[int] | None = None,
 ) -> ScorerV2Typing:
     """Derive deterministic heavy-atom typing, radii, donor-H maps, and internal pairs."""
+    if not isinstance(metal_coordination, bool):
+        raise ValueError("metal_coordination must be a bool")
+    if not isinstance(keep_binding_waters, bool):
+        raise ValueError("keep_binding_waters must be a bool")
+    exclude_receptor_atoms: set[int] = set()
+    if exclude_receptor_atom_indices is not None:
+        for raw_index in exclude_receptor_atom_indices:
+            if (
+                not isinstance(raw_index, (int, np.integer))
+                or isinstance(raw_index, bool)
+                or int(raw_index) < 0
+                or int(raw_index) >= receptor.atom_count
+            ):
+                raise ValueError("exclude_receptor_atom_indices out of range")
+            exclude_receptor_atoms.add(int(raw_index))
+    flex_sidechain_heavy_atoms: set[int] = set()
+    if flex_residues is not None:
+        from betelgeuze_engine_v2.docking import flex_sidechains
+
+        flex_summary = flex_sidechains.validate_flex_residues(
+            receptor, flex_residues
+        )
+        for residue_entry in flex_summary["residues"]:
+            flex_sidechain_heavy_atoms.update(
+                int(index)
+                for index in residue_entry["sidechain_heavy_atom_indices"]
+            )
     lig_adj, lig_orders = _build_bond_adjacency(ligand)
     lig_heavy_indices: list[int] = []
     lig_heavy_radii: list[float] = []
@@ -461,6 +847,7 @@ def derive_scorer_v2_typing(
     lig_heavy_donor: list[bool] = []
     lig_heavy_acceptor: list[bool] = []
     lig_heavy_donor_hs: list[tuple[int, ...]] = []
+    lig_heavy_metal_coordinating: list[bool] = []
     for i, atom in enumerate(ligand.atoms):
         elem = str(atom.element).upper()
         if elem in _HYDROGEN_ELEMENTS:
@@ -476,10 +863,45 @@ def derive_scorer_v2_typing(
         lig_heavy_donor.append(is_don)
         lig_heavy_acceptor.append(is_acc)
         lig_heavy_donor_hs.append(hs)
+        lig_heavy_metal_coordinating.append(
+            _ligand_is_metal_coordinating(
+                ligand,
+                i,
+                element=elem,
+                is_acceptor=bool(is_acc),
+                attached_h=hs,
+                adjacency=lig_adj,
+            )
+        )
 
-    rec_all_coords = np.ascontiguousarray(receptor.coordinates_np[0], dtype=np.float64)
-    rec_adj = _infer_receptor_heavy_adjacency(receptor, rec_all_coords)
+    rec_all_coords_full = np.ascontiguousarray(
+        receptor.coordinates_np[0], dtype=np.float64
+    )
+    if exclude_receptor_atoms:
+        rec_all_keep = [
+            index
+            for index in range(receptor.atom_count)
+            if index not in exclude_receptor_atoms
+        ]
+        rec_all_coords = np.ascontiguousarray(
+            rec_all_coords_full[rec_all_keep], dtype=np.float64
+        )
+    else:
+        rec_all_coords = rec_all_coords_full
+    rec_adj = _infer_receptor_heavy_adjacency(receptor, rec_all_coords_full)
     _, rec_orders = _build_bond_adjacency(receptor)
+
+    selected_water_atom_indices: set[int] = set()
+    if keep_binding_waters:
+        water_identification = identify_binding_waters(
+            receptor,
+            pocket_center=pocket_center,
+            pocket_size=pocket_size,
+            pocket_radius_angstrom=pocket_radius_angstrom,
+        )
+        selected_water_atom_indices = {
+            int(index) for index in water_identification["selected_atom_indices"]
+        }
 
     rec_heavy_indices: list[int] = []
     rec_heavy_radii: list[float] = []
@@ -488,19 +910,40 @@ def derive_scorer_v2_typing(
     rec_heavy_donor: list[bool] = []
     rec_heavy_acceptor: list[bool] = []
     rec_heavy_metal: list[bool] = []
+    rec_heavy_binding_water: list[bool] = []
+    rec_heavy_flexible_sidechain: list[bool] = []
     rec_heavy_donor_h_coords: list[tuple[tuple[float, float, float], ...]] = []
 
     for j, atom in enumerate(receptor.atoms):
         elem = str(atom.element).upper()
         if elem in _HYDROGEN_ELEMENTS:
             continue
-        # Skip crystal waters (HOH/WAT/DOD) from receptor scoring grid
+        if j in exclude_receptor_atoms:
+            continue
         res_name = (
             receptor.residues[atom.residue_index].name
             if 0 <= atom.residue_index < len(receptor.residues)
             else ""
         )
-        if res_name in {"HOH", "WAT", "DOD", "H2O"}:
+        res_name_upper = str(res_name).strip().upper()
+        if res_name_upper in BINDING_WATER_RESIDUE_NAMES:
+            if not keep_binding_waters or j not in selected_water_atom_indices:
+                continue
+            # Retained structural binding water: explicit bit4 flag handles
+            # bridge/substitution physics; generic Hbond flags stay false to
+            # avoid double counting while generic short-range terms remain.
+            rec_heavy_indices.append(j)
+            rec_heavy_radii.append(scorer_v2_heavy_radius(elem))
+            rec_heavy_vdw.append(
+                float(SCORER_V2_VDW_RADII_ANGSTROM[elem])
+            )
+            rec_heavy_hyd.append(False)
+            rec_heavy_donor.append(False)
+            rec_heavy_acceptor.append(False)
+            rec_heavy_metal.append(False)
+            rec_heavy_binding_water.append(True)
+            rec_heavy_flexible_sidechain.append(False)
+            rec_heavy_donor_h_coords.append(())
             continue
         r = scorer_v2_heavy_radius(elem)
         is_hyd, is_don, is_acc, is_met, hs = _classify_atom(
@@ -513,15 +956,28 @@ def derive_scorer_v2_typing(
         rec_heavy_donor.append(is_don)
         rec_heavy_acceptor.append(is_acc)
         rec_heavy_metal.append(is_met)
+        rec_heavy_binding_water.append(False)
+        rec_heavy_flexible_sidechain.append(j in flex_sidechain_heavy_atoms)
         h_pts = tuple(
-            (float(rec_all_coords[h, 0]), float(rec_all_coords[h, 1]), float(rec_all_coords[h, 2]))
+            (float(rec_all_coords_full[h, 0]), float(rec_all_coords_full[h, 1]), float(rec_all_coords_full[h, 2]))
             for h in hs
         )
         rec_heavy_donor_h_coords.append(h_pts)
 
-    rec_heavy_coords = np.ascontiguousarray(rec_all_coords[rec_heavy_indices], dtype=np.float64)
+    rec_heavy_coords = np.ascontiguousarray(
+        rec_all_coords_full[rec_heavy_indices], dtype=np.float64
+    )
     lig_charges = tuple(float(a.partial_charge_e or 0.0) for a in ligand.atoms)
-    rec_all_charges = tuple(float(a.partial_charge_e or 0.0) for a in receptor.atoms)
+    if exclude_receptor_atoms:
+        rec_all_charges = tuple(
+            float(atom.partial_charge_e or 0.0)
+            for atom in receptor.atoms
+            if int(atom.index) not in exclude_receptor_atoms
+        )
+    else:
+        rec_all_charges = tuple(
+            float(atom.partial_charge_e or 0.0) for atom in receptor.atoms
+        )
     internal_pairs, internal_rep_only_pairs = _build_internal_pairs(
         ligand, lig_heavy_indices, rotors
     )
@@ -549,6 +1005,9 @@ def derive_scorer_v2_typing(
         rec_all_charges=rec_all_charges,
         internal_pairs=internal_pairs,
         internal_rep_only_pairs=internal_rep_only_pairs,
+        lig_heavy_metal_coordinating=tuple(lig_heavy_metal_coordinating),
+        rec_heavy_binding_water=tuple(rec_heavy_binding_water),
+        rec_heavy_flexible_sidechain=tuple(rec_heavy_flexible_sidechain),
     )
 
 
@@ -582,6 +1041,217 @@ def _py_smoothstep_up(x: float, lo: float, hi: float) -> tuple[float, float]:
     return u * u * (3.0 - 2.0 * u), 6.0 * u * (1.0 - u) * inv
 
 
+def _py_smooth_cutoff(r: float, on: float, off: float) -> tuple[float, float]:
+    if r <= on:
+        return 1.0, 0.0
+    if r >= off:
+        return 0.0, 0.0
+    inv = 1.0 / (off - on)
+    u = (r - on) * inv
+    return 1.0 - u * u * (3.0 - 2.0 * u), -6.0 * u * (1.0 - u) * inv
+
+
+def metal_coordination_pair_energy_and_deriv(r: float) -> tuple[float, float]:
+    """Smooth finite metal-coordination chelation well + repulsive wall."""
+
+    if r >= METAL_COORDINATION_CUTOFF_OFF_ANGSTROM:
+        return 0.0, 0.0
+    z = (r - METAL_COORDINATION_R0_ANGSTROM) / METAL_COORDINATION_SIGMA_ANGSTROM
+    gaussian = math.exp(-0.5 * z * z)
+    attraction = -METAL_COORDINATION_WELL_DEPTH_KCAL * gaussian
+    d_attraction = (
+        METAL_COORDINATION_WELL_DEPTH_KCAL
+        * gaussian
+        * z
+        / METAL_COORDINATION_SIGMA_ANGSTROM
+    )
+    repulsion = 0.0
+    d_repulsion = 0.0
+    if r < METAL_COORDINATION_REP_START_ANGSTROM:
+        span = (
+            METAL_COORDINATION_REP_START_ANGSTROM
+            - METAL_COORDINATION_REP_FLOOR_ANGSTROM
+        )
+        t = (
+            METAL_COORDINATION_REP_START_ANGSTROM - r
+        ) / span
+        if t > 1.0:
+            t = 1.0
+        elif t < 0.0:
+            t = 0.0
+        val = t * t * (3.0 - 2.0 * t)
+        dval = 6.0 * t * (1.0 - t)
+        repulsion = METAL_COORDINATION_REP_DEPTH_KCAL * val
+        d_repulsion = (
+            METAL_COORDINATION_REP_DEPTH_KCAL * dval * (-1.0 / span)
+        )
+    energy_raw = attraction + repulsion
+    derivative_raw = d_attraction + d_repulsion
+    cutoff, d_cutoff = _py_smooth_cutoff(
+        r,
+        METAL_COORDINATION_CUTOFF_ON_ANGSTROM,
+        METAL_COORDINATION_CUTOFF_OFF_ANGSTROM,
+    )
+    return (
+        cutoff * energy_raw,
+        d_cutoff * energy_raw + cutoff * derivative_raw,
+    )
+
+
+def water_bridge_contact_weight_and_deriv(r: float) -> tuple[float, float]:
+    """Smooth per-contact bridge weight (0 outside 3.2 A, peak at 2.85 A)."""
+
+    if r >= WATER_BRIDGE_CUTOFF_OFF_ANGSTROM:
+        return 0.0, 0.0
+    z = (r - WATER_BRIDGE_R0_ANGSTROM) / WATER_BRIDGE_SIGMA_ANGSTROM
+    gaussian = math.exp(-0.5 * z * z)
+    d_gaussian = -gaussian * z / WATER_BRIDGE_SIGMA_ANGSTROM
+    cutoff, d_cutoff = _py_smoothstep_down(
+        r,
+        WATER_BRIDGE_CUTOFF_ON_ANGSTROM,
+        WATER_BRIDGE_CUTOFF_OFF_ANGSTROM,
+    )
+    return (
+        gaussian * cutoff,
+        d_gaussian * cutoff + gaussian * d_cutoff,
+    )
+
+
+def water_bridge_saturation_energy_and_deriv(
+    total_strength: float,
+) -> tuple[float, float]:
+    """Saturating per-water bridge energy: ``-CAP * tanh(strength / CAP)``."""
+
+    cap = float(WATER_BRIDGE_CAP_KCAL)
+    if cap <= 0.0:
+        return 0.0, 0.0
+    x = float(total_strength) / cap
+    t = math.tanh(x)
+    # d/dx tanh(x) = 1 - tanh(x)^2
+    sech_sq = 1.0 - t * t
+    return -cap * t, -sech_sq
+
+
+def water_displacement_contact_weight_and_deriv(
+    r: float, vdw_sum: float
+) -> tuple[float, float]:
+    """Smooth overlap displacement contact weight for one ligand-water pair."""
+
+    r_hi = WATER_DISPLACE_HI_FRACTION * float(vdw_sum)
+    if r >= r_hi:
+        return 0.0, 0.0
+    r_floor = WATER_DISPLACE_FLOOR_FRACTION * float(vdw_sum)
+    span = r_hi - r_floor
+    if span <= 1.0e-12:
+        return 0.0, 0.0
+    t = (r_hi - r) / span
+    if t > 1.0:
+        t = 1.0
+    elif t < 0.0:
+        t = 0.0
+    val = t * t * (3.0 - 2.0 * t)
+    dval = 6.0 * t * (1.0 - t)
+    deriv = dval * (-1.0 / span) if 0.0 < t < 1.0 else 0.0
+    return val, deriv
+
+
+def water_displacement_saturation_energy_and_deriv(
+    total_overlap: float,
+) -> tuple[float, float]:
+    """Saturating per-water displacement energy: ``CAP * tanh(overlap)``."""
+
+    cap = float(WATER_DISPLACE_CAP_KCAL)
+    if cap <= 0.0:
+        return 0.0, 0.0
+    raw = float(total_overlap)
+    t = math.tanh(raw)
+    sech_sq = 1.0 - t * t
+    return cap * t, cap * sech_sq
+
+
+def evaluate_water_site_potential_python(
+    water_coord: np.ndarray,
+    water_vdw: float,
+    ligand_coords: np.ndarray,
+    ligand_heavy_indices: Sequence[int],
+    ligand_vdw: Sequence[float],
+    ligand_hbond_capable: Sequence[bool],
+) -> tuple[float, float, np.ndarray]:
+    """Exact Python reference per-water bounded bridge + displacement energy.
+
+    Returns ``(bridge_energy, displacement_energy, ligand_gradient_full)`` where
+    ``bridge_energy`` is bounded in ``[-0.5, 0]`` kcal/mol and
+    ``displacement_energy`` is bounded in ``[0, 3.0]`` kcal/mol per water.
+    """
+
+    pts = np.asarray(ligand_coords, dtype=np.float64)
+    gradient = np.zeros_like(pts, dtype=np.float64)
+    heavy_indices = [int(index) for index in ligand_heavy_indices]
+    if not heavy_indices:
+        return 0.0, 0.0, gradient
+    water = np.asarray(water_coord, dtype=np.float64)
+    delta = pts[heavy_indices] - water[None, :]
+    distances = np.sqrt(np.sum(delta * delta, axis=1))
+    units = np.zeros_like(delta)
+    nonzero = distances > _R_SAFE_EPS
+    units[nonzero] = delta[nonzero] / distances[nonzero, None]
+
+    bridge_strength = 0.0
+    bridge_contact_weights = np.zeros(len(heavy_indices), dtype=np.float64)
+    bridge_contact_derivs = np.zeros(len(heavy_indices), dtype=np.float64)
+    for local, hi in enumerate(heavy_indices):
+        if not bool(ligand_hbond_capable[local]):
+            continue
+        weight, d_weight = water_bridge_contact_weight_and_deriv(
+            float(distances[local])
+        )
+        bridge_contact_weights[local] = weight
+        bridge_contact_derivs[local] = d_weight
+        bridge_strength += (
+            float(WATER_BRIDGE_CONTACT_DEPTH_KCAL) * weight
+        )
+    bridge_energy, d_bridge_d_strength = (
+        water_bridge_saturation_energy_and_deriv(bridge_strength)
+    )
+    if d_bridge_d_strength != 0.0:
+        for local, hi in enumerate(heavy_indices):
+            d_weight = float(bridge_contact_derivs[local])
+            if d_weight == 0.0:
+                continue
+            factor = (
+                d_bridge_d_strength
+                * float(WATER_BRIDGE_CONTACT_DEPTH_KCAL)
+                * d_weight
+            )
+            gradient[hi] += factor * units[local]
+
+    overlap_total = 0.0
+    overlap_weights = np.zeros(len(heavy_indices), dtype=np.float64)
+    overlap_derivs = np.zeros(len(heavy_indices), dtype=np.float64)
+    for local in range(len(heavy_indices)):
+        vdw_sum = float(ligand_vdw[local]) + float(water_vdw)
+        weight, d_weight = water_displacement_contact_weight_and_deriv(
+            float(distances[local]), vdw_sum
+        )
+        overlap_weights[local] = weight
+        overlap_derivs[local] = d_weight
+        overlap_total += weight
+    displacement_energy, d_disp_d_overlap = (
+        water_displacement_saturation_energy_and_deriv(overlap_total)
+    )
+    if d_disp_d_overlap != 0.0:
+        for local, hi in enumerate(heavy_indices):
+            d_weight = float(overlap_derivs[local])
+            if d_weight == 0.0:
+                continue
+            factor = d_disp_d_overlap * d_weight
+            gradient[hi] += factor * units[local]
+    return (
+        float(bridge_energy),
+        float(displacement_energy),
+        gradient,
+    )
+
 def python_reference_score_and_grad(
     typing: ScorerV2Typing,
     lig_coords: np.ndarray,
@@ -607,6 +1277,13 @@ def python_reference_score_and_grad(
         "hydrophobic_count": 0,
         "clash_count": 0,
     }
+    feature_terms_enabled = bool(
+        config.metal_coordination or config.keep_binding_waters
+    )
+    if feature_terms_enabled:
+        bd["metal_coordination"] = 0.0
+        bd["water_bridge"] = 0.0
+        bd["water_displacement"] = 0.0
     dir_hb = config.hbond_mode == "directional"
     r_cut = config.r_cut
     r_on = config.r_on
@@ -656,17 +1333,37 @@ def python_reference_score_and_grad(
             d = r - (lr + typing.rec_heavy_radii[rj])
             s, ds = _py_switch(r, r_on, r_cut)
             is_hyd = typing.lig_heavy_hyd[hi] and typing.rec_heavy_hyd[rj]
-            is_metal_hb = typing.lig_heavy_acceptor[hi] and typing.rec_heavy_metal[rj]
-            is_l_don_r_acc = typing.lig_heavy_donor[hi] and typing.rec_heavy_acceptor[rj]
+            rec_metal = bool(typing.rec_heavy_metal[rj])
+            rec_water = bool(
+                config.keep_binding_waters
+                and rj < len(typing.rec_heavy_binding_water)
+                and typing.rec_heavy_binding_water[rj]
+            )
+            lig_coord = bool(
+                config.metal_coordination
+                and hi < len(typing.lig_heavy_metal_coordinating)
+                and typing.lig_heavy_metal_coordinating[hi]
+            )
+            is_metal_hb = (
+                typing.lig_heavy_acceptor[hi]
+                and rec_metal
+                and not config.metal_coordination
+            )
+            is_l_don_r_acc = (
+                typing.lig_heavy_donor[hi]
+                and typing.rec_heavy_acceptor[rj]
+                and not rec_water
+            )
             is_r_don_l_acc = (
                 typing.lig_heavy_acceptor[hi]
                 and typing.rec_heavy_donor[rj]
-                and not typing.rec_heavy_metal[rj]
+                and not rec_metal
+                and not rec_water
             )
             is_hb_nd = is_metal_hb if dir_hb else (is_metal_hb or is_l_don_r_acc or is_r_don_l_acc)
             f_tot, df, eg1, eg2, erep, ehyd, ehb_nd = _base(d, is_hyd, is_hb_nd)
             w_core_eff = 0.25 * config.w_core if soft_core else config.w_core
-            if w_core_eff > 0.0 and not typing.rec_heavy_metal[rj]:
+            if w_core_eff > 0.0 and not rec_metal and not rec_water:
                 r_core = config.core_vdw_ratio * (typing.lig_heavy_vdw[hi] + typing.rec_heavy_vdw[rj])
                 if r < r_core:
                     pen = r_core - r
@@ -674,6 +1371,11 @@ def python_reference_score_and_grad(
                     erep += e_core
                     f_tot += e_core
                     df += -2.0 * w_core_eff * pen
+            extra_deriv = 0.0
+            if lig_coord and rec_metal:
+                e_metal, de_metal = metal_coordination_pair_energy_and_deriv(r)
+                bd["metal_coordination"] += e_metal
+                extra_deriv += de_metal
             bd["gauss1"] += s * eg1
             bd["gauss2"] += s * eg2
             bd["repulsion"] += s * erep
@@ -683,10 +1385,13 @@ def python_reference_score_and_grad(
                 bd["hydrophobic_count"] += 1
             if is_hb_nd and d < 0.0:
                 bd["hbond_count"] += 1
-            if d < -0.6 and not typing.rec_heavy_metal[rj]:
+            if d < -0.6 and not rec_metal and not rec_water:
                 bd["clash_count"] += 1
             if inv_r > 0.0:
-                grad[li] += ((ds * f_tot + s * df) * inv_r) * u
+                deriv_total = ds * f_tot + s * df
+                if extra_deriv != 0.0:
+                    deriv_total += extra_deriv
+                grad[li] += ((deriv_total) * inv_r) * u
 
             if dir_hb and not is_metal_hb and (is_l_don_r_acc or is_r_don_l_acc) and d < 0.0:
                 br, dbr = _py_smoothstep_down(d, -0.7, 0.0)
@@ -741,6 +1446,36 @@ def python_reference_score_and_grad(
                                 alpha = s * config.w_hb * br * (-dang_dn)
                                 g_a = (v1 - cos_th * v2) / l2
                                 grad[li] += alpha * g_a
+
+    if config.keep_binding_waters:
+        water_indices = [
+            rj
+            for rj in range(n_rh)
+            if rj < len(typing.rec_heavy_binding_water)
+            and typing.rec_heavy_binding_water[rj]
+        ]
+        if water_indices:
+            ligand_hbond_capable = [
+                bool(
+                    typing.lig_heavy_donor[hi]
+                    or typing.lig_heavy_acceptor[hi]
+                )
+                for hi in range(n_lh)
+            ]
+            for rj in water_indices:
+                e_bridge, e_displace, site_grad = (
+                    evaluate_water_site_potential_python(
+                        np.asarray(typing.rec_heavy_coords[rj], dtype=np.float64),
+                        float(typing.rec_heavy_vdw[rj]),
+                        pts,
+                        typing.lig_heavy_indices,
+                        typing.lig_heavy_vdw,
+                        ligand_hbond_capable,
+                    )
+                )
+                bd["water_bridge"] += e_bridge
+                bd["water_displacement"] += e_displace
+                grad += site_grad
 
     if config.w_elec != 0.0:
         for li in range(typing.n_lig_total):
@@ -833,7 +1568,104 @@ def python_reference_score_and_grad(
         + bd["internal"]
         + bd["box_wall"]
     )
+    if feature_terms_enabled:
+        bd["total_score"] = (
+            bd["total_score"]
+            + bd["metal_coordination"]
+            + bd["water_bridge"]
+            + bd["water_displacement"]
+        )
     return bd, grad
+
+
+def build_native_scorer_context(
+    typing: ScorerV2Typing,
+    config: ScorerV2Config,
+    box_center: Sequence[float],
+    box_half: Sequence[float],
+    *,
+    include_flex: bool = True,
+    native_module: Any | None = None,
+) -> Any:
+    """Build a NativeScorerV2Context from typing/config.
+
+    ``include_flex=False`` builds a background context (used by the flex
+    joint optimizer) where flexible sidechain atoms have already been excluded
+    from ``typing`` and the flex option metadata is intentionally not passed.
+    """
+    if native_module is None:
+        import betelgeuze_engine_v2_native as native_module
+    positional_args = (
+        typing.n_lig_total,
+        list(typing.lig_heavy_indices),
+        list(typing.lig_heavy_radii),
+        list(typing.lig_heavy_vdw),
+        list(typing.lig_heavy_hyd),
+        list(typing.lig_heavy_donor),
+        list(typing.lig_heavy_acceptor),
+        [list(hs) for hs in typing.lig_heavy_donor_hs],
+        typing.rec_heavy_coords,
+        list(typing.rec_heavy_radii),
+        list(typing.rec_heavy_vdw),
+        list(typing.rec_heavy_hyd),
+        list(typing.rec_heavy_donor),
+        list(typing.rec_heavy_acceptor),
+        list(typing.rec_heavy_metal),
+        [[list(pt) for pt in pts] for pts in typing.rec_heavy_donor_h_coords],
+        list(typing.lig_charges),
+        typing.rec_all_coords,
+        list(typing.rec_all_charges),
+        list(typing.internal_pairs),
+        list(typing.internal_rep_only_pairs),
+        list(box_center),
+        list(box_half),
+        float(config.r_on),
+        float(config.r_cut),
+        float(config.w_g1),
+        float(config.w_g2),
+        float(config.w_rep),
+        float(config.w_hyd),
+        float(config.w_hb),
+        float(config.w_elec),
+        float(config.w_box),
+        float(config.soft_rep_scale),
+        float(config.core_vdw_ratio),
+        float(config.w_core),
+        config.hbond_mode == "directional",
+    )
+    feature_kwargs: dict[str, Any] = {
+        "metal_coordination": bool(config.metal_coordination),
+        "keep_binding_waters": bool(config.keep_binding_waters),
+        "lig_heavy_metal_coordinating": list(
+            typing.lig_heavy_metal_coordinating
+        ),
+        "rec_heavy_binding_water": list(typing.rec_heavy_binding_water),
+    }
+    flex_active = bool(include_flex and config.flex_residues)
+    if flex_active:
+        feature_kwargs["flex_residues"] = list(config.flex_residues or ())
+        feature_kwargs["rec_heavy_flexible_sidechain"] = list(
+            typing.rec_heavy_flexible_sidechain
+        )
+    try:
+        return native_module.NativeScorerV2Context(
+            *positional_args, **feature_kwargs
+        )
+    except TypeError as exc:
+        if (
+            config.metal_coordination
+            or config.keep_binding_waters
+            or flex_active
+        ):
+            raise RuntimeError(
+                "installed betelgeuze_engine_v2_native does not support the "
+                "requested opt-in scorer_v2 feature "
+                "(metal_coordination/keep_binding_waters/flex_residues); "
+                "rebuild the Wave C native wheel"
+            ) from exc
+        # Backward-compatible fallback for an older native wheel when all
+        # opt-in features are disabled (default waveform).
+        return native_module.NativeScorerV2Context(*positional_args)
 
 
 class ScorerV2Session:
@@ -854,48 +1686,72 @@ class ScorerV2Session:
         self.config = config or ScorerV2Config()
         self.box_center = tuple(float(x) for x in pocket_center)
         self.box_half = tuple(0.5 * float(x) for x in pocket_size)
-        self.typing = derive_scorer_v2_typing(receptor, ligand, rotors=rotors)
-        self._native = native.NativeScorerV2Context(
-            self.typing.n_lig_total,
-            list(self.typing.lig_heavy_indices),
-            list(self.typing.lig_heavy_radii),
-            list(self.typing.lig_heavy_vdw),
-            list(self.typing.lig_heavy_hyd),
-            list(self.typing.lig_heavy_donor),
-            list(self.typing.lig_heavy_acceptor),
-            [list(hs) for hs in self.typing.lig_heavy_donor_hs],
-            self.typing.rec_heavy_coords,
-            list(self.typing.rec_heavy_radii),
-            list(self.typing.rec_heavy_vdw),
-            list(self.typing.rec_heavy_hyd),
-            list(self.typing.rec_heavy_donor),
-            list(self.typing.rec_heavy_acceptor),
-            list(self.typing.rec_heavy_metal),
-            [[list(pt) for pt in pts] for pts in self.typing.rec_heavy_donor_h_coords],
-            list(self.typing.lig_charges),
-            self.typing.rec_all_coords,
-            list(self.typing.rec_all_charges),
-            list(self.typing.internal_pairs),
-            list(self.typing.internal_rep_only_pairs),
-            list(self.box_center),
-            list(self.box_half),
-            float(self.config.r_on),
-            float(self.config.r_cut),
-            float(self.config.w_g1),
-            float(self.config.w_g2),
-            float(self.config.w_rep),
-            float(self.config.w_hyd),
-            float(self.config.w_hb),
-            float(self.config.w_elec),
-            float(self.config.w_box),
-            float(self.config.soft_rep_scale),
-            float(self.config.core_vdw_ratio),
-            float(self.config.w_core),
-            self.config.hbond_mode == "directional",
+        self._pocket_size = tuple(float(x) for x in pocket_size)
+        self.receptor = receptor
+        self.ligand = ligand
+        self.rotors = tuple(rotors)
+        self.flex_summary: dict[str, Any] | None = None
+        if self.config.flex_residues:
+            from betelgeuze_engine_v2.docking import flex_sidechains
+
+            self.flex_summary = flex_sidechains.validate_flex_residues(
+                receptor, self.config.flex_residues
+            )
+        self.typing = derive_scorer_v2_typing(
+            receptor,
+            ligand,
+            rotors=rotors,
+            metal_coordination=bool(self.config.metal_coordination),
+            keep_binding_waters=bool(self.config.keep_binding_waters),
+            pocket_center=self.box_center,
+            pocket_size=self._pocket_size,
+            flex_residues=self.config.flex_residues,
+        )
+        self._native = build_native_scorer_context(
+            self.typing,
+            self.config,
+            self.box_center,
+            self.box_half,
+            include_flex=True,
+            native_module=native,
         )
 
     def _to_np2(self, coords: Any) -> np.ndarray:
         return to_numpy(coords, dtype=np.float64)
+
+    def flex_residue_summary(self) -> dict[str, Any] | None:
+        """Return the validated flexible sidechain summary (None if disabled)."""
+        return None if self.flex_summary is None else dict(self.flex_summary)
+
+    def joint_refine_poses(
+        self,
+        poses: Sequence[Mapping[str, Any]],
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Jointly refine ligand 6-DOF/torsions and flexible sidechain chis.
+
+        Requires ``ScorerV2Config.flex_residues`` to be set.  Delegates to
+        :func:`betelgeuze_engine_v2.docking.flex_sidechains.joint_refine_poses`
+        using this session's prepared receptor/ligand/rotors/config/pocket.
+        """
+        if not self.config.flex_residues:
+            raise ValueError(
+                "flex_residues_invalid: joint_refine_poses requires "
+                "ScorerV2Config.flex_residues"
+            )
+        from betelgeuze_engine_v2.docking import flex_sidechains
+
+        return flex_sidechains.joint_refine_poses(
+            self.receptor,
+            self.ligand,
+            poses,
+            self.config.flex_residues,
+            self.box_center,
+            self._pocket_size,
+            config=self.config,
+            rotors=self.rotors,
+            **kwargs,
+        )
 
     def score_terms(
         self,

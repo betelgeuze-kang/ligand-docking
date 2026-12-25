@@ -1,0 +1,215 @@
+# check=skip=SecretsUsedInArgOrEnv
+# ROCm 6.0.2 / gfx1030 GPU-resident HIP ILS worker image.
+# Zero-PyTorch product runtime: requirements-base + requirements-package
+# (rdkit==2022.9.5, fastapi, uvicorn, cryptography) + requirements-api only.
+# All claim flags remain false (claim_safe=false; calibrated=false;
+# scientifically_validated=false; product_qualified=false); this image is
+# uncalibrated and not scientifically validated. Release label is a build
+# argument so release metadata can be synchronized without changing the build
+# logic.
+#
+# Build (example):
+#   docker build --build-arg RELEASE_LABEL=v0.10.0-beta \
+#     -f Dockerfile.rocm -t betelgeuze-hip-ils:rocm6.0.2-gfx1030 .
+#
+# Environment contract:
+#   BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY points at the CMake/hipcc-built
+#   libbetelgeuze_hip_ils_provider.so under /opt/betelgeuze/lib.
+
+# ---------- Frozen Rust PyO3 native wheel build stage ----------
+# Pinned to the frozen Rust 1.93.0 toolchain identity checked by
+# rust_engine_v2/build.rs; matches Dockerfile.product and targets Python 3.10
+# (matching Ubuntu 22.04's system python3 in rocm/dev-ubuntu-22.04:6.0.2).
+FROM rust:1.93.0-slim-bookworm AS rust-toolchain
+
+FROM python:3.10-slim-bookworm AS rust-builder
+ARG RUST_TARGET_CPU=""
+COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
+COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:${PATH} \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        patchelf \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir maturin==1.11.5 \
+    && rustc -vV \
+    && cargo --version
+
+WORKDIR /build
+COPY LICENSE ./LICENSE
+COPY rust ./rust
+COPY rust_engine_v2 ./rust_engine_v2
+COPY include ./include
+COPY native/src ./native/src
+COPY config/engine_v2_native_fixed64_cpu_profile_v7_sources.json ./config/
+COPY config/engine_v2_native_fixed64_cpu_profile_v7.json ./config/
+RUN if [ -n "${RUST_TARGET_CPU}" ]; then \
+        export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C target-cpu=${RUST_TARGET_CPU}"; \
+    else \
+        export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C target-cpu=x86-64"; \
+    fi \
+    && BETELGEUZE_V7_NON_AUTHORITATIVE_PACKAGE_BUILD=1 \
+    BETELGEUZE_V7_SOURCE_ROOT=/build \
+    maturin build \
+        --manifest-path rust_engine_v2/Cargo.toml \
+        --release \
+        --locked \
+        --no-default-features \
+        --features extension-module \
+        --target x86_64-unknown-linux-gnu \
+        --compatibility linux \
+        --out /wheels \
+    && ls -l /wheels
+
+# ---------- Native HIP ILS provider build stage ----------
+FROM rocm/dev-ubuntu-22.04:6.0.2 AS hip-builder
+
+ARG HIP_GPU_ARCH=gfx1030
+ARG BG_HIP_DEVICE_LIB_PATH=""
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ROCM_PATH=/opt/rocm \
+    HIP_PATH=/opt/rocm \
+    PATH=/opt/rocm/bin:${PATH}
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cmake \
+        ninja-build \
+        cargo \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+# The native CMake target is the authoritative provider build path:
+#   CMake >= 3.21 is verified before configure (Ubuntu 22.04 ships 3.22),
+#   -DBG_ENABLE_HIP=OFF avoids CMake enable_language(HIP) conflict with hipcc,
+#   -DBG_ENABLE_HIP_SAFE=ON requires ROCm 6.0.2 + hipcc + matching device libs,
+#   -DBG_HIP_SAFE_ARCHITECTURES=gfx1030 compiles the gfx1030 code object, and
+#   the betelgeuze_hip_ils_provider_build target invokes hipcc directly to emit
+#   /build/native-build/native/libbetelgeuze_hip_ils_provider.so (no Torch).
+COPY CMakeLists.txt LICENSE ./
+COPY include ./include
+COPY native ./native
+COPY rust ./rust
+
+RUN test -x /opt/rocm/bin/hipcc \
+    && cmake --version | head -n 1 | awk '{split($3,v,"."); if ((v[1]+0)<3 || ((v[1]+0)==3 && (v[2]+0)<21)) exit 1}' \
+    && cmake -S . -B /build/native-build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_TESTING=OFF \
+        -DBG_ENABLE_HIP=OFF \
+        -DBG_ENABLE_HIP_SAFE=ON \
+        -DBG_HIP_SAFE_ARCHITECTURES=${HIP_GPU_ARCH} \
+        ${BG_HIP_DEVICE_LIB_PATH:+-DBG_HIP_DEVICE_LIB_PATH=${BG_HIP_DEVICE_LIB_PATH}} \
+        -DCMAKE_INSTALL_PREFIX=/opt/betelgeuze \
+    && cmake --build /build/native-build \
+        --target betelgeuze_hip_ils_provider_build \
+        --parallel "$(nproc)" \
+    && test -f /build/native-build/native/libbetelgeuze_hip_ils_provider.so \
+    && mkdir -p /opt/betelgeuze/lib \
+    && install -m 0755 /build/native-build/native/libbetelgeuze_hip_ils_provider.so \
+        /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
+    && test -f /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so
+
+# ---------- API worker runtime stage ----------
+FROM rocm/dev-ubuntu-22.04:6.0.2 AS runtime
+
+ARG RELEASE_LABEL=v0.10.0-beta
+ARG HIP_GPU_ARCH=gfx1030
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    BETELGEUZE_REPO_ROOT=/app \
+    PYTHONPATH=/app \
+    ROCM_PATH=/opt/rocm \
+    HIP_PATH=/opt/rocm \
+    PATH=/opt/venv/bin:/opt/rocm/bin:${PATH} \
+    LD_LIBRARY_PATH=/opt/rocm/lib:/opt/betelgeuze/lib \
+    BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
+    BETELGEUZE_RELEASE_LABEL=${RELEASE_LABEL} \
+    PRODUCT_API_AUTH_REQUIRED=0 \
+    PRODUCT_API_METRICS_ENABLED=1 \
+    PRODUCT_API_MAX_PAYLOAD_BYTES=20971520 \
+    PRODUCT_API_RATE_LIMIT_PER_MINUTE=120 \
+    PRODUCT_API_TENANT_DAILY_QUOTA=5000 \
+    API_VALIDATED_RUNNER_ENABLED=0
+
+LABEL org.opencontainers.image.title="betelgeuze-hip-ils-worker" \
+      org.opencontainers.image.version="${RELEASE_LABEL}" \
+      com.betelgeuze.claim_safe=false \
+      com.betelgeuze.calibrated=false \
+      com.betelgeuze.scientifically_validated=false \
+      com.betelgeuze.product_qualified=false \
+      com.betelgeuze.release_label="${RELEASE_LABEL}" \
+      com.betelgeuze.wave="waveC" \
+      com.betelgeuze.search_backend="hip_ils" \
+      com.betelgeuze.gpu_target="${HIP_GPU_ARCH}" \
+      com.betelgeuze.rocm_release="6.0.2" \
+      com.betelgeuze.zero_torch="true" \
+      com.betelgeuze.hip_ils_provider_library="/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so"
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        python3 \
+        python3.10-venv \
+        python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-base.txt requirements-package.txt requirements-api.txt pyproject.toml LICENSE ./
+COPY api ./api
+COPY betelgeuze_app ./betelgeuze_app
+COPY betelgeuze_engine_v2 ./betelgeuze_engine_v2
+COPY betelgeuze_product ./betelgeuze_product
+COPY config ./config
+COPY viewer ./viewer
+
+COPY --from=rust-builder /wheels /wheels
+
+# Zero-PyTorch runtime dependencies only; rdkit==2022.9.5 is pinned by
+# requirements-package.txt and verified explicitly below alongside the
+# frozen Rust PyO3 native extension wheel.
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/python -m pip install --no-cache-dir --upgrade pip \
+    && /opt/venv/bin/python -m pip install --no-cache-dir \
+        -r requirements-base.txt \
+        -r requirements-package.txt \
+        -r requirements-api.txt \
+    && /opt/venv/bin/python -m pip install --no-cache-dir --no-deps /wheels/*.whl . \
+    && rm -rf /wheels \
+    && /opt/venv/bin/python -m pip check \
+    && /opt/venv/bin/python -c "import importlib.util, rdkit, betelgeuze_engine_v2_native as n; assert rdkit.__version__ == '2022.9.5'; assert hasattr(n, 'polish_basins_batch_parallel'); assert hasattr(n, 'NativeScorerV2Context'); assert hasattr(n, 'NativeTorsionTree'); assert importlib.util.find_spec('torch') is None"
+
+COPY --from=hip-builder /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
+    /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so
+
+RUN useradd --create-home --home-dir /home/betelgeuze \
+        --shell /usr/sbin/nologin --uid 10001 betelgeuze \
+    && mkdir -p /app/logs /app/runs \
+    && chown -R betelgeuze:betelgeuze /app /opt/betelgeuze /home/betelgeuze \
+    && test -f /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
+    && /opt/venv/bin/python -c "import sys, importlib.util; import betelgeuze_engine_v2_native as n, api.commercial_app, betelgeuze_engine_v2.docking.hip_ils_provider as p; assert hasattr(n, 'polish_basins_batch_parallel'); assert 'torch' not in sys.modules; assert importlib.util.find_spec('torch') is None; assert p.probe().get('claim_safe') is False; assert p.probe().get('no_cpu_fallback') is True"
+
+USER betelgeuze
+
+EXPOSE 8000
+CMD ["uvicorn", "api.commercial_app:app", "--host", "0.0.0.0", "--port", "8000"]

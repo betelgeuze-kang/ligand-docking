@@ -206,7 +206,7 @@
       const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
       const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
       const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
-      const release = detail.release_label || 'v0.9.0-beta';
+      const release = detail.release_label || 'v0.10.0-beta';
       const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
       const scorer = detail.scorer_version || 'v2';
       const search = detail.search_engine || 'ils';
@@ -611,7 +611,7 @@
     const conformerCount = summaryConformerCount(summary);
     const scorerBackend = summaryScorerBackend(summary);
     const claimSafe = summary.claim_safe === true ? 'true' : 'false';
-    const release = summary.release_label || job?.release_label || 'v0.9.0-beta';
+    const release = summary.release_label || job?.release_label || 'v0.10.0-beta';
     const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
     const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
     const searchEngine = summary.search_engine || job?.search_engine || 'ils';
@@ -886,6 +886,14 @@
       if (requestId !== state.dockingOverlayRequestId) return false;
       if (!state.lastJob || state.lastJob.job_id !== job.job_id) return false;
       if (state.compareActive) return false;
+      const metadata = job?.summary || job || {};
+      if (typeof viewerApi.setPhysicsMetadata === 'function') {
+        try {
+          viewerApi.setPhysicsMetadata({ metadata, job, pdbText });
+        } catch (error) {
+          console.warn('physics metadata sync failed', error);
+        }
+      }
       const result = viewerApi.setDockingInteractions({
         jobId: job.job_id,
         poseRank: pose.rank ?? rank ?? 1,
@@ -895,6 +903,8 @@
         score: pose.score,
         validity: pose.validity,
         refined: pose.refined,
+        metadata,
+        job,
       });
       return Boolean(result?.ok);
     } catch (error) {
@@ -1268,6 +1278,14 @@
 
   function renderJob(job) {
     state.lastJob = job;
+    try {
+      const viewerApi = window.BetelgeuzeViewer;
+      if (viewerApi && typeof viewerApi.setPhysicsMetadata === 'function') {
+        viewerApi.setPhysicsMetadata({ metadata: job?.summary || job || {}, job });
+      }
+    } catch (error) {
+      console.warn('physics metadata render sync failed', error);
+    }
     state.jobId = job?.job_id || null;
     const incomingJobId = job?.job_id || null;
     const isNewJob = incomingJobId !== state.selectedPoseJobId;

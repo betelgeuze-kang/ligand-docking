@@ -9,6 +9,7 @@ imported or mounted.
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 import importlib.util
 import importlib.machinery
 import hashlib
@@ -23,6 +24,7 @@ import sqlite3
 import stat
 import sys
 import threading
+import time
 import types
 import uuid
 from collections.abc import Mapping
@@ -35,6 +37,9 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, Literal, Protocol
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -144,7 +149,25 @@ PREPARATION_MAX_METADATA_BYTES = 2 * 1024 * 1024
 GUIDED_ANCHORS_MODULE = "betelgeuze_engine_v2.docking.guided_anchors"
 GB_NUMPY_MODULE = "betelgeuze_engine_v2.physics.gb_numpy"
 HIP_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_affinity_provider"
+HIP_ILS_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_ils_provider"
 HIP_BATCH_SCOPE = "grid_scoring_only"
+DEFAULT_GRID_PRECISION = "f64"
+GRID_PRECISION_CHOICES = ("f64", "f32")
+DEFAULT_SEARCH_BACKEND = "rust_ils"
+SEARCH_BACKEND_CHOICES = ("rust_ils", "hip_ils")
+MAX_GRID_CACHE_POOL_ENTRIES = 8
+MAX_FLEX_RESIDUES = 4
+BATCH_OPTION_FIELD_NAMES = frozenset(
+    {
+        "grid_precision",
+        "metal_coordination",
+        "keep_binding_waters",
+        "search_backend",
+        "clean_rcsb_receptor",
+        "receptor_cleaning",
+        "flex_residues",
+    }
+)
 PREPARE_PH_DESCRIPTION = (
     "Requested preparation pH: any finite float in [0, 14] (default 7.4; no "
     "|pH-7.4| restriction, not fixed pH 7.4). With "
@@ -411,6 +434,62 @@ class _DockingOptionsBase(BaseModel):
         default=False,
         description=HIP_BATCH_OPTION_DESCRIPTION,
     )
+    grid_precision: Literal["f64", "f32"] = Field(
+        default=DEFAULT_GRID_PRECISION,
+        description=(
+            "Receptor affinity-grid search precision ('f64' default or 'f32'; "
+            "exact final polish remains f64)."
+        ),
+    )
+    metal_coordination: bool = Field(
+        default=False,
+        description=(
+            "Opt-in metal coordination handling in ScorerV2Config (default "
+            "false; fail-closed when unsupported on the running branch)."
+        ),
+    )
+    keep_binding_waters: bool = Field(
+        default=False,
+        description=(
+            "Opt-in binding-water retention in ScorerV2Config (default false; "
+            "fail-closed when unsupported on the running branch)."
+        ),
+    )
+    search_backend: Literal["rust_ils", "hip_ils"] = Field(
+        default=DEFAULT_SEARCH_BACKEND,
+        description=(
+            "ILS search backend: 'rust_ils' (default CPU Rust ILS) or "
+            "'hip_ils' (GPU-resident HIP ILS; fail-closed HTTP 400 "
+            "hip_ils_unavailable when unavailable, no CPU fallback)."
+        ),
+    )
+    flex_residues: list[str] | None = Field(
+        default=None,
+        description=(
+            "Optional receptor flexible-residue selection as a list of "
+            "'CHAIN:RESSEQ' strings (example: ['A:120','A:145']; max 4). "
+            "Runs w1 selective sidechain validation and joint ligand/sidechain "
+            "refinement on the flagship v2 ILS path. Fail-closed HTTP 400 "
+            "flex_residues_invalid for malformed/over-limit/duplicate/"
+            "nonexistent/unsupported residues; hip_ils + flex_residues fails "
+            "closed hip_ils_unsupported_physics."
+        ),
+    )
+    clean_rcsb_receptor: bool = Field(
+        default=False,
+        description=(
+            "Opt-in deterministic RCSB receptor cleaning (altloc="
+            "highest_occupancy, connectivity=record_unrepresented) for "
+            "LINK/SSBOND/_struct_conn-containing receptors (default false)."
+        ),
+    )
+    receptor_cleaning: Literal["strict", "rcsb_opt_in"] | None = Field(
+        default=None,
+        description=(
+            "Optional explicit receptor cleaning mode override; "
+            "'rcsb_opt_in' enables deterministic RCSB cleaning."
+        ),
+    )
     prepare_ph: float = Field(
         default=7.4,
         description=PREPARE_PH_DESCRIPTION,
@@ -450,6 +529,9 @@ class _DockingOptionsBase(BaseModel):
         "post_relax",
         "hip_batch",
         "enumerate_stereoisomers",
+        "metal_coordination",
+        "keep_binding_waters",
+        "clean_rcsb_receptor",
         mode="before",
     )
     @classmethod
@@ -609,8 +691,16 @@ def default_docking_executor(
     enumerate_stereoisomers: bool = False,
     max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
     prepared_isomers: list[dict[str, Any]] | None = None,
+    grid_precision: str = DEFAULT_GRID_PRECISION,
+    metal_coordination: bool = False,
+    keep_binding_waters: bool = False,
+    search_backend: str = DEFAULT_SEARCH_BACKEND,
+    clean_rcsb_receptor: bool = False,
+    receptor_cleaning: str | None = None,
+    receptor_grid_cache: Any | None = None,
+    flex_residues: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Lazy production binding to the v0.9.0-beta docking pipeline.
+    """Lazy production binding to the v0.10.0-beta docking pipeline.
 
     Production calls default to the flagship ``v2+ils+r35`` profile; legacy
     callers may explicitly request ``v1+halton``. Keyword forwarding is guarded
@@ -658,6 +748,84 @@ def default_docking_executor(
     for name, value in engine_kwargs.items():
         if _supports_keyword(run_docking_pipeline, name):
             call_kwargs[name] = value
+    if not isinstance(grid_precision, str) or grid_precision not in GRID_PRECISION_CHOICES:
+        raise ValueError("grid_precision must be 'f64' or 'f32'")
+    if not isinstance(search_backend, str) or search_backend not in SEARCH_BACKEND_CHOICES:
+        raise ValueError("search_backend must be 'rust_ils' or 'hip_ils'")
+    for name, enabled in (
+        ("metal_coordination", metal_coordination),
+        ("keep_binding_waters", keep_binding_waters),
+        ("clean_rcsb_receptor", clean_rcsb_receptor),
+    ):
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{name} must be a bool")
+    if search_backend == "hip_ils" and not _supports_keyword(
+        run_docking_pipeline, "search_backend"
+    ):
+        raise ValueError(
+            "docking pipeline does not support search_backend='hip_ils'; "
+            "fail closed; no CPU fallback"
+        )
+    if metal_coordination and not _supports_keyword(
+        run_docking_pipeline, "metal_coordination"
+    ):
+        raise ValueError(
+            "docking pipeline does not support metal_coordination; fail closed"
+        )
+    if keep_binding_waters and not _supports_keyword(
+        run_docking_pipeline, "keep_binding_waters"
+    ):
+        raise ValueError(
+            "docking pipeline does not support keep_binding_waters; fail closed"
+        )
+    if grid_precision != DEFAULT_GRID_PRECISION and not _supports_keyword(
+        run_docking_pipeline, "grid_precision"
+    ):
+        raise ValueError(
+            "docking pipeline does not support grid_precision; fail closed"
+        )
+    for name, value in (
+        ("grid_precision", str(grid_precision)),
+        ("metal_coordination", bool(metal_coordination)),
+        ("keep_binding_waters", bool(keep_binding_waters)),
+        ("search_backend", str(search_backend)),
+    ):
+        if _supports_keyword(run_docking_pipeline, name):
+            call_kwargs[name] = value
+    effective_receptor_cleaning = receptor_cleaning
+    if clean_rcsb_receptor:
+        effective_receptor_cleaning = "rcsb_opt_in"
+    if effective_receptor_cleaning == "rcsb_opt_in":
+        if not _supports_keyword(run_docking_pipeline, "receptor_cleaning"):
+            raise ValueError(
+                "docking pipeline does not support receptor_cleaning; "
+                "fail closed"
+            )
+        call_kwargs["receptor_cleaning"] = "rcsb_opt_in"
+        if _supports_keyword(run_docking_pipeline, "receptor_altloc_policy"):
+            call_kwargs["receptor_altloc_policy"] = "highest_occupancy"
+        if _supports_keyword(run_docking_pipeline, "receptor_connectivity_policy"):
+            call_kwargs["receptor_connectivity_policy"] = "record_unrepresented"
+    elif effective_receptor_cleaning == "strict":
+        if _supports_keyword(run_docking_pipeline, "receptor_cleaning"):
+            call_kwargs["receptor_cleaning"] = "strict"
+        if _supports_keyword(run_docking_pipeline, "receptor_altloc_policy"):
+            call_kwargs["receptor_altloc_policy"] = "reject"
+        if _supports_keyword(run_docking_pipeline, "receptor_connectivity_policy"):
+            call_kwargs["receptor_connectivity_policy"] = "reject_unrepresented"
+    if receptor_grid_cache is not None:
+        if not _supports_keyword(run_docking_pipeline, "receptor_grid_cache"):
+            raise ValueError(
+                "docking pipeline does not support receptor_grid_cache; "
+                "fail closed"
+            )
+        call_kwargs["receptor_grid_cache"] = receptor_grid_cache
+    if flex_residues is not None:
+        if not _supports_keyword(run_docking_pipeline, "flex_residues"):
+            raise ValueError(
+                "docking pipeline does not support flex_residues; fail closed"
+            )
+        call_kwargs["flex_residues"] = list(flex_residues)
     if enumerate_stereoisomers:
         if _supports_keyword(run_docking_pipeline, "enumerate_stereoisomers"):
             call_kwargs["enumerate_stereoisomers"] = True
@@ -1003,6 +1171,17 @@ class _JobHandle:
 
 
 @dataclass
+class _BatchRuntimeState:
+    batch_id: str
+    total_jobs: int
+    remaining_jobs: int
+    grid_cache_registry: Any | None = None
+    started_monotonic: float = field(default_factory=time.monotonic)
+    completed_monotonic: float | None = None
+    terminal_job_ids: set[str] = field(default_factory=set)
+
+
+@dataclass
 class _Runtime:
     work_dir: Path
     store: SQLiteJobStore
@@ -1019,6 +1198,10 @@ class _Runtime:
     started: bool = False
     startup_lock: threading.Lock = field(default_factory=threading.Lock)
     shutdown_done: bool = False
+    batch_states: dict[str, _BatchRuntimeState] = field(default_factory=dict)
+    batch_states_lock: threading.Lock = field(default_factory=threading.Lock)
+    grid_cache_pool: OrderedDict[str, Any] = field(default_factory=OrderedDict)
+    grid_cache_pool_lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 def _package_version() -> str:
@@ -1148,13 +1331,28 @@ def _pipeline_feature_support() -> dict[str, Any]:
         "pipeline_detail": detail,
         "guided_seeds": False,
         "post_relax": False,
+        "grid_precision": False,
+        "metal_coordination": False,
+        "keep_binding_waters": False,
+        "search_backend": False,
+        "receptor_grid_cache": False,
+        "receptor_cleaning": False,
     }
     if callable(run_pipeline):
         try:
             parameters = inspect.signature(run_pipeline).parameters
         except (TypeError, ValueError):
             parameters = {}
-        for keyword in ("guided_seeds", "post_relax"):
+        for keyword in (
+            "guided_seeds",
+            "post_relax",
+            "grid_precision",
+            "metal_coordination",
+            "keep_binding_waters",
+            "search_backend",
+            "receptor_grid_cache",
+            "receptor_cleaning",
+        ):
             for parameter in parameters.values():
                 if parameter.kind == inspect.Parameter.VAR_KEYWORD:
                     support[keyword] = True
@@ -1269,6 +1467,161 @@ def _hip_batch_feature() -> dict[str, Any]:
     return feature
 
 
+def _hip_ils_feature() -> dict[str, Any]:
+    """Probe the optional GPU-resident HIP ILS provider fail-closed.
+
+    The provider is created by the Wave B w3 worker and may be absent on this
+    branch.  Missing/broken providers are reported as unavailable with
+    ``fail_closed=True`` and explicit ``backend_status``/error detail; no CPU
+    fallback is ever implied.
+    """
+
+    module, module_importable, module_detail = _probe_pure_module(
+        HIP_ILS_PROVIDER_MODULE
+    )
+    errors: list[str] = []
+    provider_probe: dict[str, Any] = {}
+    backend_status = "fail_closed_unavailable"
+    available = False
+    fail_closed = True
+    error_code = ""
+    error_detail = ""
+    single_entrypoint = False
+    batch_entrypoint = False
+    if module is None or not module_importable:
+        error_code = "hip_ils_provider_missing"
+        error_detail = module_detail or "HIP ILS provider module not found"
+        errors.append(error_detail)
+    else:
+        probe_func = getattr(module, "probe", None)
+        if callable(probe_func):
+            try:
+                raw_probe = probe_func()
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                error_code = "hip_ils_probe_failed"
+                error_detail = f"{type(exc).__name__}: {exc}"
+                errors.append(f"probe failed: {error_detail}")
+                raw_probe = None
+            if isinstance(raw_probe, Mapping):
+                sanitized = _sanitize_feature_value(raw_probe)
+                if isinstance(sanitized, dict):
+                    for flag in FEATURE_CLAIM_FIELDS:
+                        sanitized[flag] = False
+                    provider_probe = sanitized
+                available = raw_probe.get("available") is True
+                fail_closed = bool(raw_probe.get("fail_closed", not available))
+                raw_status = raw_probe.get("backend_status")
+                if isinstance(raw_status, str) and raw_status.strip():
+                    backend_status = raw_status.strip()[:128]
+                else:
+                    backend_status = (
+                        "available" if available else "fail_closed_unavailable"
+                    )
+                raw_error_code = raw_probe.get("error_code")
+                raw_error = raw_probe.get("error")
+                if isinstance(raw_error_code, str) and raw_error_code.strip():
+                    error_code = raw_error_code.strip()[:128]
+                if isinstance(raw_error, str) and raw_error.strip():
+                    error_detail = raw_error.strip()[:512]
+                if error_code or error_detail:
+                    errors.append(
+                        f"{error_code or 'probe_error'}: {error_detail}".strip()
+                    )
+            elif raw_probe is not None:
+                error_code = "hip_ils_probe_invalid"
+                error_detail = "probe() returned a non-mapping value"
+                errors.append(error_detail)
+        else:
+            error_code = "hip_ils_probe_missing"
+            error_detail = "HIP ILS provider lacks probe()"
+            errors.append(error_detail)
+        is_available_func = getattr(module, "is_available", None)
+        if callable(is_available_func):
+            try:
+                available_flag = bool(is_available_func())
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                available_flag = False
+                errors.append(
+                    f"is_available failed: {type(exc).__name__}: {exc}"
+                )
+            if not available_flag:
+                available = False
+        runner = getattr(module, "run_hip_ils_docking", None)
+        single_entrypoint = callable(runner)
+        batch_runner = getattr(module, "run_hip_ils_docking_batch", None)
+        batch_entrypoint = callable(batch_runner)
+        if not single_entrypoint and not batch_entrypoint:
+            error_code = error_code or "hip_ils_runner_missing"
+            error_detail = error_detail or (
+                "HIP ILS provider lacks run_hip_ils_docking() and "
+                "run_hip_ils_docking_batch()"
+            )
+            errors.append(error_detail)
+            available = False
+    if available and not fail_closed:
+        fail_closed = False
+        if backend_status in {"", "fail_closed_unavailable"}:
+            backend_status = "available"
+        detail = (
+            "GPU-resident HIP ILS search backend available (opt-in; "
+            "claim_safe=false; no CPU fallback on failure)"
+        )
+    else:
+        available = False
+        fail_closed = True
+        if backend_status in {"", "available"}:
+            backend_status = "fail_closed_unavailable"
+        if not error_code:
+            error_code = "hip_ils_unavailable"
+        if not error_detail and errors:
+            error_detail = errors[0]
+        detail = "; ".join(errors).strip()
+        suffix = (
+            f"HIP ILS provider unavailable (backend_status={backend_status}, "
+            f"error_code={error_code}); fail-closed; no CPU fallback"
+        )
+        detail = f"{detail}; {suffix}" if detail else suffix
+    feature: dict[str, Any] = {
+        "available": bool(available),
+        "status": "available" if available else "fail_closed",
+        "module": HIP_ILS_PROVIDER_MODULE,
+        "module_importable": module_importable,
+        "backend_status": backend_status,
+        "fail_closed": bool(fail_closed),
+        "error_code": error_code,
+        "error": error_detail,
+        "provider_probe": provider_probe,
+        "opt_in": True,
+        "default_enabled": False,
+        "no_cpu_fallback": True,
+        "detail": detail,
+    }
+    feature["metal_coordination_supported"] = bool(
+        provider_probe.get("metal_coordination_supported", False)
+    )
+    feature["keep_binding_waters_supported"] = bool(
+        provider_probe.get("keep_binding_waters_supported", False)
+    )
+    feature["flex_residues_supported"] = bool(
+        provider_probe.get("flex_residues_supported", False)
+    )
+    feature["single_entrypoint"] = bool(single_entrypoint)
+    feature["batch_entrypoint"] = bool(batch_entrypoint)
+    for key in (
+        "library_path",
+        "device",
+        "gpu_arch",
+        "max_batch_workgroups",
+        "max_walkers_per_ligand",
+        "guided_seeds_supported",
+        "supports_guided_seeds",
+    ):
+        if key in provider_probe:
+            feature[key] = provider_probe[key]
+    feature.update(_feature_claim_fields())
+    return feature
+
+
 def _runtime_feature_capabilities() -> dict[str, Any]:
     """Probe opt-in Wave 4 features without importing torch or heavy modules."""
 
@@ -1334,6 +1687,7 @@ def _runtime_feature_capabilities() -> dict[str, Any]:
         "guided_seeds": guided_feature,
         "post_relax": post_feature,
         "hip_batch": _hip_batch_feature(),
+        "hip_ils": _hip_ils_feature(),
     }
 
 
@@ -1342,9 +1696,81 @@ def _feature_available(features: Mapping[str, Any], name: str) -> bool:
     return bool(isinstance(feature, Mapping) and feature.get("available") is True)
 
 
+class _FeatureUnavailableError(Exception):
+    """Fail-closed option error returned as HTTP 400 with an error_code."""
+
+    def __init__(self, detail: str, error_code: str) -> None:
+        self.detail = str(detail)
+        self.error_code = str(error_code)
+        super().__init__(self.detail)
+
+
+def _metal_water_option_support() -> dict[str, Any]:
+    module, _detail, _status = _load_optional_module(
+        "betelgeuze_app.docking_pipeline"
+    )
+    support_fn = (
+        getattr(module, "scorer_v2_option_support", None)
+        if module is not None
+        else None
+    )
+    if callable(support_fn):
+        try:
+            result = support_fn()
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            return {
+                "supported": {
+                    "metal_coordination": False,
+                    "keep_binding_waters": False,
+                },
+                "all_supported": False,
+                "detail": f"scorer_v2_option_support failed: {type(exc).__name__}: {exc}",
+            }
+        if isinstance(result, Mapping):
+            raw_supported = result.get("supported")
+            supported = {
+                "metal_coordination": bool(
+                    isinstance(raw_supported, Mapping)
+                    and raw_supported.get("metal_coordination") is True
+                ),
+                "keep_binding_waters": bool(
+                    isinstance(raw_supported, Mapping)
+                    and raw_supported.get("keep_binding_waters") is True
+                ),
+            }
+            return {**dict(result), "supported": supported}
+    run_pipeline = (
+        getattr(module, "run_docking_pipeline", None)
+        if module is not None
+        else None
+    )
+    if callable(run_pipeline):
+        supported = {
+            name: _supports_keyword(run_pipeline, name)
+            for name in ("metal_coordination", "keep_binding_waters")
+        }
+        return {
+            "supported": supported,
+            "all_supported": all(supported.values()),
+            "detail": "fallback pipeline signature probe",
+        }
+    return {
+        "supported": {
+            "metal_coordination": False,
+            "keep_binding_waters": False,
+        },
+        "all_supported": False,
+        "detail": "docking pipeline is unavailable",
+    }
+
+
 def _validate_job_feature_options(
     runtime: "_Runtime",
     options: Mapping[str, Any],
+    *,
+    receptor_bytes: bytes | None = None,
+    receptor_suffix: str | None = None,
+    is_batch: bool = False,
 ) -> None:
     features = _runtime_feature_capabilities()
     for name in ("guided_seeds", "post_relax", "hip_batch"):
@@ -1396,6 +1822,198 @@ def _validate_job_feature_options(
                 status_code=400,
                 detail=detail,
             )
+    search_backend = str(
+        options.get("search_backend", DEFAULT_SEARCH_BACKEND)
+    )
+    if search_backend == "hip_ils":
+        feature = features.get("hip_ils")
+        unsupported_physics = [
+            name
+            for name, cap_key in (
+                ("metal_coordination", "metal_coordination_supported"),
+                ("keep_binding_waters", "keep_binding_waters_supported"),
+            )
+            if options.get(name) is True
+            and not (
+                isinstance(feature, Mapping)
+                and feature.get(cap_key) is True
+            )
+        ]
+        if (
+            options.get("flex_residues") is not None
+            and isinstance(feature, Mapping)
+            and feature.get("flex_residues_supported") is not True
+        ):
+            unsupported_physics.append("flex_residues")
+        if unsupported_physics:
+            raise _FeatureUnavailableError(
+                "hip_ils_unsupported_physics: search_backend='hip_ils' does "
+                f"not yet support {', '.join(unsupported_physics)}; "
+                "fail-closed (no silent ignore and no CPU fallback)",
+                "hip_ils_unsupported_physics",
+            )
+        backend_status = (
+            feature.get("backend_status")
+            if isinstance(feature, Mapping)
+            else None
+        )
+        error_code = (
+            feature.get("error_code")
+            if isinstance(feature, Mapping)
+            else None
+        )
+        if not _feature_available(features, "hip_ils") or bool(
+            isinstance(feature, Mapping) and feature.get("fail_closed")
+        ):
+            raise _FeatureUnavailableError(
+                "hip_ils_unavailable: search_backend='hip_ils' requested but "
+                "HIP ILS provider is unavailable "
+                f"(backend_status={backend_status or 'fail_closed_unavailable'}, "
+                f"error_code={error_code or 'hip_ils_unavailable'}); "
+                "fail-closed; no CPU fallback",
+                "hip_ils_unavailable",
+            )
+        if not _supports_keyword(runtime.executor, "search_backend"):
+            raise _FeatureUnavailableError(
+                "hip_ils_unavailable: search_backend='hip_ils' requested but "
+                "the configured docking executor does not support "
+                "search_backend; fail-closed; no CPU fallback",
+                "hip_ils_unavailable",
+            )
+        if options.get("guided_seeds") is True and isinstance(feature, Mapping):
+            for flag in ("guided_seeds_supported", "supports_guided_seeds"):
+                if feature.get(flag) is False:
+                    raise _FeatureUnavailableError(
+                        "hip_ils_guided_seeds_unsupported: guided_seeds=True "
+                        "requested but HIP ILS provider declares guided_seeds "
+                        "unsupported; fail-closed (no silent ignore)",
+                        "hip_ils_guided_seeds_unsupported",
+                    )
+        if is_batch and runtime.executor is default_docking_executor:
+            if (
+                isinstance(feature, Mapping)
+                and feature.get("batch_entrypoint") is False
+            ):
+                raise _FeatureUnavailableError(
+                    "hip_ils_unavailable: search_backend='hip_ils' batch "
+                    "requires provider run_hip_ils_docking_batch batch "
+                    "entrypoint; fail-closed; no CPU fallback",
+                    "hip_ils_unavailable",
+                )
+        elif not is_batch and isinstance(feature, Mapping):
+            if feature.get("single_entrypoint") is False:
+                raise _FeatureUnavailableError(
+                    "hip_ils_unavailable: search_backend='hip_ils' requires "
+                    "provider run_hip_ils_docking single entrypoint; "
+                    "fail-closed; no CPU fallback",
+                    "hip_ils_unavailable",
+                )
+    grid_precision = options.get("grid_precision")
+    if grid_precision is not None and not _supports_keyword(
+        runtime.executor, "grid_precision"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "grid_precision requested but the configured docking executor "
+                "does not support the grid_precision option (fail-closed)"
+            ),
+        )
+    metal_water_support: dict[str, Any] | None = None
+    for name in ("metal_coordination", "keep_binding_waters"):
+        if options.get(name) is not True:
+            continue
+        if not _supports_keyword(runtime.executor, name):
+            raise _FeatureUnavailableError(
+                f"{name}_unsupported: {name} requested but the configured "
+                "docking executor does not support it; fail-closed",
+                f"{name}_unsupported",
+            )
+        if runtime.executor is default_docking_executor:
+            if metal_water_support is None:
+                metal_water_support = _metal_water_option_support()
+            supported = metal_water_support.get("supported", {})
+            if not (
+                isinstance(supported, Mapping)
+                and supported.get(name) is True
+            ):
+                raise _FeatureUnavailableError(
+                    f"{name}_unsupported: {name}=True requested but "
+                    "ScorerV2Config/native metal/water support is unavailable "
+                    "on this branch; fail-closed (no silent ignore)",
+                    f"{name}_unsupported",
+                )
+    clean_requested = options.get("clean_rcsb_receptor") is True or options.get(
+        "receptor_cleaning"
+    ) == "rcsb_opt_in"
+    if clean_requested and not (
+        _supports_keyword(runtime.executor, "clean_rcsb_receptor")
+        or _supports_keyword(runtime.executor, "receptor_cleaning")
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "clean_rcsb_receptor requested but the configured docking "
+                "executor does not support receptor cleansing options "
+                "(fail-closed)"
+            ),
+        )
+    raw_flex_residues = options.get("flex_residues")
+    if raw_flex_residues is not None:
+        try:
+            from betelgeuze_app.docking_pipeline import (
+                flex_residues_option_support,
+                validate_flex_residues_against_receptor,
+            )
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise _FeatureUnavailableError(
+                "flex_residues_unsupported: unable to import docking "
+                f"pipeline flex contract helpers: {type(exc).__name__}: {exc}",
+                "flex_residues_unsupported",
+            ) from exc
+        cleaning_mode = "rcsb_opt_in" if clean_requested else "strict"
+        try:
+            normalized_flex = validate_flex_residues_against_receptor(
+                raw_flex_residues,
+                receptor_bytes=receptor_bytes,
+                receptor_suffix=receptor_suffix,
+                receptor_cleaning=cleaning_mode,
+            )
+        except Exception as exc:  # noqa: BLE001 - invalid format/existence
+            detail = str(exc)
+            if "flex_residues_invalid" not in detail:
+                detail = f"flex_residues_invalid: {detail}"
+            raise _FeatureUnavailableError(
+                detail,
+                "flex_residues_invalid",
+            ) from exc
+        if normalized_flex is None:
+            if isinstance(options, dict):
+                options.pop("flex_residues", None)
+        else:
+            if isinstance(options, dict):
+                options["flex_residues"] = list(normalized_flex)
+            support = flex_residues_option_support()
+            if not (
+                isinstance(support, Mapping)
+                and support.get("supported") is True
+            ):
+                raise _FeatureUnavailableError(
+                    "flex_residues_unsupported: flex_residues requested but "
+                    "w1 flex-residue physics support is unavailable in this "
+                    "deployment; fail-closed (no silent ignore)",
+                    "flex_residues_unsupported",
+                )
+    if options.get("flex_residues") is not None and not _supports_keyword(
+        runtime.executor, "flex_residues"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "flex_residues requested but the configured docking executor "
+                "does not support the flex_residues option (fail-closed)"
+            ),
+        )
 
 
 def _load_optional_module(name: str) -> tuple[Any | None, str, str]:
@@ -1883,6 +2501,24 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         value = options.get(name)
         if isinstance(value, bool):
             normalized[name] = value
+    grid_precision = options.get("grid_precision")
+    if isinstance(grid_precision, str) and grid_precision in GRID_PRECISION_CHOICES:
+        normalized["grid_precision"] = grid_precision
+    for name in ("metal_coordination", "keep_binding_waters", "clean_rcsb_receptor"):
+        value = options.get(name)
+        if isinstance(value, bool):
+            normalized[name] = value
+    search_backend = options.get("search_backend")
+    if isinstance(search_backend, str) and search_backend in SEARCH_BACKEND_CHOICES:
+        normalized["search_backend"] = search_backend
+    flex_residues = options.get("flex_residues")
+    if isinstance(flex_residues, (list, tuple)) and all(
+        isinstance(item, str) for item in flex_residues
+    ):
+        normalized["flex_residues"] = list(flex_residues)
+    receptor_cleaning = options.get("receptor_cleaning")
+    if receptor_cleaning in {"strict", "rcsb_opt_in"}:
+        normalized["receptor_cleaning"] = receptor_cleaning
     enumerate_stereo = options.get("enumerate_stereoisomers")
     max_stereoisomers = options.get("max_stereoisomers")
     has_custom_max_stereo = (
@@ -1926,6 +2562,7 @@ def _executor_kwargs(
     options: Mapping[str, Any],
     *,
     prepared_isomers: list[dict[str, Any]] | None = None,
+    receptor_grid_cache: Any | None = None,
 ) -> dict[str, Any]:
     kwargs: dict[str, Any] = {}
     for name in ("top_k", "refine", "max_conformers"):
@@ -1937,6 +2574,17 @@ def _executor_kwargs(
     for name in ("guided_seeds", "post_relax", "hip_batch"):
         if name in options and _supports_keyword(executor, name):
             kwargs[name] = bool(options[name])
+    for name in (
+        "grid_precision",
+        "metal_coordination",
+        "keep_binding_waters",
+        "search_backend",
+        "clean_rcsb_receptor",
+        "receptor_cleaning",
+        "flex_residues",
+    ):
+        if name in options and _supports_keyword(executor, name):
+            kwargs[name] = options[name]
     if options.get("enumerate_stereoisomers") is True:
         if _supports_keyword(executor, "enumerate_stereoisomers"):
             kwargs["enumerate_stereoisomers"] = True
@@ -1948,6 +2596,10 @@ def _executor_kwargs(
             executor, "prepared_isomers"
         ):
             kwargs["prepared_isomers"] = prepared_isomers
+    if receptor_grid_cache is not None and _supports_keyword(
+        executor, "receptor_grid_cache"
+    ):
+        kwargs["receptor_grid_cache"] = receptor_grid_cache
     return kwargs
 
 
@@ -1960,9 +2612,13 @@ def _invoke_executor(
     options: Mapping[str, Any],
     *,
     prepared_isomers: list[dict[str, Any]] | None = None,
+    receptor_grid_cache: Any | None = None,
 ) -> Any:
     kwargs = _executor_kwargs(
-        executor, options, prepared_isomers=prepared_isomers
+        executor,
+        options,
+        prepared_isomers=prepared_isomers,
+        receptor_grid_cache=receptor_grid_cache,
     )
     return executor(receptor_path, ligand_path, out_dir, pocket, **kwargs)
 
@@ -2089,6 +2745,453 @@ def _hbond_summary_for_job(
 
 def _job_dir(runtime: _Runtime, job_id: str) -> Path:
     return runtime.work_dir / "jobs" / job_id
+
+
+def _grid_cache_pool_key(
+    receptor_bytes: bytes,
+    receptor_suffix: str,
+    parsed_pocket: Mapping[str, Any] | None,
+    options: Mapping[str, Any],
+) -> str:
+    option_keys = sorted(str(key) for key in options)
+    payload = {
+        "schema": "betelgeuze.api_batch_grid_cache_pool_key/1.0.0",
+        "receptor_sha256": hashlib.sha256(receptor_bytes).hexdigest(),
+        "receptor_suffix": str(receptor_suffix),
+        "pocket": dict(parsed_pocket) if isinstance(parsed_pocket, Mapping) else None,
+        "options": {
+            key: options.get(key)
+            for key in option_keys
+            if key
+            in {
+                "top_k",
+                "refine",
+                "max_conformers",
+                "engine_profile",
+                "scorer_version",
+                "search_engine",
+                "rescorer",
+                "guided_seeds",
+                "post_relax",
+                "hip_batch",
+                "grid_precision",
+                "metal_coordination",
+                "keep_binding_waters",
+                "search_backend",
+                "clean_rcsb_receptor",
+                "receptor_cleaning",
+                "flex_residues",
+                "prepare_ph",
+                "protonation_policy",
+                "enumerate_stereoisomers",
+                "max_stereoisomers",
+            }
+        },
+        "effective_defaults": {
+            "grid_precision": options.get("grid_precision", DEFAULT_GRID_PRECISION),
+            "metal_coordination": bool(options.get("metal_coordination", False)),
+            "keep_binding_waters": bool(options.get("keep_binding_waters", False)),
+            "search_backend": options.get("search_backend", DEFAULT_SEARCH_BACKEND),
+            "engine_profile": options.get("engine_profile", FLAGSHIP_PROFILE_ID),
+            "clean_rcsb_receptor": bool(
+                options.get("clean_rcsb_receptor", False)
+            ),
+            "receptor_cleaning": options.get("receptor_cleaning"),
+            "flex_residues": options.get("flex_residues"),
+        },
+    }
+    encoded = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _shared_grid_cache_registry(
+    runtime: _Runtime,
+    pool_key: str,
+) -> Any | None:
+    with runtime.grid_cache_pool_lock:
+        existing = runtime.grid_cache_pool.get(pool_key)
+        if existing is not None:
+            runtime.grid_cache_pool.move_to_end(pool_key)
+            return existing
+        try:
+            from betelgeuze_app.docking_pipeline import ReceptorGridCacheRegistry
+        except Exception:  # pragma: no cover - slim/fake pipeline modules
+            return None
+        registry = ReceptorGridCacheRegistry(
+            label=f"api-batch-{pool_key[:16]}"
+        )
+        while len(runtime.grid_cache_pool) >= MAX_GRID_CACHE_POOL_ENTRIES:
+            runtime.grid_cache_pool.popitem(last=False)
+        runtime.grid_cache_pool[pool_key] = registry
+        return registry
+
+
+def _register_batch_state(
+    runtime: _Runtime,
+    batch_id: str,
+    *,
+    total_jobs: int,
+    grid_cache_registry: Any | None,
+) -> None:
+    with runtime.batch_states_lock:
+        runtime.batch_states[batch_id] = _BatchRuntimeState(
+            batch_id=batch_id,
+            total_jobs=int(total_jobs),
+            remaining_jobs=int(total_jobs),
+            grid_cache_registry=grid_cache_registry,
+        )
+        if len(runtime.batch_states) > 64:
+            completed = [
+                key
+                for key, state in runtime.batch_states.items()
+                if state.completed_monotonic is not None
+            ]
+            for key in completed:
+                if len(runtime.batch_states) <= 64:
+                    break
+                runtime.batch_states.pop(key, None)
+
+
+def _batch_state_for(
+    runtime: _Runtime,
+    batch_id: str,
+) -> _BatchRuntimeState | None:
+    if not batch_id:
+        return None
+    with runtime.batch_states_lock:
+        return runtime.batch_states.get(batch_id)
+
+
+def _remove_batch_state(runtime: _Runtime, batch_id: str) -> None:
+    if not batch_id:
+        return
+    with runtime.batch_states_lock:
+        runtime.batch_states.pop(batch_id, None)
+
+
+def _checkpoint_job_store_wal(store: SQLiteJobStore) -> None:
+    try:
+        connection = sqlite3.connect(str(store.path), timeout=5.0)
+        try:
+            connection.execute("PRAGMA busy_timeout=5000")
+            connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            connection.commit()
+        finally:
+            connection.close()
+    except Exception:  # pragma: no cover - best-effort WAL maintenance
+        pass
+
+
+def _record_batch_job_terminal(
+    runtime: _Runtime,
+    batch_id: str,
+    job_id: str,
+) -> None:
+    if not batch_id or not job_id:
+        return
+    checkpoint = False
+    with runtime.batch_states_lock:
+        state = runtime.batch_states.get(batch_id)
+        if state is None:
+            return
+        if job_id in state.terminal_job_ids:
+            return
+        state.terminal_job_ids.add(job_id)
+        state.remaining_jobs = max(0, state.remaining_jobs - 1)
+        if state.remaining_jobs == 0:
+            state.completed_monotonic = time.monotonic()
+            checkpoint = True
+    if checkpoint:
+        _checkpoint_job_store_wal(runtime.store)
+        try:
+            metadata_path = _batch_file_path(runtime, batch_id)
+            if metadata_path.is_file():
+                metadata = json.loads(
+                    metadata_path.read_text(encoding="utf-8")
+                )
+                if isinstance(metadata, Mapping):
+                    _batch_response(runtime, metadata)
+        except Exception:  # pragma: no cover - best-effort metadata refresh
+            pass
+
+
+def _hip_ils_batch_entrypoint_ready() -> bool:
+    module = sys.modules.get(HIP_ILS_PROVIDER_MODULE)
+    if module is None:
+        try:
+            module = importlib.import_module(HIP_ILS_PROVIDER_MODULE)
+        except Exception:  # noqa: BLE001 - fail closed
+            return False
+    probe = getattr(module, "probe", None)
+    if not callable(probe):
+        return False
+    try:
+        probe_result = probe()
+    except Exception:  # noqa: BLE001
+        return False
+    if not isinstance(probe_result, Mapping):
+        return False
+    if probe_result.get("available") is not True:
+        return False
+    if bool(probe_result.get("fail_closed", False)):
+        return False
+    is_available = getattr(module, "is_available", None)
+    if callable(is_available):
+        try:
+            if not bool(is_available()):
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+    return callable(getattr(module, "run_hip_ils_docking_batch", None))
+
+
+def _direct_hip_ils_batch_selected(
+    runtime: _Runtime,
+    options: Mapping[str, Any],
+) -> bool:
+    if str(options.get("search_backend", DEFAULT_SEARCH_BACKEND)) != "hip_ils":
+        return False
+    if options.get("enumerate_stereoisomers") is True:
+        return False
+    if options.get("guided_seeds") is True or options.get("post_relax") is True:
+        return False
+    # Direct GPU batch execution is a production default-executor path. Keep
+    # injected executors on the legacy per-job executor contract so dependency
+    # injection remains observable and testable regardless of GPU availability.
+    return runtime.executor is default_docking_executor
+
+
+def _direct_hip_ils_batch_pipeline_kwargs(
+    options: Mapping[str, Any],
+    pocket: dict[str, Any] | None,
+) -> dict[str, Any]:
+    effective_profile = str(options.get("engine_profile") or FLAGSHIP_PROFILE_ID)
+    if effective_profile in FLAGSHIP_PROFILE_ALIASES:
+        engine_kwargs: dict[str, Any] = dict(FLAGSHIP_PIPELINE_KWARGS)
+    elif effective_profile in LEGACY_PROFILE_ALIASES:
+        engine_kwargs = {}
+    else:
+        raise ValueError(f"unknown engine profile: {effective_profile!r}")
+    if options.get("scorer_version") is not None:
+        engine_kwargs["scorer_version"] = str(options["scorer_version"])
+    if options.get("search_engine") is not None:
+        engine_kwargs["search_engine"] = str(options["search_engine"])
+    if options.get("rescorer") is not None:
+        engine_kwargs.update(_rescorer_kwargs(str(options["rescorer"])))
+    requested_precision = options.get("grid_precision")
+    if requested_precision is None:
+        # The GPU HIP ILS provider accepts f32 search grids only; default
+        # (unspecified) API option maps to the provider-qualified f32 search
+        # precision.  Explicit f64 remains explicit and is not silently
+        # rewritten (it fails closed at the provider boundary).
+        effective_precision = "f32"
+    else:
+        effective_precision = str(requested_precision)
+    call_kwargs: dict[str, Any] = {
+        "pocket": pocket,
+        "top_k": int(options.get("top_k", 5)),
+        "refine": bool(options.get("refine", True)),
+        "max_conformers": int(options.get("max_conformers", 8)),
+        "grid_precision": effective_precision,
+        "metal_coordination": bool(
+            options.get("metal_coordination", False)
+        ),
+        "keep_binding_waters": bool(
+            options.get("keep_binding_waters", False)
+        ),
+        "search_backend": "hip_ils",
+        "flex_residues": options.get("flex_residues"),
+        "guided_seeds": False,
+        "post_relax": False,
+    }
+    clean_requested = options.get("clean_rcsb_receptor") is True or options.get(
+        "receptor_cleaning"
+    ) == "rcsb_opt_in"
+    if clean_requested:
+        call_kwargs["receptor_cleaning"] = "rcsb_opt_in"
+        call_kwargs["receptor_altloc_policy"] = "highest_occupancy"
+        call_kwargs["receptor_connectivity_policy"] = "record_unrepresented"
+    else:
+        call_kwargs["receptor_cleaning"] = "strict"
+        call_kwargs["receptor_altloc_policy"] = "reject"
+        call_kwargs["receptor_connectivity_policy"] = (
+            "reject_unrepresented"
+        )
+    for name, value in engine_kwargs.items():
+        if name in {"guided_seeds", "post_relax", "hip_batch"}:
+            continue
+        call_kwargs[name] = value
+    return call_kwargs
+
+
+def _write_direct_batch_failure_summary(
+    job_dir: Path,
+    job_id: str,
+    error_message: str,
+    error_code: str | None,
+) -> None:
+    try:
+        job_dir.mkdir(parents=True, exist_ok=True)
+        summary: dict[str, Any] = {
+            "run_id": f"direct-{job_id[:12]}",
+            "status": "failed",
+            "claim_safe": False,
+            "error": error_message[:1000],
+            "error_code": error_code,
+            "ranking": [],
+            "counts": {},
+            "outputs": {"summary": "summary.json"},
+        }
+        summary_path = job_dir / "summary.json"
+        if not summary_path.exists():
+            summary_path.write_text(
+                json.dumps(summary, indent=2, sort_keys=True, allow_nan=False)
+                + "\n",
+                encoding="utf-8",
+            )
+        receipt_path = job_dir / "receipt.json"
+        if not receipt_path.exists():
+            receipt_path.write_text(
+                json.dumps(
+                    {
+                        "run_id": summary["run_id"],
+                        "status": "failed",
+                        "inputs_sha256": {},
+                        "outputs": {},
+                        "elapsed_sec": 0.0,
+                        "error": error_message[:1000],
+                    },
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+    except Exception:
+        pass
+
+
+def _run_direct_hip_ils_batch_task(
+    runtime: _Runtime,
+    batch_id: str,
+    metadata: Mapping[str, Any],
+    job_specs: list[dict[str, Any]],
+    options: Mapping[str, Any],
+    parsed_pocket: Mapping[str, Any] | None,
+) -> None:
+    try:
+        from betelgeuze_app.docking_pipeline import (
+            run_hip_ils_docking_batch_pipeline,
+        )
+
+        if not job_specs:
+            return
+        pipeline_jobs = [
+            {
+                "job_id": spec["job_id"],
+                "out_dir": spec["out_dir"],
+                "ligand_path": spec["ligand_path"],
+            }
+            for spec in job_specs
+        ]
+        call_kwargs = _direct_hip_ils_batch_pipeline_kwargs(
+            options, dict(parsed_pocket) if parsed_pocket else None
+        )
+        pipeline_result = run_hip_ils_docking_batch_pipeline(
+            job_specs[0]["receptor_path"],
+            pipeline_jobs,
+            **call_kwargs,
+        )
+        provider_summary = dict(
+            pipeline_result.get("provider_summary", {}) or {}
+        )
+        try:
+            updated_metadata = dict(metadata)
+            updated_metadata["hip_ils_provider_batch"] = provider_summary
+            updated_metadata["hip_ils_batch_launch_count"] = int(
+                provider_summary.get("launch_count", 0)
+            )
+            _write_batch_metadata(runtime, updated_metadata)
+        except Exception:
+            pass
+        results_by_job = {
+            str(item.get("job_id") or ""): item
+            for item in pipeline_result.get("results", [])
+            if isinstance(item, Mapping)
+        }
+        for spec in job_specs:
+            job_id = str(spec["job_id"])
+            job_dir = Path(spec["out_dir"])
+            item = results_by_job.get(job_id)
+            current = runtime.store.get_job(job_id) or {}
+            if str(current.get("status")) == "cancelled":
+                _record_batch_job_terminal(runtime, batch_id, job_id)
+                continue
+            if item is not None and str(item.get("status")) == "ok":
+                runtime.store.update_job(
+                    job_id,
+                    status="completed",
+                    result_file="summary.json",
+                )
+                _record_docking_job("succeeded")
+            else:
+                error_message = str(
+                    (item or {}).get("error")
+                    or "HIP ILS direct batch job failed"
+                )
+                error_code = (item or {}).get("error_code")
+                if not (job_dir / "summary.json").is_file():
+                    _write_direct_batch_failure_summary(
+                        job_dir,
+                        job_id,
+                        error_message,
+                        error_code,
+                    )
+                runtime.store.update_job(
+                    job_id,
+                    status="failed",
+                    error=error_message[:1000],
+                    result_file=(
+                        "summary.json"
+                        if (job_dir / "summary.json").is_file()
+                        else ""
+                    ),
+                )
+                _record_docking_job("failed")
+            _record_batch_job_terminal(runtime, batch_id, job_id)
+    except Exception as exc:  # noqa: BLE001 - fail closed batch task
+        error_message = (
+            f"{type(exc).__name__}: {exc}"[:1000]
+        )
+        error_code = getattr(exc, "error_code", None) or (
+            "hip_ils_unavailable"
+            if "hip_ils" in error_message.lower()
+            else None
+        )
+        for spec in job_specs:
+            job_id = str(spec["job_id"])
+            job_dir = Path(spec["out_dir"])
+            try:
+                _write_direct_batch_failure_summary(
+                    job_dir, job_id, error_message, error_code
+                )
+                runtime.store.update_job(
+                    job_id,
+                    status="failed",
+                    error=error_message,
+                    result_file="summary.json",
+                )
+                _record_docking_job("failed")
+            except Exception:
+                pass
+            _record_batch_job_terminal(runtime, batch_id, job_id)
 
 
 def _handle_for(runtime: _Runtime, job_id: str) -> _JobHandle:
@@ -2231,6 +3334,8 @@ def _shutdown_runtime(runtime: _Runtime) -> None:
                 and _public_status(record.get("status")) == "failed"
             ):
                 _record_docking_job("failed")
+    with runtime.grid_cache_pool_lock:
+        runtime.grid_cache_pool.clear()
 
 
 def _validate_job_id(job_id: str) -> str:
@@ -2435,6 +3540,103 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
             "calibrated": False,
             "scientifically_validated": False,
         }
+    summary_mapping = summary if isinstance(summary, Mapping) else None
+    grid_cache_hits = _coerce_nonnegative_int(
+        summary_mapping.get("grid_cache_hits") if summary_mapping else 0,
+        0,
+    )
+    grid_cache_misses = _coerce_nonnegative_int(
+        summary_mapping.get("grid_cache_misses") if summary_mapping else 0,
+        0,
+    )
+    if summary_mapping is not None and isinstance(
+        summary_mapping.get("grid_cache_hit_rate"), (int, float)
+    ) and not isinstance(summary_mapping.get("grid_cache_hit_rate"), bool):
+        grid_cache_hit_rate = float(summary_mapping["grid_cache_hit_rate"])
+        if not math.isfinite(grid_cache_hit_rate):
+            grid_cache_hit_rate = 0.0
+    else:
+        total_grid_calls = grid_cache_hits + grid_cache_misses
+        grid_cache_hit_rate = (
+            float(grid_cache_hits) / float(total_grid_calls)
+            if total_grid_calls > 0
+            else 0.0
+        )
+    grid_precision = str(
+        options.get("grid_precision")
+        or (
+            summary_mapping.get("grid_precision")
+            if summary_mapping is not None
+            else None
+        )
+        or DEFAULT_GRID_PRECISION
+    )
+    search_backend = str(
+        options.get("search_backend")
+        or (
+            summary_mapping.get("search_backend")
+            if summary_mapping is not None
+            else None
+        )
+        or DEFAULT_SEARCH_BACKEND
+    )
+    metal_coordination = bool(
+        options.get("metal_coordination", False)
+        or (
+            summary_mapping.get("metal_coordination")
+            if summary_mapping is not None
+            else False
+        )
+    )
+    keep_binding_waters = bool(
+        options.get("keep_binding_waters", False)
+        or (
+            summary_mapping.get("keep_binding_waters")
+            if summary_mapping is not None
+            else False
+        )
+    )
+    flex_residues_payload: list[str] | None = None
+    if isinstance(options.get("flex_residues"), (list, tuple)):
+        flex_residues_payload = [
+            str(item) for item in options["flex_residues"]
+        ]
+    elif summary_mapping is not None and isinstance(
+        summary_mapping.get("flex_residues"), (list, tuple)
+    ):
+        flex_residues_payload = [
+            str(item) for item in summary_mapping["flex_residues"]
+        ]
+    flex_sidechains_payload = (
+        summary_mapping.get("flex_sidechains")
+        if summary_mapping is not None
+        else None
+    )
+    flex_refinement_payload = (
+        summary_mapping.get("flex_refinement")
+        if summary_mapping is not None
+        else None
+    )
+    geometry_validation_payload = (
+        summary_mapping.get("geometry_validation")
+        if summary_mapping is not None
+        else None
+    )
+    chi_angles_payload = (
+        summary_mapping.get("chi_angles")
+        if summary_mapping is not None
+        else None
+    )
+    binding_waters_payload = (
+        summary_mapping.get("binding_waters")
+        if summary_mapping is not None
+        else None
+    )
+    metal_ions_payload = (
+        summary_mapping.get("metal_ions")
+        if summary_mapping is not None
+        else None
+    )
     return {
         "job_id": job_id,
         "status": status,
@@ -2449,6 +3651,57 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "guided_seeds": bool(options.get("guided_seeds", False)),
         "post_relax": bool(options.get("post_relax", False)),
         "hip_batch": bool(options.get("hip_batch", False)),
+        "grid_precision": grid_precision,
+        "metal_coordination": metal_coordination,
+        "keep_binding_waters": keep_binding_waters,
+        "search_backend": search_backend,
+        "grid_cache_hits": int(grid_cache_hits),
+        "grid_cache_misses": int(grid_cache_misses),
+        "grid_cache_hit_rate": float(grid_cache_hit_rate),
+        "clean_rcsb_receptor": bool(
+            options.get("clean_rcsb_receptor") is True
+            or options.get("receptor_cleaning") == "rcsb_opt_in"
+        ),
+        "receptor_cleaning": str(
+            options.get("receptor_cleaning")
+            or (
+                summary_mapping.get("receptor_cleaning")
+                if summary_mapping is not None
+                else None
+            )
+            or "strict"
+        ),
+        "flex_residues": flex_residues_payload,
+        **(
+            {"flex_sidechains": dict(flex_sidechains_payload)}
+            if isinstance(flex_sidechains_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"flex_refinement": dict(flex_refinement_payload)}
+            if isinstance(flex_refinement_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"geometry_validation": dict(geometry_validation_payload)}
+            if isinstance(geometry_validation_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"chi_angles": list(chi_angles_payload)}
+            if isinstance(chi_angles_payload, (list, tuple))
+            else {}
+        ),
+        **(
+            {"binding_waters": list(binding_waters_payload)}
+            if isinstance(binding_waters_payload, (list, tuple))
+            else {}
+        ),
+        **(
+            {"metal_ions": list(metal_ions_payload)}
+            if isinstance(metal_ions_payload, (list, tuple))
+            else {}
+        ),
         "enumerate_stereoisomers": bool(
             options.get("enumerate_stereoisomers", False)
         ),
@@ -2551,6 +3804,43 @@ def _submission_options(payload: Any) -> dict[str, Any]:
     if bool(payload.enumerate_stereoisomers) or int(payload.max_stereoisomers) != DEFAULT_MAX_STEREOISOMERS:
         options["enumerate_stereoisomers"] = bool(payload.enumerate_stereoisomers)
         options["max_stereoisomers"] = int(payload.max_stereoisomers)
+    explicit_fields = set(getattr(payload, "model_fields_set", ()) or ())
+    grid_precision = str(
+        getattr(payload, "grid_precision", DEFAULT_GRID_PRECISION)
+    )
+    if (
+        grid_precision != DEFAULT_GRID_PRECISION
+        or "grid_precision" in explicit_fields
+    ):
+        options["grid_precision"] = grid_precision
+    for name in ("metal_coordination", "keep_binding_waters"):
+        value = bool(getattr(payload, name, False))
+        if value or name in explicit_fields:
+            options[name] = value
+    search_backend = str(
+        getattr(payload, "search_backend", DEFAULT_SEARCH_BACKEND)
+    )
+    if (
+        search_backend != DEFAULT_SEARCH_BACKEND
+        or "search_backend" in explicit_fields
+    ):
+        options["search_backend"] = search_backend
+    clean_rcsb = bool(getattr(payload, "clean_rcsb_receptor", False))
+    receptor_cleaning = getattr(payload, "receptor_cleaning", None)
+    if receptor_cleaning == "rcsb_opt_in":
+        clean_rcsb = True
+    if (
+        clean_rcsb
+        or "clean_rcsb_receptor" in explicit_fields
+        or "receptor_cleaning" in explicit_fields
+    ):
+        options["clean_rcsb_receptor"] = clean_rcsb
+        options["receptor_cleaning"] = (
+            "rcsb_opt_in" if clean_rcsb else "strict"
+        )
+    flex_residues = getattr(payload, "flex_residues", None)
+    if flex_residues is not None:
+        options["flex_residues"] = list(flex_residues)
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         value = getattr(payload, name)
         if value is not None:
@@ -2572,6 +3862,7 @@ def _create_job_record(
     batch_id: str | None = None,
     preparation: dict[str, Any] | None = None,
     isomer_entries: list[dict[str, Any]] | None = None,
+    initial_status: str = "submitted",
 ) -> tuple[str, Path]:
     job_id = uuid.uuid4().hex
     job_dir = _job_dir(runtime, job_id)
@@ -2640,7 +3931,7 @@ def _create_job_record(
         runtime.store.create_job(
             job_id,
             request_metadata,
-            status="submitted",
+            status=initial_status,
         )
     except Exception:
         shutil.rmtree(job_dir, ignore_errors=True)
@@ -2735,6 +4026,11 @@ def _execute_claimed_job(
     receptor_path, ligand_path = _job_input_paths(job_dir, request)
     pocket = _job_pocket(request)
     options = _job_options(record)
+    batch_id = str(request.get("batch_id") or "")
+    batch_state = _batch_state_for(runtime, batch_id)
+    shared_grid_cache_registry = (
+        batch_state.grid_cache_registry if batch_state is not None else None
+    )
     failure_error: str | None = None
     result: Any = None
     try:
@@ -2769,6 +4065,7 @@ def _execute_claimed_job(
             pocket,
             options,
             prepared_isomers=prepared_isomers,
+            receptor_grid_cache=shared_grid_cache_registry,
         )
     except Exception as exc:  # noqa: BLE001 - surface executor failures as retries
         failure_error = _sanitize_error(exc)
@@ -2818,6 +4115,7 @@ def _execute_claimed_job(
             released = None
         if released is not None and str(released.get("status")) == "failed":
             _record_docking_job("failed")
+            _record_batch_job_terminal(runtime, batch_id, job_id)
         return
 
     try:
@@ -2832,6 +4130,7 @@ def _execute_claimed_job(
         updated = None
     if updated is not None:
         _record_docking_job("succeeded")
+        _record_batch_job_terminal(runtime, batch_id, job_id)
 
 
 def _run_claimed_job(
@@ -3052,7 +4351,113 @@ def _batch_response(
     normalized_options = _normalize_options(
         options if isinstance(options, Mapping) else None
     )
-    return {
+    batch_id = str(metadata.get("batch_id") or "")
+    raw_options = options if isinstance(options, Mapping) else {}
+    grid_cache_hits = sum(
+        _coerce_nonnegative_int(job.get("grid_cache_hits"), 0)
+        for job in jobs
+    )
+    grid_cache_misses = sum(
+        _coerce_nonnegative_int(job.get("grid_cache_misses"), 0)
+        for job in jobs
+    )
+    total_grid_calls = grid_cache_hits + grid_cache_misses
+    grid_cache_hit_rate = (
+        float(grid_cache_hits) / float(total_grid_calls)
+        if total_grid_calls > 0
+        else 0.0
+    )
+    grid_precision = str(
+        raw_options.get("grid_precision")
+        or next(
+            (
+                job.get("grid_precision")
+                for job in jobs
+                if job.get("grid_precision")
+            ),
+            DEFAULT_GRID_PRECISION,
+        )
+        or DEFAULT_GRID_PRECISION
+    )
+    search_backend = str(
+        raw_options.get("search_backend")
+        or next(
+            (
+                job.get("search_backend")
+                for job in jobs
+                if job.get("search_backend")
+            ),
+            DEFAULT_SEARCH_BACKEND,
+        )
+        or DEFAULT_SEARCH_BACKEND
+    )
+    metal_coordination = bool(
+        raw_options.get("metal_coordination", False)
+        or any(job.get("metal_coordination") is True for job in jobs)
+    )
+    keep_binding_waters = bool(
+        raw_options.get("keep_binding_waters", False)
+        or any(job.get("keep_binding_waters") is True for job in jobs)
+    )
+    flex_residues_batch: list[str] | None = None
+    raw_flex = raw_options.get("flex_residues")
+    if isinstance(raw_flex, (list, tuple)):
+        flex_residues_batch = [str(item) for item in raw_flex]
+    else:
+        for job in jobs:
+            job_flex = job.get("flex_residues")
+            if isinstance(job_flex, (list, tuple)):
+                flex_residues_batch = [str(item) for item in job_flex]
+                break
+    state = _batch_state_for(runtime, batch_id)
+    all_terminal = bool(
+        jobs and all(status in TERMINAL_STATUSES for status in statuses)
+    )
+    elapsed_sec: float | None = None
+    if state is not None and state.completed_monotonic is not None:
+        elapsed_sec = max(0.0, state.completed_monotonic - state.started_monotonic)
+    if (elapsed_sec is None or elapsed_sec <= 0.0) and jobs:
+        try:
+            created_values = [
+                datetime.fromisoformat(str(job.get("created_at_utc") or ""))
+                for job in jobs
+                if job.get("created_at_utc")
+            ]
+            updated_values = [
+                datetime.fromisoformat(str(job.get("updated_at_utc") or ""))
+                for job in jobs
+                if job.get("updated_at_utc")
+            ]
+            if created_values and updated_values:
+                elapsed_sec = max(
+                    0.0,
+                    (max(updated_values) - min(created_values)).total_seconds(),
+                )
+        except ValueError:
+            elapsed_sec = None
+    if (elapsed_sec is None or elapsed_sec <= 0.0) and jobs:
+        summary_elapsed = [
+            float(job["summary"].get("elapsed_sec"))
+            for job in jobs
+            if isinstance(job.get("summary"), Mapping)
+            and isinstance(job["summary"].get("elapsed_sec"), (int, float))
+            and not isinstance(job["summary"].get("elapsed_sec"), bool)
+            and math.isfinite(float(job["summary"]["elapsed_sec"]))
+        ]
+        if summary_elapsed:
+            elapsed_sec = max(summary_elapsed)
+    if elapsed_sec is None:
+        elapsed_sec = 0.0
+    completed_count = sum(
+        1 for status in statuses if status in TERMINAL_STATUSES
+    )
+    if completed_count > 0:
+        ligands_per_second = float(completed_count) / max(
+            float(elapsed_sec), 1.0e-6
+        )
+    else:
+        ligands_per_second = 0.0
+    response = {
         "batch_id": str(metadata.get("batch_id") or ""),
         "status": _batch_aggregate_status(statuses),
         "claim_safe": CLAIM_SAFE,
@@ -3062,7 +4467,49 @@ def _batch_response(
         "count": len(jobs),
         "options": normalized_options,
         "receptor_filename": metadata.get("receptor_filename"),
+        "grid_precision": grid_precision,
+        "metal_coordination": metal_coordination,
+        "keep_binding_waters": keep_binding_waters,
+        "search_backend": search_backend,
+        **(
+            {"flex_residues": flex_residues_batch}
+            if flex_residues_batch is not None
+            else {}
+        ),
+        "grid_cache_hits": int(grid_cache_hits),
+        "grid_cache_misses": int(grid_cache_misses),
+        "grid_cache_hit_rate": float(grid_cache_hit_rate),
+        "ligands_per_second": float(ligands_per_second),
+        "elapsed_sec": float(elapsed_sec),
+        "hip_ils_provider_batch": metadata.get("hip_ils_provider_batch"),
+        "hip_ils_batch_launch_count": metadata.get(
+            "hip_ils_batch_launch_count"
+        ),
     }
+    if all_terminal:
+        try:
+            updated_metadata = dict(metadata)
+            updated_metadata.update(
+                {
+                    "grid_precision": grid_precision,
+                    "metal_coordination": metal_coordination,
+                    "keep_binding_waters": keep_binding_waters,
+                    "search_backend": search_backend,
+                    "grid_cache_hits": int(grid_cache_hits),
+                    "grid_cache_misses": int(grid_cache_misses),
+                    "grid_cache_hit_rate": float(grid_cache_hit_rate),
+                    "ligands_per_second": float(ligands_per_second),
+                    "elapsed_sec": float(elapsed_sec),
+                }
+            )
+            if any(
+                metadata.get(key) != value
+                for key, value in updated_metadata.items()
+            ):
+                _write_batch_metadata(runtime, updated_metadata)
+        except Exception:
+            pass
+    return response
 
 
 def _list_batches(runtime: _Runtime) -> list[dict[str, Any]]:
@@ -3156,7 +4603,19 @@ def create_app(
             "validated. hip_batch selects the ScorerV2 3D affinity-grid batch "
             "provider only (grid-scoring-only scope); it does not "
             "accelerate docking search, ILS search, or conformer generation "
-            "and fails closed with no CPU fallback."
+            "and fails closed with no CPU fallback. search_backend='hip_ils' "
+            "is an opt-in GPU-resident HIP ILS backend and fails closed with "
+            "HTTP 400 hip_ils_unavailable and no CPU fallback when unavailable; "
+            "grid_precision='f64'|'f32' selects search-grid precision while "
+            "exact final polish remains f64; metal_coordination and "
+            "keep_binding_waters are opt-in ScorerV2Config options that fail "
+            "closed when unsupported; flex_residues accepts at most 4 "
+            "'CHAIN:RESSEQ' entries and fails closed with HTTP 400 "
+            "flex_residues_invalid (malformed/duplicate/nonexistent/"
+            "unsupported), runs selective sidechain joint refinement on the "
+            "flagship v2 ILS path, and hip_ils + flex_residues fails closed "
+            "with "
+            "hip_ils_unsupported_physics."
         ),
         version=API_VERSION,
         docs_url=None,
@@ -3189,6 +4648,43 @@ def create_app(
         work_dir=configured_work_dir,
     )
     app.add_middleware(_SecurityHeadersMiddleware)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        errors = exc.errors()
+        if any(
+            any(str(part) == "flex_residues" for part in error.get("loc", ()))
+            for error in errors
+        ):
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "detail": (
+                        "flex_residues_invalid: flex_residues must be null or "
+                        "a list of 'CHAIN:RESSEQ' strings (max 4); "
+                        "fail-closed (no silent ignore)"
+                    ),
+                    "error_code": "flex_residues_invalid",
+                    "errors": jsonable_encoder(errors),
+                },
+            )
+        if any(
+            any(
+                str(part) in BATCH_OPTION_FIELD_NAMES
+                for part in error.get("loc", ())
+            )
+            for error in errors
+        ):
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "detail": jsonable_encoder(errors),
+                    "error_code": "invalid_option",
+                },
+            )
+        return await request_validation_exception_handler(request, exc)
 
     @app.get("/")
     def index() -> FileResponse:
@@ -3231,6 +4727,7 @@ def create_app(
             "guided_seeds": _feature_available(features, "guided_seeds"),
             "post_relax": _feature_available(features, "post_relax"),
             "hip_batch": _feature_available(features, "hip_batch"),
+            "hip_ils": _feature_available(features, "hip_ils"),
             "features": features,
         }
 
@@ -3276,7 +4773,18 @@ def create_app(
         options = _submission_options(payload)
 
         runtime = _get_runtime(request.app)
-        _validate_job_feature_options(runtime, options)
+        try:
+            _validate_job_feature_options(
+                runtime,
+                options,
+                receptor_bytes=receptor_bytes,
+                receptor_suffix=receptor_suffix,
+            )
+        except _FeatureUnavailableError as exc:
+            return JSONResponse(
+                status_code=400,
+                content={"detail": exc.detail, "error_code": exc.error_code},
+            )
         preparation: dict[str, Any] | None = None
         isomer_entries: list[dict[str, Any]] | None = None
         if upload_spec is not None:
@@ -3378,7 +4886,19 @@ def create_app(
                 )
 
         runtime = _get_runtime(request.app)
-        _validate_job_feature_options(runtime, options)
+        try:
+            _validate_job_feature_options(
+                runtime,
+                options,
+                receptor_bytes=receptor_bytes,
+                receptor_suffix=receptor_suffix,
+                is_batch=True,
+            )
+        except _FeatureUnavailableError as exc:
+            return JSONResponse(
+                status_code=400,
+                content={"detail": exc.detail, "error_code": exc.error_code},
+            )
         prepared_specs: list[
             tuple[str, str, bytes, dict[str, Any] | None, list[dict[str, Any]] | None]
         ] = []
@@ -3415,6 +4935,44 @@ def create_app(
         batch_id = uuid.uuid4().hex
         created_job_ids: list[str] = []
         created_job_dirs: list[Path] = []
+        direct_hip_ils_batch = _direct_hip_ils_batch_selected(runtime, options)
+        if (
+            direct_hip_ils_batch
+            and runtime.executor is default_docking_executor
+            and not _hip_ils_batch_entrypoint_ready()
+        ):
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "detail": (
+                        "hip_ils_unavailable: search_backend='hip_ils' batch "
+                        "requires provider run_hip_ils_docking_batch batch "
+                        "entrypoint; fail-closed; no CPU fallback"
+                    ),
+                    "error_code": "hip_ils_unavailable",
+                },
+            )
+        grid_cache_pool_key = _grid_cache_pool_key(
+            receptor_bytes,
+            receptor_suffix,
+            parsed_pocket,
+            options,
+        )
+        shared_grid_cache_registry = (
+            None
+            if direct_hip_ils_batch
+            else _shared_grid_cache_registry(runtime, grid_cache_pool_key)
+        )
+        # Register the batch cache state *before* creating job rows: active
+        # worker threads may otherwise claim newly created rows and execute
+        # them before this submission handler reaches the end of the loop.
+        _register_batch_state(
+            runtime,
+            batch_id,
+            total_jobs=len(prepared_specs),
+            grid_cache_registry=shared_grid_cache_registry,
+        )
+        direct_job_specs: list[dict[str, Any]] = []
         try:
             for (
                 ligand_name,
@@ -3436,9 +4994,25 @@ def create_app(
                     batch_id=batch_id,
                     preparation=preparation,
                     isomer_entries=isomer_entries,
+                    initial_status=(
+                        "running" if direct_hip_ils_batch else "submitted"
+                    ),
                 )
                 created_job_ids.append(job_id)
                 created_job_dirs.append(job_dir)
+                if direct_hip_ils_batch:
+                    direct_job_specs.append(
+                        {
+                            "job_id": job_id,
+                            "out_dir": str(job_dir),
+                            "receptor_path": str(
+                                job_dir / "inputs" / f"receptor{receptor_suffix}"
+                            ),
+                            "ligand_path": str(
+                                job_dir / "inputs" / f"ligand{ligand_suffix}"
+                            ),
+                        }
+                    )
             created_at = (
                 datetime.now(timezone.utc)
                 .replace(microsecond=0)
@@ -3451,9 +5025,34 @@ def create_app(
                 "options": options,
                 "receptor_filename": receptor_name,
                 "ligand_filenames": [spec[0] for spec in prepared_specs],
+                "grid_precision": options.get(
+                    "grid_precision", DEFAULT_GRID_PRECISION
+                ),
+                "metal_coordination": bool(
+                    options.get("metal_coordination", False)
+                ),
+                "keep_binding_waters": bool(
+                    options.get("keep_binding_waters", False)
+                ),
+                "search_backend": options.get(
+                    "search_backend", DEFAULT_SEARCH_BACKEND
+                ),
+                "clean_rcsb_receptor": bool(
+                    options.get("clean_rcsb_receptor", False)
+                ),
+                "receptor_cleaning": options.get("receptor_cleaning")
+                or (
+                    "rcsb_opt_in"
+                    if options.get("clean_rcsb_receptor") is True
+                    else "strict"
+                ),
+                "grid_cache_enabled": shared_grid_cache_registry is not None,
+                "grid_cache_pool_key": grid_cache_pool_key,
+                "hip_ils_batch_direct": bool(direct_hip_ils_batch),
             }
             _write_batch_metadata(runtime, metadata)
         except Exception:
+            _remove_batch_state(runtime, batch_id)
             for job_id in created_job_ids:
                 try:
                     runtime.store.cancel_job(job_id, error="batch creation failed")
@@ -3462,7 +5061,28 @@ def create_app(
             for job_dir in created_job_dirs:
                 shutil.rmtree(job_dir, ignore_errors=True)
             raise
-        _schedule_jobs(runtime)
+        if direct_hip_ils_batch:
+            try:
+                runtime.job_pool.submit(
+                    _run_direct_hip_ils_batch_task,
+                    runtime,
+                    batch_id,
+                    dict(metadata),
+                    direct_job_specs,
+                    dict(options),
+                    parsed_pocket,
+                )
+            except Exception:
+                _run_direct_hip_ils_batch_task(
+                    runtime,
+                    batch_id,
+                    dict(metadata),
+                    direct_job_specs,
+                    dict(options),
+                    parsed_pocket,
+                )
+        else:
+            _schedule_jobs(runtime)
         return JSONResponse(status_code=202, content=_batch_response(runtime, metadata))
 
     @app.get("/api/v1/docking/batches")
@@ -3538,6 +5158,15 @@ def create_app(
                 cancelled = True
         if cancelled:
             _record_docking_job("cancelled")
+            request_payload = updated.get("request") if isinstance(updated, dict) else None
+            if not isinstance(request_payload, Mapping):
+                request_payload = record.get("request")
+            batch_id = (
+                str(request_payload.get("batch_id") or "")
+                if isinstance(request_payload, Mapping)
+                else ""
+            )
+            _record_batch_job_terminal(runtime, batch_id, job_id)
         return _job_response(runtime, updated)
 
     app.mount("/static", StaticFiles(directory=str(VIEWER_DIR)), name="viewer-static")
