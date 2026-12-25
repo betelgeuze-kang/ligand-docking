@@ -120,6 +120,7 @@ RECEPTOR_EXTENSIONS = frozenset({".pdb", ".cif", ".mmcif"})
 LIGAND_EXTENSIONS = frozenset({".sdf", ".mol", ".pdb"})
 MEDIA_TYPES = {
     ".json": "application/json",
+    ".csv": "text/csv; charset=utf-8",
     ".pdb": "chemical/x-pdb",
     ".sdf": "chemical/x-mdl-sdfile",
     ".mol": "chemical/x-mdl-molfile",
@@ -128,6 +129,10 @@ MEDIA_TYPES = {
 }
 HEALTH_PATH = "/api/v1/health"
 BATCH_MAX_LIGANDS = 100
+DEFAULT_MAX_STEREOISOMERS = 8
+MAX_ALLOWED_STEREOISOMERS = 64
+ISOMER_SUMMARY_CSV_FILENAME = "isomer_summary.csv"
+ISOMERS_MANIFEST_FILENAME = "isomers_manifest.json"
 SMILES_PREP_MODULE = "betelgeuze_engine_v2.io.smiles_prep"
 PREPARATION_POLICY_OFF = "off"
 # Legacy wire-compatible policy id: now means deterministic pH-aware
@@ -414,15 +419,39 @@ class _DockingOptionsBase(BaseModel):
         default="off",
         description=PROTONATION_POLICY_DESCRIPTION,
     )
+    enumerate_stereoisomers: bool = Field(
+        default=False,
+        description=(
+            "Opt in to deterministic enumeration of unassigned tetrahedral "
+            "chiral centers and E/Z double bonds for SMILES inputs (fail-closed "
+            "with HTTP 400 stereoisomer_limit_exceeded when count > max_stereoisomers)."
+        ),
+    )
+    max_stereoisomers: int = Field(
+        default=DEFAULT_MAX_STEREOISOMERS,
+        ge=1,
+        le=MAX_ALLOWED_STEREOISOMERS,
+        description=(
+            "Maximum stereoisomers allowed when enumerate_stereoisomers=True "
+            "(1-64, default 8; fail-closed if exceeded)."
+        ),
+    )
 
-    @field_validator("top_k", "max_conformers", mode="before")
+    @field_validator("top_k", "max_conformers", "max_stereoisomers", mode="before")
     @classmethod
     def _reject_boolean_integer(cls, value: Any) -> Any:
         if isinstance(value, bool):
             raise ValueError("must be an integer, not a boolean")
         return value
 
-    @field_validator("refine", "guided_seeds", "post_relax", "hip_batch", mode="before")
+    @field_validator(
+        "refine",
+        "guided_seeds",
+        "post_relax",
+        "hip_batch",
+        "enumerate_stereoisomers",
+        mode="before",
+    )
     @classmethod
     def _require_boolean(cls, value: Any) -> Any:
         if not isinstance(value, bool):
@@ -577,6 +606,9 @@ def default_docking_executor(
     guided_seeds: bool = False,
     post_relax: bool = False,
     hip_batch: bool = False,
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
+    prepared_isomers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Lazy production binding to the v0.8.1-beta docking pipeline.
 
@@ -626,6 +658,15 @@ def default_docking_executor(
     for name, value in engine_kwargs.items():
         if _supports_keyword(run_docking_pipeline, name):
             call_kwargs[name] = value
+    if enumerate_stereoisomers:
+        if _supports_keyword(run_docking_pipeline, "enumerate_stereoisomers"):
+            call_kwargs["enumerate_stereoisomers"] = True
+        if _supports_keyword(run_docking_pipeline, "max_stereoisomers"):
+            call_kwargs["max_stereoisomers"] = int(max_stereoisomers)
+        if prepared_isomers is not None and _supports_keyword(
+            run_docking_pipeline, "prepared_isomers"
+        ):
+            call_kwargs["prepared_isomers"] = prepared_isomers
     return run_docking_pipeline(
         receptor_path,
         ligand_path,
@@ -1523,6 +1564,20 @@ def _sanitize_preparation_metadata(
         name = str(key)
         if name == "sdf_text":
             continue
+        if name == "isomers" and isinstance(value, list):
+            sanitized_isomers: list[dict[str, Any]] = []
+            for item in value[:MAX_ALLOWED_STEREOISOMERS]:
+                if not isinstance(item, Mapping):
+                    continue
+                sanitized_isomers.append(
+                    {
+                        str(k)[:128]: _sanitize_feature_value(v)
+                        for k, v in item.items()
+                        if str(k) != "sdf_text"
+                    }
+                )
+            metadata[name] = sanitized_isomers
+            continue
         metadata[name] = _sanitize_feature_value(value)
     metadata["sdf_filename"] = PREPARATION_SDF_FILENAME
     metadata.setdefault("ph", float(ph))
@@ -1539,29 +1594,32 @@ def _sanitize_preparation_metadata(
     return metadata
 
 
-def _prepare_one_smiles(
+def _prepare_one_smiles_with_isomers(
     prepare: Any,
     smiles: str,
     *,
     ph: float,
     protonation_policy: str,
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
     index: int | None = None,
-) -> tuple[bytes, dict[str, Any]]:
-    """Run lazy W1 SMILES preparation for one ligand.
-
-    Pydantic validates prepare_ph ([0, 14], finite) and protonation_policy
-    before this function. W1 invalid-argument ValueErrors are defensively
-    converted to a fail-closed preparation error; molecular failures come back
-    as status='failed' with a propagated error_code. The legacy policy id
-    'ph74_heuristic' selects a deterministic pH-aware approximate-pKa heuristic
-    at the requested ph (not fixed pH 7.4); it is uncalibrated/not validated.
-    """
+) -> tuple[bytes, dict[str, Any], list[dict[str, Any]] | None]:
+    """Run lazy W1 SMILES preparation for one ligand, optionally enumerating isomers."""
+    call_kwargs: dict[str, Any] = {
+        "ph": float(ph),
+        "protonation_policy": protonation_policy,
+    }
+    if enumerate_stereoisomers:
+        if not _supports_keyword(prepare, "enumerate_stereoisomers"):
+            raise _SmilesPrepError(
+                "smiles_prep_unavailable",
+                "SMILES preparation does not support enumerate_stereoisomers (fail-closed)",
+                index=index,
+            )
+        call_kwargs["enumerate_stereoisomers"] = True
+        call_kwargs["max_stereoisomers"] = int(max_stereoisomers)
     try:
-        result = prepare(
-            smiles,
-            ph=float(ph),
-            protonation_policy=protonation_policy,
-        )
+        result = prepare(smiles, **call_kwargs)
     except NotImplementedError as exc:
         raise _SmilesPrepError(
             "smiles_prep_unavailable",
@@ -1609,10 +1667,73 @@ def _prepare_one_smiles(
             f"prepared SDF exceeds {MAX_UPLOAD_BYTES} bytes",
             index=index,
         )
+    isomer_entries: list[dict[str, Any]] | None = None
+    if enumerate_stereoisomers:
+        raw_isomers = result.get("isomers")
+        if isinstance(raw_isomers, list) and raw_isomers:
+            if len(raw_isomers) > int(max_stereoisomers):
+                raise _SmilesPrepError(
+                    "stereoisomer_limit_exceeded",
+                    (
+                        f"enumerated stereoisomer count ({len(raw_isomers)}) "
+                        f"exceeds max_stereoisomers ({int(max_stereoisomers)})"
+                    ),
+                    index=index,
+                )
+            isomer_entries = []
+            for fallback_idx, iso in enumerate(raw_isomers):
+                if not isinstance(iso, Mapping):
+                    continue
+                iso_sdf = iso.get("sdf_text")
+                if not isinstance(iso_sdf, str) or not iso_sdf.strip():
+                    raise _SmilesPrepError(
+                        "smiles_prep_failed",
+                        f"isomer {fallback_idx} did not return SDF text",
+                        index=index,
+                    )
+                iso_bytes = iso_sdf.encode("utf-8")
+                if len(iso_bytes) > MAX_UPLOAD_BYTES:
+                    raise _SmilesPrepError(
+                        "smiles_prep_failed",
+                        f"prepared isomer SDF exceeds {MAX_UPLOAD_BYTES} bytes",
+                        index=index,
+                    )
+                isomer_entries.append(
+                    {
+                        "isomer_index": int(iso.get("isomer_index", fallback_idx)),
+                        "isomer_smiles": str(
+                            iso.get("isomer_smiles")
+                            or iso.get("prepared_smiles")
+                            or ""
+                        ),
+                        "formal_charge": iso.get("formal_charge"),
+                        "fingerprint_sha256": iso.get("fingerprint_sha256"),
+                        "sdf_bytes": iso_bytes,
+                    }
+                )
     metadata = _sanitize_preparation_metadata(
         result,
         ph=ph,
         protonation_policy=protonation_policy,
+    )
+    return sdf_bytes, metadata, isomer_entries
+
+
+def _prepare_one_smiles(
+    prepare: Any,
+    smiles: str,
+    *,
+    ph: float,
+    protonation_policy: str,
+    index: int | None = None,
+) -> tuple[bytes, dict[str, Any]]:
+    sdf_bytes, metadata, _ = _prepare_one_smiles_with_isomers(
+        prepare,
+        smiles,
+        ph=ph,
+        protonation_policy=protonation_policy,
+        enumerate_stereoisomers=False,
+        index=index,
     )
     return sdf_bytes, metadata
 
@@ -1622,17 +1743,23 @@ async def _prepare_smiles_entries_async(
     *,
     ph: float,
     protonation_policy: str,
-) -> list[tuple[bytes, dict[str, Any]]]:
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
+) -> list[tuple[bytes, dict[str, Any], list[dict[str, Any]] | None]]:
     """Prepare SMILES entries off the event loop without partial job creation."""
     prepare = _resolve_smiles_prep()
 
-    async def _run(index: int, smiles: str) -> tuple[bytes, dict[str, Any]]:
+    async def _run(
+        index: int, smiles: str
+    ) -> tuple[bytes, dict[str, Any], list[dict[str, Any]] | None]:
         return await asyncio.to_thread(
-            _prepare_one_smiles,
+            _prepare_one_smiles_with_isomers,
             prepare,
             smiles,
             ph=float(ph),
             protonation_policy=protonation_policy,
+            enumerate_stereoisomers=bool(enumerate_stereoisomers),
+            max_stereoisomers=int(max_stereoisomers),
             index=index,
         )
 
@@ -1649,7 +1776,7 @@ async def _prepare_smiles_entries_async(
     async def _bounded(
         index: int,
         smiles: str,
-    ) -> tuple[bytes, dict[str, Any]]:
+    ) -> tuple[bytes, dict[str, Any], list[dict[str, Any]] | None]:
         async with semaphore:
             return await _run(index, smiles)
 
@@ -1696,6 +1823,9 @@ def _smiles_prep_policy_metadata(enabled: bool) -> dict[str, Any]:
         "prepare_ph_max": 14.0,
         "default_prepare_ph": 7.4,
         "prepare_ph_any_finite_in_range": True,
+        "enumerate_stereoisomers_supported": True,
+        "default_max_stereoisomers": DEFAULT_MAX_STEREOISOMERS,
+        "max_allowed_stereoisomers": MAX_ALLOWED_STEREOISOMERS,
         "heuristic": (
             "pH-aware approximate-pKa heuristic (SMARTS/rule; approximate pKa "
             "rules) at requested prepare_ph"
@@ -1753,6 +1883,24 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         value = options.get(name)
         if isinstance(value, bool):
             normalized[name] = value
+    enumerate_stereo = options.get("enumerate_stereoisomers")
+    max_stereoisomers = options.get("max_stereoisomers")
+    has_custom_max_stereo = (
+        isinstance(max_stereoisomers, int)
+        and not isinstance(max_stereoisomers, bool)
+        and 1 <= max_stereoisomers <= MAX_ALLOWED_STEREOISOMERS
+        and max_stereoisomers != DEFAULT_MAX_STEREOISOMERS
+    )
+    if enumerate_stereo is True or has_custom_max_stereo:
+        normalized["enumerate_stereoisomers"] = bool(enumerate_stereo is True)
+        if (
+            isinstance(max_stereoisomers, int)
+            and not isinstance(max_stereoisomers, bool)
+            and 1 <= max_stereoisomers <= MAX_ALLOWED_STEREOISOMERS
+        ):
+            normalized["max_stereoisomers"] = max_stereoisomers
+        else:
+            normalized["max_stereoisomers"] = DEFAULT_MAX_STEREOISOMERS
     prepare_ph = options.get("prepare_ph")
     if isinstance(prepare_ph, (int, float)) and not isinstance(prepare_ph, bool):
         ph_value = float(prepare_ph)
@@ -1774,7 +1922,10 @@ def _job_options(record: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _executor_kwargs(
-    executor: Any, options: Mapping[str, Any]
+    executor: Any,
+    options: Mapping[str, Any],
+    *,
+    prepared_isomers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     kwargs: dict[str, Any] = {}
     for name in ("top_k", "refine", "max_conformers"):
@@ -1786,6 +1937,17 @@ def _executor_kwargs(
     for name in ("guided_seeds", "post_relax", "hip_batch"):
         if name in options and _supports_keyword(executor, name):
             kwargs[name] = bool(options[name])
+    if options.get("enumerate_stereoisomers") is True:
+        if _supports_keyword(executor, "enumerate_stereoisomers"):
+            kwargs["enumerate_stereoisomers"] = True
+        if _supports_keyword(executor, "max_stereoisomers"):
+            kwargs["max_stereoisomers"] = int(
+                options.get("max_stereoisomers", DEFAULT_MAX_STEREOISOMERS)
+            )
+        if prepared_isomers is not None and _supports_keyword(
+            executor, "prepared_isomers"
+        ):
+            kwargs["prepared_isomers"] = prepared_isomers
     return kwargs
 
 
@@ -1796,8 +1958,12 @@ def _invoke_executor(
     out_dir: Path,
     pocket: dict[str, Any] | None,
     options: Mapping[str, Any],
+    *,
+    prepared_isomers: list[dict[str, Any]] | None = None,
 ) -> Any:
-    kwargs = _executor_kwargs(executor, options)
+    kwargs = _executor_kwargs(
+        executor, options, prepared_isomers=prepared_isomers
+    )
     return executor(receptor_path, ligand_path, out_dir, pocket, **kwargs)
 
 
@@ -2229,6 +2395,46 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
             "product_qualified",
         ):
             preparation_payload[flag] = False
+    stereoisomers_info: dict[str, Any] | None = None
+    stereoisomer_count: int | None = None
+    if isinstance(summary, Mapping) and isinstance(summary.get("stereoisomers"), Mapping):
+        stereoisomers_info = dict(summary["stereoisomers"])
+        raw_cnt = stereoisomers_info.get("count")
+        if isinstance(raw_cnt, int) and not isinstance(raw_cnt, bool):
+            stereoisomer_count = raw_cnt
+    elif options.get("enumerate_stereoisomers") is True:
+        raw_req_cnt = request.get("stereoisomer_count")
+        raw_req_smiles = request.get("isomer_smiles")
+        if (
+            not isinstance(raw_req_cnt, int)
+            and isinstance(preparation_payload, Mapping)
+            and isinstance(preparation_payload.get("stereoisomer_count"), int)
+        ):
+            raw_req_cnt = preparation_payload["stereoisomer_count"]
+        if (
+            not isinstance(raw_req_smiles, list)
+            and isinstance(preparation_payload, Mapping)
+            and isinstance(preparation_payload.get("isomer_smiles"), list)
+        ):
+            raw_req_smiles = preparation_payload["isomer_smiles"]
+        if isinstance(raw_req_cnt, int) and not isinstance(raw_req_cnt, bool):
+            stereoisomer_count = raw_req_cnt
+        stereoisomers_info = {
+            "enabled": True,
+            "count": stereoisomer_count,
+            "max_stereoisomers": int(
+                options.get("max_stereoisomers", DEFAULT_MAX_STEREOISOMERS)
+            ),
+            "isomer_smiles": list(raw_req_smiles) if isinstance(raw_req_smiles, list) else [],
+            "isomer_summary_csv": (
+                ISOMER_SUMMARY_CSV_FILENAME
+                if (job_dir / ISOMER_SUMMARY_CSV_FILENAME).is_file()
+                else None
+            ),
+            "claim_safe": False,
+            "calibrated": False,
+            "scientifically_validated": False,
+        }
     return {
         "job_id": job_id,
         "status": status,
@@ -2243,6 +2449,14 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
         "guided_seeds": bool(options.get("guided_seeds", False)),
         "post_relax": bool(options.get("post_relax", False)),
         "hip_batch": bool(options.get("hip_batch", False)),
+        "enumerate_stereoisomers": bool(
+            options.get("enumerate_stereoisomers", False)
+        ),
+        "max_stereoisomers": int(
+            options.get("max_stereoisomers", DEFAULT_MAX_STEREOISOMERS)
+        ),
+        "stereoisomer_count": stereoisomer_count,
+        "stereoisomers": stereoisomers_info,
         "release_label": RELEASE_LABEL,
         "product_status": PRODUCT_STATUS,
         "claim_safe": CLAIM_SAFE,
@@ -2334,6 +2548,9 @@ def _submission_options(payload: Any) -> dict[str, Any]:
         "prepare_ph": float(payload.prepare_ph),
         "protonation_policy": str(payload.protonation_policy),
     }
+    if bool(payload.enumerate_stereoisomers) or int(payload.max_stereoisomers) != DEFAULT_MAX_STEREOISOMERS:
+        options["enumerate_stereoisomers"] = bool(payload.enumerate_stereoisomers)
+        options["max_stereoisomers"] = int(payload.max_stereoisomers)
     for name in ("engine_profile", "scorer_version", "search_engine", "rescorer"):
         value = getattr(payload, name)
         if value is not None:
@@ -2354,6 +2571,7 @@ def _create_job_record(
     options: dict[str, Any],
     batch_id: str | None = None,
     preparation: dict[str, Any] | None = None,
+    isomer_entries: list[dict[str, Any]] | None = None,
 ) -> tuple[str, Path]:
     job_id = uuid.uuid4().hex
     job_dir = _job_dir(runtime, job_id)
@@ -2372,9 +2590,40 @@ def _create_job_record(
         request_metadata["batch_id"] = batch_id
     if preparation is not None:
         request_metadata["preparation"] = dict(preparation)
+    if isomer_entries:
+        request_metadata["stereoisomer_count"] = len(isomer_entries)
+        request_metadata["isomer_smiles"] = [
+            str(entry.get("isomer_smiles") or "") for entry in isomer_entries
+        ]
     try:
         receptor_path.write_bytes(receptor_bytes)
         ligand_path.write_bytes(ligand_bytes)
+        if isomer_entries:
+            manifest_rows: list[dict[str, Any]] = []
+            for fallback_idx, entry in enumerate(isomer_entries):
+                iso_idx = int(entry.get("isomer_index", fallback_idx))
+                sdf_filename = f"isomer_{iso_idx:03d}.sdf"
+                (inputs_dir / sdf_filename).write_bytes(bytes(entry["sdf_bytes"]))
+                manifest_rows.append(
+                    {
+                        "isomer_index": iso_idx,
+                        "isomer_smiles": str(entry.get("isomer_smiles") or ""),
+                        "sdf_filename": sdf_filename,
+                        "formal_charge": entry.get("formal_charge"),
+                        "fingerprint_sha256": entry.get("fingerprint_sha256"),
+                    }
+                )
+            (inputs_dir / ISOMERS_MANIFEST_FILENAME).write_text(
+                json.dumps(
+                    manifest_rows,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
         if preparation is not None:
             (job_dir / PREPARATION_JSON_FILENAME).write_text(
                 json.dumps(
@@ -2491,6 +2740,27 @@ def _execute_claimed_job(
     try:
         if receptor_path is None or ligand_path is None:
             raise RuntimeError("job input files are missing")
+        prepared_isomers: list[dict[str, Any]] | None = None
+        if options.get("enumerate_stereoisomers") is True:
+            manifest_path = job_dir / "inputs" / ISOMERS_MANIFEST_FILENAME
+            if manifest_path.is_file():
+                raw_manifest = json.loads(
+                    manifest_path.read_text(encoding="utf-8")
+                )
+                if isinstance(raw_manifest, list) and raw_manifest:
+                    prepared_isomers = [
+                        {
+                            "isomer_index": int(item.get("isomer_index", idx)),
+                            "isomer_smiles": str(item.get("isomer_smiles") or ""),
+                            "sdf_path": str(
+                                job_dir / "inputs" / str(item["sdf_filename"])
+                            ),
+                            "formal_charge": item.get("formal_charge"),
+                        }
+                        for idx, item in enumerate(raw_manifest)
+                        if isinstance(item, Mapping)
+                        and isinstance(item.get("sdf_filename"), str)
+                    ]
         result = _invoke_executor(
             runtime.executor,
             receptor_path,
@@ -2498,6 +2768,7 @@ def _execute_claimed_job(
             job_dir,
             pocket,
             options,
+            prepared_isomers=prepared_isomers,
         )
     except Exception as exc:  # noqa: BLE001 - surface executor failures as retries
         failure_error = _sanitize_error(exc)
@@ -3007,6 +3278,7 @@ def create_app(
         runtime = _get_runtime(request.app)
         _validate_job_feature_options(runtime, options)
         preparation: dict[str, Any] | None = None
+        isomer_entries: list[dict[str, Any]] | None = None
         if upload_spec is not None:
             ligand_name, ligand_suffix, ligand_bytes = upload_spec
         else:
@@ -3015,10 +3287,16 @@ def create_app(
                     [ligand_smiles],
                     ph=options["prepare_ph"],
                     protonation_policy=options["protonation_policy"],
+                    enumerate_stereoisomers=bool(
+                        options.get("enumerate_stereoisomers", False)
+                    ),
+                    max_stereoisomers=int(
+                        options.get("max_stereoisomers", DEFAULT_MAX_STEREOISOMERS)
+                    ),
                 )
             except _SmilesPrepError as exc:
                 return _smiles_prep_error_response(exc)
-            ligand_bytes, preparation = prepared[0]
+            ligand_bytes, preparation, isomer_entries = prepared[0]
             ligand_name = PREPARATION_SDF_FILENAME
             ligand_suffix = ".sdf"
         job_id, _ = _create_job_record(
@@ -3032,6 +3310,7 @@ def create_app(
             parsed_pocket=parsed_pocket,
             options=options,
             preparation=preparation,
+            isomer_entries=isomer_entries,
         )
         _schedule_jobs(runtime)
         record = runtime.store.get_job(job_id) or {
@@ -3101,11 +3380,11 @@ def create_app(
         runtime = _get_runtime(request.app)
         _validate_job_feature_options(runtime, options)
         prepared_specs: list[
-            tuple[str, str, bytes, dict[str, Any] | None]
+            tuple[str, str, bytes, dict[str, Any] | None, list[dict[str, Any]] | None]
         ] = []
         if upload_specs is not None:
             prepared_specs = [
-                (ligand_name, ligand_suffix, ligand_bytes, None)
+                (ligand_name, ligand_suffix, ligand_bytes, None, None)
                 for ligand_name, ligand_suffix, ligand_bytes in upload_specs
             ]
         else:
@@ -3114,6 +3393,12 @@ def create_app(
                     smiles_entries or [],
                     ph=options["prepare_ph"],
                     protonation_policy=options["protonation_policy"],
+                    enumerate_stereoisomers=bool(
+                        options.get("enumerate_stereoisomers", False)
+                    ),
+                    max_stereoisomers=int(
+                        options.get("max_stereoisomers", DEFAULT_MAX_STEREOISOMERS)
+                    ),
                 )
             except _SmilesPrepError as exc:
                 return _smiles_prep_error_response(exc)
@@ -3123,8 +3408,9 @@ def create_app(
                     ".sdf",
                     ligand_bytes,
                     preparation,
+                    isomer_entries,
                 )
-                for ligand_bytes, preparation in prepared_ligands
+                for ligand_bytes, preparation, isomer_entries in prepared_ligands
             ]
         batch_id = uuid.uuid4().hex
         created_job_ids: list[str] = []
@@ -3135,6 +3421,7 @@ def create_app(
                 ligand_suffix,
                 ligand_bytes,
                 preparation,
+                isomer_entries,
             ) in prepared_specs:
                 job_id, job_dir = _create_job_record(
                     runtime,
@@ -3148,6 +3435,7 @@ def create_app(
                     options=options,
                     batch_id=batch_id,
                     preparation=preparation,
+                    isomer_entries=isomer_entries,
                 )
                 created_job_ids.append(job_id)
                 created_job_dirs.append(job_dir)

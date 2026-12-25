@@ -26,11 +26,14 @@ charges, not a calibrated binding free energy or affinity estimate.
 from __future__ import annotations
 
 from hashlib import sha256
+import csv
 import importlib
 import inspect
 import json
 import math
+import os
 from pathlib import Path
+import tempfile
 import time
 from typing import Any, Mapping, Sequence
 from uuid import uuid4
@@ -57,7 +60,10 @@ from betelgeuze_engine_v2.io import (
     parse_pdb,
     parse_sdf_v2000,
 )
-from betelgeuze_engine_v2.io.writers import write_multi_pose_sdf
+from betelgeuze_engine_v2.io.writers import (
+    sdf_v2000_record_with_properties,
+    write_multi_pose_sdf,
+)
 from betelgeuze_engine_v2._numpy_molecular import AllAtomSystem
 from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
@@ -85,6 +91,8 @@ RIGID_LIGAND_MIN_HEAVY_ATOMS = 6
 DEFAULT_MAX_CONFORMERS = 8
 MAX_PIPELINE_CONFORMERS = 16
 DEFAULT_CONFORMER_RMSD_THRESHOLD = 0.5
+DEFAULT_MAX_STEREOISOMERS = 8
+MAX_PIPELINE_STEREOISOMERS = 64
 ENGINE_VERSION = "v0.8.1-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
@@ -641,7 +649,7 @@ def _sdf_pose_properties(
             raise ValueError(f"non-finite {key} cannot be exported to SDF")
         return repr(value)
 
-    return {
+    props = {
         "BETELGEUZE_RANK": str(int(rank)),
         "BETELGEUZE_CANDIDATE_ID": str(item.get("candidate_id", "")),
         "BETELGEUZE_SCORE_V2": repr(score),
@@ -651,6 +659,268 @@ def _sdf_pose_properties(
         "BETELGEUZE_ENGINE_VERSION": ENGINE_VERSION,
         "BETELGEUZE_CLAIM_SAFE": "false",
     }
+    if item.get("isomer_index") is not None:
+        props["BETELGEUZE_ISOMER_INDEX"] = str(int(item["isomer_index"]))
+    if item.get("isomer_smiles") is not None:
+        props["BETELGEUZE_ISOMER_SMILES"] = str(item["isomer_smiles"])
+    return props
+
+
+def _system_with_pose_coordinates(
+    system: AllAtomSystem, coordinates: Any
+) -> AllAtomSystem:
+    pose_coords = np.asarray(coordinates, dtype=np.float64)
+    if pose_coords.ndim == 3 and pose_coords.shape[0] == 1:
+        pose_coords = pose_coords[0]
+    if pose_coords.ndim != 2 or pose_coords.shape != (system.atom_count, 3):
+        raise ValueError(
+            f"pose coordinates shape {pose_coords.shape} does not match "
+            f"topology atom_count {system.atom_count}"
+        )
+    if not bool(np.isfinite(pose_coords).all()):
+        raise ValueError("pose coordinates must be finite")
+    return AllAtomSystem(
+        system_id=system.system_id,
+        atoms=system.atoms,
+        bonds=system.bonds,
+        residues=system.residues,
+        chains=system.chains,
+        coordinates=np.ascontiguousarray(pose_coords, dtype=np.float64)[None, :, :],
+        provenance=system.provenance,
+        cell=system.cell,
+        coordinate_unit=system.coordinate_unit,
+        metadata=dict(system.metadata),
+        schema_id=system.schema_id,
+    )
+
+
+def _write_multi_system_top_poses_sdf(
+    path: Path,
+    pose_systems: Sequence[AllAtomSystem],
+    ranked_poses: Sequence[Mapping[str, Any]],
+) -> tuple[str | None, str | None]:
+    """Write ranked poses with per-pose ligand topologies atomically to SDF."""
+    if len(pose_systems) != len(ranked_poses) or not ranked_poses:
+        return None, "ValueError: pose_systems and ranked_poses must be non-empty and aligned"
+    temporary_path: str | None = None
+    try:
+        records: list[str] = []
+        for rank, (ligand_system, item) in enumerate(
+            zip(pose_systems, ranked_poses), start=1
+        ):
+            pose_system = _system_with_pose_coordinates(
+                ligand_system, item["coordinates"]
+            )
+            title = (
+                f"Betelgeuze {ENGINE_VERSION} rank {rank} "
+                f"{item.get('candidate_id', '')}"
+            )
+            record_text, _ = sdf_v2000_record_with_properties(
+                pose_system,
+                model_index=0,
+                title=" ".join(title.split())[:80],
+                properties=_sdf_pose_properties(item, rank=rank),
+            )
+            records.append(record_text)
+        file_text = "".join(records)
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            dir=str(path.parent),
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(file_text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, path)
+        temporary_path = None
+        return str(path), None
+    except Exception as exc:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError:
+                pass
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return None, f"{type(exc).__name__}: {exc}"
+
+
+def _write_multi_system_pose_pdb(
+    path: Path,
+    receptor: AllAtomSystem,
+    pose_systems: Sequence[AllAtomSystem],
+    ranked_poses: Sequence[Mapping[str, Any]],
+) -> None:
+    receptor_atoms = receptor.atoms
+    receptor_residues = receptor.residues
+    chain_ids = {chain.index: chain.chain_id for chain in receptor.chains}
+    ligand_resseq = max(
+        (residue.sequence_number for residue in receptor_residues), default=0
+    ) + 1
+    lines: list[str] = ["REMARK top-ranked ligand poses in receptor frame"]
+    for model_index, (ligand_system, pose) in enumerate(
+        zip(pose_systems, ranked_poses), start=1
+    ):
+        rank = int(pose.get("rank", model_index))
+        isomer_suffix = (
+            f" ISOMER {int(pose['isomer_index'])}"
+            if pose.get("isomer_index") is not None
+            else ""
+        )
+        lines.append(f"MODEL     {model_index:>4}")
+        lines.append(f"REMARK    RANK {rank} SCORE {pose['score']:.4f}{isomer_suffix}")
+        serial = 1
+        for atom in receptor_atoms:
+            residue = receptor_residues[atom.residue_index]
+            x, y, z = (
+                float(v) for v in receptor.coordinates_np[0, atom.index]
+            )
+            lines.append(
+                _pdb_atom_line(
+                    "ATOM",
+                    serial,
+                    atom.name,
+                    residue.name,
+                    chain_ids.get(residue.chain_index, "A"),
+                    residue.sequence_number,
+                    x,
+                    y,
+                    z,
+                    atom.element,
+                )
+            )
+            serial += 1
+        lines.append("TER")
+        for index, atom in enumerate(ligand_system.atoms):
+            x, y, z = (float(v) for v in pose["coordinates"][index])
+            lines.append(
+                _pdb_atom_line(
+                    "HETATM",
+                    serial,
+                    atom.name,
+                    "LIG",
+                    "L",
+                    ligand_resseq,
+                    x,
+                    y,
+                    z,
+                    atom.element,
+                )
+            )
+            serial += 1
+        lines.extend(["TER", "ENDMDL"])
+    lines.append("END")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_isomer_summary_csv(
+    path: Path,
+    isomer_rows: Sequence[Mapping[str, Any]],
+) -> str:
+    fieldnames = (
+        "isomer_index",
+        "isomer_smiles",
+        "status",
+        "formal_charge",
+        "best_rank",
+        "best_score",
+        "best_rescore_r2",
+        "best_rescore_r35",
+        "best_ranking_score",
+        "valid_pose_count",
+        "pose_count",
+        "best_pb_valid",
+        "claim_safe",
+    )
+    temporary_path: str | None = None
+    try:
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            dir=str(path.parent),
+        )
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            for row in isomer_rows:
+                writer.writerow(
+                    {
+                        "isomer_index": int(row["isomer_index"]),
+                        "isomer_smiles": str(row.get("isomer_smiles") or ""),
+                        "status": str(row.get("status") or "failed"),
+                        "formal_charge": (
+                            ""
+                            if row.get("formal_charge") is None
+                            else str(int(row["formal_charge"]))
+                        ),
+                        "best_rank": (
+                            ""
+                            if row.get("best_rank") is None
+                            else str(int(row["best_rank"]))
+                        ),
+                        "best_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_score") is None
+                            else repr(float(row["best_score"]))
+                        ),
+                        "best_rescore_r2": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_rescore_r2") is None
+                            else repr(float(row["best_rescore_r2"]))
+                        ),
+                        "best_rescore_r35": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_rescore_r35") is None
+                            else repr(float(row["best_rescore_r35"]))
+                        ),
+                        "best_ranking_score": (
+                            SDF_MISSING_RESCORE_VALUE
+                            if row.get("best_ranking_score") is None
+                            else repr(float(row["best_ranking_score"]))
+                        ),
+                        "valid_pose_count": int(row.get("valid_pose_count", 0)),
+                        "pose_count": int(row.get("pose_count", 0)),
+                        "best_pb_valid": (
+                            "true" if row.get("best_pb_valid") is True else "false"
+                        ),
+                        "claim_safe": "false",
+                    }
+                )
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, path)
+        temporary_path = None
+        return str(path)
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError:
+                pass
+
+
+def _pose_ranking_score(item: Mapping[str, Any]) -> float:
+    for key in ("rescorer_r3_score", "rescore_score", "score"):
+        value = item.get(key)
+        if value is not None:
+            number = float(value)
+            if math.isfinite(number):
+                return number
+    return float("inf")
+
+
+def _stereoisomer_sort_key(item: Mapping[str, Any]) -> tuple[int, float, int, str]:
+    validity = item.get("validity")
+    is_valid = isinstance(validity, Mapping) and validity.get("valid") is True
+    return (
+        0 if is_valid else 1,
+        _pose_ranking_score(item),
+        int(item.get("isomer_index", 0)),
+        str(item.get("candidate_id", "")),
+    )
 
 
 def _write_top_poses_sdf(
@@ -923,9 +1193,11 @@ def _failed_result(
     started: float,
     inputs_sha256: Mapping[str, str | None],
     error: str,
+    *,
+    error_code: str | None = None,
 ) -> dict[str, Any]:
     elapsed = time.perf_counter() - started
-    summary = {
+    summary: dict[str, Any] = {
         "run_id": run_id,
         "status": "failed",
         "claim_safe": False,
@@ -936,6 +1208,8 @@ def _failed_result(
         "counts": {},
         "outputs": {"summary": "summary.json"},
     }
+    if error_code is not None:
+        summary["error_code"] = str(error_code)
     outputs: dict[str, str] = {}
     try:
         _write_json(out_dir / "summary.json", summary)
@@ -1297,9 +1571,585 @@ def _native_binding_supports_guided_seeds(function: Any) -> bool:
     return False
 
 
+def _derive_isomer_smiles_from_sdf(sdf_path: Path) -> str:
+    try:
+        from rdkit import Chem
+
+        mol = Chem.MolFromMolFile(str(sdf_path), removeHs=True, sanitize=True)
+        if mol is not None and mol.GetNumAtoms() > 0:
+            Chem.AssignStereochemistryFrom3D(mol)
+            return Chem.MolToSmiles(mol, isomericSmiles=True, canonical=True)
+    except Exception:
+        pass
+    return ""
+
+
+def _run_stereoisomer_docking_pipeline(
+    receptor_file: Path,
+    ligand_file: Path | None,
+    out_path: Path,
+    *,
+    run_id: str,
+    started: float,
+    inputs_sha256: dict[str, str | None],
+    pocket: Mapping[str, Any] | str | Path | None,
+    top_k: int,
+    refine: bool,
+    max_conformers: int,
+    scorer_version: str,
+    scorer_v2_config: Any | None,
+    search_engine: str | None,
+    ils_exhaustiveness: int,
+    ils_mc_steps: int,
+    ils_n_polish: int,
+    ils_thread_count: int | None,
+    ils_grid_spacing: float,
+    rescorer_r2_enabled: bool,
+    rescorer_r2_model: Any | None,
+    rescorer_r3_model: Any | None,
+    receptor_cleaning: str | bool | None,
+    receptor_altloc_policy: str | None,
+    receptor_connectivity_policy: str | None,
+    guided_seeds: bool,
+    post_relax: bool,
+    max_stereoisomers: int,
+    ligand_smiles: str | None,
+    prepare_ph: float,
+    protonation_policy: str,
+    prepared_isomers: Sequence[Mapping[str, Any]] | None,
+) -> dict[str, Any]:
+    if (
+        not isinstance(max_stereoisomers, int)
+        or isinstance(max_stereoisomers, bool)
+        or not (1 <= max_stereoisomers <= MAX_PIPELINE_STEREOISOMERS)
+    ):
+        raise ValueError(
+            f"max_stereoisomers must be an integer between 1 and {MAX_PIPELINE_STEREOISOMERS}"
+        )
+
+    isomers_work_dir = out_path / "_isomers"
+    isomers_work_dir.mkdir(parents=True, exist_ok=True)
+    resolved_isomers: list[dict[str, Any]] = []
+    enumeration_metadata: dict[str, Any] | None = None
+
+    if prepared_isomers is not None:
+        raw_list = list(prepared_isomers)
+        if not raw_list:
+            raise ValueError("prepared_isomers must contain at least one isomer")
+        if len(raw_list) > max_stereoisomers:
+            return _failed_result(
+                out_path,
+                run_id,
+                started,
+                inputs_sha256,
+                (
+                    f"stereoisomer count ({len(raw_list)}) exceeds "
+                    f"max_stereoisomers ({max_stereoisomers})"
+                ),
+                error_code="stereoisomer_limit_exceeded",
+            )
+        for fallback_idx, entry in enumerate(raw_list):
+            iso_idx = int(entry.get("isomer_index", fallback_idx))
+            iso_smiles = str(
+                entry.get("isomer_smiles")
+                or entry.get("prepared_smiles")
+                or ""
+            )
+            sdf_path_raw = entry.get("sdf_path")
+            if sdf_path_raw is not None and Path(sdf_path_raw).is_file():
+                iso_sdf_path = Path(sdf_path_raw)
+            else:
+                sdf_text = entry.get("sdf_text")
+                if not isinstance(sdf_text, str) or not sdf_text.strip():
+                    raise ValueError(
+                        f"prepared_isomers[{fallback_idx}] missing sdf_path and sdf_text"
+                    )
+                iso_sdf_path = isomers_work_dir / f"isomer_{iso_idx:03d}.sdf"
+                iso_sdf_path.write_text(sdf_text, encoding="utf-8")
+            if not iso_smiles:
+                iso_smiles = _derive_isomer_smiles_from_sdf(iso_sdf_path)
+            resolved_isomers.append(
+                {
+                    "isomer_index": iso_idx,
+                    "isomer_smiles": iso_smiles,
+                    "sdf_path": iso_sdf_path,
+                    "formal_charge": entry.get("formal_charge"),
+                }
+            )
+    elif ligand_smiles is not None and str(ligand_smiles).strip():
+        from betelgeuze_engine_v2.io.smiles_prep import (
+            enumerate_smiles_stereoisomers,
+        )
+
+        enum_result = enumerate_smiles_stereoisomers(
+            str(ligand_smiles).strip(),
+            ph=float(prepare_ph),
+            protonation_policy=str(protonation_policy),
+            max_stereoisomers=int(max_stereoisomers),
+        )
+        if enum_result.get("status") != "ok":
+            return _failed_result(
+                out_path,
+                run_id,
+                started,
+                inputs_sha256,
+                str(enum_result.get("error") or "stereoisomer enumeration failed"),
+                error_code=str(
+                    enum_result.get("error_code") or "smiles_prep_failed"
+                ),
+            )
+        enumeration_metadata = {
+            key: value
+            for key, value in enum_result.items()
+            if key not in {"sdf_text", "isomers"}
+        }
+        for entry in enum_result.get("isomers", []):
+            iso_idx = int(entry["isomer_index"])
+            iso_sdf_path = isomers_work_dir / f"isomer_{iso_idx:03d}.sdf"
+            iso_sdf_path.write_text(str(entry["sdf_text"]), encoding="utf-8")
+            resolved_isomers.append(
+                {
+                    "isomer_index": iso_idx,
+                    "isomer_smiles": str(entry["isomer_smiles"]),
+                    "sdf_path": iso_sdf_path,
+                    "formal_charge": entry.get("formal_charge"),
+                }
+            )
+        prepared_primary = out_path / "prepared_ligand.sdf"
+        if resolved_isomers and not prepared_primary.exists():
+            prepared_primary.write_bytes(resolved_isomers[0]["sdf_path"].read_bytes())
+        if inputs_sha256.get("ligand") is None and resolved_isomers:
+            inputs_sha256["ligand"] = _sha256_file(resolved_isomers[0]["sdf_path"])
+    elif ligand_file is not None:
+        manifest_path = ligand_file.parent / "isomers_manifest.json"
+        if manifest_path.is_file():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(manifest, list) and manifest:
+                if len(manifest) > max_stereoisomers:
+                    return _failed_result(
+                        out_path,
+                        run_id,
+                        started,
+                        inputs_sha256,
+                        (
+                            f"stereoisomer count ({len(manifest)}) exceeds "
+                            f"max_stereoisomers ({max_stereoisomers})"
+                        ),
+                        error_code="stereoisomer_limit_exceeded",
+                    )
+                for fallback_idx, entry in enumerate(manifest):
+                    iso_idx = int(entry.get("isomer_index", fallback_idx))
+                    sdf_name = str(entry.get("sdf_filename") or "")
+                    iso_sdf_path = ligand_file.parent / sdf_name
+                    resolved_isomers.append(
+                        {
+                            "isomer_index": iso_idx,
+                            "isomer_smiles": str(entry.get("isomer_smiles") or ""),
+                            "sdf_path": iso_sdf_path,
+                            "formal_charge": entry.get("formal_charge"),
+                        }
+                    )
+        if not resolved_isomers:
+            resolved_isomers.append(
+                {
+                    "isomer_index": 0,
+                    "isomer_smiles": _derive_isomer_smiles_from_sdf(ligand_file),
+                    "sdf_path": ligand_file,
+                    "formal_charge": None,
+                }
+            )
+    else:
+        raise ValueError("ligand_path, ligand_smiles, or prepared_isomers is required")
+
+    resolved_isomers.sort(key=lambda item: int(item["isomer_index"]))
+    backend = _resolve_coordinate_backend(
+        scorer_version, search_engine, scorer_v2_config
+    )
+    (
+        receptor_cleaning_mode,
+        resolved_altloc_policy,
+        resolved_connectivity_policy,
+    ) = _resolve_receptor_cleaning(
+        receptor_cleaning,
+        receptor_altloc_policy,
+        receptor_connectivity_policy,
+    )
+    receptor_original = _load_structure(
+        receptor_file,
+        "receptor",
+        backend="numpy",
+        altloc_policy=resolved_altloc_policy,
+        connectivity_policy=resolved_connectivity_policy,
+    )
+
+    # Derive one shared pocket box so every stereoisomer is docked and scored
+    # in the exact same pocket frame.
+    if pocket is None:
+        first_ligand = _load_structure(
+            resolved_isomers[0]["sdf_path"], "ligand", backend="numpy"
+        )
+        shared_pocket_def = _parse_pocket(
+            None,
+            first_ligand.coordinates_np[0],
+            [atom.element for atom in first_ligand.atoms],
+        )
+        pocket_for_runs: Mapping[str, Any] = {
+            "center": list(shared_pocket_def["center"]),
+            "size": list(shared_pocket_def["size"]),
+        }
+    else:
+        first_ligand = _load_structure(
+            resolved_isomers[0]["sdf_path"], "ligand", backend="numpy"
+        )
+        shared_pocket_def = _parse_pocket(
+            pocket,
+            first_ligand.coordinates_np[0],
+            [atom.element for atom in first_ligand.atoms],
+        )
+        pocket_for_runs = {
+            "center": list(shared_pocket_def["center"]),
+            "size": list(shared_pocket_def["size"]),
+        }
+
+    isomer_runs: list[dict[str, Any]] = []
+    all_candidates: list[dict[str, Any]] = []
+    isomer_systems: dict[int, AllAtomSystem] = {}
+    first_ok_summary: dict[str, Any] | None = None
+
+    for iso in resolved_isomers:
+        iso_idx = int(iso["isomer_index"])
+        iso_smiles = str(iso["isomer_smiles"])
+        iso_sdf_path = Path(iso["sdf_path"])
+        iso_out_dir = isomers_work_dir / f"run_{iso_idx:03d}"
+        iso_system = _load_structure(iso_sdf_path, "ligand", backend="numpy")
+        isomer_systems[iso_idx] = iso_system
+        formal_charge = iso.get("formal_charge")
+        if formal_charge is None:
+            formal_charge = int(sum(int(atom.formal_charge) for atom in iso_system.atoms))
+
+        iso_result = run_docking_pipeline(
+            receptor_path=receptor_file,
+            ligand_path=iso_sdf_path,
+            out_dir=iso_out_dir,
+            pocket=pocket_for_runs,
+            top_k=top_k,
+            refine=refine,
+            max_conformers=max_conformers,
+            scorer_version=scorer_version,
+            scorer_v2_config=scorer_v2_config,
+            search_engine=search_engine,
+            ils_exhaustiveness=ils_exhaustiveness,
+            ils_mc_steps=ils_mc_steps,
+            ils_n_polish=ils_n_polish,
+            ils_thread_count=ils_thread_count,
+            ils_grid_spacing=ils_grid_spacing,
+            rescorer_r2_enabled=rescorer_r2_enabled,
+            rescorer_r2_model=rescorer_r2_model,
+            rescorer_r3_model=rescorer_r3_model,
+            receptor_cleaning=receptor_cleaning,
+            receptor_altloc_policy=receptor_altloc_policy,
+            receptor_connectivity_policy=receptor_connectivity_policy,
+            guided_seeds=guided_seeds,
+            post_relax=post_relax,
+            enumerate_stereoisomers=False,
+        )
+        if iso_result.get("status") != "ok":
+            isomer_runs.append(
+                {
+                    "isomer_index": iso_idx,
+                    "isomer_smiles": iso_smiles,
+                    "status": "failed",
+                    "error": str(iso_result.get("error") or "docking failed"),
+                    "formal_charge": int(formal_charge),
+                    "poses": [],
+                }
+            )
+            continue
+
+        if first_ok_summary is None:
+            first_ok_summary = iso_result
+        iso_poses_json = json.loads(
+            (iso_out_dir / "top_poses.json").read_text(encoding="utf-8")
+        )
+        ranking_by_cid = {
+            str(entry["candidate_id"]): entry
+            for entry in iso_result.get("ranking", [])
+            if isinstance(entry, Mapping)
+        }
+        iso_poses: list[dict[str, Any]] = []
+        for pose in iso_poses_json.get("poses", []):
+            orig_cid = str(pose.get("candidate_id", ""))
+            rank_meta = dict(ranking_by_cid.get(orig_cid, {}))
+            merged_pose: dict[str, Any] = {
+                **rank_meta,
+                **pose,
+                "candidate_id": f"iso{iso_idx:02d}_{orig_cid}",
+                "source_candidate_id": orig_cid,
+                "isomer_index": iso_idx,
+                "isomer_smiles": iso_smiles,
+            }
+            iso_poses.append(merged_pose)
+            all_candidates.append(merged_pose)
+        iso_poses.sort(key=_stereoisomer_sort_key)
+        isomer_runs.append(
+            {
+                "isomer_index": iso_idx,
+                "isomer_smiles": iso_smiles,
+                "status": "ok",
+                "error": None,
+                "formal_charge": int(formal_charge),
+                "poses": iso_poses,
+                "elapsed_sec": float(iso_result.get("elapsed_sec", 0.0)),
+            }
+        )
+
+    if not all_candidates or first_ok_summary is None:
+        errors = "; ".join(
+            f"isomer {r['isomer_index']}: {r.get('error')}"
+            for r in isomer_runs
+            if r.get("status") != "ok"
+        )
+        raise RuntimeError(f"all stereoisomer docking runs failed ({errors})")
+
+    all_candidates.sort(key=_stereoisomer_sort_key)
+    succeeded_runs = [r for r in isomer_runs if r["status"] == "ok" and r["poses"]]
+    if top_k >= len(succeeded_runs):
+        # Guarantee each succeeded stereoisomer's best pose is represented in
+        # the unified top-K pool, then fill remaining slots globally by rank.
+        selected: list[dict[str, Any]] = []
+        selected_ids: set[str] = set()
+        for run in succeeded_runs:
+            best_pose = run["poses"][0]
+            selected.append(best_pose)
+            selected_ids.add(str(best_pose["candidate_id"]))
+        for pose in all_candidates:
+            if len(selected) >= top_k:
+                break
+            cid = str(pose["candidate_id"])
+            if cid not in selected_ids:
+                selected.append(pose)
+                selected_ids.add(cid)
+        selected.sort(key=_stereoisomer_sort_key)
+    else:
+        selected = all_candidates[: min(top_k, len(all_candidates))]
+
+    best_rank_by_isomer: dict[int, int] = {}
+    unified_ranking: list[dict[str, Any]] = []
+    selected_systems: list[AllAtomSystem] = []
+    for rank, pose in enumerate(selected, start=1):
+        iso_idx = int(pose["isomer_index"])
+        best_rank_by_isomer.setdefault(iso_idx, rank)
+        selected_systems.append(isomer_systems[iso_idx])
+        entry = {key: value for key, value in pose.items() if key != "coordinates"}
+        entry["rank"] = rank
+        entry["score_units"] = SCORER_SCORE_UNITS
+        unified_ranking.append(entry)
+
+    isomer_summary_rows: list[dict[str, Any]] = []
+    for run in isomer_runs:
+        iso_idx = int(run["isomer_index"])
+        poses = run["poses"]
+        if poses:
+            best = poses[0]
+            best_score = float(best["score"])
+            best_r2 = (
+                None if best.get("rescore_score") is None else float(best["rescore_score"])
+            )
+            best_r35 = (
+                None
+                if best.get("rescorer_r3_score") is None
+                else float(best["rescorer_r3_score"])
+            )
+            best_ranking_score = _pose_ranking_score(best)
+            valid_count = sum(
+                1 for p in poses if isinstance(p.get("validity"), Mapping) and p["validity"].get("valid") is True
+            )
+            best_valid = bool(
+                isinstance(best.get("validity"), Mapping)
+                and best["validity"].get("valid") is True
+            )
+        else:
+            best_score = None
+            best_r2 = None
+            best_r35 = None
+            best_ranking_score = None
+            valid_count = 0
+            best_valid = False
+        isomer_summary_rows.append(
+            {
+                "isomer_index": iso_idx,
+                "isomer_smiles": str(run["isomer_smiles"]),
+                "status": str(run["status"]),
+                "formal_charge": run["formal_charge"],
+                "best_rank": best_rank_by_isomer.get(iso_idx),
+                "best_score": best_score,
+                "best_rescore_r2": best_r2,
+                "best_rescore_r35": best_r35,
+                "best_ranking_score": best_ranking_score,
+                "valid_pose_count": int(valid_count),
+                "pose_count": int(len(poses)),
+                "best_pb_valid": bool(best_valid),
+                "claim_safe": False,
+            }
+        )
+
+    isomer_csv_path = _write_isomer_summary_csv(
+        out_path / "isomer_summary.csv",
+        isomer_summary_rows,
+    )
+    pose_payload = {
+        "run_id": run_id,
+        "claim_safe": False,
+        "claim_safe_reason": CLAIM_SAFE_REASON,
+        "coordinate_unit": "angstrom",
+        "score_units": SCORER_SCORE_UNITS,
+        "enumerate_stereoisomers": True,
+        "stereoisomer_count": len(resolved_isomers),
+        "pose_count": len(selected),
+        "poses": [
+            {
+                "rank": rank,
+                "candidate_id": pose["candidate_id"],
+                "isomer_index": int(pose["isomer_index"]),
+                "isomer_smiles": str(pose["isomer_smiles"]),
+                "score": float(pose["score"]),
+                "score_terms": pose.get("score_terms", {}),
+                "rotor_count": int(pose.get("rotor_count", 0)),
+                "refined": bool(pose.get("refined", refine)),
+                "coordinates": pose["coordinates"],
+                "validity": pose.get("validity", {}),
+                **(
+                    {"rescore_score": float(pose["rescore_score"])}
+                    if pose.get("rescore_score") is not None
+                    else {}
+                ),
+                **(
+                    {"rescorer_r3_score": float(pose["rescorer_r3_score"])}
+                    if pose.get("rescorer_r3_score") is not None
+                    else {}
+                ),
+            }
+            for rank, pose in enumerate(selected, start=1)
+        ],
+    }
+    _write_json(out_path / "top_poses.json", pose_payload)
+    ranked_selected = [
+        {**pose, "rank": rank}
+        for rank, pose in enumerate(selected, start=1)
+    ]
+    _write_multi_system_pose_pdb(
+        out_path / "top_poses.pdb",
+        receptor_original,
+        selected_systems,
+        ranked_selected,
+    )
+    sdf_path, sdf_error = _write_multi_system_top_poses_sdf(
+        out_path / "top_poses.sdf",
+        selected_systems,
+        ranked_selected,
+    )
+    stereoisomers_summary = {
+        "enabled": True,
+        "count": len(resolved_isomers),
+        "succeeded_count": len(succeeded_runs),
+        "failed_count": len(resolved_isomers) - len(succeeded_runs),
+        "max_stereoisomers": int(max_stereoisomers),
+        "isomer_smiles": [row["isomer_smiles"] for row in isomer_summary_rows],
+        "isomers": isomer_summary_rows,
+        "isomer_summary_csv": "isomer_summary.csv",
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+    }
+    if enumeration_metadata is not None:
+        stereoisomers_summary["preparation"] = enumeration_metadata
+
+    summary: dict[str, Any] = {
+        "run_id": run_id,
+        "status": "ok",
+        "engine_version": ENGINE_VERSION,
+        "claim_safe": False,
+        "claim_safe_reason": CLAIM_SAFE_REASON,
+        "receptor_path": str(receptor_file.resolve()),
+        "ligand_path": (
+            str(ligand_file.resolve())
+            if ligand_file is not None
+            else str(resolved_isomers[0]["sdf_path"].resolve())
+        ),
+        "inputs_sha256": inputs_sha256,
+        "pocket": shared_pocket_def,
+        "top_k": top_k,
+        "refine": refine,
+        "max_conformers": int(max_conformers),
+        "enumerate_stereoisomers": True,
+        "max_stereoisomers": int(max_stereoisomers),
+        "stereoisomer_count": len(resolved_isomers),
+        "stereoisomers": stereoisomers_summary,
+        **_receptor_cleaning_summary(
+            receptor_cleaning_mode,
+            resolved_altloc_policy,
+            resolved_connectivity_policy,
+        ),
+        "score_units": SCORER_SCORE_UNITS,
+        "backend": dict(first_ok_summary.get("backend", {})),
+        "scoring": dict(first_ok_summary.get("scoring", {})),
+        "ranking": unified_ranking,
+        "counts": {
+            "receptor_atoms": int(receptor_original.atom_count),
+            "stereoisomers_enumerated": len(resolved_isomers),
+            "stereoisomers_succeeded": len(succeeded_runs),
+            "evaluated_candidates": len(all_candidates),
+            "ranked_candidates": len(unified_ranking),
+            "refined_candidates": sum(
+                1 for p in unified_ranking if p.get("refined")
+            ),
+            "valid_poses": sum(
+                1
+                for p in unified_ranking
+                if isinstance(p.get("validity"), Mapping)
+                and p["validity"].get("valid") is True
+            ),
+        },
+        "elapsed_sec": time.perf_counter() - started,
+        "outputs": {
+            "summary": "summary.json",
+            "top_poses_json": "top_poses.json",
+            "top_poses_pdb": "top_poses.pdb",
+            "top_poses_sdf": "top_poses.sdf" if sdf_path is not None else None,
+            "isomer_summary_csv": "isomer_summary.csv",
+        },
+    }
+    if sdf_path is None:
+        summary["sdf_export_error"] = sdf_error or "SDF export failed"
+    _write_json(out_path / "summary.json", summary)
+    receipt = {
+        "run_id": run_id,
+        "status": "ok",
+        "inputs_sha256": inputs_sha256,
+        "outputs": {
+            key: value
+            for key, value in summary["outputs"].items()
+            if isinstance(value, str)
+        },
+        "elapsed_sec": time.perf_counter() - started,
+        "error": None,
+    }
+    _write_json(out_path / "receipt.json", receipt)
+    return {
+        **summary,
+        "summary_path": str(out_path / "summary.json"),
+        "top_poses_json_path": str(out_path / "top_poses.json"),
+        "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
+        "top_poses_sdf_path": sdf_path,
+        "isomer_summary_csv_path": isomer_csv_path,
+        "receipt_path": str(out_path / "receipt.json"),
+        "receipt": receipt,
+    }
+
+
 def run_docking_pipeline(
     receptor_path: str | Path,
-    ligand_path: str | Path,
+    ligand_path: str | Path | None,
     out_dir: str | Path,
     pocket: Mapping[str, Any] | str | Path | None = None,
     top_k: int = 5,
@@ -1322,6 +2172,12 @@ def run_docking_pipeline(
     receptor_connectivity_policy: str | None = None,
     guided_seeds: bool = False,
     post_relax: bool = False,
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = DEFAULT_MAX_STEREOISOMERS,
+    ligand_smiles: str | None = None,
+    prepare_ph: float = 7.4,
+    protonation_policy: str = "ph74_heuristic",
+    prepared_isomers: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -1336,13 +2192,14 @@ def run_docking_pipeline(
     run_id = f"dock-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid4().hex[:8]}"
     out_path = Path(out_dir)
     receptor_file = Path(receptor_path)
-    ligand_file = Path(ligand_path)
+    ligand_file = Path(ligand_path) if ligand_path is not None else None
     inputs_sha256: dict[str, str | None] = {"receptor": None, "ligand": None}
     try:
         out_path.mkdir(parents=True, exist_ok=True)
-        for name, file_path in (("receptor", receptor_file), ("ligand", ligand_file)):
-            if file_path.is_file():
-                inputs_sha256[name] = _sha256_file(file_path)
+        if receptor_file.is_file():
+            inputs_sha256["receptor"] = _sha256_file(receptor_file)
+        if ligand_file is not None and ligand_file.is_file():
+            inputs_sha256["ligand"] = _sha256_file(ligand_file)
         if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
             raise ValueError("top_k must be a positive integer")
         if not isinstance(refine, bool):
@@ -1356,6 +2213,44 @@ def run_docking_pipeline(
                 f"max_conformers must be an integer between 1 and "
                 f"{MAX_PIPELINE_CONFORMERS}"
             )
+        if not isinstance(enumerate_stereoisomers, bool):
+            raise ValueError("enumerate_stereoisomers must be a bool")
+        if enumerate_stereoisomers:
+            return _run_stereoisomer_docking_pipeline(
+                receptor_file,
+                ligand_file,
+                out_path,
+                run_id=run_id,
+                started=started,
+                inputs_sha256=inputs_sha256,
+                pocket=pocket,
+                top_k=top_k,
+                refine=refine,
+                max_conformers=max_conformers,
+                scorer_version=scorer_version,
+                scorer_v2_config=scorer_v2_config,
+                search_engine=search_engine,
+                ils_exhaustiveness=ils_exhaustiveness,
+                ils_mc_steps=ils_mc_steps,
+                ils_n_polish=ils_n_polish,
+                ils_thread_count=ils_thread_count,
+                ils_grid_spacing=ils_grid_spacing,
+                rescorer_r2_enabled=rescorer_r2_enabled,
+                rescorer_r2_model=rescorer_r2_model,
+                rescorer_r3_model=rescorer_r3_model,
+                receptor_cleaning=receptor_cleaning,
+                receptor_altloc_policy=receptor_altloc_policy,
+                receptor_connectivity_policy=receptor_connectivity_policy,
+                guided_seeds=guided_seeds,
+                post_relax=post_relax,
+                max_stereoisomers=max_stereoisomers,
+                ligand_smiles=ligand_smiles,
+                prepare_ph=prepare_ph,
+                protonation_policy=protonation_policy,
+                prepared_isomers=prepared_isomers,
+            )
+        if ligand_file is None:
+            raise ValueError("ligand_path is required when enumerate_stereoisomers=False")
 
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config

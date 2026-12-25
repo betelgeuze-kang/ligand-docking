@@ -14,6 +14,7 @@
 FROM rust:1.93.0-slim-bookworm AS rust-toolchain
 
 FROM python:3.10-slim-bookworm AS rust-builder
+ARG RUST_TARGET_CPU=""
 COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
 COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
 ENV RUSTUP_HOME=/usr/local/rustup \
@@ -43,7 +44,12 @@ COPY include ./include
 COPY native/src ./native/src
 COPY config/engine_v2_native_fixed64_cpu_profile_v7_sources.json ./config/
 COPY config/engine_v2_native_fixed64_cpu_profile_v7.json ./config/
-RUN BETELGEUZE_V7_NON_AUTHORITATIVE_PACKAGE_BUILD=1 \
+RUN if [ -n "${RUST_TARGET_CPU}" ]; then \
+        export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C target-cpu=${RUST_TARGET_CPU}"; \
+    else \
+        export RUSTFLAGS="${RUSTFLAGS:+${RUSTFLAGS} }-C target-cpu=x86-64"; \
+    fi \
+    && BETELGEUZE_V7_NON_AUTHORITATIVE_PACKAGE_BUILD=1 \
     BETELGEUZE_V7_SOURCE_ROOT=/build \
     maturin build \
         --manifest-path rust_engine_v2/Cargo.toml \
@@ -90,6 +96,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
         -r requirements-api.txt \
     && python -m pip install --no-cache-dir --no-deps /wheels/*.whl \
     && python -m pip install --no-cache-dir --no-deps . \
+    && python -m pip check \
     && rm -rf /wheels \
     && test ! -e /app/benchmarks \
     && test ! -e /app/tools \
