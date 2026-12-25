@@ -248,20 +248,42 @@ def test_metal_and_water_options_fail_closed_until_supported_and_flow_when_prese
     ligand = _write_ligand_sdf(tmp_path, "metal-lig")
     pocket = {"center": [0.0, 0.0, 0.0], "size": [12.0, 12.0, 12.0]}
     support = dp.scorer_v2_option_support()
-    if not support["all_supported"]:
-        for option_name in ("metal_coordination", "keep_binding_waters"):
-            failed = dp.run_docking_pipeline(
-                ASG_RECEPTOR,
-                ligand,
-                tmp_path / f"unsupported-{option_name}",
-                pocket=pocket,
-                **{option_name: True},
-                **_fast_pipeline_kwargs(),
-            )
-            assert failed["status"] == "failed"
-            assert failed["error_code"] == "metal_water_option_unsupported"
-            assert "fail-closed" in str(failed["error"])
-            assert option_name in str(failed["error"])
+    # Post-w1 merged main: real ScorerV2Config owns both fields.
+    assert support["all_supported"] is True
+    assert support["metal_coordination_supported"] is True
+    assert support["keep_binding_waters_supported"] is True
+    real_config = dp.ScorerV2Config(
+        metal_coordination=True,
+        keep_binding_waters=True,
+    )
+    assert real_config.metal_coordination is True
+    assert real_config.keep_binding_waters is True
+    applied_real = dp._apply_scorer_v2_option_flags(
+        dp.ScorerV2Config(),
+        metal_coordination=True,
+        keep_binding_waters=True,
+    )
+    assert applied_real.metal_coordination is True
+    assert applied_real.keep_binding_waters is True
+    disabled_real = dp._apply_scorer_v2_option_flags(
+        dp.ScorerV2Config(),
+        metal_coordination=False,
+        keep_binding_waters=False,
+    )
+    assert disabled_real.metal_coordination is False
+    assert disabled_real.keep_binding_waters is False
+    # Default-off compatibility: omitted flags keep both features disabled.
+    default_result = dp.run_docking_pipeline(
+        ASG_RECEPTOR,
+        ligand,
+        tmp_path / "default-off",
+        pocket=pocket,
+        **_fast_pipeline_kwargs(),
+    )
+    assert default_result["status"] == "ok", default_result.get("error")
+    assert default_result["metal_coordination"] is False
+    assert default_result["keep_binding_waters"] is False
+    # Legacy v1 scorer cannot consume ScorerV2Config metal/water options.
     legacy = dp.run_docking_pipeline(
         ASG_RECEPTOR,
         ligand,
@@ -275,46 +297,37 @@ def test_metal_and_water_options_fail_closed_until_supported_and_flow_when_prese
     assert legacy["status"] == "failed"
     assert legacy["error_code"] == "metal_water_option_unsupported"
 
-    # Simulate the post-w1 ScorerV2Config shape with the two new fields.
+    # Fail-closed contract remains covered by simulating a config class that
+    # lacks the two fields (e.g. pre-w1 or a newer native/config mismatch).
     real_cls = dp.ScorerV2Config
     fake_fields: list[tuple[str, Any, Any]] = []
     for field in dataclasses.fields(real_cls):
+        if field.name in {"metal_coordination", "keep_binding_waters"}:
+            continue
         if field.default is dataclasses.MISSING:
             fake_fields.append((field.name, Any, dataclasses.field()))
         else:
             fake_fields.append(
                 (field.name, Any, dataclasses.field(default=field.default))
             )
-    fake_fields.extend(
-        [
-            ("metal_coordination", bool, dataclasses.field(default=False)),
-            ("keep_binding_waters", bool, dataclasses.field(default=False)),
-        ]
-    )
     FakeConfig = dataclasses.make_dataclass(
-        "FakeScorerV2Config", fake_fields, frozen=True
+        "FakeUnsupportedScorerV2Config", fake_fields, frozen=True
     )
     monkeypatch.setattr(dp, "ScorerV2Config", FakeConfig)
-    assert dp.scorer_v2_option_support()["all_supported"] is True
-    applied = dp._apply_scorer_v2_option_flags(
-        FakeConfig(),
-        metal_coordination=True,
-        keep_binding_waters=True,
-    )
-    assert applied.metal_coordination is True
-    assert applied.keep_binding_waters is True
-    supported = dp.run_docking_pipeline(
-        ASG_RECEPTOR,
-        ligand,
-        tmp_path / "supported-metal-water",
-        pocket=pocket,
-        metal_coordination=True,
-        keep_binding_waters=True,
-        **_fast_pipeline_kwargs(),
-    )
-    assert supported["status"] == "ok", supported.get("error")
-    assert supported["metal_coordination"] is True
-    assert supported["keep_binding_waters"] is True
+    assert dp.scorer_v2_option_support()["all_supported"] is False
+    for option_name in ("metal_coordination", "keep_binding_waters"):
+        failed = dp.run_docking_pipeline(
+            ASG_RECEPTOR,
+            ligand,
+            tmp_path / f"unsupported-{option_name}",
+            pocket=pocket,
+            **{option_name: True},
+            **_fast_pipeline_kwargs(),
+        )
+        assert failed["status"] == "failed"
+        assert failed["error_code"] == "metal_water_option_unsupported"
+        assert "fail-closed" in str(failed["error"])
+        assert option_name in str(failed["error"])
 
 
 def test_cli_new_option_defaults_forwarding_and_fail_closed() -> None:
@@ -694,7 +707,20 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         assert hip_batch.status_code == 400, hip_batch.text
         assert hip_batch.json()["error_code"] == "hip_ils_unavailable"
 
-    # Default production executor: metal_coordination unsupported -> 400 fail-closed.
+    # Default production executor fail-closed path remains covered via a
+    # simulated unsupported capability probe (e.g. config/native mismatch).
+    monkeypatch.setattr(
+        commercial_app,
+        "_metal_water_option_support",
+        lambda: {
+            "supported": {
+                "metal_coordination": False,
+                "keep_binding_waters": False,
+            },
+            "all_supported": False,
+            "detail": "simulated unsupported ScorerV2Config",
+        },
+    )
     default_app = create_app(work_dir=tmp_path / "default-api")
     with TestClient(default_app) as client:
         response = client.post(
@@ -704,6 +730,16 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         assert response.status_code == 400, response.text
         assert response.json()["error_code"] == "metal_coordination_unsupported"
         assert "fail-closed" in response.json()["detail"]
+        assert client.get("/api/v1/docking/jobs").json()["jobs"] == []
+        keep_response = client.post(
+            "/api/v1/docking/jobs",
+            json={**upload_payload, "keep_binding_waters": True},
+        )
+        assert keep_response.status_code == 400, keep_response.text
+        assert (
+            keep_response.json()["error_code"]
+            == "keep_binding_waters_unsupported"
+        )
         assert client.get("/api/v1/docking/jobs").json()["jobs"] == []
 
 
@@ -1189,3 +1225,99 @@ def test_500_ligand_same_receptor_batch_grid_cache_wal_and_rss(
         "grid_cache_registry_snapshot": snapshots[0],
     }
     print("STEP9_WAVEB_W2_STRESS_METRICS=" + json.dumps(metrics, sort_keys=True))
+
+
+def test_post_w1_real_metal_water_pipeline_api_and_cache_on_1crn(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify the installed Wave B native wheel accepts metal/water flags."""
+
+    _set_api_env(monkeypatch)
+    receptor = ROOT / "tests" / "fixtures" / "step9_w2" / "1crn_protein.pdb"
+    receptor_text = receptor.read_text(encoding="utf-8")
+    pocket = {"center": [9.269, 9.787, 6.967], "size": [24.0, 24.0, 24.0]}
+    ligand = _write_ligand_sdf(tmp_path, "post_w1_cco", "CCO")
+    assert dp.scorer_v2_option_support()["all_supported"] is True
+
+    # Direct fast-budget pipeline runs with shared NativeReceptorGridCache.
+    registry = dp.ReceptorGridCacheRegistry(label="post-w1-1crn")
+    for option_name, other_name in (
+        ("metal_coordination", "keep_binding_waters"),
+        ("keep_binding_waters", "metal_coordination"),
+    ):
+        result = dp.run_docking_pipeline(
+            receptor,
+            ligand,
+            tmp_path / f"pipeline-{option_name}",
+            pocket=pocket,
+            receptor_grid_cache=registry,
+            grid_precision="f32",
+            **{option_name: True},
+            **_fast_pipeline_kwargs(),
+        )
+        assert result["status"] == "ok", result.get("error")
+        assert result["claim_safe"] is False
+        assert result[option_name] is True
+        assert result[other_name] is False
+        assert result["grid_precision"] == "f32"
+        assert result["grid_cache_hits"] == 1
+        assert result["grid_cache_misses"] == 0
+        assert result["grid_cache_hit_rate"] == pytest.approx(1.0)
+        summary = json.loads(
+            (
+                tmp_path / f"pipeline-{option_name}" / "summary.json"
+            ).read_text(encoding="utf-8")
+        )
+        assert summary[option_name] is True
+        assert summary[other_name] is False
+        assert summary["grid_precision"] == "f32"
+        assert summary["grid_cache_hits"] == 1
+        assert summary["outputs"]["top_poses_sdf"] == "top_poses.sdf"
+    snapshot = registry.snapshot()
+    assert snapshot["entries"] == 2
+    assert snapshot["creations"] == 2
+
+    # Real API default-executor jobs (fast flags: refine=False, max_conf=1).
+    app = create_app(work_dir=tmp_path / "api-post-w1-metal-water")
+    with TestClient(app) as client:
+        for option_name, other_name in (
+            ("metal_coordination", "keep_binding_waters"),
+            ("keep_binding_waters", "metal_coordination"),
+        ):
+            payload = {
+                "receptor": {
+                    "filename": "1crn_protein.pdb",
+                    "content": receptor_text,
+                },
+                "ligand_smiles": "CCO",
+                "prepare_ph": 7.4,
+                "protonation_policy": "off",
+                "pocket": pocket,
+                "top_k": 1,
+                "refine": False,
+                "max_conformers": 1,
+                option_name: True,
+            }
+            response = client.post("/api/v1/docking/jobs", json=payload)
+            assert response.status_code == 202, response.text
+            submitted = response.json()
+            assert submitted["options"][option_name] is True
+            assert submitted[option_name] is True
+            assert submitted[other_name] is False
+            job = _wait_job_terminal(client, submitted["job_id"], timeout=60.0)
+            assert job["status"] == "succeeded", job.get("error")
+            assert job["claim_safe"] is False
+            assert job["options"][option_name] is True
+            assert job[option_name] is True
+            assert job[other_name] is False
+            summary = job["summary"]
+            assert isinstance(summary, dict)
+            assert summary[option_name] is True
+            assert summary[other_name] is False
+            assert summary["grid_precision"] == "f64"
+            assert "grid_cache_hits" in summary
+            assert "grid_cache_misses" in summary
+            assert "grid_cache_hit_rate" in summary
+            assert summary["grid_cache_hits"] + summary["grid_cache_misses"] >= 1
+            assert {"summary.json", "top_poses.sdf"} <= set(job["artifacts"])
