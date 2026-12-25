@@ -1,0 +1,2450 @@
+{
+  "anti_leakage": {
+    "eval_cohorts_never_trained_on": [
+      "CASF-2016 core (285)",
+      "CASF-85",
+      "PoseBusters-120",
+      "PB-Unseen-100",
+      "Sealed-R3 (180)",
+      "Sealed-R4-Drug (NEVER read/eval)",
+      "LIT-PCBA evaluated targets"
+    ],
+    "excluded_overlap_case_count_removed": 5,
+    "sealed_r4_or_r5_read_or_used": false,
+    "train_cases_used": 3713,
+    "train_overlap_with_excluded_union": [],
+    "training_source": "step4_r3 train split only (split=='train', pair_cache present), 0 eval cohort cases; validation cluster_val split only",
+    "val_cases_used": 511
+  },
+  "calibrated": false,
+  "casf2016_scoring_ranking": {
+    "affinity_source": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/pdb_to_affinity.txt.original",
+    "affinity_source_sha256": "caa5306b6ada7f8e93d23bb4b525886820163a49ec810f00466cbac4f97e3ac8",
+    "failed_ids": [
+      "3kwa",
+      "4ea2"
+    ],
+    "failure_note": "3kwa and 4ea2 processes segfaulted in RDKit/native setup (explicit H valence errors) and are reported failed; 1a30/3bv9/3uri receptor cleaning removed protein-ATOM atoms coincident with peptide/reference ligand (verified 0.0 A duplicates) before rescoring.",
+    "n_failed": 2,
+    "n_ids": 285,
+    "n_ok": 283,
+    "ranking_power": {
+      "group_sizes": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        3,
+        2,
+        1
+      ],
+      "methods": {
+        "B0": {
+          "kendall_mean": 0.49770114942528737,
+          "kendall_median": 0.6,
+          "n_cases": 282,
+          "n_groups": 58,
+          "spearman_mean": 0.5724137931034482,
+          "spearman_median": 0.7
+        },
+        "R3.5-MC-B0": {
+          "kendall_mean": 0.4885057471264368,
+          "kendall_median": 0.6,
+          "n_cases": 282,
+          "n_groups": 58,
+          "spearman_mean": 0.5568965517241379,
+          "spearman_median": 0.7
+        },
+        "R4-PoseVS": {
+          "kendall_mean": 0.49310344827586206,
+          "kendall_median": 0.6,
+          "n_cases": 282,
+          "n_groups": 58,
+          "spearman_mean": 0.5586206896551723,
+          "spearman_median": 0.7
+        },
+        "smina": {
+          "kendall_mean": 0.4301799810456867,
+          "kendall_median": 0.4,
+          "n_cases": 282,
+          "n_groups": 58,
+          "spearman_mean": 0.48337434321298556,
+          "spearman_median": 0.6
+        }
+      },
+      "n_groups_ge2": 58,
+      "n_groups_ge5": 53,
+      "n_groups_total": 59
+    },
+    "scoring_power": {
+      "B0": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.40537267096985985,
+        "n": 283,
+        "ols_intercept": 3.795896029722547,
+        "ols_slope": 0.3127407296985724,
+        "pearson_r_binding_strength_vs_affinity": 0.5059171310666124,
+        "pearson_r_raw_score_vs_affinity": -0.5059171310666124,
+        "rmse": 1.87465796649658,
+        "sd": 1.8779788866665204,
+        "spearman_rho_binding_strength_vs_affinity": 0.5622205115246055,
+        "target_sd": 2.1771596180506987
+      },
+      "R3.5-MC-B0": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.44379804728008293,
+        "n": 283,
+        "ols_intercept": 3.611506341261166,
+        "ols_slope": 0.32762741184988653,
+        "pearson_r_binding_strength_vs_affinity": 0.5707912451771044,
+        "pearson_r_raw_score_vs_affinity": -0.5707912451771044,
+        "rmse": 1.7844941510436145,
+        "sd": 1.7876553477660313,
+        "spearman_rho_binding_strength_vs_affinity": 0.611420286190544,
+        "target_sd": 2.1771596180506987
+      },
+      "R4-PoseVS": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.44414919301659933,
+        "n": 283,
+        "ols_intercept": 3.601971359303455,
+        "ols_slope": 0.32767612155321424,
+        "pearson_r_binding_strength_vs_affinity": 0.5712396125374024,
+        "pearson_r_raw_score_vs_affinity": -0.5712396125374024,
+        "rmse": 1.7838163653428336,
+        "sd": 1.7869763613810485,
+        "spearman_rho_binding_strength_vs_affinity": 0.6121713247257382,
+        "target_sd": 2.1771596180506987
+      },
+      "smina": {
+        "kendall_tau_b_binding_strength_vs_affinity": 0.40565365422020006,
+        "n": 283,
+        "ols_intercept": 2.3039344571453704,
+        "ols_slope": 0.5182519546451645,
+        "pearson_r_binding_strength_vs_affinity": 0.5292746946334977,
+        "pearson_r_raw_score_vs_affinity": -0.5292746946334977,
+        "rmse": 1.8439457123855765,
+        "sd": 1.8472122263939856,
+        "spearman_rho_binding_strength_vs_affinity": 0.564594153935551,
+        "target_sd": 2.1771596180506987
+      }
+    }
+  },
+  "claim_safe": false,
+  "clash_guard_verification": {
+    "non_negative_monotonic_clean": true,
+    "probe_ratio_to_wall": {
+      "0.60": 1.0,
+      "0.70": 1.0,
+      "0.75": 1.0,
+      "0.78": 0.4,
+      "0.80": 0.0,
+      "0.90": 0.0
+    }
+  },
+  "data_archive": {
+    "calibrated": false,
+    "casf2016": {
+      "affinity_file_sha256": "caa5306b6ada7f8e93d23bb4b525886820163a49ec810f00466cbac4f97e3ac8",
+      "archive_source": "RCSB PDB https://files.rcsb.org/download/<ID>.pdb",
+      "downloaded_bytes": 141390698,
+      "fetch_status_counts": {
+        "downloaded": 260
+      },
+      "fetched_pdb_count": 260,
+      "local_original_pdb_count": 25,
+      "manifest_path": "/home/betelgeuze/.betelgeuze/benchmarks/casf2016_rcsb/manifest.json",
+      "manifest_sha256": "92d3e554c367aa5d822ae00dce0a240b93d1b1fa41f5e64e61e10564201d237d",
+      "missing_count": 0,
+      "missing_ids": [],
+      "persistent_dir": "/home/betelgeuze/.betelgeuze/benchmarks/casf2016_rcsb",
+      "source_list_sha256": "3ebb291126a5e594741831b24d622855970de4d30f47ff6753dd16b95d516497",
+      "total_covered_count": 285
+    },
+    "claim_safe": false,
+    "disk_free_gib_end": 99.91263580322266,
+    "generated_at_utc": "2026-12-25T17:44:01Z",
+    "lit_pcba": {
+      "calibrated": false,
+      "claim_safe": false,
+      "core5_targets": [
+        "ESR1_ant",
+        "ESR1_ago",
+        "MTORC1",
+        "PPARG",
+        "TP53"
+      ],
+      "n_core5_ok": 5,
+      "n_extra5_ok": 5,
+      "n_targets_ok": 10,
+      "persistent_dir": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba",
+      "schema_id": "betelgeuze.step10_waveB_lit_pcba_manifest/1.0.0",
+      "scientifically_validated": false,
+      "targets": {
+        "ESR1_ago": {
+          "matched_smiles": 5526,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ago/ligands_metadata.json",
+          "n_active": 13,
+          "n_decoy": 5513,
+          "pdb_id": "4IVW",
+          "pocket_sha256": "8f201688d509db155ca4b4c911a550d8c4b9b3fed90be7a4a8c004447f4cc706",
+          "receptor_sha256": "5ecc47886257d09faf52bc88056cae9d1ca2f11bff2ad7447d1583d6ee335dc0",
+          "role": "core5",
+          "status": "ok"
+        },
+        "ESR1_ant": {
+          "matched_smiles": 4980,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/ligands_metadata.json",
+          "n_active": 100,
+          "n_decoy": 4880,
+          "pdb_id": "1XP1",
+          "pocket_sha256": "0c1f05313178734b78e69c8e991950951cd5b34505d0ed5c3fe21ccfdda44a8e",
+          "receptor_sha256": "c4ff5c27159bf64ee4ac9848ce6956b90d6a76d339e4eabb442d59c47221c2a4",
+          "role": "core5",
+          "status": "ok"
+        },
+        "FEN1": {
+          "matched_smiles": 355054,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/FEN1/ligands_metadata.json",
+          "n_active": 369,
+          "n_decoy": 354685,
+          "pdb_id": "5FV7",
+          "pocket_sha256": "95c65d253df29dcc672ee77fbbe4a8df9ab323b0d45c0c0f55380eb817f0b921",
+          "receptor_sha256": "3249a90743946fba1e62953a3e13ce83092d9323746ca16e7053cfdb3f60449d",
+          "role": "extra5",
+          "status": "ok"
+        },
+        "GBA": {
+          "matched_smiles": 295554,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/GBA/ligands_metadata.json",
+          "n_active": 166,
+          "n_decoy": 295388,
+          "pdb_id": "2V3D",
+          "pocket_sha256": "4d78ebc02f0d94166236b2edd03b29e8b2b9db3259e68156b5ce28136f87fcd6",
+          "receptor_sha256": "593f3499d5eb3e1cd323611224ddcc829d1c01e49e858b956a6d5820a80dd36a",
+          "role": "extra5",
+          "status": "ok"
+        },
+        "KAT2A": {
+          "matched_smiles": 347315,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/KAT2A/ligands_metadata.json",
+          "n_active": 193,
+          "n_decoy": 347122,
+          "pdb_id": "5H84",
+          "pocket_sha256": "900510fd7ab4c2f0a1e43374cb7f806035609597cc7a6f7c2071538ff922259a",
+          "receptor_sha256": "7289cef661ee5660e64b2911b66c49a4a49d12fb225fec9ff8b31999f21f1629",
+          "role": "extra5",
+          "status": "ok"
+        },
+        "MTORC1": {
+          "matched_smiles": 33069,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/MTORC1/ligands_metadata.json",
+          "n_active": 97,
+          "n_decoy": 32972,
+          "pdb_id": "1FAP",
+          "pocket_sha256": "565b64ec3bce0e93ddf6e345282a3b99a1d63bc66c74e4f6581e7fcc91439fe7",
+          "receptor_sha256": "9959a5c98f97db01d335479a31f68ac8033be2c8a71986b2de3edf35313d9893",
+          "role": "core5",
+          "status": "ok"
+        },
+        "OPRK1": {
+          "matched_smiles": 268881,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/OPRK1/ligands_metadata.json",
+          "n_active": 24,
+          "n_decoy": 268857,
+          "pdb_id": "6B73",
+          "pocket_sha256": "01dc545458b4efd3ec9eac9975e733970a3724bb42d61b217bad505303931bd4",
+          "receptor_sha256": "d85bf189fc3ad55d7cddfff5998b528f6eaf1ec6359befb83a4372465c3f5b4e",
+          "role": "extra5",
+          "status": "ok"
+        },
+        "PKM2": {
+          "matched_smiles": 245774,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PKM2/ligands_metadata.json",
+          "n_active": 546,
+          "n_decoy": 245228,
+          "pdb_id": "4JPG",
+          "pocket_sha256": "0c2a778b810efe212f5ccbc27f285b9655c53a10b49b7dcc83b6b1bcbf2341a4",
+          "receptor_sha256": "045dabb9c1021c87b419dc8819f6bb74447e7eca31a2f05e401092f97ff1ea0b",
+          "role": "extra5",
+          "status": "ok"
+        },
+        "PPARG": {
+          "matched_smiles": 5172,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PPARG/ligands_metadata.json",
+          "n_active": 27,
+          "n_decoy": 5145,
+          "pdb_id": "2I4J",
+          "pocket_sha256": "0bcf1ffdec561887de94b19728f9134452be362301777b83ba07aa58bfdbf46a",
+          "receptor_sha256": "87d7dd8b87d61940e981bfa3a00ffc06e2e7a2e1cac8e09efe9091d551780bc7",
+          "role": "core5",
+          "status": "ok"
+        },
+        "TP53": {
+          "matched_smiles": 4198,
+          "metadata_path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/TP53/ligands_metadata.json",
+          "n_active": 79,
+          "n_decoy": 4119,
+          "pdb_id": "2VUK",
+          "pocket_sha256": "30f73eb0cfeca48915fae072d85ae8972ed30a5937d6ea2e72a2a742ce6d5078",
+          "receptor_sha256": "300d5a6ce0141e4428eaaacf4c1d465f42c873ee71f24d293b072b08c9a52b2a",
+          "role": "core5",
+          "status": "ok"
+        }
+      }
+    },
+    "persistent_cap_gib": 3.0,
+    "persistent_root": "/home/betelgeuze/.betelgeuze/benchmarks",
+    "persistent_total_bytes": 193380407,
+    "persistent_total_gib": 0.1800995385274291,
+    "product_qualified": false,
+    "schema_id": "betelgeuze.step10_waveB_archive_summary/1.0.0",
+    "scientific_validity_green": false,
+    "scientifically_validated": false,
+    "wall_sec": 43.9787204209988,
+    "within_cap": true
+  },
+  "generated_at_utc": "2026-12-25T18:15:23Z",
+  "honest_gaps": [
+    "CASF-2016: 283/285 scored; 3kwa and 4ea2 failed due RDKit/native explicit-H valence segfaults (no fabricated scores).",
+    "R4 pose gate locally evaluates only CASF-85 (82/85 ok; failures 4ea2 segfault, 4llx/4twp unsupported Ni receptor) and Sealed-R3 allowed cases (180/180 ok: Source C-87 + non-C 93); PB-120 and PB-Unseen-100 input structures (220 cases) and 2 CASF-85 failures are unscored gaps. Drug-like-398 target >63.6% is NOT met on the locally evaluable 178-case partial (R4 48.0% vs R3.5 46.3%, N=175 ok; +3 cases); PB Chem-Valid top1 100% on local ok cases.",
+    "R4 pose gate used fast e4/p8/top_k=16 offline rescoring, not the original sealed e32/refinement candidate pools; absolute rates are not comparable to sealed 63.6% headline and claims remain False.",
+    "R4 validation split top1 38.55% (197/511) vs B0 34.05%, R3.5 38.36%; improvement is marginal/flat, not a validated breakthrough.",
+    "LIT-PCBA: full uncapped R4 screening only ESR1_ant (4,979/4,980 prepared; 1 prep failure); other 9 materialized targets only paired bounded subsets (all actives + first 20 id-sorted decoys, prevalence 0.39-0.83). Smina paired comparison only ESR1_ant 200-ligand subset (prevalence 0.50).",
+    "GPU streamer not used: w3 slot1_done marker appeared at 02:55 UTC during Wave10B after the CPU fallback workflow was selected, and w3 streamer compact output lacks top-pose coordinates needed by R4 features. No GPU/ROCm command was run by w1; CPU AVX2 fallback with per-worker grid cache used; timings not GPU-ILS.",
+    "VS/affinity surrogate head: no non-CASF experimental pKd labels locally; trained on step4_r3 train-split -e_v040 physical energy and near-native/decoy contrast; predicted_pKd is uncalibrated surrogate (pearson_r ~0.97 on val surrogate energy, not experimental affinity).",
+    "Metal v2: N=31 paired gate FAILED 0 PB Chem-Valid regressions (3 regressions: 1BNN,1CAQ,1D8M); top1 9->8, metal distance in 1.8-2.6A 0.774->0.935, capped/directional term sum -42.29 (max per-pose -2.54); keep opt-in/default-off. Default-off bit-exact parity 0.0 passed.",
+    "All claim flags False; no scientific/product claim."
+  ],
+  "metal_v2_summary": {
+    "arms": {
+      "metal_off": {
+        "pb_top1": {
+          "n": 31,
+          "pct": 77.41935483870968,
+          "rate": 0.7741935483870968,
+          "success": 24
+        },
+        "top1": {
+          "n": 31,
+          "pct": 29.032258064516128,
+          "rate": 0.2903225806451613,
+          "success": 9
+        },
+        "top5": {
+          "n": 31,
+          "pct": 51.61290322580645,
+          "rate": 0.5161290322580645,
+          "success": 16
+        }
+      },
+      "metal_on_v2": {
+        "pb_top1": {
+          "n": 31,
+          "pct": 74.19354838709677,
+          "rate": 0.7419354838709677,
+          "success": 23
+        },
+        "top1": {
+          "n": 31,
+          "pct": 25.806451612903224,
+          "rate": 0.25806451612903225,
+          "success": 8
+        },
+        "top5": {
+          "n": 31,
+          "pct": 61.29032258064516,
+          "rate": 0.6129032258064516,
+          "success": 19
+        }
+      }
+    },
+    "default_off_parity": {
+      "bit_exact_gate_pass": true,
+      "cases": [
+        "1gpk",
+        "1h23",
+        "3ag9"
+      ],
+      "max_abs_delta_term": 0.0,
+      "max_abs_delta_total_score": 0.0
+    },
+    "n_paired": 31,
+    "paired": {
+      "mcnemar": {
+        "discordant_first_only": 1,
+        "discordant_second_only": 2,
+        "method": "exact two-sided McNemar binomial test",
+        "n_paired": 31,
+        "p_value": 1.0
+      },
+      "metal_off_top1_success": {
+        "n": 31,
+        "pct": 29.032258064516128,
+        "rate": 0.2903225806451613,
+        "success": 9
+      },
+      "metal_on_v2_top1_success": {
+        "n": 31,
+        "pct": 25.806451612903224,
+        "rate": 0.25806451612903225,
+        "success": 8
+      },
+      "n_paired": 31,
+      "pb_chem_valid_top1_regression_case_ids": [
+        "rcsb_cache_1BNN",
+        "rcsb_cache_1CAQ",
+        "rcsb_cache_1D8M"
+      ],
+      "pb_chem_valid_top1_regressions": 3,
+      "pb_chem_valid_top1_zero_regressions_gate": false,
+      "top1_success_delta_count": -1,
+      "top1_success_delta_pp": -3.225806451612903,
+      "top1_success_improvements": 1,
+      "top1_success_regressions": 2
+    },
+    "recommendation": "KEEP OPT-IN (default-off); do NOT promote to default because PB Chem-Valid top-1 regression gate FAILED",
+    "report_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveB_metal_v2_ab.json",
+    "schema_id": "betelgeuze.step10_waveB_metal_v2_ab/1.0.0"
+  },
+  "model": {
+    "forward_equations": "z=(x-feature_mean)/max(feature_std,1e-6); h1=tanh(z@w1+b1); h2=tanh(h1@w2+b2); y=(h2@w3+b3)+z@linear_w+linear_b per member; pose_score=anchor_base_score + alpha_max*tanh(mean_m y_pose_m/alpha_max) + clash_wall(clash_min_ratio); clash_wall=wall_weight*clip((ratio_high-ratio)/(ratio_high-ratio_low),0,1) if ratio<ratio_high else 0; predicted_pKd=pkd_bias+pkd_scale*mean_m y_vs_m; vs_rank_score=-predicted_pKd; confidence_tier by max(pose_member_std, vs member_pkd_std) <=0.5 high / <=1.2 medium / else low; applicability_warning non-null for heavy<8 or >80, rotors>30, clash_ratio<0.80, std>1.2, or non-finite features.",
+    "load": "load_r4_rescorer(path: str|Path|None = None) -> R4PoseVSRescorer (default sibling JSON; FileNotFoundError if missing)",
+    "module": "betelgeuze_engine_v2.docking.rescorer_r4_pose_vs",
+    "parity_note": "w3 Rust native score_r4_pose_vs_batch can parity-test against runtime forward from feature vectors; feature_names first 16 pair channels then clash/surface/elec/dir/count/domain/hydrophobic/anchor/baseline_r35_delta (35D).",
+    "predict": "R4PoseVSRescorer.predict_from_feature_vectors(pose_features: np.ndarray[N,35], vs_features: np.ndarray[N,35]) -> list[dict] with exact keys pose_score, predicted_pKd, vs_rank_score, confidence_tier, applicability_warning",
+    "score_pose": "R4PoseVSRescorer.score_pose(r2_ctx, coords, score_terms: Mapping[str,float], *, base_score: float|None = None) -> dict (same exact 5 keys)",
+    "score_poses_batch": "R4PoseVSRescorer.score_poses_batch(r2_ctx, coords_list, score_terms_list, base_scores=None) -> list[dict]",
+    "weights": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json"
+  },
+  "n25_gap_diagnosis": {
+    "budgets": {
+      "e16_p32": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 2.7226322990699474,
+            "median_rmsd": 0.9994040544832935,
+            "n": 25,
+            "pb_top1": 25,
+            "top1_success": 15,
+            "top3_success": 16,
+            "top5_success": 18
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 2.7341564789166664,
+            "median_rmsd": 0.9994040544832935,
+            "n": 25,
+            "pb_top1": 25,
+            "top1_success": 14,
+            "top3_success": 18,
+            "top5_success": 18
+          }
+        },
+        "n_ok": 25,
+        "wall_mean_sec": 3.8327190921998406
+      },
+      "e4_p8": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 3.7385214706096894,
+            "median_rmsd": 2.5910207903449947,
+            "n": 25,
+            "pb_top1": 24,
+            "top1_success": 11,
+            "top3_success": 12,
+            "top5_success": 12
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 3.322863516052623,
+            "median_rmsd": 2.5910207903449947,
+            "n": 25,
+            "pb_top1": 24,
+            "top1_success": 11,
+            "top3_success": 12,
+            "top5_success": 12
+          }
+        },
+        "n_ok": 25,
+        "wall_mean_sec": 2.8069034832000033
+      }
+    },
+    "conclusion": "Same 25 local CASF-2016 cases, identical prepared inputs/pockets/PB audit: e4/p8 R3.5 top1 11/25 (top5 12/25), e16/p32 R3.5 top1 14/25 (top5 18/25), B0 e16 15/25 (top5 18/25), smina 20/25 (top5 22/25). At e16/p32, 11 R3.5 failures decompose into 7 search-pool failures (no valid<=2 pose among returned top5) and 4 ranking failures (valid<=2 pose in top5 but R3.5 top1 wrong), with 0 PB-invalid top1. At e4/p8, 14 R3.5 failures = 13 search-pool + 1 ranking (+1 PB-invalid top1). Thus budget/search-planner candidate-pool deficit is the dominant cause of low pipeline top1 vs smina (search/prep difference; smina top5 success 22/25 vs e16/p32 18/25), while R3.5 re-ranking accounts for ~4 cases at e16/p32; e4/e16 pools are non-monotonic per-case due different search trajectories (e.g., 1gpk, 3n86). B0 top1 15 vs R3.5 14 at e16/p32 indicates R3.5 residual also slightly degrades top1 in this fast-budget diagnostic.",
+    "diagnosis": {
+      "e16_p32": {
+        "r35_fail_case_ids": [
+          "1gpk",
+          "1s38",
+          "2cbv",
+          "2j7h",
+          "3b27",
+          "3dx1",
+          "3g0w",
+          "3n7a",
+          "3n86",
+          "4e5w",
+          "4k77"
+        ],
+        "r35_fail_ranking_top5_has_success": 4,
+        "r35_fail_search_pool_no_top5_success": 7,
+        "r35_fail_top1_pb_invalid": 0,
+        "r35_top1_fail_count": 11,
+        "smina_fail_case_ids": [
+          "2j7h",
+          "3g0w",
+          "3n86",
+          "3uo4",
+          "4k77"
+        ],
+        "smina_fail_count": 5
+      },
+      "e4_p8": {
+        "r35_fail_case_ids": [
+          "1r5y",
+          "1s38",
+          "1syi",
+          "2cbv",
+          "2j7h",
+          "3b27",
+          "3dx1",
+          "3g0w",
+          "3n7a",
+          "3n86",
+          "3rr4",
+          "4e5w",
+          "4ivb",
+          "4k77"
+        ],
+        "r35_fail_ranking_top5_has_success": 1,
+        "r35_fail_search_pool_no_top5_success": 13,
+        "r35_fail_top1_pb_invalid": 1,
+        "r35_top1_fail_count": 14,
+        "smina_fail_case_ids": [
+          "2j7h",
+          "3g0w",
+          "3n86",
+          "3uo4",
+          "4k77"
+        ],
+        "smina_fail_count": 5
+      }
+    },
+    "smina": {
+      "mean_rmsd": 1.4482836765529543,
+      "median_rmsd": 0.3790256323786017,
+      "n": 25,
+      "pb_top1": 24,
+      "top1_success": 20,
+      "top3_success": 22,
+      "top5_success": 22,
+      "wall_mean_sec": 3.129229300079969
+    },
+    "source": "/tmp/step10_waveB/n25_diag/n25_diagnosis.json"
+  },
+  "product_qualified": false,
+  "r4_lit_pcba": {
+    "calibrated": false,
+    "claim_safe": false,
+    "core5_paired": {
+      "decoy_cap": 20,
+      "per_target": {
+        "ESR1_ago": {
+          "active_prevalence": 0.3939393939393939,
+          "methods": {
+            "B0": {
+              "active_prevalence": 0.3939393939393939,
+              "bedroc_80_5": 0.08026622566451583,
+              "ef1": 0.0,
+              "ef5": 1.2692307692307694,
+              "failures": [],
+              "n_active": 13,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 33,
+              "n_total": 33,
+              "pr_auc": 0.5398022206592124,
+              "roc_auc": 0.6423076923076924,
+              "score_stats": {
+                "max": -3.95564562606141,
+                "mean": -6.649290171435903,
+                "median": -6.40685406730258,
+                "min": -11.09462672216315,
+                "n": 33,
+                "p95": -4.217963948468662,
+                "sum": -219.4265756573848
+              },
+              "top1_is_binder": false,
+              "top1_ligand_id": "144203573",
+              "top1_score": -11.09462672216315,
+              "wall_sec": {
+                "max": 5.871153437999965,
+                "mean": 1.803790138151464,
+                "median": 0.9472306089992344,
+                "min": 0.6578925039993919,
+                "n": 33,
+                "p95": 5.443393389999983,
+                "sum": 59.52507455899831
+              }
+            },
+            "R3.5-MC-B0": {
+              "active_prevalence": 0.3939393939393939,
+              "bedroc_80_5": 0.919734211021187,
+              "ef1": 2.5384615384615388,
+              "ef5": 1.2692307692307694,
+              "failures": [],
+              "n_active": 13,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 33,
+              "n_total": 33,
+              "pr_auc": 0.5491741350437003,
+              "roc_auc": 0.6192307692307693,
+              "score_stats": {
+                "max": -2.7753640894879847,
+                "mean": -7.082193250883594,
+                "median": -6.446878547016912,
+                "min": -12.522945705156385,
+                "n": 33,
+                "p95": -2.778331569193633,
+                "sum": -233.71237727915857
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144211994",
+              "top1_score": -12.522945705156385,
+              "wall_sec": {
+                "max": 5.871153437999965,
+                "mean": 1.803790138151464,
+                "median": 0.9472306089992344,
+                "min": 0.6578925039993919,
+                "n": 33,
+                "p95": 5.443393389999983,
+                "sum": 59.52507455899831
+              }
+            },
+            "R4_PoseVS_pose_score": {
+              "active_prevalence": 0.3939393939393939,
+              "bedroc_80_5": 0.08655533539443527,
+              "ef1": 0.0,
+              "ef5": 1.2692307692307694,
+              "failures": [],
+              "n_active": 13,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 33,
+              "n_total": 33,
+              "pr_auc": 0.5090162014429697,
+              "roc_auc": 0.6230769230769231,
+              "score_stats": {
+                "max": -2.801537579102894,
+                "mean": -6.811937410419619,
+                "median": -6.146079006685873,
+                "min": -12.545932707973794,
+                "n": 33,
+                "p95": -3.3636083125070395,
+                "sum": -224.79393454384743
+              },
+              "top1_is_binder": false,
+              "top1_ligand_id": "144203573",
+              "top1_score": -12.545932707973794,
+              "wall_sec": {
+                "max": 5.871153437999965,
+                "mean": 1.803790138151464,
+                "median": 0.9472306089992344,
+                "min": 0.6578925039993919,
+                "n": 33,
+                "p95": 5.443393389999983,
+                "sum": 59.52507455899831
+              }
+            },
+            "R4_VS_rank_score": {
+              "active_prevalence": 0.3939393939393939,
+              "bedroc_80_5": 0.08660777802023445,
+              "ef1": 0.0,
+              "ef5": 1.2692307692307694,
+              "failures": [],
+              "n_active": 13,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 33,
+              "n_total": 33,
+              "pr_auc": 0.5731249143013849,
+              "roc_auc": 0.6653846153846154,
+              "score_stats": {
+                "max": -3.510872575956712,
+                "mean": -6.256257475177596,
+                "median": -6.151951927979424,
+                "min": -10.155980434739455,
+                "n": 33,
+                "p95": -3.9603836872015017,
+                "sum": -206.45649668086065
+              },
+              "top1_is_binder": false,
+              "top1_ligand_id": "144203573",
+              "top1_score": -10.155980434739455,
+              "wall_sec": {
+                "max": 5.871153437999965,
+                "mean": 1.803790138151464,
+                "median": 0.9472306089992344,
+                "min": 0.6578925039993919,
+                "n": 33,
+                "p95": 5.443393389999983,
+                "sum": 59.52507455899831
+              }
+            }
+          },
+          "n_active": 13,
+          "n_decoy": 20,
+          "n_scored": 33,
+          "n_total": 33
+        },
+        "ESR1_ant": {
+          "active_prevalence": 0.8333333333333334,
+          "methods": {
+            "B0": {
+              "active_prevalence": 0.8333333333333334,
+              "bedroc_80_5": 0.9664474312172833,
+              "ef1": 1.2,
+              "ef5": 1.0,
+              "failures": [],
+              "n_active": 100,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 120,
+              "n_total": 120,
+              "pr_auc": 0.8825129647169244,
+              "roc_auc": 0.6285,
+              "score_stats": {
+                "max": 0.4632222959502792,
+                "mean": -7.331418142159735,
+                "median": -7.367906532244557,
+                "min": -13.122893688894166,
+                "n": 120,
+                "p95": -3.4963742450012916,
+                "sum": -879.7701770591681
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144206201",
+              "top1_score": -13.122893688894166,
+              "wall_sec": {
+                "max": 4.4464670729994396,
+                "mean": 1.0564211128834056,
+                "median": 0.7221809265001866,
+                "min": 0.38587768099932873,
+                "n": 120,
+                "p95": 2.910045403999902,
+                "sum": 126.77053354600866
+              }
+            },
+            "R3.5-MC-B0": {
+              "active_prevalence": 0.8333333333333334,
+              "bedroc_80_5": 0.9660068303782223,
+              "ef1": 1.2,
+              "ef5": 1.0,
+              "failures": [],
+              "n_active": 100,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 120,
+              "n_total": 120,
+              "pr_auc": 0.8837173228203805,
+              "roc_auc": 0.6175,
+              "score_stats": {
+                "max": 1.4484020643167228,
+                "mean": -8.711297556736781,
+                "median": -8.96427913530089,
+                "min": -13.929806396704373,
+                "n": 120,
+                "p95": -4.342276130690973,
+                "sum": -1045.3557068084135
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144206031",
+              "top1_score": -13.929806396704373,
+              "wall_sec": {
+                "max": 4.4464670729994396,
+                "mean": 1.0564211128834056,
+                "median": 0.7221809265001866,
+                "min": 0.38587768099932873,
+                "n": 120,
+                "p95": 2.910045403999902,
+                "sum": 126.77053354600866
+              }
+            },
+            "R4_PoseVS_pose_score": {
+              "active_prevalence": 0.8333333333333334,
+              "bedroc_80_5": 0.9621291871201667,
+              "ef1": 1.2,
+              "ef5": 1.0,
+              "failures": [],
+              "n_active": 100,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 120,
+              "n_total": 120,
+              "pr_auc": 0.8817480267354747,
+              "roc_auc": 0.6395,
+              "score_stats": {
+                "max": 1.9314720371350058,
+                "mean": -8.494797536300759,
+                "median": -8.963264198576118,
+                "min": -14.128928336861119,
+                "n": 120,
+                "p95": -3.3292833192327285,
+                "sum": -1019.3757043560909
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144207123",
+              "top1_score": -14.128928336861119,
+              "wall_sec": {
+                "max": 4.4464670729994396,
+                "mean": 1.0564211128834056,
+                "median": 0.7221809265001866,
+                "min": 0.38587768099932873,
+                "n": 120,
+                "p95": 2.910045403999902,
+                "sum": 126.77053354600866
+              }
+            },
+            "R4_VS_rank_score": {
+              "active_prevalence": 0.8333333333333334,
+              "bedroc_80_5": 0.9662983382798473,
+              "ef1": 1.2,
+              "ef5": 1.0,
+              "failures": [],
+              "n_active": 100,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 120,
+              "n_total": 120,
+              "pr_auc": 0.8768655460398517,
+              "roc_auc": 0.6145,
+              "score_stats": {
+                "max": 0.21900294830680225,
+                "mean": -6.783406136041786,
+                "median": -6.969241992980315,
+                "min": -12.076033073282105,
+                "n": 120,
+                "p95": -3.4297350642358366,
+                "sum": -814.008736325014
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144206201",
+              "top1_score": -12.076033073282105,
+              "wall_sec": {
+                "max": 4.4464670729994396,
+                "mean": 1.0564211128834056,
+                "median": 0.7221809265001866,
+                "min": 0.38587768099932873,
+                "n": 120,
+                "p95": 2.910045403999902,
+                "sum": 126.77053354600866
+              }
+            }
+          },
+          "n_active": 100,
+          "n_decoy": 20,
+          "n_scored": 120,
+          "n_total": 120
+        },
+        "MTORC1": {
+          "active_prevalence": 0.8290598290598291,
+          "methods": {
+            "B0": {
+              "active_prevalence": 0.8290598290598291,
+              "bedroc_80_5": 0.9682676953523794,
+              "ef1": 1.2061855670103092,
+              "ef5": 1.0051546391752577,
+              "failures": [],
+              "n_active": 97,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 117,
+              "n_total": 117,
+              "pr_auc": 0.9144079352238524,
+              "roc_auc": 0.7288659793814433,
+              "score_stats": {
+                "max": -7.4965584081128105,
+                "mean": -10.89625749735569,
+                "median": -11.100949596436399,
+                "min": -14.716147385270098,
+                "n": 117,
+                "p95": -7.92505360619824,
+                "sum": -1274.8621271906159
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active24267370",
+              "top1_score": -14.716147385270098,
+              "wall_sec": {
+                "max": 7.286735898000188,
+                "mean": 1.670478018734925,
+                "median": 1.443135870000333,
+                "min": 0.4222107719997439,
+                "n": 117,
+                "p95": 5.596091105999221,
+                "sum": 195.44592819198624
+              }
+            },
+            "R3.5-MC-B0": {
+              "active_prevalence": 0.8290598290598291,
+              "bedroc_80_5": 0.9999966098300396,
+              "ef1": 1.2061855670103092,
+              "ef5": 1.2061855670103092,
+              "failures": [],
+              "n_active": 97,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 117,
+              "n_total": 117,
+              "pr_auc": 0.9138504517711076,
+              "roc_auc": 0.6969072164948453,
+              "score_stats": {
+                "max": -8.01504679794156,
+                "mean": -11.449062791566357,
+                "median": -11.609844397906548,
+                "min": -15.306728571507673,
+                "n": 117,
+                "p95": -8.677812844174486,
+                "sum": -1339.5403466132639
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active24267370",
+              "top1_score": -15.306728571507673,
+              "wall_sec": {
+                "max": 7.286735898000188,
+                "mean": 1.670478018734925,
+                "median": 1.443135870000333,
+                "min": 0.4222107719997439,
+                "n": 117,
+                "p95": 5.596091105999221,
+                "sum": 195.44592819198624
+              }
+            },
+            "R4_PoseVS_pose_score": {
+              "active_prevalence": 0.8290598290598291,
+              "bedroc_80_5": 0.9994866569232247,
+              "ef1": 1.2061855670103092,
+              "ef5": 1.2061855670103092,
+              "failures": [],
+              "n_active": 97,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 117,
+              "n_total": 117,
+              "pr_auc": 0.9079961972106928,
+              "roc_auc": 0.6804123711340206,
+              "score_stats": {
+                "max": -7.00226991968058,
+                "mean": -11.084556122111568,
+                "median": -11.0882817196469,
+                "min": -14.892147770769968,
+                "n": 117,
+                "p95": -8.399547837707987,
+                "sum": -1296.8930662870528
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active24267370",
+              "top1_score": -14.892147770769968,
+              "wall_sec": {
+                "max": 7.286735898000188,
+                "mean": 1.670478018734925,
+                "median": 1.443135870000333,
+                "min": 0.4222107719997439,
+                "n": 117,
+                "p95": 5.596091105999221,
+                "sum": 195.44592819198624
+              }
+            },
+            "R4_VS_rank_score": {
+              "active_prevalence": 0.8290598290598291,
+              "bedroc_80_5": 0.9682672366136016,
+              "ef1": 1.2061855670103092,
+              "ef5": 1.0051546391752577,
+              "failures": [],
+              "n_active": 97,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 117,
+              "n_total": 117,
+              "pr_auc": 0.9149867969662447,
+              "roc_auc": 0.7355670103092784,
+              "score_stats": {
+                "max": -6.9947860379930225,
+                "mean": -10.331373564454308,
+                "median": -10.48027544879177,
+                "min": -13.915237986228599,
+                "n": 117,
+                "p95": -7.551806237077112,
+                "sum": -1208.770707041154
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active24267370",
+              "top1_score": -13.915237986228599,
+              "wall_sec": {
+                "max": 7.286735898000188,
+                "mean": 1.670478018734925,
+                "median": 1.443135870000333,
+                "min": 0.4222107719997439,
+                "n": 117,
+                "p95": 5.596091105999221,
+                "sum": 195.44592819198624
+              }
+            }
+          },
+          "n_active": 97,
+          "n_decoy": 20,
+          "n_scored": 117,
+          "n_total": 117
+        },
+        "PPARG": {
+          "active_prevalence": 0.574468085106383,
+          "methods": {
+            "B0": {
+              "active_prevalence": 0.574468085106383,
+              "bedroc_80_5": 0.9999949037712619,
+              "ef1": 1.7407407407407405,
+              "ef5": 1.7407407407407405,
+              "failures": [],
+              "n_active": 27,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 47,
+              "n_total": 47,
+              "pr_auc": 0.7893308949071703,
+              "roc_auc": 0.6925925925925925,
+              "score_stats": {
+                "max": -5.543830407554716,
+                "mean": -8.512157236033223,
+                "median": -8.277152671683732,
+                "min": -13.058424111094403,
+                "n": 47,
+                "p95": -5.821962879082275,
+                "sum": -400.0713900935615
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144210785",
+              "top1_score": -13.058424111094403,
+              "wall_sec": {
+                "max": 6.188515174000713,
+                "mean": 2.054808512702058,
+                "median": 1.224141040998802,
+                "min": 0.7666964220006776,
+                "n": 47,
+                "p95": 5.6508630990010715,
+                "sum": 96.57600009699672
+              }
+            },
+            "R3.5-MC-B0": {
+              "active_prevalence": 0.574468085106383,
+              "bedroc_80_5": 0.9999990520890211,
+              "ef1": 1.7407407407407405,
+              "ef5": 1.7407407407407405,
+              "failures": [],
+              "n_active": 27,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 47,
+              "n_total": 47,
+              "pr_auc": 0.8305601472121489,
+              "roc_auc": 0.7555555555555555,
+              "score_stats": {
+                "max": -5.437295620125884,
+                "mean": -9.24466433134448,
+                "median": -9.017284412558586,
+                "min": -14.033257409271343,
+                "n": 47,
+                "p95": -6.431635301730016,
+                "sum": -434.49922357319053
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144210785",
+              "top1_score": -14.033257409271343,
+              "wall_sec": {
+                "max": 6.188515174000713,
+                "mean": 2.054808512702058,
+                "median": 1.224141040998802,
+                "min": 0.7666964220006776,
+                "n": 47,
+                "p95": 5.6508630990010715,
+                "sum": 96.57600009699672
+              }
+            },
+            "R4_PoseVS_pose_score": {
+              "active_prevalence": 0.574468085106383,
+              "bedroc_80_5": 0.9999989163713232,
+              "ef1": 1.7407407407407405,
+              "ef5": 1.7407407407407405,
+              "failures": [],
+              "n_active": 27,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 47,
+              "n_total": 47,
+              "pr_auc": 0.8071157110333602,
+              "roc_auc": 0.7148148148148148,
+              "score_stats": {
+                "max": -4.992737376391911,
+                "mean": -8.934645811510357,
+                "median": -8.57724804255371,
+                "min": -13.82499262401258,
+                "n": 47,
+                "p95": -6.143261333362094,
+                "sum": -419.9283531409867
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144212730",
+              "top1_score": -13.82499262401258,
+              "wall_sec": {
+                "max": 6.188515174000713,
+                "mean": 2.054808512702058,
+                "median": 1.224141040998802,
+                "min": 0.7666964220006776,
+                "n": 47,
+                "p95": 5.6508630990010715,
+                "sum": 96.57600009699672
+              }
+            },
+            "R4_VS_rank_score": {
+              "active_prevalence": 0.574468085106383,
+              "bedroc_80_5": 0.9999948791171325,
+              "ef1": 1.7407407407407405,
+              "ef5": 1.7407407407407405,
+              "failures": [],
+              "n_active": 27,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 47,
+              "n_total": 47,
+              "pr_auc": 0.768548375621391,
+              "roc_auc": 0.6648148148148149,
+              "score_stats": {
+                "max": -5.122855707854272,
+                "mean": -7.97576887605204,
+                "median": -7.871870139578573,
+                "min": -12.070439426381588,
+                "n": 47,
+                "p95": -5.618713680898053,
+                "sum": -374.8611371744458
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144210785",
+              "top1_score": -12.070439426381588,
+              "wall_sec": {
+                "max": 6.188515174000713,
+                "mean": 2.054808512702058,
+                "median": 1.224141040998802,
+                "min": 0.7666964220006776,
+                "n": 47,
+                "p95": 5.6508630990010715,
+                "sum": 96.57600009699672
+              }
+            }
+          },
+          "n_active": 27,
+          "n_decoy": 20,
+          "n_scored": 47,
+          "n_total": 47
+        },
+        "TP53": {
+          "active_prevalence": 0.797979797979798,
+          "methods": {
+            "B0": {
+              "active_prevalence": 0.797979797979798,
+              "bedroc_80_5": 0.9989679768281775,
+              "ef1": 1.2531645569620253,
+              "ef5": 1.2531645569620253,
+              "failures": [],
+              "n_active": 79,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 99,
+              "n_total": 99,
+              "pr_auc": 0.8073619533258741,
+              "roc_auc": 0.47658227848101264,
+              "score_stats": {
+                "max": -2.0929048487276494,
+                "mean": -6.405403494560192,
+                "median": -6.317059368912511,
+                "min": -10.698868080406047,
+                "n": 99,
+                "p95": -4.310183903276222,
+                "sum": -634.1349459614595
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144210531",
+              "top1_score": -10.698868080406047,
+              "wall_sec": {
+                "max": 3.190789596999821,
+                "mean": 0.9657053971717907,
+                "median": 0.7274175839993404,
+                "min": 0.41985306499918806,
+                "n": 99,
+                "p95": 2.4850748620010563,
+                "sum": 95.60483432000728
+              }
+            },
+            "R3.5-MC-B0": {
+              "active_prevalence": 0.797979797979798,
+              "bedroc_80_5": 0.9903818974487875,
+              "ef1": 1.2531645569620253,
+              "ef5": 1.2531645569620253,
+              "failures": [],
+              "n_active": 79,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 99,
+              "n_total": 99,
+              "pr_auc": 0.8323355765046819,
+              "roc_auc": 0.5082278481012659,
+              "score_stats": {
+                "max": -1.500996280993824,
+                "mean": -5.98313897879435,
+                "median": -5.802171502366145,
+                "min": -10.52225795423977,
+                "n": 99,
+                "p95": -3.3491123659714956,
+                "sum": -592.3307589006403
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144211857",
+              "top1_score": -10.52225795423977,
+              "wall_sec": {
+                "max": 3.190789596999821,
+                "mean": 0.9657053971717907,
+                "median": 0.7274175839993404,
+                "min": 0.41985306499918806,
+                "n": 99,
+                "p95": 2.4850748620010563,
+                "sum": 95.60483432000728
+              }
+            },
+            "R4_PoseVS_pose_score": {
+              "active_prevalence": 0.797979797979798,
+              "bedroc_80_5": 0.7531637181791002,
+              "ef1": 1.2531645569620253,
+              "ef5": 1.0025316455696203,
+              "failures": [],
+              "n_active": 79,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 99,
+              "n_total": 99,
+              "pr_auc": 0.8250125503827794,
+              "roc_auc": 0.5215189873417722,
+              "score_stats": {
+                "max": -1.439647378729159,
+                "mean": -5.653682624115552,
+                "median": -5.583903345264391,
+                "min": -10.412878408564474,
+                "n": 99,
+                "p95": -3.3460301758472295,
+                "sum": -559.7145797874396
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144211857",
+              "top1_score": -10.412878408564474,
+              "wall_sec": {
+                "max": 3.190789596999821,
+                "mean": 0.9657053971717907,
+                "median": 0.7274175839993404,
+                "min": 0.41985306499918806,
+                "n": 99,
+                "p95": 2.4850748620010563,
+                "sum": 95.60483432000728
+              }
+            },
+            "R4_VS_rank_score": {
+              "active_prevalence": 0.797979797979798,
+              "bedroc_80_5": 0.9990760027803312,
+              "ef1": 1.2531645569620253,
+              "ef5": 1.2531645569620253,
+              "failures": [],
+              "n_active": 79,
+              "n_failed_or_unscored": 0,
+              "n_inactive": 20,
+              "n_scored": 99,
+              "n_total": 99,
+              "pr_auc": 0.8019296361955758,
+              "roc_auc": 0.46329113924050636,
+              "score_stats": {
+                "max": -1.8343948265506549,
+                "mean": -6.144812793852317,
+                "median": -5.911333524581694,
+                "min": -10.50499365017056,
+                "n": 99,
+                "p95": -4.075805688762052,
+                "sum": -608.3364665913796
+              },
+              "top1_is_binder": true,
+              "top1_ligand_id": "active144210531",
+              "top1_score": -10.50499365017056,
+              "wall_sec": {
+                "max": 3.190789596999821,
+                "mean": 0.9657053971717907,
+                "median": 0.7274175839993404,
+                "min": 0.41985306499918806,
+                "n": 99,
+                "p95": 2.4850748620010563,
+                "sum": 95.60483432000728
+              }
+            }
+          },
+          "n_active": 79,
+          "n_decoy": 20,
+          "n_scored": 99,
+          "n_total": 99
+        }
+      },
+      "targets": {
+        "ESR1_ago": {
+          "pocket_json": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ago/pocket.json",
+          "pocket_provenance": {
+            "ligand": [
+              "A",
+              "601",
+              "1GJ"
+            ],
+            "ligand_heavy_atoms": 28,
+            "source": "bound cofactor/ligand heavy atom bbox + 16 A padding (min 18 A)"
+          },
+          "pocket_sha256": "8f201688d509db155ca4b4c911a550d8c4b9b3fed90be7a4a8c004447f4cc706",
+          "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ago/receptor.pdb",
+          "receptor_sha256": "5ecc47886257d09faf52bc88056cae9d1ca2f11bff2ad7447d1583d6ee335dc0"
+        },
+        "ESR1_ant": {
+          "pocket_json": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/pocket.json",
+          "pocket_provenance": {
+            "ligand": [
+              "A",
+              "600",
+              "AIH"
+            ],
+            "source": "exact Step-7 pocket provenance (hetatm:AIH:A:600)"
+          },
+          "pocket_sha256": "0c1f05313178734b78e69c8e991950951cd5b34505d0ed5c3fe21ccfdda44a8e",
+          "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/receptor.pdb",
+          "receptor_sha256": "c4ff5c27159bf64ee4ac9848ce6956b90d6a76d339e4eabb442d59c47221c2a4"
+        },
+        "MTORC1": {
+          "pocket_json": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/MTORC1/pocket.json",
+          "pocket_provenance": {
+            "ligand": [
+              "A",
+              "108",
+              "RAP"
+            ],
+            "ligand_heavy_atoms": 65,
+            "source": "bound cofactor/ligand heavy atom bbox + 16 A padding (min 18 A)"
+          },
+          "pocket_sha256": "565b64ec3bce0e93ddf6e345282a3b99a1d63bc66c74e4f6581e7fcc91439fe7",
+          "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/MTORC1/receptor.pdb",
+          "receptor_sha256": "9959a5c98f97db01d335479a31f68ac8033be2c8a71986b2de3edf35313d9893"
+        },
+        "PPARG": {
+          "pocket_json": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PPARG/pocket.json",
+          "pocket_provenance": {
+            "ligand": [
+              "A",
+              "999",
+              "DRJ"
+            ],
+            "ligand_heavy_atoms": 33,
+            "source": "bound cofactor/ligand heavy atom bbox + 16 A padding (min 18 A)"
+          },
+          "pocket_sha256": "0bcf1ffdec561887de94b19728f9134452be362301777b83ba07aa58bfdbf46a",
+          "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PPARG/receptor.pdb",
+          "receptor_sha256": "87d7dd8b87d61940e981bfa3a00ffc06e2e7a2e1cac8e09efe9091d551780bc7"
+        },
+        "TP53": {
+          "pocket_json": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/TP53/pocket.json",
+          "pocket_provenance": {
+            "ligand": [
+              "B",
+              "1291",
+              "P83"
+            ],
+            "ligand_heavy_atoms": 18,
+            "source": "bound cofactor/ligand heavy atom bbox + 16 A padding (min 18 A)"
+          },
+          "pocket_sha256": "30f73eb0cfeca48915fae072d85ae8972ed30a5937d6ea2e72a2a742ce6d5078",
+          "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/TP53/receptor.pdb",
+          "receptor_sha256": "300d5a6ce0141e4428eaaacf4c1d465f42c873ee71f24d293b072b08c9a52b2a"
+        }
+      }
+    },
+    "cpu_avx2_fallback_note": "CPU AVX2 pipeline fallback used with per-worker receptor grid cache; no GPU/ROCm command was run by w1. w3's streamer compact output lacks top-pose coordinates needed for R4 feature extraction; slot1_done appeared at 02:55 UTC during Wave10B after the CPU fallback workflow was already selected. Timings are CPU-only, not GPU-ILS.",
+    "esr1_full": {
+      "active_prevalence": 0.020080321285140562,
+      "failed_ligand_ids": [
+        "144211746"
+      ],
+      "methods": {
+        "B0": {
+          "active_prevalence": 0.020080321285140562,
+          "bedroc_80_5": 0.04709088224962206,
+          "ef1": 2.988,
+          "ef5": 1.0,
+          "failures": [
+            {
+              "error": "prepared_sdf_missing",
+              "ligand_id": "144211746",
+              "status": "failed"
+            }
+          ],
+          "n_active": 100,
+          "n_failed_or_unscored": 1,
+          "n_inactive": 4880,
+          "n_scored": 4979,
+          "n_total": 4980,
+          "pr_auc": 0.02896001757958926,
+          "roc_auc": 0.5997848360655738,
+          "score_stats": {
+            "max": 34.158483802076745,
+            "mean": -6.9581088983000114,
+            "median": -6.762780922581205,
+            "min": -14.9599528043083,
+            "n": 4979,
+            "p95": -4.185382761730425,
+            "sum": -34644.42420463597
+          },
+          "top1_is_binder": false,
+          "top1_ligand_id": "144204514",
+          "top1_score": -14.9599528043083,
+          "wall_sec": {
+            "max": 6.1374357669992605,
+            "mean": 0.8674743248445791,
+            "median": 0.6528459579994887,
+            "min": 7.700000423938036e-07,
+            "n": 4980,
+            "p95": 2.011937145000047,
+            "sum": 4320.022137726004
+          }
+        },
+        "R3.5-MC-B0": {
+          "active_prevalence": 0.020080321285140562,
+          "bedroc_80_5": 0.04763124113781551,
+          "ef1": 2.988,
+          "ef5": 1.2000000000000002,
+          "failures": [
+            {
+              "error": "prepared_sdf_missing",
+              "ligand_id": "144211746",
+              "status": "failed"
+            }
+          ],
+          "n_active": 100,
+          "n_failed_or_unscored": 1,
+          "n_inactive": 4880,
+          "n_scored": 4979,
+          "n_total": 4980,
+          "pr_auc": 0.03165644856002578,
+          "roc_auc": 0.6115963114754098,
+          "score_stats": {
+            "max": 33.74373816121229,
+            "mean": -8.181905343689102,
+            "median": -8.082819168511142,
+            "min": -16.046346351117432,
+            "n": 4979,
+            "p95": -4.8425332028094035,
+            "sum": -40737.706706228375
+          },
+          "top1_is_binder": false,
+          "top1_ligand_id": "144206505",
+          "top1_score": -16.046346351117432,
+          "wall_sec": {
+            "max": 6.1374357669992605,
+            "mean": 0.8674743248445791,
+            "median": 0.6528459579994887,
+            "min": 7.700000423938036e-07,
+            "n": 4980,
+            "p95": 2.011937145000047,
+            "sum": 4320.022137726004
+          }
+        },
+        "R4_PoseVS_pose_score": {
+          "active_prevalence": 0.020080321285140562,
+          "bedroc_80_5": 0.05410431239848714,
+          "ef1": 2.988,
+          "ef5": 1.2000000000000002,
+          "failures": [
+            {
+              "error": "prepared_sdf_missing",
+              "ligand_id": "144211746",
+              "status": "failed"
+            }
+          ],
+          "n_active": 100,
+          "n_failed_or_unscored": 1,
+          "n_inactive": 4880,
+          "n_scored": 4979,
+          "n_total": 4980,
+          "pr_auc": 0.03196189806538367,
+          "roc_auc": 0.6107418032786885,
+          "score_stats": {
+            "max": 33.9464268141401,
+            "mean": -8.007954874763055,
+            "median": -7.9387877431865785,
+            "min": -16.087816271970475,
+            "n": 4979,
+            "p95": -4.621834543238336,
+            "sum": -39871.607321445066
+          },
+          "top1_is_binder": false,
+          "top1_ligand_id": "144206505",
+          "top1_score": -16.087816271970475,
+          "wall_sec": {
+            "max": 6.1374357669992605,
+            "mean": 0.8674743248445791,
+            "median": 0.6528459579994887,
+            "min": 7.700000423938036e-07,
+            "n": 4980,
+            "p95": 2.011937145000047,
+            "sum": 4320.022137726004
+          }
+        },
+        "R4_VS_rank_score": {
+          "active_prevalence": 0.020080321285140562,
+          "bedroc_80_5": 0.048467346788267716,
+          "ef1": 2.988,
+          "ef5": 1.4,
+          "failures": [
+            {
+              "error": "prepared_sdf_missing",
+              "ligand_id": "144211746",
+              "status": "failed"
+            }
+          ],
+          "n_active": 100,
+          "n_failed_or_unscored": 1,
+          "n_inactive": 4880,
+          "n_scored": 4979,
+          "n_total": 4980,
+          "pr_auc": 0.0297005473914747,
+          "roc_auc": 0.6091905737704918,
+          "score_stats": {
+            "max": 32.73098772790359,
+            "mean": -6.324624964756979,
+            "median": -6.147235175893646,
+            "min": -14.076729636923346,
+            "n": 4979,
+            "p95": -3.6852058114657815,
+            "sum": -31490.30769952493
+          },
+          "top1_is_binder": false,
+          "top1_ligand_id": "144204514",
+          "top1_score": -14.076729636923346,
+          "wall_sec": {
+            "max": 6.1374357669992605,
+            "mean": 0.8674743248445791,
+            "median": 0.6528459579994887,
+            "min": 7.700000423938036e-07,
+            "n": 4980,
+            "p95": 2.011937145000047,
+            "sum": 4320.022137726004
+          }
+        }
+      },
+      "model_sha256": "70523f2144b6df38bcd31e024c6f39b6b2009fb03d1d444c5901bfe41f47ebee",
+      "n_failed": 1,
+      "n_scored": 4979,
+      "n_total": 4980,
+      "pocket": {
+        "center": [
+          31.2776,
+          -1.4996,
+          25.2133
+        ],
+        "size": [
+          20.5353,
+          15.6153,
+          25.1346
+        ]
+      },
+      "receptor_pdb": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/receptor.pdb",
+      "receptor_sha256": "c4ff5c27159bf64ee4ac9848ce6956b90d6a76d339e4eabb442d59c47221c2a4"
+    },
+    "esr1_paired_smina": {
+      "B0": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.7634148460791248,
+        "ef1": 2.0,
+        "ef5": 1.0,
+        "failures": [],
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6185426845508166,
+        "roc_auc": 0.6455,
+        "score_stats": {
+          "max": 0.4632222959502792,
+          "mean": -7.013519149371844,
+          "median": -7.087515866008424,
+          "min": -13.122893688894166,
+          "n": 200,
+          "p95": -3.516396880380219,
+          "sum": -1402.7038298743696
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144206201",
+        "top1_score": -13.122893688894166,
+        "wall_sec": {
+          "max": 4.14428707299885,
+          "mean": 0.9374976144149969,
+          "median": 0.6546672800004671,
+          "min": 0.35573182700136385,
+          "n": 200,
+          "p95": 2.70689798300009,
+          "sum": 187.49952288299937
+        }
+      },
+      "R3.5-MC-B0": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.7491406719337884,
+        "ef1": 2.0,
+        "ef5": 1.0,
+        "failures": [],
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6166400525753393,
+        "roc_auc": 0.6367,
+        "score_stats": {
+          "max": 1.4484020643167228,
+          "mean": -8.367194676139547,
+          "median": -8.403044261254657,
+          "min": -13.929806396704373,
+          "n": 200,
+          "p95": -4.112327601535745,
+          "sum": -1673.4389352279102
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144206031",
+        "top1_score": -13.929806396704373,
+        "wall_sec": {
+          "max": 4.14428707299885,
+          "mean": 0.9374976144149969,
+          "median": 0.6546672800004671,
+          "min": 0.35573182700136385,
+          "n": 200,
+          "p95": 2.70689798300009,
+          "sum": 187.49952288299937
+        }
+      },
+      "R4_PoseVS_pose_score": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.7645956945574283,
+        "ef1": 2.0,
+        "ef5": 1.2,
+        "failures": [],
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6142500505867918,
+        "roc_auc": 0.6371,
+        "score_stats": {
+          "max": 1.9314720371350058,
+          "mean": -8.173429575175788,
+          "median": -8.321964750320141,
+          "min": -14.128928336861119,
+          "n": 200,
+          "p95": -3.6731784364615168,
+          "sum": -1634.685915035159
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144207123",
+        "top1_score": -14.128928336861119,
+        "wall_sec": {
+          "max": 4.14428707299885,
+          "mean": 0.9374976144149969,
+          "median": 0.6546672800004671,
+          "min": 0.35573182700136385,
+          "n": 200,
+          "p95": 2.70689798300009,
+          "sum": 187.49952288299937
+        }
+      },
+      "R4_VS_rank_score": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.7860562868928918,
+        "ef1": 2.0,
+        "ef5": 1.2,
+        "failures": [],
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6291564405451066,
+        "roc_auc": 0.6562,
+        "score_stats": {
+          "max": 0.21900294830680225,
+          "mean": -6.426445410429793,
+          "median": -6.427296384868608,
+          "min": -12.076033073282105,
+          "n": 200,
+          "p95": -3.1790978551206392,
+          "sum": -1285.2890820859584
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144206201",
+        "top1_score": -12.076033073282105,
+        "wall_sec": {
+          "max": 4.14428707299885,
+          "mean": 0.9374976144149969,
+          "median": 0.6546672800004671,
+          "min": 0.35573182700136385,
+          "n": 200,
+          "p95": 2.70689798300009,
+          "sum": 187.49952288299937
+        }
+      },
+      "n_ours_scored": 200,
+      "n_subset_ids": 200,
+      "smina_metrics": {
+        "active_prevalence": 0.5,
+        "bedroc_80_5": 0.8769411249453298,
+        "ef1": 2.0,
+        "ef5": 1.6,
+        "failures": [],
+        "n_active": 100,
+        "n_failed_or_unscored": 0,
+        "n_inactive": 100,
+        "n_scored": 200,
+        "n_total": 200,
+        "pr_auc": 0.6617699847536442,
+        "roc_auc": 0.6613,
+        "score_stats": {
+          "max": -1.33351,
+          "mean": -7.0430722,
+          "median": -7.047975,
+          "min": -11.20951,
+          "n": 200,
+          "p95": -4.54872,
+          "sum": -1408.6144399999994
+        },
+        "top1_is_binder": true,
+        "top1_ligand_id": "active144206814",
+        "top1_score": -11.20951,
+        "wall_sec": {
+          "max": 14.515655258000152,
+          "mean": 2.9898689250499957,
+          "median": 1.8844243139999435,
+          "min": 0.4499632029996974,
+          "n": 200,
+          "p95": 8.674490774999867,
+          "sum": 597.9737850099991
+        }
+      },
+      "smina_source": "/tmp/step10_waveA/w1/lit_pcba_esr1_ant/smina_subset_results.json",
+      "smina_source_sha256": "eddc5721874c7faa2e279bcdc117768514be569a707a64a428d69628b0054dd6",
+      "subset_rule": "same 100 actives + 100 decoys as Wave 10A ESR1_ant paired smina subset; prevalence 0.50"
+    },
+    "generated_at_utc": "2026-12-25T18:14:02Z",
+    "product_qualified": false,
+    "schema_id": "betelgeuze.step10_waveB_r4_lit_vs/1.0.0",
+    "scientific_validity_green": false,
+    "scientifically_validated": false,
+    "scope_gaps": [
+      "Only ESR1_ant has full uncapped decoy screening (4,980 labeled); other 9 materialized targets are bounded paired subsets (all actives + first 20 id-sorted decoys), remaining decoys unscored.",
+      "Smina paired subset comparison only available for ESR1_ant 200-ligand subset (Wave 10A); other targets lack smina runs in this wave.",
+      "No GPU-ILS streamer timing/result generated; CPU fallback documented."
+    ]
+  },
+  "r4_pose_gate": {
+    "cases_expected": {
+      "CASF-85": 85,
+      "Sealed-R3-nonC-93": 93,
+      "Source C-87": 87
+    },
+    "cohorts": {
+      "All-local-265": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 4.109845466587954,
+            "median_rmsd": 3.639883457770846,
+            "n": 262,
+            "pb_chem_valid_pct": 99.61832061068702,
+            "pb_chem_valid_top1": 261,
+            "success": 98,
+            "success_pct": 37.404580152671755
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 4.109845466587954,
+            "median_rmsd": 3.639883457770846,
+            "n": 262,
+            "pb_chem_valid_pct": 99.61832061068702,
+            "pb_chem_valid_top1": 261,
+            "success": 98,
+            "success_pct": 37.404580152671755
+          },
+          "R4-PoseVS": {
+            "mean_rmsd": 3.94108829698867,
+            "median_rmsd": 3.318598440607119,
+            "n": 262,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 262,
+            "success": 107,
+            "success_pct": 40.83969465648855
+          }
+        },
+        "n_expected": 265,
+        "n_failed": 3,
+        "n_ok": 262,
+        "n_rows": 265,
+        "r4_vs_r3_5": {
+          "both": 87,
+          "changed_selection_cases": 132,
+          "confidence_tiers": {
+            "high": 262,
+            "low": 0,
+            "medium": 0
+          },
+          "delta_success": 9,
+          "mcnemar_exact_p": 0.14961278438568115,
+          "neither": 144,
+          "paired_n": 262,
+          "r35_only": 11,
+          "r4_only": 20,
+          "warning_cases": 4
+        }
+      },
+      "CASF-85": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 4.693865781704462,
+            "median_rmsd": 3.570603742066199,
+            "n": 82,
+            "pb_chem_valid_pct": 98.78048780487805,
+            "pb_chem_valid_top1": 81,
+            "success": 34,
+            "success_pct": 41.46341463414634
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 4.693865781704462,
+            "median_rmsd": 3.570603742066199,
+            "n": 82,
+            "pb_chem_valid_pct": 98.78048780487805,
+            "pb_chem_valid_top1": 81,
+            "success": 34,
+            "success_pct": 41.46341463414634
+          },
+          "R4-PoseVS": {
+            "mean_rmsd": 4.526128591818014,
+            "median_rmsd": 3.2490966172252422,
+            "n": 82,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 82,
+            "success": 36,
+            "success_pct": 43.90243902439025
+          }
+        },
+        "n_expected": 85,
+        "n_failed": 3,
+        "n_ok": 82,
+        "n_rows": 85,
+        "r4_vs_r3_5": {
+          "both": 32,
+          "changed_selection_cases": 39,
+          "confidence_tiers": {
+            "high": 82,
+            "low": 0,
+            "medium": 0
+          },
+          "delta_success": 2,
+          "mcnemar_exact_p": 0.6875,
+          "neither": 44,
+          "paired_n": 82,
+          "r35_only": 2,
+          "r4_only": 4,
+          "warning_cases": 3
+        }
+      },
+      "Drug-like-partial-178": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 3.902499060539661,
+            "median_rmsd": 2.296130724066032,
+            "n": 175,
+            "pb_chem_valid_pct": 99.42857142857143,
+            "pb_chem_valid_top1": 174,
+            "success": 81,
+            "success_pct": 46.285714285714285
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 3.902499060539661,
+            "median_rmsd": 2.296130724066032,
+            "n": 175,
+            "pb_chem_valid_pct": 99.42857142857143,
+            "pb_chem_valid_top1": 174,
+            "success": 81,
+            "success_pct": 46.285714285714285
+          },
+          "R4-PoseVS": {
+            "mean_rmsd": 3.8087759700840986,
+            "median_rmsd": 2.194782078713847,
+            "n": 175,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 175,
+            "success": 84,
+            "success_pct": 48.0
+          }
+        },
+        "n_expected": 178,
+        "n_failed": 3,
+        "n_ok": 175,
+        "n_rows": 178,
+        "r4_vs_r3_5": {
+          "both": 74,
+          "changed_selection_cases": 77,
+          "confidence_tiers": {
+            "high": 175,
+            "low": 0,
+            "medium": 0
+          },
+          "delta_success": 3,
+          "mcnemar_exact_p": 0.629058837890625,
+          "neither": 84,
+          "paired_n": 175,
+          "r35_only": 7,
+          "r4_only": 10,
+          "warning_cases": 4
+        }
+      },
+      "Sealed-R3-nonC-93": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 3.2047348547814476,
+            "median_rmsd": 1.996911412261709,
+            "n": 93,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 93,
+            "success": 47,
+            "success_pct": 50.53763440860215
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 3.2047348547814476,
+            "median_rmsd": 1.996911412261709,
+            "n": 93,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 93,
+            "success": 47,
+            "success_pct": 50.53763440860215
+          },
+          "R4-PoseVS": {
+            "mean_rmsd": 3.17627150791011,
+            "median_rmsd": 1.8648438138353571,
+            "n": 93,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 93,
+            "success": 48,
+            "success_pct": 51.61290322580645
+          }
+        },
+        "n_expected": 93,
+        "n_failed": 0,
+        "n_ok": 93,
+        "n_rows": 93,
+        "r4_vs_r3_5": {
+          "both": 42,
+          "changed_selection_cases": 38,
+          "confidence_tiers": {
+            "high": 93,
+            "low": 0,
+            "medium": 0
+          },
+          "delta_success": 1,
+          "mcnemar_exact_p": 1.0,
+          "neither": 40,
+          "paired_n": 93,
+          "r35_only": 5,
+          "r4_only": 6,
+          "warning_cases": 1
+        }
+      },
+      "Source C-87": {
+        "arms": {
+          "B0": {
+            "mean_rmsd": 4.526921570708073,
+            "median_rmsd": 4.879427501840179,
+            "n": 87,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 87,
+            "success": 17,
+            "success_pct": 19.54022988505747
+          },
+          "R3.5-MC-B0": {
+            "mean_rmsd": 4.526921570708073,
+            "median_rmsd": 4.879427501840179,
+            "n": 87,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 87,
+            "success": 17,
+            "success_pct": 19.54022988505747
+          },
+          "R4-PoseVS": {
+            "mean_rmsd": 4.207233782141541,
+            "median_rmsd": 4.298658269656442,
+            "n": 87,
+            "pb_chem_valid_pct": 100.0,
+            "pb_chem_valid_top1": 87,
+            "success": 23,
+            "success_pct": 26.436781609195403
+          }
+        },
+        "n_expected": 87,
+        "n_failed": 0,
+        "n_ok": 87,
+        "n_rows": 87,
+        "r4_vs_r3_5": {
+          "both": 13,
+          "changed_selection_cases": 55,
+          "confidence_tiers": {
+            "high": 87,
+            "low": 0,
+            "medium": 0
+          },
+          "delta_success": 6,
+          "mcnemar_exact_p": 0.1795654296875,
+          "neither": 60,
+          "paired_n": 87,
+          "r35_only": 4,
+          "r4_only": 10,
+          "warning_cases": 0
+        }
+      }
+    },
+    "drug_like_398_coverage": {
+      "evaluated_expected_local": 178,
+      "total_target": 398,
+      "unscored_pb120_pb_unseen": 220
+    },
+    "drug_like_partial_expected_n": 178,
+    "failures": [
+      {
+        "case_id": "casf85_4ea2",
+        "cohort": "CASF-85",
+        "error": "BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending."
+      },
+      {
+        "case_id": "casf85_4llx",
+        "cohort": "CASF-85",
+        "error": "ValidityDiagnosticError: unsupported_element: receptor atom 2722 has unsupported element 'NI'"
+      },
+      {
+        "case_id": "casf85_4twp",
+        "cohort": "CASF-85",
+        "error": "ValidityDiagnosticError: unsupported_element: receptor atom 2664 has unsupported element 'NI'"
+      }
+    ],
+    "note": "ONLY CASF-85 and allowed Sealed-R3 (Source C-87 + non-C 93) evaluated; Sealed-R4-Drug/R5 data never read/trained/evaluated; PB-120/PB-Unseen input structures missing locally."
+  },
+  "schema_id": "betelgeuze.step10_waveB_w1_report/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "training_manifest": {
+    "anti_leakage": {
+      "excluded_casf2016_count": 23062,
+      "excluded_cohort_pdb_counts": {
+        "casf85_r35": 85,
+        "pb120_r35": 120,
+        "pb_unseen_r35": 100,
+        "sealed_r3_r35": 180
+      },
+      "excluded_lit_target_receptor_pdb_count": 129,
+      "excluded_overlap_case_count_removed": 5,
+      "excluded_overlap_case_ids_removed_from_train_or_val": [
+        "3U2Z",
+        "4G1N",
+        "4UMX",
+        "5DE1",
+        "5SUN"
+      ],
+      "excluded_union_count": 23585,
+      "excluded_union_sha256": "8b3255717bd47bd42206743804679d25c53a170485eef6b8b2782c651be76087",
+      "exclusion_sources": {
+        "casf2016_list": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity/data_5_sdf.list",
+        "casf2016_list_sha256": "3ebb291126a5e594741831b24d622855970de4d30f47ff6753dd16b95d516497",
+        "casf85_r35": {
+          "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_casf85.json",
+          "sha256": "08f7f438f452843eab0632ea2e4ca25a9e6ba15ec57e715fa811929fbfc134fe"
+        },
+        "pb120_r35": {
+          "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_posebusters120.json",
+          "sha256": "852092392d804ea323813a130e7a79e5984754dbac92dfc47126adf9a989a465"
+        },
+        "pb_unseen_r35": {
+          "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_pb_unseen.json",
+          "sha256": "ce2746485fd563317312fdbc9aaf2aa6e6f3e357cfb609ef6d5b66dd61c9c1f8"
+        },
+        "sealed_r3_r35": {
+          "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r35/r35_mc_b0_sealed_r3.json",
+          "sha256": "688186efff03190cc15d8afcfb0d1fe437ec2f345c669e9cb3769527dd6097e1"
+        }
+      },
+      "missing_cache_ids": [
+        "10QF",
+        "27AA",
+        "31DE",
+        "5ST0",
+        "5ST4",
+        "5ST5",
+        "5ST7",
+        "5ST9",
+        "5STA",
+        "5STI",
+        "5STJ",
+        "5STO",
+        "5STQ",
+        "5STT",
+        "5STV",
+        "5STW",
+        "5STZ",
+        "5SU0",
+        "5SU2",
+        "5SU4",
+        "5SU6",
+        "5SU8",
+        "5SUA",
+        "5SUB",
+        "5SUD",
+        "5SUF",
+        "7D2A",
+        "7D41",
+        "7DQB",
+        "7E1P",
+        "7ERX",
+        "7QY8",
+        "8A2G",
+        "8CEX",
+        "8CVA",
+        "8CVF",
+        "8DOG",
+        "8JM7",
+        "8OU7",
+        "8YSJ"
+      ],
+      "missing_cache_ids_count": 40,
+      "sealed_r4_or_r5_read_or_used": false,
+      "train_cases_used": 3713,
+      "train_overlap_with_excluded_union": [],
+      "val_cases_used": 511
+    },
+    "architecture": {
+      "activation": "tanh hidden + tanh residual bound",
+      "alpha_max": 3.0,
+      "clash_guard": {
+        "ratio_high": 0.8,
+        "ratio_low": 0.75,
+        "wall_weight": 1.0
+      },
+      "d_in": 35,
+      "hidden1": 24,
+      "hidden2": 16,
+      "linear_skip_on_normalized_features": true,
+      "members": [
+        7,
+        17,
+        29
+      ],
+      "pair_channels": 16
+    },
+    "calibrated": false,
+    "claim_safe": false,
+    "docked_files": [
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/docked_r3_w0.jsonl",
+        "sha256": "a2656606c2ee17d5d83b3ca16f135eed7662df46cad2f77839a1cc5d38b4d6bc"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/docked_r3_w1.jsonl",
+        "sha256": "653ff15b0c5e5610dda92455d593fecd43b6adab10c3248580ac4453c39e40de"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/docked_r3_w2.jsonl",
+        "sha256": "d3509006857f58e95bc580e7add59e18b14246052577bdf4f9303344f0183cfa"
+      },
+      {
+        "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/docked_r3_w3.jsonl",
+        "sha256": "d0b06a8163c3dff9bcc87b19afb7180450394812d6316ee678e0061e4f41c637"
+      }
+    ],
+    "git_base": "db67ff2c979b920daea4d801d3e7d7ca28320667",
+    "hyperparameters": {
+      "batch_cases": 32,
+      "epochs": 18,
+      "lr": 0.0015,
+      "optimizer": "AdamW",
+      "pose_loss": "softplus pairwise near-native(valid,rmsd<=2) vs far(rmsd>2.5/invalid) + 0.05 smoothL1 residual alignment; weight 1.5 for fragment(HA<=15) or high-rotor(>=8)",
+      "threads": 4,
+      "vs_loss": "softplus pairwise + 0.5 smoothL1 to -e_v040 docking-energy proxy; uncalibrated surrogate (no non-CASF experimental pKd labels locally)",
+      "weight_decay": 0.0001
+    },
+    "module": {
+      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+      "sha256": "55bbbaede9d99df450d6dfb423d90df73dfe88ba6843d351725a7a57819ce18c"
+    },
+    "pose_metrics": {
+      "ensemble_val": {
+        "mean_top1_rmsd": 3.5696174701540904,
+        "median_top1_rmsd": 2.7351877689361572,
+        "n": 511,
+        "pb_chem_valid_top1_proxy_not_pb": null,
+        "top1_acc": 0.38551859099804303,
+        "top1_success": 197
+      },
+      "members": [
+        {
+          "best_epoch": 8,
+          "best_val": {
+            "mean_top1_rmsd": 3.5607794207427834,
+            "median_top1_rmsd": 2.7247824668884277,
+            "n": 511,
+            "pb_chem_valid_top1_proxy_not_pb": null,
+            "top1_acc": 0.38943248532289626,
+            "top1_success": 199
+          },
+          "final_loss": 0.3873550192667888,
+          "seed": 7
+        },
+        {
+          "best_epoch": 3,
+          "best_val": {
+            "mean_top1_rmsd": 3.5736269958156894,
+            "median_top1_rmsd": 2.7351877689361572,
+            "n": 511,
+            "pb_chem_valid_top1_proxy_not_pb": null,
+            "top1_acc": 0.38747553816046965,
+            "top1_success": 198
+          },
+          "final_loss": 0.3962611997993583,
+          "seed": 17
+        },
+        {
+          "best_epoch": 8,
+          "best_val": {
+            "mean_top1_rmsd": 3.5598190714643425,
+            "median_top1_rmsd": 2.7247824668884277,
+            "n": 511,
+            "pb_chem_valid_top1_proxy_not_pb": null,
+            "top1_acc": 0.38943248532289626,
+            "top1_success": 199
+          },
+          "final_loss": 0.3885920462954758,
+          "seed": 29
+        }
+      ]
+    },
+    "product_qualified": false,
+    "schema_id": "betelgeuze.step10_waveB_r4_training_summary/1.0.0",
+    "schema_summary": {
+      "clash_guard": {
+        "ratio_high": 0.8,
+        "ratio_low": 0.75,
+        "wall_weight": 1.0
+      },
+      "feature_names": [
+        "pair_rbf_00",
+        "pair_rbf_01",
+        "pair_rbf_02",
+        "pair_rbf_03",
+        "pair_rbf_04",
+        "pair_rbf_05",
+        "pair_rbf_06",
+        "pair_rbf_07",
+        "pair_rbf_08",
+        "pair_rbf_09",
+        "pair_rbf_10",
+        "pair_rbf_11",
+        "pair_rbf_12",
+        "pair_rbf_13",
+        "pair_rbf_14",
+        "pair_rbf_15",
+        "clash_min_distance_ratio",
+        "surface_min",
+        "surface_mean",
+        "elec_clipped_per_heavy",
+        "dir_cos_mean_0",
+        "dir_cos_mean_1",
+        "dir_cos_mean_2",
+        "dir_cos_mean_3",
+        "dir_cos_mean_4",
+        "pair_count_per_heavy",
+        "lig_heavy_atoms",
+        "lig_rotatable_bonds",
+        "fragment_le15",
+        "high_rotor_ge8",
+        "lig_hydrophobic_aromatic_pair_fraction",
+        "rec_hydrophobic_aromatic_pair_fraction",
+        "dir_abs_per_heavy",
+        "anchor_base_score",
+        "baseline_r35_delta"
+      ],
+      "n_features": 35,
+      "pair_channels": {
+        "n_channels": 16,
+        "r_centers": [
+          1.5,
+          1.8333333333333333,
+          2.1666666666666665,
+          2.5,
+          2.833333333333333,
+          3.1666666666666665,
+          3.5,
+          3.833333333333333,
+          4.166666666666666,
+          4.5,
+          4.833333333333333,
+          5.166666666666666,
+          5.5,
+          5.833333333333333,
+          6.166666666666666,
+          6.5
+        ],
+        "r_cutoff": 6.5,
+        "sigma": 0.5
+      },
+      "pose_head": {
+        "alpha_max": 3.0,
+        "anchor": "b0",
+        "members": 3
+      },
+      "runtime_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+      "runtime_zero_torch": true,
+      "schema_id": "betelgeuze.rescorer_r4_pose_vs/1.0.0",
+      "version": "1.0.0",
+      "vs_affinity_head": {
+        "confidence_thresholds": {
+          "high_max_std": 0.5,
+          "medium_max_std": 1.2
+        },
+        "members": 3,
+        "pkd_bias": 0.0,
+        "pkd_scale": 1.0
+      }
+    },
+    "scientific_validity_green": false,
+    "scientifically_validated": false,
+    "train_manifest": {
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/train_r3_manifest.json",
+      "sha256": "e746a783d1057752640fb6170bc0355f19bf23495dc55c9a41cd83ff2b301219"
+    },
+    "training_source": "step4_r3 train split only (split=='train'); validation on cluster_val split only",
+    "val_baselines": {
+      "B0_argmin_score_pose_valid_note": "val split cluster_val only (n=511), no eval cohort data used",
+      "B0_top1_acc": {
+        "median_top1_rmsd": 3.2035813331604004,
+        "n": 511,
+        "top1_acc": 0.3405088062622309,
+        "top1_success": 174
+      },
+      "R3.5_top1_acc": {
+        "median_top1_rmsd": 2.800872564315796,
+        "n": 511,
+        "top1_acc": 0.3835616438356164,
+        "top1_success": 196
+      }
+    },
+    "vs_metrics": {
+      "ensemble_val": {
+        "mse": 0.7027466297149658,
+        "n": 8,
+        "n_poses": 14646,
+        "pearson_r": 0.9707968401201266
+      },
+      "members": [
+        {
+          "best_epoch": 1,
+          "best_val": {
+            "mse": 0.6981450915336609,
+            "n": 8,
+            "n_poses": 14646,
+            "pearson_r": 0.971788510948929
+          },
+          "final_loss": 0.931810055533026,
+          "seed": 7
+        },
+        {
+          "best_epoch": 1,
+          "best_val": {
+            "mse": 0.7211326360702515,
+            "n": 8,
+            "n_poses": 14646,
+            "pearson_r": 0.970303610534395
+          },
+          "final_loss": 0.9261186245160226,
+          "seed": 17
+        },
+        {
+          "best_epoch": 2,
+          "best_val": {
+            "mse": 0.7262827157974243,
+            "n": 8,
+            "n_poses": 14646,
+            "pearson_r": 0.9691871580257629
+          },
+          "final_loss": 0.9272333673941784,
+          "seed": 29
+        }
+      ]
+    },
+    "wall_sec": 100.2660560430013,
+    "weights_json": {
+      "bytes": 312744,
+      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+      "sha256": "70523f2144b6df38bcd31e024c6f39b6b2009fb03d1d444c5901bfe41f47ebee"
+    }
+  }
+}
