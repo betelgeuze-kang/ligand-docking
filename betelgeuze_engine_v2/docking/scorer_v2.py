@@ -101,6 +101,24 @@ METAL_COORDINATION_REP_DEPTH_KCAL = 12.0
 METAL_COORDINATION_CUTOFF_ON_ANGSTROM = 4.0
 METAL_COORDINATION_CUTOFF_OFF_ANGSTROM = 5.0
 
+# Wave 10B metal_coordination v2 exact-scorer constants (mirrors
+# rust_engine_v2/src/scorer_v2.rs METAL_V2_*).  The legacy radial helper
+# above remains unchanged for backward compatibility with Wave 9/10A direct
+# helper tests; exact scoring uses the capped + directional v2 path below and
+# the Rust affinity grid uses the v2 radial scalar (depth/window/wall) only.
+METAL_COORDINATION_V2_DEPTH_KCAL = 1.8
+METAL_COORDINATION_V2_OPT_LO_ANGSTROM = 1.95
+METAL_COORDINATION_V2_OPT_HI_ANGSTROM = 2.45
+METAL_COORDINATION_V2_CUTOFF_ANGSTROM = 2.80
+METAL_COORDINATION_V2_INNER_ANGSTROM = 1.75
+METAL_COORDINATION_V2_WALL_FLOOR_ANGSTROM = 1.20
+METAL_COORDINATION_V2_WALL_DEPTH_KCAL = 12.0
+METAL_COORDINATION_V2_CAP_PER_METAL_KCAL = 2.0
+METAL_COORDINATION_V2_CAP_TOTAL_KCAL = 3.0
+METAL_COORDINATION_V2_DIR_COS_START = 0.0
+METAL_COORDINATION_V2_DIR_COS_END = 0.8
+METAL_COORDINATION_V2_RUNTIME_NEIGHBOR_CUTOFF_ANGSTROM = 2.05
+
 # Uncalibrated opt-in binding-water v2 constants: stricter structural filter
 # (max 3 waters, hard cap 4; <=3.2 A H-bonds to >=2 distinct protein residues;
 # >=8 protein heavy atoms within a 6.0 A burial shell) and two-scale bounded
@@ -207,6 +225,13 @@ class ScorerV2Typing:
     lig_heavy_metal_coordinating: tuple[bool, ...] = ()
     rec_heavy_binding_water: tuple[bool, ...] = ()
     rec_heavy_flexible_sidechain: tuple[bool, ...] = ()
+    # Optional exact ligand heavy-atom covalent neighbor topology for
+    # metal_coordination v2 directional geometry.  Each entry is indexed by
+    # ligand heavy index and stores full ligand atom indices of bonded heavy
+    # neighbors.  Empty tuple means callers did not supply topology; the
+    # exact reference and Rust context then use Rust's deterministic <=2.05 A
+    # heavy-atom distance fallback.
+    lig_heavy_neighbor_indices: tuple[tuple[int, ...], ...] = ()
 
 
 def _build_bond_adjacency(system: AllAtomSystem) -> tuple[list[list[int]], dict[tuple[int, int], float]]:
@@ -978,6 +1003,20 @@ def derive_scorer_v2_typing(
         rec_all_charges = tuple(
             float(atom.partial_charge_e or 0.0) for atom in receptor.atoms
         )
+    lig_heavy_neighbor_indices: list[tuple[int, ...]] = []
+    for li in lig_heavy_indices:
+        lig_heavy_neighbor_indices.append(
+            tuple(
+                sorted(
+                    {
+                        int(nb)
+                        for nb in lig_adj[li]
+                        if str(ligand.atoms[int(nb)].element).upper()
+                        not in _HYDROGEN_ELEMENTS
+                    }
+                )
+            )
+        )
     internal_pairs, internal_rep_only_pairs = _build_internal_pairs(
         ligand, lig_heavy_indices, rotors
     )
@@ -1008,6 +1047,7 @@ def derive_scorer_v2_typing(
         lig_heavy_metal_coordinating=tuple(lig_heavy_metal_coordinating),
         rec_heavy_binding_water=tuple(rec_heavy_binding_water),
         rec_heavy_flexible_sidechain=tuple(rec_heavy_flexible_sidechain),
+        lig_heavy_neighbor_indices=tuple(lig_heavy_neighbor_indices),
     )
 
 
@@ -1052,7 +1092,13 @@ def _py_smooth_cutoff(r: float, on: float, off: float) -> tuple[float, float]:
 
 
 def metal_coordination_pair_energy_and_deriv(r: float) -> tuple[float, float]:
-    """Smooth finite metal-coordination chelation well + repulsive wall."""
+    """Legacy Wave-10A radial chelation well (retained for backward compatibility).
+
+    Exact scoring now uses the Wave-10B capped/directional v2 path
+    (``metal_v2_window_and_wall`` / ``_metal_v2_pair`` /
+    ``_accumulate_metal_coordination_v2_python``); the Rust radial grid scalar
+    v2 is mirrored by ``metal_coordination_v2_pair_energy_and_deriv``.
+    """
 
     if r >= METAL_COORDINATION_CUTOFF_OFF_ANGSTROM:
         return 0.0, 0.0
@@ -1097,6 +1143,293 @@ def metal_coordination_pair_energy_and_deriv(r: float) -> tuple[float, float]:
         d_cutoff * energy_raw + cutoff * derivative_raw,
     )
 
+
+
+def metal_v2_window_and_wall(r: float) -> tuple[float, float, float, float]:
+    """Exact mirror of Rust ``metal_v2_window_and_wall``.
+
+    Returns ``(window, d_window/dr, inner_wall, d_wall/dr)`` with
+    C1-continuous window 0 at <=1.75 A, flat 1 in [1.95, 2.45] A, decay to 0
+    at 2.80 A and inner wall ramp below 1.75 A (constant 12 kcal/mol below
+    1.20 A).
+    """
+    if r <= METAL_COORDINATION_V2_INNER_ANGSTROM:
+        up, dup = 0.0, 0.0
+    elif r >= METAL_COORDINATION_V2_OPT_LO_ANGSTROM:
+        up, dup = 1.0, 0.0
+    else:
+        up, dup = _py_smoothstep_up(
+            r,
+            METAL_COORDINATION_V2_INNER_ANGSTROM,
+            METAL_COORDINATION_V2_OPT_LO_ANGSTROM,
+        )
+    if r <= METAL_COORDINATION_V2_OPT_HI_ANGSTROM:
+        down, ddown = 1.0, 0.0
+    elif r >= METAL_COORDINATION_V2_CUTOFF_ANGSTROM:
+        down, ddown = 0.0, 0.0
+    else:
+        down, ddown = _py_smoothstep_down(
+            r,
+            METAL_COORDINATION_V2_OPT_HI_ANGSTROM,
+            METAL_COORDINATION_V2_CUTOFF_ANGSTROM,
+        )
+    window = up * down
+    dwindow = dup * down + up * ddown
+    if r >= METAL_COORDINATION_V2_INNER_ANGSTROM:
+        wall, dwall_dr = 0.0, 0.0
+    else:
+        x = METAL_COORDINATION_V2_INNER_ANGSTROM - r
+        span = (
+            METAL_COORDINATION_V2_INNER_ANGSTROM
+            - METAL_COORDINATION_V2_WALL_FLOOR_ANGSTROM
+        )
+        if x >= span:
+            val, dval = 1.0, 0.0
+        elif x <= 0.0:
+            val, dval = 0.0, 0.0
+        else:
+            val, dval = _py_smoothstep_up(x, 0.0, span)
+        wall = METAL_COORDINATION_V2_WALL_DEPTH_KCAL * val
+        dwall_dr = METAL_COORDINATION_V2_WALL_DEPTH_KCAL * dval * (-1.0 / span)
+    return window, dwindow, wall, dwall_dr
+
+
+def metal_coordination_v2_pair_energy_and_deriv(r: float) -> tuple[float, float]:
+    """Rust-parity radial v2 scalar (affinity-grid path; no caps/directional)."""
+    if r >= METAL_COORDINATION_V2_CUTOFF_ANGSTROM:
+        return 0.0, 0.0
+    window, dwindow, wall, dwall_dr = metal_v2_window_and_wall(r)
+    energy = -METAL_COORDINATION_V2_DEPTH_KCAL * window + wall
+    deriv = -METAL_COORDINATION_V2_DEPTH_KCAL * dwindow + dwall_dr
+    return energy, deriv
+
+
+def _metal_v2_pair(
+    lig_coords: np.ndarray,
+    donor_idx: int,
+    metal_pos: np.ndarray,
+    neighbors: Sequence[int],
+    need_grad: bool,
+) -> tuple[float, float, list[tuple[int, np.ndarray]], list[tuple[int, np.ndarray]]]:
+    """Exact mirror of Rust ``metal_v2_pair`` for one donor-metal contact."""
+    dpos = lig_coords[donor_idx]
+    rx = float(dpos[0] - metal_pos[0])
+    ry = float(dpos[1] - metal_pos[1])
+    rz = float(dpos[2] - metal_pos[2])
+    r2 = rx * rx + ry * ry + rz * rz
+    r = math.sqrt(r2)
+    if r >= METAL_COORDINATION_V2_CUTOFF_ANGSTROM:
+        return 0.0, 0.0, [], []
+    window, dwindow, wall, dwall_dr = metal_v2_window_and_wall(r)
+    inv_r = 1.0 / r if r > _R_SAFE_EPS else 0.0
+    dvec_unit = [rx * inv_r, ry * inv_r, rz * inv_r]
+    # u = metal - donor; v_j = neighbor - donor; cos = unit(u) dot unit(v_j)
+    u = [-rx, -ry, -rz]
+    factors: list[float] = []
+    cos_data: list[tuple[int, float, float, list[float], list[float]]] = []
+    if len(neighbors) == 0:
+        factors.append(1.0)
+    else:
+        for nb in neighbors:
+            nb_int = int(nb)
+            if nb_int == donor_idx or nb_int >= len(lig_coords):
+                continue
+            npos = lig_coords[nb_int]
+            vx = float(npos[0] - dpos[0])
+            vy = float(npos[1] - dpos[1])
+            vz = float(npos[2] - dpos[2])
+            rv = math.sqrt(vx * vx + vy * vy + vz * vz)
+            if rv <= _R_SAFE_EPS or r <= _R_SAFE_EPS:
+                continue
+            du = [u[0] * inv_r, u[1] * inv_r, u[2] * inv_r]
+            dv = [vx / rv, vy / rv, vz / rv]
+            cos_raw = du[0] * dv[0] + du[1] * dv[1] + du[2] * dv[2]
+            cos_t = max(-1.0, min(1.0, cos_raw))
+            s_pen, ds_pen_dc = _py_smoothstep_up(
+                cos_t,
+                METAL_COORDINATION_V2_DIR_COS_START,
+                METAL_COORDINATION_V2_DIR_COS_END,
+            )
+            f_j = max(0.0, 1.0 - s_pen)
+            factors.append(f_j)
+            if need_grad:
+                dcos_du = [
+                    (dv[0] - cos_t * du[0]) * inv_r,
+                    (dv[1] - cos_t * du[1]) * inv_r,
+                    (dv[2] - cos_t * du[2]) * inv_r,
+                ]
+                dcos_dv = [
+                    (du[0] - cos_t * dv[0]) / rv,
+                    (du[1] - cos_t * dv[1]) / rv,
+                    (du[2] - cos_t * dv[2]) / rv,
+                ]
+                cos_data.append((nb_int, cos_t, ds_pen_dc, dcos_du, dcos_dv))
+        if len(factors) == 0:
+            factors.append(1.0)
+    f_dir = 1.0
+    for value in factors:
+        f_dir *= value
+    attr = -METAL_COORDINATION_V2_DEPTH_KCAL * window * f_dir
+    rep = wall
+    attr_grad: list[tuple[int, np.ndarray]] = []
+    rep_grad: list[tuple[int, np.ndarray]] = []
+    if need_grad and r > _R_SAFE_EPS:
+        dattr_dr = -METAL_COORDINATION_V2_DEPTH_KCAL * dwindow * f_dir
+        attr_grad.append(
+            (
+                donor_idx,
+                np.asarray(
+                    [
+                        dattr_dr * dvec_unit[0],
+                        dattr_dr * dvec_unit[1],
+                        dattr_dr * dvec_unit[2],
+                    ],
+                    dtype=np.float64,
+                ),
+            )
+        )
+        if len(cos_data) > 0:
+            for j in range(len(cos_data)):
+                nb_int, _cos_t, ds_pen_dc, dcos_du, dcos_dv = cos_data[j]
+                if ds_pen_dc == 0.0:
+                    continue
+                prod_others = 1.0
+                for k in range(len(factors)):
+                    if k != j:
+                        prod_others *= factors[k]
+                d_attr_dc = (
+                    -METAL_COORDINATION_V2_DEPTH_KCAL
+                    * window
+                    * (-ds_pen_dc * prod_others)
+                )
+                gd = np.asarray(
+                    [
+                        d_attr_dc * (-(dcos_du[0] + dcos_dv[0])),
+                        d_attr_dc * (-(dcos_du[1] + dcos_dv[1])),
+                        d_attr_dc * (-(dcos_du[2] + dcos_dv[2])),
+                    ],
+                    dtype=np.float64,
+                )
+                gn = np.asarray(
+                    [
+                        d_attr_dc * dcos_dv[0],
+                        d_attr_dc * dcos_dv[1],
+                        d_attr_dc * dcos_dv[2],
+                    ],
+                    dtype=np.float64,
+                )
+                attr_grad.append((donor_idx, gd))
+                attr_grad.append((nb_int, gn))
+        rep_grad.append(
+            (
+                donor_idx,
+                np.asarray(
+                    [
+                        dwall_dr * dvec_unit[0],
+                        dwall_dr * dvec_unit[1],
+                        dwall_dr * dvec_unit[2],
+                    ],
+                    dtype=np.float64,
+                ),
+            )
+        )
+    return attr, rep, attr_grad, rep_grad
+
+
+def _accumulate_metal_coordination_v2_python(
+    typing: ScorerV2Typing,
+    lig_coords: np.ndarray,
+    grad: np.ndarray,
+    bd: dict[str, Any],
+) -> None:
+    """Exact mirror of Rust ``eval_metal_coordination_v2`` (value + gradient)."""
+    metal_rjs = [
+        rj
+        for rj in range(len(typing.rec_heavy_indices))
+        if bool(typing.rec_heavy_metal[rj])
+    ]
+    if len(metal_rjs) == 0:
+        return
+    n_lh = len(typing.lig_heavy_indices)
+    if len(typing.lig_heavy_metal_coordinating) < n_lh:
+        return
+    donor_his = [
+        hi
+        for hi in range(n_lh)
+        if bool(typing.lig_heavy_metal_coordinating[hi])
+    ]
+    if len(donor_his) == 0:
+        return
+    stored_neighbors: Sequence[Sequence[int]] | None = None
+    if len(typing.lig_heavy_neighbor_indices) == n_lh:
+        stored_neighbors = typing.lig_heavy_neighbor_indices
+    neighbor_cutoff_sq = (
+        METAL_COORDINATION_V2_RUNTIME_NEIGHBOR_CUTOFF_ANGSTROM
+        * METAL_COORDINATION_V2_RUNTIME_NEIGHBOR_CUTOFF_ANGSTROM
+    )
+    neighbors_by_hi: list[list[int]] = []
+    for hi in donor_his:
+        if stored_neighbors is not None:
+            neighbors_by_hi.append(
+                [int(x) for x in stored_neighbors[hi]]
+                if hi < len(stored_neighbors)
+                else []
+            )
+        else:
+            li = typing.lig_heavy_indices[hi]
+            lp = lig_coords[li]
+            found: list[int] = []
+            for hk in range(n_lh):
+                if hk == hi:
+                    continue
+                lk = typing.lig_heavy_indices[hk]
+                q = lig_coords[lk]
+                dx = float(q[0] - lp[0])
+                dy = float(q[1] - lp[1])
+                dz = float(q[2] - lp[2])
+                if dx * dx + dy * dy + dz * dz <= neighbor_cutoff_sq:
+                    found.append(int(lk))
+            neighbors_by_hi.append(found)
+    n_metals = len(metal_rjs)
+    attr_per_metal = [0.0] * n_metals
+    rep_per_metal = [0.0] * n_metals
+    for mi, mj in enumerate(metal_rjs):
+        mp = typing.rec_heavy_coords[mj]
+        for di, hi in enumerate(donor_his):
+            li = typing.lig_heavy_indices[hi]
+            attr, rep, _ag, _rg = _metal_v2_pair(
+                lig_coords, int(li), mp, neighbors_by_hi[di], False
+            )
+            attr_per_metal[mi] += attr
+            rep_per_metal[mi] += rep
+    cap_m = METAL_COORDINATION_V2_CAP_PER_METAL_KCAL
+    metal_scales = [1.0] * n_metals
+    total_attr_raw = 0.0
+    for mi in range(n_metals):
+        a = attr_per_metal[mi]
+        z = -a / cap_m
+        th = math.tanh(z)
+        total_attr_raw += -cap_m * th
+        metal_scales[mi] = max(0.0, 1.0 - th * th)
+    cap_t = METAL_COORDINATION_V2_CAP_TOTAL_KCAL
+    zt = -total_attr_raw / cap_t
+    tht = math.tanh(zt)
+    total_sat = -cap_t * tht
+    total_scale = max(0.0, 1.0 - tht * tht)
+    rep_total = sum(rep_per_metal)
+    bd["metal_coordination"] += total_sat + rep_total
+    for mi, mj in enumerate(metal_rjs):
+        mp = typing.rec_heavy_coords[mj]
+        pair_scale = total_scale * metal_scales[mi]
+        for di, hi in enumerate(donor_his):
+            li = int(typing.lig_heavy_indices[hi])
+            _attr, _rep, attr_grad, rep_grad = _metal_v2_pair(
+                lig_coords, li, mp, neighbors_by_hi[di], True
+            )
+            for idx, vec in attr_grad:
+                grad[idx] += vec * pair_scale
+            for idx, vec in rep_grad:
+                grad[idx] += vec
 
 def water_bridge_contact_weight_and_deriv(r: float) -> tuple[float, float]:
     """Smooth per-contact bridge weight (0 outside 3.2 A, peak at 2.85 A)."""
@@ -1339,11 +1672,6 @@ def python_reference_score_and_grad(
                 and rj < len(typing.rec_heavy_binding_water)
                 and typing.rec_heavy_binding_water[rj]
             )
-            lig_coord = bool(
-                config.metal_coordination
-                and hi < len(typing.lig_heavy_metal_coordinating)
-                and typing.lig_heavy_metal_coordinating[hi]
-            )
             is_metal_hb = (
                 typing.lig_heavy_acceptor[hi]
                 and rec_metal
@@ -1371,11 +1699,6 @@ def python_reference_score_and_grad(
                     erep += e_core
                     f_tot += e_core
                     df += -2.0 * w_core_eff * pen
-            extra_deriv = 0.0
-            if lig_coord and rec_metal:
-                e_metal, de_metal = metal_coordination_pair_energy_and_deriv(r)
-                bd["metal_coordination"] += e_metal
-                extra_deriv += de_metal
             bd["gauss1"] += s * eg1
             bd["gauss2"] += s * eg2
             bd["repulsion"] += s * erep
@@ -1389,8 +1712,6 @@ def python_reference_score_and_grad(
                 bd["clash_count"] += 1
             if inv_r > 0.0:
                 deriv_total = ds * f_tot + s * df
-                if extra_deriv != 0.0:
-                    deriv_total += extra_deriv
                 grad[li] += ((deriv_total) * inv_r) * u
 
             if dir_hb and not is_metal_hb and (is_l_don_r_acc or is_r_don_l_acc) and d < 0.0:
@@ -1547,6 +1868,9 @@ def python_reference_score_and_grad(
                 grad[li] += g_vec
                 grad[lk] -= g_vec
 
+    if config.metal_coordination:
+        _accumulate_metal_coordination_v2_python(typing, pts, grad, bd)
+
     if config.w_box != 0.0:
         for li in typing.lig_heavy_indices:
             p = pts[li]
@@ -1641,6 +1965,16 @@ def build_native_scorer_context(
         ),
         "rec_heavy_binding_water": list(typing.rec_heavy_binding_water),
     }
+    if (
+        bool(config.metal_coordination)
+        and len(typing.lig_heavy_neighbor_indices)
+        == len(typing.lig_heavy_indices)
+        and len(typing.lig_heavy_indices) > 0
+    ):
+        feature_kwargs["lig_heavy_neighbor_indices"] = [
+            [int(x) for x in neighbors]
+            for neighbors in typing.lig_heavy_neighbor_indices
+        ]
     flex_active = bool(include_flex and config.flex_residues)
     if flex_active:
         feature_kwargs["flex_residues"] = list(config.flex_residues or ())
