@@ -1,0 +1,2138 @@
+{
+  "schema_id": "betelgeuze.step10_waveA_flex_ils_and_streamer/1.0.0",
+  "generated_at_utc": "2026-12-25T16:02:46Z",
+  "git_head": "da5b000be5628084701745d8fca34e1f955544dc",
+  "claim_safe": false,
+  "calibrated": false,
+  "scientifically_validated": false,
+  "scientific_validity_green": false,
+  "product_qualified": false,
+  "build": {
+    "early_artifacts": {
+      "schema_id": "betelgeuze.step10_wave10A.w3_artifacts/1.0.0",
+      "base_commit": "da5b000be5628084701745d8fca34e1f955544dc",
+      "early_build": true,
+      "rocm_device_libs_deb_sha256": "02feb9e107c7b3c567e73bab6671c3c67c94376cb1e93dd598f069e961f6ea81",
+      "rocm_device_libs_dir": "/tmp/step10_wave10A/rocm_device_libs_60002/opt/rocm-6.0.2/lib/llvm/lib/clang/17.0.0/lib/amdgcn/bitcode",
+      "ocml_bc_sha256": "49bb4f7279b0f8ae0b6a9d15093c390c4cf046048806541ca7b5edd46ef52982",
+      "ockl_bc_sha256": "2f04f03d135619e1ff97b69d0808d705e2d24ea7cd8dbb5f098b76639466ac57",
+      "hip_ils_provider_library": {
+        "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so",
+        "sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1",
+        "runpath": "/opt/rocm-6.0.2/lib:/opt/rocm-6.0.2/lib",
+        "ldd_note": "env -u LD_LIBRARY_PATH resolves /opt/rocm-6.0.2/lib/libamdhip64.so.6"
+      },
+      "hip_ils_provider_stub": {
+        "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider_stub.so",
+        "sha256": "32a132f043352cc19616998403eff6288e8c20536455d73830db4d9530be6f75"
+      },
+      "native_wheel": {
+        "path": "/tmp/step10_wave10A/w3_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+        "sha256": "e5d7829f77500573e237dd419b8683fbaab87fcb335742cf4a4264c9a514e04d",
+        "site": "/tmp/step10_wave10A/w3_avx2_site",
+        "module_so": "/tmp/step10_wave10A/w3_avx2_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+        "module_so_sha256": "f5b5848e6b7a7469931455b7d1f6e4c6370adc27f7915fffeff7e35932218749",
+        "arch": "x86-64-v3"
+      },
+      "build_commands": [
+        "dpkg-deb -x <rocm-device-libs_1.0.0.60002-115~22.04_amd64.deb> /tmp/step10_wave10A/rocm_device_libs_60002",
+        "env -u LD_LIBRARY_PATH ROCM_PATH=/opt/rocm-6.0.2 cmake -S . -B /tmp/step10_wave10A/w3_cmake_build -DCMAKE_BUILD_TYPE=Release -DBG_ENABLE_HIP=OFF -DBG_ENABLE_HIP_SAFE=ON -DBG_HIP_SAFE_ARCHITECTURES=gfx1030 -DBG_HIP_DEVICE_LIB_PATH=/tmp/step10_wave10A/rocm_device_libs_60002/opt/rocm-6.0.2/lib/llvm/lib/clang/17.0.0/lib/amdgcn/bitcode",
+        "env -u LD_LIBRARY_PATH cmake --build /tmp/step10_wave10A/w3_cmake_build --target betelgeuze_hip_ils_provider_build betelgeuze_hip_ils_provider_stub -j 2",
+        "CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=6 CARGO_TARGET_DIR=/tmp/step10_wave10A/w3_avx2_target scripts/build_native_wheel.sh --arch x86-64-v3 --out-dir /tmp/step10_wave10A/w3_wheels --interpreter /usr/bin/python3"
+      ],
+      "gpu_slot": "gpu_slot1_done touched after all w3 GPU work (streamer 10k full/partial/resume/torn-line, GPU unit tests, N200 polish profile)",
+      "claim_safe": false,
+      "calibrated": false,
+      "scientifically_validated": false,
+      "scientific_validity_green": false,
+      "product_qualified": false,
+      "final": {
+        "built_at_utc": "2026-12-25T16:02:32Z",
+        "hip_ils_provider_library": {
+          "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so",
+          "sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1",
+          "runpath": "/opt/rocm-6.0.2/lib:/opt/rocm-6.0.2/lib",
+          "ldd_note": "env -u LD_LIBRARY_PATH resolves /opt/rocm-6.0.2/lib/libamdhip64.so.6",
+          "unchanged_from_base": true
+        },
+        "hip_ils_provider_stub": {
+          "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider_stub.so",
+          "sha256": "32a132f043352cc19616998403eff6288e8c20536455d73830db4d9530be6f75"
+        },
+        "native_wheel": {
+          "path": "/tmp/step10_wave10A/w3_final_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+          "sha256": "d83f867c14db4983e085fb53955df4e2a22a12e81f03360328a78fb9346d057e",
+          "site": "/tmp/step10_wave10A/w3_final_site",
+          "module_so": "/tmp/step10_wave10A/w3_final_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+          "module_so_sha256": "c09d9f0e385dd829244d393f2123cf1e58d1341a03abbfe209b201de66be463f",
+          "arch": "x86-64-v3"
+        },
+        "streamer_module": {
+          "path": "betelgeuze_engine_v2/docking/vs_batch_streamer.py",
+          "sha256": "eca40606a04c1a616074ab400686f3566133fa4909f878d92c4e8ad982bcfb3f",
+          "api": "stream_vs_batch / run_streaming_vs"
+        },
+        "provider_python": {
+          "path": "betelgeuze_engine_v2/docking/hip_ils_provider.py",
+          "sha256": "841f149f0ddb2b75bcdb79ae10affb69ca19350373e8a5d1cc14d3db0bd01568"
+        },
+        "flex_sidechains_python": {
+          "path": "betelgeuze_engine_v2/docking/flex_sidechains.py",
+          "sha256": "c781db8c807cd972d8476780cd864fdcc748ce3d2936361df171dda4aab4db25"
+        },
+        "tests": {
+          "new_tests_passed": 9,
+          "existing_wave_tests": "25 passed, 5 failed only due wiped /tmp/betelgeuze_casf85/manifest.json (pre-existing Wave B/C test fixture dependency)",
+          "cargo": "37 passed, 0 failed"
+        }
+      },
+      "final_wheel_and_site": {
+        "path": "/tmp/step10_wave10A/w3_final_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+        "sha256": "d83f867c14db4983e085fb53955df4e2a22a12e81f03360328a78fb9346d057e",
+        "site": "/tmp/step10_wave10A/w3_final_site",
+        "module_so": "/tmp/step10_wave10A/w3_final_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+        "module_so_sha256": "c09d9f0e385dd829244d393f2123cf1e58d1341a03abbfe209b201de66be463f",
+        "arch": "x86-64-v3"
+      },
+      "updated_at_utc": "2026-12-25T16:02:32Z"
+    },
+    "final": {
+      "built_at_utc": "2026-12-25T16:02:32Z",
+      "hip_ils_provider_library": {
+        "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so",
+        "sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1",
+        "runpath": "/opt/rocm-6.0.2/lib:/opt/rocm-6.0.2/lib",
+        "ldd_note": "env -u LD_LIBRARY_PATH resolves /opt/rocm-6.0.2/lib/libamdhip64.so.6",
+        "unchanged_from_base": true
+      },
+      "hip_ils_provider_stub": {
+        "path": "/tmp/step10_wave10A/w3_cmake_build/native/libbetelgeuze_hip_ils_provider_stub.so",
+        "sha256": "32a132f043352cc19616998403eff6288e8c20536455d73830db4d9530be6f75"
+      },
+      "native_wheel": {
+        "path": "/tmp/step10_wave10A/w3_final_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+        "sha256": "d83f867c14db4983e085fb53955df4e2a22a12e81f03360328a78fb9346d057e",
+        "site": "/tmp/step10_wave10A/w3_final_site",
+        "module_so": "/tmp/step10_wave10A/w3_final_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+        "module_so_sha256": "c09d9f0e385dd829244d393f2123cf1e58d1341a03abbfe209b201de66be463f",
+        "arch": "x86-64-v3"
+      },
+      "streamer_module": {
+        "path": "betelgeuze_engine_v2/docking/vs_batch_streamer.py",
+        "sha256": "eca40606a04c1a616074ab400686f3566133fa4909f878d92c4e8ad982bcfb3f",
+        "api": "stream_vs_batch / run_streaming_vs"
+      },
+      "provider_python": {
+        "path": "betelgeuze_engine_v2/docking/hip_ils_provider.py",
+        "sha256": "841f149f0ddb2b75bcdb79ae10affb69ca19350373e8a5d1cc14d3db0bd01568"
+      },
+      "flex_sidechains_python": {
+        "path": "betelgeuze_engine_v2/docking/flex_sidechains.py",
+        "sha256": "c781db8c807cd972d8476780cd864fdcc748ce3d2936361df171dda4aab4db25"
+      },
+      "tests": {
+        "new_tests_passed": 9,
+        "existing_wave_tests": "25 passed, 5 failed only due wiped /tmp/betelgeuze_casf85/manifest.json (pre-existing Wave B/C test fixture dependency)",
+        "cargo": "37 passed, 0 failed"
+      }
+    }
+  },
+  "datasets": {
+    "casf10_reconstruction": {
+      "note": "Local CASF-2016 pdbbind_casf_pose_affinity pickles (data_5_sdf/<case>) + RCSB PDB downloads for the 10 Wave C flex cases; prepare_casf50-style cleaned receptor (removes receptor ATOM duplicates coincident with ligand, e.g., peptide inhibitors) + zero-leakage SMILES->ETKDGv3 init SDF; receptor/pocket reconstruction matches Wave C selected flex_residues/perturbations.",
+      "local_data_root": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/pdbbind_casf_pose_affinity",
+      "manifest_path": "/tmp/step10_wave10A/w3/casf10b/manifest.json",
+      "manifest_sha256": "856e3fbbfe27867826219907fece36ffe23f63f2b53b7d3d0cdf4e53d710b13b",
+      "selection_path": "/tmp/step10_wave10A/w3/flex_selection/selection.json",
+      "selection_sha256": "5da58aca3105a1e3609c901936470cb1414757f94b2c7bb5b425e5daa25c52f0",
+      "case_ids": [
+        "1a30",
+        "3ag9",
+        "3bv9",
+        "3up2",
+        "3uri",
+        "3utu",
+        "3uuo",
+        "3wtj",
+        "3wz8",
+        "3zdg"
+      ],
+      "flex_residues": {
+        "1a30": [
+          "A:30",
+          "B:8"
+        ],
+        "3ag9": [
+          "B:168",
+          "B:49"
+        ],
+        "3bv9": [
+          "B:215"
+        ],
+        "3up2": [
+          "A:220",
+          "A:274"
+        ],
+        "3uri": [
+          "A:15",
+          "A:80"
+        ],
+        "3utu": [
+          "H:215",
+          "H:217"
+        ],
+        "3uuo": [
+          "A:729"
+        ],
+        "3wtj": [
+          "B:114",
+          "A:144"
+        ],
+        "3wz8": [
+          "A:81",
+          "A:79"
+        ],
+        "3zdg": [
+          "L:104",
+          "L:114"
+        ]
+      },
+      "perturbation_protocol": "Wave C tracked script select_and_perturb_flex_cases (proximity<=5A supported residues, chi1 perturbation greedy angles 120/-120/180 deg, min clash >=2.5A); exact selected keys and angles match Wave C evidence.",
+      "crystal_reference_canonicalization": "crystal SDF atoms renumbered to init SDF atom order for canonical audit; 3bv9 PDBbind crystal coords have InChI stereo mismatch vs SMILES/init (PDB 3BV9 CAVEAT chirality error); PB audit uses stereo-consistent init ligand as identity reference for 3bv9 while RMSD uses crystal coordinates (documented limitation).",
+      "canonical_crystal_dir": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal"
+    },
+    "n200_polish_dataset": {
+      "note": "Original /tmp/lit_pcba_subset_400 was wiped; materialized documented alternative: first 200 real LIT-PCBA ESR1_ago test ligands (ligands_T_std.smi) embedded deterministically (ETKDGv3 seed 2026+i) against reconstructed CASF 1a30 receptor/pocket.",
+      "lit_smiles_file": "/tmp/step10_wave10A/w3/lit_pcba/LIT_PCBA_AVE_docked_released/Gold/ESR1_ago/ligands_T_std.smi",
+      "lit_smiles_file_sha256": "3791fb6fadf380f6aea196a1160e96c5d27f0c22ed06a45be894b79234317bf6",
+      "lit_smiles_original_archive": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/data/public_benchmarks/lit_pcba/LIT_PCBA_AVE_docked_released.tar.xz",
+      "receptor_pdb": "/tmp/step10_wave10A/w3/casf10b/cases/1a30/1a30_receptor.pdb",
+      "receptor_pdb_sha256": "20cb1479023298f52f92d012fa28b960af6d56844e3fdcfa1d9971fb8890e2af",
+      "pocket_json_sha256": "2c95d0c982deba9868d47c9ac80bfc3a32e335534301c9d098eeedeafde90d77",
+      "n_cases": 200,
+      "prepared_dir": "/tmp/step10_wave10A/w3/n200"
+    }
+  },
+  "rotamer_library": {
+    "library_id": "betelgeuze.compact_rotamer_library/1.0.0",
+    "provenance": "compact deterministic table constructed from published canonical chi rotamer definitions + 12x12 (30 deg) phi/psi backbone bins; approximate, NOT exact Dunbrack 2010 database",
+    "approximate": true,
+    "exact_dunbrack_2010": false,
+    "backbone_bins": 12,
+    "bin_size_deg": 30.0,
+    "n_residue_types": 17,
+    "residue_types": [
+      "ARG",
+      "ASN",
+      "ASP",
+      "CYS",
+      "GLN",
+      "GLU",
+      "HIS",
+      "ILE",
+      "LEU",
+      "LYS",
+      "MET",
+      "PHE",
+      "SER",
+      "THR",
+      "TRP",
+      "TYR",
+      "VAL"
+    ],
+    "excluded": [
+      "GLY",
+      "ALA",
+      "PRO"
+    ],
+    "table_sha256": "957dfda8ea7952b931fe50169bf94c3bed4172baf8c799fdb80f37d1efd8007b",
+    "deterministic": true,
+    "external_files": false,
+    "claim_safe": false
+  },
+  "flex_ab": {
+    "protocol": {
+      "walkers": 24,
+      "mc_steps": 8,
+      "mc_bfgs_iters": 10,
+      "n_polish": 5,
+      "rotamer_top_k": 3,
+      "master_seed": 7,
+      "cluster_rmsd": 1.0,
+      "ligand_seed_exhaustiveness": 8,
+      "ligand_seed_mc_steps": 30,
+      "ligand_seed_n_polish": 8,
+      "pipeline_eval_config_thread_count": 2,
+      "pb_audit": "PoseBusters 0.3.1 external; rigid/flex-wrapper from Wave C process_flex_case; flex_ils cropped receptor radius 15 A for protein checks (near-ligand checks unchanged); 3bv9 identity reference note above"
+    },
+    "arms_raw_flex_ils": {
+      "rigid": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 9,
+        "all_poses_pb_chem_valid": 45,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 7.516424034397709,
+        "top1_rmsd_mean": 7.220254624130466,
+        "wall_mean_sec": 8.25242059040006
+      },
+      "flex": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 9,
+        "all_poses_pb_chem_valid": 45,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 7.572805146161471,
+        "top1_rmsd_mean": 7.21747121119536,
+        "wall_mean_sec": 12.918343720799886
+      },
+      "flex_ils": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 1,
+        "all_poses_pb_chem_valid": 10,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 5.97110865759902,
+        "top1_rmsd_mean": 6.17409110401224,
+        "wall_mean_sec": 1.6868477236000672,
+        "geometry_validation_max": {
+          "max_bond_length_deviation_angstrom": 2.1538326677728037e-14,
+          "max_bond_angle_deviation_degrees": 1.0800249583553523e-12,
+          "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15,
+          "max_abs_chi_delta_deg": 178.50193039624668
+        }
+      }
+    },
+    "arms_mmff_cleanup_variant": {
+      "rigid": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 9,
+        "all_poses_pb_chem_valid": 45,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 7.516424034397709,
+        "top1_rmsd_mean": 7.220254624130466,
+        "wall_mean_sec": 8.25242059040006
+      },
+      "flex": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 9,
+        "all_poses_pb_chem_valid": 45,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 7.572805146161471,
+        "top1_rmsd_mean": 7.21747121119536,
+        "wall_mean_sec": 12.918343720799886
+      },
+      "flex_ils": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 8,
+        "all_poses_pb_chem_valid": 28,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 7.942126984726492,
+        "top1_rmsd_mean": 7.872874266529748,
+        "wall_mean_sec": 1.6351197194001088,
+        "geometry_validation_max": {
+          "max_bond_length_deviation_angstrom": 2.1538326677728037e-14,
+          "max_bond_angle_deviation_degrees": 1.0800249583553523e-12,
+          "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15,
+          "max_abs_chi_delta_deg": 178.50193039624668
+        }
+      }
+    },
+    "per_case_raw": [
+      {
+        "case_id": "1a30",
+        "flex_residues": [
+          "A:30",
+          "B:8"
+        ],
+        "perturbations": [
+          {
+            "key": "A:30",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 2.955238569049884,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.7499521957836952
+          },
+          {
+            "key": "B:8",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.4044237397832844,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.6355319866797349
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.170276335842288,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.7133353280000847,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.1916127793635996,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.956661746999998,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.3169535737440095,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.542238928000188,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 4.6629367034256575e-15,
+              "max_bond_angle_deviation_degrees": 3.836930773104541e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 4.440892098500626e-16
+            },
+            "max_abs_chi_delta_deg": 174.827708957014,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.1695476109998708,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 24.767005,
+              "presearch_exact_polish_ms": 23.96297,
+              "presearch_total_mc_evals": 18436
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3ag9",
+        "flex_residues": [
+          "B:168",
+          "B:49"
+        ],
+        "perturbations": [
+          {
+            "key": "B:168",
+            "residue_name": "LYS",
+            "initial_min_distance_angstrom": 3.3311176802989113,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.1818877750712333
+          },
+          {
+            "key": "B:49",
+            "residue_name": "LEU",
+            "initial_min_distance_angstrom": 3.971531316759318,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.814301326382126
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.334007679962852,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 17.45625799699974,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 11.404662010835331,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 24.155025377999664,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.795863478530574,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.7224106290000236,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 5.551115123125783e-15,
+              "max_bond_angle_deviation_degrees": 1.2789769243681803e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 177.76665701735772,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.6357224830003361,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 69.94550600000001,
+              "presearch_exact_polish_ms": 150.60577999999998,
+              "presearch_total_mc_evals": 21679
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3bv9",
+        "flex_residues": [
+          "B:215"
+        ],
+        "perturbations": [
+          {
+            "key": "B:215",
+            "residue_name": "TRP",
+            "initial_min_distance_angstrom": 3.6220374100773713,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.7177094995665285
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.598114639786904,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 14.408378670000275,
+            "pb_fails_top1": [
+              "tetrahedral_chirality"
+            ]
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 2.806242284032397,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 24.027712072000213,
+            "pb_fails_top1": [
+              "tetrahedral_chirality"
+            ]
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 6.106920691954906,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.6244842639998751,
+            "pb_fails_top1": [
+              "tetrahedral_chirality",
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.3306690738754696e-15,
+              "max_bond_angle_deviation_degrees": 2.2737367544323206e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 138.9860437655132,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.31663786599983723,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 41.087925,
+              "presearch_exact_polish_ms": 64.41516299999999,
+              "presearch_total_mc_evals": 18204
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3up2",
+        "flex_residues": [
+          "A:220",
+          "A:274"
+        ],
+        "perturbations": [
+          {
+            "key": "A:220",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.152827936948036,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 0.9121456560367704
+          },
+          {
+            "key": "A:274",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.4260223291741707,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.1679704213545197
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.905260386199004,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.6413890130002073,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.9202681810883435,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.862307224999768,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 3.0356994718708172,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 1,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.5587956260001192,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 9.769962616701378e-15,
+              "max_bond_angle_deviation_degrees": 6.963318810448982e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 1.7763568394002505e-15
+            },
+            "max_abs_chi_delta_deg": 159.75714730057086,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.2013914920003117,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 21.968545,
+              "presearch_exact_polish_ms": 20.181894,
+              "presearch_total_mc_evals": 16643
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3uri",
+        "flex_residues": [
+          "A:15",
+          "A:80"
+        ],
+        "perturbations": [
+          {
+            "key": "A:15",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.2718768314226025,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.8004411259489093
+          },
+          {
+            "key": "A:80",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.345068160740525,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.8191694026827008
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 12.478221455979051,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 18.634973614000046,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 11.069016076497496,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 29.86926955099989,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 5.835296623243134,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.0505457190001835,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.9968028886505635e-15,
+              "max_bond_angle_deviation_degrees": 2.2737367544323206e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 8.881784197001252e-16
+            },
+            "max_abs_chi_delta_deg": 139.71083359388388,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 1.5761209669999516,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 171.698954,
+              "presearch_exact_polish_ms": 323.327636,
+              "presearch_total_mc_evals": 20505
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3utu",
+        "flex_residues": [
+          "H:215",
+          "H:217"
+        ],
+        "perturbations": [
+          {
+            "key": "H:215",
+            "residue_name": "TRP",
+            "initial_min_distance_angstrom": 3.2587399405291606,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.5016431240388709
+          },
+          {
+            "key": "H:217",
+            "residue_name": "GLU",
+            "initial_min_distance_angstrom": 3.5847160278047143,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 2.01683327045157
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.698840388832567,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 10.596836534999966,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.553032261228679,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 16.838336666999567,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 9.68335251015557,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 1,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.9955017759998555,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 5.329070518200751e-15,
+              "max_bond_angle_deviation_degrees": 2.7000623958883807e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 176.3870355212788,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.43546372699984204,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 46.559470999999995,
+              "presearch_exact_polish_ms": 55.520181,
+              "presearch_total_mc_evals": 18649
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3uuo",
+        "flex_residues": [
+          "A:729"
+        ],
+        "perturbations": [
+          {
+            "key": "A:729",
+            "residue_name": "PHE",
+            "initial_min_distance_angstrom": 3.5857566844391426,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.9045920657106568
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.4270392856171465,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.3055345960001432,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.4206551382470565,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.642288930000177,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 5.611655412029235,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 2,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.2240055440001925,
+            "pb_fails_top1": [
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 6.661338147750939e-15,
+              "max_bond_angle_deviation_degrees": 6.110667527536862e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 174.53453655182057,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.494910446999711,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 28.782011,
+              "presearch_exact_polish_ms": 31.437247000000003,
+              "presearch_total_mc_evals": 13831
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3wtj",
+        "flex_residues": [
+          "B:114",
+          "A:144"
+        ],
+        "perturbations": [
+          {
+            "key": "B:114",
+            "residue_name": "MET",
+            "initial_min_distance_angstrom": 3.4078678084691,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.6429555546015534
+          },
+          {
+            "key": "A:144",
+            "residue_name": "THR",
+            "initial_min_distance_angstrom": 3.4232047849931515,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 2.384429391776639
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 9.826632888097182,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.09224980099998,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 9.826539358139438,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.269494626999858,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 6.447057129765634,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 4,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.323231136999766,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.9968028886505635e-15,
+              "max_bond_angle_deviation_degrees": 1.9895196601282805e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 172.07605731380932,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.5316518720001113,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 34.435628,
+              "presearch_exact_polish_ms": 37.853370999999996,
+              "presearch_total_mc_evals": 15689
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3wz8",
+        "flex_residues": [
+          "A:81",
+          "A:79"
+        ],
+        "perturbations": [
+          {
+            "key": "A:81",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 2.9105659243521718,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.1698602714545476
+          },
+          {
+            "key": "A:79",
+            "residue_name": "TYR",
+            "initial_min_distance_angstrom": 3.347849907029886,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.4635714908909836
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.374117492124313,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.168944148999799,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.592578031094264,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 12.934692101999644,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 5.629212769800408,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 1,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.3611179140002605,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 6.8833827526759706e-15,
+              "max_bond_angle_deviation_degrees": 7.247535904753022e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15
+            },
+            "max_abs_chi_delta_deg": 178.35143914116634,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.7087284130002445,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 97.176147,
+              "presearch_exact_polish_ms": 75.804271,
+              "presearch_total_mc_evals": 17564
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      },
+      {
+        "case_id": "3zdg",
+        "flex_residues": [
+          "L:104",
+          "L:114"
+        ],
+        "perturbations": [
+          {
+            "key": "L:104",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.360477049467831,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.9999711425513292
+          },
+          {
+            "key": "L:114",
+            "residue_name": "MET",
+            "initial_min_distance_angstrom": 3.5237447410390006,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.44931593993549734
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.390035688863353,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 6.5063062010003705,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.39010599142699,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.6276489090000723,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 3.278899379028116,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 1,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 4.466145699000208,
+            "pb_fails_top1": [
+              "internal_steric_clash",
+              "internal_energy"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 2.1538326677728037e-14,
+              "max_bond_angle_deviation_degrees": 1.0800249583553523e-12,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 178.50193039624668,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.3927234389998375,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 47.945665,
+              "presearch_exact_polish_ms": 27.976925,
+              "presearch_total_mc_evals": 16911
+            },
+            "pb_crystal_reference": null
+          }
+        }
+      }
+    ],
+    "per_case_mmff_cleanup_variant": [
+      {
+        "case_id": "1a30",
+        "flex_residues": [
+          "A:30",
+          "B:8"
+        ],
+        "perturbations": [
+          {
+            "key": "A:30",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 2.955238569049884,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.7499521957836952
+          },
+          {
+            "key": "B:8",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.4044237397832844,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.6355319866797349
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.170276335842288,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.7133353280000847,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.1916127793635996,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.956661746999998,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.404624953797886,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.7597711879998315,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 4.6629367034256575e-15,
+              "max_bond_angle_deviation_degrees": 3.836930773104541e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 4.440892098500626e-16
+            },
+            "max_abs_chi_delta_deg": 174.827708957014,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.17268932099977974,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 25.450879999999998,
+              "presearch_exact_polish_ms": 24.010945999999997,
+              "presearch_total_mc_evals": 18436
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/1a30_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3ag9",
+        "flex_residues": [
+          "B:168",
+          "B:49"
+        ],
+        "perturbations": [
+          {
+            "key": "B:168",
+            "residue_name": "LYS",
+            "initial_min_distance_angstrom": 3.3311176802989113,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.1818877750712333
+          },
+          {
+            "key": "B:49",
+            "residue_name": "LEU",
+            "initial_min_distance_angstrom": 3.971531316759318,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.814301326382126
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.334007679962852,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 17.45625799699974,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 11.404662010835331,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 24.155025377999664,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.531225538811166,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.6048905229999946,
+            "pb_fails_top1": [
+              "bond_angles",
+              "minimum_distance_to_protein"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 5.551115123125783e-15,
+              "max_bond_angle_deviation_degrees": 1.2789769243681803e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 177.76665701735772,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.6398057569999764,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 66.69496199999999,
+              "presearch_exact_polish_ms": 149.801921,
+              "presearch_total_mc_evals": 21679
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3ag9_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3bv9",
+        "flex_residues": [
+          "B:215"
+        ],
+        "perturbations": [
+          {
+            "key": "B:215",
+            "residue_name": "TRP",
+            "initial_min_distance_angstrom": 3.6220374100773713,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.7177094995665285
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.598114639786904,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 14.408378670000275,
+            "pb_fails_top1": [
+              "tetrahedral_chirality"
+            ]
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 2.806242284032397,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 24.027712072000213,
+            "pb_fails_top1": [
+              "tetrahedral_chirality"
+            ]
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.783554432228275,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 1,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.1667586860003212,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.3306690738754696e-15,
+              "max_bond_angle_deviation_degrees": 2.2737367544323206e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 138.9860437655132,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.300597452999682,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 33.045809000000006,
+              "presearch_exact_polish_ms": 46.186893,
+              "presearch_total_mc_evals": 18204
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/cases/3bv9/3bv9_smiles_init_ligand.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3up2",
+        "flex_residues": [
+          "A:220",
+          "A:274"
+        ],
+        "perturbations": [
+          {
+            "key": "A:220",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.152827936948036,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 0.9121456560367704
+          },
+          {
+            "key": "A:274",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.4260223291741707,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.1679704213545197
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.905260386199004,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.6413890130002073,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.9202681810883435,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.862307224999768,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.479629015655098,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 2,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.667256044000169,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 9.769962616701378e-15,
+              "max_bond_angle_deviation_degrees": 6.963318810448982e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 1.7763568394002505e-15
+            },
+            "max_abs_chi_delta_deg": 159.75714730057086,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.321739845999673,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 66.304273,
+              "presearch_exact_polish_ms": 66.64724299999999,
+              "presearch_total_mc_evals": 16643
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3up2_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3uri",
+        "flex_residues": [
+          "A:15",
+          "A:80"
+        ],
+        "perturbations": [
+          {
+            "key": "A:15",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.2718768314226025,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.8004411259489093
+          },
+          {
+            "key": "A:80",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 3.345068160740525,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.8191694026827008
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 12.478221455979051,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 18.634973614000046,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 11.069016076497496,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 29.86926955099989,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 13.081892284771872,
+            "top1_pb_chem_valid": false,
+            "pb_chem_valid_pose_count": 0,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.85917822600004,
+            "pb_fails_top1": [
+              "bond_lengths",
+              "bond_angles",
+              "internal_steric_clash"
+            ],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.9968028886505635e-15,
+              "max_bond_angle_deviation_degrees": 2.2737367544323206e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 8.881784197001252e-16
+            },
+            "max_abs_chi_delta_deg": 139.71083359388388,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.8793320589998075,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 70.937858,
+              "presearch_exact_polish_ms": 115.846529,
+              "presearch_total_mc_evals": 20505
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3uri_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3utu",
+        "flex_residues": [
+          "H:215",
+          "H:217"
+        ],
+        "perturbations": [
+          {
+            "key": "H:215",
+            "residue_name": "TRP",
+            "initial_min_distance_angstrom": 3.2587399405291606,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.5016431240388709
+          },
+          {
+            "key": "H:217",
+            "residue_name": "GLU",
+            "initial_min_distance_angstrom": 3.5847160278047143,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 2.01683327045157
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.698840388832567,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 10.596836534999966,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.553032261228679,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 16.838336666999567,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 10.073010826740825,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 3,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.4938384010001755,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 5.329070518200751e-15,
+              "max_bond_angle_deviation_degrees": 2.7000623958883807e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 176.3870355212788,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.5592260440002974,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 53.182359,
+              "presearch_exact_polish_ms": 66.205079,
+              "presearch_total_mc_evals": 18649
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3utu_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3uuo",
+        "flex_residues": [
+          "A:729"
+        ],
+        "perturbations": [
+          {
+            "key": "A:729",
+            "residue_name": "PHE",
+            "initial_min_distance_angstrom": 3.5857566844391426,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 1.9045920657106568
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.4270392856171465,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.3055345960001432,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.4206551382470565,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.642288930000177,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 5.455317787757309,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.901416749999953,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 6.661338147750939e-15,
+              "max_bond_angle_deviation_degrees": 6.110667527536862e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 174.53453655182057,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.16634180499977447,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 10.737333999999999,
+              "presearch_exact_polish_ms": 10.931876,
+              "presearch_total_mc_evals": 13831
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3uuo_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3wtj",
+        "flex_residues": [
+          "B:114",
+          "A:144"
+        ],
+        "perturbations": [
+          {
+            "key": "B:114",
+            "residue_name": "MET",
+            "initial_min_distance_angstrom": 3.4078678084691,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.6429555546015534
+          },
+          {
+            "key": "A:144",
+            "residue_name": "THR",
+            "initial_min_distance_angstrom": 3.4232047849931515,
+            "perturb_chi1_deg": 180.0,
+            "perturbed_min_distance_angstrom": 2.384429391776639
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 9.826632888097182,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.09224980099998,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 9.826539358139438,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.269494626999858,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 6.489068632898094,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 1.6056716770003732,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 3.9968028886505635e-15,
+              "max_bond_angle_deviation_degrees": 1.9895196601282805e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 172.07605731380932,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.3464320250000128,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 17.835564,
+              "presearch_exact_polish_ms": 14.388871,
+              "presearch_total_mc_evals": 15689
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3wtj_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3wz8",
+        "flex_residues": [
+          "A:81",
+          "A:79"
+        ],
+        "perturbations": [
+          {
+            "key": "A:81",
+            "residue_name": "ASP",
+            "initial_min_distance_angstrom": 2.9105659243521718,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 1.1698602714545476
+          },
+          {
+            "key": "A:79",
+            "residue_name": "TYR",
+            "initial_min_distance_angstrom": 3.347849907029886,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.4635714908909836
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.374117492124313,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 5.168944148999799,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 7.592578031094264,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 12.934692101999644,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 5.63553841640766,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 0.9145688510002401,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 6.8833827526759706e-15,
+              "max_bond_angle_deviation_degrees": 7.247535904753022e-13,
+              "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15
+            },
+            "max_abs_chi_delta_deg": 178.35143914116634,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.23627454100005707,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 27.837645000000002,
+              "presearch_exact_polish_ms": 24.844847,
+              "presearch_total_mc_evals": 17564
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3wz8_crystal_ligand_canonical.sdf"
+          }
+        }
+      },
+      {
+        "case_id": "3zdg",
+        "flex_residues": [
+          "L:104",
+          "L:114"
+        ],
+        "perturbations": [
+          {
+            "key": "L:104",
+            "residue_name": "ARG",
+            "initial_min_distance_angstrom": 3.360477049467831,
+            "perturb_chi1_deg": 120.0,
+            "perturbed_min_distance_angstrom": 0.9999711425513292
+          },
+          {
+            "key": "L:114",
+            "residue_name": "MET",
+            "initial_min_distance_angstrom": 3.5237447410390006,
+            "perturb_chi1_deg": -120.0,
+            "perturbed_min_distance_angstrom": 0.44931593993549734
+          }
+        ],
+        "arms": {
+          "rigid": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.390035688863353,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 6.5063062010003705,
+            "pb_fails_top1": []
+          },
+          "flex": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 8.39010599142699,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 5,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 3.6276489090000723,
+            "pb_fails_top1": []
+          },
+          "flex_ils": {
+            "top1_success": false,
+            "top3_success": false,
+            "top5_success": false,
+            "top1_rmsd": 4.794880776229296,
+            "top1_pb_chem_valid": true,
+            "pb_chem_valid_pose_count": 2,
+            "pb_chem_valid_pose_total": 5,
+            "wall_sec": 2.37784684799999,
+            "pb_fails_top1": [],
+            "geometry_validation": {
+              "max_bond_length_deviation_angstrom": 2.1538326677728037e-14,
+              "max_bond_angle_deviation_degrees": 1.0800249583553523e-12,
+              "max_chirality_signed_volume_deviation_angstrom3": 0.0
+            },
+            "max_abs_chi_delta_deg": 178.50193039624668,
+            "seed_timing": {
+              "performed": true,
+              "wall_sec": 0.15340031799996723,
+              "exhaustiveness": 8,
+              "mc_steps": 30,
+              "n_polish": 8,
+              "n_seed_poses": 8,
+              "presearch_ils_mc_bfgs_ms": 12.215861,
+              "presearch_exact_polish_ms": 8.136522,
+              "presearch_total_mc_evals": 16911
+            },
+            "pb_crystal_reference": "/tmp/step10_wave10A/w3/casf10b/canonical_crystal/3zdg_crystal_ligand_canonical.sdf"
+          }
+        }
+      }
+    ],
+    "geometry_invariants_raw": {
+      "flex_ils": {
+        "n": 10,
+        "top1_success": 0,
+        "top3_success": 0,
+        "top5_success": 0,
+        "top1_pb_chem_valid": 1,
+        "all_poses_pb_chem_valid": 10,
+        "all_poses_pb_total": 50,
+        "top1_rmsd_median": 5.97110865759902,
+        "top1_rmsd_mean": 6.17409110401224,
+        "wall_mean_sec": 1.6868477236000672,
+        "geometry_validation_max": {
+          "max_bond_length_deviation_angstrom": 2.1538326677728037e-14,
+          "max_bond_angle_deviation_degrees": 1.0800249583553523e-12,
+          "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15,
+          "max_abs_chi_delta_deg": 178.50193039624668
+        }
+      }
+    },
+    "honest_outcome": "Flex-in-ILS raw improves paired Top-1 RMSD median from 7.516 A (rigid) / 7.573 A (wrapper) to 5.971 A (mean 7.220/7.217 -> 6.174 A) while preserving geometry invariants at machine precision; Top-1 success remains 0/10 (severe double-rotamer perturbation; no RMSD<=2 A find). External PB Chem-Valid target 10/10 top-1 and 50/50 poses was NOT met by raw Flex-in-ILS (1/10 top-1, 10/50 poses; failures internal_steric_clash/internal_energy plus reconstruction 3bv9 chirality identity artifact); restrained-MMFF cleanup variant raises top-1 PB to 8/10 and 28/50 poses but worsens RMSD (median 7.942) and still misses 10/10 & 50/50. Reported honestly; default pipeline remains flex-off; hip_ils+flex stays fail-closed."
+  },
+  "default_off_regression": {
+    "baseline_native_site": "/tmp/step10_wave10A/w3_avx2_site (base da5b000be early wheel)",
+    "new_native_site": "/tmp/step10_wave10A/w3_dev_site (Wave 10A)",
+    "config": {
+      "flex_residues": null,
+      "master_seed": 7,
+      "exhaustiveness": 4,
+      "mc_steps": 10,
+      "n_polish": 4,
+      "thread_count": 2
+    },
+    "cases": {
+      "1gpk": {
+        "max_abs_score_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_ils_score_diff": 0.0,
+        "max_abs_ils_coord_sum_diff": 0.0,
+        "pass_bit_exact": true,
+        "f64_scores": [
+          -8.789583991407557,
+          -7.072381375236599,
+          -5.633734636770907,
+          -4.174359781496878
+        ],
+        "f32_scores": [
+          -8.789583991411291,
+          -6.257990338035243,
+          -5.6337346367683905,
+          -4.174359781496771
+        ]
+      },
+      "1h23": {
+        "max_abs_score_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_ils_score_diff": 0.0,
+        "max_abs_ils_coord_sum_diff": 0.0,
+        "pass_bit_exact": true,
+        "f64_scores": [
+          -13.874839693061892,
+          -13.17761400513404,
+          -12.788259988564914,
+          -12.622108282687165
+        ],
+        "f32_scores": [
+          -15.406036845778612,
+          -15.29296294166679,
+          -14.692887948057335,
+          -12.102985115341209
+        ]
+      },
+      "3ag9": {
+        "max_abs_score_diff": 0.0,
+        "max_abs_term_diff": 0.0,
+        "max_abs_grad_diff": 0.0,
+        "max_abs_ils_score_diff": 0.0,
+        "max_abs_ils_coord_sum_diff": 0.0,
+        "pass_bit_exact": true,
+        "f64_scores": [
+          -18.202278583859357,
+          -15.074568593170177,
+          -14.593912028101116,
+          -12.228663196744483
+        ],
+        "f32_scores": [
+          -15.900184083783774,
+          -15.65770653868029,
+          -15.608264409649815,
+          -15.59600570530017
+        ]
+      }
+    },
+    "max_abs_score_diff": 0.0,
+    "max_abs_grad_diff": 0.0,
+    "max_abs_ils_score_diff": 0.0,
+    "pass_bit_exact": true
+  },
+  "streamer": {
+    "schema_id": "betelgeuze.step10_wave10A.w3.streamer_10k/1.0.0",
+    "n_cases": 10000,
+    "settings": {
+      "batch_size": 256,
+      "exhaustiveness": 1,
+      "mc_steps": 1,
+      "n_polish": 1,
+      "cluster_rmsd": 1.0,
+      "master_seed": 7,
+      "grid_spacing": 0.5,
+      "grid_margin": 2.0,
+      "grid_precision": "f32",
+      "thread_count": 1
+    },
+    "full_wall_sec": 209.61829385599958,
+    "full_completed": true,
+    "full_results_sha256": "c43ab055a639ff87a98f6bbcfbf1ec749fea85f3b32a18d90e82e1fbe9e8b327",
+    "full_total_batch_execution_ms": 57310.358382999766,
+    "full_batches": 40,
+    "effective_batch_size": 256,
+    "full_total_mc_evals": 1280000,
+    "max_wave_workgroups": 256,
+    "max_observed_vram_gib": 0.9477577209472656,
+    "full_checkpoint_sha256": "b4d1d2ca8c9de5f945be4de6e52647252ec10015a7d708b25c378c3db00154cb",
+    "partial": {
+      "n_completed": 2560,
+      "completed": false,
+      "wall_sec": 52.9587024020002,
+      "batches_completed": 10,
+      "batches_executed_this_call": 10,
+      "total_batch_execution_ms": 14773.14261400079
+    },
+    "resumed": {
+      "completed": true,
+      "wall_sec": 150.61708815400016,
+      "results_sha256": "c43ab055a639ff87a98f6bbcfbf1ec749fea85f3b32a18d90e82e1fbe9e8b327",
+      "max_wave_workgroups": 256,
+      "max_observed_vram_gib": 0.9477691650390625,
+      "total_batch_execution_ms": 56603.00327599907,
+      "batches_completed": 40,
+      "batches_executed_this_call": 30
+    },
+    "resume_hash_equal_full": true,
+    "output_bytes_equal_full": true,
+    "again_resume_no_recompute": {
+      "wall_sec": 0.370476740000413,
+      "results_sha256": "c43ab055a639ff87a98f6bbcfbf1ec749fea85f3b32a18d90e82e1fbe9e8b327",
+      "hash_equal": true,
+      "batches_executed_this_call": 0,
+      "batches_completed": 40,
+      "total_batch_execution_ms": 56603.00327599907
+    },
+    "files": {
+      "full.jsonl": "b4d1d2ca8c9de5f945be4de6e52647252ec10015a7d708b25c378c3db00154cb",
+      "resume.jsonl": "42fc3ec7ea0572f81f0e3d6e0a590c5c63ecccd6f68a0d06ae5f7b8be50e4f59",
+      "full_out.jsonl": "b0a5a013ed0576abed8b5b983f502bffab5cc27d751cd6bc2ca717eee135de07",
+      "resume_out.jsonl": "b0a5a013ed0576abed8b5b983f502bffab5cc27d751cd6bc2ca717eee135de07"
+    },
+    "dataset_provenance": {
+      "role": "streamer index/checkpoint/resume/GPU-scale stress test; 10k streaming cases using one real CASF 3zdg receptor+pocket and one real LIT-PCBA ESR1_ago/T_std-sourced vs CASF init ligand structure repeated with unique case_ids (not a 10k-unique-chemistry benchmark)",
+      "receptor_pdb": "/tmp/step10_wave10A/w3/casf10b/cases/3zdg/3zdg_receptor.pdb",
+      "receptor_pdb_sha256": "8299f17cfdf3b249d3f12b9f4149f745f8bea2e81fd008b8112b3c5c31d83d2b",
+      "ligand_sdf": "/tmp/step10_wave10A/w3/casf10b/cases/3zdg/3zdg_smiles_init_ligand.sdf",
+      "ligand_sdf_sha256": "a0e69e972c0c4919fa571e45134260ffbe0cd4abf5ada68b171220613e2cdf01",
+      "pocket_json_sha256": "f0e18bc2e9eb255ef5e449e595be38beb9d5a871da0394be73de0f867790d96f",
+      "unique_case_ids": 10000
+    }
+  },
+  "streamer_api": {
+    "module": "betelgeuze_engine_v2/docking/vs_batch_streamer.py",
+    "function": "stream_vs_batch(cases, *, batch_size=128, exhaustiveness=4, mc_steps=0, n_polish=8, cluster_rmsd=1.0, master_seed=7, grid_spacing=0.30, grid_margin=3.0, grid_precision=\"f32\", thread_count=4, checkpoint_path=None, resume=True, max_workgroups_per_wave=4096, vram_cap_gib=12.8, vram_probe_hook=None, progress_callback=None, result_callback=None, output_jsonl=None, max_new_batches=None, store_top_k=1)",
+    "alias": "run_streaming_vs(...)",
+    "cases": "prepared HIP-ILS case dicts (case_id, scorer_v2_session, ref_coords, heavy_mask, bonds, rotatable_bonds)",
+    "checkpoint": "JSONL header signature + one durable batch line (results, hash, timing, vram probes); torn trailing lines ignored and repaired on resume; completed batches never recomputed.",
+    "vram_guard": "rocm-smi one-shot probe before/after each batch only (never polled during timed execute); VramCapExceeded fail-closed if observed > vram_cap_gib; default 12.8 GiB."
+  },
+  "polish_profile_n200": {
+    "dataset": "reconstructed N=200 real LIT-PCBA ESR1_ago ligands against CASF 1a30 receptor/pocket (documented alternative, prep 22.4 s)",
+    "wave_c_baseline_n200_polish_ms": 4843.0,
+    "optimized_n200_phase_breakdown": {
+      "n_ligands": 200,
+      "payload_build_ms": 19.212497999888,
+      "native_call_ms": 4641.9528549999995,
+      "native_diag": {
+        "parse_ms": 4.80985,
+        "prescreen_ms": 173.913377,
+        "select_ms": 5.089311,
+        "bfgs_ms": 4434.8747570000005,
+        "sort_ms": 0.216349,
+        "output_build_ms": 20.648952,
+        "total_native_ms": 4639.552596,
+        "prescreen_evals": 12800,
+        "bfgs_tasks": 6400,
+        "bfgs_evals_sum": 328794,
+        "n_ligands": 200,
+        "thread_count": 4
+      },
+      "exact_eval_phases": {
+        "samples": 200,
+        "fk_total_ms": 0.04956099999999999,
+        "scorer_total_ms": 14.164878999999985,
+        "project_total_ms": 0.02133399999999995,
+        "fk_ms_per_eval": 0.0002478049999999999,
+        "scorer_ms_per_eval": 0.07082439499999993,
+        "project_ms_per_eval": 0.00010666999999999975,
+        "total_ms_per_eval": 0.07117886999999992,
+        "sample_energy": -8.724045783189858,
+        "n_candidates": 64
+      },
+      "python_tail_ms": 14.350829000250087,
+      "provider_total_ms": 4675.516182000138
+    },
+    "native_optimization": "polish_basins_batch_parallel grouped by ligand: parallel over ligands with one reusable TorsionScratch + BfgsWorkspace per ligand for all 32 basins, exact arithmetic order per basin unchanged; pretopology parse/prescreen/select/BFGS/output phases instrumented.",
+    "before_after": "Wave C N=200 polish 4.843 s -> optimized 4.676 s on reconstructed N=200 (-3.5%; different dataset documented); reconstructed same-dataset pre-optimization baseline not separately measured due GPU slot budget (honest limitation). Phase profile: scorer eval 99.5% of exact eval, FK/projection <0.5%, BFGS 95.6% of native, prescreen 3.7%, payload marshal 19.2 ms, output build 20.6 ms; 328,794 BFGS exact evals across 6,400 basins (~51.4/basin).",
+    "wave_10B_roadmap": [
+      "exact f64 ScorerV2 eval is 99.5% of exact phase (0.0708 ms/eval): vectorize/fuse scorer pair loop (AVX2 f64) and reuse pair lists/neighbor topology in scorer_v2 (w1 ownership; not edited in Wave 10A)",
+      "reduce BFGS exact eval count via stronger initial Hessian/quasi-Newton reuse across 32 basins and stricter line-search acceptance without changing converged topology (exact parity tests required)",
+      "optional prescreen pruning by grid energy + exact rerank top subset (current prescreen 174 ms/3.7%; only ~170 ms upside, must preserve accuracy)",
+      "overlap GPU search of next batch with CPU polish of current batch for E2E N=200 (streamer batching/async pipeline) to move toward 10x vs CPU AVX2 (current clean 7.21x: 11.29 s search + 4.84 s polish)"
+    ]
+  },
+  "commands": [
+    "dpkg-deb -x rocm-device-libs_1.0.0.60002-115~22.04_amd64.deb /tmp/step10_wave10A/rocm_device_libs_60002",
+    "env -u LD_LIBRARY_PATH ROCM_PATH=/opt/rocm-6.0.2 cmake -S . -B /tmp/step10_wave10A/w3_cmake_build -DCMAKE_BUILD_TYPE=Release -DBG_ENABLE_HIP=OFF -DBG_ENABLE_HIP_SAFE=ON -DBG_HIP_SAFE_ARCHITECTURES=gfx1030 -DBG_HIP_DEVICE_LIB_PATH=<extracted bitcode>",
+    "env -u LD_LIBRARY_PATH cmake --build /tmp/step10_wave10A/w3_cmake_build --target betelgeuze_hip_ils_provider_build betelgeuze_hip_ils_provider_stub -j 2",
+    "CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=6 CARGO_TARGET_DIR=/tmp/step10_wave10A/w3_avx2_target scripts/build_native_wheel.sh --arch x86-64-v3 --out-dir /tmp/step10_wave10A/w3_wheels --interpreter /usr/bin/python3",
+    "python3 /tmp/step10_wave10A/w3/build_casf10_v2.py ; python3 /tmp/step10_wave10A/w3/add_missing_casf.py ; python3 /tmp/step10_wave10A/w3/select_flex10.py",
+    "BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=... PYTHONPATH=/tmp/step10_wave10A/w3_dev_site:$PWD python3 /tmp/step10_wave10A/w3/run_flex_ab.py",
+    "BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=... PYTHONPATH=/tmp/step10_wave10A/w3_dev_site:$PWD python3 /tmp/step10_wave10A/w3/run_streamer_10k.py 10000",
+    "BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=... BETELGEUZE_HIP_ILS_POLISH_PROFILE=1 PYTHONPATH=/tmp/step10_wave10A/w3_dev_site:$PWD python3 /tmp/step10_wave10A/w3/prepare_n200_profile.py"
+  ],
+  "limitations": [
+    "Flex-in-ILS A/B uses reconstructed Wave C 10-case perturbations on locally reconstructed CASF receptor/init SDFs (exact flex residue keys/perturbations match Wave C evidence); 3bv9 crystal PDBbind coords carry an InChI stereo mismatch vs SMILES/init (PDB 3BV9 CAVEAT), handled explicitly in audit notes.",
+    "Flex-in-ILS Top-1 success remains 0/10 on severe double-rotamer perturbations; RMSD improved substantially (median 7.516->5.971 A raw) but the strict PB Chem-Valid 10/10 top-1 and 50/50 all-pose target was NOT met (raw 10/50; restrained-MMFF cleanup 28/50, top1 8/10) - reported honestly, no claim promotion.",
+    "Streamer 10,000-case GPU test uses 10,000 unique case_ids over one documented real CASF 3zdg receptor/ligand complex repeated for index/checkpoint/resume/GPU-scale purposes (not a 10k-unique-chemistry library benchmark); w1 LIT-PCBA uses its own prepared cases and same API.",
+    "N=200 polish baseline Wave C 4.843 s was measured on the original ESR1_ant batch (wiped /tmp); optimized 4.676 s and phase breakdown are on the reconstructed real LIT-PCBA ESR1_ago/1a30 alternative; same-dataset pre-optimization run was not separately measured.",
+    "All claim flags False; no scientific validation or product qualification claimed."
+  ],
+  "verification": {
+    "new_tests": "tests/unit/test_step10_waveA_w3_{rotamer_flex,default_off,streamer}.py: 9 passed including real GPU streamer resume test",
+    "existing_wave_tests": "25 passed, 5 failed solely because pre-existing tests hardcode wiped /tmp/betelgeuze_casf85/manifest.json (FileNotFoundError; unrelated to Wave 10A)",
+    "cargo": "CARGO_TARGET_DIR=/tmp/step10_wave10A/w3_cargo_test cargo test --manifest-path rust_engine_v2/Cargo.toml --release --offline --no-default-features: 37 passed, 0 failed",
+    "ruff": "~/.local/bin/ruff check new/modified Python: All checks passed",
+    "git_diff_check": "clean",
+    "gpu_slot1_marker": "/tmp/step10_wave10A/gpu_slot1_done touched after all w3 GPU work",
+    "final_artifacts_json": "/tmp/step10_wave10A/w3_final_artifacts.json; updated /tmp/step10_wave10A/w3_artifacts.json"
+  }
+}

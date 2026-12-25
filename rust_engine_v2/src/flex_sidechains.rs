@@ -505,34 +505,10 @@ impl NativeFlexSidechainEvaluator {
         }
         let mut lig_grad = vec![[0.0f64; 3]; self.n_lig_total];
         let mut flex_grad = vec![[0.0f64; 3]; n_flex];
-        let mut energy = eval_flex_ligand_interactions(
+        let energy = self.eval_core(
             &lig_vec,
-            &self.lig_heavy_indices,
-            &self.lig_heavy_radii,
-            &self.lig_heavy_vdw,
-            &self.lig_heavy_hyd,
-            &self.lig_heavy_donor,
-            &self.lig_heavy_acceptor,
             &flex_vec,
-            &self.flex_radii,
-            &self.flex_vdw,
-            &self.flex_hyd,
-            &self.flex_donor,
-            &self.flex_acceptor,
-            &self.params,
             Some(&mut lig_grad),
-            Some(&mut flex_grad),
-        );
-        energy += eval_flex_background_and_flex_flex(
-            &flex_vec,
-            &self.flex_radii,
-            &self.flex_vdw,
-            &self.flex_residue_ids,
-            &self.bg_coords,
-            &self.bg_radii,
-            &self.bg_vdw,
-            &self.bg_residue_ids,
-            &self.params,
             Some(&mut flex_grad),
         );
         let mut flat_lig = Vec::with_capacity(self.n_lig_total * 3);
@@ -569,6 +545,65 @@ impl NativeFlexSidechainEvaluator {
     fn flex_residue_ids(&self) -> Vec<i64> {
         self.flex_residue_ids.clone()
     }
+}
+
+impl NativeFlexSidechainEvaluator {
+    /// Rust-internal exact flex energy/gradient core shared by Python eval and
+    /// the Rust Flex-in-ILS search kernel. When gradients are requested, adds
+    /// the flex ligand gradient into `lig_grad` and writes flex gradient into
+    /// `flex_grad` (both assumed sized for n_lig_total and n_flex).
+    pub(crate) fn eval_core(
+        &self,
+        lig_coords: &[[f64; 3]],
+        flex_coords: &[[f64; 3]],
+        mut lig_grad: Option<&mut [[f64; 3]]>,
+        mut flex_grad: Option<&mut [[f64; 3]]>,
+    ) -> f64 {
+        let n_flex = self.flex_radii.len();
+        if lig_coords.len() != self.n_lig_total || flex_coords.len() != n_flex {
+            return f64::INFINITY;
+        }
+        let mut energy = eval_flex_ligand_interactions(
+            lig_coords,
+            &self.lig_heavy_indices,
+            &self.lig_heavy_radii,
+            &self.lig_heavy_vdw,
+            &self.lig_heavy_hyd,
+            &self.lig_heavy_donor,
+            &self.lig_heavy_acceptor,
+            flex_coords,
+            &self.flex_radii,
+            &self.flex_vdw,
+            &self.flex_hyd,
+            &self.flex_donor,
+            &self.flex_acceptor,
+            &self.params,
+            lig_grad.as_deref_mut(),
+            flex_grad.as_deref_mut(),
+        );
+        energy += eval_flex_background_and_flex_flex(
+            flex_coords,
+            &self.flex_radii,
+            &self.flex_vdw,
+            &self.flex_residue_ids,
+            &self.bg_coords,
+            &self.bg_radii,
+            &self.bg_vdw,
+            &self.bg_residue_ids,
+            &self.params,
+            flex_grad,
+        );
+        energy
+    }
+
+    pub(crate) fn n_lig_total_get(&self) -> usize {
+        self.n_lig_total
+    }
+
+    pub(crate) fn n_flex_atoms_get(&self) -> usize {
+        self.flex_radii.len()
+    }
+
 }
 
 pub fn register(module: &PyModule) -> PyResult<()> {

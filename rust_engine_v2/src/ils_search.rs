@@ -934,6 +934,31 @@ where
     (opt_state, scratch.coords.clone(), evs)
 }
 
+fn polish_state_with_eval_ws<F>(
+    initial_state: &TorsionState,
+    tree: &TorsionTree,
+    scratch: &mut TorsionScratch,
+    ws: &mut BfgsWorkspace,
+    polish_bfgs_iters: usize,
+    mut eval_exact: F,
+) -> (TorsionState, Vec<[f64; 3]>, usize)
+where
+    F: FnMut(&TorsionState, &mut TorsionScratch, &mut [[f64; 3]], &mut [f64]) -> f64,
+{
+    let (opt_state, _opt_e, evs) = bfgs_minimize(
+        initial_state,
+        tree,
+        scratch,
+        ws,
+        polish_bfgs_iters,
+        1.0e-5,
+        10,
+        &mut eval_exact,
+    );
+    tree.forward_kinematics(&opt_state, scratch);
+    (opt_state, scratch.coords.clone(), evs)
+}
+
 struct BatchPolishedResult {
     lig_idx: usize,
     pose: PolishedPose,
@@ -956,14 +981,16 @@ struct BatchPolishedResult {
 /// polished, then poses are sorted by (total_score, worker_id, step_id) and returned as
 /// a list of per-ligand lists of standard provider pose dicts.
 #[pyfunction]
-#[pyo3(signature = (contexts_and_basins, *, n_polish=32, polish_bfgs_iters=120, thread_count=4))]
-fn polish_basins_batch_parallel<'py>(
-    py: Python<'py>,
-    contexts_and_basins: &'py PyAny,
+#[pyo3(signature = (contexts_and_basins, *, n_polish=32, polish_bfgs_iters=120, thread_count=4, profile=false))]
+fn polish_basins_batch_parallel(
+    py: Python<'_>,
+    contexts_and_basins: &PyAny,
     n_polish: usize,
     polish_bfgs_iters: usize,
     thread_count: usize,
-) -> PyResult<&'py PyList> {
+    profile: bool,
+) -> PyResult<PyObject> {
+    let parse_start = Instant::now();
     if n_polish == 0 || n_polish > 256 {
         return Err(PyValueError::new_err("n_polish must be in [1, 256]"));
     }
@@ -1078,103 +1105,103 @@ fn polish_basins_batch_parallel<'py>(
         });
     }
 
-    let results_by_ligand: Vec<(Vec<PolishedPose>, usize)> = py.allow_threads(|| {
-        // 1) Exact single-point pre-screen over all candidates of all ligands in parallel.
-        let mut index_jobs: Vec<(usize, usize)> = Vec::new();
-        for (li, lig) in ligands.iter().enumerate() {
-            for ci in 0..lig.candidates.len() {
-                index_jobs.push((li, ci));
-            }
-        }
-        let prescores: Vec<f64> = pool.install(|| {
-            index_jobs
+    let parse_ms = parse_start.elapsed().as_secs_f64() * 1000.0;
+    let (results_by_ligand, diag) = py.allow_threads(|| {
+        // 1) Exact single-point pre-screen over all candidates, parallel over ligands
+        // (one reusable scratch per ligand; exact per-candidate arithmetic order unchanged).
+        let t_pres = Instant::now();
+        let per_ligand_scores: Vec<Vec<f64>> = pool.install(|| {
+            ligands
                 .par_iter()
                 .with_min_len(1)
-                .map(|&(li, ci)| {
+                .map(|lig| {
+                    let tree = lig.tree.get();
+                    let ctx = lig.ctx.get();
+                    let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+                    let mut scores = Vec::with_capacity(lig.candidates.len());
+                    for cand in &lig.candidates {
+                        tree.forward_kinematics(&cand.state, &mut scratch);
+                        let bd = ctx.eval_core_into(&scratch.coords, false, None);
+                        scores.push(bd.total_score);
+                    }
+                    scores
+                })
+                .collect()
+        });
+        let prescreen_ms = t_pres.elapsed().as_secs_f64() * 1000.0;
+        let prescreen_evals: usize = ligands.iter().map(|l| l.candidates.len()).sum();
+
+        // 2) Deterministic per-ligand top-n_polish selection.
+        let t_sel = Instant::now();
+        let mut selected_lists: Vec<Vec<usize>> = Vec::with_capacity(ligands.len());
+        for (li, lig) in ligands.iter().enumerate() {
+            selected_lists.push(select_polish_candidate_indices(
+                &lig.candidates,
+                &per_ligand_scores[li],
+                n_polish,
+            ));
+        }
+        let select_ms = t_sel.elapsed().as_secs_f64() * 1000.0;
+        let bfgs_tasks: usize = selected_lists.iter().map(|v| v.len()).sum();
+
+        // 3) Exact f64 BFGS polish, parallel over ligands; one scratch + workspace reused
+        // across the basins of each ligand (all basins of a ligand share tree/context dims).
+        let t_bfgs = Instant::now();
+        let ligand_polished: Vec<(usize, Vec<PolishedPose>, usize)> = pool.install(|| {
+            (0..ligands.len())
+                .into_par_iter()
+                .with_min_len(1)
+                .map(|li| {
                     let lig = &ligands[li];
                     let tree = lig.tree.get();
                     let ctx = lig.ctx.get();
-                    let state = &lig.candidates[ci].state;
                     let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
-                    tree.forward_kinematics(state, &mut scratch);
-                    let bd = ctx.eval_core_into(&scratch.coords, false, None);
-                    bd.total_score
-                })
-                .collect()
-        });
-        let mut score_cursor = 0usize;
-        let mut per_ligand_scores: Vec<Vec<f64>> = Vec::with_capacity(ligands.len());
-        for lig in &ligands {
-            let len = lig.candidates.len();
-            per_ligand_scores.push(prescores[score_cursor..score_cursor + len].to_vec());
-            score_cursor += len;
-        }
-
-        // 2) Deterministic per-ligand top-n_polish selection by exact single-point score.
-        let mut tasks: Vec<BatchPolishTask> = Vec::new();
-        for (li, lig) in ligands.iter().enumerate() {
-            let selected =
-                select_polish_candidate_indices(&lig.candidates, &per_ligand_scores[li], n_polish);
-            for ci in selected {
-                let c = &lig.candidates[ci];
-                tasks.push(BatchPolishTask {
-                    lig_idx: li,
-                    candidate_idx: ci,
-                    state: c.state.clone(),
-                    grid_energy: c.grid_energy,
-                    worker_id: c.worker_id,
-                    step_id: c.step_id,
-                });
-            }
-        }
-
-        // 3) Exact f64 BFGS polish of all selected basins in parallel across all ligands.
-        let mut polished_tasks: Vec<BatchPolishedResult> = pool.install(|| {
-            tasks
-                .par_iter()
-                .with_min_len(1)
-                .map(|task| {
-                    let lig = &ligands[task.lig_idx];
-                    let tree = lig.tree.get();
-                    let ctx = lig.ctx.get();
-                    let eval_exact =
-                        |st: &TorsionState,
-                         sc: &mut TorsionScratch,
-                         cgrad: &mut [[f64; 3]],
-                         qgrad: &mut [f64]|
-                         -> f64 {
-                            tree.forward_kinematics(st, sc);
-                            let bd = ctx.eval_core_into(&sc.coords, false, Some(cgrad));
-                            tree.project_gradient(st, cgrad, sc, qgrad);
-                            bd.total_score
-                        };
-                    let (opt_state, coords, evs) =
-                        polish_state_with_eval(&task.state, tree, polish_bfgs_iters, eval_exact);
-                    let breakdown = ctx.eval_core_into(&coords, false, None);
-                    let pose = PolishedPose {
-                        coords,
-                        state: opt_state,
-                        breakdown,
-                        grid_energy: task.grid_energy,
-                        worker_id: task.worker_id,
-                        step_id: task.step_id,
-                        polish_evals: evs,
-                    };
-                    let _ = task.candidate_idx;
-                    BatchPolishedResult {
-                        lig_idx: task.lig_idx,
-                        pose,
+                    let mut ws = BfgsWorkspace::new(6 + tree.n_rot, tree.n_atoms);
+                    let mut poses = Vec::with_capacity(selected_lists[li].len());
+                    let mut evals_sum = 0usize;
+                    for &ci in &selected_lists[li] {
+                        let cand = &lig.candidates[ci];
+                        let eval_exact =
+                            |st: &TorsionState,
+                             sc: &mut TorsionScratch,
+                             cgrad: &mut [[f64; 3]],
+                             qgrad: &mut [f64]|
+                             -> f64 {
+                                tree.forward_kinematics(st, sc);
+                                let bd = ctx.eval_core_into(&sc.coords, false, Some(cgrad));
+                                tree.project_gradient(st, cgrad, sc, qgrad);
+                                bd.total_score
+                            };
+                        let (opt_state, coords, evs) = polish_state_with_eval_ws(
+                            &cand.state,
+                            tree,
+                            &mut scratch,
+                            &mut ws,
+                            polish_bfgs_iters,
+                            eval_exact,
+                        );
+                        evals_sum += evs;
+                        let breakdown = ctx.eval_core_into(&coords, false, None);
+                        poses.push(PolishedPose {
+                            coords,
+                            state: opt_state,
+                            breakdown,
+                            grid_energy: cand.grid_energy,
+                            worker_id: cand.worker_id,
+                            step_id: cand.step_id,
+                            polish_evals: evs,
+                        });
                     }
+                    (li, poses, evals_sum)
                 })
                 .collect()
         });
-
-        // 4) Deterministic per-ligand sort: exact total_score, worker_id, step_id.
+        let bfgs_ms = t_bfgs.elapsed().as_secs_f64() * 1000.0;
+        let t_sort = Instant::now();
         let mut grouped: Vec<Vec<PolishedPose>> = (0..ligands.len()).map(|_| Vec::new()).collect();
-        for r in polished_tasks.drain(..) {
-            grouped[r.lig_idx].push(r.pose);
-        }
-        for poses in &mut grouped {
+        let mut bfgs_evals_sum = 0usize;
+        for (li, mut poses, evals_sum) in ligand_polished {
+            bfgs_evals_sum += evals_sum;
             poses.sort_by(|a, b| {
                 a.breakdown
                     .total_score
@@ -1182,14 +1209,33 @@ fn polish_basins_batch_parallel<'py>(
                     .then_with(|| a.worker_id.cmp(&b.worker_id))
                     .then_with(|| a.step_id.cmp(&b.step_id))
             });
+            grouped[li] = poses;
         }
-        grouped
+        let sort_ms = t_sort.elapsed().as_secs_f64() * 1000.0;
+        let results: Vec<(Vec<PolishedPose>, usize)> = grouped
             .into_iter()
             .enumerate()
             .map(|(li, poses)| (poses, ligands[li].candidates.len()))
-            .collect()
+            .collect();
+        let diag = if profile {
+            Some((
+                parse_ms,
+                prescreen_ms,
+                select_ms,
+                bfgs_ms,
+                sort_ms,
+                prescreen_evals,
+                bfgs_tasks,
+                bfgs_evals_sum,
+                ligands.len(),
+            ))
+        } else {
+            None
+        };
+        (results, diag)
     });
 
+    let out_start = Instant::now();
     let out = PyList::empty(py);
     for (lig_poses, _n_candidates) in results_by_ligand {
         let py_poses = PyList::empty(py);
@@ -1245,9 +1291,31 @@ fn polish_basins_batch_parallel<'py>(
         }
         out.append(py_poses)?;
     }
+    if profile {
+        let output_build_ms = out_start.elapsed().as_secs_f64() * 1000.0;
+        let diag_dict = PyDict::new(py);
+        let (parse_ms_v, prescreen_ms_v, select_ms_v, bfgs_ms_v, sort_ms_v,
+             prescreen_evals_v, bfgs_tasks_v, bfgs_evals_sum_v, n_lig_v) =
+            diag.unwrap_or((parse_ms, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, ligands.len()));
+        diag_dict.set_item("parse_ms", parse_ms_v)?;
+        diag_dict.set_item("prescreen_ms", prescreen_ms_v)?;
+        diag_dict.set_item("select_ms", select_ms_v)?;
+        diag_dict.set_item("bfgs_ms", bfgs_ms_v)?;
+        diag_dict.set_item("sort_ms", sort_ms_v)?;
+        diag_dict.set_item("output_build_ms", output_build_ms)?;
+        diag_dict.set_item("total_native_ms", parse_ms_v + prescreen_ms_v + select_ms_v + bfgs_ms_v + sort_ms_v + output_build_ms)?;
+        diag_dict.set_item("prescreen_evals", prescreen_evals_v)?;
+        diag_dict.set_item("bfgs_tasks", bfgs_tasks_v)?;
+        diag_dict.set_item("bfgs_evals_sum", bfgs_evals_sum_v)?;
+        diag_dict.set_item("n_ligands", n_lig_v)?;
+        diag_dict.set_item("thread_count", thread_count)?;
+        // Keep Python input objects alive until output construction completes.
+        drop(items);
+        return Ok((out, diag_dict).into_py(py));
+    }
     // Keep Python input objects (scorer_ctx/tree) alive until all output construction is done.
     drop(items);
-    Ok(out)
+    Ok(out.into_py(py))
 }
 
 #[pyfunction]
@@ -1707,10 +1775,754 @@ fn run_rust_ils_docking<'py>(
     Ok(out)
 }
 
+
+// ===========================================================================
+// Wave 10A: Flex-in-ILS (Rust CPU search with rotor-aware joint MC + BFGS)
+// ===========================================================================
+use crate::rotamer_library::top_k_rotamers;
+use crate::scorer_v2::flex_sidechains::NativeFlexSidechainEvaluator;
+use crate::torsion_tree::cross3 as cross3_t;
+
+#[derive(Clone, Debug)]
+struct FlexChiDef {
+    moving: Vec<usize>,
+    axis_b_local: i32,
+    axis_b_fixed: [f64; 3],
+    axis_c_local: i32,
+    axis_c_fixed: [f64; 3],
+}
+
+#[derive(Clone, Debug)]
+struct FlexResidueSpec {
+    residue_name: String,
+    phi_deg: f64,
+    psi_deg: f64,
+    chi_offset: usize,
+    n_chi: usize,
+}
+
+#[inline]
+fn wrap_angle_rad(a: f64) -> f64 {
+    let v = (a + PI).rem_euclid(2.0 * PI) - PI;
+    if v.is_finite() { v } else { 0.0 }
+}
+
+#[inline]
+fn flex_axis_point(coords: &[[f64; 3]], local: i32, fixed: [f64; 3]) -> [f64; 3] {
+    if local >= 0 { coords[local as usize] } else { fixed }
+}
+
+#[inline]
+fn rotate_vec_about_axis(v: [f64; 3], axis_unit: [f64; 3], angle: f64) -> [f64; 3] {
+    let c = angle.cos();
+    let s = angle.sin();
+    let d = dot3(axis_unit, v) * (1.0 - c);
+    let cr = cross3_t(axis_unit, v);
+    [
+        v[0] * c + cr[0] * s + axis_unit[0] * d,
+        v[1] * c + cr[1] * s + axis_unit[1] * d,
+        v[2] * c + cr[2] * s + axis_unit[2] * d,
+    ]
+}
+
+fn build_flex_coords(
+    initial: &[[f64; 3]],
+    defs: &[FlexChiDef],
+    initial_chis_rad: &[f64],
+    chis_rad: &[f64],
+) -> Vec<[f64; 3]> {
+    let mut coords = initial.to_vec();
+    for k in 0..defs.len() {
+        let def = &defs[k];
+        if def.moving.is_empty() { continue; }
+        let delta = wrap_angle_rad(chis_rad[k] - initial_chis_rad[k]);
+        if delta.abs() <= 1.0e-15 { continue; }
+        let b = flex_axis_point(&coords, def.axis_b_local, def.axis_b_fixed);
+        let c = flex_axis_point(&coords, def.axis_c_local, def.axis_c_fixed);
+        let axis = sub3(c, b);
+        let norm = dot3(axis, axis).sqrt();
+        if !(norm > 1.0e-12) || !norm.is_finite() { continue; }
+        let inv = 1.0 / norm;
+        let u = [axis[0] * inv, axis[1] * inv, axis[2] * inv];
+        for &m in &def.moving {
+            let rel = sub3(coords[m], b);
+            let rot = rotate_vec_about_axis(rel, u, delta);
+            coords[m] = [b[0] + rot[0], b[1] + rot[1], b[2] + rot[2]];
+        }
+    }
+    coords
+}
+
+fn sidechain_projected_gradient(
+    flex_coords: &[[f64; 3]],
+    flex_grad: &[[f64; 3]],
+    defs: &[FlexChiDef],
+) -> Vec<f64> {
+    let mut out = vec![0.0; defs.len()];
+    for (k, def) in defs.iter().enumerate() {
+        if def.moving.is_empty() { continue; }
+        let b = flex_axis_point(flex_coords, def.axis_b_local, def.axis_b_fixed);
+        let c = flex_axis_point(flex_coords, def.axis_c_local, def.axis_c_fixed);
+        let axis = sub3(c, b);
+        let norm = dot3(axis, axis).sqrt();
+        if !(norm > 1.0e-12) || !norm.is_finite() { continue; }
+        let inv = 1.0 / norm;
+        let u = [axis[0] * inv, axis[1] * inv, axis[2] * inv];
+        let mut g_torsion = 0.0;
+        for &m in &def.moving {
+            let rel = sub3(flex_coords[m], b);
+            let vel = cross3_t(u, rel);
+            g_torsion += dot3(flex_grad[m], vel);
+        }
+        out[k] = g_torsion;
+    }
+    out
+}
+
+struct JointBfgsBufs {
+    scratch: TorsionScratch,
+    cgrad: Vec<[f64; 3]>,
+    flex_grad: Vec<[f64; 3]>,
+    qgrad: Vec<f64>,
+    vec6: BfgsWorkspace,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn eval_joint_energy(
+    ctx: &NativeScorerV2Context,
+    evaluator: &NativeFlexSidechainEvaluator,
+    tree: &TorsionTree,
+    initial_flex: &[[f64; 3]],
+    defs: &[FlexChiDef],
+    initial_chis_rad: &[f64],
+    state: &TorsionState,
+    chis: &[f64],
+    scratch: &mut TorsionScratch,
+) -> f64 {
+    tree.forward_kinematics(state, scratch);
+    let flex_coords = build_flex_coords(initial_flex, defs, initial_chis_rad, chis);
+    let bd = ctx.eval_core_into(&scratch.coords, false, None);
+    let flex_e = evaluator.eval_core(&scratch.coords, &flex_coords, None, None);
+    bd.total_score + flex_e
+}
+
+#[allow(clippy::too_many_arguments)]
+fn eval_joint_energy_grad(
+    ctx: &NativeScorerV2Context,
+    evaluator: &NativeFlexSidechainEvaluator,
+    tree: &TorsionTree,
+    initial_flex: &[[f64; 3]],
+    defs: &[FlexChiDef],
+    initial_chis_rad: &[f64],
+    state: &TorsionState,
+    chis: &[f64],
+    scratch: &mut TorsionScratch,
+    cgrad: &mut [[f64; 3]],
+    flex_grad: &mut [[f64; 3]],
+    qgrad: &mut [f64],
+) -> f64 {
+    tree.forward_kinematics(state, scratch);
+    let flex_coords = build_flex_coords(initial_flex, defs, initial_chis_rad, chis);
+    let bd = ctx.eval_core_into(&scratch.coords, false, Some(cgrad));
+    for g in flex_grad.iter_mut() { *g = [0.0; 3]; }
+    let flex_e = evaluator.eval_core(&scratch.coords, &flex_coords, Some(cgrad), Some(flex_grad));
+    let n_lig_dim = 6 + tree.n_rot;
+    tree.project_gradient(state, cgrad, scratch, &mut qgrad[..n_lig_dim]);
+    let side_grad = sidechain_projected_gradient(&flex_coords, flex_grad, defs);
+    qgrad[n_lig_dim..].copy_from_slice(&side_grad);
+    bd.total_score + flex_e
+}
+
+fn apply_joint_step(
+    state: &TorsionState,
+    chis: &[f64],
+    delta: &[f64],
+    alpha: f64,
+    n_rot: usize,
+    n_chi: usize,
+) -> (TorsionState, Vec<f64>) {
+    let d_lig = 6 + n_rot;
+    let tmp = state.clone();
+    let mut out = state.clone();
+    tmp.apply_tangent_step_into(&delta[..d_lig], alpha, &mut out);
+    let mut next_chis = chis.to_vec();
+    for k in 0..n_chi {
+        next_chis[k] = wrap_angle_rad(chis[k] + alpha * delta[d_lig + k]);
+    }
+    (out, next_chis)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn joint_bfgs_minimize(
+    ctx: &NativeScorerV2Context,
+    evaluator: &NativeFlexSidechainEvaluator,
+    tree: &TorsionTree,
+    initial_flex: &[[f64; 3]],
+    defs: &[FlexChiDef],
+    initial_chis_rad: &[f64],
+    state0: &TorsionState,
+    chis0: &[f64],
+    max_iters: usize,
+    grad_tol: f64,
+    bufs: &mut JointBfgsBufs,
+) -> (TorsionState, Vec<f64>, f64, usize) {
+    let d_lig = 6 + tree.n_rot;
+    let n_chi = defs.len();
+    let d = d_lig + n_chi;
+    let h = &mut bufs.vec6.h_inv;
+    h.fill(0.0);
+    for i in 0..d { h[i * d + i] = 1.0; }
+    let mut state = state0.clone();
+    let mut chis = chis0.to_vec();
+    let mut f = eval_joint_energy_grad(
+        ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
+        &state, &chis, &mut bufs.scratch, &mut bufs.cgrad, &mut bufs.flex_grad, &mut bufs.qgrad,
+    );
+    let mut evals = 1usize;
+    if !f.is_finite() { return (state, chis, f, evals); }
+    bufs.vec6.g.copy_from_slice(&bufs.qgrad[..d]);
+    let mut cand_state = state.clone();
+    let mut cand_chis = chis.clone();
+    for _iter in 0..max_iters {
+        let mut g_inf = 0.0f64;
+        for &gi in bufs.vec6.g.iter().take(d) {
+            let a = gi.abs();
+            if a > g_inf { g_inf = a; }
+        }
+        if g_inf < grad_tol { break; }
+        let mut dg = 0.0;
+        for i in 0..d {
+            let row = i * d;
+            let mut sum = 0.0;
+            for j in 0..d { sum += h[row + j] * bufs.vec6.g[j]; }
+            bufs.vec6.p[i] = -sum;
+            dg += bufs.vec6.g[i] * bufs.vec6.p[i];
+        }
+        if !dg.is_finite() || dg >= 0.0 {
+            h.fill(0.0);
+            for i in 0..d { h[i * d + i] = 1.0; }
+            dg = 0.0;
+            for i in 0..d { bufs.vec6.p[i] = -bufs.vec6.g[i]; dg += bufs.vec6.g[i] * bufs.vec6.p[i]; }
+            if dg >= 0.0 { break; }
+        }
+        let trans_norm = (bufs.vec6.p[0].powi(2) + bufs.vec6.p[1].powi(2) + bufs.vec6.p[2].powi(2)).sqrt();
+        let rot_norm = (bufs.vec6.p[3].powi(2) + bufs.vec6.p[4].powi(2) + bufs.vec6.p[5].powi(2)).sqrt();
+        let mut max_ratio = (trans_norm / 2.0).max(rot_norm);
+        for k in 6..d {
+            let a = bufs.vec6.p[k].abs();
+            if a > max_ratio { max_ratio = a; }
+        }
+        let mut alpha = if max_ratio > 1.0 { 1.0 / max_ratio } else { 1.0 };
+        let mut accepted = false;
+        let mut f_new = f;
+        for _ls in 0..10usize {
+            let (cs, cc) = apply_joint_step(&state, &chis, &bufs.vec6.p[..d], alpha, tree.n_rot, n_chi);
+            let fc = eval_joint_energy(
+                ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
+                &cs, &cc, &mut bufs.scratch,
+            );
+            evals += 1;
+            if fc.is_finite() && fc <= f + 1.0e-4 * alpha * dg {
+                cand_state = cs;
+                cand_chis = cc;
+                f_new = fc;
+                accepted = true;
+                break;
+            }
+            alpha *= 0.5;
+        }
+        if !accepted {
+            h.fill(0.0);
+            for i in 0..d { h[i * d + i] = 1.0; }
+            for i in 0..d { bufs.vec6.p[i] = -bufs.vec6.g[i]; }
+            let tn = (bufs.vec6.p[0].powi(2) + bufs.vec6.p[1].powi(2) + bufs.vec6.p[2].powi(2)).sqrt();
+            let rn = (bufs.vec6.p[3].powi(2) + bufs.vec6.p[4].powi(2) + bufs.vec6.p[5].powi(2)).sqrt();
+            let mut mr = (tn).max(rn / 0.5);
+            for k in 6..d { mr = mr.max(bufs.vec6.p[k].abs() / 1.0); }
+            let mut a_sd = if mr > 1.0 { 1.0 / mr } else { 1.0 };
+            for _ls in 0..5usize {
+                let (cs, cc) = apply_joint_step(&state, &chis, &bufs.vec6.p[..d], a_sd, tree.n_rot, n_chi);
+                let fc = eval_joint_energy(
+                    ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
+                    &cs, &cc, &mut bufs.scratch,
+                );
+                evals += 1;
+                if fc.is_finite() && fc < f {
+                    cand_state = cs;
+                    cand_chis = cc;
+                    f_new = fc;
+                    accepted = true;
+                    alpha = a_sd;
+                    break;
+                }
+                a_sd *= 0.5;
+            }
+            if !accepted { break; }
+        }
+        // gradient at accepted point
+        let _fcheck = eval_joint_energy_grad(
+            ctx, evaluator, tree, initial_flex, defs, initial_chis_rad,
+            &cand_state, &cand_chis, &mut bufs.scratch, &mut bufs.cgrad,
+            &mut bufs.flex_grad, &mut bufs.qgrad,
+        );
+        evals += 1;
+        bufs.vec6.g_new.copy_from_slice(&bufs.qgrad[..d]);
+        let mut sy = 0.0;
+        for i in 0..d {
+            bufs.vec6.s[i] = alpha * bufs.vec6.p[i];
+            bufs.vec6.y[i] = bufs.vec6.g_new[i] - bufs.vec6.g[i];
+            sy += bufs.vec6.s[i] * bufs.vec6.y[i];
+        }
+        if sy > 1.0e-12 {
+            let rho = 1.0 / sy;
+            let mut y_h_y = 0.0;
+            for i in 0..d {
+                let row = i * d;
+                let mut sum = 0.0;
+                for j in 0..d { sum += h[row + j] * bufs.vec6.y[j]; }
+                bufs.vec6.hy[i] = sum;
+                y_h_y += bufs.vec6.y[i] * sum;
+            }
+            let c1 = (sy + y_h_y) * rho * rho;
+            for i in 0..d {
+                let row = i * d;
+                let si = bufs.vec6.s[i];
+                let hyi = bufs.vec6.hy[i];
+                for j in 0..d {
+                    h[row + j] += c1 * si * bufs.vec6.s[j]
+                        - rho * (hyi * bufs.vec6.s[j] + si * bufs.vec6.hy[j]);
+                }
+            }
+        }
+        let df = (f - f_new).abs();
+        state = cand_state.clone();
+        chis = cand_chis.clone();
+        f = f_new;
+        bufs.vec6.g[..d].copy_from_slice(&bufs.vec6.g_new[..d]);
+        if df < 1.0e-9 { break; }
+    }
+    for k in 0..n_chi { chis[k] = wrap_angle_rad(chis[k]); }
+    (state, chis, f, evals)
+}
+
+#[pyfunction]
+#[pyo3(signature = (
+    scorer_ctx,
+    ref_coords,
+    heavy_mask,
+    bonds,
+    rotatable_bonds,
+    evaluator,
+    initial_flex_coords,
+    chi_moving,
+    chi_axis_b_local,
+    chi_axis_b_fixed,
+    chi_axis_c_local,
+    chi_axis_c_fixed,
+    chi_initial_deg,
+    residue_specs,
+    box_center,
+    box_half,
+    *,
+    n_walkers=12,
+    mc_steps=8,
+    mc_bfgs_iters=10,
+    n_polish=8,
+    rotamer_top_k=3,
+    master_seed=7,
+    cluster_rmsd=1.0,
+    thread_count=1,
+    seed_states=None
+))]
+#[allow(clippy::too_many_arguments)]
+fn run_flex_ils_docking<'py>(
+    py: Python<'py>,
+    scorer_ctx: &NativeScorerV2Context,
+    ref_coords: PyReadonlyArray2<f64>,
+    heavy_mask: Vec<bool>,
+    bonds: Vec<(usize, usize)>,
+    rotatable_bonds: Vec<(usize, usize)>,
+    evaluator: &NativeFlexSidechainEvaluator,
+    initial_flex_coords: PyReadonlyArray2<f64>,
+    chi_moving: Vec<Vec<usize>>,
+    chi_axis_b_local: Vec<i32>,
+    chi_axis_b_fixed: Vec<Vec<f64>>,
+    chi_axis_c_local: Vec<i32>,
+    chi_axis_c_fixed: Vec<Vec<f64>>,
+    chi_initial_deg: Vec<f64>,
+    residue_specs: Vec<(String, f64, f64, usize, usize)>,
+    box_center: Vec<f64>,
+    box_half: Vec<f64>,
+    n_walkers: usize,
+    mc_steps: usize,
+    mc_bfgs_iters: usize,
+    n_polish: usize,
+    rotamer_top_k: usize,
+    master_seed: u64,
+    cluster_rmsd: f64,
+    thread_count: usize,
+    seed_states: Option<&PyAny>,
+) -> PyResult<&'py PyList> {
+    if n_walkers == 0 || n_walkers > 256 {
+        return Err(PyValueError::new_err("n_walkers must be in [1, 256]"));
+    }
+    if n_polish == 0 || n_polish > 64 {
+        return Err(PyValueError::new_err("n_polish must be in [1, 64]"));
+    }
+    if thread_count == 0 || thread_count > 64 {
+        return Err(PyValueError::new_err("thread_count must be in [1, 64]"));
+    }
+    if box_center.len() != 3 || box_half.len() != 3 {
+        return Err(PyValueError::new_err("box_center/box_half must have length 3"));
+    }
+    let n_flex = evaluator.n_flex_atoms_get();
+    let n_lig = scorer_ctx.n_lig_total;
+    let arr = ref_coords.as_array();
+    if arr.ndim() != 2 || arr.shape()[0] != n_lig || arr.shape()[1] != 3 {
+        return Err(PyValueError::new_err("ref_coords shape mismatch"));
+    }
+    let mut ref_pts = Vec::with_capacity(n_lig);
+    for i in 0..n_lig {
+        ref_pts.push([arr[[i, 0]], arr[[i, 1]], arr[[i, 2]]]);
+    }
+    let flex_arr = initial_flex_coords.as_array();
+    if flex_arr.ndim() != 2 || flex_arr.shape()[0] != n_flex || flex_arr.shape()[1] != 3 {
+        return Err(PyValueError::new_err("initial_flex_coords shape mismatch"));
+    }
+    let mut initial_flex = Vec::with_capacity(n_flex);
+    for i in 0..n_flex {
+        initial_flex.push([flex_arr[[i, 0]], flex_arr[[i, 1]], flex_arr[[i, 2]]]);
+    }
+    let n_chi = chi_moving.len();
+    if chi_axis_b_local.len() != n_chi || chi_axis_b_fixed.len() != n_chi
+        || chi_axis_c_local.len() != n_chi || chi_axis_c_fixed.len() != n_chi
+        || chi_initial_deg.len() != n_chi
+    {
+        return Err(PyValueError::new_err("chi layout length mismatch"));
+    }
+    let mut defs = Vec::with_capacity(n_chi);
+    for k in 0..n_chi {
+        let bf = chi_axis_b_fixed[k].as_slice();
+        let cf = chi_axis_c_fixed[k].as_slice();
+        if bf.len() != 3 || cf.len() != 3 {
+            return Err(PyValueError::new_err("fixed axis point must be length 3"));
+        }
+        for &m in &chi_moving[k] {
+            if m >= n_flex { return Err(PyValueError::new_err("chi moving index out of range")); }
+        }
+        defs.push(FlexChiDef {
+            moving: chi_moving[k].clone(),
+            axis_b_local: chi_axis_b_local[k],
+            axis_b_fixed: [bf[0], bf[1], bf[2]],
+            axis_c_local: chi_axis_c_local[k],
+            axis_c_fixed: [cf[0], cf[1], cf[2]],
+        });
+    }
+    let initial_chis_rad: Vec<f64> = chi_initial_deg.iter().map(|d| wrap_angle_rad(d.to_radians())).collect();
+    let mut residues = Vec::with_capacity(residue_specs.len());
+    for (name, phi, psi, offset, nres_chi) in residue_specs {
+        if offset + nres_chi > n_chi {
+            return Err(PyValueError::new_err("residue chi offset out of range"));
+        }
+        residues.push(FlexResidueSpec {
+            residue_name: name.to_uppercase(),
+            phi_deg: phi,
+            psi_deg: psi,
+            chi_offset: offset,
+            n_chi: nres_chi,
+        });
+    }
+    let tree = TorsionTree::build(&ref_pts, &heavy_mask, &bonds, &rotatable_bonds)
+        .map_err(PyValueError::new_err)?;
+    let center = [box_center[0], box_center[1], box_center[2]];
+    let half = [box_half[0], box_half[1], box_half[2]];
+    let mut parsed_seed_states: Vec<TorsionState> = Vec::new();
+    if let Some(seeds_obj) = seed_states {
+        if !seeds_obj.is_none() {
+            let raw: Vec<(Vec<f64>, Vec<f64>, Vec<f64>)> = seeds_obj
+                .extract()
+                .map_err(|_| PyValueError::new_err("seed_states must be sequence of (translation, quaternion, torsions)"))?;
+            for (t, q, tors) in raw {
+                if t.len() != 3 || q.len() != 4 || tors.len() != tree.n_rot {
+                    return Err(PyValueError::new_err("seed state shape mismatch"));
+                }
+                let qnorm = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt();
+                if !(qnorm.is_finite() && qnorm > 1.0e-15) {
+                    return Err(PyValueError::new_err("seed quaternion degenerate"));
+                }
+                let qn = quat_normalize([q[0], q[1], q[2], q[3]]);
+                parsed_seed_states.push(TorsionState {
+                    translation: [t[0], t[1], t[2]],
+                    quaternion: qn,
+                    torsions: tors,
+                });
+            }
+        }
+    }
+    // Precompute per-walker rotamer combinations deterministically.
+    let mut rotamer_lists: Vec<Vec<Vec<f64>>> = Vec::with_capacity(residues.len());
+    for res in &residues {
+        let samples = top_k_rotamers(&res.residue_name, res.phi_deg, res.psi_deg, rotamer_top_k)
+            .map_err(PyValueError::new_err)?;
+        rotamer_lists.push(samples.iter().map(|s| s.chi_deg[..s.n_chi].to_vec()).collect());
+    }
+    let mut total_combos = 1usize;
+    for l in &rotamer_lists { total_combos = total_combos.saturating_mul(l.len().max(1)); }
+    let n_lig_dim = 6 + tree.n_rot;
+    let dim = n_lig_dim + n_chi;
+    let mut bufs = JointBfgsBufs {
+        scratch: TorsionScratch::new(tree.n_atoms, tree.nodes.len()),
+        cgrad: vec![[0.0; 3]; tree.n_atoms],
+        flex_grad: vec![[0.0; 3]; n_flex],
+        qgrad: vec![0.0; dim],
+        vec6: BfgsWorkspace::new(dim, tree.n_atoms),
+    };
+    let mut archive: Vec<(TorsionState, Vec<f64>, f64)> = Vec::new();
+    for w in 0..n_walkers {
+        let mut rng = SplitMix64::new(worker_seed(master_seed, w));
+        let mut state = if w < parsed_seed_states.len() {
+            parsed_seed_states[w].clone()
+        } else {
+            random_initial_state(&mut rng, center, half, tree.n_rot)
+        };
+        let mut chis = initial_chis_rad.clone();
+        if !residues.is_empty() {
+            let mut combo = if w < parsed_seed_states.len() { w } else { rng.uniform_usize(total_combos) };
+            combo %= total_combos.max(1);
+            for (ridx, res) in residues.iter().enumerate() {
+                let list = &rotamer_lists[ridx];
+                if list.is_empty() { continue; }
+                let chosen = &list[combo % list.len()];
+                combo /= list.len().max(1);
+                for k in 0..res.n_chi {
+                    if k < chosen.len() {
+                        chis[res.chi_offset + k] = wrap_angle_rad(chosen[k].to_radians());
+                    }
+                }
+            }
+        }
+        // initial joint BFGS refine
+        let (mut st, mut ch, mut f, _ev) = joint_bfgs_minimize(
+            scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
+            &state, &chis, mc_bfgs_iters.max(1), 1.0e-4, &mut bufs,
+        );
+        state = st.clone();
+        chis = ch.clone();
+        archive.push((st.clone(), ch.clone(), f));
+        for _step in 0..mc_steps {
+            let mut cand_state = state.clone();
+            let mut cand_chis = chis.clone();
+            let move_sel = rng.next_f64();
+            // Ligand pose/torsion mutation alongside chi changes (combined MC proposal).
+            if move_sel < 0.75 {
+                cand_state = mutate_state(&state, &mut rng, center, half, tree.gyration_radius);
+            }
+            // Discrete rotamer jump or continuous chi perturbation.
+            if !residues.is_empty() && n_chi > 0 {
+                if rng.next_f64() < 0.45 {
+                    let ridx = rng.uniform_usize(residues.len());
+                    let res = &residues[ridx];
+                    let list = &rotamer_lists[ridx];
+                    if !list.is_empty() {
+                        let sel = rng.uniform_usize(list.len());
+                        let chosen = &list[sel];
+                        for k in 0..res.n_chi {
+                            if k < chosen.len() {
+                                cand_chis[res.chi_offset + k] = wrap_angle_rad(chosen[k].to_radians());
+                            }
+                        }
+                    }
+                } else {
+                    let k = rng.uniform_usize(n_chi);
+                    let delta = rng.uniform(-0.60, 0.60);
+                    cand_chis[k] = wrap_angle_rad(cand_chis[k] + delta);
+                }
+            }
+            let cand_e = eval_joint_energy(
+                scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
+                &cand_state, &cand_chis, &mut bufs.scratch,
+            );
+            let accept = if !cand_e.is_finite() {
+                false
+            } else if cand_e <= f {
+                true
+            } else {
+                rng.next_f64() < (-(cand_e - f) / 1.2).exp()
+            };
+            if accept {
+                let (refined_st, refined_ch, refined_f, _) = joint_bfgs_minimize(
+                    scorer_ctx, evaluator, &tree, &initial_flex, &defs, &initial_chis_rad,
+                    &cand_state, &cand_chis, mc_bfgs_iters.max(1).min(8), 1.0e-4, &mut bufs,
+                );
+                if refined_f.is_finite() && refined_f <= f + 1.0e-9 {
+                    state = refined_st;
+                    chis = refined_ch;
+                    f = refined_f;
+                    archive.push((state.clone(), chis.clone(), f));
+                }
+            }
+        }
+    }
+    // Deterministic archive selection: sort by energy, cluster by ligand heavy RMSD.
+    archive.sort_by(|a, b| {
+        a.2.total_cmp(&b.2).then_with(|| a.1.iter().map(|v| v.to_bits()).cmp(b.1.iter().map(|v| v.to_bits())))
+    });
+    let mut selected: Vec<(TorsionState, Vec<f64>, f64, Vec<[f64; 3]>)> = Vec::new();
+    let cutoff = cluster_rmsd.max(0.0);
+    for (st, ch, f) in archive {
+        let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+        tree.forward_kinematics(&st, &mut scratch);
+        let coords = scratch.coords;
+        if cutoff > 0.0 {
+            let mut duplicate = false;
+            for existing in &selected {
+                if heavy_rmsd(&coords, &existing.3, &tree.heavy_indices) < cutoff {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if duplicate { continue; }
+        }
+        selected.push((st, ch, f, coords));
+        if selected.len() >= n_polish { break; }
+    }
+    let out = PyList::empty(py);
+    for (idx, (state, chis, total_e, coords)) in selected.into_iter().enumerate() {
+        let flex_coords = build_flex_coords(&initial_flex, &defs, &initial_chis_rad, &chis);
+        let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+        tree.forward_kinematics(&state, &mut scratch);
+        let bd = scorer_ctx.eval_core_into(&scratch.coords, false, None);
+        let flex_e = evaluator.eval_core(&scratch.coords, &flex_coords, None, None);
+        let mut flat = Vec::with_capacity(tree.n_atoms * 3);
+        for pt in &coords { flat.push(pt[0]); flat.push(pt[1]); flat.push(pt[2]); }
+        let coords_arr: &PyArray2<f64> = PyArray1::from_vec(py, flat).reshape([tree.n_atoms, 3])?;
+        let mut flat_flex = Vec::with_capacity(n_flex * 3);
+        for pt in &flex_coords { flat_flex.push(pt[0]); flat_flex.push(pt[1]); flat_flex.push(pt[2]); }
+        let flex_arr_out: &PyArray2<f64> = PyArray1::from_vec(py, flat_flex).reshape([n_flex, 3])?;
+        let pdict = PyDict::new(py);
+        pdict.set_item("index", idx)?;
+        pdict.set_item("coordinates", coords_arr)?;
+        pdict.set_item("flex_coordinates", flex_arr_out)?;
+        pdict.set_item("translation", state.translation)?;
+        pdict.set_item("quaternion", state.quaternion)?;
+        pdict.set_item("torsions", state.torsions)?;
+        pdict.set_item("chi_rad", chis.clone())?;
+        pdict.set_item("chi_deg", chis.iter().map(|v| v.to_degrees()).collect::<Vec<_>>())?;
+        pdict.set_item("total_score", total_e)?;
+        pdict.set_item("background_score", bd.total_score)?;
+        pdict.set_item("flex_energy", flex_e)?;
+        let terms = PyDict::new(py);
+        terms.set_item("gauss1", bd.gauss1)?;
+        terms.set_item("gauss2", bd.gauss2)?;
+        terms.set_item("repulsion", bd.repulsion)?;
+        terms.set_item("hydrophobic", bd.hydrophobic)?;
+        terms.set_item("hbond", bd.hbond)?;
+        terms.set_item("elec", bd.elec)?;
+        terms.set_item("internal", bd.internal)?;
+        terms.set_item("box_wall", bd.box_wall)?;
+        terms.set_item("flex", flex_e)?;
+        terms.set_item("total_score", total_e)?;
+        terms.set_item("hbond_count", bd.hbond_count)?;
+        terms.set_item("hydrophobic_count", bd.hydrophobic_count)?;
+        terms.set_item("clash_count", bd.clash_count)?;
+        pdict.set_item("score_terms", terms)?;
+        out.append(pdict)?;
+    }
+    Ok(out)
+}
+
+
+#[pyfunction]
+#[pyo3(signature = (contexts_and_basins, *, samples=200))]
+fn profile_exact_eval_phases<'py>(
+    py: Python<'py>,
+    contexts_and_basins: &'py PyAny,
+    samples: usize,
+) -> PyResult<&'py PyDict> {
+    if samples == 0 || samples > 100_000 {
+        return Err(PyValueError::new_err("samples must be in [1, 100000]"));
+    }
+    let items: Vec<PyObject> = contexts_and_basins
+        .extract::<Vec<PyObject>>()
+        .map_err(|_| PyValueError::new_err("contexts_and_basins must be a sequence of ligand dicts"))?;
+    if items.is_empty() {
+        return Err(PyValueError::new_err("contexts_and_basins must be non-empty"));
+    }
+    let item = items[0].as_ref(py);
+    let ctx_obj = item.get_item("scorer_ctx")?;
+    let tree_obj = item.get_item("tree")?;
+    let ctx_ref: PyRef<NativeScorerV2Context> = ctx_obj.extract()?;
+    let tree_ref: PyRef<NativeTorsionTree> = tree_obj.extract()?;
+    let ctx_ptr = SharedPtr(&*ctx_ref as *const NativeScorerV2Context);
+    let tree_ptr = SharedPtr(&tree_ref.inner as *const TorsionTree);
+    let cands_obj = item.get_item("candidates")?;
+    let raw_cands: Vec<PyObject> = cands_obj.extract()?;
+    let n_rot = tree_ref.inner.n_rot;
+    let mut states: Vec<TorsionState> = Vec::with_capacity(raw_cands.len());
+    for cand_obj in &raw_cands {
+        let cand = cand_obj.as_ref(py);
+        let (translation, quaternion, torsions, _ge, _wid, _sid):
+            (Vec<f64>, Vec<f64>, Vec<f64>, f64, usize, usize) = cand.extract()?;
+        if translation.len() != 3 || quaternion.len() != 4 || torsions.len() != n_rot {
+            return Err(PyValueError::new_err("candidate state shape mismatch"));
+        }
+        let qn = quat_normalize([quaternion[0], quaternion[1], quaternion[2], quaternion[3]]);
+        states.push(TorsionState {
+            translation: [translation[0], translation[1], translation[2]],
+            quaternion: qn,
+            torsions,
+        });
+    }
+    if states.is_empty() {
+        return Err(PyValueError::new_err("no candidates to profile"));
+    }
+    let stats = py.allow_threads(|| {
+        let tree = tree_ptr.get();
+        let ctx = ctx_ptr.get();
+        let mut scratch = TorsionScratch::new(tree.n_atoms, tree.nodes.len());
+        let mut cgrad = vec![[0.0f64; 3]; tree.n_atoms];
+        let mut qgrad = vec![0.0f64; 6 + tree.n_rot];
+        let mut fk_ms = 0.0f64;
+        let mut scorer_ms = 0.0f64;
+        let mut project_ms = 0.0f64;
+        let mut energy = 0.0f64;
+        for i in 0..samples {
+            let st = &states[i % states.len()];
+            let t0 = Instant::now();
+            tree.forward_kinematics(st, &mut scratch);
+            let t1 = Instant::now();
+            let bd = ctx.eval_core_into(&scratch.coords, false, Some(&mut cgrad));
+            let t2 = Instant::now();
+            tree.project_gradient(st, &cgrad, &mut scratch, &mut qgrad);
+            let t3 = Instant::now();
+            fk_ms += (t1 - t0).as_secs_f64() * 1000.0;
+            scorer_ms += (t2 - t1).as_secs_f64() * 1000.0;
+            project_ms += (t3 - t2).as_secs_f64() * 1000.0;
+            energy = bd.total_score;
+        }
+        (fk_ms, scorer_ms, project_ms, energy)
+    });
+    let (fk_ms, scorer_ms, project_ms, energy) = stats;
+    let d = PyDict::new(py);
+    d.set_item("samples", samples)?;
+    d.set_item("fk_total_ms", fk_ms)?;
+    d.set_item("scorer_total_ms", scorer_ms)?;
+    d.set_item("project_total_ms", project_ms)?;
+    d.set_item("fk_ms_per_eval", fk_ms / (samples as f64))?;
+    d.set_item("scorer_ms_per_eval", scorer_ms / (samples as f64))?;
+    d.set_item("project_ms_per_eval", project_ms / (samples as f64))?;
+    d.set_item("total_ms_per_eval", (fk_ms + scorer_ms + project_ms) / (samples as f64))?;
+    d.set_item("sample_energy", energy)?;
+    d.set_item("n_candidates", states.len())?;
+    Ok(d)
+}
+
 pub fn register(module: &PyModule) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_rust_ils_docking, module)?)?;
     module.add_function(wrap_pyfunction!(cached_thread_pool_sizes, module)?)?;
     module.add_function(wrap_pyfunction!(polish_basins_batch_parallel, module)?)?;
+    module.add_function(wrap_pyfunction!(profile_exact_eval_phases, module)?)?;
+    module.add_function(wrap_pyfunction!(run_flex_ils_docking, module)?)?;
     Ok(())
 }
 
