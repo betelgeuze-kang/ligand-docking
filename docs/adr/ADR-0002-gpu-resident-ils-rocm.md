@@ -1,8 +1,8 @@
 # ADR-0002: Batch-Primary GPU-Resident ILS Search on ROCm (RX 6900 XT / gfx1030)
 
-- **Status:** Proposed (Step 9 Wave B design; Revision 2 batch-primary ABI and occupancy fix; not yet implemented)
-- **Version:** Revision 2 — ABI v3 (`BG_HIP_ABI_VERSION 3u`)
-- **Date:** 2026-12-25 (initial 2026-12-25; Revision 2 2026-12-25)
+- **Status:** Proposed (Step 9 Wave B design; Revision 3 batch-primary heterogeneous ABI & CPU-flattened FastInternalTable parity fix; not yet implemented)
+- **Version:** Revision 3 — ABI v3 (`BG_HIP_ABI_VERSION 3u`)
+- **Date:** 2026-12-25 (initial 2026-12-25; Revision 2 2026-12-25; Revision 3 2026-12-25)
 - **Supersedes:** [ADR-0001](ADR-0001-persistent-receptor-grid-gpu-batch.md) (score-only persistent receptor-grid batch)
 - **Decision scope:** GPU-resident ILS docking search (MC + 6-DOF/torsion BFGS) for ScorerV2 `f32` 3D affinity grid on qualified ROCm HIP devices
 - **Target hardware:** AMD Radeon RX 6900 XT (`gfx1030`, RDNA 2, 80 CUs / 5,120 stream processors, 16 GB GDDR6, 64 KB LDS per workgroup, wavefront size 64)
@@ -24,33 +24,44 @@ spent. Wave B designs two device kernels:
    `is_metal` (Zn/Mg/Fe/Ca metal-coordination channel), and bit 4 (`0x10`) is
    `is_binding_water` (explicit binding-site water channel).
 2. **`bg_hip_ils_search_batch`** is the **primary Wave B ABI**:
-   `gridDim.x = num_ligands * exhaustiveness` (e.g. 16–64 ligands × 16
-   walkers = **256–1,024 workgroups in one kernel launch**; across 80 CUs this
-   is 3.2–12.8 workgroups/CU to hide GDDR6 latency, and a 200-ligand × 16
-   walker batch is 3,200 workgroups in one launch with **one host sync
-   instead of 200 launches/syncs**). One workgroup (64 threads = one AMD
-   wavefront) is exactly one ILS Walker: it owns a persistent RNG state,
-   torsion state, BFGS inverse Hessian and coordinate/gradient scratch in
-   registers/LDS, runs MC + 6-DOF/torsion BFGS against the `f32` 3D grid
-   resident in VRAM/LDS, and writes only final top basins to VRAM. There are
-   **zero host round-trips** during search.
+   `gridDim.x = total_workgroups = sum_l per_ligand_exhaustiveness[l]`
+   (reducing to `num_ligands * exhaustiveness` in the uniform-`E` special case;
+   e.g. 16–64 ligands × 16 walkers = **256–1,024 workgroups in one kernel
+   launch**; across 80 CUs this is 3.2–12.8 workgroups/CU to hide GDDR6
+   latency, and a 200-ligand × 16 walker batch is 3,200 workgroups in one
+   launch with **one host sync instead of 200 launches/syncs**). Explicit
+   per-walker mapping arrays (`walker_ligand_id[total_workgroups]`,
+   `walker_local_id[total_workgroups]`) plus per-ligand budgets
+   (`per_ligand_exhaustiveness[num_ligands]`, `per_ligand_mc_steps[num_ligands]`)
+   support **heterogeneous batches in a single launch**, matching Rust
+   `ils_search.rs` auto-promotion verbatim (`mc_steps == 0 && exhaustiveness >= 12 && n_rot >= 6 -> effective_exhaustiveness = exhaustiveness.max(24)`
+   plus per-ligand `effective_mc_steps`, e.g. `1gpk: 16` alongside `1a30/3ag9/3bv9: 24`).
+   One workgroup (64 threads = one AMD wavefront) is exactly one ILS Walker:
+   it owns a persistent RNG state, torsion state, BFGS inverse Hessian and
+   coordinate/gradient scratch in registers/LDS, runs MC + 6-DOF/torsion BFGS
+   against the `f32` 3D grid resident in VRAM/LDS, and writes only final top
+   basins to VRAM. There are **zero host round-trips** during search.
    The **single-ligand `bg_hip_ils_search` entry point is redefined as a
    lightweight `num_ligands=1` wrapper** over the batch kernel for
    high-exhaustiveness (`e >= 64`) runs or diagnostics. It is honestly
    documented that single-ligand `e=16` yields only 16/80 CUs = **20% CU
    occupancy**, which is why it is not the primary production path.
-3. **Flattened ligand/torsion topology is uploaded from Rust CPU once.** The
-   ABI carries the Rust-CPU-built flattened TorsionTree SoA arrays
+3. **Flattened ligand/torsion topology and `FastInternalTable` are uploaded from Rust CPU once.**
+   The ABI carries the Rust-CPU-built flattened TorsionTree SoA arrays
    (`node_parent`, `node_axis_atom_a`, `node_axis_atom_b`,
    `node_atom_offsets`, `node_atom_indices`, `node_dfs_order`,
-   `heavy_coords_init`, `atom_to_node`, `num_rotatable_bonds`) and the
-   ligand scorer arrays (`lig_heavy_vdw`, `lig_type_of_heavy`,
-   `internal_pair_i`, `internal_pair_j`, `internal_pair_vdw_sum`,
-   `pair_14_i`, `pair_14_j`, `pair_14_scale`), with batch `ligand_offsets`
-   and companion offsets. **No raw topology edge lists are accepted and no C++
+   `heavy_coords_init`, `atom_to_node`, `num_rotatable_bonds`), the receptor
+   channel/Pauli arrays (`lig_heavy_vdw`, `lig_type_of_heavy`), the
+   **CPU-precomputed flattened `FastInternalTable`** (`internal_pair_i`,
+   `internal_pair_j`, `internal_pair_table_base`, plus 1D `f32` `(E, dE/dr)`
+   tables `internal_table_e` / `internal_table_de_dr` encoding all 4 Rust
+   internal-pair attributes `r_sum`, `r_core`, `is_hyd`, `is_hb` with zero GPU
+   recomputation), and the exact heavy 1-4 Pauli core guard (`pair_14_i`,
+   `pair_14_j`, `pair_14_r_core`), with batch `ligand_offsets` and companion
+   offsets. **No raw topology edge lists are accepted and no C++
    `TorsionTree builder` duplicate implementation exists**; the Rust CPU tree
-   is the single source of truth and its flattened SoA is uploaded directly to
-   VRAM.
+   and `FastInternalTable` are the single source of truth and their flattened
+   SoA arrays are uploaded directly to VRAM.
 4. **ABI constants:** `BG_HIP_ILS_MAX_WALKERS = 256u`,
    `BG_HIP_ILS_MAX_WALKERS_PER_LIGAND = 256u`,
    `BG_HIP_ILS_MAX_BATCH_WORKGROUPS = 4096u`,
@@ -70,18 +81,18 @@ Wave B는 두 디바이스 커널을 설계한다: ① `hip_grid_build`가 recep
 3D affinity grid(+ exact flat-cell Pauli core grid)를 VRAM에 **< 2 ms**에
 구축하며(#5A `rec_flags` 비트맵: bit 3 `is_metal`, bit 4 `is_binding_water`),
 ② **`bg_hip_ils_search_batch`를 primary Wave B ABI로 확립**하여
-`gridDim.x = num_ligands * exhaustiveness`(16–64 ligands × 16 walkers =
+`gridDim.x = total_workgroups = sum_l per_ligand_exhaustiveness[l]`(균일 `E` 시 `num_ligands * exhaustiveness`; 16–64 ligands × 16 walkers =
 **256–1,024 workgroups in one launch**, 80 CUs 기준 3.2–12.8 WG/CU; 200
 ligands × 16 walkers = 3,200 WG를 one launch/one host sync로 실행)로
-workgroup당 1 ILS Walker(64 threads = 1 wavefront)를 실행한다. 단일 리간드
+workgroup당 1 ILS Walker(64 threads = 1 wavefront)를 실행한다. 이기종 배치에서 Rust `ils_search.rs`의 `n_rot >= 6` 자동 승격(`effective_exhaustiveness = exhaustiveness.max(24)`)과 리간드별 `effective_mc_steps`를 1회 런치로 정확히 맞추기 위해 `per_ligand_exhaustiveness`, `per_ligand_mc_steps`, `walker_ligand_id`, `walker_local_id` 매핑 배열을 제공한다. 단일 리간드
 `bg_hip_ils_search`는 `num_ligands=1` wrapper로 재정의하며, single-ligand
-`e=16`은 16/80 CU = **20% occupancy**에 불과함을 명시한다. TorsionTree는
+`e=16`은 16/80 CU = **20% occupancy**에 불과함을 명시한다. TorsionTree 및 `FastInternalTable`은
 Rust CPU에서 한 번 구축한 flattened SoA(`node_parent`, `node_axis_atom_a`,
 `node_axis_atom_b`, `node_atom_offsets`, `node_atom_indices`,
 `node_dfs_order`, `heavy_coords_init`, `atom_to_node`,
-`num_rotatable_bonds`)와 ligand scorer arrays(`lig_heavy_vdw`,
-`lig_type_of_heavy`, `internal_pair_i/j/vdw_sum`, `pair_14_i/j/scale`)를
-`ligand_offsets`와 함께 업로드하며, C++ `TorsionTree` 중복 구현과 raw
+`num_rotatable_bonds`)와 ligand scorer/내부 테이블 배열(`lig_heavy_vdw`,
+`lig_type_of_heavy`, `internal_pair_i/j/table_base` + 1D `f32` `(E, dE/dr)` 테이블 `internal_table_e`/`internal_table_de_dr`, 1-4 Pauli core `pair_14_i/j/r_core`)를
+`ligand_offsets`와 함께 업로드하며, C++ `TorsionTree` 및 내부 테이블 중복 계산과 raw
 topology edge list 입력은 제거한다. Parity oracle은 exact pairwise
 `scorer_v2`가 아니라 **Rust `f32` 3D grid evaluator**이며, exact `f64` pairwise
 scoring/polish는 CPU 최종 단계에 유지한다. 기본 off, fail-closed(CPU fallback
@@ -260,26 +271,32 @@ Device work:
 
 ### 3.2 Kernel ② `bg_hip_ils_search_batch` — primary batch ABI (1 Workgroup = 64 threads = 1 ILS Walker)
 
-**Primary launch mapping and occupancy:**
-- Let `L = params->ligand->num_ligands` and `E = params->exhaustiveness`
-  (uniform per-ligand walker count, `1 <= E <= BG_HIP_ILS_MAX_WALKERS_PER_LIGAND
-  = 256`). Launch `gridDim.x = L * E`, `blockDim.x = 64` (one AMD wavefront) =
-  one ILS Walker per workgroup; require `L * E <=
-  BG_HIP_ILS_MAX_BATCH_WORKGROUPS = 4096`. Example: 16 ligands × 16 walkers =
-  256 workgroups (3.2 WG/CU on 80 CUs); 64 ligands × 16 walkers = 1,024
-  workgroups (12.8 WG/CU); 200 ligands × 16 walkers = 3,200 workgroups in one
-  launch and one host sync. If a larger request would exceed 4,096 workgroups
-  (e.g. 200 ligands × 32 walkers = 6,400), the host splits it deterministically
-  into waves of at most 4,096 workgroups (two launches), never into 200
-  per-ligand launches.
-- Workgroup mapping: `wg = blockIdx.x` (or linearized global workgroup id);
-  `ligand_index = wg / E`; `walker_id = wg % E` (uniform E; per-ligand
-  effective-exhaustiveness heuristic, if applied host-side, groups ligands by
-  uniform effective E or uses a documented deterministic split so launch
-  mapping stays `L_group * E_group`). Each walker is deterministic from
-  `master_seed`, `ligand_index` and `walker_id` using the Rust `worker_seed`
-  SplitMix64 mixing (including ligand identity), so results are invariant to
-  CTA scheduling and wave count.
+**Primary launch mapping and occupancy (heterogeneous-safe):**
+- Let `L = params->ligand->num_ligands`, `E_l = params->per_ligand_exhaustiveness[l]`
+  (`1 <= E_l <= BG_HIP_ILS_MAX_WALKERS_PER_LIGAND = 256`), and
+  `total_workgroups = sum_{l=0}^{L-1} E_l` (`= num_ligands * exhaustiveness`
+  in the uniform-`E` special case). Launch `gridDim.x = total_workgroups`,
+  `blockDim.x = 64` (one AMD wavefront) = one ILS Walker per workgroup;
+  require `1 <= total_workgroups <= BG_HIP_ILS_MAX_BATCH_WORKGROUPS = 4096`.
+  Example: 16 ligands × 16 walkers = 256 workgroups (3.2 WG/CU on 80 CUs);
+  64 ligands × 16 walkers = 1,024 workgroups (12.8 WG/CU); 200 ligands × 16
+  walkers = 3,200 workgroups in one launch and one host sync. Heterogeneous
+  batches (e.g., `1gpk` with `n_rot=0 -> E_l=16, mc_steps_l=232` mixed with
+  `1a30/3ag9/3bv9` with `n_rot>=6 -> E_l=24, mc_steps_l=800..1500` under the
+  exact Rust `ils_search.rs` rule `mc_steps == 0 && exhaustiveness >= 12 && n_rot >= 6 -> exhaustiveness.max(24)`)
+  run in **one launch** with exact CPU budget parity. If a larger request
+  would exceed 4,096 workgroups (e.g. 200 ligands × 32 walkers = 6,400), the
+  host splits it deterministically into waves of at most 4,096 workgroups
+  (two launches), never into 200 per-ligand launches.
+- Workgroup mapping: `wg = blockIdx.x`;
+  `ligand_index = params->walker_ligand_id[wg]`;
+  `walker_id = params->walker_local_id[wg]`;
+  `mc_steps_l = params->per_ligand_mc_steps[ligand_index]`.
+  O(1) table lookup per workgroup eliminates uniform-`E` divisibility
+  assumptions and matches Rust CPU's heterogeneous auto-promotion verbatim.
+  Each walker is deterministic from `master_seed`, `ligand_index` and
+  `walker_id` using the Rust `worker_seed` SplitMix64 mixing (including ligand
+  identity), so results are invariant to CTA scheduling and wave count.
 - Occupancy: 256–1,024 workgroups fill 80 CUs with 3.2–12.8 workgroups/CU;
   multi-wave batches sustain high occupancy. LDS per workgroup is ~8.6–16.3 KB
   (target ≤ 40 KB) allowing multiple resident workgroups per CU depending on
@@ -345,9 +362,15 @@ Device work:
      `lig_type_of_heavy` and `heavy_coords_init`/live coords, plus exact
      flat-cell Pauli-core add (`lig_heavy_vdw` gives vdW radii) and
      heavy-atom gradients;
-  3. `f32` 1D radial internal table (`INT_TABLE_DR=0.005`) using
-     `internal_pair_i/j/vdw_sum`, heavy 1-4 Pauli guard via `pair_14_i/j/scale`,
-     and zero-inside soft box wall;
+  3. **CPU-precomputed `f32` `FastInternalTable`** (`INT_TABLE_DR=0.005 Å`,
+     precomputing all 4 Rust `ils_search.rs` internal-pair attributes
+     `r_sum = lig_heavy_radii[hi] + lig_heavy_radii[hk]`,
+     `r_core = core_vdw_ratio * (lig_heavy_vdw[hi] + lig_heavy_vdw[hk])`,
+     `is_hyd`, `is_hb` on CPU once into flat 1D `(E, dE/dr)` arrays
+     `internal_table_e` / `internal_table_de_dr`) evaluated directly via
+     `internal_pair_i/j/table_base`, exact heavy 1-4 Pauli core guard via
+     `pair_14_i/j/r_core` (matching `ctx.internal_rep_heavy_only_pairs` with
+     `w_core * (r_core - r)^2` for `r < r_core`), and zero-inside soft box wall;
   4. project Cartesian gradient to `(translation 3, rotation 3, torsions
      n_rot)` tangent space exactly like Rust `project_gradient_heavy`;
 - BFGS update in `f32` (dense inverse Hessian, Armijo backtracking,
@@ -552,9 +575,17 @@ void bg_hip_grid_destroy(bg_hip_receptor_grid* grid);
  * node_dfs_order lists global node indices in DFS preorder (each ligand's
  * segment is contiguous, root first); atom_to_node[global_atom] is the global
  * node index owning that atom; num_rotatable_bonds[l] is n_rot for ligand l
- * (torsion dimension d = 6 + num_rotatable_bonds[l]); internal_pair_i/j and
- * pair_14_i/j are global atom indices with i < j and
- * internal_pair_vdw_sum = vdw_i + vdw_j (for r_core = core_vdw_ratio * sum).
+ * (torsion dimension d = 6 + num_rotatable_bonds[l]);
+ * internal_pair_i/j are global atom indices (matching Rust FastIntPair.li/lk)
+ * and internal_pair_table_base[p] is the global base bin offset into the
+ * CPU-precomputed FastInternalTable 1D f32 arrays internal_table_e and
+ * internal_table_de_dr (each of length total_internal_table_entries =
+ * num_unique_pair_types * internal_table_n_bins), which already bake in all
+ * 4 Rust ils_search.rs attributes: r_sum (X-ray radii sum), r_core (Pauli
+ * core), is_hyd (hydrophobic), and is_hb (intramolecular H-bond);
+ * pair_14_i/j are global atom indices and pair_14_r_core[p] is the exact
+ * precomputed Pauli core cutoff r_core (matching Rust
+ * ctx.internal_rep_heavy_only_pairs) evaluated with w_core from the grid.
  */
 typedef struct {
   uint32_t struct_size;       /* sizeof(bg_hip_ils_ligand_soa_v1) */
@@ -564,6 +595,10 @@ typedef struct {
   uint32_t total_heavy_atoms; /* heavy_offsets[L] */
   uint32_t total_nodes;       /* node_offsets[L] */
   uint32_t total_internal_pairs; /* internal_pair_offsets[L] */
+  uint32_t total_internal_table_entries; /* num_unique_types * internal_table_n_bins */
+  uint32_t internal_table_n_bins;        /* ceil(r_cut / INT_TABLE_DR) + 2; max_bin = n_bins - 2 */
+  float    internal_table_inv_dr;        /* 1.0f / INT_TABLE_DR (200.0f for 0.005 A) */
+  float    internal_table_r_cut_sq;      /* r_cut * r_cut */
   uint32_t total_pair_14;     /* pair_14_offsets[L] */
 
   /* Per-ligand offsets, all uint32_t [num_ligands+1] */
@@ -578,7 +613,7 @@ typedef struct {
   const uint8_t* heavy_mask;         /* [total_atoms] 1=heavy, 0=hydrogen */
 
   /* Heavy-atom-indexed arrays, length total_heavy_atoms (global heavy ordinal) */
-  const float*    lig_heavy_vdw;     /* [total_heavy_atoms] f32 vdW radius (Pauli Core) */
+  const float*    lig_heavy_vdw;     /* [total_heavy_atoms] f32 vdW radius (receptor-ligand Pauli Core) */
   const uint16_t* lig_type_of_heavy; /* [total_heavy_atoms] grid channel index into receptor grid */
 
   /* Flattened Rust TorsionTree SoA, length total_nodes unless noted */
@@ -591,27 +626,38 @@ typedef struct {
   const uint32_t* atom_to_node;      /* [total_atoms] global node index owning atom */
   const uint32_t* num_rotatable_bonds; /* [num_ligands] n_rot per ligand */
 
-  /* Internal non-bonded clash pair table, length total_internal_pairs */
-  const uint32_t* internal_pair_i;       /* [total_internal_pairs] global atom i */
-  const uint32_t* internal_pair_j;       /* [total_internal_pairs] global atom j */
-  const float*    internal_pair_vdw_sum; /* [total_internal_pairs] f32 vdw_i + vdw_j */
+  /* CPU-precomputed flattened FastInternalTable (1:1 with Rust FastInternalTableValues::F32) */
+  const uint32_t* internal_pair_i;          /* [total_internal_pairs] global atom i */
+  const uint32_t* internal_pair_j;          /* [total_internal_pairs] global atom j */
+  const uint32_t* internal_pair_table_base; /* [total_internal_pairs] base bin offset into internal_table_* */
+  const float*    internal_table_e;         /* [total_internal_table_entries] f32 E(r) kcal/mol */
+  const float*    internal_table_de_dr;     /* [total_internal_table_entries] f32 dE/dr kcal/(mol*A) */
 
-  /* 1-4 pair table, length total_pair_14 */
-  const uint32_t* pair_14_i;     /* [total_pair_14] global atom i */
-  const uint32_t* pair_14_j;     /* [total_pair_14] global atom j */
-  const float*    pair_14_scale; /* [total_pair_14] f32 1-4 scale */
+  /* Exact heavy 1-4 pure-repulsive Pauli core guard (1:1 with ctx.internal_rep_heavy_only_pairs) */
+  const uint32_t* pair_14_i;      /* [total_pair_14] global atom i */
+  const uint32_t* pair_14_j;      /* [total_pair_14] global atom j */
+  const float*    pair_14_r_core; /* [total_pair_14] f32 precomputed r_core cutoff (A) */
 } bg_hip_ils_ligand_soa_v1;
 
 typedef struct {
   uint32_t struct_size;  /* sizeof(bg_hip_ils_batch_params_v1) */
   uint32_t abi_version;  /* BG_HIP_ABI_VERSION == 3 */
-  bg_hip_receptor_grid* grid;              /* built once per receptor, cached on host */
-  const bg_hip_ils_ligand_soa_v1* ligand;  /* flattened batch ligand SoA */
+  bg_hip_receptor_grid* grid;              /* built once per receptor, cached on host (carries w_core) */
+  const bg_hip_ils_ligand_soa_v1* ligand;  /* flattened batch ligand SoA + FastInternalTable */
   const float* box_center;  /* [num_ligands][3] f32 per-ligand pocket box center */
   const float* box_half;    /* [num_ligands][3] f32 per-ligand pocket box half extents */
   uint64_t master_seed;
-  uint32_t exhaustiveness;  /* uniform E per ligand; gridDim.x = num_ligands * E <= 4096 */
-  uint32_t mc_steps;        /* 0 = auto per ligand using Rust n_rot/n_heavy heuristic */
+  /* Heterogeneous per-ligand walker & MC-step scheduling (1:1 with Rust auto-promotion):
+   *   total_workgroups = sum_{l=0}^{L-1} per_ligand_exhaustiveness[l] <= 4096.
+   *   In uniform-E batches this reduces to gridDim.x = num_ligands * exhaustiveness.
+   *   Host resolves Rust ils_search.rs rules before launch:
+   *     E_l = (req_mc_steps==0 && req_E>=12 && n_rot[l]>=6) ? max(req_E, 24) : req_E;
+   *     mc_steps_l = resolved effective_mc_steps(req_mc_steps, n_rot[l], n_heavy[l]). */
+  uint32_t total_workgroups;               /* gridDim.x <= BG_HIP_ILS_MAX_BATCH_WORKGROUPS (4096) */
+  const uint32_t* per_ligand_exhaustiveness; /* [num_ligands] E_l in [1, 256] */
+  const uint32_t* per_ligand_mc_steps;       /* [num_ligands] resolved effective_mc_steps_l >= 1 */
+  const uint32_t* walker_ligand_id;          /* [total_workgroups] O(1) wg -> ligand index l */
+  const uint32_t* walker_local_id;           /* [total_workgroups] O(1) wg -> local walker id in [0, E_l) */
   uint32_t mc_bfgs_iters;   /* default 30 */
   uint32_t n_polish;        /* basins retained per ligand, default 32 */
   uint32_t cluster_rmsd_milli; /* 1.0 A in milli-Angstrom */
@@ -667,12 +713,16 @@ void bg_hip_ils_batch_result_destroy(bg_hip_ils_batch_result_v1* result);
   there is no separate single-ligand algorithm/kernel.
 - Error paths fail closed (`BG_HIP_ERR_UNAVAILABLE` if no qualified ROCm
   device / stub build; no CPU fallback). Validate all pointers/lengths/limits
-  before device work: `num_ligands` in `[1,256]`, `exhaustiveness` in
-  `[1,256]`, `num_ligands * exhaustiveness <= 4096` per launch (or valid wave
-  split), `num_rotatable_bonds[l] <= 64`, atom count `<= 256` per ligand,
-  node count `<= 256` per ligand, pair counts `<= 4096` per ligand, all offset
-  arrays non-decreasing/in-bounds, #5A `rec_flags` reserved bits 5–7 zero,
-  NaN/Inf rejected, oversize input rejected.
+  before device work: `num_ligands` in `[1,256]`, every
+  `per_ligand_exhaustiveness[l]` in `[1,256]`, every
+  `per_ligand_mc_steps[l] >= 1`, `total_workgroups == sum_l E_l` in
+  `[1, 4096]` per launch (or deterministic wave split), `walker_ligand_id` /
+  `walker_local_id` bijectively covering all `(l, w)` pairs,
+  `num_rotatable_bonds[l] <= 64`, atom count `<= 256` per ligand, node count
+  `<= 256` per ligand, pair counts `<= 4096` per ligand,
+  `internal_pair_table_base[p] + internal_table_n_bins <= total_internal_table_entries`,
+  all offset arrays non-decreasing/in-bounds, #5A `rec_flags` reserved bits
+  5–7 zero, NaN/Inf rejected, oversize input rejected.
 
 ### 3.6 Python provider and product integration
 
@@ -844,11 +894,17 @@ Acceptance criteria:
 3. Flattened TorsionTree SoA arrays (`node_parent`, `node_axis_atom_a`,
    `node_axis_atom_b`, `node_atom_offsets`, `node_atom_indices`,
    `node_dfs_order`, `heavy_coords_init`, `atom_to_node`,
-   `num_rotatable_bonds`, batch `ligand_offsets` and companion offsets) and
-   required ligand arrays (`lig_heavy_vdw`, `lig_type_of_heavy`,
-   `internal_pair_i/j/vdw_sum`, `pair_14_i/j/scale`) are validated in ABI
-   tests; no raw topology edge lists are accepted; no C++ `TorsionTree builder`
-   duplicate exists.
+   `num_rotatable_bonds`, batch `ligand_offsets` and companion offsets),
+   required receptor-interaction arrays (`lig_heavy_vdw`, `lig_type_of_heavy`),
+   CPU-precomputed flattened `FastInternalTable` (`internal_pair_i`,
+   `internal_pair_j`, `internal_pair_table_base`, `internal_table_e`,
+   `internal_table_de_dr`, `internal_table_n_bins`, `internal_table_inv_dr`,
+   `internal_table_r_cut_sq`), exact heavy 1-4 Pauli core guard
+   (`pair_14_i`, `pair_14_j`, `pair_14_r_core`), and heterogeneous batch
+   scheduling arrays (`total_workgroups`, `per_ligand_exhaustiveness`,
+   `per_ligand_mc_steps`, `walker_ligand_id`, `walker_local_id`) are validated
+   in ABI tests; no raw topology edge lists are accepted; no C++
+   `TorsionTree builder` duplicate or GPU internal-table recomputation exists.
 4. Top-1 success rate / RMSD non-regression vs CPU Wave A optimized f32 search
    at the frozen flagship budget on documented cohort (exact f64 final polish
    intact, `max |Δscore| <= 1e-12` for exact polish vs baseline native where

@@ -83,17 +83,27 @@ def test_adr0002_batch_primary_abi_torsion_soa_and_rec_flag_consensus():
     assert "BG_HIP_ILS_MAX_BATCH_WORKGROUPS 4096u" in text
     # Single-ligand wrapper is explicitly num_ligands=1 and documented 20% occupancy.
     assert re.search(r"single-ligand `bg_hip_ils_search`.*num_ligands=?1", text, re.IGNORECASE)
-    # Required ligand SoA fields + flattened TorsionTree SoA.
+    # Required ligand SoA fields + flattened TorsionTree + CPU FastInternalTable + heterogeneous batch scheduling.
     for field in (
         "bg_hip_ils_ligand_soa_v1",
         "lig_heavy_vdw",
         "lig_type_of_heavy",
         "internal_pair_i",
         "internal_pair_j",
-        "internal_pair_vdw_sum",
+        "internal_pair_table_base",
+        "internal_table_e",
+        "internal_table_de_dr",
+        "internal_table_n_bins",
+        "internal_table_inv_dr",
+        "internal_table_r_cut_sq",
         "pair_14_i",
         "pair_14_j",
-        "pair_14_scale",
+        "pair_14_r_core",
+        "total_workgroups",
+        "per_ligand_exhaustiveness",
+        "per_ligand_mc_steps",
+        "walker_ligand_id",
+        "walker_local_id",
         "node_parent",
         "node_axis_atom_a",
         "node_axis_atom_b",
@@ -111,9 +121,12 @@ def test_adr0002_batch_primary_abi_torsion_soa_and_rec_flag_consensus():
     assert "0x08" in text and "BG_HIP_REC_FLAG_METAL" in text and "is_metal" in text
     assert "0x10" in text and "BG_HIP_REC_FLAG_BINDING_WATER" in text and "is_binding_water" in text
     assert "#5A" in text
-    # No stale raw topology edge-list C ABI fields / stale launch claims.
+    # No stale raw topology edge-list C ABI fields / stale incomplete internal pair fields / uniform-only exhaustiveness.
     assert re.search(r"const uint32_t\*\s+bonds\b", text) is None
     assert re.search(r"(^|[^_\w])rotatable_bonds\b", text, re.MULTILINE) is None
+    assert "internal_pair_vdw_sum" not in text
+    assert "pair_14_scale" not in text
+    assert "uint32_t exhaustiveness;" not in text
     assert "gridDim.x = exhaustiveness" not in text
     assert "MAX_WALKERS 64u" not in text
     assert "TorsionTree::build" not in text

@@ -1050,13 +1050,6 @@ def aggregate_report(
         for after, before in zip(after_walls, baseline_walls)
     ]
     post_ms_values = [float(r.get("post_relax_ms", 0.0)) for r in rows]
-    post_ms_accepted_top1 = [
-        float(r["post_relax_ms"])
-        for r in rows
-        if isinstance(r.get("post_relax"), Mapping)
-        and r["post_relax"].get("poses")
-        and bool(r["post_relax"]["poses"][0].get("accepted"))
-    ]
     pb_eval_secs = [float(r.get("pb_eval_sec", 0.0)) for r in rows]
 
     total_accepted = 0
@@ -1069,7 +1062,6 @@ def aggregate_report(
     accepted_energy_deltas: list[float] = []
     accepted_gb_deltas: list[float] = []
     accepted_pose_max_displacements: list[float] = []
-    if_reason_cases: dict[str, int] = {}
     feature_statuses: set[str] = set()
     defaults: set[Any] = set()
     representations: set[str] = set()
@@ -1684,7 +1676,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"- Direct before/after Top-1 RMS-atom displacement median / mean: `{fmt(paired['top1_rms_atom_displacement_angstrom']['median'], 4)}` / `{fmt(paired['top1_rms_atom_displacement_angstrom']['mean'], 4)} Å`",
         f"- Direct all-top-k-pose max-atom displacement median / mean: `{fmt(paired['all_poses_direct_max_atom_displacement_angstrom']['median'], 4)}` / `{fmt(paired['all_poses_direct_max_atom_displacement_angstrom']['mean'], 4)} Å`",
         f"- Accepted-pose direct max-atom displacement median / mean (N={paired['accepted_poses_direct_max_atom_displacement_angstrom']['n']}): `{fmt(paired['accepted_poses_direct_max_atom_displacement_angstrom']['median'], 4)}` / `{fmt(paired['accepted_poses_direct_max_atom_displacement_angstrom']['mean'], 4)} Å`",
-        f"- Prior Cartesian k=2000 spring No-Op baseline: max |ΔRMSD| ~`3.9e-5 Å` (documented in Step 8 evidence/request); threshold for this gate: median >= `0.05 Å`.",
+        "- Prior Cartesian k=2000 spring No-Op baseline: max |ΔRMSD| ~`3.9e-5 Å` (documented in Step 8 evidence/request); threshold for this gate: median >= `0.05 Å`.",
         f"- Acceptance: `{post_relax['accepted_count']}` accepted / `{post_relax['rejected_count']}` rejected across `{post_relax['total_poses']}` top-k poses; rejected chemistry `{post_relax['rejected_chemistry_count']}`; top-1 accepted cases `{post_relax['top1_accepted_cases']}` / rolled back `{post_relax['top1_rejected_cases']}`",
         f"- Top-1 reject reasons: `{json.dumps(post_relax['top1_reject_reasons'], sort_keys=True)}`; all reject reasons: `{json.dumps(post_relax['all_reject_reasons'], sort_keys=True)}`",
         f"- Internal-coordinate representation: `{post_relax['representations_observed']}`; optimizer: `{post_relax['optimizers_observed']}`; DOF median/min/max `{fmt(post_relax['dof_median'], 1)}` / `{post_relax['dof_min']}` / `{post_relax['dof_max']}` (rigid-body 6 + rotatable torsions); rotatable bonds median/min/max `{fmt(post_relax['rotatable_bonds_median'], 1)}` / `{post_relax['rotatable_bonds_min']}` / `{post_relax['rotatable_bonds_max']}`",

@@ -25,11 +25,8 @@ import argparse
 import hashlib
 import json
 import pickle
-import shutil
 import statistics
-import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -510,7 +507,8 @@ def bench_single_case(native, cid: str, data: dict[str, Any], settings: dict[str
     samples = []
     for _ in range(repeats):
         samples.append(_sample_with_cache_init(native, data, settings) if use_cache else _sample_record(native, data, settings, use_cache=False, cache_init_ms=0.0))
-    med = lambda key: float(statistics.median([s[key] for s in samples]))
+    def med(key: str) -> float:
+        return float(statistics.median([s[key] for s in samples]))
     first = samples[0]
     deterministic = all(
         s["top1_score"] == first["top1_score"] and s["top1_coords_sha256"] == first["top1_coords_sha256"]
@@ -604,7 +602,8 @@ def bench_batch(native, data_list: list[dict[str, Any]], settings: dict[str, Any
             "cache_hit_rate": (cache_hits / len(data_list)) if data_list else 0.0,
             "per_ligand": per_ligand,
         })
-    med = lambda key: float(statistics.median([r[key] for r in repeats_out]))
+    def med(key: str) -> float:
+        return float(statistics.median([r[key] for r in repeats_out]))
     first = repeats_out[0]
     deterministic = all(
         [(p["top1_score"], p["top1_coords_sha256"]) for p in r["per_ligand"]]
