@@ -211,7 +211,7 @@
       "total_covered_count": 285
     },
     "claim_safe": false,
-    "disk_free_gib_end": 99.91263580322266,
+    "disk_free_gib_end": 131.11476516723633,
     "generated_at_utc": "2026-12-25T17:44:01Z",
     "lit_pcba": {
       "calibrated": false,
@@ -353,7 +353,7 @@
     "wall_sec": 43.9787204209988,
     "within_cap": true
   },
-  "generated_at_utc": "2026-12-25T18:15:23Z",
+  "generated_at_utc": "2026-12-25T18:28:13Z",
   "honest_gaps": [
     "CASF-2016: 283/285 scored; 3kwa and 4ea2 failed due RDKit/native explicit-H valence segfaults (no fabricated scores).",
     "R4 pose gate locally evaluates only CASF-85 (82/85 ok; failures 4ea2 segfault, 4llx/4twp unsupported Ni receptor) and Sealed-R3 allowed cases (180/180 ok: Source C-87 + non-C 93); PB-120 and PB-Unseen-100 input structures (220 cases) and 2 CASF-85 failures are unscored gaps. Drug-like-398 target >63.6% is NOT met on the locally evaluable 178-case partial (R4 48.0% vs R3.5 46.3%, N=175 ok; +3 cases); PB Chem-Valid top1 100% on local ok cases.",
@@ -457,7 +457,7 @@
     "schema_id": "betelgeuze.step10_waveB_metal_v2_ab/1.0.0"
   },
   "model": {
-    "forward_equations": "z=(x-feature_mean)/max(feature_std,1e-6); h1=tanh(z@w1+b1); h2=tanh(h1@w2+b2); y=(h2@w3+b3)+z@linear_w+linear_b per member; pose_score=anchor_base_score + alpha_max*tanh(mean_m y_pose_m/alpha_max) + clash_wall(clash_min_ratio); clash_wall=wall_weight*clip((ratio_high-ratio)/(ratio_high-ratio_low),0,1) if ratio<ratio_high else 0; predicted_pKd=pkd_bias+pkd_scale*mean_m y_vs_m; vs_rank_score=-predicted_pKd; confidence_tier by max(pose_member_std, vs member_pkd_std) <=0.5 high / <=1.2 medium / else low; applicability_warning non-null for heavy<8 or >80, rotors>30, clash_ratio<0.80, std>1.2, or non-finite features.",
+    "forward_equations": "z=(x-feature_mean)/max(feature_std,1e-6); h1=tanh(z@w1+b1); h2=tanh(h1@w2+b2); y=(h2@w3+b3)+z@linear_w+linear_b per member; pose_score=anchor_base_score + alpha_max*tanh(mean_m y_pose_m/alpha_max) + clash_wall(clash_min_ratio); clash_wall=wall_weight*clip((ratio_high-ratio)/(ratio_high-ratio_low),0,1) if ratio<ratio_high else 0; member_pkd_m=pkd_scale_m*y_vs_m+pkd_bias_m; predicted_pKd=mean_m member_pkd_m; vs_rank_score=-predicted_pKd; confidence_tier by max(pose_member_std, std(member_pkd_m)) <=0.5 high / <=1.2 medium / else low; applicability_warning non-null for heavy<8 or >80, rotors>30, clash_ratio<0.80, std>1.2, or non-finite features.",
     "load": "load_r4_rescorer(path: str|Path|None = None) -> R4PoseVSRescorer (default sibling JSON; FileNotFoundError if missing)",
     "module": "betelgeuze_engine_v2.docking.rescorer_r4_pose_vs",
     "parity_note": "w3 Rust native score_r4_pose_vs_batch can parity-test against runtime forward from feature vectors; feature_names first 16 pair channels then clash/surface/elec/dir/count/domain/hydrophobic/anchor/baseline_r35_delta (35D).",
@@ -2091,6 +2091,31 @@
     ],
     "note": "ONLY CASF-85 and allowed Sealed-R3 (Source C-87 + non-C 93) evaluated; Sealed-R4-Drug/R5 data never read/trained/evaluated; PB-120/PB-Unseen input structures missing locally."
   },
+  "schema_alignment_fix": {
+    "fixed_day0_schema_requirement": "pkd_scale and pkd_bias must live inside every vs_affinity_head.members[i]; top level has only members + confidence_thresholds",
+    "metric_numbers_changed": false,
+    "new_runtime_module_sha256": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+    "new_weights_json_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+    "old_runtime_module_sha256": "55bbbaede9d99df450d6dfb423d90df73dfe88ba6843d351725a7a57819ce18c",
+    "old_weights_json_sha256": "70523f2144b6df38bcd31e024c6f39b6b2009fb03d1d444c5901bfe41f47ebee",
+    "per_member_pkd_scale_bias": [
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "prediction_invariance_proof": "fixed 64x35 feature matrix loaded from /tmp/r4_prefix_features.npz: pose_score, predicted_pKd, vs_rank_score max abs diff 0.0; bitwise identical predicted_pKd; confidence_tier/applicability_warning mismatches 0",
+    "status": "FIXED",
+    "top_level_pkd_fields_present": []
+  },
   "schema_id": "betelgeuze.step10_waveB_w1_report/1.0.0",
   "scientific_validity_green": false,
   "scientifically_validated": false,
@@ -2234,7 +2259,7 @@
     },
     "module": {
       "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
-      "sha256": "55bbbaede9d99df450d6dfb423d90df73dfe88ba6843d351725a7a57819ce18c"
+      "sha256": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa"
     },
     "pose_metrics": {
       "ensemble_val": {
@@ -2370,9 +2395,22 @@
           "high_max_std": 0.5,
           "medium_max_std": 1.2
         },
+        "member_pkd_scale_bias": [
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ],
         "members": 3,
-        "pkd_bias": 0.0,
-        "pkd_scale": 1.0
+        "top_level_pkd_fields_present": []
       }
     },
     "scientific_validity_green": false,
@@ -2442,9 +2480,9 @@
     },
     "wall_sec": 100.2660560430013,
     "weights_json": {
-      "bytes": 312744,
+      "bytes": 312854,
       "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
-      "sha256": "70523f2144b6df38bcd31e024c6f39b6b2009fb03d1d444c5901bfe41f47ebee"
+      "sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8"
     }
   }
 }

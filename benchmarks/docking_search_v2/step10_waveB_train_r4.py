@@ -678,6 +678,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             n += 1
         return {"n": n, "top1_success": succ, "top1_acc": (succ / n) if n else None, "median_top1_rmsd": float(np.median(rmsds)) if rmsds else None}
 
+    # Fixed Day-0 schema: pkd_scale/pkd_bias belong inside each VS member,
+    # not at top level of vs_affinity_head.
+    vs_members_export = [
+        {**m, "pkd_scale": 1.0, "pkd_bias": 0.0} for m in vs_members
+    ]
     payload = {
         "schema_id": SCHEMA_ID,
         "version": VERSION,
@@ -704,9 +709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "members": pose_members,
         },
         "vs_affinity_head": {
-            "members": vs_members,
-            "pkd_scale": 1.0,
-            "pkd_bias": 0.0,
+            "members": vs_members_export,
             "confidence_thresholds": {
                 "high_max_std": 0.5,
                 "medium_max_std": 1.2,

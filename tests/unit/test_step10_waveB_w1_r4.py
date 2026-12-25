@@ -70,7 +70,11 @@ def test_schema_json_contract() -> None:
     vh = payload["vs_affinity_head"]
     assert len(vh["members"]) >= 3
     assert vh["confidence_thresholds"] == {"high_max_std": 0.5, "medium_max_std": 1.2}
-    assert math.isfinite(float(vh["pkd_scale"])) and math.isfinite(float(vh["pkd_bias"]))
+    assert "pkd_scale" not in vh and "pkd_bias" not in vh
+    for m in vh["members"]:
+        assert set(m) >= {"seed", "mlp", "linear_w", "linear_b", "feature_mean", "feature_std", "pkd_scale", "pkd_bias"}
+        assert math.isfinite(float(m["pkd_scale"]))
+        assert math.isfinite(float(m["pkd_bias"]))
     rescorer = load_r4_rescorer(MODEL_PATH)
     assert isinstance(rescorer, R4PoseVSRescorer)
 
@@ -119,7 +123,10 @@ def _manual_forward(payload: dict, pose_x: np.ndarray, vs_x: np.ndarray) -> tupl
     pose_score = anchor + alpha * math.tanh(raw_mean / alpha) + wall
     vh = payload["vs_affinity_head"]
     vs_raw = [member_forward(m, vs_x) for m in vh["members"]]
-    pkd_members = [float(vh["pkd_bias"]) + float(vh["pkd_scale"]) * v for v in vs_raw]
+    pkd_members = [
+        float(m["pkd_bias"]) + float(m["pkd_scale"]) * v
+        for m, v in zip(vh["members"], vs_raw)
+    ]
     pkd = float(np.mean(pkd_members))
     vs_rank = -pkd
     std = float(max(np.std(pkd_members), pose_std))
@@ -315,3 +322,64 @@ def test_score_pose_integration_1gpk(tmp_path: Path) -> None:
     batch = rescorer.score_poses_batch(r2_ctx, [coords, coords], [terms, terms])
     assert len(batch) == 2
     assert batch[0] == batch[1]
+
+
+def test_real_default_model_load_35d_and_predictions() -> None:
+    payload = json.loads(MODEL_PATH.read_text(encoding="utf-8"))
+    vh = payload["vs_affinity_head"]
+    assert "pkd_scale" not in vh and "pkd_bias" not in vh
+    assert all(
+        "pkd_scale" in m and "pkd_bias" in m for m in vh["members"]
+    )
+    rescorer = load_r4_rescorer()  # default real JSON
+    rng = np.random.default_rng(1234)
+    x = rng.normal(size=(8, N_FEATURES))
+    x[:, FEATURE_INDEX["clash_min_distance_ratio"]] = [0.70, 0.78, 0.85, 0.95, 0.65, 0.79, 0.9, 1.0]
+    x[:, FEATURE_INDEX["lig_heavy_atoms"]] = [10, 20, 30, 40, 50, 60, 70, 25]
+    x[:, FEATURE_INDEX["lig_rotatable_bonds"]] = [2, 5, 8, 10, 12, 15, 20, 4]
+    out = rescorer.predict_from_feature_vectors(x, x)
+    assert len(out) == 8
+    for row in out:
+        assert set(row) == {
+            "pose_score",
+            "predicted_pKd",
+            "vs_rank_score",
+            "confidence_tier",
+            "applicability_warning",
+        }
+        assert math.isfinite(row["pose_score"])
+        assert math.isfinite(row["predicted_pKd"])
+        assert math.isfinite(row["vs_rank_score"])
+        assert row["confidence_tier"] in {"high", "medium", "low"}
+        assert row["applicability_warning"] is None or isinstance(
+            row["applicability_warning"], str
+        )
+    assert out[0]["applicability_warning"] is not None
+    assert "clash_min_ratio" in out[0]["applicability_warning"]
+
+
+def test_per_member_pkd_scale_bias_and_missing_field_failure() -> None:
+    payload = json.loads(MODEL_PATH.read_text(encoding="utf-8"))
+    vh = payload["vs_affinity_head"]
+    assert "pkd_scale" not in vh and "pkd_bias" not in vh
+    for idx, m in enumerate(vh["members"]):
+        m["pkd_scale"] = 0.5 + 0.25 * idx
+        m["pkd_bias"] = 1.5 * (idx + 1)
+    mod = R4PoseVSRescorer(payload)
+    rng = np.random.default_rng(99)
+    x = rng.normal(size=(2, N_FEATURES))
+    x[:, FEATURE_INDEX["clash_min_distance_ratio"]] = 0.9
+    x[:, FEATURE_INDEX["lig_heavy_atoms"]] = 25
+    x[:, FEATURE_INDEX["lig_rotatable_bonds"]] = 4
+    out = mod.predict_from_feature_vectors(x, x)
+    _ps, pkd, vsrank, _std, _wall = _manual_forward(payload, x[0], x[0])
+    assert out[0]["predicted_pKd"] == pytest.approx(pkd, abs=1e-12)
+    assert out[0]["vs_rank_score"] == pytest.approx(vsrank, abs=1e-12)
+    bad = copy.deepcopy(payload)
+    del bad["vs_affinity_head"]["members"][0]["pkd_scale"]
+    with pytest.raises(ValueError, match="missing pkd_scale"):
+        R4PoseVSRescorer(bad)
+    bad2 = copy.deepcopy(payload)
+    del bad2["vs_affinity_head"]["members"][1]["pkd_bias"]
+    with pytest.raises(ValueError, match="missing pkd_bias"):
+        R4PoseVSRescorer(bad2)

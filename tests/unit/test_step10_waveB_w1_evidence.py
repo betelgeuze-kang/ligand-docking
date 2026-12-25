@@ -32,6 +32,28 @@ def test_r4_report_schema_archive_and_training() -> None:
     assert tr["schema_summary"]["n_features"] == 35
     assert tr["schema_summary"]["pose_head"]["members"] == 3
     assert tr["schema_summary"]["vs_affinity_head"]["members"] == 3
+    assert tr["schema_summary"]["vs_affinity_head"]["top_level_pkd_fields_present"] == []
+    assert tr["schema_summary"]["vs_affinity_head"]["member_pkd_scale_bias"] == [
+        [1.0, 0.0], [1.0, 0.0], [1.0, 0.0]
+    ]
+    assert report["schema_alignment_fix"]["status"] == "FIXED"
+    assert report["schema_alignment_fix"]["top_level_pkd_fields_present"] == []
+    assert report["schema_alignment_fix"]["metric_numbers_changed"] is False
+    # Live file hashes recorded in report must match actual committed files.
+    import hashlib
+
+    weights_path = ROOT / "betelgeuze_engine_v2" / "docking" / "rescorer_r4_pose_vs.json"
+    module_path = ROOT / "betelgeuze_engine_v2" / "docking" / "rescorer_r4_pose_vs.py"
+    assert tr["weights_json"]["sha256"] == hashlib.sha256(weights_path.read_bytes()).hexdigest()
+    assert tr["module"]["sha256"] == hashlib.sha256(module_path.read_bytes()).hexdigest()
+    assert (
+        report["schema_alignment_fix"]["new_weights_json_sha256"]
+        == tr["weights_json"]["sha256"]
+    )
+    assert (
+        report["schema_alignment_fix"]["new_runtime_module_sha256"]
+        == tr["module"]["sha256"]
+    )
     assert tr["anti_leakage"]["train_overlap_with_excluded_union"] == []
     assert tr["anti_leakage"]["sealed_r4_or_r5_read_or_used"] is False
     assert tr["anti_leakage"]["train_cases_used"] >= 3700
