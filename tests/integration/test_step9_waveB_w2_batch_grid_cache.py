@@ -330,7 +330,9 @@ def test_metal_and_water_options_fail_closed_until_supported_and_flow_when_prese
         assert option_name in str(failed["error"])
 
 
-def test_cli_new_option_defaults_forwarding_and_fail_closed() -> None:
+def test_cli_new_option_defaults_forwarding_and_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from betelgeuze_app import cli as app_cli
 
     parser = app_cli._dock_parser()
@@ -435,13 +437,33 @@ def test_cli_new_option_defaults_forwarding_and_fail_closed() -> None:
                 "--metal-coordination",
                 "--keep-binding-waters",
                 "--search-backend",
-                "hip_ils",
+                "rust_ils",
             ]
         ) == 0
         assert seen[-1] == {
             "grid_precision": "f32",
             "metal_coordination": True,
             "keep_binding_waters": True,
+            "search_backend": "rust_ils",
+        }
+        assert app_cli._run_dock(
+            [
+                "--receptor",
+                "r.pdb",
+                "--ligand",
+                "l.sdf",
+                "--out-dir",
+                "out-hip",
+                "--grid-precision",
+                "f32",
+                "--search-backend",
+                "hip_ils",
+            ]
+        ) == 0
+        assert seen[-1] == {
+            "grid_precision": "f32",
+            "metal_coordination": False,
+            "keep_binding_waters": False,
             "search_backend": "hip_ils",
         }
     finally:
@@ -450,10 +472,13 @@ def test_cli_new_option_defaults_forwarding_and_fail_closed() -> None:
         else:
             sys.modules["betelgeuze_app.docking_pipeline"] = old_module
 
-    # Real pipeline: hip_ils unavailable fails closed with explicit error code.
+    # Real pipeline: hip_ils unavailable fails closed with explicit error code
+    # (force the optional provider unavailable so this is deterministic whether
+    # or not a GPU provider library is present in the host environment).
     import contextlib
     import io
 
+    _install_fake_hip_provider(monkeypatch, available=False)
     hip_out = io.StringIO()
     with contextlib.redirect_stdout(hip_out):
         rc = app_cli._run_dock(
@@ -483,6 +508,37 @@ def test_cli_new_option_defaults_forwarding_and_fail_closed() -> None:
     assert payload["error_code"] == "hip_ils_unavailable"
     assert "no CPU fallback" in payload["error"]
 
+    # HIP ILS + metal/water/flex physics always fails closed before provider
+    # availability is consulted.
+    metal_out = io.StringIO()
+    with contextlib.redirect_stdout(metal_out):
+        rc_metal = app_cli._run_dock(
+            [
+                "--receptor",
+                str(ASG_RECEPTOR),
+                "--ligand",
+                str(ETHANOL_SDF),
+                "--out-dir",
+                str(Path("/tmp") / f"waveB_cli_hip_metal_{os.getpid()}"),
+                "--grid-precision",
+                "f64",
+                "--search-backend",
+                "hip_ils",
+                "--metal-coordination",
+                "--ils-exhaustiveness",
+                "1",
+                "--ils-n-polish",
+                "1",
+                "--no-refine",
+                "--conformers",
+                "1",
+            ]
+        )
+    metal_payload = json.loads(metal_out.getvalue())
+    assert rc_metal == 1
+    assert metal_payload["status"] == "failed"
+    assert metal_payload["error_code"] == "hip_ils_unsupported_physics"
+
 
 def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
     tmp_path: Path,
@@ -507,7 +563,7 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         "grid_precision": "f32",
         "metal_coordination": True,
         "keep_binding_waters": True,
-        "search_backend": "hip_ils",
+        "search_backend": "rust_ils",
         "clean_rcsb_receptor": True,
     }
     fake_hip_available = {
@@ -564,13 +620,13 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         assert explicit_json["options"]["grid_precision"] == "f32"
         assert explicit_json["options"]["metal_coordination"] is True
         assert explicit_json["options"]["keep_binding_waters"] is True
-        assert explicit_json["options"]["search_backend"] == "hip_ils"
+        assert explicit_json["options"]["search_backend"] == "rust_ils"
         assert explicit_json["options"]["clean_rcsb_receptor"] is True
         assert explicit_json["options"]["receptor_cleaning"] == "rcsb_opt_in"
         assert explicit_json["grid_precision"] == "f32"
         assert explicit_json["metal_coordination"] is True
         assert explicit_json["keep_binding_waters"] is True
-        assert explicit_json["search_backend"] == "hip_ils"
+        assert explicit_json["search_backend"] == "rust_ils"
         assert explicit_json["clean_rcsb_receptor"] is True
         assert explicit_json["receptor_cleaning"] == "rcsb_opt_in"
         explicit_job = _wait_job_terminal(client, explicit_json["job_id"])
@@ -578,7 +634,7 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         assert seen[-1]["grid_precision"] == "f32"
         assert seen[-1]["metal_coordination"] is True
         assert seen[-1]["keep_binding_waters"] is True
-        assert seen[-1]["search_backend"] == "hip_ils"
+        assert seen[-1]["search_backend"] == "rust_ils"
         assert seen[-1]["clean_rcsb_receptor"] is True
         assert seen[-1]["receptor_cleaning"] == "rcsb_opt_in"
 
@@ -597,7 +653,7 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         batch_json = batch.json()
         batch_id = batch_json["batch_id"]
         assert batch_json["grid_precision"] == "f32"
-        assert batch_json["search_backend"] == "hip_ils"
+        assert batch_json["search_backend"] == "rust_ils"
         assert batch_json["metal_coordination"] is True
         assert batch_json["keep_binding_waters"] is True
         assert batch_json["options"]["grid_precision"] == "f32"
@@ -606,7 +662,7 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
         assert final_batch["count"] == 2
         assert all(job["status"] == "succeeded" for job in final_batch["jobs"])
         assert final_batch["grid_precision"] == "f32"
-        assert final_batch["search_backend"] == "hip_ils"
+        assert final_batch["search_backend"] == "rust_ils"
         assert final_batch["metal_coordination"] is True
         assert final_batch["keep_binding_waters"] is True
         assert final_batch["grid_cache_hits"] == 0
@@ -617,14 +673,68 @@ def test_api_option_defaults_validation_forwarding_and_hip_fail_closed(
             (tmp_path / "api" / "batches" / f"{batch_id}.json").read_text()
         )
         assert metadata["grid_precision"] == "f32"
-        assert metadata["search_backend"] == "hip_ils"
+        assert metadata["search_backend"] == "rust_ils"
         assert metadata["metal_coordination"] is True
         assert metadata["keep_binding_waters"] is True
         assert metadata["grid_cache_enabled"] is True
         for job in final_batch["jobs"]:
             assert job["options"]["grid_precision"] == "f32"
             assert job["grid_precision"] == "f32"
-            assert job["search_backend"] == "hip_ils"
+            assert job["search_backend"] == "rust_ils"
+
+        # HIP ILS alone forwards normally on the fake provider/executor; HIP ILS
+        # combined with unsupported metal/water/flex physics fails closed HTTP
+        # 400 hip_ils_unsupported_physics regardless of provider availability.
+        hip_only_payload = {
+            **upload_payload,
+            "grid_precision": "f32",
+            "search_backend": "hip_ils",
+            "clean_rcsb_receptor": True,
+        }
+        hip_only = client.post("/api/v1/docking/jobs", json=hip_only_payload)
+        assert hip_only.status_code == 202, hip_only.text
+        hip_only_json = hip_only.json()
+        assert hip_only_json["search_backend"] == "hip_ils"
+        assert hip_only_json["options"]["search_backend"] == "hip_ils"
+        hip_only_job = _wait_job_terminal(client, hip_only_json["job_id"])
+        assert hip_only_job["status"] == "succeeded"
+        assert seen[-1]["search_backend"] == "hip_ils"
+        for field_name in (
+            "metal_coordination",
+            "keep_binding_waters",
+            "flex_residues",
+        ):
+            field_value: Any = ["A:2"] if field_name == "flex_residues" else True
+            hip_physics_payload = {
+                **hip_only_payload,
+                field_name: field_value,
+            }
+            rejected_single = client.post(
+                "/api/v1/docking/jobs", json=hip_physics_payload
+            )
+            assert rejected_single.status_code == 400, rejected_single.text
+            assert (
+                rejected_single.json()["error_code"]
+                == "hip_ils_unsupported_physics"
+            )
+            rejected_batch = client.post(
+                "/api/v1/docking/batches",
+                json={
+                    **hip_physics_payload,
+                    "ligand": None,
+                    "ligands": [
+                        {
+                            "filename": "ligand_a.sdf",
+                            "content": LIGAND_SDF_MIN,
+                        }
+                    ],
+                },
+            )
+            assert rejected_batch.status_code == 400, rejected_batch.text
+            assert (
+                rejected_batch.json()["error_code"]
+                == "hip_ils_unsupported_physics"
+            )
 
         # Invalid new option values are HTTP 400 (single and batch).
         for field_name, bad_value in (

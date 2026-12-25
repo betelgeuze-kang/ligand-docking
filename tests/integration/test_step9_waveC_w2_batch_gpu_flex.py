@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import contextlib
 import copy
-import dataclasses
 import io
 import json
 import os
@@ -376,6 +375,43 @@ def test_batch_api_hip_ils_unavailable_fails_closed_zero_jobs(
         )
 
 
+def test_batch_api_hip_ils_direct_default_precision_uses_provider_f32(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_api_env(monkeypatch)
+    _module, batch_calls, single_calls = _install_mock_provider(monkeypatch)
+    receptor_text = ASG_RECEPTOR.read_text(encoding="utf-8")
+    app = create_app(work_dir=tmp_path / "api-default-precision")
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/docking/batches",
+            json={
+                "receptor": {
+                    "filename": "asg_heavy.pdb",
+                    "content": receptor_text,
+                },
+                "ligand_smiles": ["CCO", "CCN"],
+                "search_backend": "hip_ils",
+                "pocket": POCKET,
+                "top_k": 1,
+                "refine": False,
+                "max_conformers": 1,
+                "rescorer": "off",
+            },
+        )
+        assert response.status_code == 202, response.text
+        batch_id = response.json()["batch_id"]
+        batch = _wait_batch_terminal(client, batch_id)
+        assert batch["status"] == "succeeded", batch
+        assert batch_calls and len(batch_calls) == 1
+        assert batch_calls[0]["case_count"] == 2
+        assert batch_calls[0]["kwargs"]["grid_precision"] == "f32"
+        assert single_calls == []
+        assert batch["grid_precision"] == "f32"
+        assert all(job["grid_precision"] == "f32" for job in batch["jobs"])
+
+
 @pytest.mark.parametrize(
     ("extra", "expected_error"),
     [
@@ -434,7 +470,9 @@ def test_batch_api_hip_ils_physics_combinations_fail_closed(
         ([""], "flex_residues_invalid"),
         (["A:1", "A:2", "A:3", "A:4", "A:5"], "flex_residues_invalid"),
         (["A:999"], "flex_residues_invalid"),
-        (["A:1"], "flex_residues_unsupported"),
+        (["A:1"], "flex_residues_invalid"),  # ALA is fail-closed
+        (["A:6"], "flex_residues_invalid"),  # GLY is fail-closed
+        (["A:2", "A:2"], "flex_residues_invalid"),  # duplicate
     ],
 )
 def test_flex_residues_api_validation_fail_closed(
@@ -532,27 +570,13 @@ def test_flex_residues_wrong_type_and_api_supported_hook(
         assert wrong_type.json()["error_code"] == "flex_residues_invalid"
         assert seen == []
 
-    # Simulate a w1 flex-capable ScorerV2Config field: validation and
-    # forwarding become available without changing the default path.
-    original_config = dp._ORIGINAL_SCORER_V2_CONFIG
-    field_defs = []
-    for field in dataclasses.fields(original_config):
-        default = (
-            field.default
-            if field.default is not dataclasses.MISSING
-            else field.default_factory
-        )
-        field_defs.append((field.name, field.type, default))
-    field_defs.append(("flex_residues", tuple[str, ...], ()))
-    fake_config_cls = dataclasses.make_dataclass(
-        "WaveCFakeFlexScorerV2Config",
-        field_defs,
-        frozen=True,
-    )
-    monkeypatch.setattr(dp, "ScorerV2Config", fake_config_cls)
+    # Real w1 flex capability probe: config field + flex_sidechains module API
+    # + ScorerV2Session.joint_refine_poses are all available on merged main.
     support = dp.flex_residues_option_support()
     assert support["supported"] is True
     assert support["config_field"] == "flex_residues"
+    assert support["module_supported"] is True
+    assert support["session_joint_refine"] is True
 
     app_supported = create_app(work_dir=tmp_path / "api-supported", executor=executor)
     with TestClient(app_supported) as client:
@@ -568,13 +592,13 @@ def test_flex_residues_wrong_type_and_api_supported_hook(
                 "top_k": 1,
                 "refine": False,
                 "max_conformers": 1,
-                "flex_residues": [" A:1 ", "A:2"],
+                "flex_residues": [" A:2 ", "A:3"],
             },
         )
         assert response.status_code == 202, response.text
         submitted = response.json()
-        assert submitted["flex_residues"] == ["A:1", "A:2"]
-        assert submitted["options"]["flex_residues"] == ["A:1", "A:2"]
+        assert submitted["flex_residues"] == ["A:2", "A:3"]
+        assert submitted["options"]["flex_residues"] == ["A:2", "A:3"]
         deadline = time.monotonic() + 15.0
         while time.monotonic() < deadline:
             job = client.get(
@@ -584,8 +608,8 @@ def test_flex_residues_wrong_type_and_api_supported_hook(
                 break
             time.sleep(0.02)
         assert job["status"] == "succeeded"
-        assert seen and seen[-1]["flex_residues"] == ["A:1", "A:2"]
-        assert job["summary"]["flex_residues"] == ["A:1", "A:2"]
+        assert seen and seen[-1]["flex_residues"] == ["A:2", "A:3"]
+        assert job["summary"]["flex_residues"] == ["A:2", "A:3"]
         metadata = json.loads(
             (
                 tmp_path
@@ -602,7 +626,7 @@ def test_flex_residues_wrong_type_and_api_supported_hook(
             / "request.json"
         ).is_file() else {}
         if metadata:
-            assert metadata["options"]["flex_residues"] == ["A:1", "A:2"]
+            assert metadata["options"]["flex_residues"] == ["A:2", "A:3"]
 
 
 def test_pipeline_flex_residues_contract_and_supported_hook(
@@ -637,9 +661,11 @@ def test_pipeline_flex_residues_contract_and_supported_hook(
     )
 
     for name, flex, expected_code in (
-        ("valid-pre-w1", ["A:1"], "flex_residues_unsupported"),
         ("nonexistent", ["A:999"], "flex_residues_invalid"),
         ("malformed", ["A:one"], "flex_residues_invalid"),
+        ("ala-fail-closed", ["A:1"], "flex_residues_invalid"),
+        ("gly-fail-closed", ["A:6"], "flex_residues_invalid"),
+        ("duplicate", ["A:2", "A:2"], "flex_residues_invalid"),
         (
             "over-limit",
             ["A:1", "A:2", "A:3", "A:4", "A:5"],
@@ -663,44 +689,92 @@ def test_pipeline_flex_residues_contract_and_supported_hook(
         ETHANOL_SDF,
         tmp_path / "hip-flex",
         pocket=POCKET,
-        flex_residues=["A:1"],
+        flex_residues=["A:2"],
         search_backend="hip_ils",
         **fast_kwargs,
     )
     assert hip_flex["status"] == "failed"
     assert hip_flex["error_code"] == "hip_ils_unsupported_physics"
 
-    original_config = dp._ORIGINAL_SCORER_V2_CONFIG
-    field_defs = []
-    for field in dataclasses.fields(original_config):
-        default = (
-            field.default
-            if field.default is not dataclasses.MISSING
-            else field.default_factory
-        )
-        field_defs.append((field.name, field.type, default))
-    field_defs.append(("flex_residues", tuple[str, ...], ()))
-    fake_config_cls = dataclasses.make_dataclass(
-        "WaveCPipelineFakeFlexScorerV2Config",
-        field_defs,
-        frozen=True,
-    )
-    monkeypatch.setattr(dp, "ScorerV2Config", fake_config_cls)
     supported = dp.run_docking_pipeline(
         CHARGED_RECEPTOR,
         ETHANOL_SDF,
         tmp_path / "supported",
         pocket=POCKET,
-        flex_residues=["A:1", "A:2"],
+        flex_residues=["A:2"],
         **fast_kwargs,
     )
     assert supported["status"] == "ok", supported.get("error")
-    assert supported["flex_residues"] == ["A:1", "A:2"]
+    assert supported["flex_residues"] == ["A:2"]
     assert supported["claim_safe"] is False
+    assert supported["flex_sidechains"]["enabled"] is True
+    assert supported["flex_sidechains"]["requested"] == ["A:2"]
+    assert supported["flex_sidechains"]["residues"][0]["key"] == "A:2"
+    assert supported["flex_sidechains"]["residues"][0]["chi_count"] == 4
+    refinement = supported["flex_refinement"]
+    assert refinement["enabled"] is True
+    assert refinement["flex_residues"] == ["A:2"]
+    assert refinement["flex_atom_indices"]
+    assert refinement["poses_refined"] >= 1
+    geometry = supported["geometry_validation"]
+    assert geometry["max_bond_length_deviation_angstrom"] < 1.0e-6
+    assert geometry["max_bond_angle_deviation_degrees"] < 1.0e-4
+    assert (
+        geometry["max_chirality_signed_volume_deviation_angstrom3"]
+        < 1.0e-6
+    )
+    assert supported["flex_geometry_validation"] == geometry
+    assert len(supported["chi_angles"]) == 4
+    assert len(supported["chi_angles_by_residue"]["A:2"]) == 4
+    top = supported["ranking"][0]
+    assert top["flex_refined_score"] <= top["flex_initial_score"] + 1.0e-9
+    assert top["score"] == top["flex_refined_score"]
+    assert top["score_terms"]["total_score"] == top["score"]
+    assert top["flex_chi_final_deg"]["A:2"]
+    assert top["flex_chi_delta_deg"]["A:2"]
+    assert len(top["flex_coordinates"]) == len(
+        refinement["flex_atom_indices"]
+    )
+    assert top["geometry_validation"]["max_bond_length_deviation_angstrom"] < 1.0e-6
+    assert isinstance(top["validity"], dict)
+    pose_json = json.loads(
+        Path(supported["top_poses_json_path"]).read_text(encoding="utf-8")
+    )
+    assert pose_json["poses"][0]["refined_score"] == top["flex_refined_score"]
+    assert pose_json["poses"][0]["flex_chi_final_deg"]["A:2"]
+    assert pose_json["poses"][0]["geometry_validation"]
+    assert Path(supported["top_poses_sdf_path"]).is_file()
     summary = json.loads(
         (tmp_path / "supported" / "summary.json").read_text(encoding="utf-8")
     )
-    assert summary["flex_residues"] == ["A:1", "A:2"]
+    assert summary["flex_residues"] == ["A:2"]
+    assert summary["flex_sidechains"]["requested"] == ["A:2"]
+    assert summary["flex_refinement"]["enabled"] is True
+    assert summary["geometry_validation"] == geometry
+    assert len(summary["chi_angles"]) == 4
+    assert summary["claim_safe"] is False
+    for key in (
+        "flex_residues",
+        "flex_sidechains",
+        "flex_refinement",
+        "geometry_validation",
+        "chi_angles",
+    ):
+        assert key not in default_result
+
+    # Config-driven flex (w1 benchmark style) is detected and refined too.
+    config_cls = dp._scorer_v2_config_class()
+    config_driven = dp.run_docking_pipeline(
+        CHARGED_RECEPTOR,
+        ETHANOL_SDF,
+        tmp_path / "supported-config",
+        pocket=POCKET,
+        scorer_v2_config=config_cls(flex_residues=["A:2"]),
+        **fast_kwargs,
+    )
+    assert config_driven["status"] == "ok", config_driven.get("error")
+    assert config_driven["flex_residues"] == ["A:2"]
+    assert config_driven["flex_refinement"]["enabled"] is True
 
 
 def test_cli_flex_residues_parser_forwarding_and_fail_closed(
@@ -732,7 +806,14 @@ def test_cli_flex_residues_parser_forwarding_and_fail_closed(
         )
     )
     assert parsed["flex_residues"] == ["A:120", "A:145"]
-    for bad in ("", "A:", "A:abc", "A:1,,A:2", "A:1,A:2,A:3,A:4,A:5"):
+    for bad in (
+        "",
+        "A:",
+        "A:abc",
+        "A:1,,A:2",
+        "A:1,A:2,A:3,A:4,A:5",
+        "A:2,A:2",
+    ):
         with pytest.raises(SystemExit) as excinfo:
             parser.parse_args(
                 [
@@ -815,14 +896,19 @@ def test_cli_flex_residues_parser_forwarding_and_fail_closed(
                 "--conformers",
                 "1",
                 "--flex-residues",
-                "A:1",
+                "A:2",
             ]
         )
     valid_payload = json.loads(out_valid.getvalue())
-    assert rc_valid == 1
-    assert valid_payload["status"] == "failed"
-    assert valid_payload["error_code"] == "flex_residues_unsupported"
-    assert "fail-closed" in valid_payload["error"].lower()
+    assert rc_valid == 0
+    assert valid_payload["status"] == "ok"
+    assert valid_payload["claim_safe"] is False
+    assert valid_payload["flex_residues"] == ["A:2"]
+    assert valid_payload["flex_sidechains"]["enabled"] is True
+    assert valid_payload["flex_refinement"]["enabled"] is True
+    assert valid_payload["geometry_validation"]
+    assert len(valid_payload["chi_angles"]) == 4
+    assert (tmp_path / "cli-valid" / "top_poses.sdf").is_file()
 
     out_invalid = io.StringIO()
     with contextlib.redirect_stdout(out_invalid):
@@ -850,3 +936,307 @@ def test_cli_flex_residues_parser_forwarding_and_fail_closed(
     invalid_payload = json.loads(out_invalid.getvalue())
     assert rc_invalid == 1
     assert invalid_payload["error_code"] == "flex_residues_invalid"
+
+    out_ala = io.StringIO()
+    with contextlib.redirect_stdout(out_ala):
+        rc_ala = app_cli._run_dock(
+            [
+                "--receptor",
+                str(CHARGED_RECEPTOR),
+                "--ligand",
+                str(ETHANOL_SDF),
+                "--out-dir",
+                str(tmp_path / "cli-ala"),
+                "--pocket",
+                json.dumps(POCKET),
+                "--ils-exhaustiveness",
+                "1",
+                "--ils-n-polish",
+                "1",
+                "--no-refine",
+                "--conformers",
+                "1",
+                "--flex-residues",
+                "A:1",
+            ]
+        )
+    ala_payload = json.loads(out_ala.getvalue())
+    assert rc_ala == 1
+    assert ala_payload["error_code"] == "flex_residues_invalid"
+
+    # HIP ILS + metal/water/flex physics fails closed independent of whether
+    # the optional GPU provider library is available in the environment.
+    out_hip_metal = io.StringIO()
+    with contextlib.redirect_stdout(out_hip_metal):
+        rc_hip_metal = app_cli._run_dock(
+            [
+                "--receptor",
+                str(CHARGED_RECEPTOR),
+                "--ligand",
+                str(ETHANOL_SDF),
+                "--out-dir",
+                str(tmp_path / "cli-hip-metal"),
+                "--pocket",
+                json.dumps(POCKET),
+                "--ils-exhaustiveness",
+                "1",
+                "--ils-n-polish",
+                "1",
+                "--no-refine",
+                "--conformers",
+                "1",
+                "--search-backend",
+                "hip_ils",
+                "--metal-coordination",
+            ]
+        )
+    hip_metal_payload = json.loads(out_hip_metal.getvalue())
+    assert rc_hip_metal == 1
+    assert hip_metal_payload["error_code"] == "hip_ils_unsupported_physics"
+
+
+def test_api_real_flex_supported_job_and_batch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _set_api_env(monkeypatch)
+    receptor_text = CHARGED_RECEPTOR.read_text(encoding="utf-8")
+    ligand_text = ETHANOL_SDF.read_text(encoding="utf-8")
+    app = create_app(work_dir=tmp_path / "api-real-flex")
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/docking/jobs",
+            json={
+                "receptor": {
+                    "filename": "charged_heavy.pdb",
+                    "content": receptor_text,
+                },
+                "ligand": {"filename": "ethanol.sdf", "content": ligand_text},
+                "pocket": POCKET,
+                "top_k": 1,
+                "refine": False,
+                "max_conformers": 1,
+                "rescorer": "off",
+                "flex_residues": [" A:2 "],
+            },
+        )
+        assert response.status_code == 202, response.text
+        submitted = response.json()
+        assert submitted["flex_residues"] == ["A:2"]
+        assert submitted["options"]["flex_residues"] == ["A:2"]
+        job_id = submitted["job_id"]
+        deadline = time.monotonic() + 60.0
+        job: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            job = client.get(f"/api/v1/docking/jobs/{job_id}").json()
+            if job["progress"]["terminal"]:
+                break
+            time.sleep(0.02)
+        assert job.get("status") == "succeeded", job
+        assert job["claim_safe"] is False
+        assert job["flex_residues"] == ["A:2"]
+        assert job["flex_sidechains"]["enabled"] is True
+        assert job["flex_sidechains"]["requested"] == ["A:2"]
+        assert job["flex_refinement"]["enabled"] is True
+        assert job["flex_refinement"]["flex_residues"] == ["A:2"]
+        assert job["geometry_validation"]["max_bond_length_deviation_angstrom"] < 1.0e-6
+        assert len(job["chi_angles"]) == 4
+        summary = job["summary"]
+        for key in (
+            "flex_residues",
+            "flex_sidechains",
+            "flex_refinement",
+            "geometry_validation",
+            "chi_angles",
+        ):
+            assert key in summary, key
+        assert summary["flex_residues"] == ["A:2"]
+        assert summary["flex_sidechains"]["residues"][0]["key"] == "A:2"
+        ranking_top = summary["ranking"][0]
+        assert ranking_top["flex_refined_score"] <= (
+            ranking_top["flex_initial_score"] + 1.0e-9
+        )
+        assert ranking_top["flex_chi_final_deg"]["A:2"]
+        assert "top_poses.sdf" in job["artifacts"]
+        sdf = client.get(
+            f"/api/v1/docking/jobs/{job_id}/artifacts/top_poses.sdf"
+        )
+        assert sdf.status_code == 200
+        assert "V2000" in sdf.text
+        poses_json = client.get(
+            f"/api/v1/docking/jobs/{job_id}/artifacts/top_poses.json"
+        ).json()
+        assert poses_json["poses"][0]["flex_chi_final_deg"]["A:2"]
+        assert poses_json["poses"][0]["geometry_validation"]
+
+        batch = client.post(
+            "/api/v1/docking/batches",
+            json={
+                "receptor": {
+                    "filename": "charged_heavy.pdb",
+                    "content": receptor_text,
+                },
+                "ligand_smiles": ["CCO", "CCN"],
+                "pocket": POCKET,
+                "top_k": 1,
+                "refine": False,
+                "max_conformers": 1,
+                "rescorer": "off",
+                "flex_residues": ["A:2"],
+            },
+        )
+        assert batch.status_code == 202, batch.text
+        batch_id = batch.json()["batch_id"]
+        final_batch = _wait_batch_terminal(client, batch_id)
+        assert final_batch["status"] == "succeeded", final_batch
+        assert final_batch["count"] == 2
+        for batch_job in final_batch["jobs"]:
+            assert batch_job["status"] == "succeeded"
+            assert batch_job["flex_residues"] == ["A:2"]
+            assert batch_job["flex_sidechains"]["requested"] == ["A:2"]
+            assert batch_job["flex_refinement"]["enabled"] is True
+            assert batch_job["summary"]["flex_residues"] == ["A:2"]
+            assert "top_poses.sdf" in batch_job["artifacts"]
+            assert "summary.json" in batch_job["artifacts"]
+
+
+def test_pipeline_metal_water_metadata_propagation(tmp_path: Path) -> None:
+    fast_kwargs: dict[str, Any] = {
+        "top_k": 1,
+        "refine": False,
+        "max_conformers": 1,
+        "scorer_version": "v2",
+        "search_engine": "ils",
+        "ils_exhaustiveness": 1,
+        "ils_mc_steps": 1,
+        "ils_n_polish": 1,
+        "ils_thread_count": 1,
+        "rescorer_r2_enabled": False,
+    }
+    result = dp.run_docking_pipeline(
+        CHARGED_RECEPTOR,
+        ETHANOL_SDF,
+        tmp_path / "metal-water",
+        pocket=POCKET,
+        metal_coordination=True,
+        keep_binding_waters=True,
+        **fast_kwargs,
+    )
+    assert result["status"] == "ok", result.get("error")
+    assert result["metal_coordination"] is True
+    assert result["keep_binding_waters"] is True
+    assert isinstance(result["metal_ions"], list)
+    assert result["metal_ion_count"] == len(result["metal_ions"])
+    assert isinstance(result["binding_waters"], list)
+    assert result["binding_water_count"] == len(result["binding_waters"])
+    assert result["binding_waters_present"] is (len(result["binding_waters"]) > 0)
+    summary = json.loads(
+        (tmp_path / "metal-water" / "summary.json").read_text(encoding="utf-8")
+    )
+    assert summary["metal_coordination"] is True
+    assert summary["keep_binding_waters"] is True
+    assert "metal_ions" in summary
+    assert "binding_waters" in summary
+    assert "binding_waters_present" in summary
+    terms = result["ranking"][0]["score_terms"]
+    assert "metal_coordination" in terms
+    assert "water_bridge" in terms
+    assert "water_displacement" in terms
+
+
+def test_batch_api_hip_ils_real_gpu_batch_single_launch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    library_path = os.environ.get("BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY", "")
+    if not library_path or not Path(library_path).is_file():
+        pytest.skip("BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY is not configured")
+    from betelgeuze_engine_v2.docking import hip_ils_provider
+
+    probe = hip_ils_provider.probe()
+    if not probe.get("available"):
+        pytest.skip(
+            "HIP ILS provider library is not available on this host: "
+            f"{probe.get('error_code')}: {probe.get('error')}"
+        )
+    batch_calls: list[int] = []
+    single_calls: list[int] = []
+    real_batch_runner = hip_ils_provider.run_hip_ils_docking_batch
+    real_single_runner = hip_ils_provider.run_hip_ils_docking
+
+    def counting_batch_runner(cases, **kwargs):
+        batch_calls.append(len(cases))
+        return real_batch_runner(cases, **kwargs)
+
+    def counting_single_runner(*args, **kwargs):
+        single_calls.append(1)
+        return real_single_runner(*args, **kwargs)
+
+    monkeypatch.setattr(
+        hip_ils_provider,
+        "run_hip_ils_docking_batch",
+        counting_batch_runner,
+    )
+    monkeypatch.setattr(
+        hip_ils_provider,
+        "run_hip_ils_docking",
+        counting_single_runner,
+    )
+    _set_api_env(monkeypatch)
+    receptor_text = ASG_RECEPTOR.read_text(encoding="utf-8")
+    work_dir = tmp_path / "api-real-gpu"
+    app = create_app(work_dir=work_dir)
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/docking/batches",
+            json={
+                "receptor": {
+                    "filename": "asg_heavy.pdb",
+                    "content": receptor_text,
+                },
+                "ligand_smiles": ["CCO", "CCN", "CCC"],
+                "search_backend": "hip_ils",
+                "grid_precision": "f32",
+                "pocket": POCKET,
+                "top_k": 1,
+                "refine": False,
+                "max_conformers": 1,
+                "rescorer": "off",
+            },
+        )
+        assert response.status_code == 202, response.text
+        batch_id = response.json()["batch_id"]
+        batch = _wait_batch_terminal(client, batch_id, timeout=120.0)
+        assert batch["status"] == "succeeded", batch
+        assert batch["count"] == 3
+        assert batch["hip_ils_batch_launch_count"] == 1
+        provider_batch = batch["hip_ils_provider_batch"]
+        assert provider_batch["launch_count"] == 1
+        assert provider_batch["batch_entrypoint_calls"] == 1
+        assert provider_batch["case_count"] == 3
+        assert batch_calls == [3]
+        assert single_calls == []
+        metadata = json.loads(
+            (
+                work_dir
+                / "batches"
+                / f"{batch_id}.json"
+            ).read_text(encoding="utf-8")
+        )
+        assert metadata["hip_ils_batch_launch_count"] == 1
+        assert metadata["hip_ils_provider_batch"]["launch_count"] == 1
+        for job in batch["jobs"]:
+            assert job["status"] == "succeeded", job
+            assert job["claim_safe"] is False
+            assert job["search_backend"] == "hip_ils"
+            assert job["summary"]["status"] == "ok"
+            assert job["summary"]["claim_safe"] is False
+            assert job["summary"]["search"]["provider_batch"]["launch_count"] == 1
+            assert "top_poses.sdf" in job["artifacts"]
+            assert "summary.json" in job["artifacts"]
+            sdf = client.get(
+                f"/api/v1/docking/jobs/{job['job_id']}/artifacts/top_poses.sdf"
+            )
+            assert sdf.status_code == 200
+            assert "V2000" in sdf.text
+            assert "M  END" in sdf.text

@@ -468,10 +468,11 @@ class _DockingOptionsBase(BaseModel):
         description=(
             "Optional receptor flexible-residue selection as a list of "
             "'CHAIN:RESSEQ' strings (example: ['A:120','A:145']; max 4). "
-            "Fail-closed HTTP 400 flex_residues_invalid for malformed/"
-            "over-limit/nonexistent residues and flex_residues_unsupported "
-            "when w1 flex physics support is unavailable; hip_ils + "
-            "flex_residues fails closed hip_ils_unsupported_physics."
+            "Runs w1 selective sidechain validation and joint ligand/sidechain "
+            "refinement on the flagship v2 ILS path. Fail-closed HTTP 400 "
+            "flex_residues_invalid for malformed/over-limit/duplicate/"
+            "nonexistent/unsupported residues; hip_ils + flex_residues fails "
+            "closed hip_ils_unsupported_physics."
         ),
     )
     clean_rcsb_receptor: bool = Field(
@@ -1833,8 +1834,10 @@ def _validate_job_feature_options(
                 ("keep_binding_waters", "keep_binding_waters_supported"),
             )
             if options.get(name) is True
-            and isinstance(feature, Mapping)
-            and feature.get(cap_key) is False
+            and not (
+                isinstance(feature, Mapping)
+                and feature.get(cap_key) is True
+            )
         ]
         if (
             options.get("flex_residues") is not None
@@ -1997,8 +2000,8 @@ def _validate_job_feature_options(
             ):
                 raise _FeatureUnavailableError(
                     "flex_residues_unsupported: flex_residues requested but "
-                    "Wave C w1 flex-residue physics support is unavailable on "
-                    "this branch; fail-closed (no silent ignore)",
+                    "w1 flex-residue physics support is unavailable in this "
+                    "deployment; fail-closed (no silent ignore)",
                     "flex_residues_unsupported",
                 )
     if options.get("flex_residues") is not None and not _supports_keyword(
@@ -2958,12 +2961,10 @@ def _direct_hip_ils_batch_selected(
         return False
     if options.get("guided_seeds") is True or options.get("post_relax") is True:
         return False
-    if runtime.executor is default_docking_executor:
-        return True
-    # Injected test/custom executors: only take the direct GPU batch path when
-    # an actual provider batch entrypoint is available, preserving legacy
-    # per-job executor behavior otherwise.
-    return _hip_ils_batch_entrypoint_ready()
+    # Direct GPU batch execution is a production default-executor path. Keep
+    # injected executors on the legacy per-job executor contract so dependency
+    # injection remains observable and testable regardless of GPU availability.
+    return runtime.executor is default_docking_executor
 
 
 def _direct_hip_ils_batch_pipeline_kwargs(
@@ -2983,14 +2984,21 @@ def _direct_hip_ils_batch_pipeline_kwargs(
         engine_kwargs["search_engine"] = str(options["search_engine"])
     if options.get("rescorer") is not None:
         engine_kwargs.update(_rescorer_kwargs(str(options["rescorer"])))
+    requested_precision = options.get("grid_precision")
+    if requested_precision is None:
+        # The GPU HIP ILS provider accepts f32 search grids only; default
+        # (unspecified) API option maps to the provider-qualified f32 search
+        # precision.  Explicit f64 remains explicit and is not silently
+        # rewritten (it fails closed at the provider boundary).
+        effective_precision = "f32"
+    else:
+        effective_precision = str(requested_precision)
     call_kwargs: dict[str, Any] = {
         "pocket": pocket,
         "top_k": int(options.get("top_k", 5)),
         "refine": bool(options.get("refine", True)),
         "max_conformers": int(options.get("max_conformers", 8)),
-        "grid_precision": str(
-            options.get("grid_precision", DEFAULT_GRID_PRECISION)
-        ),
+        "grid_precision": effective_precision,
         "metal_coordination": bool(
             options.get("metal_coordination", False)
         ),
@@ -3588,6 +3596,47 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
             else False
         )
     )
+    flex_residues_payload: list[str] | None = None
+    if isinstance(options.get("flex_residues"), (list, tuple)):
+        flex_residues_payload = [
+            str(item) for item in options["flex_residues"]
+        ]
+    elif summary_mapping is not None and isinstance(
+        summary_mapping.get("flex_residues"), (list, tuple)
+    ):
+        flex_residues_payload = [
+            str(item) for item in summary_mapping["flex_residues"]
+        ]
+    flex_sidechains_payload = (
+        summary_mapping.get("flex_sidechains")
+        if summary_mapping is not None
+        else None
+    )
+    flex_refinement_payload = (
+        summary_mapping.get("flex_refinement")
+        if summary_mapping is not None
+        else None
+    )
+    geometry_validation_payload = (
+        summary_mapping.get("geometry_validation")
+        if summary_mapping is not None
+        else None
+    )
+    chi_angles_payload = (
+        summary_mapping.get("chi_angles")
+        if summary_mapping is not None
+        else None
+    )
+    binding_waters_payload = (
+        summary_mapping.get("binding_waters")
+        if summary_mapping is not None
+        else None
+    )
+    metal_ions_payload = (
+        summary_mapping.get("metal_ions")
+        if summary_mapping is not None
+        else None
+    )
     return {
         "job_id": job_id,
         "status": status,
@@ -3622,10 +3671,36 @@ def _job_response(runtime: _Runtime, record: dict[str, Any]) -> dict[str, Any]:
             )
             or "strict"
         ),
-        "flex_residues": (
-            list(options["flex_residues"])
-            if isinstance(options.get("flex_residues"), (list, tuple))
-            else None
+        "flex_residues": flex_residues_payload,
+        **(
+            {"flex_sidechains": dict(flex_sidechains_payload)}
+            if isinstance(flex_sidechains_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"flex_refinement": dict(flex_refinement_payload)}
+            if isinstance(flex_refinement_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"geometry_validation": dict(geometry_validation_payload)}
+            if isinstance(geometry_validation_payload, Mapping)
+            else {}
+        ),
+        **(
+            {"chi_angles": list(chi_angles_payload)}
+            if isinstance(chi_angles_payload, (list, tuple))
+            else {}
+        ),
+        **(
+            {"binding_waters": list(binding_waters_payload)}
+            if isinstance(binding_waters_payload, (list, tuple))
+            else {}
+        ),
+        **(
+            {"metal_ions": list(metal_ions_payload)}
+            if isinstance(metal_ions_payload, (list, tuple))
+            else {}
         ),
         "enumerate_stereoisomers": bool(
             options.get("enumerate_stereoisomers", False)
@@ -4324,6 +4399,16 @@ def _batch_response(
         raw_options.get("keep_binding_waters", False)
         or any(job.get("keep_binding_waters") is True for job in jobs)
     )
+    flex_residues_batch: list[str] | None = None
+    raw_flex = raw_options.get("flex_residues")
+    if isinstance(raw_flex, (list, tuple)):
+        flex_residues_batch = [str(item) for item in raw_flex]
+    else:
+        for job in jobs:
+            job_flex = job.get("flex_residues")
+            if isinstance(job_flex, (list, tuple)):
+                flex_residues_batch = [str(item) for item in job_flex]
+                break
     state = _batch_state_for(runtime, batch_id)
     all_terminal = bool(
         jobs and all(status in TERMINAL_STATUSES for status in statuses)
@@ -4386,6 +4471,11 @@ def _batch_response(
         "metal_coordination": metal_coordination,
         "keep_binding_waters": keep_binding_waters,
         "search_backend": search_backend,
+        **(
+            {"flex_residues": flex_residues_batch}
+            if flex_residues_batch is not None
+            else {}
+        ),
         "grid_cache_hits": int(grid_cache_hits),
         "grid_cache_misses": int(grid_cache_misses),
         "grid_cache_hit_rate": float(grid_cache_hit_rate),
@@ -4521,9 +4611,10 @@ def create_app(
             "keep_binding_waters are opt-in ScorerV2Config options that fail "
             "closed when unsupported; flex_residues accepts at most 4 "
             "'CHAIN:RESSEQ' entries and fails closed with HTTP 400 "
-            "flex_residues_invalid (malformed/nonexistent) or explicit "
-            "flex_residues_unsupported when w1 physics support is absent, and "
-            "hip_ils + flex_residues fails closed with "
+            "flex_residues_invalid (malformed/duplicate/nonexistent/"
+            "unsupported), runs selective sidechain joint refinement on the "
+            "flagship v2 ILS path, and hip_ils + flex_residues fails closed "
+            "with "
             "hip_ils_unsupported_physics."
         ),
         version=API_VERSION,
