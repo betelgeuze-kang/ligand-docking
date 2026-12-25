@@ -1,25 +1,10 @@
 name: ci-assay-rank-e123
 on:
-  pull_request:
-    paths:
-      - 'betelgeuze_product/public_assay*.py'
-      - 'betelgeuze_product/residual_evidence.py'
-      - 'betelgeuze_product/cpu_refinement_v1_2/**'
-      - 'betelgeuze_engine/product/*.py'
-      - 'tools/product/*.py'
-      - 'tests/unit/test_public_assay*.py'
-      - 'tests/unit/test_paired_rank_metrics.py'
-      - 'tests/unit/test_prepared_rank_workflow.py'
-      - 'tests/unit/test_prepared_candidate_comparison.py'
-      - 'tests/unit/test_rank_recovery_f1.py'
-      - 'tests/unit/test_candidate_policy_d3.py'
-      - 'tools/verify_policy_d3_install.py'
-      - 'tests/unit/test_censored_rank_metrics.py'
-      - 'tools/benchmark_paired_rank_metrics.py'
-      - 'tools/verify_assay_rank_install.py'
-      - 'pyproject.toml'
-      - '.github/workflows/ci-assay-rank-e123.yml'
+  # Step 10 Wave 10B: legacy E1/E3 assay-rank isolated wheel verifier depends on quarantined betelgeuze_engine tree excluded from product wheel.
+  # Retired from pull_request/push automation (manual dispatch only for
+  # historical reproduction); file and job history preserved.
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

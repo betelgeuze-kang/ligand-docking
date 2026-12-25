@@ -29,7 +29,6 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import statistics
-import sys
 import time
 from typing import Any, Mapping, Sequence
 
@@ -1153,12 +1152,12 @@ def _markdown_for_report(report: Mapping[str, Any]) -> str:
         f"fast reduced budget: {report.get('budget', {}).get('fast_reduced_budget')} "
         f"(not comparable to sealed e16/p32 tables: "
         f"{report.get('budget', {}).get('not_comparable_to_sealed_e16_p32_tables')})",
-        f"- **cohorts evaluated**: "
+        "- **cohorts evaluated**: "
         + ", ".join(
             f"`{label}` ({report['cohorts'][label]['n_cases']})"
             for label in report.get("cohorts_evaluated", [])
         ),
-        f"- **cohorts not evaluated**: "
+        "- **cohorts not evaluated**: "
         + (
             ", ".join(
                 f"`{label}` (selected {entry.get('n_selected')}/"
@@ -1822,7 +1821,6 @@ def _run_one_config(
             if enabled_post
             else 0.0
         )
-        template_raw = context["template_raw"]
         rmsd_fn = context["rmsd_fn"]
         coordinates_list = [
             np.asarray(pose["coordinates"], dtype=np.float64).tolist()

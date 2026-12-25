@@ -34,7 +34,6 @@ from pathlib import Path
 import re
 import statistics
 import subprocess
-import sys
 import tempfile
 import time
 from typing import Any, Mapping, Sequence
@@ -424,7 +423,6 @@ def _bg_init() -> None:
 
 
 def _bg_worker(task: Mapping[str, Any]) -> dict[str, Any]:
-    import numpy as np
     from betelgeuze_app.docking_pipeline import run_docking_pipeline
     from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 
