@@ -39,18 +39,29 @@ def _logical_instructions(text: str) -> list[tuple[str, str]]:
 def test_rocm_dockerfile_static_contract() -> None:
     text = DOCKERFILE_ROCM.read_text(encoding="utf-8")
     assert "rocm/dev-ubuntu-22.04:6.0.2" in text
+    assert "rust:1.93.0-slim-bookworm AS rust-toolchain" in text
+    assert "python:3.10-slim-bookworm AS rust-builder" in text
+    assert 'ARG RUST_TARGET_CPU=""' in text
+    assert "maturin==1.11.5" in text
+    assert "COPY --from=rust-builder /wheels /wheels" in text
+    assert "/wheels/*.whl" in text
     assert "ARG HIP_GPU_ARCH=gfx1030" in text
-    assert "BG_ENABLE_HIP=ON" in text
+    assert "-DBG_ENABLE_HIP=OFF" in text
+    assert "-DBG_ENABLE_HIP_SAFE=ON" in text
+    assert "-DCMAKE_HIP_COMPILER=/opt/rocm/bin/hipcc" not in text
     assert "gfx1030" in text
     assert "cmake" in text.lower()
     assert "3.21" in text
     assert "betelgeuze_hip_ils_provider_build" in text
     assert "HIP" in text and "hipcc" in text.lower()
-    assert "libbetelgeuze_hip_ils_provider.so" in text
+    assert "/build/native-build/native/libbetelgeuze_hip_ils_provider.so" in text
+    assert "/build/native-build/libbetelgeuze_hip_ils_provider.so" not in text
     assert (
         "BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY="
         "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so"
     ) in text
+    assert "betelgeuze_engine_v2_native" in text
+    assert "polish_basins_batch_parallel" in text
     assert "rdkit==2022.9.5" in text
     assert "requirements-base.txt" in text
     assert "requirements-package.txt" in text
@@ -106,8 +117,11 @@ def test_rocm_dockerfile_syntax_and_stage_structure() -> None:
         assert opcode in allowed, f"unexpected Dockerfile instruction: {opcode}"
         assert args.strip()
     from_ops = [args for opcode, args in instructions if opcode == "FROM"]
-    assert len(from_ops) == 2
-    assert all("rocm/dev-ubuntu-22.04:6.0.2" in item for item in from_ops)
+    assert len(from_ops) == 4
+    assert "rust:1.93.0-slim-bookworm" in from_ops[0]
+    assert "python:3.10-slim-bookworm" in from_ops[1]
+    assert "rocm/dev-ubuntu-22.04:6.0.2" in from_ops[2]
+    assert "rocm/dev-ubuntu-22.04:6.0.2" in from_ops[3]
     # Every stage that uses COPY --from must reference an earlier builder stage.
     stage_names = set()
     for opcode, args in instructions:
