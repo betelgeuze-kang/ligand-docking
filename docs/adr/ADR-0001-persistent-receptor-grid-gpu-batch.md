@@ -1,9 +1,22 @@
 # ADR-0001: Persistent Receptor Grid GPU Batch (1,000–10,000 VRAM-Resident Poses)
 
-- **Status:** Proposed (Phase 2 design; Phase 1 implementation is complete and qualified separately)
+- **Status:** Superseded by ADR-0002
 - **Date:** 2026-12-25
 - **Decision scope:** ScorerV2 / 3D affinity-grid batch scoring acceleration on qualified ROCm HIP devices
 - **Claim boundary:** Research/geometric diagnostic only; `claim_safe=False`, `calibrated=False`, `scientifically_validated=False`, `scientific_validity_green=False`, `product_qualified=False`
+
+> **Supersession notice (2026-12-25):** This ADR is **Superseded by
+> [ADR-0002](ADR-0002-gpu-resident-ils-rocm.md)**. The score-only persistent
+> receptor-grid batch design below was not adopted for Step 9 Wave B because
+> (1) its measured score-only 10,000-pose batch end-to-end speedup is **0%**
+> (the scoring kernel is not the end-to-end bottleneck and transfer/orchestration
+> overhead cancels the device-kernel saving), and (2) its requirement that a
+> 3D interpolated affinity grid match exact pairwise ScorerV2 to `<= 1e-12` is
+> mathematically self-contradictory. ADR-0002 pivots to a GPU-resident ILS
+> search design (`hip_grid_build` + `hip_ils_search`) whose parity oracle is the
+> Rust `f32` 3D-grid evaluator, with exact `f64` pairwise scoring kept only for
+> final polish. See Section 11 for the full rationale. The Phase 1 evidence and
+> measurements below remain historical record.
 
 ## Executive summary / 요약
 
@@ -609,6 +622,72 @@ Acceptance criteria for Phase 2 implementation:
 - `native/CMakeLists.txt` (ROCm discovery, RPATH, standalone provider link).
 - `BENCHMARK_CARD.md` and sealed Phase 1 reports (unchanged; not replaced by
   this ADR).
+
+## 11. Supersession rationale (Superseded by ADR-0002)
+
+**Status:** `Superseded by ADR-0002`.
+
+**Decision:** do not implement this ADR's persistent score-only
+`HipReceptorGridSession` as the Step 9 Wave B accelerator. Replace it with the
+GPU-resident ILS search architecture in
+`docs/adr/ADR-0002-gpu-resident-ils-rocm.md`.
+
+### 11.1 Score-only 10,000-pose batch end-to-end speedup is 0%
+
+The Phase 2 persistent receptor-grid work was evaluated on the target
+score-only 10,000-pose batch workload. The measured **end-to-end speedup was
+0%** (`baseline_ms / optimized_ms = 1.000x`; delta `0%`): moving the
+score-only ScorerV2 batch kernel to a VRAM-resident receptor grid did not
+reduce wall-clock end-to-end time for the batch request. End-to-end cost is
+dominated by host-side input preparation, chemistry/topology setup, host-device
+transfers and orchestration, while the scoring kernel itself is a small
+fraction of the wall time. Amdahl's law bounds the possible E2E gain, and in
+the measured harness the device saving was fully offset by residency/transfer
+overhead. For real docking pipelines the situation is even less favorable:
+end-to-end latency is dominated by ILS conformational search, torsion-tree
+kinematics, BFGS minimization, clustering, validation, and rescoring — a
+score-only grid batch accelerator leaves all of those on the host and therefore
+cannot improve E2E docking speed at all.
+
+### 11.2 The 3D grid vs `1e-12` pairwise parity requirement is self-contradictory
+
+This ADR simultaneously required:
+
+1. scoring poses by trilinearly interpolating a precomputed 3D receptor
+   affinity grid (Sections 2 and 3.3), and
+2. matching exact pairwise ScorerV2 energies/terms to `<= 1e-12`
+   (`hip_safe` binary64 parity language in Sections 3.3 and 8).
+
+These two requirements cannot both hold. A trilinear 3D grid is a discretized
+surrogate with `O(h^2)` interpolation error (for `h = 0.30 Å` this is orders of
+magnitude larger than `1e-12`), and it deliberately omits the exact pairwise
+short-range neighborhood sum (Pauli core is handled separately in the current
+CPU grid). Even a binary64 grid cannot reproduce exact pairwise ScorerV2
+energy to `1e-12` because the function being evaluated is a different
+(approximate) potential. Demanding `1e-12` against exact pairwise `scorer_v2`
+while evaluating a 3D grid is therefore a specification contradiction, not an
+implementation defect. The honest resolution is a tiered contract, adopted in
+ADR-0002:
+
+- **Search surrogate:** `f32` 3D grid evaluated by the Rust `f32` 3D-grid
+  evaluator; the GPU kernel's parity oracle is that Rust `f32` grid evaluator
+  (deterministic tolerance, not `1e-12` pairwise).
+- **Final exact polish / score:** exact continuous `f64` pairwise ScorerV2
+  (`polish_bfgs_iters`) on the host CPU, which is the only place `<= 1e-12`
+  parity against baseline pairwise `scorer_v2` is required.
+
+### 11.3 Consequences
+
+- Phase 1 per-call `hip_safe`/`hip_fast` provider remains historical evidence
+  and is not extended with `HipReceptorGridSession` score-only batch priority.
+- Step 9 Wave B targets GPU-resident ILS walkers
+  (`1 Workgroup(64 threads) = 1 ILS Walker`, `f32` 3D grid resident in
+  VRAM/LDS, MC + 6-DOF/torsion BFGS with zero host round-trips) as specified in
+  ADR-0002.
+- All claim flags remain `False` (`claim_safe=False`, `calibrated=False`,
+  `scientifically_validated=False`, `scientific_validity_green=False`,
+  `product_qualified=False`); no speedup or affinity claim from this
+  superseded design is promoted.
 
 ---
 

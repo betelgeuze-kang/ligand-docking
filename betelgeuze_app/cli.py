@@ -166,7 +166,7 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
         prog="betelgeuze dock",
         description=(
-            f"Run the end-to-end v0.8.1-beta Public Beta docking pipeline "
+            f"Run the end-to-end v0.9.0-beta Public Beta docking pipeline "
             f"(claim_safe={CLAIM_SAFE}; default profile v2 + Rust ILS + R3.5-MC-B0)."
         ),
     )
@@ -189,12 +189,34 @@ def _dock_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--ph",
+        "--prepare-ph",
         dest="ph",
         type=_ph_float,
         default=7.4,
         help=(
             "pH for --smiles pH-aware approximate-pKa heuristic preparation "
             "in [0, 14] (default: 7.4)"
+        ),
+    )
+    parser.add_argument(
+        "--enumerate-stereoisomers",
+        dest="enumerate_stereoisomers",
+        action="store_true",
+        default=False,
+        help=(
+            "opt in to deterministic enumeration of unassigned tetrahedral "
+            "chiral centers and E/Z double bonds for --smiles inputs "
+            "(default: off)"
+        ),
+    )
+    parser.add_argument(
+        "--max-stereoisomers",
+        dest="max_stereoisomers",
+        type=_max_stereoisomers_int,
+        default=8,
+        help=(
+            "maximum stereoisomers allowed with --enumerate-stereoisomers "
+            "(1-64, default: 8; fail-closed if exceeded)"
         ),
     )
     parser.add_argument(
@@ -335,6 +357,15 @@ def _conformers_int(value: str) -> int:
     if number > 16:
         raise argparse.ArgumentTypeError(
             f"must be an integer between 1 and 16, got {value!r}"
+        )
+    return number
+
+
+def _max_stereoisomers_int(value: str) -> int:
+    number = _positive_int(value)
+    if number > 64:
+        raise argparse.ArgumentTypeError(
+            f"must be an integer between 1 and 64, got {value!r}"
         )
     return number
 
@@ -867,13 +898,15 @@ def _extract_smiles_preparation_result(result: Any) -> tuple[str, dict[str, Any]
     return sdf_text, metadata
 
 
-def _prepare_smiles_ligand(
+def _prepare_smiles_ligand_with_isomers(
     smiles: str,
     *,
     ph: float,
     protonation_policy: str,
     out_dir: Path,
-) -> tuple[Path, dict[str, Any]]:
+    enumerate_stereoisomers: bool = False,
+    max_stereoisomers: int = 8,
+) -> tuple[Path, dict[str, Any], list[dict[str, Any]] | None]:
     try:
         from betelgeuze_engine_v2.io.smiles_prep import (
             prepare_ligand_from_smiles,
@@ -885,11 +918,37 @@ def _prepare_smiles_ligand(
             category="dependency_unavailable",
         ) from exc
     try:
-        result = prepare_ligand_from_smiles(
-            smiles,
-            ph=float(ph),
-            protonation_policy=protonation_policy,
-        )
+        prep_kwargs: dict[str, Any] = {
+            "ph": float(ph),
+            "protonation_policy": protonation_policy,
+        }
+        if enumerate_stereoisomers:
+            if not _supports_keyword(
+                prepare_ligand_from_smiles, "enumerate_stereoisomers"
+            ):
+                raise FacadeError(
+                    "smiles_prep_unavailable",
+                    "prepare_ligand_from_smiles does not support enumerate_stereoisomers",
+                    category="dependency_unavailable",
+                )
+            prep_kwargs["enumerate_stereoisomers"] = True
+            prep_kwargs["max_stereoisomers"] = int(max_stereoisomers)
+        result = prepare_ligand_from_smiles(smiles, **prep_kwargs)
+        if (
+            isinstance(result, Mapping)
+            and str(result.get("status") or "").strip().lower() == "failed"
+        ):
+            error_code = str(
+                result.get("error_code") or "smiles_preparation_failed"
+            )
+            error_detail = str(
+                result.get("error") or "SMILES ligand preparation failed"
+            )
+            raise FacadeError(
+                error_code,
+                error_detail,
+                category="invalid_input",
+            )
         sdf_text, metadata = _extract_smiles_preparation_result(result)
     except FacadeError:
         raise
@@ -899,10 +958,47 @@ def _prepare_smiles_ligand(
             f"SMILES ligand preparation failed: {type(exc).__name__}: {exc}",
             category="dependency_unavailable",
         ) from exc
+    prepared_isomers: list[dict[str, Any]] | None = None
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         prepared_path = out_dir / "prepared_ligand.sdf"
         prepared_path.write_text(sdf_text, encoding="utf-8")
+        if (
+            enumerate_stereoisomers
+            and isinstance(result, Mapping)
+            and isinstance(result.get("isomers"), list)
+            and result["isomers"]
+        ):
+            isomers_dir = out_dir / "_isomers"
+            isomers_dir.mkdir(parents=True, exist_ok=True)
+            prepared_isomers = []
+            sanitized_isomers: list[dict[str, Any]] = []
+            for fallback_idx, iso in enumerate(result["isomers"]):
+                if not isinstance(iso, Mapping):
+                    continue
+                iso_idx = int(iso.get("isomer_index", fallback_idx))
+                iso_smiles = str(
+                    iso.get("isomer_smiles") or iso.get("prepared_smiles") or ""
+                )
+                iso_sdf = str(iso.get("sdf_text") or "")
+                iso_path = isomers_dir / f"isomer_{iso_idx:03d}.sdf"
+                iso_path.write_text(iso_sdf, encoding="utf-8")
+                prepared_isomers.append(
+                    {
+                        "isomer_index": iso_idx,
+                        "isomer_smiles": iso_smiles,
+                        "sdf_path": str(iso_path),
+                        "formal_charge": iso.get("formal_charge"),
+                    }
+                )
+                sanitized_isomers.append(
+                    {
+                        str(k): _json_safe_preparation_value(v)
+                        for k, v in iso.items()
+                        if str(k) != "sdf_text"
+                    }
+                )
+            metadata["isomers"] = sanitized_isomers
     except OSError as exc:
         raise FacadeError(
             "smiles_preparation_write_failed",
@@ -917,12 +1013,32 @@ def _prepare_smiles_ligand(
     safe_metadata["requested_ph"] = float(ph)
     safe_metadata["requested_protonation_policy"] = protonation_policy
     safe_metadata["prepared_ligand_path"] = str(prepared_path)
+    if enumerate_stereoisomers:
+        safe_metadata["enumerate_stereoisomers"] = True
+        safe_metadata["max_stereoisomers"] = int(max_stereoisomers)
     safe_metadata["claim_safe"] = False
     safe_metadata["calibrated"] = False
     safe_metadata["scientifically_validated"] = False
     safe_metadata["note"] = (
         "SMILES pH heuristic preparation only; uncalibrated research input, "
         "not a validated binding-affinity claim"
+    )
+    return prepared_path, safe_metadata, prepared_isomers
+
+
+def _prepare_smiles_ligand(
+    smiles: str,
+    *,
+    ph: float,
+    protonation_policy: str,
+    out_dir: Path,
+) -> tuple[Path, dict[str, Any]]:
+    prepared_path, safe_metadata, _ = _prepare_smiles_ligand_with_isomers(
+        smiles,
+        ph=ph,
+        protonation_policy=protonation_policy,
+        out_dir=out_dir,
+        enumerate_stereoisomers=False,
     )
     return prepared_path, safe_metadata
 
@@ -942,6 +1058,11 @@ def _run_dock(argv: list[str]) -> int:
         ) from exc
     pocket = _parse_pocket(arguments.pocket) if arguments.pocket is not None else None
     preparation_metadata: dict[str, Any] | None = None
+    prepared_isomers: list[dict[str, Any]] | None = None
+    enumerate_stereoisomers = bool(
+        getattr(arguments, "enumerate_stereoisomers", False)
+    )
+    max_stereoisomers = int(getattr(arguments, "max_stereoisomers", 8))
     if arguments.smiles is not None:
         smiles = str(arguments.smiles).strip()
         if not smiles:
@@ -950,11 +1071,15 @@ def _run_dock(argv: list[str]) -> int:
                 "--smiles must be a non-empty SMILES string",
                 category="invalid_input",
             )
-        ligand_path, preparation_metadata = _prepare_smiles_ligand(
-            smiles,
-            ph=float(arguments.ph),
-            protonation_policy=str(arguments.protonation_policy),
-            out_dir=Path(arguments.out_dir),
+        ligand_path, preparation_metadata, prepared_isomers = (
+            _prepare_smiles_ligand_with_isomers(
+                smiles,
+                ph=float(arguments.ph),
+                protonation_policy=str(arguments.protonation_policy),
+                out_dir=Path(arguments.out_dir),
+                enumerate_stereoisomers=enumerate_stereoisomers,
+                max_stereoisomers=max_stereoisomers,
+            )
         )
     else:
         ligand_path = Path(arguments.ligand_path)
@@ -966,6 +1091,15 @@ def _run_dock(argv: list[str]) -> int:
         "top_k": arguments.top_k,
         "refine": arguments.refine,
     }
+    if enumerate_stereoisomers:
+        if _supports_keyword(run_docking_pipeline, "enumerate_stereoisomers"):
+            call_kwargs["enumerate_stereoisomers"] = True
+        if _supports_keyword(run_docking_pipeline, "max_stereoisomers"):
+            call_kwargs["max_stereoisomers"] = max_stereoisomers
+        if prepared_isomers is not None and _supports_keyword(
+            run_docking_pipeline, "prepared_isomers"
+        ):
+            call_kwargs["prepared_isomers"] = prepared_isomers
     if _supports_keyword(run_docking_pipeline, "max_conformers"):
         call_kwargs["max_conformers"] = arguments.conformers
     if _supports_keyword(run_docking_pipeline, "receptor_cleaning"):

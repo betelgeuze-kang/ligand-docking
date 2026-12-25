@@ -26,6 +26,11 @@
     topPosesPdbCache: null,
     dockingOverlayRequestId: 0,
     compareActive: false,
+    batches: [],
+    batchRows: [],
+    batchStatusFilter: 'all',
+    batchSortKey: 'top1_score',
+    selectedBatchJobId: null,
   };
 
   function byId(id) {
@@ -201,7 +206,7 @@
       const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
       const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
       const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
-      const release = detail.release_label || 'v0.8.1-beta';
+      const release = detail.release_label || 'v0.9.0-beta';
       const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
       const scorer = detail.scorer_version || 'v2';
       const search = detail.search_engine || 'ils';
@@ -606,7 +611,7 @@
     const conformerCount = summaryConformerCount(summary);
     const scorerBackend = summaryScorerBackend(summary);
     const claimSafe = summary.claim_safe === true ? 'true' : 'false';
-    const release = summary.release_label || job?.release_label || 'v0.8.1-beta';
+    const release = summary.release_label || job?.release_label || 'v0.9.0-beta';
     const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
     const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
     const searchEngine = summary.search_engine || job?.search_engine || 'ils';
@@ -1414,6 +1419,517 @@
     }
   }
 
+  function finiteBatchNumber(value) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+      return null;
+    }
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : null;
+  }
+
+  function ligandNameForJob(job, prepOverride = null) {
+    const prep = prepOverride || preparationForJob(job) || {};
+    const candidates = [
+      prep.ligand_name,
+      prep.name,
+      prep.title,
+      job?.ligand_name,
+    ];
+    const filename = typeof job?.ligand_filename === 'string' ? job.ligand_filename.trim() : '';
+    if (filename && filename.toLowerCase() !== 'prepared_ligand.sdf') {
+      candidates.push(filename);
+    }
+    candidates.push(
+      job?.ligand_smiles,
+      prep.canonical_smiles,
+      prep.prepared_smiles,
+      prep.input_smiles,
+      job?.job_id,
+    );
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+    return '-';
+  }
+
+  function ligandSmilesForJob(job, prepOverride = null) {
+    const prep = prepOverride || preparationForJob(job) || {};
+    const candidates = [
+      prep.input_smiles,
+      prep.prepared_smiles,
+      prep.canonical_smiles,
+      prep.smiles,
+      prep.ligand_smiles,
+      job?.ligand_smiles,
+      job?.summary?.ligand_smiles,
+      job?.summary?.input_smiles,
+      job?.summary?.smiles,
+      job?.summary?.preparation?.input_smiles,
+      job?.summary?.preparation?.prepared_smiles,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+    return '-';
+  }
+
+  function chargeForJob(job, prepOverride = null) {
+    const prep = prepOverride || preparationForJob(job) || {};
+    const candidates = [
+      prep.formal_charge,
+      prep.net_formal_charge,
+      prep.charge,
+      job?.summary?.formal_charge,
+      job?.summary?.net_formal_charge,
+      job?.summary?.preparation?.formal_charge,
+      job?.formal_charge,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+        return candidate;
+      }
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+    return '-';
+  }
+
+  function stereoisomerCountForJob(job, prepOverride = null) {
+    const prep = prepOverride || preparationForJob(job) || {};
+    const sources = [prep, job?.summary?.preparation, job?.summary];
+    const explicitKeys = [
+      'stereoisomer_count',
+      'stereoisomers_count',
+      'num_stereoisomers',
+      'stereo_count',
+      'stereoisomerCount',
+    ];
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') continue;
+      for (const key of explicitKeys) {
+        const numeric = finiteBatchNumber(source[key]);
+        if (numeric !== null && numeric >= 0) {
+          return Math.floor(numeric);
+        }
+      }
+      for (const listKey of ['stereoisomers', 'enumerated_stereoisomers']) {
+        if (Array.isArray(source[listKey])) {
+          return source[listKey].length;
+        }
+      }
+    }
+    let unspecifiedCount = 0;
+    const warningSources = [prep.stereo_warnings, job?.summary?.preparation?.stereo_warnings, job?.summary?.stereo_warnings];
+    for (const warnings of warningSources) {
+      if (Array.isArray(warnings)) {
+        for (const warning of warnings) {
+          const matches = String(warning || '').match(/unspecified/gi);
+          if (matches) unspecifiedCount += matches.length;
+        }
+      } else if (typeof warnings === 'string' && warnings.trim()) {
+        const matches = warnings.match(/unspecified/gi);
+        if (matches) unspecifiedCount += matches.length;
+      }
+      if (unspecifiedCount > 0) break;
+    }
+    if (unspecifiedCount > 0) {
+      return Math.min(2 ** unspecifiedCount, 1024);
+    }
+    const status = String(prep.stereochemistry_status || job?.summary?.stereochemistry_status || '').toLowerCase();
+    if (status.includes('unspecified')) return 2;
+    return 1;
+  }
+
+  function top1ScoreForJob(job) {
+    const summary = job?.summary && typeof job.summary === 'object' ? job.summary : {};
+    const ranking = Array.isArray(summary.ranking) ? summary.ranking : [];
+    const first = ranking.length ? ranking[0] : null;
+    const poses = Array.isArray(summary.poses) ? summary.poses : [];
+    const firstPose = poses.length ? poses[0] : null;
+    const candidates = [
+      first?.score,
+      first?.total_score,
+      firstPose?.score,
+      firstPose?.total_score,
+      summary.top_score,
+      summary.best_score,
+      summary.top1_score,
+      job?.top1_score,
+      job?.score,
+    ];
+    for (const candidate of candidates) {
+      const numeric = finiteBatchNumber(candidate);
+      if (numeric !== null) return numeric;
+    }
+    return null;
+  }
+
+  function flattenBatchRows(batches) {
+    const rows = [];
+    for (const batch of Array.isArray(batches) ? batches : []) {
+      if (!batch || typeof batch !== 'object') continue;
+      const jobs = Array.isArray(batch.jobs) ? batch.jobs : [];
+      for (const job of jobs) {
+        if (!job || typeof job !== 'object') continue;
+        const prep = preparationForJob(job) || {};
+        const status = String(job.status || 'queued').toLowerCase();
+        rows.push({
+          batchId: String(job.batch_id || batch.batch_id || ''),
+          batchStatus: String(batch.status || ''),
+          jobId: String(job.job_id || ''),
+          job,
+          ligandName: ligandNameForJob(job, prep),
+          smiles: ligandSmilesForJob(job, prep),
+          charge: chargeForJob(job, prep),
+          stereoisomers: stereoisomerCountForJob(job, prep),
+          top1Score: top1ScoreForJob(job),
+          status,
+        });
+      }
+    }
+    return rows;
+  }
+
+  function filteredSortedBatchRows(rowsOverride = null) {
+    const source = Array.isArray(rowsOverride) ? rowsOverride : state.batchRows;
+    const filter = String(state.batchStatusFilter || 'all').toLowerCase();
+    const filtered = filter === 'all'
+      ? source.slice()
+      : source.filter((row) => row.status === filter || row.batchStatus === filter);
+    const sortKey = String(state.batchSortKey || 'top1_score');
+    const descending = sortKey.endsWith('_desc');
+    const key = descending ? sortKey.slice(0, -5) : sortKey;
+    const direction = descending ? -1 : 1;
+    const compareText = (left, right) => {
+      const a = String(left ?? '');
+      const b = String(right ?? '');
+      return a < b ? -1 : (a > b ? 1 : 0);
+    };
+    filtered.sort((left, right) => {
+      let comparison = 0;
+      if (key === 'top1_score') {
+        const lv = left.top1Score;
+        const rv = right.top1Score;
+        if (lv === null && rv === null) comparison = 0;
+        else if (lv === null) return 1;
+        else if (rv === null) return -1;
+        else comparison = (lv - rv) * direction;
+      } else if (key === 'charge') {
+        const lv = finiteBatchNumber(left.charge);
+        const rv = finiteBatchNumber(right.charge);
+        if (lv === null && rv === null) comparison = compareText(left.charge, right.charge) * direction;
+        else if (lv === null) return 1;
+        else if (rv === null) return -1;
+        else comparison = (lv - rv) * direction;
+      } else if (key === 'stereoisomers') {
+        comparison = (Number(left.stereoisomers) - Number(right.stereoisomers)) * direction;
+      } else if (key === 'ligand_name') {
+        comparison = compareText(left.ligandName, right.ligandName) * direction;
+      } else if (key === 'status') {
+        comparison = compareText(left.status, right.status) * direction;
+      } else {
+        comparison = 0;
+      }
+      if (comparison !== 0) return comparison;
+      const jobCompare = compareText(left.jobId, right.jobId);
+      return jobCompare !== 0 ? jobCompare : compareText(left.batchId, right.batchId);
+    });
+    return filtered;
+  }
+
+  function formatBatchScore(value) {
+    const numeric = finiteBatchNumber(value);
+    return numeric === null ? '-' : numeric.toFixed(3);
+  }
+
+  function setBatchMessage(message, tone = 'info') {
+    const node = byId('dockingBatchStatus');
+    if (!node) return;
+    node.textContent = message;
+    node.dataset.tone = tone;
+  }
+
+  function updateBatchStatusMessage(visibleRows = null) {
+    const visible = Array.isArray(visibleRows) ? visibleRows : filteredSortedBatchRows();
+    const tone = state.batchRows.length ? 'info' : 'muted';
+    setBatchMessage(
+      `배치 ${state.batches.length}개 · 표시 ${visible.length}/${state.batchRows.length} · 상태 필터=${state.batchStatusFilter} · 정렬=${state.batchSortKey}`,
+      tone,
+    );
+  }
+
+  function makeBatchCell(text, className = '', title = '') {
+    const cell = document.createElement('td');
+    if (className) cell.className = className;
+    cell.textContent = text === null || text === undefined || text === '' ? '-' : String(text);
+    if (title) cell.title = title;
+    return cell;
+  }
+
+  function renderBatchTable() {
+    const tbody = byId('dockingBatchTableBody');
+    const visibleRows = filteredSortedBatchRows();
+    updateBatchStatusMessage(visibleRows);
+    if (!tbody) return visibleRows;
+    tbody.replaceChildren();
+    if (!visibleRows.length) {
+      const emptyRow = document.createElement('tr');
+      emptyRow.className = 'batch-row empty-row';
+      const cell = document.createElement('td');
+      cell.colSpan = 7;
+      cell.className = 'batch-empty-cell';
+      cell.textContent = state.batchRows.length
+        ? '현재 status 필터에 해당하는 배치 결과가 없습니다.'
+        : '배치 결과가 없습니다. 배치를 제출하거나 새로고침하세요.';
+      emptyRow.appendChild(cell);
+      tbody.appendChild(emptyRow);
+      return visibleRows;
+    }
+    for (const row of visibleRows) {
+      const tr = document.createElement('tr');
+      tr.className = 'batch-row';
+      if (state.selectedBatchJobId && row.jobId === state.selectedBatchJobId) {
+        tr.className = 'batch-row selected';
+      }
+      tr.tabIndex = 0;
+      tr.dataset.jobId = row.jobId;
+      tr.dataset.batchId = row.batchId;
+      tr.dataset.status = row.status;
+      tr.dataset.stereoisomers = String(row.stereoisomers);
+      tr.dataset.score = row.top1Score === null ? '' : String(row.top1Score);
+      tr.setAttribute('aria-selected', state.selectedBatchJobId === row.jobId ? 'true' : 'false');
+
+      tr.appendChild(makeBatchCell(row.ligandName, 'batch-cell-name', row.ligandName));
+      tr.appendChild(makeBatchCell(row.smiles, 'batch-cell-smiles', row.smiles));
+      tr.appendChild(makeBatchCell(row.charge, 'batch-cell-numeric'));
+      const stereoCell = makeBatchCell(
+        row.stereoisomers,
+        'batch-cell-numeric',
+        'preparation metadata의 명시적 stereoisomer_count 또는 unspecified stereo center 수(2^n)에서 유도',
+      );
+      tr.appendChild(stereoCell);
+      tr.appendChild(makeBatchCell(formatBatchScore(row.top1Score), 'batch-cell-numeric'));
+      const statusCell = document.createElement('td');
+      const statusBadge = document.createElement('span');
+      statusBadge.className = 'batch-row-status';
+      statusBadge.dataset.status = row.status;
+      statusBadge.textContent = row.status;
+      statusCell.appendChild(statusBadge);
+      tr.appendChild(statusCell);
+      const jobText = row.batchId ? `${row.jobId} · batch ${row.batchId}` : row.jobId;
+      tr.appendChild(makeBatchCell(jobText, 'batch-cell-job', jobText));
+
+      const activate = () => {
+        selectBatchJob(row.job).catch((error) => {
+          setStatus(`배치 행 선택 실패: ${error.message}`, 'error');
+        });
+      };
+      tr.addEventListener('click', activate);
+      tr.addEventListener('keydown', (event) => {
+        if (event && (event.key === 'Enter' || event.key === ' ')) {
+          if (typeof event.preventDefault === 'function') event.preventDefault();
+          activate();
+        }
+      });
+      tbody.appendChild(tr);
+    }
+    return visibleRows;
+  }
+
+  async function loadBatches() {
+    const payload = await api('/api/v1/docking/batches');
+    const batches = Array.isArray(payload?.batches) ? payload.batches : [];
+    state.batches = batches;
+    state.batchRows = flattenBatchRows(batches);
+    if (state.selectedBatchJobId && !state.batchRows.some((row) => row.jobId === state.selectedBatchJobId)) {
+      state.selectedBatchJobId = null;
+    }
+    renderBatchTable();
+    return { batches, rows: state.batchRows };
+  }
+
+  function setBatchStatusFilter(value) {
+    state.batchStatusFilter = String(value || 'all').toLowerCase();
+    const select = byId('batchStatusFilter');
+    if (select) select.value = state.batchStatusFilter;
+    return renderBatchTable();
+  }
+
+  function setBatchSortKey(value) {
+    state.batchSortKey = String(value || 'top1_score');
+    const select = byId('batchSortKey');
+    if (select) select.value = state.batchSortKey;
+    return renderBatchTable();
+  }
+
+  async function selectBatchJob(job) {
+    if (!job || typeof job !== 'object' || !job.job_id) {
+      return { ok: false, reason: 'missing_job' };
+    }
+    state.selectedBatchJobId = String(job.job_id);
+    renderBatchTable();
+    renderJob(job);
+    const artifacts = Array.isArray(job.artifacts) ? job.artifacts : [];
+    const poseName = artifacts.find((name) => /^top_poses\.pdb$/i.test(String(name)))
+      || artifacts.find((name) => /^top_poses\.sdf$/i.test(String(name)))
+      || artifacts.find((name) => /\.pdb$/i.test(String(name)))
+      || artifacts.find((name) => /\.sdf$/i.test(String(name)));
+    if (!poseName) {
+      setStatus(`배치 행 선택: ${job.job_id} (로드 가능한 포즈 아티팩트 없음)`, 'warn');
+      return { ok: true, jobId: job.job_id, poseName: null, loaded: false };
+    }
+    try {
+      await loadArtifactIntoViewer(job.job_id, poseName);
+      setStatus(`배치 행 선택: ${job.job_id} · ${poseName} 뷰어 로드 완료`, 'ok');
+      return { ok: true, jobId: job.job_id, poseName, loaded: true };
+    } catch (error) {
+      setStatus(`배치 행 포즈 로드 실패: ${error.message}`, 'error');
+      return { ok: false, jobId: job.job_id, poseName, loaded: false, reason: String(error?.message || error) };
+    }
+  }
+
+  function csvEscape(value) {
+    const text = value === null || value === undefined ? '' : String(value);
+    if (/[",\r\n]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  }
+
+  function buildBatchCsv(rowsOverride = null) {
+    const rows = Array.isArray(rowsOverride) ? rowsOverride : filteredSortedBatchRows();
+    const header = [
+      'ligand_name',
+      'smiles',
+      'charge',
+      'stereoisomers',
+      'top1_score',
+      'status',
+      'batch_id',
+      'job_id',
+    ];
+    const lines = [header.join(',')];
+    for (const row of rows) {
+      lines.push([
+        csvEscape(row.ligandName),
+        csvEscape(row.smiles),
+        csvEscape(row.charge),
+        csvEscape(row.stereoisomers),
+        csvEscape(row.top1Score === null ? '' : row.top1Score),
+        csvEscape(row.status),
+        csvEscape(row.batchId),
+        csvEscape(row.jobId),
+      ].join(','));
+    }
+    return `${lines.join('\n')}\n`;
+  }
+
+  function triggerTextDownload(filename, text, mimeType = 'text/plain;charset=utf-8') {
+    const blob = new Blob([text], { type: mimeType });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = String(filename || 'download.txt');
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+          // Object URL revocation is best-effort cleanup.
+        }
+      }, 1000);
+    }
+    return true;
+  }
+
+  async function downloadBatchCsv() {
+    if (!state.batchRows.length) {
+      setBatchMessage('CSV로 다운로드할 배치 결과가 없습니다.', 'warn');
+      return { ok: false, rowCount: 0, csv: '' };
+    }
+    const rows = filteredSortedBatchRows();
+    const csv = buildBatchCsv(rows);
+    triggerTextDownload('betelgeuze_batch_results.csv', csv, 'text/csv;charset=utf-8');
+    setBatchMessage(`CSV 다운로드 완료: ${rows.length}개 ligand`, 'ok');
+    return { ok: true, rowCount: rows.length, csv };
+  }
+
+  function normalizeSdfBlock(text) {
+    const normalized = String(text || '').replace(/\r\n/g, '\n');
+    if (!normalized.trim()) return '';
+    const withNewline = normalized.endsWith('\n') ? normalized : `${normalized}\n`;
+    return /\$\$\$\$\s*$/.test(withNewline) ? withNewline : `${withNewline}$$$$\n`;
+  }
+
+  async function buildUnifiedBatchSdf(rowsOverride = null) {
+    const rows = Array.isArray(rowsOverride) ? rowsOverride : filteredSortedBatchRows();
+    const blocks = [];
+    const includedJobIds = [];
+    const skippedJobIds = [];
+    for (const row of rows) {
+      const job = row && row.job ? row.job : row;
+      const jobId = String(job?.job_id || row?.jobId || '');
+      const artifacts = Array.isArray(job?.artifacts) ? job.artifacts : [];
+      const sdfName = artifacts.find((name) => /^top_poses\.sdf$/i.test(String(name)))
+        || artifacts.find((name) => /\.sdf$/i.test(String(name)));
+      if (!jobId || !sdfName) {
+        if (jobId) skippedJobIds.push(jobId);
+        continue;
+      }
+      try {
+        const text = await fetchArtifactText(jobId, sdfName);
+        const block = normalizeSdfBlock(text);
+        if (block) {
+          blocks.push(block);
+          includedJobIds.push(jobId);
+        } else {
+          skippedJobIds.push(jobId);
+        }
+      } catch (error) {
+        skippedJobIds.push(jobId);
+      }
+    }
+    return {
+      sdf: blocks.join(''),
+      includedJobIds,
+      skippedJobIds,
+      recordCount: blocks.length,
+    };
+  }
+
+  async function downloadBatchSdf() {
+    if (!state.batchRows.length) {
+      setBatchMessage('통합 SDF로 다운로드할 배치 결과가 없습니다.', 'warn');
+      return { ok: false, includedJobIds: [], skippedJobIds: [], sdf: '' };
+    }
+    setBatchMessage('통합 SDF 생성 중...', 'info');
+    const result = await buildUnifiedBatchSdf();
+    if (!result.sdf) {
+      setBatchMessage(
+        `통합 SDF: 포함 가능한 top_poses.sdf가 없습니다 (건너뜀 ${result.skippedJobIds.length}).`,
+        'warn',
+      );
+      return { ok: false, ...result };
+    }
+    triggerTextDownload('betelgeuze_batch_unified.sdf', result.sdf, 'chemical/x-mdl-sdfile');
+    setBatchMessage(
+      `통합 SDF 다운로드 완료: ${result.includedJobIds.length} jobs (건너뜀 ${result.skippedJobIds.length})`,
+      'ok',
+    );
+    return { ok: true, ...result };
+  }
+
   async function submitJob() {
     const receptorInput = byId('dockingReceptorInput');
     const receptorCifInput = byId('dockingReceptorCifInput');
@@ -1526,6 +2042,32 @@
     initApiToken();
     byId('dockingLigandSmiles')?.addEventListener('input', updateSmilesModeHint);
     byId('dockingPreparePh74')?.addEventListener('change', updateSmilesModeHint);
+    byId('batchStatusFilter')?.addEventListener('change', (event) => {
+      setBatchStatusFilter(event?.target?.value);
+    });
+    byId('batchSortKey')?.addEventListener('change', (event) => {
+      setBatchSortKey(event?.target?.value);
+    });
+    byId('btnBatchRefresh')?.addEventListener('click', () => {
+      loadBatches().catch((error) => {
+        setBatchMessage(`배치 목록 조회 실패: ${error.message}`, 'error');
+      });
+    });
+    byId('btnBatchDownloadCsv')?.addEventListener('click', () => {
+      downloadBatchCsv().catch((error) => {
+        setBatchMessage(`CSV 다운로드 실패: ${error.message}`, 'error');
+      });
+    });
+    byId('btnBatchDownloadSdf')?.addEventListener('click', () => {
+      downloadBatchSdf().catch((error) => {
+        setBatchMessage(`통합 SDF 다운로드 실패: ${error.message}`, 'error');
+      });
+    });
+    if (byId('dockingBatchTableBody')) {
+      loadBatches().catch((error) => {
+        setBatchMessage(`배치 목록 조회 실패: ${error.message}`, 'error');
+      });
+    }
     const submit = byId('btnDockingSubmit');
     if (!submit) return;
     submit.addEventListener('click', submitJob);
@@ -1569,6 +2111,27 @@
     syncDockingInteractionsForPose,
     renderPreparation,
     resetPreparationUi,
+    loadBatches,
+    renderBatchTable,
+    selectBatchJob,
+    setBatchStatusFilter,
+    setBatchSortKey,
+    downloadBatchCsv,
+    downloadBatchSdf,
+    buildBatchCsv,
+    buildUnifiedBatchSdf,
+    ligandNameForJob,
+    ligandSmilesForJob,
+    chargeForJob,
+    stereoisomerCountForJob,
+    top1ScoreForJob,
+    getBatchState: () => ({
+      batches: state.batches,
+      rows: state.batchRows,
+      statusFilter: state.batchStatusFilter,
+      sortKey: state.batchSortKey,
+      selectedJobId: state.selectedBatchJobId,
+    }),
     getLastJob: () => state.lastJob,
   };
 

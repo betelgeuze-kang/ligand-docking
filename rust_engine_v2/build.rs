@@ -133,6 +133,25 @@ fn main() {
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_else(|_| "unknown".into());
     let target_features =
         std::env::var("CARGO_CFG_TARGET_FEATURE").unwrap_or_else(|_| "none".into());
+    let has_avx2 = target_features
+        .split(',')
+        .any(|feat| feat.trim() == "avx2");
+    let has_fma = target_features
+        .split(',')
+        .any(|feat| feat.trim() == "fma");
+    let raw_native_arch = std::env::var("BETELGEUZE_NATIVE_ARCH")
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    // Report the ISA profile actually active for this compilation, derived from
+    // CARGO_CFG_TARGET_FEATURE rather than trusting a requested label blindly.
+    let arch_profile = if raw_native_arch.eq_ignore_ascii_case("native") && has_avx2 && has_fma {
+        "native".to_owned()
+    } else if has_avx2 && has_fma {
+        "x86-64-v3".to_owned()
+    } else {
+        "portable".to_owned()
+    };
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_else(|_| "unknown".into());
     let encoded_rustflags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
     let rustflags_sha256 = format!("{:x}", Sha256::digest(encoded_rustflags.as_bytes()));
@@ -234,6 +253,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=BETELGEUZE_EXPECTED_NATIVE_BUILD_PROFILE_ID");
     println!("cargo:rerun-if-env-changed=BETELGEUZE_EXPECTED_NATIVE_CARGO_FEATURES");
     println!("cargo:rerun-if-env-changed=BETELGEUZE_EXPECTED_NATIVE_TOOLCHAIN_SHA256");
+    println!("cargo:rerun-if-env-changed=BETELGEUZE_NATIVE_ARCH");
     println!("cargo:rustc-env=BETELGEUZE_CARGO_MANIFEST_SHA256={manifest_sha256}");
     println!("cargo:rustc-env=BETELGEUZE_NATIVE_PYPROJECT_SHA256={native_pyproject_sha256}");
     println!("cargo:rustc-env=BETELGEUZE_CARGO_LOCK_SHA256={lock_sha256}");
@@ -299,6 +319,9 @@ fn main() {
     println!("cargo:rustc-env=BETELGEUZE_TARGET_ARCH={target_arch}");
     println!("cargo:rustc-env=BETELGEUZE_TARGET_ENV={target_env}");
     println!("cargo:rustc-env=BETELGEUZE_TARGET_FEATURES={target_features}");
+    println!("cargo:rustc-env=BETELGEUZE_ARCH_PROFILE={arch_profile}");
+    println!("cargo:rustc-env=BETELGEUZE_HAS_AVX2={has_avx2}");
+    println!("cargo:rustc-env=BETELGEUZE_HAS_FMA={has_fma}");
     println!("cargo:rustc-env=BETELGEUZE_TARGET_OS={target_os}");
     println!("cargo:rustc-env=BETELGEUZE_RUSTFLAGS_SHA256={rustflags_sha256}");
     println!("cargo:rustc-env=BETELGEUZE_RUSTFLAGS_COUNT={rustflags_count}");

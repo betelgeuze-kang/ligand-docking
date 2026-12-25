@@ -8,14 +8,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.8.1-beta}"
-EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.8.1-beta}"
+PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}"
+EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.9.0-beta}"
 EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"
 NO_BUILD="${PRODUCT_DOCKER_E2E_NO_BUILD:-0}"
 CLEANUP_IMAGE="${PRODUCT_DOCKER_E2E_CLEANUP_IMAGE:-0}"
 KEEP_CONTAINER="${PRODUCT_DOCKER_E2E_KEEP_CONTAINER:-0}"
 HOST_PORT="${HOST_PORT:-}"
+PROD_HOST_PORT="${PROD_HOST_PORT:-}"
 CONTAINER_NAME=""
+PROD_CONTAINER_NAME=""
 DID_BUILD=0
 
 usage() {
@@ -24,7 +26,7 @@ Usage: scripts/verify_product_docker_e2e.sh [options]
 
 Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
-  --image TAG                      Image tag (default: micf-api:v0.8.1-beta).
+  --image TAG                      Image tag (default: micf-api:v0.9.0-beta).
   --expected-release-label LABEL   Expected /api/v1/health release_label.
   --evidence-out PATH              Evidence JSON output path
                                    (default: /tmp/step8_p1_docker_e2e_evidence.json).
@@ -99,6 +101,13 @@ cleanup() {
     fi
     docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
   fi
+  if [[ -n "${PROD_CONTAINER_NAME:-}" && "${KEEP_CONTAINER}" != "1" ]]; then
+    if [[ "$status" -ne 0 ]]; then
+      echo "--- prod container logs (tail) ---" >&2
+      docker logs --tail 80 "$PROD_CONTAINER_NAME" >&2 2>&1 || true
+    fi
+    docker rm -f "$PROD_CONTAINER_NAME" >/dev/null 2>&1 || true
+  fi
   if [[ "${CLEANUP_IMAGE}" == "1" && "${DID_BUILD}" == "1" && -n "${PRODUCT_IMAGE:-}" ]]; then
     docker image rm -f "$PRODUCT_IMAGE" >/dev/null 2>&1 || true
   fi
@@ -108,7 +117,7 @@ trap cleanup EXIT
 
 if [[ "$NO_BUILD" != "1" ]]; then
   echo "[step8-p1] clean build: docker build --no-cache -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
-  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.8.1-beta}" .)
+  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}" .)
   DID_BUILD=1
 else
   echo "[step8-p1] reusing image (--no-build): ${PRODUCT_IMAGE}"
@@ -618,6 +627,475 @@ print(
             "scientifically_validated": False,
             "artifact_sizes": evidence["artifact_sizes"],
             "evidence": str(EVIDENCE_OUT),
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+)
+PY
+
+echo "[step9-prod] verifying pip check and zero-torch inside ${PRODUCT_IMAGE}"
+docker run --rm "$PRODUCT_IMAGE" python -m pip check
+docker run --rm "$PRODUCT_IMAGE" python -c "import importlib.util; assert importlib.util.find_spec('torch') is None, 'torch must not be installed'"
+
+if [[ -z "$PROD_HOST_PORT" ]]; then
+  PROD_HOST_PORT="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+fi
+if ! [[ "$PROD_HOST_PORT" =~ ^[0-9]+$ ]] || (( PROD_HOST_PORT < 1 || PROD_HOST_PORT > 65535 )); then
+  echo "error: invalid prod host port: ${PROD_HOST_PORT}" >&2
+  exit 1
+fi
+
+PROD_API_TOKEN="betelgeuze-prod-e2e-token-$$-${RANDOM}"
+PROD_CONTAINER_NAME="micf-step9-prod-e2e-$$-${RANDOM}"
+docker run -d --name "$PROD_CONTAINER_NAME" \
+  -e PRODUCT_API_AUTH_REQUIRED=1 \
+  -e PRODUCT_API_TOKEN="$PROD_API_TOKEN" \
+  -e PRODUCT_API_RATE_LIMIT_PER_MINUTE=120 \
+  -e PRODUCT_API_TENANT_DAILY_QUOTA=5000 \
+  -e PRODUCT_API_METRICS_ENABLED=1 \
+  -p "127.0.0.1:${PROD_HOST_PORT}:8000" \
+  "$PRODUCT_IMAGE" >/dev/null
+
+export STEP9_PROD_BASE_URL="http://127.0.0.1:${PROD_HOST_PORT}"
+export STEP9_PROD_API_TOKEN="$PROD_API_TOKEN"
+export STEP9_PROD_CONTAINER_NAME="$PROD_CONTAINER_NAME"
+export STEP9_PROD_HOST_PORT="$PROD_HOST_PORT"
+export STEP9_PROD_REPO_ROOT="${REPO_ROOT}"
+export STEP9_PROD_RECEPTOR_FIXTURE="${REPO_ROOT}/tests/fixtures/step9_w2/1crn_protein.pdb"
+export STEP8_P1_EVIDENCE_OUT="$EVIDENCE_OUT"
+export STEP8_P1_EXPECTED_RELEASE_LABEL="$EXPECTED_RELEASE_LABEL"
+
+python3 - <<'PY'
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+IBUPROFEN_RACEMIC_SMILES = "CC(C)Cc1ccc(C(C)C(=O)O)cc1"
+EXCESS_STEREO_SMILES = "CC(F)C(Cl)C(Br)C(I)C"
+BASE_URL = os.environ["STEP9_PROD_BASE_URL"].rstrip("/")
+API_TOKEN = os.environ["STEP9_PROD_API_TOKEN"]
+CONTAINER_NAME = os.environ["STEP9_PROD_CONTAINER_NAME"]
+HOST_PORT = int(os.environ["STEP9_PROD_HOST_PORT"])
+RECEPTOR_FIXTURE = Path(os.environ["STEP9_PROD_RECEPTOR_FIXTURE"])
+REPO_ROOT = Path(os.environ["STEP9_PROD_REPO_ROOT"]).resolve()
+RECEPTOR_RELATIVE_PATH = RECEPTOR_FIXTURE.resolve().relative_to(REPO_ROOT).as_posix()
+EVIDENCE_OUT = Path(os.environ["STEP8_P1_EVIDENCE_OUT"]).expanduser()
+EXPECTED_RELEASE_LABEL = os.environ["STEP8_P1_EXPECTED_RELEASE_LABEL"]
+
+
+def fail(message: str) -> None:
+    print(f"error: [step9-prod] {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def http_request(
+    method: str,
+    path: str,
+    payload: dict | None = None,
+    *,
+    bearer_token: str | None = None,
+    timeout: float = 60.0,
+) -> tuple[int, dict[str, str], bytes]:
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    headers = {"Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    if bearer_token is not None:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+    request = urllib.request.Request(
+        BASE_URL + path,
+        data=data,
+        headers=headers,
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, {k.lower(): v for k, v in exc.headers.items()}, exc.read()
+
+
+def http_json(
+    method: str,
+    path: str,
+    payload: dict | None = None,
+    *,
+    bearer_token: str | None = None,
+    timeout: float = 60.0,
+) -> tuple[int, dict[str, str], dict]:
+    status, headers, body = http_request(
+        method,
+        path,
+        payload,
+        bearer_token=bearer_token,
+        timeout=timeout,
+    )
+    try:
+        decoded = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        decoded = {"raw": body[:500].decode("utf-8", errors="replace")}
+    if not isinstance(decoded, dict):
+        decoded = {"value": decoded}
+    return status, headers, decoded
+
+
+def parse_sdf_records(sdf_text: str) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    for raw_block in sdf_text.split("$$$$"):
+        block = raw_block.strip()
+        if not block:
+            continue
+        if "V2000" not in block or "M  END" not in block:
+            fail("unified top_poses.sdf contains malformed non-V2000 record")
+        props: dict[str, str] = {}
+        for match in re.finditer(r"(?m)^>\s+<([^>]+)>\s*\n([^\n]*)", block):
+            props[match.group(1).strip()] = match.group(2).strip()
+        records.append(props)
+    return records
+
+
+def parse_pdb_receptor_summary(pdb_text: str) -> dict:
+    atom_lines = [
+        line for line in pdb_text.splitlines() if line.startswith("ATOM  ")
+    ]
+    if not atom_lines:
+        fail("production receptor fixture contains no PDB ATOM records")
+    residues: set[tuple[str, str, str, str]] = set()
+    residue_names: set[str] = set()
+    chain_ids: set[str] = set()
+    coordinates: list[tuple[float, float, float]] = []
+    for line in atom_lines:
+        try:
+            x = float(line[30:38])
+            y = float(line[38:46])
+            z = float(line[46:54])
+        except (ValueError, IndexError):
+            fail(f"production receptor fixture has malformed ATOM line: {line!r}")
+        if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
+            fail(f"production receptor fixture has non-finite coordinates: {line!r}")
+        residue_name = line[17:20].strip()
+        chain_id = line[21].strip() or "A"
+        residue_seq = line[22:26].strip()
+        insertion_code = line[26].strip()
+        residues.add((chain_id, residue_seq, insertion_code, residue_name))
+        residue_names.add(residue_name)
+        chain_ids.add(chain_id)
+        coordinates.append((x, y, z))
+    count = len(coordinates)
+    center = [
+        round(sum(coord[axis] for coord in coordinates) / count, 3)
+        for axis in range(3)
+    ]
+    return {
+        "format": "pdb",
+        "atom_count": len(atom_lines),
+        "residue_count": len(residues),
+        "residue_name_count": len(residue_names),
+        "chain_ids": sorted(chain_ids),
+        "center": center,
+    }
+
+
+# 1. Wait for /api/v1/health on authenticated production container.
+deadline = time.monotonic() + 60.0
+health: dict | None = None
+while time.monotonic() < deadline:
+    try:
+        status, _headers, payload = http_json("GET", "/api/v1/health", timeout=5.0)
+        if status == 200:
+            health = payload
+            break
+    except Exception:
+        pass
+    time.sleep(0.5)
+if health is None:
+    fail("authenticated prod container health endpoint did not return HTTP 200 within 60s")
+if health.get("release_label") != EXPECTED_RELEASE_LABEL:
+    fail(f"prod container release_label mismatch: {health.get('release_label')!r}")
+if health.get("claim_safe") is not False:
+    fail("prod container health claim_safe must be false")
+
+# 2. Enforce PRODUCT_API_AUTH_REQUIRED=1: reject unauthenticated & bad-token requests with 401.
+if not RECEPTOR_FIXTURE.is_file():
+    fail(f"multi-residue receptor fixture missing: {RECEPTOR_FIXTURE}")
+receptor_text = RECEPTOR_FIXTURE.read_text(encoding="utf-8")
+receptor_summary = parse_pdb_receptor_summary(receptor_text)
+receptor_residue_count = int(receptor_summary["residue_count"])
+receptor_atom_count = int(receptor_summary["atom_count"])
+if receptor_residue_count <= 30 or receptor_atom_count < 300:
+    fail(
+        "production receptor fixture must be a real multi-residue protein "
+        f"(>30 residues, >=300 atoms); got {receptor_residue_count} residues/"
+        f"{receptor_atom_count} atoms: {RECEPTOR_RELATIVE_PATH}"
+    )
+pocket_payload = {
+    "center": list(receptor_summary["center"]),
+    "size": [24.0, 24.0, 24.0],
+}
+prod_job_payload = {
+    "receptor": {"filename": RECEPTOR_FIXTURE.name, "content": receptor_text},
+    "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
+    "prepare_ph": 7.4,
+    "protonation_policy": "ph74_heuristic",
+    "enumerate_stereoisomers": True,
+    "max_stereoisomers": 8,
+    "top_k": 4,
+    "refine": True,
+    "max_conformers": 1,
+    "pocket": pocket_payload,
+}
+
+unauth_post_status, _h, unauth_post_body = http_json(
+    "POST", "/api/v1/docking/jobs", prod_job_payload, bearer_token=None
+)
+if unauth_post_status != 401:
+    fail(f"unauthenticated POST /api/v1/docking/jobs expected 401, got {unauth_post_status}: {unauth_post_body!r}")
+
+unauth_get_status, _h, unauth_get_body = http_json(
+    "GET", "/api/v1/docking/jobs", bearer_token=None
+)
+if unauth_get_status != 401:
+    fail(f"unauthenticated GET /api/v1/docking/jobs expected 401, got {unauth_get_status}: {unauth_get_body!r}")
+
+bad_token_status, _h, bad_token_body = http_json(
+    "GET", "/api/v1/docking/jobs", bearer_token="definitely-wrong-token"
+)
+if bad_token_status != 401:
+    fail(f"bad Bearer token expected 401, got {bad_token_status}: {bad_token_body!r}")
+
+auth_list_status, _h, _auth_list_body = http_json(
+    "GET", "/api/v1/docking/jobs", bearer_token=API_TOKEN
+)
+if auth_list_status != 200:
+    fail(f"authenticated GET /api/v1/docking/jobs expected 200, got {auth_list_status}")
+
+# 3. Verify fail-closed stereoisomer_limit_exceeded returns HTTP 400.
+limit_payload = {
+    **prod_job_payload,
+    "ligand_smiles": EXCESS_STEREO_SMILES,
+    "max_stereoisomers": 8,
+}
+limit_status, _h, limit_body = http_json(
+    "POST", "/api/v1/docking/jobs", limit_payload, bearer_token=API_TOKEN
+)
+if limit_status != 400 or limit_body.get("error_code") != "stereoisomer_limit_exceeded":
+    fail(
+        f"stereoisomer_limit_exceeded check expected HTTP 400 + error_code='stereoisomer_limit_exceeded', "
+        f"got {limit_status}: {limit_body!r}"
+    )
+
+# 4. Submit authenticated real docking job: refine=True + real 1CRN protein receptor + racemic ibuprofen + pH 7.4.
+submit_status, _h, submitted = http_json(
+    "POST", "/api/v1/docking/jobs", prod_job_payload, bearer_token=API_TOKEN
+)
+if submit_status != 202:
+    fail(f"authenticated racemic ibuprofen submit expected 202, got {submit_status}: {submitted!r}")
+job_id = str(submitted.get("job_id") or "")
+if not job_id:
+    fail(f"prod submit response missing job_id: {submitted!r}")
+if submitted.get("stereoisomer_count") != 2:
+    fail(f"expected stereoisomer_count=2 on submit, got {submitted.get('stereoisomer_count')!r}")
+
+# 5. Poll until terminal succeeded.
+deadline = time.monotonic() + 240.0
+job: dict | None = None
+while time.monotonic() < deadline:
+    st, _h, payload = http_json(
+        "GET", f"/api/v1/docking/jobs/{job_id}", bearer_token=API_TOKEN
+    )
+    if st != 200:
+        fail(f"poll job {job_id} returned HTTP {st}: {payload!r}")
+    job = payload
+    if isinstance(job.get("progress"), dict) and job["progress"].get("terminal"):
+        break
+    time.sleep(0.5)
+else:
+    fail(f"prod job {job_id} did not reach terminal state within 240s")
+assert job is not None
+if job.get("status") != "succeeded":
+    fail(f"prod job {job_id} ended with status={job.get('status')!r} error={job.get('error')!r}")
+if job.get("error") is not None:
+    fail(f"prod job {job_id} reported error={job.get('error')!r}")
+if job.get("claim_safe") is not False:
+    fail("prod job claim_safe must be false")
+if job.get("stereoisomer_count") != 2:
+    fail(f"prod job stereoisomer_count expected 2, got {job.get('stereoisomer_count')!r}")
+stereoisomers = job.get("stereoisomers")
+if not isinstance(stereoisomers, dict) or stereoisomers.get("count") != 2:
+    fail(f"prod job stereoisomers metadata invalid: {stereoisomers!r}")
+if "isomer_summary.csv" not in (job.get("artifacts") or []):
+    fail(f"isomer_summary.csv missing from job artifacts: {job.get('artifacts')!r}")
+job_summary = job.get("summary")
+if not isinstance(job_summary, dict):
+    fail(f"prod job missing summary payload: {job!r}")
+if job_summary.get("status") != "ok":
+    fail(f"prod job summary status must be ok: {job_summary.get('status')!r}")
+job_counts = job_summary.get("counts")
+if not isinstance(job_counts, dict) or job_counts.get("receptor_atoms") != receptor_atom_count:
+    fail(
+        "prod job receptor atom count mismatch: "
+        f"job={job_counts.get('receptor_atoms') if isinstance(job_counts, dict) else None!r} "
+        f"fixture={receptor_atom_count}"
+    )
+if job_summary.get("pocket", {}).get("source") != "explicit":
+    fail(f"prod job pocket source must be explicit: {job_summary.get('pocket')!r}")
+
+# 6. Download and validate unified top_poses.sdf (R & S both present with tags) and isomer_summary.csv.
+sdf_status, sdf_headers, sdf_bytes = http_request(
+    "GET", f"/api/v1/docking/jobs/{job_id}/artifacts/top_poses.sdf", bearer_token=API_TOKEN
+)
+if sdf_status != 200:
+    fail(f"download top_poses.sdf expected 200, got {sdf_status}")
+sdf_text = sdf_bytes.decode("utf-8")
+records = parse_sdf_records(sdf_text)
+if len(records) < 2:
+    fail(f"expected at least 2 poses in unified top_poses.sdf, got {len(records)}")
+seen_indices: set[str] = set()
+seen_smiles: set[str] = set()
+for idx, props in enumerate(records, start=1):
+    for required_tag in (
+        "BETELGEUZE_RANK",
+        "BETELGEUZE_ISOMER_INDEX",
+        "BETELGEUZE_ISOMER_SMILES",
+        "BETELGEUZE_CLAIM_SAFE",
+    ):
+        if required_tag not in props or not props[required_tag]:
+            fail(f"top_poses.sdf record {idx} missing tag {required_tag}: {props!r}")
+    if props["BETELGEUZE_CLAIM_SAFE"] != "false":
+        fail(f"top_poses.sdf record {idx} BETELGEUZE_CLAIM_SAFE must be false")
+    seen_indices.add(props["BETELGEUZE_ISOMER_INDEX"])
+    seen_smiles.add(props["BETELGEUZE_ISOMER_SMILES"])
+if seen_indices != {"0", "1"}:
+    fail(f"top_poses.sdf expected both isomer indices {{'0', '1'}}, got {seen_indices!r}")
+if len(seen_smiles) != 2 or not (
+    any("[C@H]" in s for s in seen_smiles) and any("[C@@H]" in s for s in seen_smiles)
+):
+    fail(f"top_poses.sdf must contain both R and S ibuprofen isomers, got {seen_smiles!r}")
+if not all("[O-]" in s for s in seen_smiles):
+    fail(f"top_poses.sdf isomers must be deprotonated carboxylate at pH 7.4, got {seen_smiles!r}")
+
+csv_status, csv_headers, csv_bytes = http_request(
+    "GET", f"/api/v1/docking/jobs/{job_id}/artifacts/isomer_summary.csv", bearer_token=API_TOKEN
+)
+if csv_status != 200:
+    fail(f"download isomer_summary.csv expected 200, got {csv_status}")
+if "text/csv" not in csv_headers.get("content-type", ""):
+    fail(f"isomer_summary.csv unexpected content-type: {csv_headers.get('content-type')!r}")
+csv_rows = list(csv.DictReader(io.StringIO(csv_bytes.decode("utf-8"))))
+if len(csv_rows) != 2:
+    fail(f"isomer_summary.csv expected 2 rows, got {len(csv_rows)}: {csv_rows!r}")
+csv_indices = [row["isomer_index"] for row in csv_rows]
+csv_smiles = [row["isomer_smiles"] for row in csv_rows]
+if csv_indices != ["0", "1"]:
+    fail(f"isomer_summary.csv expected isomer_index ['0', '1'], got {csv_indices!r}")
+if set(csv_smiles) != seen_smiles:
+    fail(f"isomer_summary.csv smiles {csv_smiles!r} != SDF smiles {sorted(seen_smiles)!r}")
+for row in csv_rows:
+    if row["status"] != "ok":
+        fail(f"isomer_summary.csv row failed: {row!r}")
+    if row["formal_charge"] != "-1":
+        fail(f"isomer_summary.csv expected formal_charge -1 at pH 7.4: {row!r}")
+    if row["claim_safe"] != "false":
+        fail(f"isomer_summary.csv claim_safe must be false: {row!r}")
+    if not math.isfinite(float(row["best_score"])):
+        fail(f"isomer_summary.csv non-finite best_score: {row!r}")
+
+# Merge production scenario evidence into EVIDENCE_OUT atomically.
+existing = json.loads(EVIDENCE_OUT.read_text(encoding="utf-8"))
+existing["production_scenario"] = {
+    "auth_required": True,
+    "container_name": CONTAINER_NAME,
+    "host_port": HOST_PORT,
+    "unauth_401": unauth_post_status,
+    "unauth_post_status": unauth_post_status,
+    "unauth_get_status": unauth_get_status,
+    "unauth_get_401": unauth_get_status,
+    "bad_token_status": bad_token_status,
+    "bad_token_401": bad_token_status,
+    "auth_list_status": auth_list_status,
+    "bearer_auth_status": auth_list_status,
+    "limit_exceeded_status": limit_status,
+    "limit_exceeded_error_code": limit_body.get("error_code"),
+    "submit_http_status": submit_status,
+    "job_id": job_id,
+    "job_status": job.get("status"),
+    "receptor_fixture": RECEPTOR_RELATIVE_PATH,
+    "receptor_filename": RECEPTOR_FIXTURE.name,
+    "receptor_format": receptor_summary["format"],
+    "receptor_residue_count": receptor_residue_count,
+    "receptor_atom_count": receptor_atom_count,
+    "receptor_residue_type_count": int(receptor_summary["residue_name_count"]),
+    "receptor_chain_ids": list(receptor_summary["chain_ids"]),
+    "pocket": pocket_payload,
+    "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
+    "refine": True,
+    "prepare_ph": 7.4,
+    "enumerate_stereoisomers": True,
+    "stereoisomer_count": 2,
+    "r_s_isomer_count": len(seen_smiles),
+    "isomer_indices": sorted(seen_indices),
+    "isomer_smiles": sorted(seen_smiles),
+    "top_poses_sdf_pose_count": len(records),
+    "top_poses_sdf_bytes": len(sdf_bytes),
+    "top_poses_sdf_sha256": hashlib.sha256(sdf_bytes).hexdigest(),
+    "isomer_summary_csv_rows": len(csv_rows),
+    "isomer_summary_csv_bytes": len(csv_bytes),
+    "isomer_summary_csv_sha256": hashlib.sha256(csv_bytes).hexdigest(),
+    "pip_check_ok": True,
+    "zero_torch_ok": True,
+    "claim_safe": False,
+}
+existing["checks"].update(
+    {
+        "prod_auth_401_rejected": True,
+        "prod_auth_bearer_accepted": True,
+        "prod_unauth_post_401": True,
+        "prod_unauth_get_401": True,
+        "prod_bad_token_401": True,
+        "prod_bearer_auth_200": True,
+        "prod_real_multi_residue_receptor": True,
+        "prod_receptor_metadata_matches_job": True,
+        "prod_stereoisomer_limit_exceeded_400": True,
+        "prod_refine_true_succeeded": True,
+        "prod_racemic_ibuprofen_2_isomers": True,
+        "prod_top_poses_sdf_both_r_and_s": True,
+        "prod_isomer_summary_csv_valid": True,
+        "pip_check_zero_conflicts": True,
+        "zero_torch_installed": True,
+    }
+)
+tmp_path = EVIDENCE_OUT.with_name(EVIDENCE_OUT.name + ".tmp")
+tmp_path.write_text(
+    json.dumps(existing, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n",
+    encoding="utf-8",
+)
+tmp_path.replace(EVIDENCE_OUT)
+print(
+    "[step9-prod] production scenario passed: "
+    + json.dumps(
+        {
+            "job_id": job_id,
+            "unauth_401": unauth_post_status,
+            "receptor_fixture": RECEPTOR_RELATIVE_PATH,
+            "receptor_residues": receptor_residue_count,
+            "receptor_atoms": receptor_atom_count,
+            "limit_400": limit_body.get("error_code"),
+            "isomers": sorted(seen_smiles),
+            "sdf_poses": len(records),
+            "csv_rows": len(csv_rows),
+            "claim_safe": False,
         },
         ensure_ascii=False,
         sort_keys=True,

@@ -1,6 +1,44 @@
-# Betelgeuze v0.8.1-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.9.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.8.1-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step8-P1 adversarial fix built on the `v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.9.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`). It is a **Public Beta research prototype** (Step9 Wave A built on the `v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.9.0-beta Step9 Wave A diagnostic note (sealed evidence unchanged)
+
+Wave A adds new diagnostics and runtime/UX features only; **all sealed tables
+and numbers below are unchanged**, and all claim flags remain `False`.
+New Wave A evidence (explicitly NOT replacements for the sealed
+`e=16/p=32` tables above):
+
+- **`guided_seeds` full flagship A/B (185/185):** CASF-85 + PB-Unseen-100,
+  `A0` (default) vs `A1` (`guided_seeds=True`) both `45/85` and `55/100`
+  Top-1 (`PB-Valid & RMSD <= 2.0 Å`), pooled `100/185` (54.1%) vs `100/185`,
+  McNemar `p=1.0`; CASF-85 `-2.4%p` gap vs smina not closed
+  (`p=0.8318`); mean wall overhead `~78 ms`. Keep opt-in default off.
+- **Internal-coordinate `post_relax` (30 CASF-85 cases):** median Top-1
+  max-atom displacement `0.0578 Å` (`>= 0.05 Å`), PB Chem-Valid
+  `30/30 -> 30/30`, overhead mean `82.9 ms` (`<= 250 ms`), Top-1 success
+  flat `15/30 -> 15/30`, RMSD median `1.987 -> 1.983 Å`; documented
+  `experimental_deprecated`, default off.
+- **CPU kernel speedup (two labelled workloads; `baseline_ms / optimized_ms`):**
+  parity `max |Δscore| = 0.0`. (a) `fast_screening_mc30`
+  (`e=8, mc_steps=30, n_polish=6`, grid-build/cache-dominated ~70.2%
+  grid-build wall share): 10-case single `1.297×` portable / `1.386×` AVX2;
+  50-ligand batch `5.207×` portable / `5.665×` AVX2 (phase grid/cache
+  `1.443×`/`1.482×`, ILS `1.023×`/`1.217×`, polish `1.159×`/`1.236×`;
+  fresh rerun confirms `1.299×`/`1.316×` single and `5.319×`/`5.399×` batch).
+  (b) `flagship_e16_p32` (`e=16, mc_steps=0` auto/full, `n_polish=32`,
+  4 threads; ILS-dominated 95.0% single / 83.7% batch baseline wall share):
+  10-case single baseline `40924.53 ms` → portable `38168.79 ms` (`1.072×`;
+  ILS `1.063×`, polish `1.139×`, grid `1.403×`) / AVX2 `32880.04 ms`
+  (`1.245×`; ILS `1.239×`, polish `1.226×`, grid `1.473×`); 20-ligand
+  `ESR1_ago` batch baseline `17680.11 ms` → portable `15185.01 ms` (`1.164×`;
+  ILS `1.034×`, polish `1.116×`, grid-incl-cache `8.528×`) / AVX2
+  `12920.63 ms` (`1.368×`; ILS `1.224×`, polish `1.211×`, grid-incl-cache
+  `8.579×`). Flagship Top-1 diagnostic `5/10` all variants.
+
+Reports: `benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.{json,md}`,
+`step9_waveA_post_relax_internal.{json,md}`,
+`step9_waveA_cpu_kernel_speedup.json`.
 
 ## v0.8.1-beta Step8-P1 adversarial-fix note (sealed evidence unchanged)
 
@@ -121,6 +159,101 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 
 - **Limits / zero-spin:** only 5 deterministic targets from the bounded local subset (not all 15 LIT-PCBA targets); decoy capping inflates prevalence; both engines use reduced fast screening budgets, not the sealed e16/p32 or smina exh8/modes9 configurations; pooled metrics concatenate raw top-1 scores across targets, which may not be calibrated across targets, so **per-target tables are the primary diagnostic** and pooled metrics are diagnostic only. Metric definitions: PR-AUC is average precision (step integral); deterministic ties broken by `ligand_id`; EF uses `ceil(N*1%)`/`ceil(N*5%)` with a minimum of one compound. Uncalibrated research prototype: no default/affinity/product claim promotion; all scientific claim flags remain `False`; sealed tables/numbers above are unchanged.
 
+## 3e. Step 9 Wave A diagnostics (`v0.9.0-beta`; NOT sealed table replacements)
+
+These Wave A diagnostics are run on the frozen flagship budget
+(`e=16/p=32`, 4 threads, fixed seed, `v2+ils+r35`) and **do not alter or
+replace any sealed table in this card**.
+
+### 3e-1. `guided_seeds` A/B on full `CASF-85` (N=85) + `PB-Unseen-100` (N=100), 185/185
+
+| Cohort | Config | Top-1 PB-Valid & <=2 Å | Top-3 | Top-5 | PB Chem-Valid top-1 | Top-1 RMSD med/mean (Å) |
+|---|---|---:|---:|---:|---:|---:|
+| CASF-85 | `A0` default | 45/85 (52.9%) | 56/85 | 62/85 | 85/85 | 1.943 / 2.873 |
+| CASF-85 | `A1` guided_seeds | 45/85 (52.9%) | 56/85 | 62/85 | 85/85 | 1.943 / 2.796 |
+| CASF-85 | `smina` (cached) | 47/85 (55.3%) | n/a | n/a | 85/85 | 1.807 / 3.010 |
+| PB-Unseen-100 | `A0` default | 55/100 (55.0%) | 65/100 | 68/100 | 100/100 | 1.806 / 2.816 |
+| PB-Unseen-100 | `A1` guided_seeds | 55/100 (55.0%) | 64/100 | 67/100 | 100/100 | 1.806 / 2.781 |
+| PB-Unseen-100 | `smina` (cached) | 46/100 (46.0%) | n/a | n/a | 93/100 | 2.100 / 3.291 |
+| Pooled-185 | `A0` default | 100/185 (54.1%) | 121/185 | 130/185 | 185/185 | 1.809 / 2.842 |
+| Pooled-185 | `A1` guided_seeds | 100/185 (54.1%) | 120/185 | 129/185 | 185/185 | 1.814 / 2.788 |
+| Pooled-185 | `smina` (cached) | 93/185 (50.3%) | n/a | n/a | 178/185 | 1.982 / 3.162 |
+
+- Exact two-sided McNemar (Top-1): `A1 vs A0` `p=1.0` (pooled, 4 vs 4 discordant);
+  `A1 vs smina` CASF-85 `p=0.831812`, PB-Unseen-100 `p=0.136046`, pooled
+  `p=0.401062`. Mean wall overhead `A1-A0` pooled `0.078 s` (`guided_seeds`
+  phase mean `67.8 ms` / median `63.2 ms`). **Decision:** gap not closed;
+  keep opt-in default off. `claim_safe=False`.
+
+### 3e-2. Internal-coordinate `post_relax` (30 CASF-85 cases)
+
+- Non-No-Op displacement: median Top-1 max-atom `0.0578 Å`, median all-top-k
+  max-atom `0.1028 Å` (gate `>= 0.05 Å` PASS); PB Chem-Valid `30/30 -> 30/30`
+  top-1 and `150/150 -> 150/150` all poses (0 regressions); overhead mean
+  `82.9 ms`, median `68.7 ms`, max `239.7 ms` (`<= 250 ms` PASS); Top-1
+  success `15/30 -> 15/30`, Top-1 RMSD median `1.987 -> 1.983 Å` (mixed/tiny,
+  no meaningful gain). **Decision:** documented `experimental_deprecated`,
+  default off. `claim_safe=False`.
+
+### 3e-3. CPU kernel parity and speed (diagnostic)
+
+- 10-case parity vs frozen baseline (incl. `1gpk`, `1h23`, `3ag9`):
+  `max |Δscore| = 0.0` for portable/AVX2 `f64` and exact `f64` polish at
+  `f32`-selected poses. Prior `f32` search + `f64` polish diagnostic Top-1
+  non-regression (n=10): baseline `3/10`, portable `f32` `5/10`, AVX2 `f32`
+  `5/10`. New flagship e16/p32 diagnostic (n=10): Top-1 success `5/10` all
+  variants (median RMSD `3.062`/`3.058`/`3.045 Å` for
+  baseline/portable/AVX2); exact `f64` polish at f32-selected flagship poses
+  `max |Δscore| = 0.0` vs baseline.
+- **`fast_screening_mc30`** (`exhaustiveness=8, mc_steps=30, n_polish=6`,
+  4 threads; ultra-fast screening workload, cache/grid-build-dominated:
+  baseline grid-build wall share `70.2%`) — preserved Wave A numbers
+  (`speedup = baseline_ms / optimized_ms`):
+
+| Workload (`fast_screening_mc30`) | Baseline (SSE2/HashMap) | Optimized-Portable | Optimized-AVX2 |
+|---|---:|---:|---:|
+| 10-case single-ligand total of medians | 1741.102 ms | 1342.188 ms (**1.297×**) | 1256.178 ms (**1.386×**) |
+| 50-ligand ESR1_ago same-receptor batch median | 6346.119 ms | 1218.786 ms (**5.207×**) | 1120.195 ms (**5.665×**) |
+
+  Preserved phase breakdown (10-case total of medians; optimized grid/cache
+  phase derived as wall − ILS − polish, includes cache init + wrapper
+  overhead): baseline grid_build `1222.477 ms` (70.2% wall), ILS `342.419 ms`
+  (19.7%), polish `185.574 ms` (10.7%); portable grid/cache `847.318 ms`
+  (63.1%), ILS `334.727 ms` (24.9%), polish `160.143 ms` (11.9%); AVX2
+  grid/cache `824.736 ms` (65.7%), ILS `281.351 ms` (22.4%), polish
+  `150.091 ms` (11.9%). Phase speedups baseline/optimized: portable
+  grid `1.443×`, ILS `1.023×`, polish `1.159×`; AVX2 grid `1.482×`, ILS
+  `1.217×`, polish `1.236×`. Fresh rerun confirmation (committed
+  `wave9_cpu_kernel_bench.py`, repeats=3): 10-case overall `1.299×`/`1.316×`;
+  50-ligand batch median `6402.844 ms` → `1203.706 ms` (`5.319×`) /
+  `1185.988 ms` (`5.399×`), cache hit 49/50.
+- **`flagship_e16_p32`** (frozen flagship budget `exhaustiveness=16,
+  mc_steps=0` auto/full, `n_polish=32`, 4 threads, seed 7, spacing 0.30,
+  margin 3.0, `mc_bfgs_iters=30`, `polish_bfgs_iters=120`; ILS-dominated:
+  baseline direct-native wall share 95.0% single / 83.7% batch) — NEW
+  empirical run (repeats=3 median, wall includes grid/cache creation):
+
+| Workload (`flagship_e16_p32`) | Variant | Wall total (10-case sum medians) / batch median | grid_build ms (wall share) | ILS ms (wall share) | polish ms (wall share) | Overall speedup (baseline/opt) | Phase speedup grid / ILS / polish |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 10-case single-ligand | Baseline | 40924.53 ms | 1216.16 (3.0%) | 38896.25 (95.0%) | 802.02 (2.0%) | — | — |
+| 10-case single-ligand | Optimized-Portable | 38168.79 ms | 866.81 (2.3%) | 36584.76 (95.8%) | 704.37 (1.8%) | **1.072×** | 1.403× / 1.063× / 1.139× |
+| 10-case single-ligand | Optimized-AVX2 | 32880.04 ms | 825.86 (2.5%) | 31393.33 (95.5%) | 653.96 (2.0%) | **1.245×** | 1.473× / 1.239× / 1.226× |
+| 20-ligand ESR1_ago batch | Baseline | 17680.11 ms | 2179.84 (12.3%) | 14797.09 (83.7%) | 682.51 (3.9%) | — | — |
+| 20-ligand ESR1_ago batch | Optimized-Portable | 15185.01 ms | 255.62 (1.7%) | 14305.40 (94.2%) | 611.77 (4.0%) | **1.164×** | 8.528× / 1.034× / 1.116× |
+| 20-ligand ESR1_ago batch | Optimized-AVX2 | 12920.63 ms | 254.08 (2.0%) | 12091.14 (93.6%) | 563.71 (4.4%) | **1.368×** | 8.579× / 1.224× / 1.211× |
+
+  Notes: optimized grid phase includes `NativeReceptorGridCache` creation
+  (prebuild_palette=False per single case; prebuild_palette=True once per
+  same-receptor batch, cache init ~209 ms and 19/20 hits per repeat), so the
+  batch grid phase speedup is cache reuse and is distinct from ILS. All
+  variants were deterministic across repeats (bit-identical top-1 scores and
+  coordinate SHA-256) and used sequential isolated processes with
+  `thread_count=4`. Full settings, per-case breakdowns, wheel hashes,
+  build_info/target_features and limitations are in
+  `benchmarks/docking_search_v2/evidence/step9_waveA_cpu_kernel_speedup.json`
+  (`summary.fast_screening_mc30`, `summary.flagship_e16_p32`). Sealed tables
+  above remain unchanged; `claim_safe=False`.
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -138,4 +271,4 @@ These features are opt-in (default off) and do not change any sealed benchmark t
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.8.1-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.9.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

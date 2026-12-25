@@ -36,8 +36,8 @@ def test_script_exists_is_executable_and_bash_syntax_valid() -> None:
 def test_script_supports_build_no_build_image_label_and_evidence_options() -> None:
     text = _text()
     for token in (
-        'PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.8.1-beta}"',
-        'EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.8.1-beta}"',
+        'PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}"',
+        'EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.9.0-beta}"',
         'EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"',
         "--no-build",
         "--build",
@@ -50,7 +50,7 @@ def test_script_supports_build_no_build_image_label_and_evidence_options() -> No
         "PRODUCT_DOCKER_E2E_NO_BUILD",
         "PRODUCT_DOCKER_E2E_EVIDENCE",
         "docker build --no-cache -f Dockerfile.product -t",
-        'docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.8.1-beta}" .',
+        'docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.9.0-beta}" .',
         "docker image inspect",
     ):
         assert token in text, token
@@ -168,3 +168,50 @@ def test_script_cleans_up_with_trap_and_fails_closed_on_errors() -> None:
         "did not reach a terminal state",
     ):
         assert token in text, token
+
+
+def test_script_production_scenario_uses_real_multi_residue_protein_fixture() -> None:
+    text = _text()
+    fixture = ROOT / "tests/fixtures/step9_w2/1crn_protein.pdb"
+    provenance = fixture.parent / "PROVENANCE.md"
+    assert fixture.is_file()
+    assert provenance.is_file()
+    pdb_text = fixture.read_text(encoding="utf-8")
+    atom_lines = [
+        line for line in pdb_text.splitlines() if line.startswith("ATOM  ")
+    ]
+    residue_ids = {
+        (line[21], line[22:26].strip(), line[26].strip(), line[17:20].strip())
+        for line in atom_lines
+    }
+    assert len(atom_lines) == 327
+    assert len(residue_ids) == 46
+    assert len(residue_ids) > 30 and len(atom_lines) >= 300
+    assert fixture.stat().st_size == 25864
+    assert "CC0 1.0 Universal" in provenance.read_text(encoding="utf-8")
+    for token in (
+        "tests/fixtures/step9_w2/1crn_protein.pdb",
+        "PRODUCT_API_AUTH_REQUIRED=1",
+        "unauth_401",
+        "receptor_format",
+        "receptor_residue_count",
+        "receptor_atom_count",
+        "receptor_residue_type_count",
+        "r_s_isomer_count",
+        "prod_real_multi_residue_receptor",
+        "prod_receptor_metadata_matches_job",
+        "prod_unauth_post_401",
+        "prod_unauth_get_401",
+        "prod_bad_token_401",
+        "prod_bearer_auth_200",
+        "BETELGEUZE_ISOMER_INDEX",
+        "BETELGEUZE_ISOMER_SMILES",
+        "isomer_summary.csv",
+        "top_poses.sdf",
+        "pip_check_zero_conflicts",
+        "zero_torch_installed",
+        '"receptor": {"filename": RECEPTOR_FIXTURE.name, "content": receptor_text}',
+    ):
+        assert token in text, token
+    assert "charged_heavy.pdb" not in text
+    assert "tests/fixtures/prepared_peptide_v1/asg_heavy.pdb" in text

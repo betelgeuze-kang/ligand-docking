@@ -151,6 +151,33 @@ impl TorsionState {
             torsions,
         }
     }
+
+    #[inline]
+    pub fn apply_tangent_step_into(&self, delta: &[f64], alpha: f64, out: &mut Self) {
+        debug_assert_eq!(delta.len(), 6 + self.torsions.len());
+        debug_assert_eq!(out.torsions.len(), self.torsions.len());
+        out.translation = [
+            self.translation[0] + alpha * delta[0],
+            self.translation[1] + alpha * delta[1],
+            self.translation[2] + alpha * delta[2],
+        ];
+        let domega = [alpha * delta[3], alpha * delta[4], alpha * delta[5]];
+        out.quaternion = quat_normalize(quat_mul(quat_exp(domega), self.quaternion));
+        for (dst, (&phi, &dp)) in out
+            .torsions
+            .iter_mut()
+            .zip(self.torsions.iter().zip(&delta[6..]))
+        {
+            *dst = phi + alpha * dp;
+        }
+    }
+
+    #[inline]
+    pub fn copy_from(&mut self, other: &Self) {
+        self.translation = other.translation;
+        self.quaternion = other.quaternion;
+        self.torsions.copy_from_slice(&other.torsions);
+    }
 }
 
 /// Scratch workspace reused across repeated FK / torque evaluations to avoid heap churn.

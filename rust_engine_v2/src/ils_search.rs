@@ -1,4 +1,4 @@
-use crate::affinity_grid::ReceptorAffinityGrid;
+use crate::affinity_grid::{GridPrecision, NativeReceptorGridCache, ReceptorAffinityGrid};
 use crate::scorer_v2::{pair_base_terms, switch_and_deriv, NativeScorerV2Context, ScoreBreakdown};
 use crate::torsion_tree::{
     dot3, quat_exp, quat_mul, quat_normalize, sub3, TorsionScratch, TorsionState, TorsionTree,
@@ -8,16 +8,69 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyDict, PyList};
 use rayon::prelude::*;
-use rayon::ThreadPoolBuilder;
+use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::collections::HashMap;
 use std::f64::consts::PI;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
+
+static THREAD_POOL_CACHE: OnceLock<Mutex<HashMap<usize, Arc<ThreadPool>>>> = OnceLock::new();
+
+/// Retrieve or lazily initialize a globally cached Rayon thread pool for `thread_count`.
+/// Eliminates per-call OS thread creation/teardown overhead across repeated docking calls.
+pub(crate) fn get_or_create_thread_pool(thread_count: usize) -> Result<Arc<ThreadPool>, String> {
+    if thread_count == 0 || thread_count > 64 {
+        return Err("thread_count must be in [1, 64]".to_owned());
+    }
+    let cache = THREAD_POOL_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = cache
+        .lock()
+        .map_err(|_| "thread pool cache mutex poisoned".to_owned())?;
+    if let Some(pool) = guard.get(&thread_count) {
+        return Ok(Arc::clone(pool));
+    }
+    let pool = Arc::new(
+        ThreadPoolBuilder::new()
+            .num_threads(thread_count)
+            .build()
+            .map_err(|e| e.to_string())?,
+    );
+    guard.insert(thread_count, Arc::clone(&pool));
+    Ok(pool)
+}
+
+#[pyfunction]
+fn cached_thread_pool_sizes() -> PyResult<Vec<usize>> {
+    let Some(cache) = THREAD_POOL_CACHE.get() else {
+        return Ok(Vec::new());
+    };
+    let guard = cache
+        .lock()
+        .map_err(|_| PyValueError::new_err("thread pool cache mutex poisoned"))?;
+    let mut sizes: Vec<usize> = guard.keys().copied().collect();
+    sizes.sort_unstable();
+    Ok(sizes)
+}
 
 const KB_T_KCAL: f64 = 1.2;
 const INT_TABLE_DR: f64 = 0.005;
 const MAX_GUIDED_SEEDS: usize = 64;
 const MAX_GUIDED_SEED_TRANSLATION_ANGSTROM: f64 = 100_000.0;
 const MIN_GUIDED_SEED_QUATERNION_NORM: f64 = 1.0e-12;
+
+/// Fused multiply-add on hardware-FMA targets, plain multiply/add otherwise
+/// (avoids out-of-line libm `fmaf` calls in portable x86-64 builds).
+#[inline(always)]
+fn fma32(a: f32, b: f32, c: f32) -> f32 {
+    #[cfg(target_feature = "fma")]
+    {
+        a.mul_add(b, c)
+    }
+    #[cfg(not(target_feature = "fma"))]
+    {
+        a * b + c
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 struct GuidedSeed {
@@ -118,20 +171,31 @@ struct IntPairTypeKey {
     is_hb: bool,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct FastIntPair {
+    li: u32,
+    lk: u32,
+    table_base: u32,
+}
+
+enum FastInternalTableValues {
+    F64(Vec<(f64, f64)>),
+    F32(Vec<(f32, f32)>),
+}
+
 /// Precomputed 1D radial lookup table for ligand heavy internal pairs during MC-grid search.
 /// Eliminates all f64::exp() calls from the inner BFGS loop (~6x faster on 10-15 rotor ligands)
 /// while matching exact analytical scorer_v2 internal energy/grad to ~1e-5 kcal/mol.
 struct FastInternalTable {
-    pairs: Vec<(usize, usize, usize)>, // (li, lk, pair_type_id)
-    n_bins: usize,
+    pairs: Vec<FastIntPair>,
+    max_bin: usize,
     inv_dr: f64,
     r_cut_sq: f64,
-    // Layout: (pair_type_id * n_bins + bin) -> (energy, dE_dr)
-    table: Vec<(f64, f64)>,
+    table: FastInternalTableValues,
 }
 
 impl FastInternalTable {
-    fn build(ctx: &NativeScorerV2Context) -> Self {
+    fn build(ctx: &NativeScorerV2Context, precision: GridPrecision) -> Self {
         let r_cut = ctx.r_cut;
         let r_on = ctx.r_on;
         let n_bins = (r_cut / INT_TABLE_DR).ceil() as usize + 2;
@@ -160,10 +224,14 @@ impl FastInternalTable {
                 type_keys.push(key);
                 id
             });
-            pairs.push((li, lk, tid));
+            pairs.push(FastIntPair {
+                li: li as u32,
+                lk: lk as u32,
+                table_base: (tid * n_bins) as u32,
+            });
         }
 
-        let mut table = vec![(0.0f64, 0.0f64); type_keys.len() * n_bins];
+        let mut table_f64 = vec![(0.0f64, 0.0f64); type_keys.len() * n_bins];
         for (tid, key) in type_keys.iter().enumerate() {
             let r_sum = f64::from_bits(key.r_sum_bits);
             let r_core = f64::from_bits(key.r_core_bits);
@@ -194,13 +262,23 @@ impl FastInternalTable {
                 }
                 let e = s * f_tot;
                 let de_dr = ds * f_tot + s * df_dd;
-                table[base + bin] = (e, de_dr);
+                table_f64[base + bin] = (e, de_dr);
             }
         }
 
+        let table = match precision {
+            GridPrecision::F64 => FastInternalTableValues::F64(table_f64),
+            GridPrecision::F32 => FastInternalTableValues::F32(
+                table_f64
+                    .into_iter()
+                    .map(|(e, g)| (e as f32, g as f32))
+                    .collect(),
+            ),
+        };
+
         Self {
             pairs,
-            n_bins,
+            max_bin: n_bins - 2,
             inv_dr,
             r_cut_sq: r_cut * r_cut,
             table,
@@ -215,42 +293,86 @@ impl FastInternalTable {
         grad: &mut [[f64; 3]],
     ) -> (f64, f64) {
         let mut e_internal = 0.0;
-        let max_bin = self.n_bins - 2;
-        let n_bins = self.n_bins;
-        let inv_dr = self.inv_dr;
-        let r_cut_sq = self.r_cut_sq;
+        let max_bin = self.max_bin;
 
-        for &(li, lk, tid) in &self.pairs {
-            let pi = lig_coords[li];
-            let pk = lig_coords[lk];
-            let ux = pi[0] - pk[0];
-            let uy = pi[1] - pk[1];
-            let uz = pi[2] - pk[2];
-            let r2 = ux * ux + uy * uy + uz * uz;
-            if r2 >= r_cut_sq {
-                continue;
+        match &self.table {
+            FastInternalTableValues::F64(table) => {
+                let inv_dr = self.inv_dr;
+                let r_cut_sq = self.r_cut_sq;
+                for &pair in &self.pairs {
+                    let li = pair.li as usize;
+                    let lk = pair.lk as usize;
+                    let pi = lig_coords[li];
+                    let pk = lig_coords[lk];
+                    let ux = pi[0] - pk[0];
+                    let uy = pi[1] - pk[1];
+                    let uz = pi[2] - pk[2];
+                    let r2 = ux * ux + uy * uy + uz * uz;
+                    if r2 >= r_cut_sq {
+                        continue;
+                    }
+                    let r = r2.sqrt();
+                    let pos = r * inv_dr;
+                    let bin = (pos as usize).min(max_bin);
+                    let frac = pos - (bin as f64);
+                    let idx = (pair.table_base as usize) + bin;
+                    let (e0, g0) = table[idx];
+                    let (e1, g1) = table[idx + 1];
+                    let e = e0 + frac * (e1 - e0);
+                    let de_dr = g0 + frac * (g1 - g0);
+                    e_internal += e;
+                    if r > 1.0e-12 {
+                        let coeff = de_dr / r;
+                        let gx = coeff * ux;
+                        let gy = coeff * uy;
+                        let gz = coeff * uz;
+                        grad[li][0] += gx;
+                        grad[li][1] += gy;
+                        grad[li][2] += gz;
+                        grad[lk][0] -= gx;
+                        grad[lk][1] -= gy;
+                        grad[lk][2] -= gz;
+                    }
+                }
             }
-            let r = r2.sqrt();
-            let pos = r * inv_dr;
-            let bin = (pos as usize).min(max_bin);
-            let frac = pos - (bin as f64);
-            let idx = tid * n_bins + bin;
-            let (e0, g0) = self.table[idx];
-            let (e1, g1) = self.table[idx + 1];
-            let e = e0 + frac * (e1 - e0);
-            let de_dr = g0 + frac * (g1 - g0);
-            e_internal += e;
-            if r > 1.0e-12 {
-                let coeff = de_dr / r;
-                let gx = coeff * ux;
-                let gy = coeff * uy;
-                let gz = coeff * uz;
-                grad[li][0] += gx;
-                grad[li][1] += gy;
-                grad[li][2] += gz;
-                grad[lk][0] -= gx;
-                grad[lk][1] -= gy;
-                grad[lk][2] -= gz;
+            FastInternalTableValues::F32(table) => {
+                let inv_dr = self.inv_dr as f32;
+                let r_cut_sq = self.r_cut_sq as f32;
+                for &pair in &self.pairs {
+                    let li = pair.li as usize;
+                    let lk = pair.lk as usize;
+                    let pi = lig_coords[li];
+                    let pk = lig_coords[lk];
+                    let ux = (pi[0] - pk[0]) as f32;
+                    let uy = (pi[1] - pk[1]) as f32;
+                    let uz = (pi[2] - pk[2]) as f32;
+                    let r2 = fma32(ux, ux, fma32(uy, uy, uz * uz));
+                    if r2 >= r_cut_sq {
+                        continue;
+                    }
+                    let r = r2.sqrt();
+                    let pos = r * inv_dr;
+                    let bin = (pos as usize).min(max_bin);
+                    let frac = pos - (bin as f32);
+                    let idx = (pair.table_base as usize) + bin;
+                    let (e0, g0) = table[idx];
+                    let (e1, g1) = table[idx + 1];
+                    let e = fma32(frac, e1 - e0, e0);
+                    let de_dr = fma32(frac, g1 - g0, g0);
+                    e_internal += e as f64;
+                    if r > 1.0e-6 {
+                        let coeff = (de_dr / r) as f64;
+                        let gx = coeff * (ux as f64);
+                        let gy = coeff * (uy as f64);
+                        let gz = coeff * (uz as f64);
+                        grad[li][0] += gx;
+                        grad[li][1] += gy;
+                        grad[li][2] += gz;
+                        grad[lk][0] -= gx;
+                        grad[lk][1] -= gy;
+                        grad[lk][2] -= gz;
+                    }
+                }
             }
         }
 
@@ -436,6 +558,8 @@ where
     ws.reset_identity();
 
     let mut state = initial_state.clone();
+    let mut cand = initial_state.clone();
+    let mut next_state = initial_state.clone();
     let mut f = eval_fn(&state, scratch, &mut ws.cgrad, &mut ws.g);
     let mut evals = 1usize;
 
@@ -493,16 +617,15 @@ where
         let max_ratio = (trans_norm / 2.0).max(rot_norm / 1.0).max(tors_max / 1.0);
         let mut alpha = if max_ratio > 1.0 { 1.0 / max_ratio } else { 1.0 };
 
-        // Armijo backtracking line search
+        // Armijo backtracking line search (zero heap allocation via apply_tangent_step_into)
         let mut accepted = false;
-        let mut next_state = state.clone();
         let mut f_new = f;
         for _ls in 0..max_ls_steps {
-            let cand = state.apply_tangent_step(&ws.p, alpha);
+            state.apply_tangent_step_into(&ws.p, alpha, &mut cand);
             let fc = eval_fn(&cand, scratch, &mut ws.cgrad, &mut ws.g_new);
             evals += 1;
             if fc.is_finite() && fc <= f + 1.0e-4 * alpha * dg {
-                next_state = cand;
+                next_state.copy_from(&cand);
                 f_new = fc;
                 accepted = true;
                 break;
@@ -525,11 +648,11 @@ where
             let mr = (tn / 1.0).max(rn / 0.5).max(tm / 0.5);
             let mut a_sd = if mr > 1.0 { 1.0 / mr } else { 1.0 };
             for _ls in 0..5 {
-                let cand = state.apply_tangent_step(&ws.p, a_sd);
+                state.apply_tangent_step_into(&ws.p, a_sd, &mut cand);
                 let fc = eval_fn(&cand, scratch, &mut ws.cgrad, &mut ws.g_new);
                 evals += 1;
                 if fc.is_finite() && fc < f {
-                    next_state = cand;
+                    next_state.copy_from(&cand);
                     f_new = fc;
                     accepted = true;
                     alpha = a_sd;
@@ -573,7 +696,7 @@ where
         }
 
         let df = (f - f_new).abs();
-        state = next_state;
+        state.copy_from(&next_state);
         f = f_new;
         ws.g.copy_from_slice(&ws.g_new);
         if df < 1.0e-9 {
@@ -742,7 +865,9 @@ struct PolishedPose {
     thread_count=4,
     mc_bfgs_iters=30,
     polish_bfgs_iters=120,
-    guided_seeds=None
+    guided_seeds=None,
+    grid_precision=None,
+    receptor_grid_cache=None
 ))]
 #[allow(clippy::too_many_arguments)]
 fn run_rust_ils_docking<'py>(
@@ -763,6 +888,8 @@ fn run_rust_ils_docking<'py>(
     mc_bfgs_iters: usize,
     polish_bfgs_iters: usize,
     guided_seeds: Option<&PyAny>,
+    grid_precision: Option<&str>,
+    receptor_grid_cache: Option<&NativeReceptorGridCache>,
 ) -> PyResult<&'py PyDict> {
     let arr = ref_coords.as_array();
     if arr.ndim() != 2 || arr.shape()[0] != scorer_ctx.n_lig_total || arr.shape()[1] != 3 {
@@ -777,14 +904,41 @@ fn run_rust_ils_docking<'py>(
             "exhaustiveness must be >= 1 and thread_count in [1, 64]",
         ));
     }
+
+    let resolved_precision = match (receptor_grid_cache, grid_precision) {
+        (Some(cache), Some(prec_str)) => {
+            let parsed = GridPrecision::parse(prec_str).map_err(PyValueError::new_err)?;
+            if parsed != cache.precision() {
+                return Err(PyValueError::new_err(format!(
+                    "grid_precision '{}' does not match receptor_grid_cache precision '{}'",
+                    parsed.as_str(),
+                    cache.precision().as_str()
+                )));
+            }
+            parsed
+        }
+        (Some(cache), None) => cache.precision(),
+        (None, Some(prec_str)) => GridPrecision::parse(prec_str).map_err(PyValueError::new_err)?,
+        (None, None) => GridPrecision::F64,
+    };
+
+    if let Some(cache) = receptor_grid_cache {
+        if (cache.grid_spacing() - grid_spacing).abs() > 1.0e-9
+            || (cache.grid_margin() - grid_margin).abs() > 1.0e-9
+        {
+            return Err(PyValueError::new_err(format!(
+                "grid_spacing/grid_margin ({grid_spacing}, {grid_margin}) do not match receptor_grid_cache ({}, {})",
+                cache.grid_spacing(),
+                cache.grid_margin()
+            )));
+        }
+    }
+
     let guided_seed_specs = parse_guided_seeds(guided_seeds)?;
 
     let tree = TorsionTree::build(&ref_pts, &heavy_mask, &bonds, &rotatable_bonds)
         .map_err(PyValueError::new_err)?;
-    let pool = ThreadPoolBuilder::new()
-        .num_threads(thread_count)
-        .build()
-        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let pool = get_or_create_thread_pool(thread_count).map_err(PyValueError::new_err)?;
 
     let n_rot = tree.n_rot;
     let n_heavy = tree.heavy_indices.len();
@@ -808,7 +962,7 @@ fn run_rust_ils_docking<'py>(
     };
     let effective_n_polish = n_polish.max(1);
     let local_archive_cap = 20usize;
-    let fast_internal = FastInternalTable::build(scorer_ctx);
+    let fast_internal = FastInternalTable::build(scorer_ctx, resolved_precision);
     let guided_seed_states: Vec<TorsionState> = guided_seed_specs
         .iter()
         .map(|seed| TorsionState {
@@ -823,6 +977,7 @@ fn run_rust_ils_docking<'py>(
 
     let (
         grid_build_ms,
+        grid_cache_hit,
         ils_mc_bfgs_ms,
         exact_polish_ms,
         grid_dims,
@@ -830,9 +985,20 @@ fn run_rust_ils_docking<'py>(
         total_mc_evals,
         polished_poses,
     ) = py.allow_threads(|| -> Result<_, String> {
-        // Stage 1: Build 3D receptor affinity grid (Rayon parallel)
+        // Stage 1: Resolve cached receptor 3D affinity grid or build on demand (Rayon parallel)
         let t_grid = Instant::now();
-        let grid = ReceptorAffinityGrid::build(scorer_ctx, grid_spacing, grid_margin, Some(&pool))?;
+        let (grid, grid_cache_hit) = if let Some(cache) = receptor_grid_cache {
+            cache.resolve_for_ligand(scorer_ctx, &pool)?
+        } else {
+            let g = ReceptorAffinityGrid::build(
+                scorer_ctx,
+                grid_spacing,
+                grid_margin,
+                resolved_precision,
+                Some(&pool),
+            )?;
+            (g, false)
+        };
         let grid_build_ms = t_grid.elapsed().as_secs_f64() * 1000.0;
 
         // Stage 2: Multithreaded deterministic ILS (MC + BFGS on 3D grid + fast 1D-table E_int + E_box)
@@ -1004,7 +1170,7 @@ fn run_rust_ils_docking<'py>(
             }
         }
 
-        // Stage 3: Exact continuous non-grid scorer_v2 BFGS polishing (Rayon parallel, deterministic order)
+        // Stage 3: Exact continuous non-grid f64 scorer_v2 BFGS polishing (Rayon parallel, zero-alloc)
         let t_pol = Instant::now();
         let mut polished: Vec<PolishedPose> = pool.install(|| {
             selected_basins
@@ -1019,8 +1185,7 @@ fn run_rust_ils_docking<'py>(
                          qgrad: &mut [f64]|
                          -> f64 {
                             tree.forward_kinematics(st, sc);
-                            let (bd, g_vec) = scorer_ctx.eval_core(&sc.coords, false, true);
-                            cgrad.copy_from_slice(&g_vec);
+                            let bd = scorer_ctx.eval_core_into(&sc.coords, false, Some(cgrad));
                             tree.project_gradient(st, cgrad, sc, qgrad);
                             bd.total_score
                         };
@@ -1035,7 +1200,7 @@ fn run_rust_ils_docking<'py>(
                         eval_exact,
                     );
                     tree.forward_kinematics(&opt_state, &mut scratch);
-                    let (bd, _) = scorer_ctx.eval_core(&scratch.coords, false, false);
+                    let bd = scorer_ctx.eval_core_into(&scratch.coords, false, None);
                     PolishedPose {
                         coords: scratch.coords.clone(),
                         state: opt_state,
@@ -1061,6 +1226,7 @@ fn run_rust_ils_docking<'py>(
 
         Ok((
             grid_build_ms,
+            grid_cache_hit,
             ils_mc_bfgs_ms,
             exact_polish_ms,
             grid.dims,
@@ -1074,6 +1240,8 @@ fn run_rust_ils_docking<'py>(
     // Build Python result dict
     let out = PyDict::new(py);
     out.set_item("grid_build_ms", grid_build_ms)?;
+    out.set_item("grid_cache_hit", grid_cache_hit)?;
+    out.set_item("grid_precision", resolved_precision.as_str())?;
     out.set_item("ils_mc_bfgs_ms", ils_mc_bfgs_ms)?;
     out.set_item("exact_polish_ms", exact_polish_ms)?;
     out.set_item("grid_dims", grid_dims)?;
@@ -1133,6 +1301,7 @@ fn run_rust_ils_docking<'py>(
 
 pub fn register(module: &PyModule) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(run_rust_ils_docking, module)?)?;
+    module.add_function(wrap_pyfunction!(cached_thread_pool_sizes, module)?)?;
     Ok(())
 }
 
@@ -1170,5 +1339,14 @@ mod tests {
         assert_eq!(applied_guided_seed_count(1, 8), 1);
         assert_eq!(applied_guided_seed_count(3, 2), 2);
         assert_eq!(applied_guided_seed_count(8, 8), 8);
+    }
+
+    #[test]
+    fn thread_pool_cache_reuses_pool_per_thread_count() {
+        let pool_a = get_or_create_thread_pool(2).unwrap();
+        let pool_b = get_or_create_thread_pool(2).unwrap();
+        assert!(Arc::ptr_eq(&pool_a, &pool_b));
+        assert!(get_or_create_thread_pool(0).is_err());
+        assert!(get_or_create_thread_pool(65).is_err());
     }
 }
