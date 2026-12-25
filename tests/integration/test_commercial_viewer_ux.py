@@ -554,3 +554,28 @@ def test_unauthenticated_artifact_download_works_when_auth_disabled(tmp_path, mo
             response = client.get(f"/api/v1/docking/jobs/{job_id}/artifacts/{name}")
             assert response.status_code == 200
             assert response.headers["content-type"].startswith(media_type)
+
+
+def test_wave10b_w3_r4_vs_ranking_and_flex_before_after_ui_contract():
+    index = (VIEWER / "index.html").read_text(encoding="utf-8")
+    bridge = (VIEWER / "commercial_bridge.js").read_text(encoding="utf-8")
+    style = (VIEWER / "style.css").read_text(encoding="utf-8")
+    for col in (
+        "Pose score",
+        "Predicted pKd",
+        "VS rank score",
+        "Confidence",
+        "Applicability warning",
+    ):
+        assert col in index
+    assert 'id="r4AffinityDisplay"' in index
+    assert 'id="flexBeforeAfterToggle"' in index
+    assert 'id="flexBeforeAfterPanel"' in index
+    for key in ("pose_score", "predicted_pKd", "vs_rank_score", "confidence_tier", "applicability_warning"):
+        assert key in bridge
+    assert "r4EntryForJob" in bridge
+    assert "flexBeforeAfterPanel" in bridge
+    assert "affinityEl.textContent" in bridge
+    assert "innerHTML" not in bridge
+    assert "localStorage" not in bridge.lower()
+    assert ".r4-affinity-display" in style and ".flex-before-after" in style

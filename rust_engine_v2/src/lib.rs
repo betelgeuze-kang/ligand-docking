@@ -5,6 +5,7 @@ mod complete_fixed64_pipeline;
 mod rotamer_library;
 mod rescorer_r2_features;
 mod rescorer_r3_pair_nn;
+mod rescorer_r4;
 mod docking_v2;
 mod fixed64_pipeline;
 mod ils_search;
@@ -1011,6 +1012,7 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     rotamer_library::register(module)?;
     rescorer_r2_features::register(module)?;
     rescorer_r3_pair_nn::register(module)?;
+    rescorer_r4::register(module)?;
     Ok(())
 }
 
