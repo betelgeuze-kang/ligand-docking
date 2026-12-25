@@ -8,6 +8,7 @@ import inspect
 import json
 import math
 from pathlib import Path
+import re
 import sys
 from collections.abc import Mapping
 from typing import Any, Sequence
@@ -325,6 +326,17 @@ def _dock_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--flex-residues",
+        dest="flex_residues",
+        type=_flex_residues_arg,
+        default=None,
+        help=(
+            "optional receptor flexible residues as comma-separated "
+            "CHAIN:RESSEQ entries (e.g. A:120,A:145; max 4; fail-closed when "
+            "the flex-residue contract is invalid or unsupported)"
+        ),
+    )
+    parser.add_argument(
         "--receptor-altloc-policy",
         dest="receptor_altloc_policy",
         choices=("reject", "first", "highest_occupancy"),
@@ -408,6 +420,38 @@ def _max_stereoisomers_int(value: str) -> int:
             f"must be an integer between 1 and 64, got {value!r}"
         )
     return number
+
+
+def _flex_residues_arg(value: str) -> list[str]:
+    text = str(value or "").strip()
+    if not text:
+        raise argparse.ArgumentTypeError(
+            "flex residues must be a comma-separated CHAIN:RESSEQ list"
+        )
+    tokens = [token.strip() for token in text.split(",")]
+    if any(not token for token in tokens):
+        raise argparse.ArgumentTypeError(
+            "flex residues contain an empty token; expected A:120,A:145"
+        )
+    if len(tokens) > 4:
+        raise argparse.ArgumentTypeError(
+            f"at most 4 flex residues are supported, got {len(tokens)}"
+        )
+    pattern = re.compile(r"^([A-Za-z0-9_]{1,8}):(-?\d+)$")
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for token in tokens:
+        match = pattern.fullmatch(token)
+        if match is None:
+            raise argparse.ArgumentTypeError(
+                f"malformed flex residue {token!r}; expected CHAIN:RESSEQ "
+                "(e.g. A:120)"
+            )
+        canonical = f"{match.group(1)}:{int(match.group(2))}"
+        if canonical not in seen:
+            seen.add(canonical)
+            normalized.append(canonical)
+    return normalized
 
 
 def _benchmark_parser() -> argparse.ArgumentParser:
@@ -1241,6 +1285,15 @@ def _run_dock(argv: list[str]) -> int:
         )
     if _supports_keyword(run_docking_pipeline, "search_backend"):
         call_kwargs["search_backend"] = search_backend
+    flex_residues = getattr(arguments, "flex_residues", None)
+    if flex_residues is not None:
+        if not _supports_keyword(run_docking_pipeline, "flex_residues"):
+            raise FacadeError(
+                "flex_residues_unsupported",
+                "docking pipeline does not support flex_residues; fail closed",
+                category="dependency_unavailable",
+            )
+        call_kwargs["flex_residues"] = list(flex_residues)
     engine_kwargs: dict[str, Any] = {}
     if (
         arguments.preset in FLAGSHIP_PROFILE_ALIASES

@@ -35,6 +35,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
 import time
@@ -103,6 +104,8 @@ GRID_PRECISION_CHOICES = ("f64", "f32")
 DEFAULT_SEARCH_BACKEND = "rust_ils"
 SEARCH_BACKEND_CHOICES = ("rust_ils", "hip_ils")
 HIP_ILS_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_ils_provider"
+MAX_FLEX_RESIDUES = 4
+_FLEX_RESIDUE_PATTERN = re.compile(r"^([A-Za-z0-9_]{1,8}):(-?\d+)$")
 ENGINE_VERSION = "v0.9.5-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
 _ORIGINAL_SCORE_POSE_COORDINATES = None
@@ -129,6 +132,282 @@ def _scorer_v2_config_class() -> Any:
     if pipeline_attr is not _ORIGINAL_SCORER_V2_CONFIG:
         return pipeline_attr
     return module_attr
+
+
+def normalize_flex_residues(flex_residues: Any) -> list[str] | None:
+    """Validate/normalize ``CHAIN:RESSEQ`` flex residue specifications.
+
+    Returns ``None`` for absent/empty input, otherwise a deterministic list
+    preserving input order (canonical ``CHAIN:RESSEQ`` strings, deduplicated).
+    Invalid format/type/over-limit input fails closed with
+    ``flex_residues_invalid``.
+    """
+
+    if flex_residues is None:
+        return None
+    if isinstance(flex_residues, str):
+        raw_items = flex_residues.split(",")
+    elif isinstance(flex_residues, (list, tuple)):
+        raw_items = list(flex_residues)
+    else:
+        raise DockingPipelineError(
+            "flex_residues_invalid: flex_residues must be a list of "
+            "'CHAIN:RESSEQ' strings or null; fail-closed (no silent ignore)",
+            error_code="flex_residues_invalid",
+        )
+    if not raw_items:
+        return None
+    if len(raw_items) > MAX_FLEX_RESIDUES:
+        raise DockingPipelineError(
+            "flex_residues_invalid: flex_residues supports at most "
+            f"{MAX_FLEX_RESIDUES} residues, got {len(raw_items)}; "
+            "fail-closed (no silent ignore)",
+            error_code="flex_residues_invalid",
+        )
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for index, raw_item in enumerate(raw_items, start=1):
+        if not isinstance(raw_item, str):
+            raise DockingPipelineError(
+                f"flex_residues_invalid: flex_residues[{index}] must be a "
+                f"'CHAIN:RESSEQ' string, got {type(raw_item).__name__}; "
+                "fail-closed (no silent ignore)",
+                error_code="flex_residues_invalid",
+            )
+        text = raw_item.strip()
+        if not text:
+            raise DockingPipelineError(
+                f"flex_residues_invalid: flex_residues[{index}] is empty; "
+                "fail-closed (no silent ignore)",
+                error_code="flex_residues_invalid",
+            )
+        match = _FLEX_RESIDUE_PATTERN.fullmatch(text)
+        if match is None:
+            raise DockingPipelineError(
+                "flex_residues_invalid: malformed flex residue "
+                f"{raw_item!r}; expected 'CHAIN:RESSEQ' (e.g. 'A:120'); "
+                "fail-closed (no silent ignore)",
+                error_code="flex_residues_invalid",
+            )
+        canonical = f"{match.group(1)}:{int(match.group(2))}"
+        if canonical not in seen:
+            seen.add(canonical)
+            normalized.append(canonical)
+    return normalized
+
+
+def _scorer_config_field_names(config_cls: Any) -> set[str]:
+    names: set[str] = set()
+    if dataclasses.is_dataclass(config_cls):
+        try:
+            names.update(field.name for field in dataclasses.fields(config_cls))
+        except TypeError:
+            pass
+    try:
+        signature = inspect.signature(config_cls)
+    except (TypeError, ValueError):
+        signature = None
+    if signature is not None:
+        for name, parameter in signature.parameters.items():
+            if parameter.kind in (
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                inspect.Parameter.KEYWORD_ONLY,
+            ):
+                names.add(name)
+    return names
+
+
+def flex_residues_option_support() -> dict[str, Any]:
+    """Probe whether the current scorer/native stack can consume flex residues.
+
+    The Wave C w1 flex API is merged separately; this contract stays
+    fail-closed until a concrete hook (ScorerV2Config field, ScorerV2Session
+    keyword, or explicit flex_sidechains module capability) is present.
+    """
+
+    config_cls = _scorer_v2_config_class()
+    field_names = _scorer_config_field_names(config_cls)
+    config_field = next(
+        (
+            name
+            for name in ("flex_residues", "flex_sidechains")
+            if name in field_names
+        ),
+        None,
+    )
+    session_keyword = False
+    try:
+        from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Session
+
+        session_keyword = _callable_accepts_keyword(
+            ScorerV2Session, "flex_residues"
+        )
+    except Exception:
+        session_keyword = False
+    module_supported = False
+    module_detail = ""
+    try:
+        flex_module = importlib.import_module(
+            "betelgeuze_engine_v2.docking.flex_sidechains"
+        )
+    except Exception as exc:  # noqa: BLE001 - optional w1 module
+        module_detail = f"{type(exc).__name__}: {exc}"
+        flex_module = None
+    if flex_module is not None:
+        for marker in (
+            "FLEX_RESIDUES_SUPPORTED",
+            "flex_residues_supported",
+        ):
+            if getattr(flex_module, marker, None) is True:
+                module_supported = True
+        if callable(getattr(flex_module, "apply_flex_residues", None)):
+            module_supported = True
+    supported = bool(config_field or session_keyword or module_supported)
+    return {
+        "supported": supported,
+        "config_field": config_field,
+        "session_keyword": session_keyword,
+        "module_supported": module_supported,
+        "module_detail": module_detail,
+        "detail": (
+            "flex_residues hook available"
+            if supported
+            else "flex_residues physics support is not present in "
+            "ScorerV2Config/ScorerV2Session/flex_sidechains; fail-closed"
+        ),
+    }
+
+
+def _apply_flex_residues_config(
+    config: Any,
+    flex_residues: Sequence[str] | None,
+) -> tuple[Any, dict[str, Any]]:
+    if flex_residues is None:
+        return config, {"supported": False, "config_field": None, "session_keyword": False}
+    support = flex_residues_option_support()
+    if not support["supported"]:
+        raise DockingPipelineError(
+            "flex_residues_unsupported: flex_residues requested but Wave C "
+            "w1 flex-residue physics support is unavailable on this branch; "
+            "fail-closed (no silent ignore)",
+            error_code="flex_residues_unsupported",
+        )
+    config_field = support.get("config_field")
+    if config_field:
+        values = list(flex_residues)
+        value: Any = values
+        if dataclasses.is_dataclass(config) and not isinstance(config, type):
+            for field in dataclasses.fields(config):
+                if field.name == config_field:
+                    if isinstance(field.default, tuple):
+                        value = tuple(values)
+                    break
+        try:
+            if dataclasses.is_dataclass(config) and not isinstance(config, type):
+                config = dataclasses.replace(config, **{config_field: value})
+            else:
+                new_config = copy.copy(config)
+                object.__setattr__(new_config, config_field, value)
+                config = new_config
+        except Exception as exc:
+            raise DockingPipelineError(
+                "flex_residues_unsupported: unable to apply flex_residues to "
+                f"ScorerV2Config: {type(exc).__name__}: {exc}; fail-closed",
+                error_code="flex_residues_unsupported",
+            ) from exc
+    return config, dict(support)
+
+
+def _receptor_residue_keys(system: AllAtomSystem) -> set[str]:
+    chain_ids = {
+        chain.index: (str(chain.chain_id).strip() or "A")
+        for chain in system.chains
+    }
+    keys: set[str] = set()
+    for residue in system.residues:
+        chain_id = chain_ids.get(residue.chain_index, "A")
+        keys.add(f"{chain_id}:{int(residue.sequence_number)}")
+    return keys
+
+
+def validate_flex_residues_against_system(
+    flex_residues: Sequence[str] | None,
+    receptor_system: AllAtomSystem,
+) -> list[str] | None:
+    normalized = normalize_flex_residues(flex_residues)
+    if normalized is None:
+        return None
+    available = _receptor_residue_keys(receptor_system)
+    missing = [spec for spec in normalized if spec not in available]
+    if missing:
+        raise DockingPipelineError(
+            "flex_residues_invalid: flex residue(s) not found in receptor: "
+            + ", ".join(missing)
+            + "; fail-closed (no silent ignore)",
+            error_code="flex_residues_invalid",
+        )
+    return normalized
+
+
+def validate_flex_residues_against_receptor(
+    flex_residues: Sequence[str] | None,
+    *,
+    receptor_path: str | Path | None = None,
+    receptor_bytes: bytes | None = None,
+    receptor_suffix: str | None = None,
+    receptor_cleaning: str | bool | None = "strict",
+    receptor_altloc_policy: str | None = None,
+    receptor_connectivity_policy: str | None = None,
+) -> list[str] | None:
+    """Validate flex residue specs against receptor structure fail-closed."""
+
+    normalized = normalize_flex_residues(flex_residues)
+    if normalized is None:
+        return None
+    cleaning_mode, altloc_policy, connectivity_policy = _resolve_receptor_cleaning(
+        receptor_cleaning,
+        receptor_altloc_policy,
+        receptor_connectivity_policy,
+    )
+    system: AllAtomSystem | None = None
+    if receptor_path is not None:
+        path = Path(receptor_path)
+        system = _load_structure(
+            path,
+            "receptor",
+            backend="numpy",
+            altloc_policy=altloc_policy,
+            connectivity_policy=connectivity_policy,
+        )
+    elif receptor_bytes is not None:
+        suffix = str(receptor_suffix or "").lower()
+        text = bytes(receptor_bytes).decode("utf-8")
+        if suffix in {".cif", ".mmcif"}:
+            system = parse_mmcif_receptor(
+                text,
+                source_id="api_receptor",
+                backend="numpy",
+                altloc_policy=altloc_policy,
+                connectivity_policy=connectivity_policy,
+            )
+        elif suffix == ".pdb":
+            system = parse_pdb(
+                text,
+                source_id="api_receptor",
+                backend="numpy",
+                altloc_policy=altloc_policy,
+                connectivity_policy=connectivity_policy,
+            )
+        else:
+            raise DockingPipelineError(
+                "flex_residues_invalid: unsupported receptor extension for "
+                f"flex residue validation: {receptor_suffix!r}; "
+                "fail-closed (no silent ignore)",
+                error_code="flex_residues_invalid",
+            )
+    if system is None:
+        return normalized
+    return validate_flex_residues_against_system(normalized, system)
 
 
 def scorer_v2_option_support() -> dict[str, Any]:
@@ -2087,6 +2366,7 @@ def _run_stereoisomer_docking_pipeline(
     keep_binding_waters: bool = False,
     search_backend: str = DEFAULT_SEARCH_BACKEND,
     receptor_grid_cache: Any | None = None,
+    flex_residues: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     if (
         not isinstance(max_stereoisomers, int)
@@ -2332,6 +2612,7 @@ def _run_stereoisomer_docking_pipeline(
             keep_binding_waters=keep_binding_waters,
             search_backend=search_backend,
             receptor_grid_cache=receptor_grid_cache,
+            flex_residues=flex_residues,
         )
         if isinstance(iso_result, Mapping):
             grid_cache_hits_total += int(
@@ -2636,6 +2917,8 @@ def _run_stereoisomer_docking_pipeline(
             "isomer_summary_csv": "isomer_summary.csv",
         },
     }
+    if flex_residues is not None:
+        summary["flex_residues"] = list(flex_residues)
     if sdf_path is None:
         summary["sdf_export_error"] = sdf_error or "SDF export failed"
     _write_json(out_path / "summary.json", summary)
@@ -2700,6 +2983,7 @@ def run_docking_pipeline(
     keep_binding_waters: bool = False,
     search_backend: Literal["rust_ils", "hip_ils"] = DEFAULT_SEARCH_BACKEND,
     receptor_grid_cache: Any | None = None,
+    flex_residues: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -2723,6 +3007,8 @@ def run_docking_pipeline(
     effective_keep_binding_waters = bool(keep_binding_waters)
     native_grid_cache: Any | None = None
     v2_cfg: Any | None = None
+    normalized_flex_residues: list[str] | None = None
+    flex_session_kwarg: list[str] | None = None
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -2758,6 +3044,7 @@ def run_docking_pipeline(
             raise ValueError("metal_coordination must be a bool")
         if not isinstance(keep_binding_waters, bool):
             raise ValueError("keep_binding_waters must be a bool")
+        normalized_flex_residues = normalize_flex_residues(flex_residues)
         if (metal_coordination or keep_binding_waters) and scorer_version != "v2":
             raise DockingPipelineError(
                 "metal_water_option_unsupported: metal_coordination/"
@@ -2765,12 +3052,17 @@ def run_docking_pipeline(
                 error_code="metal_water_option_unsupported",
             )
         if search_backend == "hip_ils":
-            if metal_coordination or keep_binding_waters:
+            if (
+                metal_coordination
+                or keep_binding_waters
+                or normalized_flex_residues is not None
+            ):
                 unsupported = [
                     name
                     for name, enabled in (
                         ("metal_coordination", metal_coordination),
                         ("keep_binding_waters", keep_binding_waters),
+                        ("flex_residues", normalized_flex_residues is not None),
                     )
                     if enabled
                 ]
@@ -2832,6 +3124,7 @@ def run_docking_pipeline(
                 keep_binding_waters=keep_binding_waters,
                 search_backend=search_backend,
                 receptor_grid_cache=receptor_grid_cache,
+                flex_residues=normalized_flex_residues,
             )
         if ligand_file is None:
             raise ValueError("ligand_path is required when enumerate_stereoisomers=False")
@@ -2839,6 +3132,12 @@ def run_docking_pipeline(
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config
         )
+        if normalized_flex_residues is not None and backend != "numpy":
+            raise DockingPipelineError(
+                "flex_residues_unsupported: flex_residues requires the "
+                "flagship v2 native ILS backend; fail-closed (no silent ignore)",
+                error_code="flex_residues_unsupported",
+            )
         (
             receptor_cleaning_mode,
             resolved_altloc_policy,
@@ -2876,6 +3175,10 @@ def run_docking_pipeline(
         ligand_original = _load_structure(
             ligand_file, "ligand", backend=backend
         )
+        if normalized_flex_residues is not None:
+            normalized_flex_residues = validate_flex_residues_against_system(
+                normalized_flex_residues, receptor_original
+            )
         orig_receptor_count = receptor_original.atom_count
         orig_ligand_count = ligand_original.atom_count
         if backend == "numpy":
@@ -3023,6 +3326,14 @@ def run_docking_pipeline(
                 metal_coordination=bool(metal_coordination),
                 keep_binding_waters=bool(keep_binding_waters),
             )
+            if normalized_flex_residues is not None:
+                v2_cfg, flex_support = _apply_flex_residues_config(
+                    v2_cfg, normalized_flex_residues
+                )
+                if flex_support.get("session_keyword") and not flex_support.get(
+                    "config_field"
+                ):
+                    flex_session_kwarg = list(normalized_flex_residues)
             (
                 effective_metal_coordination,
                 effective_keep_binding_waters,
@@ -3057,6 +3368,11 @@ def run_docking_pipeline(
                     pocket_definition["size"],
                     rotors=nested_topology.as_p0_rotors_for_rigid_groups(),
                     config=v2_cfg,
+                    **(
+                        {"flex_residues": flex_session_kwarg}
+                        if flex_session_kwarg is not None
+                        else {}
+                    ),
                 )
                 hard_objective = None
                 soft_objective = None
@@ -3088,6 +3404,11 @@ def run_docking_pipeline(
                     pocket_definition["size"],
                     rotors=rotors,
                     config=v2_cfg,
+                    **(
+                        {"flex_residues": flex_session_kwarg}
+                        if flex_session_kwarg is not None
+                        else {}
+                    ),
                 )
                 hard_objective = (
                     scorer_v2_session.build_objective(soft_core=False)
@@ -4013,6 +4334,11 @@ def run_docking_pipeline(
                 ),
                 "metal_coordination": bool(effective_metal_coordination),
                 "keep_binding_waters": bool(effective_keep_binding_waters),
+                **(
+                    {"flex_residues": list(normalized_flex_residues)}
+                    if normalized_flex_residues is not None
+                    else {}
+                ),
                 "search": {
                     "backend": (
                         "hip_ils"
@@ -4716,6 +5042,11 @@ def run_docking_pipeline(
             ),
             "metal_coordination": bool(effective_metal_coordination),
             "keep_binding_waters": bool(effective_keep_binding_waters),
+            **(
+                {"flex_residues": list(normalized_flex_residues)}
+                if normalized_flex_residues is not None
+                else {}
+            ),
             **_receptor_cleaning_summary(
                 receptor_cleaning_mode,
                 resolved_altloc_policy,
@@ -4916,3 +5247,1199 @@ def run_docking_pipeline(
             f"{type(exc).__name__}: {exc}",
             error_code=getattr(exc, "error_code", None),
         )
+
+
+# ---------------------------------------------------------------------------
+# Wave C: GPU-resident HIP ILS direct multi-ligand batch entrypoint
+# ---------------------------------------------------------------------------
+def _load_hip_ils_batch_provider() -> tuple[Any, Any, dict[str, Any]]:
+    """Load/probe the optional HIP ILS provider batch entrypoint fail-closed."""
+
+    try:
+        module = importlib.import_module(HIP_ILS_PROVIDER_MODULE)
+    except Exception as exc:  # noqa: BLE001 - fail closed; no CPU fallback
+        raise DockingPipelineError(
+            "hip_ils_unavailable: Cannot import HIP ILS provider "
+            f"{HIP_ILS_PROVIDER_MODULE}: {type(exc).__name__}: {exc}; "
+            "fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        ) from exc
+    probe_fn = getattr(module, "probe", None)
+    if not callable(probe_fn):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider lacks probe(); "
+            "fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    try:
+        probe_result = probe_fn()
+    except Exception as exc:  # noqa: BLE001
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider probe() failed: "
+            f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        ) from exc
+    if not isinstance(probe_result, Mapping):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider probe() must return a "
+            "mapping; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    available = probe_result.get("available") is True
+    fail_closed = bool(probe_result.get("fail_closed", not available))
+    if not available or fail_closed:
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider unavailable "
+            f"(backend_status={probe_result.get('backend_status')!r}, "
+            f"error_code={probe_result.get('error_code')!r}); fail-closed; "
+            "no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    is_available = getattr(module, "is_available", None)
+    if callable(is_available):
+        try:
+            if not bool(is_available()):
+                raise DockingPipelineError(
+                    "hip_ils_unavailable: HIP ILS provider is_available() "
+                    "returned False; fail-closed; no CPU fallback",
+                    error_code="hip_ils_unavailable",
+                )
+        except DockingPipelineError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise DockingPipelineError(
+                "hip_ils_unavailable: HIP ILS provider is_available() failed: "
+                f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
+                error_code="hip_ils_unavailable",
+            ) from exc
+    batch_runner = getattr(module, "run_hip_ils_docking_batch", None)
+    if not callable(batch_runner):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: HIP ILS provider lacks "
+            "run_hip_ils_docking_batch(); fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    return module, batch_runner, dict(probe_result)
+
+
+def _hip_batch_elapsed_threads(ils_thread_count: int | None) -> int:
+    if ils_thread_count is not None:
+        return max(1, min(64, int(ils_thread_count)))
+    env_thr = os.environ.get("RAYON_NUM_THREADS", "").strip()
+    if env_thr.isdigit() and int(env_thr) >= 1:
+        return max(1, min(64, int(env_thr)))
+    return max(1, min(4, int(os.cpu_count() or 4)))
+
+
+def _finalize_hip_ils_batch_case(
+    context: Mapping[str, Any],
+    ils_res: Mapping[str, Any],
+    *,
+    top_k: int,
+    refine: bool,
+    max_conformers: int,
+    rescorer_r2_enabled: bool,
+    rescorer_r2_model: Any,
+    rescorer_r3_model: Any,
+    receptor_cleaning_mode: str,
+    resolved_altloc_policy: str,
+    resolved_connectivity_policy: str,
+    ils_exhaustiveness: int,
+    ils_mc_steps: int,
+    ils_n_polish: int,
+    eff_threads: int,
+    ils_grid_spacing: float,
+    grid_precision: str,
+    provider_batch_info: Mapping[str, Any],
+) -> dict[str, Any]:
+    from betelgeuze_engine_v2.docking.scorer_v2 import SCORER_V2_BACKEND_ID
+
+    started = float(context["started"])
+    out_path = Path(context["out_path"])
+    run_id = str(context["run_id"])
+    receptor_file = Path(context["receptor_file"])
+    ligand_file = Path(context["ligand_file"])
+    inputs_sha256 = dict(context["inputs_sha256"])
+    receptor_original = context["receptor_original"]
+    ligand_original = context["ligand_original"]
+    receptor = context["receptor"]
+    ligand = context["ligand"]
+    receptor_crop = dict(context["receptor_crop"])
+    pocket_definition = dict(context["pocket_definition"])
+    nested_topology = context["nested_topology"]
+    scorer_v2_session = context["scorer_v2_session"]
+    orig_receptor_count = int(context["orig_receptor_count"])
+    orig_ligand_count = int(context["orig_ligand_count"])
+    orig_ligand_coordinates = context["orig_ligand_coordinates"]
+    orig_ligand_elements = list(context["orig_ligand_elements"])
+    orig_ligand_bond_pairs = tuple(context["orig_ligand_bond_pairs"])
+    receptor_coordinates = receptor.coordinates_np[0].copy()
+    receptor_elements = [atom.element for atom in receptor.atoms]
+    ref_profile = context.get("ref_profile")
+    protonation_summary = dict(context["protonation_summary"])
+    timings = dict(context.get("timings", {}))
+
+    poses_raw = list(ils_res.get("poses", []) or [])
+    if not poses_raw:
+        raise DockingPipelineError(
+            "hip_ils_invalid_result: HIP ILS provider returned no poses for "
+            "this ligand; fail-closed",
+            error_code="hip_ils_invalid_result",
+        )
+    receptor_validity_roles = _receptor_validity_roles(receptor)
+    evaluated: list[dict[str, Any]] = []
+    full_pose_coords: list[np.ndarray] = []
+    for order, pose in enumerate(poses_raw, start=1):
+        pose_total_score = float(
+            pose.get(
+                "total_score",
+                pose.get("score", pose.get("grid_energy", 0.0)),
+            )
+        )
+        coords_np = np.ascontiguousarray(
+            np.asarray(pose["coordinates"], dtype=np.float64)
+        )
+        if coords_np.ndim != 2 or coords_np.shape[1] != 3:
+            raise ValueError("hip_ils pose coordinates must have shape [N,3]")
+        if not bool(np.isfinite(coords_np).all()):
+            raise ValueError("hip_ils pose coordinates must be finite")
+        output_coordinates = np.ascontiguousarray(
+            coords_np[:orig_ligand_count].copy()
+        )
+        full_pose_coords.append(coords_np.copy())
+        diagnostic = diagnose_pose(
+            output_coordinates,
+            orig_ligand_elements,
+            receptor_coordinates,
+            receptor_elements,
+            receptor_roles=receptor_validity_roles,
+            bond_pairs=orig_ligand_bond_pairs,
+            algorithm="sparse",
+            reference_ligand_system=ligand_original,
+            reference_ligand_coordinates=orig_ligand_coordinates,
+            reference_stereochemistry_profile=ref_profile,
+        )
+        evaluated.append(
+            {
+                "candidate_id": (
+                    f"ils_{order:03d}_c0_w{int(pose.get('worker_id', 0))}"
+                ),
+                "proposal_index": order - 1,
+                "search_rank": order,
+                "search_score": float(
+                    pose.get("grid_energy", pose_total_score)
+                ),
+                "score": pose_total_score,
+                "score_terms": dict(pose.get("score_terms", {})),
+                "rotor_count": int(nested_topology.n_rot),
+                "refined": bool(refine),
+                "refinement": {
+                    "status": "converged",
+                    "backend": "hip_ils_cpu_exact_f64_polish",
+                    "rotor_count": int(nested_topology.n_rot),
+                    "polish_evals": int(pose.get("polish_evals", 0)),
+                    "grid_energy": float(
+                        pose.get("grid_energy", pose_total_score)
+                    ),
+                    "rejected_by_greedy_guard": False,
+                },
+                "position": [
+                    float(v) for v in pose.get("translation", [0.0, 0.0, 0.0])
+                ],
+                "quaternion": [
+                    float(v) for v in pose.get("quaternion", [1.0, 0.0, 0.0, 0.0])
+                ],
+                "coordinates": output_coordinates.tolist(),
+                "validity": _validity_payload(diagnostic),
+                "interactions": {},
+            }
+        )
+    timings["evaluate"] = time.perf_counter() - started
+    rescorer_r2_summary: dict[str, Any] = {"enabled": False}
+    rescorer_r3_summary: dict[str, Any] = {"enabled": False}
+    if rescorer_r2_enabled:
+        phase = time.perf_counter()
+        from betelgeuze_engine_v2.docking.rescorer_r2 import (
+            FEATURE_NAMES as _R2_FEATURE_NAMES,
+            R2ComplexContext as _R2ComplexContext,
+            compute_pose_raw_features as _compute_r2_raw_features,
+            load_rescorer_r2_model as _load_r2_model,
+            normalize_complex_features as _normalize_r2_features,
+        )
+
+        r2_ctx = _R2ComplexContext.from_prepared(
+            receptor,
+            ligand,
+            scorer_v2_session,
+            ligand_reference_coordinates=ligand.coordinates_np[0],
+        )
+        raw_feature_dicts = [
+            _compute_r2_raw_features(
+                r2_ctx,
+                np.asarray(full_coords, dtype=np.float64),
+                item["score_terms"],
+            )
+            for item, full_coords in zip(evaluated, full_pose_coords)
+        ]
+        valid_flags = [
+            bool(item["validity"].get("valid")) for item in evaluated
+        ]
+        feature_matrix = _normalize_r2_features(raw_feature_dicts, valid_flags)
+        r2_model = _load_r2_model(rescorer_r2_model)
+        delta_scores = (
+            r2_model.predict(feature_matrix) if r2_model is not None else None
+        )
+        for index, item in enumerate(evaluated):
+            raw = raw_feature_dicts[index]
+            item["rescorer_r2_features"] = [
+                float(v) for v in feature_matrix[index]
+            ]
+            item["e_internal_total"] = float(
+                item["score_terms"].get("internal", 0.0) or 0.0
+            )
+            item["e_internal_repulsive_only"] = float(
+                raw["E_int_repulsive_only"]
+            )
+            if delta_scores is not None:
+                item["rescore_delta"] = float(delta_scores[index])
+                item["rescore_score"] = float(
+                    item["score"] + delta_scores[index]
+                )
+        timings["rescorer_r2"] = time.perf_counter() - phase
+        if delta_scores is not None:
+            evaluated.sort(
+                key=lambda item: (
+                    0
+                    if item.get("validity", {}).get("valid") is True
+                    else 1,
+                    float(item.get("rescore_score", float("inf"))),
+                    str(item.get("candidate_id", "")),
+                )
+            )
+        else:
+            evaluated.sort(key=_evaluated_sort_key)
+        rescorer_r2_summary = {
+            "enabled": True,
+            "model_applied": r2_model is not None,
+            "feature_dim": len(_R2_FEATURE_NAMES),
+            "feature_names": list(_R2_FEATURE_NAMES),
+            "overhead_sec": float(timings["rescorer_r2"]),
+            "claim_safe": False,
+            "normalization": "valid_pool_median_centered_except_mmff_pool_min",
+        }
+        if rescorer_r3_model is not None:
+            phase_r3 = time.perf_counter()
+            from betelgeuze_engine_v2.docking.rescorer_r3_pair_nn import (
+                build_pair_context as _build_r3_pair_context,
+                extract_pair_geometry as _extract_r3_pair_geometry,
+                load_rescorer_r3_model as _load_r3_model,
+            )
+
+            r3_model = _load_r3_model(rescorer_r3_model)
+            phase_ctx = time.perf_counter()
+            r3_pctx = _build_r3_pair_context(r2_ctx)
+            phase_feat = time.perf_counter()
+            r3_geoms = [
+                _extract_r3_pair_geometry(
+                    r2_ctx,
+                    r3_pctx,
+                    np.asarray(
+                        full_pose_coords[int(item["proposal_index"])],
+                        dtype=np.float64,
+                    ),
+                )
+                for item in evaluated
+            ]
+            r3_r2_feats = np.asarray(
+                [
+                    feature_matrix[int(item["proposal_index"])]
+                    for item in evaluated
+                ],
+                dtype=np.float32,
+            )
+            r3_deltas = (
+                r3_model.predict_geometry(
+                    r3_geoms, r2_features=r3_r2_feats
+                )
+                if r3_model is not None
+                else None
+            )
+            if r3_deltas is not None:
+                r3_anchor = str(getattr(r3_model, "anchor", "e_v040"))
+                for item, r3_delta in zip(evaluated, r3_deltas):
+                    anchor_score = (
+                        float(item.get("score", 0.0))
+                        if r3_anchor == "b0"
+                        else float(
+                            item.get(
+                                "rescore_score", item.get("score", 0.0)
+                            )
+                        )
+                    )
+                    item["rescorer_r3_delta"] = float(r3_delta)
+                    item["rescorer_r3_score"] = float(
+                        anchor_score + float(r3_delta)
+                    )
+                evaluated.sort(
+                    key=lambda item: (
+                        0
+                        if item.get("validity", {}).get("valid") is True
+                        else 1,
+                        float(
+                            item.get(
+                                "rescorer_r3_score", float("inf")
+                            )
+                        ),
+                        str(item.get("candidate_id", "")),
+                    )
+                )
+            phase_infer = time.perf_counter()
+            timings["rescorer_r3_context"] = phase_ctx - phase_r3
+            timings["rescorer_r3_extract"] = phase_feat - phase_ctx
+            timings["rescorer_r3_infer"] = phase_infer - phase_feat
+            timings["rescorer_r3_pair_nn"] = phase_infer - phase_r3
+            timings["rescorer_total"] = float(
+                timings["rescorer_r2"] + timings["rescorer_r3_pair_nn"]
+            )
+            rescorer_r3_summary = {
+                "enabled": True,
+                "model_applied": r3_model is not None,
+                "claim_safe": False,
+                "alpha_max": float(getattr(r3_model, "alpha_max", 5.0)),
+                "normalization": str(
+                    getattr(r3_model, "normalization", "sqrt_n_heavy")
+                ),
+                "n_members": int(getattr(r3_model, "n_members", 0)),
+                "params_per_member": list(
+                    getattr(r3_model, "member_param_counts", [])
+                ),
+                "timings_sec": {
+                    "context": float(timings["rescorer_r3_context"]),
+                    "extract": float(timings["rescorer_r3_extract"]),
+                    "infer": float(timings["rescorer_r3_infer"]),
+                    "total": float(timings["rescorer_r3_pair_nn"]),
+                    "total_rescoring": float(timings["rescorer_total"]),
+                },
+            }
+    else:
+        evaluated.sort(key=_evaluated_sort_key)
+    all_evaluated_count = len(evaluated)
+    evaluated_top = evaluated[: min(top_k, len(evaluated))]
+    for item in evaluated_top:
+        item["interactions"] = analyze_pose_interactions(
+            receptor,
+            ligand_original,
+            np.asarray(item["coordinates"], dtype=np.float64),
+        )
+    ranking: list[dict[str, Any]] = []
+    for rank, item in enumerate(evaluated_top, start=1):
+        entry = {
+            key: value for key, value in item.items() if key != "coordinates"
+        }
+        entry["rank"] = rank
+        entry["score_units"] = SCORER_SCORE_UNITS
+        ranking.append(entry)
+    pose_payload = {
+        "run_id": run_id,
+        "claim_safe": False,
+        "claim_safe_reason": CLAIM_SAFE_REASON,
+        "coordinate_unit": "angstrom",
+        "score_units": SCORER_SCORE_UNITS,
+        "rotor_count": int(nested_topology.n_rot),
+        "ligand_atoms": [
+            {"index": atom.index, "name": atom.name, "element": atom.element}
+            for atom in ligand_original.atoms
+        ],
+        "pose_count": len(evaluated_top),
+        "poses": [
+            {
+                "rank": index + 1,
+                "candidate_id": item["candidate_id"],
+                "score": item["score"],
+                "score_terms": item["score_terms"],
+                "rotor_count": item["rotor_count"],
+                "refined": item["refined"],
+                "coordinates": item["coordinates"],
+                "validity": item["validity"],
+            }
+            for index, item in enumerate(evaluated_top)
+        ],
+        "all_polished_poses": [
+            {
+                "rank": index + 1,
+                "candidate_id": item["candidate_id"],
+                "score": item["score"],
+                "coordinates": item["coordinates"],
+                "validity": item["validity"],
+            }
+            for index, item in enumerate(evaluated)
+        ],
+    }
+    _write_json(out_path / "top_poses.json", pose_payload)
+    _write_pose_pdb(
+        out_path / "top_poses.pdb",
+        receptor_original,
+        ligand_original,
+        evaluated_top,
+    )
+    sdf_path, sdf_error = _write_top_poses_sdf(
+        out_path / "top_poses.sdf", ligand_original, evaluated_top
+    )
+    grid_hit = bool(ils_res.get("grid_cache_hit", False))
+    resolved_grid_precision = str(
+        ils_res.get("grid_precision", grid_precision)
+    )
+    grid_cache_hits = 1 if grid_hit else 0
+    grid_cache_misses = 0 if grid_hit else 1
+    grid_cache_hit_rate = (
+        float(grid_cache_hits)
+        / float(grid_cache_hits + grid_cache_misses)
+        if (grid_cache_hits + grid_cache_misses) > 0
+        else 0.0
+    )
+    total_mc_evals = int(ils_res.get("total_mc_evals") or 0)
+    summary: dict[str, Any] = {
+        "run_id": run_id,
+        "status": "ok",
+        "engine_version": ENGINE_VERSION,
+        "claim_safe": False,
+        "claim_safe_reason": CLAIM_SAFE_REASON,
+        "receptor_path": str(receptor_file.resolve()),
+        "ligand_path": str(ligand_file.resolve()),
+        "inputs_sha256": inputs_sha256,
+        "pocket": pocket_definition,
+        "top_k": top_k,
+        "refine": refine,
+        "max_conformers": int(max_conformers),
+        **_receptor_cleaning_summary(
+            receptor_cleaning_mode,
+            resolved_altloc_policy,
+            resolved_connectivity_policy,
+        ),
+        "conformers": {
+            "method": "ils_direct_input_single_conformer",
+            "requested": 1,
+            "generated": 1,
+            "selected": 1,
+            "claim_safe": False,
+        },
+        "score_units": SCORER_SCORE_UNITS,
+        "rotor_count": int(nested_topology.n_rot),
+        "rotors_detected": [
+            {"axis_atom_a": a, "axis_atom_b": b}
+            for a, b in nested_topology.rotatable_bonds
+        ],
+        "large_ring_rigid_fallback": False,
+        "large_ring_fallback_reason": "",
+        "orig_ligand_atom_count": orig_ligand_count,
+        "receptor_occupancy_audit": dict(
+            receptor_original.metadata.get("occupancy_audit", {})
+        ),
+        "orig_receptor_atom_count": orig_receptor_count,
+        "receptor_crop": receptor_crop,
+        "protonation": protonation_summary,
+        "search_backend": "hip_ils",
+        "grid_precision": resolved_grid_precision,
+        "grid_cache_hits": int(grid_cache_hits),
+        "grid_cache_misses": int(grid_cache_misses),
+        "grid_cache_hit_rate": float(grid_cache_hit_rate),
+        "metal_coordination": False,
+        "keep_binding_waters": False,
+        "backend": {
+            "search": "hip_ils",
+            "scoring": SCORER_V2_BACKEND_ID,
+            "refinement": (
+                "hip_ils_cpu_exact_f64_polish" if refine else None
+            ),
+            "validity": "p0_validity.sparse",
+            "io": "betelgeuze_engine_v2.io",
+        },
+        "scoring": {
+            "backend": SCORER_V2_BACKEND_ID,
+            "score_units": SCORER_SCORE_UNITS,
+            "scorer_id": "scorer_v2_base_nd",
+            "scorer_version": "v2",
+            "validated_for_docking_ranking": False,
+            "claim_safe": False,
+            "receptor_crop": receptor_crop,
+            "candidate_failure_count": 0,
+            "candidate_failures": [],
+        },
+        "search": {
+            "backend": "hip_ils",
+            "seed": SEARCH_SEED,
+            "exhaustiveness": int(ils_exhaustiveness),
+            "mc_steps_per_worker": int(
+                ils_res.get("mc_steps_per_worker", 0)
+            ),
+            "total_mc_evals": total_mc_evals,
+            "thread_count": int(eff_threads),
+            "grid_spacing": float(ils_grid_spacing),
+            "grid_precision": resolved_grid_precision,
+            "grid_cache_hits": int(grid_cache_hits),
+            "grid_cache_misses": int(grid_cache_misses),
+            "grid_cache_hit_rate": float(grid_cache_hit_rate),
+            "grid_dims": list(ils_res.get("grid_dims", [])),
+            "grid_n_lig_types": int(ils_res.get("grid_n_lig_types", 0)),
+            "conformer_count": 1,
+            "polished_basin_count": int(all_evaluated_count),
+            "provider_batch": dict(provider_batch_info),
+            "gpu_timings_ms": dict(ils_res.get("gpu_timings_ms", {})),
+            "provider_backend": str(ils_res.get("backend", "hip_ils")),
+        },
+        **(
+            {"rescorer_r2": rescorer_r2_summary}
+            if rescorer_r2_enabled
+            else {}
+        ),
+        **(
+            {"rescorer_r3": rescorer_r3_summary}
+            if rescorer_r3_model is not None
+            else {}
+        ),
+        "ranking": ranking,
+        "counts": {
+            "receptor_atoms": orig_receptor_count,
+            "protonated_receptor_atoms": receptor.atom_count,
+            "scoring_receptor_atoms": receptor.atom_count,
+            "scoring_receptor_residues": len(receptor.residues),
+            "ligand_atoms": orig_ligand_count,
+            "protonated_ligand_atoms": ligand.atom_count,
+            "ligand_bonds": len(ligand_original.bonds),
+            "protonated_ligand_bonds": len(ligand.bonds),
+            "rotor_count": int(nested_topology.n_rot),
+            "scored_candidates": int(all_evaluated_count),
+            "conformers_selected": 1,
+            "scoring_failures": 0,
+            "ranked_candidates": len(ranking),
+            "refined_candidates": sum(
+                1 for p in ranking if p["refined"]
+            ),
+            "evaluated_candidates": int(all_evaluated_count),
+            "valid_poses": sum(
+                1 for p in ranking if p["validity"].get("valid")
+            ),
+        },
+        "timings_sec": timings,
+        "elapsed_sec": time.perf_counter() - started,
+        "outputs": {
+            "summary": "summary.json",
+            "top_poses_json": "top_poses.json",
+            "top_poses_pdb": "top_poses.pdb",
+            "top_poses_sdf": (
+                "top_poses.sdf" if sdf_path is not None else None
+            ),
+        },
+    }
+    if sdf_path is None:
+        summary["sdf_export_error"] = sdf_error or "SDF export failed"
+    _write_json(out_path / "summary.json", summary)
+    receipt = {
+        "run_id": run_id,
+        "status": "ok",
+        "inputs_sha256": inputs_sha256,
+        "outputs": {
+            key: value
+            for key, value in summary["outputs"].items()
+            if isinstance(value, str)
+        },
+        "elapsed_sec": time.perf_counter() - started,
+        "error": None,
+    }
+    _write_json(out_path / "receipt.json", receipt)
+    return summary
+
+
+def run_hip_ils_docking_batch_pipeline(
+    receptor_path: str | Path,
+    jobs: Sequence[Mapping[str, Any]],
+    *,
+    pocket: Mapping[str, Any] | str | Path | None = None,
+    top_k: int = 5,
+    refine: bool = True,
+    max_conformers: int = DEFAULT_MAX_CONFORMERS,
+    scorer_version: str = "v2",
+    scorer_v2_config: Any | None = None,
+    search_engine: str | None = "ils",
+    ils_exhaustiveness: int = 16,
+    ils_mc_steps: int = 0,
+    ils_n_polish: int = 32,
+    ils_thread_count: int | None = None,
+    ils_grid_spacing: float = 0.30,
+    rescorer_r2_enabled: bool = False,
+    rescorer_r2_model: Any | None = None,
+    rescorer_r3_model: Any | None = None,
+    receptor_cleaning: str | bool | None = "strict",
+    receptor_altloc_policy: str | None = None,
+    receptor_connectivity_policy: str | None = None,
+    grid_precision: str = "f32",
+    metal_coordination: bool = False,
+    keep_binding_waters: bool = False,
+    flex_residues: Sequence[str] | None = None,
+    guided_seeds: bool = False,
+    post_relax: bool = False,
+    search_backend: str = "hip_ils",
+) -> dict[str, Any]:
+    """Run a real multi-ligand GPU HIP ILS batch via one batch entrypoint call.
+
+    All ligands share one receptor/pocket/scorer configuration so the provider
+    executes one wave-split batch launch per <=max_batch_workgroups chunk.
+    Each job gets its normal summary/pose artifacts written into its own dir.
+    """
+
+    if not jobs:
+        return {"results": [], "provider_summary": {}}
+    if str(search_backend) != "hip_ils":
+        raise DockingPipelineError(
+            "hip_ils_unavailable: run_hip_ils_docking_batch_pipeline requires "
+            "search_backend='hip_ils'; fail-closed",
+            error_code="hip_ils_unavailable",
+        )
+    if metal_coordination or keep_binding_waters or flex_residues is not None:
+        unsupported = [
+            name
+            for name, enabled in (
+                ("metal_coordination", metal_coordination),
+                ("keep_binding_waters", keep_binding_waters),
+                ("flex_residues", flex_residues is not None),
+            )
+            if enabled
+        ]
+        raise DockingPipelineError(
+            "hip_ils_unsupported_physics: search_backend='hip_ils' does not "
+            f"support {', '.join(unsupported)}; fail-closed (no silent ignore "
+            "and no CPU fallback)",
+            error_code="hip_ils_unsupported_physics",
+        )
+    if guided_seeds or post_relax:
+        raise DockingPipelineError(
+            "hip_ils_unsupported_physics: HIP ILS direct batch entrypoint does "
+            "not support guided_seeds/post_relax; fail-closed",
+            error_code="hip_ils_unsupported_physics",
+        )
+    if scorer_version != "v2":
+        raise DockingPipelineError(
+            "hip_ils_unavailable: search_backend='hip_ils' requires "
+            "scorer_version='v2'; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    if search_engine not in (None, "ils"):
+        raise DockingPipelineError(
+            "hip_ils_unavailable: search_backend='hip_ils' requires "
+            "search_engine='ils'; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    if not isinstance(grid_precision, str) or grid_precision not in GRID_PRECISION_CHOICES:
+        raise ValueError("grid_precision must be 'f64' or 'f32'")
+    if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    if not isinstance(refine, bool):
+        raise ValueError("refine must be a bool")
+    if not isinstance(max_conformers, int) or isinstance(max_conformers, bool):
+        raise ValueError("max_conformers must be a positive integer")
+
+    _provider_module, batch_runner, provider_probe = (
+        _load_hip_ils_batch_provider()
+    )
+    # The provider contract caps a single batch launch at 4096 workgroups.
+    # Chunk the request by requested exhaustiveness so every provider call is
+    # one <=4096 workgroup GPU batch launch.
+    max_batch_workgroups = 4096
+    max_batch_ligands = int(
+        provider_probe.get("max_batch_ligands", 256) or 256
+    )
+    if max_batch_ligands <= 0 or max_batch_ligands > 256:
+        max_batch_ligands = 256
+    eff_threads = _hip_batch_elapsed_threads(ils_thread_count)
+    (
+        receptor_cleaning_mode,
+        resolved_altloc_policy,
+        resolved_connectivity_policy,
+    ) = _resolve_receptor_cleaning(
+        receptor_cleaning,
+        receptor_altloc_policy,
+        receptor_connectivity_policy,
+    )
+    receptor_file = Path(receptor_path)
+    receptor_original = _load_structure(
+        receptor_file,
+        "receptor",
+        backend="numpy",
+        altloc_policy=resolved_altloc_policy,
+        connectivity_policy=resolved_connectivity_policy,
+    )
+    receptor_sha256 = _sha256_file(receptor_file)
+    config_cls = _scorer_v2_config_class()
+    v2_cfg = (
+        scorer_v2_config
+        if isinstance(scorer_v2_config, config_cls)
+        else config_cls()
+    )
+    v2_cfg = _apply_scorer_v2_option_flags(
+        v2_cfg,
+        metal_coordination=False,
+        keep_binding_waters=False,
+    )
+    want_ils = search_engine == "ils" or (
+        search_engine is None
+        and v2_cfg.hbond_mode == "nondirectional"
+        and v2_cfg.w_elec == 0.0
+    )
+    if not want_ils:
+        raise DockingPipelineError(
+            "hip_ils_unavailable: search_backend='hip_ils' requires the "
+            "flagship v2 ILS scorer configuration; fail-closed; no CPU fallback",
+            error_code="hip_ils_unavailable",
+        )
+    from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Session
+    from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
+        derive_stereochemistry_reference,
+    )
+    from betelgeuze_engine_v2.docking.torsion_tree import (
+        detect_nested_rotatable_bonds,
+    )
+
+    job_paths: list[dict[str, Any]] = []
+    first_ligand_original = None
+    shared_pocket_definition: dict[str, Any] | None = None
+    for index, job in enumerate(jobs):
+        job_id = str(job["job_id"])
+        out_dir = Path(job["out_dir"])
+        ligand_path = Path(job["ligand_path"])
+        ligand_original = _load_structure(
+            ligand_path, "ligand", backend="numpy"
+        )
+        orig_coords = ligand_original.coordinates_np[0].copy()
+        orig_elements = [atom.element for atom in ligand_original.atoms]
+        if shared_pocket_definition is None:
+            shared_pocket_definition = _parse_pocket(
+                pocket, orig_coords, orig_elements
+            )
+            first_ligand_original = ligand_original
+        job_paths.append(
+            {
+                "job_id": job_id,
+                "out_dir": out_dir,
+                "ligand_path": ligand_path,
+                "ligand_original": ligand_original,
+                "orig_coords": orig_coords,
+                "orig_elements": orig_elements,
+            }
+        )
+    assert shared_pocket_definition is not None
+    pocket_definition = shared_pocket_definition
+
+    records: list[dict[str, Any]] = []
+    prepared_cases: list[dict[str, Any]] = []
+    prepared_indices: list[int] = []
+    for index, info in enumerate(job_paths):
+        job_id = str(info["job_id"])
+        out_dir = Path(info["out_dir"])
+        ligand_path = Path(info["ligand_path"])
+        started = time.perf_counter()
+        run_id = (
+            f"dock-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-"
+            f"{uuid4().hex[:8]}"
+        )
+        inputs_sha256 = {
+            "receptor": receptor_sha256,
+            "ligand": (
+                _sha256_file(ligand_path) if ligand_path.is_file() else None
+            ),
+        }
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            ligand_original = info["ligand_original"]
+            orig_coords = info["orig_coords"]
+            orig_elements = info["orig_elements"]
+            orig_ligand_count = ligand_original.atom_count
+            orig_ligand_bond_pairs = tuple(
+                (bond.atom_i, bond.atom_j) for bond in ligand_original.bonds
+            )
+            phase = time.perf_counter()
+            receptor, ligand, charge_metadata = prepare_scoring_systems(
+                receptor_original,
+                ligand_original,
+                pocket=pocket_definition,
+            )
+            timings: dict[str, float] = {"load": 0.0}
+            receptor, receptor_crop = crop_receptor_to_pocket(
+                receptor,
+                pocket_definition,
+                pair_cutoff_angstrom=MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
+                margin_angstrom=4.0,
+            )
+            timings["prepare"] = time.perf_counter() - phase
+            nested_topology = detect_nested_rotatable_bonds(ligand)
+            scorer_v2_session = ScorerV2Session(
+                receptor,
+                ligand,
+                pocket_definition["center"],
+                pocket_definition["size"],
+                rotors=nested_topology.as_p0_rotors_for_rigid_groups(),
+                config=v2_cfg,
+            )
+            ligand_coordinates = ligand.coordinates_np[0].copy()
+            ref_profile = None
+            try:
+                ref_profile = derive_stereochemistry_reference(
+                    ligand_original, orig_coords
+                )
+            except Exception:
+                ref_profile = None
+            raw_protonation = dict(charge_metadata.get("protonation", {}) or {})
+            protonation_summary = {
+                **raw_protonation,
+                "receptor_added_h": int(
+                    raw_protonation.get(
+                        "receptor_added_h",
+                        max(0, receptor.atom_count - receptor_original.atom_count),
+                    )
+                ),
+                "receptor_total_h": int(
+                    raw_protonation.get(
+                        "receptor_total_h",
+                        sum(
+                            1
+                            for atom in receptor.atoms
+                            if str(atom.element).upper() == "H"
+                        ),
+                    )
+                ),
+                "receptor_donors": int(
+                    raw_protonation.get("receptor_donors", 0)
+                ),
+                "receptor_orig_atom_count": receptor_original.atom_count,
+                "ligand_added_h": int(
+                    raw_protonation.get(
+                        "ligand_added_h",
+                        max(0, ligand.atom_count - orig_ligand_count),
+                    )
+                ),
+                "ligand_total_atoms": int(
+                    raw_protonation.get("ligand_total_atoms", ligand.atom_count)
+                ),
+                "ligand_total_h": int(
+                    raw_protonation.get(
+                        "ligand_total_h",
+                        sum(
+                            1
+                            for atom in ligand.atoms
+                            if str(atom.element).upper() == "H"
+                        ),
+                    )
+                ),
+                "ligand_orig_atom_count": orig_ligand_count,
+                "ligand_donors": int(
+                    raw_protonation.get("ligand_donors", 0)
+                ),
+                "used_rdkit": bool(
+                    raw_protonation.get(
+                        "used_rdkit", charge_metadata.get("rdkit_used", False)
+                    )
+                ),
+                "method_id": str(raw_protonation.get("method_id", "") or ""),
+                "ligand_method_id": str(
+                    charge_metadata.get("ligand_method_id", "") or ""
+                ),
+                "receptor_method_id": str(
+                    charge_metadata.get("receptor_method_id", "") or ""
+                ),
+            }
+            case = {
+                "case_id": job_id,
+                "scorer_v2_session": scorer_v2_session,
+                "polish_ctx": scorer_v2_session._native,
+                "ref_coords": ligand_coordinates,
+                "heavy_mask": list(nested_topology.heavy_mask),
+                "bonds": list(nested_topology.bonds),
+                "rotatable_bonds": list(nested_topology.rotatable_bonds),
+            }
+            context = {
+                "job_id": job_id,
+                "out_path": out_dir,
+                "run_id": run_id,
+                "started": started,
+                "inputs_sha256": inputs_sha256,
+                "receptor_file": receptor_file,
+                "ligand_file": ligand_path,
+                "receptor_original": receptor_original,
+                "ligand_original": ligand_original,
+                "receptor": receptor,
+                "ligand": ligand,
+                "receptor_crop": receptor_crop,
+                "pocket_definition": pocket_definition,
+                "nested_topology": nested_topology,
+                "scorer_v2_session": scorer_v2_session,
+                "orig_receptor_count": receptor_original.atom_count,
+                "orig_ligand_count": orig_ligand_count,
+                "orig_ligand_coordinates": orig_coords,
+                "orig_ligand_elements": orig_elements,
+                "orig_ligand_bond_pairs": orig_ligand_bond_pairs,
+                "ref_profile": ref_profile,
+                "protonation_summary": protonation_summary,
+                "timings": timings,
+            }
+            records.append(
+                {
+                    "job_id": job_id,
+                    "status": "prepared",
+                    "out_dir": out_dir,
+                    "run_id": run_id,
+                    "started": started,
+                    "inputs_sha256": inputs_sha256,
+                    "context": context,
+                }
+            )
+            prepared_indices.append(len(records) - 1)
+            prepared_cases.append(case)
+        except Exception as exc:
+            failed = _failed_result(
+                out_dir,
+                run_id,
+                started,
+                inputs_sha256,
+                f"{type(exc).__name__}: {exc}",
+                error_code=getattr(exc, "error_code", None),
+            )
+            records.append(
+                {
+                    "job_id": job_id,
+                    "status": "failed",
+                    "out_dir": out_dir,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "error_code": getattr(exc, "error_code", None),
+                    "summary": failed,
+                }
+            )
+
+    exhaustiveness_for_chunking = max(1, int(ils_exhaustiveness))
+    chunk_size = max(
+        1,
+        min(
+            max_batch_ligands,
+            max_batch_workgroups // exhaustiveness_for_chunking,
+        ),
+    )
+    batch_runner_kwargs_template: dict[str, Any] = {
+        "master_seed": int(SEARCH_SEED),
+        "exhaustiveness": int(ils_exhaustiveness),
+        "mc_steps": int(ils_mc_steps),
+        "grid_spacing": float(ils_grid_spacing),
+        "grid_margin": 3.0,
+        "n_polish": int(ils_n_polish),
+        "cluster_rmsd": 1.0,
+        "thread_count": int(eff_threads),
+        "mc_bfgs_iters": 30,
+        "polish_bfgs_iters": 120 if refine else 1,
+        "grid_precision": str(grid_precision),
+        "use_grid_cache": True,
+        "polish": True,
+        "metal_coordination": False,
+        "keep_binding_waters": False,
+    }
+    batch_entrypoint_calls = 0
+    chunk_count = 0
+    total_workgroups = 0
+    for chunk_start in range(0, len(prepared_indices), chunk_size):
+        chunk_record_indices = prepared_indices[
+            chunk_start : chunk_start + chunk_size
+        ]
+        # Build provider cases from contexts (kept separate to avoid retaining
+        # provider-specific case dicts in contexts).
+        provider_cases = [
+            {
+                "case_id": str(records[record_index]["job_id"]),
+                "scorer_v2_session": records[record_index]["context"][
+                    "scorer_v2_session"
+                ],
+                "polish_ctx": records[record_index]["context"][
+                    "scorer_v2_session"
+                ]._native,
+                "ref_coords": records[record_index]["context"]["ligand"]
+                .coordinates_np[0]
+                .copy(),
+                "heavy_mask": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].heavy_mask
+                ),
+                "bonds": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].bonds
+                ),
+                "rotatable_bonds": list(
+                    records[record_index]["context"][
+                        "nested_topology"
+                    ].rotatable_bonds
+                ),
+            }
+            for record_index in chunk_record_indices
+        ]
+        runner_kwargs = {
+            key: value
+            for key, value in batch_runner_kwargs_template.items()
+            if _callable_accepts_keyword(batch_runner, key)
+        }
+        try:
+            chunk_results = batch_runner(provider_cases, **runner_kwargs)
+        except Exception as exc:  # noqa: BLE001 - fail closed, no CPU fallback
+            error_code = str(
+                getattr(exc, "code", None)
+                or getattr(exc, "fail_closed_code", None)
+                or "hip_ils_unavailable"
+            )
+            error_message = (
+                "hip_ils_unavailable: HIP ILS batch entrypoint failed: "
+                f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback"
+            )
+            for record_index in chunk_record_indices:
+                records[record_index]["status"] = "provider_failed"
+                records[record_index]["error"] = error_message
+                records[record_index]["error_code"] = error_code
+            continue
+        if not isinstance(chunk_results, (list, tuple)) or len(
+            chunk_results
+        ) != len(chunk_record_indices):
+            for record_index in chunk_record_indices:
+                records[record_index]["status"] = "provider_failed"
+                records[record_index][
+                    "error"
+                ] = "hip_ils_invalid_result: HIP ILS batch entrypoint returned an invalid result sequence"
+                records[record_index]["error_code"] = "hip_ils_invalid_result"
+            continue
+        batch_entrypoint_calls += 1
+        chunk_count += 1
+        for record_index, result in zip(
+            chunk_record_indices, chunk_results
+        ):
+            if not isinstance(result, Mapping):
+                records[record_index]["status"] = "provider_failed"
+                records[record_index][
+                    "error"
+                ] = "hip_ils_invalid_result: HIP ILS batch result is not a mapping"
+                records[record_index]["error_code"] = "hip_ils_invalid_result"
+                continue
+            if not isinstance(result.get("poses"), (list, tuple)):
+                records[record_index]["status"] = "provider_failed"
+                records[record_index][
+                    "error"
+                ] = "hip_ils_invalid_result: HIP ILS batch result missing poses"
+                records[record_index]["error_code"] = "hip_ils_invalid_result"
+                continue
+            records[record_index]["status"] = "provider_ok"
+            records[record_index]["result"] = result
+            total_workgroups += int(
+                result.get("exhaustiveness") or int(ils_exhaustiveness)
+            )
+    provider_batch_info = {
+        "entrypoint": "run_hip_ils_docking_batch",
+        "batch_entrypoint": "run_hip_ils_docking_batch",
+        "case_count": len(prepared_indices),
+        "chunk_count": int(chunk_count),
+        "launch_count": int(batch_entrypoint_calls),
+        "batch_entrypoint_calls": int(batch_entrypoint_calls),
+        "max_batch_workgroups": int(max_batch_workgroups),
+        "max_batch_ligands": int(max_batch_ligands),
+        "chunk_size": int(chunk_size),
+        "requested_exhaustiveness": int(ils_exhaustiveness),
+        "total_workgroups": int(total_workgroups),
+        "grid_precision": str(grid_precision),
+    }
+    final_results: list[dict[str, Any]] = []
+    for record in records:
+        status = str(record.get("status") or "")
+        job_id = str(record.get("job_id") or "")
+        if status == "provider_ok":
+            try:
+                summary = _finalize_hip_ils_batch_case(
+                    record["context"],
+                    record["result"],
+                    top_k=top_k,
+                    refine=refine,
+                    max_conformers=max_conformers,
+                    rescorer_r2_enabled=rescorer_r2_enabled,
+                    rescorer_r2_model=rescorer_r2_model,
+                    rescorer_r3_model=rescorer_r3_model,
+                    receptor_cleaning_mode=receptor_cleaning_mode,
+                    resolved_altloc_policy=resolved_altloc_policy,
+                    resolved_connectivity_policy=resolved_connectivity_policy,
+                    ils_exhaustiveness=ils_exhaustiveness,
+                    ils_mc_steps=ils_mc_steps,
+                    ils_n_polish=ils_n_polish,
+                    eff_threads=eff_threads,
+                    ils_grid_spacing=ils_grid_spacing,
+                    grid_precision=grid_precision,
+                    provider_batch_info=provider_batch_info,
+                )
+                final_results.append(
+                    {
+                        "job_id": job_id,
+                        "status": "ok",
+                        "summary": summary,
+                        "error": None,
+                        "error_code": None,
+                    }
+                )
+                continue
+            except Exception as exc:  # noqa: BLE001 - per-job failure
+                error_message = f"{type(exc).__name__}: {exc}"
+                error_code = getattr(exc, "error_code", None)
+                failed = _failed_result(
+                    Path(record["out_dir"]),
+                    str(record["run_id"]),
+                    float(record["started"]),
+                    dict(record["inputs_sha256"]),
+                    error_message,
+                    error_code=error_code,
+                )
+                final_results.append(
+                    {
+                        "job_id": job_id,
+                        "status": "failed",
+                        "summary": failed,
+                        "error": error_message,
+                        "error_code": error_code,
+                    }
+                )
+                continue
+        if status == "failed":
+            final_results.append(
+                {
+                    "job_id": job_id,
+                    "status": "failed",
+                    "summary": record.get("summary"),
+                    "error": str(record.get("error") or "job preparation failed"),
+                    "error_code": record.get("error_code"),
+                }
+            )
+            continue
+        error_message = str(
+            record.get("error") or "HIP ILS batch entrypoint failed"
+        )
+        error_code = record.get("error_code") or "hip_ils_unavailable"
+        if "context" in record:
+            failed = _failed_result(
+                Path(record["out_dir"]),
+                str(record["run_id"]),
+                float(record["started"]),
+                dict(record["inputs_sha256"]),
+                error_message,
+                error_code=error_code,
+            )
+        else:
+            failed = record.get("summary")
+        final_results.append(
+            {
+                "job_id": job_id,
+                "status": "failed",
+                "summary": failed,
+                "error": error_message,
+                "error_code": error_code,
+            }
+        )
+    return {
+        "results": final_results,
+        "provider_summary": provider_batch_info,
+    }
