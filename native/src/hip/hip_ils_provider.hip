@@ -26,8 +26,12 @@ struct bg_hip_receptor_grid {
   float *d_channels;
   uint32_t *d_pauli_offsets;
   double *d_pauli_atoms;
+  uint32_t *d_pauli_nbr_offsets;
+  float *d_pauli_nbr_atoms;
   uint32_t pauli_dims[3];
   double pauli_origin[3], pauli_inv_cell, pauli_core_ratio, pauli_w_core;
+  double pauli_nbr_origin[3], pauli_nbr_inv_cell, pauli_max_rec_vdw;
+  uint32_t pauli_nbr_dims[3];
   uint32_t n_pauli_atoms;
   std::vector<uint8_t> host_rec_flags;
   uint64_t grid_bytes;
@@ -44,6 +48,8 @@ constexpr double kRSafeEps = 1.0e-12;
 constexpr double kKBtKcal = 1.2;
 constexpr double kBoxWallWeight = 1.0;
 constexpr double kPauliCellSize = 3.2;
+constexpr double kPauliNbrCellSize = 1.5;
+constexpr double kPauliNbrRadius = 3.2;
 constexpr uint32_t kMaxLocalArchive = BG_HIP_ILS_MAX_LOCAL_ARCHIVE;
 
 struct DeviceFailure {
@@ -291,6 +297,10 @@ struct IlsKernelArgs {
 
   const uint32_t* pauli_offsets;
   const double* pauli_atoms; // [n*4]: x,y,z,vdw
+  const uint32_t* pauli_nbr_offsets;
+  const float* pauli_nbr_atoms; // [n*4] float4 neighbor CSR
+  double pn_ox, pn_oy, pn_oz, pn_inv, p_max_rec_vdw;
+  int pnx_n, pny_n, pnz_n;
   int pnx, pny, pnz;
   double pox, poy, poz, pinv_cell, p_core_ratio, p_w_core;
   uint32_t p_natoms;
@@ -1488,22 +1498,16 @@ __global__ void grid_fill_kernel(
     uint32_t nx_tiles,
     float *channels) {
   (void)n_rt;
+  (void)nx_tiles;
   const uint32_t bx = blockIdx.x;
-  const uint32_t by = blockIdx.y;
   const uint32_t iz = bx / ny_tiles;
   const uint32_t y_tile = bx - iz * ny_tiles;
-  const uint32_t lt = by / nx_tiles;
-  const uint32_t x_tile = by - lt * nx_tiles;
+  const uint32_t x_tile = blockIdx.y;
   const uint32_t x = x_tile * 64u + threadIdx.x;
   if (x >= nx) return;
   const uint32_t y0 = y_tile * kGridFillTileY;
   if (y0 >= ny) return;
-  const uint32_t y1 = (y0 + kGridFillTileY < ny) ? (y0 + kGridFillTileY) : ny;
-  const uint32_t n_rows = y1 - y0;
-  float acc[kGridFillTileY];
-  #pragma unroll
-  for (uint32_t r = 0; r < kGridFillTileY; ++r) acc[r] = 0.0f;
-
+  const uint32_t n_rows = (y0 + kGridFillTileY < ny) ? kGridFillTileY : (ny - y0);
   const float inv_h_f = (float)(1.0 / spacing_d);
   const float inv_dr_f = (float)(1.0 / kRadialTableDr);
   const float r_cut_sq_f = (float)(r_cut_d * r_cut_d);
@@ -1515,54 +1519,79 @@ __global__ void grid_fill_kernel(
   const float xg_f = ox_f + (float)x * spacing_f;
   const double yg_base = origin_y_d + (double)y0 * spacing_d;
   const size_t channel_stride = (size_t)nx * (size_t)ny * (size_t)nz;
-  float *channel = channels + (size_t)lt * channel_stride + (size_t)iz * (size_t)ny * (size_t)nx;
-  for (uint32_t ai = 0; ai < n_active; ++ai) {
-    const double dz = zg - rec_z[ai];
-    const double dz2 = dz * dz;
-    if (dz2 >= r_cut_sq_d) continue;
-    const float rem_y = sqrtf((float)(r_cut_sq_d - dz2));
-    const float ry = (float)rec_y[ai];
-    const float oy = (float)origin_y_d;
-    int iy_min = (int)ceilf((ry - rem_y - oy) * inv_h_f);
-    if (iy_min < 0) iy_min = 0;
-    if (iy_min > (int)ny - 1) iy_min = (int)ny - 1;
-    int iy_max = (int)floorf((ry + rem_y - oy) * inv_h_f);
-    if (iy_max > (int)ny - 1) iy_max = (int)ny - 1;
-    if (iy_max < -1) iy_max = -1;
-    if (iy_max < iy_min) continue;
-    int lo = iy_min > (int)y0 ? iy_min : (int)y0;
-    int hi = iy_max < (int)y1 - 1 ? iy_max : (int)y1 - 1;
-    if (hi < lo) continue;
-    const float dx = xg_f - (float)rec_x[ai];
-    const uint32_t rt = rec_type[ai];
-    const float *tbl = radial + ((size_t)rt * (size_t)n_lt + (size_t)lt) * (size_t)n_bins;
-    for (int iy = lo; iy <= hi; ++iy) {
-      const double dy = yg_base + (double)(iy - (int)y0) * spacing_d - rec_y[ai];
-      const double dzy2_d = dz2 + dy * dy;
-      if (dzy2_d >= r_cut_sq_d) continue;
-      const float dzy2 = (float)dzy2_d;
-      const float r2 = fmaf(dx, dx, dzy2);
-      if (r2 >= r_cut_sq_f) continue;
-      const float r = sqrtf(r2);
-      const float pos = r * inv_dr_f;
-      int bin = (int)pos;
-      if (bin > max_bin) bin = max_bin;
-      if (bin < 0) bin = 0;
-      const float frac = pos - (float)bin;
-      const float v0 = tbl[bin];
-      const float v1 = tbl[bin + 1];
-      acc[iy - (int)y0] += fmaf(frac, v1 - v0, v0);
+  for (uint32_t lt_base = 0; lt_base < n_lt; lt_base += 8u) {
+    const uint32_t chunk = (n_lt - lt_base < 8u) ? (n_lt - lt_base) : 8u;
+    float acc[8][8];
+    #pragma unroll
+    for (int r = 0; r < 8; ++r) {
+      #pragma unroll
+      for (int c = 0; c < 8; ++c) acc[r][c] = 0.0f;
     }
-  }
-  #pragma unroll
-  for (uint32_t r = 0; r < kGridFillTileY; ++r) {
-    if (r >= n_rows) break;
-    float v = acc[r];
-    if ((double)v > kCapStart) {
-      const double excess = ((double)v - kCapStart) / kCapSpan;
-      v = (float)(kCapStart + kCapSpan * tanh(excess));
+    for (uint32_t ai = 0; ai < n_active; ++ai) {
+      const double dz = zg - rec_z[ai];
+      const double dz2 = dz * dz;
+      if (dz2 >= r_cut_sq_d) continue;
+      const float rem_y = sqrtf((float)(r_cut_sq_d - dz2));
+      const float ry = (float)rec_y[ai];
+      const float oy = (float)origin_y_d;
+      int iy_min = (int)ceilf((ry - rem_y - oy) * inv_h_f);
+      if (iy_min < 0) iy_min = 0;
+      if (iy_min > (int)ny - 1) iy_min = (int)ny - 1;
+      int iy_max = (int)floorf((ry + rem_y - oy) * inv_h_f);
+      if (iy_max > (int)ny - 1) iy_max = (int)ny - 1;
+      if (iy_max < -1) iy_max = -1;
+      if (iy_max < iy_min) continue;
+      int lo = iy_min > (int)y0 ? iy_min : (int)y0;
+      int hi = iy_max < (int)y0 + (int)n_rows - 1 ? iy_max : (int)y0 + (int)n_rows - 1;
+      if (hi < lo) continue;
+      const float dx = xg_f - (float)rec_x[ai];
+      if (dx * dx >= r_cut_sq_f) continue;
+      const uint32_t rt = rec_type[ai];
+      const float *tbl_base = radial + ((size_t)rt * (size_t)n_lt + (size_t)lt_base) * (size_t)n_bins;
+      const double *ry_p = rec_y + ai;
+      #pragma unroll
+      for (int r = 0; r < 8; ++r) {
+        if (r >= (int)n_rows) break;
+        const int iy = (int)y0 + r;
+        if (iy < lo || iy > hi) continue;
+        const double dy = yg_base + (double)r * spacing_d - *ry_p;
+        const double dzy2_d = dz2 + dy * dy;
+        if (dzy2_d >= r_cut_sq_d) continue;
+        const float dzy2 = (float)dzy2_d;
+        const float r2 = fmaf(dx, dx, dzy2);
+        if (r2 >= r_cut_sq_f) continue;
+        const float rr = sqrtf(r2);
+        const float pos = rr * inv_dr_f;
+        int bin = (int)pos;
+        if (bin > max_bin) bin = max_bin;
+        if (bin < 0) bin = 0;
+        const float frac = pos - (float)bin;
+        #pragma unroll
+        for (int c = 0; c < 8; ++c) {
+          if (c >= (int)chunk) break;
+          const float *tbl = tbl_base + (size_t)c * (size_t)n_bins;
+          const float v0 = tbl[bin];
+          const float v1 = tbl[bin + 1];
+          acc[r][c] += fmaf(frac, v1 - v0, v0);
+        }
+      }
     }
-    channel[(size_t)(y0 + r) * (size_t)nx + (size_t)x] = v;
+    #pragma unroll
+    for (int c = 0; c < 8; ++c) {
+      if (c >= (int)chunk) break;
+      float *channel = channels + (size_t)(lt_base + (uint32_t)c) * channel_stride +
+                       (size_t)iz * (size_t)ny * (size_t)nx;
+      #pragma unroll
+      for (int r = 0; r < 8; ++r) {
+        if (r >= (int)n_rows) break;
+        float v = acc[r][c];
+        if ((double)v > kCapStart) {
+          const double excess = ((double)v - kCapStart) / kCapSpan;
+          v = (float)(kCapStart + kCapSpan * tanh(excess));
+        }
+        channel[(size_t)(y0 + (uint32_t)r) * (size_t)nx + (size_t)x] = v;
+      }
+    }
   }
 }
 
@@ -1643,6 +1672,9 @@ struct CoopWS {
   float *pair_coeff_f;
   uint32_t *incidence_offsets, *incidence_entries, *atom_to_heavy;
   uint32_t *level_offsets, *level_nodes, *max_depth;
+  uint32_t *m_level_offsets, *m_level_nodes, *m_node_parent, *m_node_axis_a, *m_node_axis_b;
+  uint32_t *m_heavy_node, *m_node_heavy_offsets, *m_node_heavy_atoms, *m_max_depth;
+  float *m_heavy_torque;
 };
 
 __device__ inline CoopWS make_coopws(
@@ -1694,18 +1726,17 @@ __device__ inline void fk_heavy_coop_f32(
     ws.o_nodes[2] = (float)state[2];
   }
   __syncthreads();
-  const uint32_t maxd = *ws.max_depth;
+  const uint32_t maxd = *ws.m_max_depth;
   for (uint32_t d = 1u; d <= maxd; ++d) {
-    const uint32_t begin = ws.level_offsets[d];
-    const uint32_t end = ws.level_offsets[d + 1u];
+    const uint32_t begin = ws.m_level_offsets[d];
+    const uint32_t end = ws.m_level_offsets[d + 1u];
     for (uint32_t j = begin + tid; j < end; j += blockDim.x) {
-      const uint32_t u = ws.level_nodes[j];
-      const uint32_t gnode = lv.node_base + u;
-      const uint32_t p = lv.node_parent[gnode] - lv.node_base;
+      const uint32_t u = ws.m_level_nodes[j];
+      const uint32_t p = ws.m_node_parent[u];
       const float *rp = ws.r_nodes + (size_t)p * 9u;
       const float *op = ws.o_nodes + (size_t)p * 3u;
-      const uint32_t aa = lv.node_axis_a[gnode] - lv.atom_base;
-      const uint32_t ab = lv.node_axis_b[gnode] - lv.atom_base;
+      const uint32_t aa = ws.m_node_axis_a[u];
+      const uint32_t ab = ws.m_node_axis_b[u];
       const float va[3] = {ws.ref_local[aa * 3 + 0], ws.ref_local[aa * 3 + 1], ws.ref_local[aa * 3 + 2]};
       const float vb[3] = {ws.ref_local[ab * 3 + 0], ws.ref_local[ab * 3 + 1], ws.ref_local[ab * 3 + 2]};
       float rva[3], rvb[3], pa[3], pb[3], dv[3];
@@ -1736,23 +1767,17 @@ __device__ inline void fk_heavy_coop_f32(
     }
     __syncthreads();
   }
-  for (uint32_t u = tid; u < lv.n_nodes; u += blockDim.x) {
-    const uint32_t gnode = lv.node_base + u;
+  for (uint32_t hi = tid; hi < lv.n_heavy; hi += blockDim.x) {
+    const uint32_t li = ws.heavy_idx[hi];
+    const uint32_t u = ws.m_heavy_node[hi];
     const float *ru = ws.r_nodes + (size_t)u * 9u;
     const float *ou = ws.o_nodes + (size_t)u * 3u;
-    const uint32_t begin = lv.node_atom_offsets[gnode];
-    const uint32_t end = lv.node_atom_offsets[gnode + 1u];
-    for (uint32_t idx = begin; idx < end; ++idx) {
-      const uint32_t ga = lv.node_atom_indices[idx];
-      if (!lv.heavy_mask[ga]) continue;
-      const uint32_t li = ga - lv.atom_base;
-      const float v[3] = {ws.ref_local[li * 3 + 0], ws.ref_local[li * 3 + 1], ws.ref_local[li * 3 + 2]};
-      float rv[3];
-      mat3_mul_vec_f32(ru, v, rv);
-      ws.coords[li * 3 + 0] = rv[0] + ou[0];
-      ws.coords[li * 3 + 1] = rv[1] + ou[1];
-      ws.coords[li * 3 + 2] = rv[2] + ou[2];
-    }
+    const float v[3] = {ws.ref_local[li * 3 + 0], ws.ref_local[li * 3 + 1], ws.ref_local[li * 3 + 2]};
+    float rv[3];
+    mat3_mul_vec_f32(ru, v, rv);
+    ws.coords[li * 3 + 0] = rv[0] + ou[0];
+    ws.coords[li * 3 + 1] = rv[1] + ou[1];
+    ws.coords[li * 3 + 2] = rv[2] + ou[2];
   }
   __syncthreads();
 }
@@ -1910,37 +1935,82 @@ __device__ inline double eval_heavy_atom_coop_f32(
     const int cx = (int)floorf((px - (float)a.pox) * (float)a.pinv_cell);
     const int cy = (int)floorf((py - (float)a.poy) * (float)a.pinv_cell);
     const int cz = (int)floorf((pz - (float)a.poz) * (float)a.pinv_cell);
-    int z0 = cz - 1; if (z0 < 0) z0 = 0;
-    int z1 = cz + 1; if (z1 > a.pnz - 1) z1 = a.pnz - 1;
-    int y0 = cy - 1; if (y0 < 0) y0 = 0;
-    int y1 = cy + 1; if (y1 > a.pny - 1) y1 = a.pny - 1;
-    int x0 = cx - 1; if (x0 < 0) x0 = 0;
-    int x1 = cx + 1; if (x1 > a.pnx - 1) x1 = a.pnx - 1;
-    if (z0 <= z1 && y0 <= y1 && x0 <= x1) {
-      const float l_vdw = lv.lig_heavy_vdw[lv.heavy_base + hi];
-      const float core_ratio = (float)a.p_core_ratio;
-      const float w_core = (float)a.p_w_core;
-      const int stride_y = a.pnx;
-      for (int zz = z0; zz <= z1; ++zz) {
-        for (int yy = y0; yy <= y1; ++yy) {
-          const size_t zy_off = (size_t)zz * (size_t)a.pny * (size_t)a.pnx + (size_t)yy * (size_t)stride_y;
-          const uint32_t start = a.pauli_offsets[zy_off + (size_t)x0];
-          const uint32_t end = a.pauli_offsets[zy_off + (size_t)x1 + 1];
-          for (uint32_t idx = start; idx < end; ++idx) {
-            const float rx = (float)a.pauli_atoms[(size_t)idx * 4u + 0];
-            const float ry = (float)a.pauli_atoms[(size_t)idx * 4u + 1];
-            const float rz = (float)a.pauli_atoms[(size_t)idx * 4u + 2];
-            const float rv = (float)a.pauli_atoms[(size_t)idx * 4u + 3];
-            const float ux = px - rx, uy = py - ry, uz = pz - rz;
-            const float r_core = core_ratio * (l_vdw + rv);
-            const float r2 = ux * ux + uy * uy + uz * uz;
-            if (r2 >= r_core * r_core) continue;
-            const float r = sqrtf(r2);
-            const float pen = r_core - r;
-            energy += (double)(w_core * pen * pen);
-            if (r > 1.0e-6f) {
-              const float coeff = (-2.0f * w_core * pen) / r;
-              gpx += coeff * ux; gpy += coeff * uy; gpz += coeff * uz;
+    const float l_vdw = lv.lig_heavy_vdw[lv.heavy_base + hi];
+    const float core_ratio = (float)a.p_core_ratio;
+    const float w_core = (float)a.p_w_core;
+    if (a.pauli_nbr_offsets != nullptr && a.pauli_nbr_atoms != nullptr &&
+        cx >= 0 && cx < a.pnx && cy >= 0 && cy < a.pny && cz >= 0 && cz < a.pnz) {
+      const uint32_t cid = (uint32_t)(((uint64_t)cz * (uint64_t)a.pny + (uint64_t)cy) * (uint64_t)a.pnx + (uint64_t)cx);
+      const uint32_t nbegin = a.pauli_nbr_offsets[cid];
+      const uint32_t nend = a.pauli_nbr_offsets[cid + 1u];
+      const float4 *nbr = reinterpret_cast<const float4 *>(a.pauli_nbr_atoms);
+      uint32_t idx = nbegin;
+      for (; idx + 3u < nend; idx += 4u) {
+        const float4 r0 = nbr[idx + 0u];
+        const float4 r1 = nbr[idx + 1u];
+        const float4 r2v = nbr[idx + 2u];
+        const float4 r3 = nbr[idx + 3u];
+        const float4 batch[4] = {r0, r1, r2v, r3};
+        #pragma unroll
+        for (int bi = 0; bi < 4; ++bi) {
+          const float4 ra = batch[bi];
+          const float ux = px - ra.x, uy = py - ra.y, uz = pz - ra.z;
+          const float r_core = core_ratio * (l_vdw + ra.w);
+          const float r2 = ux * ux + uy * uy + uz * uz;
+          if (r2 >= r_core * r_core) continue;
+          const float r = sqrtf(r2);
+          const float pen = r_core - r;
+          energy += (double)(w_core * pen * pen);
+          if (r > 1.0e-6f) {
+            const float coeff = (-2.0f * w_core * pen) / r;
+            gpx += coeff * ux; gpy += coeff * uy; gpz += coeff * uz;
+          }
+        }
+      }
+      for (; idx < nend; ++idx) {
+        const float4 ra = nbr[idx];
+        const float ux = px - ra.x, uy = py - ra.y, uz = pz - ra.z;
+        const float r_core = core_ratio * (l_vdw + ra.w);
+        const float r2 = ux * ux + uy * uy + uz * uz;
+        if (r2 >= r_core * r_core) continue;
+        const float r = sqrtf(r2);
+        const float pen = r_core - r;
+        energy += (double)(w_core * pen * pen);
+        if (r > 1.0e-6f) {
+          const float coeff = (-2.0f * w_core * pen) / r;
+          gpx += coeff * ux; gpy += coeff * uy; gpz += coeff * uz;
+        }
+      }
+    } else {
+      int z0 = cz - 1; if (z0 < 0) z0 = 0;
+      int z1 = cz + 1; if (z1 > a.pnz - 1) z1 = a.pnz - 1;
+      int y0 = cy - 1; if (y0 < 0) y0 = 0;
+      int y1 = cy + 1; if (y1 > a.pny - 1) y1 = a.pny - 1;
+      int x0 = cx - 1; if (x0 < 0) x0 = 0;
+      int x1 = cx + 1; if (x1 > a.pnx - 1) x1 = a.pnx - 1;
+      if (z0 <= z1 && y0 <= y1 && x0 <= x1) {
+        const int stride_y = a.pnx;
+        for (int zz = z0; zz <= z1; ++zz) {
+          for (int yy = y0; yy <= y1; ++yy) {
+            const size_t zy_off = (size_t)zz * (size_t)a.pny * (size_t)a.pnx + (size_t)yy * (size_t)stride_y;
+            const uint32_t start = a.pauli_offsets[zy_off + (size_t)x0];
+            const uint32_t end = a.pauli_offsets[zy_off + (size_t)x1 + 1];
+            for (uint32_t idx = start; idx < end; ++idx) {
+              const float rx = (float)a.pauli_atoms[(size_t)idx * 4u + 0];
+              const float ry = (float)a.pauli_atoms[(size_t)idx * 4u + 1];
+              const float rz = (float)a.pauli_atoms[(size_t)idx * 4u + 2];
+              const float rv = (float)a.pauli_atoms[(size_t)idx * 4u + 3];
+              const float ux = px - rx, uy = py - ry, uz = pz - rz;
+              const float r_core = core_ratio * (l_vdw + rv);
+              const float r2 = ux * ux + uy * uy + uz * uz;
+              if (r2 >= r_core * r_core) continue;
+              const float r = sqrtf(r2);
+              const float pen = r_core - r;
+              energy += (double)(w_core * pen * pen);
+              if (r > 1.0e-6f) {
+                const float coeff = (-2.0f * w_core * pen) / r;
+                gpx += coeff * ux; gpy += coeff * uy; gpz += coeff * uz;
+              }
             }
           }
         }
@@ -2029,84 +2099,85 @@ __device__ inline void eval_from_coords_coop_f32(
     float gz = ws.cart_grad[li * 3 + 2];
     const uint32_t ebegin = ws.incidence_offsets[hi];
     const uint32_t eend = ws.incidence_offsets[hi + 1u];
-    for (uint32_t ei = ebegin; ei < eend; ++ei) {
-      const uint32_t enc = ws.incidence_entries[ei];
-      const uint32_t kind = (enc >> 31u) & 1u;
-      const float sign = ((enc >> 30u) & 1u) ? -1.0f : 1.0f;
-      const uint32_t idx = enc & 0x3fffffffu;
-      if (kind == 0u) {
-        const float coeff = ws.pair_coeff_f[idx];
+    uint32_t ei = ebegin;
+    for (; ei + 3u < eend; ei += 4u) {
+      const uint32_t encs[4] = {
+          ws.incidence_entries[ei + 0u], ws.incidence_entries[ei + 1u],
+          ws.incidence_entries[ei + 2u], ws.incidence_entries[ei + 3u]};
+      #pragma unroll
+      for (int bi = 0; bi < 4; ++bi) {
+        const uint32_t enc = encs[bi];
+        const uint32_t partner = enc & 0xFFu;
+        const uint32_t coeff_idx = (enc >> 8u) & 0xFFFFFu;
+        const float coeff = ws.pair_coeff_f[coeff_idx];
         if (coeff == 0.0f) continue;
-        const uint32_t p = lv.internal_begin + idx;
-        const uint32_t ai = lv.internal_pair_i[p] - lv.atom_base;
-        const uint32_t ak = lv.internal_pair_j[p] - lv.atom_base;
-        const float ux = ws.coords[ai * 3 + 0] - ws.coords[ak * 3 + 0];
-        const float uy = ws.coords[ai * 3 + 1] - ws.coords[ak * 3 + 1];
-        const float uz = ws.coords[ai * 3 + 2] - ws.coords[ak * 3 + 2];
-        gx += sign * coeff * ux; gy += sign * coeff * uy; gz += sign * coeff * uz;
-      } else {
-        const float coeff = ws.pair_coeff_f[(size_t)a.max_internal_pairs + idx];
-        if (coeff == 0.0f) continue;
-        const uint32_t p = lv.pair14_begin + idx;
-        const uint32_t ai = lv.pair14_i[p] - lv.atom_base;
-        const uint32_t ak = lv.pair14_j[p] - lv.atom_base;
-        const float ux = ws.coords[ai * 3 + 0] - ws.coords[ak * 3 + 0];
-        const float uy = ws.coords[ai * 3 + 1] - ws.coords[ak * 3 + 1];
-        const float uz = ws.coords[ai * 3 + 2] - ws.coords[ak * 3 + 2];
-        gx += sign * coeff * ux; gy += sign * coeff * uy; gz += sign * coeff * uz;
+        const float ux = ws.coords[li * 3 + 0] - ws.coords[partner * 3 + 0];
+        const float uy = ws.coords[li * 3 + 1] - ws.coords[partner * 3 + 1];
+        const float uz = ws.coords[li * 3 + 2] - ws.coords[partner * 3 + 2];
+        gx += coeff * ux; gy += coeff * uy; gz += coeff * uz;
       }
+    }
+    for (; ei < eend; ++ei) {
+      const uint32_t enc = ws.incidence_entries[ei];
+      const uint32_t partner = enc & 0xFFu;
+      const uint32_t coeff_idx = (enc >> 8u) & 0xFFFFFu;
+      const float coeff = ws.pair_coeff_f[coeff_idx];
+      if (coeff == 0.0f) continue;
+      const float ux = ws.coords[li * 3 + 0] - ws.coords[partner * 3 + 0];
+      const float uy = ws.coords[li * 3 + 1] - ws.coords[partner * 3 + 1];
+      const float uz = ws.coords[li * 3 + 2] - ws.coords[partner * 3 + 2];
+      gx += coeff * ux; gy += coeff * uy; gz += coeff * uz;
     }
     ws.cart_grad[li * 3 + 0] = gx;
     ws.cart_grad[li * 3 + 1] = gy;
     ws.cart_grad[li * 3 + 2] = gz;
+    float tc[3];
+    cross3f(ws.coords[li * 3 + 0], ws.coords[li * 3 + 1], ws.coords[li * 3 + 2], gx, gy, gz, tc);
+    ws.m_heavy_torque[hi * 3 + 0] = tc[0];
+    ws.m_heavy_torque[hi * 3 + 1] = tc[1];
+    ws.m_heavy_torque[hi * 3 + 2] = tc[2];
   }
   __syncthreads();
   if (tid == 0) {
     double total = 0.0;
+    #pragma unroll
     for (uint32_t lane = 0; lane < 64u; ++lane) total += ctrl->lane_energy[lane];
     ctrl->energy = total;
   }
-  // Projection (float) across nodes, then lane-0 reverse fold into double qgrad
+  // Projection: per-node deterministic sums in original atom order (torques fused in incidence loop).
   float *forces = ws.forces;
   float *torques = ws.torques;
   for (uint32_t u = tid; u < lv.n_nodes; u += blockDim.x) {
-    const uint32_t gnode = lv.node_base + u;
-    const uint32_t begin = lv.node_atom_offsets[gnode];
-    const uint32_t end = lv.node_atom_offsets[gnode + 1u];
-    float f[3] = {0.0f, 0.0f, 0.0f};
-    float m[3] = {0.0f, 0.0f, 0.0f};
+    const uint32_t begin = ws.m_node_heavy_offsets[u];
+    const uint32_t end = ws.m_node_heavy_offsets[u + 1u];
+    float f0 = 0.0f, f1 = 0.0f, f2 = 0.0f;
+    float m0 = 0.0f, m1 = 0.0f, m2 = 0.0f;
     for (uint32_t idx = begin; idx < end; ++idx) {
-      const uint32_t ga = lv.node_atom_indices[idx];
-      if (!lv.heavy_mask[ga]) continue;
-      const uint32_t li = ga - lv.atom_base;
-      const float gx = ws.cart_grad[li * 3 + 0];
-      const float gy = ws.cart_grad[li * 3 + 1];
-      const float gz = ws.cart_grad[li * 3 + 2];
-      const float x = ws.coords[li * 3 + 0];
-      const float y = ws.coords[li * 3 + 1];
-      const float z = ws.coords[li * 3 + 2];
-      float c[3];
-      cross3f(x, y, z, gx, gy, gz, c);
-      f[0] += gx; f[1] += gy; f[2] += gz;
-      m[0] += c[0]; m[1] += c[1]; m[2] += c[2];
+      const uint32_t hi = ws.m_node_heavy_atoms[idx];
+      const uint32_t li = ws.heavy_idx[hi];
+      f0 += ws.cart_grad[li * 3 + 0];
+      f1 += ws.cart_grad[li * 3 + 1];
+      f2 += ws.cart_grad[li * 3 + 2];
+      m0 += ws.m_heavy_torque[hi * 3 + 0];
+      m1 += ws.m_heavy_torque[hi * 3 + 1];
+      m2 += ws.m_heavy_torque[hi * 3 + 2];
     }
-    forces[u * 3 + 0] = f[0]; forces[u * 3 + 1] = f[1]; forces[u * 3 + 2] = f[2];
-    torques[u * 3 + 0] = m[0]; torques[u * 3 + 1] = m[1]; torques[u * 3 + 2] = m[2];
+    forces[u * 3 + 0] = f0; forces[u * 3 + 1] = f1; forces[u * 3 + 2] = f2;
+    torques[u * 3 + 0] = m0; torques[u * 3 + 1] = m1; torques[u * 3 + 2] = m2;
   }
   __syncthreads();
   if (tid == 0) {
     for (int u = (int)lv.n_nodes - 1; u >= 1; --u) {
-      const uint32_t gnode = lv.node_base + (uint32_t)u;
       const float fu[3] = {forces[u * 3 + 0], forces[u * 3 + 1], forces[u * 3 + 2]};
       const float mu[3] = {torques[u * 3 + 0], torques[u * 3 + 1], torques[u * 3 + 2]};
-      const uint32_t a_local = lv.node_axis_a[gnode] - lv.atom_base;
+      const uint32_t a_local = ws.m_node_axis_a[u];
       const float pa[3] = {ws.coords[a_local * 3 + 0], ws.coords[a_local * 3 + 1], ws.coords[a_local * 3 + 2]};
       float c[3];
       cross3f(pa[0], pa[1], pa[2], fu[0], fu[1], fu[2], c);
       const float tp[3] = {mu[0] - c[0], mu[1] - c[1], mu[2] - c[2]};
       const float *ua = ws.u_axes + (size_t)u * 3u;
       qgrad[6 + (u - 1)] = ua[0] * tp[0] + ua[1] * tp[1] + ua[2] * tp[2];
-      const uint32_t p = lv.node_parent[gnode] - lv.node_base;
+      const uint32_t p = ws.m_node_parent[u];
       forces[p * 3 + 0] += fu[0]; forces[p * 3 + 1] += fu[1]; forces[p * 3 + 2] += fu[2];
       torques[p * 3 + 0] += mu[0]; torques[p * 3 + 1] += mu[1]; torques[p * 3 + 2] += mu[2];
     }
@@ -2156,53 +2227,55 @@ __device__ inline void bfgs_minimize_coop_f32(
   __syncthreads();
   if (!ctrl->fail) {
     for (uint32_t iter = 0; iter < max_iters; ++iter) {
+      float g_inf = 0.0f;
+      for (uint32_t i = 0; i < d; ++i) {
+        const float ag = fabsf(g[i]);
+        if (ag > g_inf) g_inf = ag;
+      }
+      if ((double)g_inf < grad_tol) {
+        if (tid == 0) ctrl->stop = 1u;
+        break;
+      }
+      if (tid < d) {
+        const uint32_t row = tid * d;
+        float sum = 0.0f;
+        for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * g[j];
+        p[tid] = -sum;
+        s_v[tid] = g[tid] * p[tid];
+      }
+      __syncthreads();
       if (tid == 0) {
-        float g_inf = 0.0f;
-        for (uint32_t i = 0; i < d; ++i) {
-          const float ag = fabsf(g[i]);
-          if (ag > g_inf) g_inf = ag;
+        float dg = 0.0f;
+        for (uint32_t i = 0; i < d; ++i) dg += s_v[i];
+        if (!isfinite(dg) || dg >= 0.0f) {
+          for (uint32_t i = 0; i < d * d; ++i) h[i] = 0.0f;
+          for (uint32_t i = 0; i < d; ++i) h[i * d + i] = 1.0f;
+          dg = 0.0f;
+          for (uint32_t i = 0; i < d; ++i) { p[i] = -g[i]; dg += g[i] * p[i]; }
+          if (dg >= 0.0f) ctrl->stop = 1u;
         }
-        ctrl->stop = ((double)g_inf < grad_tol) ? 1u : 0u;
         if (!ctrl->stop) {
-          float dg = 0.0f;
-          for (uint32_t i = 0; i < d; ++i) {
-            float sum = 0.0f;
-            const uint32_t row = i * d;
-            for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * g[j];
-            p[i] = -sum;
-            dg += g[i] * p[i];
+          const float trans_norm = sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+          const float rot_norm = sqrtf(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
+          float tors_max = 0.0f;
+          for (uint32_t k = 6; k < d; ++k) {
+            const float av = fabsf(p[k]);
+            if (av > tors_max) tors_max = av;
           }
-          if (!isfinite(dg) || dg >= 0.0f) {
-            for (uint32_t i = 0; i < d * d; ++i) h[i] = 0.0f;
-            for (uint32_t i = 0; i < d; ++i) h[i * d + i] = 1.0f;
-            dg = 0.0f;
-            for (uint32_t i = 0; i < d; ++i) { p[i] = -g[i]; dg += g[i] * p[i]; }
-            if (dg >= 0.0f) ctrl->stop = 1u;
-          }
-          if (!ctrl->stop) {
-            const float trans_norm = sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-            const float rot_norm = sqrtf(p[3] * p[3] + p[4] * p[4] + p[5] * p[5]);
-            float tors_max = 0.0f;
-            for (uint32_t k = 6; k < d; ++k) {
-              const float av = fabsf(p[k]);
-              if (av > tors_max) tors_max = av;
-            }
-            float max_ratio = trans_norm / 2.0f;
-            if (rot_norm / 1.0f > max_ratio) max_ratio = rot_norm / 1.0f;
-            if (tors_max / 1.0f > max_ratio) max_ratio = tors_max / 1.0f;
-            ctrl->alpha = (double)(max_ratio > 1.0f ? 1.0f / max_ratio : 1.0f);
-            ctrl->dg = (double)dg;
-          }
+          float max_ratio = trans_norm / 2.0f;
+          if (rot_norm / 1.0f > max_ratio) max_ratio = rot_norm / 1.0f;
+          if (tors_max / 1.0f > max_ratio) max_ratio = tors_max / 1.0f;
+          ctrl->alpha = (double)(max_ratio > 1.0f ? 1.0f / max_ratio : 1.0f);
+          ctrl->dg = (double)dg;
+          ctrl->ls_acc = 0u;
+          ctrl->fail = 0u;
         }
       }
       __syncthreads();
       if (ctrl->stop) break;
-      if (tid == 0) { ctrl->ls_acc = 0u; ctrl->fail = 0u; }
-      __syncthreads();
       for (uint32_t ls = 0; ls < max_ls_steps; ++ls) {
         if (tid == 0) {
           const double alpha = ctrl->alpha;
-          // apply tangent with float vectors p in double state space
           const double dvec[3] = {alpha * (double)p[0], alpha * (double)p[1], alpha * (double)p[2]};
           const double domega[3] = {alpha * (double)p[3], alpha * (double)p[4], alpha * (double)p[5]};
           cand[0] = state_io[0] + dvec[0];
@@ -2276,33 +2349,36 @@ __device__ inline void bfgs_minimize_coop_f32(
         }
         if (!ctrl->steep_acc) break;
       }
-      if (tid == 0) {
+      // H update with parallel row operations and minimal barriers; arithmetic order preserved.
+      if (tid < d) {
         const float alpha = (float)ctrl->alpha;
-        float sy = 0.0f;
-        for (uint32_t i = 0; i < d; ++i) {
-          s_v[i] = alpha * p[i];
-          y_v[i] = g_new[i] - g[i];
-          sy += s_v[i] * y_v[i];
+        s_v[tid] = alpha * p[tid];
+        y_v[tid] = g_new[tid] - g[tid];
+      }
+      __syncthreads();
+      float sy = 0.0f;
+      for (uint32_t i = 0; i < d; ++i) sy += s_v[i] * y_v[i];
+      if (sy > 1.0e-12f) {
+        if (tid < d) {
+          const uint32_t row = tid * d;
+          float sum = 0.0f;
+          for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * y_v[j];
+          hy[tid] = sum;
         }
-        if (sy > 1.0e-12f) {
-          const float rho = 1.0f / sy;
-          float y_h_y = 0.0f;
-          for (uint32_t i = 0; i < d; ++i) {
-            const uint32_t row = i * d;
-            float sum = 0.0f;
-            for (uint32_t j = 0; j < d; ++j) sum += h[row + j] * y_v[j];
-            hy[i] = sum;
-            y_h_y += y_v[i] * sum;
-          }
-          const float c1 = (sy + y_h_y) * rho * rho;
-          for (uint32_t i = 0; i < d; ++i) {
-            const uint32_t row = i * d;
-            const float si = s_v[i], hyi = hy[i];
-            for (uint32_t j = 0; j < d; ++j) {
-              h[row + j] += c1 * si * s_v[j] - rho * (hyi * s_v[j] + si * hy[j]);
-            }
+        __syncthreads();
+        float y_h_y = 0.0f;
+        for (uint32_t i = 0; i < d; ++i) y_h_y += y_v[i] * hy[i];
+        const float rho = 1.0f / sy;
+        const float c1 = (sy + y_h_y) * rho * rho;
+        if (tid < d) {
+          const uint32_t row = tid * d;
+          const float si = s_v[tid], hyi = hy[tid];
+          for (uint32_t j = 0; j < d; ++j) {
+            h[row + j] += c1 * si * s_v[j] - rho * (hyi * s_v[j] + si * hy[j]);
           }
         }
+      }
+      if (tid == 0) {
         const double df = fabs(f - ctrl->f_new);
         f = ctrl->f_new;
         for (uint32_t i = 0; i < d; ++i) g[i] = g_new[i];
@@ -2414,10 +2490,58 @@ __global__ void __launch_bounds__(64) ils_search_kernel(IlsKernelArgs a) {
   off = (off + 7u) & ~(size_t)7u;
   double *shared_states = reinterpret_cast<double *>(smem + off);
   off += 3u * (size_t)a.sst * sizeof(double);
+  off = (off + 3u) & ~(size_t)3u;
+  float *shared_pair_coeff = reinterpret_cast<float *>(smem + off);
+  off += ((size_t)a.max_internal_pairs + (size_t)a.max_pair14) * sizeof(float);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *shared_inc_offsets = reinterpret_cast<uint32_t *>(smem + off);
+  off += ((size_t)a.max_heavy + 1u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_level_offsets = reinterpret_cast<uint32_t *>(smem + off);
+  off += ((size_t)a.max_nodes + 2u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_level_nodes = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_node_parent = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_node_axis_a = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_node_axis_b = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_heavy_node = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_heavy * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_node_heavy_offsets = reinterpret_cast<uint32_t *>(smem + off);
+  off += ((size_t)a.max_nodes + 1u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_node_heavy_atoms = reinterpret_cast<uint32_t *>(smem + off);
+  off += (size_t)a.max_heavy * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  float *s_heavy_torque = reinterpret_cast<float *>(smem + off);
+  off += 3u * (size_t)a.max_heavy * sizeof(float);
+  off = (off + 3u) & ~(size_t)3u;
+  uint32_t *s_max_depth = reinterpret_cast<uint32_t *>(smem + off);
+  off += sizeof(uint32_t);
   CoopWS ws = make_coopws(a, wg, s_coords, s_ref, s_grad, s_rnodes, s_onodes, s_uaxes, s_forces, s_torques, s_heavy_idx);
+  ws.m_level_offsets = s_level_offsets;
+  ws.m_level_nodes = s_level_nodes;
+  ws.m_node_parent = s_node_parent;
+  ws.m_node_axis_a = s_node_axis_a;
+  ws.m_node_axis_b = s_node_axis_b;
+  ws.m_heavy_node = s_heavy_node;
+  ws.m_node_heavy_offsets = s_node_heavy_offsets;
+  ws.m_node_heavy_atoms = s_node_heavy_atoms;
+  ws.m_heavy_torque = s_heavy_torque;
+  ws.m_max_depth = s_max_depth;
   ws.h_inv = shared_h;
   ws.vec = shared_vec;
   ws.states = shared_states;
+  ws.pair_coeff_f = shared_pair_coeff;
+  ws.incidence_offsets = shared_inc_offsets;
   double gyration_radius = 1.0;
   if (tid == 0) {
     double sum[3] = {0.0, 0.0, 0.0};
@@ -2471,39 +2595,63 @@ __global__ void __launch_bounds__(64) ils_search_kernel(IlsKernelArgs a) {
       ws.incidence_offsets[h] = total_inc;
       total_inc += c;
     }
-    uint32_t cursor[BG_HIP_ILS_MAX_ATOMS];
-    for (uint32_t h = 0; h < lv.n_heavy; ++h) cursor[h] = ws.incidence_offsets[h];
-    for (uint32_t pp = lv.internal_begin; pp < lv.internal_end; ++pp) {
-      const uint32_t idx = pp - lv.internal_begin;
-      const uint32_t hi2 = ws.atom_to_heavy[lv.internal_pair_i[pp] - lv.atom_base];
-      const uint32_t hk2 = ws.atom_to_heavy[lv.internal_pair_j[pp] - lv.atom_base];
-      ws.incidence_entries[cursor[hi2]++] = idx;
-      ws.incidence_entries[cursor[hk2]++] = idx | (1u << 30u);
+    for (uint32_t h = 0; h < lv.n_heavy; ++h) {
+      const uint32_t local_atom = s_heavy_idx[h];
+      uint32_t pos = ws.incidence_offsets[h];
+      for (uint32_t pp = lv.internal_begin; pp < lv.internal_end; ++pp) {
+        const uint32_t ai = lv.internal_pair_i[pp] - lv.atom_base;
+        const uint32_t ak = lv.internal_pair_j[pp] - lv.atom_base;
+        const uint32_t cidx = pp - lv.internal_begin;
+        if (ai == local_atom) ws.incidence_entries[pos++] = (ak & 0xFFu) | (cidx << 8u);
+        else if (ak == local_atom) ws.incidence_entries[pos++] = (ai & 0xFFu) | (cidx << 8u);
+      }
+      for (uint32_t pp = lv.pair14_begin; pp < lv.pair14_end; ++pp) {
+        const uint32_t ai = lv.pair14_i[pp] - lv.atom_base;
+        const uint32_t ak = lv.pair14_j[pp] - lv.atom_base;
+        const uint32_t cidx = a.max_internal_pairs + (pp - lv.pair14_begin);
+        if (ai == local_atom) ws.incidence_entries[pos++] = (ak & 0xFFu) | (cidx << 8u);
+        else if (ak == local_atom) ws.incidence_entries[pos++] = (ai & 0xFFu) | (cidx << 8u);
+      }
     }
-    for (uint32_t pp = lv.pair14_begin; pp < lv.pair14_end; ++pp) {
-      const uint32_t idx = pp - lv.pair14_begin;
-      const uint32_t hi2 = ws.atom_to_heavy[lv.pair14_i[pp] - lv.atom_base];
-      const uint32_t hk2 = ws.atom_to_heavy[lv.pair14_j[pp] - lv.atom_base];
-      ws.incidence_entries[cursor[hi2]++] = idx | (1u << 31u);
-      ws.incidence_entries[cursor[hk2]++] = idx | (1u << 31u) | (1u << 30u);
+    for (uint32_t u = 0; u < lv.n_nodes; ++u) {
+      const uint32_t gnode = lv.node_base + u;
+      ws.m_node_parent[u] = lv.node_parent[gnode] - lv.node_base;
+      ws.m_node_axis_a[u] = lv.node_axis_a[gnode] - lv.atom_base;
+      ws.m_node_axis_b[u] = lv.node_axis_b[gnode] - lv.atom_base;
     }
+    for (uint32_t hi = 0; hi < lv.n_heavy; ++hi) ws.m_heavy_node[hi] = 0u;
+    uint32_t hcount = 0u;
+    for (uint32_t u = 0; u < lv.n_nodes; ++u) {
+      ws.m_node_heavy_offsets[u] = hcount;
+      const uint32_t gnode = lv.node_base + u;
+      const uint32_t abegin = lv.node_atom_offsets[gnode];
+      const uint32_t aend = lv.node_atom_offsets[gnode + 1u];
+      for (uint32_t idx = abegin; idx < aend; ++idx) {
+        const uint32_t ga = lv.node_atom_indices[idx];
+        if (!lv.heavy_mask[ga]) continue;
+        const uint32_t local_atom = ga - lv.atom_base;
+        const uint32_t hi = ws.atom_to_heavy[local_atom];
+        ws.m_heavy_node[hi] = u;
+        ws.m_node_heavy_atoms[hcount++] = hi;
+      }
+    }
+    ws.m_node_heavy_offsets[lv.n_nodes] = hcount;
     {
       uint32_t depth[BG_HIP_ILS_MAX_NODES];
       depth[0] = 0u;
       uint32_t maxd = 0u;
       for (uint32_t u = 1u; u < lv.n_nodes; ++u) {
-        const uint32_t gnode = lv.node_base + u;
-        const uint32_t pp = lv.node_parent[gnode] - lv.node_base;
+        const uint32_t pp = ws.m_node_parent[u];
         depth[u] = depth[pp] + 1u;
         if (depth[u] > maxd) maxd = depth[u];
       }
-      for (uint32_t d = 0; d <= maxd + 1u && d <= a.max_nodes; ++d) ws.level_offsets[d] = 0u;
-      for (uint32_t u = 0; u < lv.n_nodes; ++u) ws.level_offsets[depth[u] + 1u] += 1u;
-      for (uint32_t d = 0; d < maxd + 1u; ++d) ws.level_offsets[d + 1u] += ws.level_offsets[d];
+      for (uint32_t d = 0; d <= maxd + 1u && d <= a.max_nodes; ++d) ws.m_level_offsets[d] = 0u;
+      for (uint32_t u = 0; u < lv.n_nodes; ++u) ws.m_level_offsets[depth[u] + 1u] += 1u;
+      for (uint32_t d = 0; d < maxd + 1u; ++d) ws.m_level_offsets[d + 1u] += ws.m_level_offsets[d];
       uint32_t lcursor[BG_HIP_ILS_MAX_NODES];
-      for (uint32_t d = 0; d <= maxd; ++d) lcursor[d] = ws.level_offsets[d];
-      for (uint32_t u = 0; u < lv.n_nodes; ++u) ws.level_nodes[lcursor[depth[u]]++] = u;
-      *ws.max_depth = maxd;
+      for (uint32_t d = 0; d <= maxd; ++d) lcursor[d] = ws.m_level_offsets[d];
+      for (uint32_t u = 0; u < lv.n_nodes; ++u) ws.m_level_nodes[lcursor[depth[u]]++] = u;
+      *ws.m_max_depth = maxd;
     }
     *ws.arch_count = 0u;
     *ws.eval_count = 0u;
@@ -3703,6 +3851,67 @@ bg_hip_status bg_hip_grid_build(
     p_atoms[(size_t)pos * 4u + 3] = a.vdw;
   }
 
+  // Coarse-cell conservative neighbor CSR (3x3x3 cells of kPauliCellSize) preserving
+  // the exact Wave B cell/atom iteration order, with float4 contiguous atoms.
+  struct CellOffset { int dz, dy, dx; };
+  std::vector<uint32_t> p_nbr_offsets(p_cells + 1u, 0u);
+  std::vector<float> p_nbr_atoms;
+  {
+    struct OccCell { int cz, cy, cx; uint32_t start, count; };
+    std::vector<OccCell> occ;
+    const uint32_t pnx = p_dims[0], pny = p_dims[1], pnz = p_dims[2];
+    for (uint32_t cz = 0; cz < pnz; ++cz) {
+      for (uint32_t cy = 0; cy < pny; ++cy) {
+        for (uint32_t cx = 0; cx < pnx; ++cx) {
+          const size_t cid = ((size_t)cz * pny + cy) * pnx + cx;
+          const uint32_t st = p_offsets[cid];
+          const uint32_t en = p_offsets[cid + 1u];
+          if (en > st) occ.push_back(OccCell{(int)cz, (int)cy, (int)cx, st, en - st});
+        }
+      }
+    }
+    std::vector<CellOffset> coarse_offsets;
+    for (int dz = -1; dz <= 1; ++dz) {
+      for (int dy = -1; dy <= 1; ++dy) {
+        for (int dx = -1; dx <= 1; ++dx) coarse_offsets.push_back(CellOffset{dz, dy, dx});
+      }
+    }
+    std::vector<uint32_t> counts(p_cells, 0u);
+    for (const auto &off : coarse_offsets) {
+      for (const auto &src : occ) {
+        const int tz = src.cz - off.dz, ty = src.cy - off.dy, tx = src.cx - off.dx;
+        if (tz < 0 || ty < 0 || tx < 0 || tz >= (int)pnz || ty >= (int)pny || tx >= (int)pnx) continue;
+        const size_t tcell = ((size_t)tz * pny + (size_t)ty) * pnx + (size_t)tx;
+        counts[tcell] += src.count;
+      }
+    }
+    uint32_t running = 0u;
+    for (size_t i = 0; i < p_cells; ++i) {
+      p_nbr_offsets[i] = running;
+      running += counts[i];
+    }
+    p_nbr_offsets[p_cells] = running;
+    p_nbr_atoms.assign((size_t)running * 4u, 0.0f);
+    std::vector<uint32_t> cursor(p_nbr_offsets.begin(), p_nbr_offsets.begin() + p_cells);
+    for (const auto &off : coarse_offsets) {
+      for (const auto &src : occ) {
+        const int tz = src.cz - off.dz, ty = src.cy - off.dy, tx = src.cx - off.dx;
+        if (tz < 0 || ty < 0 || tx < 0 || tz >= (int)pnz || ty >= (int)pny || tx >= (int)pnx) continue;
+        const size_t tcell = ((size_t)tz * pny + (size_t)ty) * pnx + (size_t)tx;
+        uint32_t pos = cursor[tcell];
+        for (uint32_t k = 0; k < src.count; ++k) {
+          const uint32_t idx = src.start + k;
+          p_nbr_atoms[(size_t)pos * 4u + 0u] = (float)p_atoms[(size_t)idx * 4u + 0u];
+          p_nbr_atoms[(size_t)pos * 4u + 1u] = (float)p_atoms[(size_t)idx * 4u + 1u];
+          p_nbr_atoms[(size_t)pos * 4u + 2u] = (float)p_atoms[(size_t)idx * 4u + 2u];
+          p_nbr_atoms[(size_t)pos * 4u + 3u] = (float)p_atoms[(size_t)idx * 4u + 3u];
+          ++pos;
+        }
+        cursor[tcell] = pos;
+      }
+    }
+  }
+
   // Upload staging for grid build inputs
   Stager st;
   std::vector<uint32_t> rec_type_u32(active.size());
@@ -3752,11 +3961,15 @@ bg_hip_status bg_hip_grid_build(
   float *d_channels = nullptr;
   uint32_t *d_p_offsets = nullptr;
   double *d_p_atoms = nullptr;
+  uint32_t *d_p_nbr_offsets = nullptr;
+  float *d_p_nbr_atoms = nullptr;
   auto cleanup_partial = [&]() {
     if (d_radial) { (void)hipFree(d_radial); d_radial = nullptr; }
     if (d_channels) { (void)hipFree(d_channels); d_channels = nullptr; }
     if (d_p_offsets) { (void)hipFree(d_p_offsets); d_p_offsets = nullptr; }
     if (d_p_atoms) { (void)hipFree(d_p_atoms); d_p_atoms = nullptr; }
+    if (d_p_nbr_offsets) { (void)hipFree(d_p_nbr_offsets); d_p_nbr_offsets = nullptr; }
+    if (d_p_nbr_atoms) { (void)hipFree(d_p_nbr_atoms); d_p_nbr_atoms = nullptr; }
   };
   if (channels_bytes64 > (uint64_t)12 * 1024 * 1024 * 1024) {
     return fail_status(BG_HIP_ERR_OOM, err_buf, err_buf_len, "grid channels exceed VRAM budget");
@@ -3774,6 +3987,16 @@ bg_hip_status bg_hip_grid_build(
   if (!p_atoms.empty()) {
     herr = hipMemcpy(d_p_atoms, p_atoms.data(), p_atoms.size() * sizeof(double), hipMemcpyHostToDevice);
     if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "pauli atoms hipMemcpy"); }
+  }
+  herr = hipMalloc(reinterpret_cast<void **>(&d_p_nbr_offsets), p_nbr_offsets.size() * sizeof(uint32_t));
+  if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "pauli nbr offsets hipMalloc"); }
+  herr = hipMalloc(reinterpret_cast<void **>(&d_p_nbr_atoms), (p_nbr_atoms.empty() ? 4u : p_nbr_atoms.size()) * sizeof(float));
+  if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "pauli nbr atoms hipMalloc"); }
+  herr = hipMemcpy(d_p_nbr_offsets, p_nbr_offsets.data(), p_nbr_offsets.size() * sizeof(uint32_t), hipMemcpyHostToDevice);
+  if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "pauli nbr offsets hipMemcpy"); }
+  if (!p_nbr_atoms.empty()) {
+    herr = hipMemcpy(d_p_nbr_atoms, p_nbr_atoms.data(), p_nbr_atoms.size() * sizeof(float), hipMemcpyHostToDevice);
+    if (herr != hipSuccess) { cleanup_partial(); return fail_hip(herr, err_buf, err_buf_len, "pauli nbr atoms hipMemcpy"); }
   }
 
   const double *d_rec_x = reinterpret_cast<const double *>(d_in + off_rec_x);
@@ -3798,7 +4021,7 @@ bg_hip_status bg_hip_grid_build(
   {
     const uint32_t ny_tiles = (ny + kGridFillTileY - 1u) / kGridFillTileY;
     const uint32_t nx_tiles = (nx + 63u) / 64u;
-    const dim3 grid(nz * ny_tiles, n_lt * nx_tiles, 1);
+    const dim3 grid(nz * ny_tiles, nx_tiles, 1);
     hipLaunchKernelGGL(grid_fill_kernel, grid, dim3(64), 0, 0,
         d_rec_x, d_rec_y, d_rec_z, d_rec_t, n_active, n_rt, n_lt, d_radial, n_bins,
         nx, ny, nz, params->origin[0], params->origin[1], params->origin[2],
@@ -3827,8 +4050,14 @@ bg_hip_status bg_hip_grid_build(
   grid->d_channels = d_channels;
   grid->d_pauli_offsets = d_p_offsets;
   grid->d_pauli_atoms = d_p_atoms;
+  grid->d_pauli_nbr_offsets = d_p_nbr_offsets;
+  grid->d_pauli_nbr_atoms = d_p_nbr_atoms;
   grid->pauli_dims[0] = p_dims[0]; grid->pauli_dims[1] = p_dims[1]; grid->pauli_dims[2] = p_dims[2];
   grid->pauli_origin[0] = p_origin[0]; grid->pauli_origin[1] = p_origin[1]; grid->pauli_origin[2] = p_origin[2];
+  grid->pauli_nbr_origin[0] = p_origin[0]; grid->pauli_nbr_origin[1] = p_origin[1]; grid->pauli_nbr_origin[2] = p_origin[2];
+  grid->pauli_nbr_inv_cell = p_inv_cell;
+  grid->pauli_nbr_dims[0] = p_dims[0]; grid->pauli_nbr_dims[1] = p_dims[1]; grid->pauli_nbr_dims[2] = p_dims[2];
+  grid->pauli_max_rec_vdw = 0.0;
   grid->pauli_inv_cell = p_inv_cell;
   grid->pauli_core_ratio = params->core_vdw_ratio;
   grid->pauli_w_core = params->w_core;
@@ -3836,7 +4065,9 @@ bg_hip_status bg_hip_grid_build(
   grid->host_rec_flags.assign(params->rec_flags, params->rec_flags + params->n_rec);
   grid->grid_bytes = channels_bytes64 +
       (uint64_t)(p_offsets.size() * sizeof(uint32_t)) +
-      (uint64_t)(p_atoms.size() * sizeof(double));
+      (uint64_t)(p_atoms.size() * sizeof(double)) +
+      (uint64_t)(p_nbr_offsets.size() * sizeof(uint32_t)) +
+      (uint64_t)(p_nbr_atoms.size() * sizeof(float));
   *out_grid = grid;
   if (out_grid_bytes != nullptr) *out_grid_bytes = grid->grid_bytes;
   if (out_build_ms != nullptr) *out_build_ms = (float)(now_ms() - t_start);
@@ -3848,6 +4079,8 @@ void bg_hip_grid_destroy(bg_hip_receptor_grid *grid) {
   if (grid->d_channels != nullptr) (void)hipFree(grid->d_channels);
   if (grid->d_pauli_offsets != nullptr) (void)hipFree(grid->d_pauli_offsets);
   if (grid->d_pauli_atoms != nullptr) (void)hipFree(grid->d_pauli_atoms);
+  if (grid->d_pauli_nbr_offsets != nullptr) (void)hipFree(grid->d_pauli_nbr_offsets);
+  if (grid->d_pauli_nbr_atoms != nullptr) (void)hipFree(grid->d_pauli_nbr_atoms);
   delete grid;
 }
 
@@ -4424,6 +4657,12 @@ bool fill_kernel_args(
   a.g_max_z = (double)(grid->dims[2] - 1);
   a.pauli_offsets = grid->d_pauli_offsets;
   a.pauli_atoms = grid->d_pauli_atoms;
+  a.pauli_nbr_offsets = grid->d_pauli_nbr_offsets;
+  a.pauli_nbr_atoms = grid->d_pauli_nbr_atoms;
+  a.pn_ox = grid->pauli_nbr_origin[0]; a.pn_oy = grid->pauli_nbr_origin[1]; a.pn_oz = grid->pauli_nbr_origin[2];
+  a.pn_inv = grid->pauli_nbr_inv_cell;
+  a.pnx_n = (int)grid->pauli_nbr_dims[0]; a.pny_n = (int)grid->pauli_nbr_dims[1]; a.pnz_n = (int)grid->pauli_nbr_dims[2];
+  a.p_max_rec_vdw = grid->pauli_max_rec_vdw;
   a.pnx = (int)grid->pauli_dims[0]; a.pny = (int)grid->pauli_dims[1]; a.pnz = (int)grid->pauli_dims[2];
   a.pox = grid->pauli_origin[0]; a.poy = grid->pauli_origin[1]; a.poz = grid->pauli_origin[2];
   a.pinv_cell = grid->pauli_inv_cell;
@@ -4640,6 +4879,30 @@ size_t coop_shared_bytes(const BatchMeta &m, bool *bfgs_shared_out) {
   off += 6u * (size_t)m.max_d * sizeof(float);
   off = (off + 7u) & ~(size_t)7u;
   off += 3u * (size_t)m.sst * sizeof(double);
+  off = (off + 3u) & ~(size_t)3u;
+  off += ((size_t)m.max_internal_pairs + (size_t)m.max_pair14) * sizeof(float);
+  off = (off + 3u) & ~(size_t)3u;
+  off += ((size_t)m.max_heavy + 1u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += ((size_t)m.max_nodes + 2u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_nodes * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_heavy * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += ((size_t)m.max_nodes + 1u) * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += (size_t)m.max_heavy * sizeof(uint32_t);
+  off = (off + 3u) & ~(size_t)3u;
+  off += 3u * (size_t)m.max_heavy * sizeof(float);
+  off = (off + 3u) & ~(size_t)3u;
+  off += sizeof(uint32_t);
   if (bfgs_shared_out != nullptr) *bfgs_shared_out = true;
   return off;
 }
@@ -4703,7 +4966,7 @@ bg_hip_status bg_hip_ils_search_batch(
   const bool use_events = ev0 != nullptr && ev1 != nullptr && ev2 != nullptr;
   const size_t sub_one_shmem = sub_shared_bytes_one_host(m);
   const size_t sub_block_shmem = 4u * sub_one_shmem;
-  const bool subwarp_fits = sub_block_shmem <= 65536u;
+  const bool subwarp_fits = false; // follow-up: packed 4x16 kernel measured slower; always use 1-walker/WG fallback
   if (subwarp_fits && sub_block_shmem > 48u * 1024u) {
     herr = hipFuncSetAttribute(reinterpret_cast<const void *>(ils_search_subwarp_kernel),
                                hipFuncAttributeMaxDynamicSharedMemorySize, 65536);

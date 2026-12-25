@@ -1089,7 +1089,7 @@ fn polish_basins_batch_parallel<'py>(
         let prescores: Vec<f64> = pool.install(|| {
             index_jobs
                 .par_iter()
-                .with_min_len(8)
+                .with_min_len(1)
                 .map(|&(li, ci)| {
                     let lig = &ligands[li];
                     let tree = lig.tree.get();
@@ -1132,7 +1132,7 @@ fn polish_basins_batch_parallel<'py>(
         let mut polished_tasks: Vec<BatchPolishedResult> = pool.install(|| {
             tasks
                 .par_iter()
-                .with_min_len(4)
+                .with_min_len(1)
                 .map(|task| {
                     let lig = &ligands[task.lig_idx];
                     let tree = lig.tree.get();

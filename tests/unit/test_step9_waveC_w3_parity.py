@@ -56,6 +56,7 @@ def test_wave_c_packed_search_and_parallel_polish_determinism():
     assert res["parallel_polish_repeat_bit_identical"] is True
     assert res["polish_pose_count"] >= 1
     assert res["total_workgroups"] >= 4
+    assert res["pack_factor"] == 1  # follow-up: slow packed sub-warp path disabled; 1-walker/WG floor
 
 
 def test_wave_c_probe_zero_torch_subprocess():
