@@ -303,6 +303,7 @@ def parse_mmcif_receptor(
         "reject_unrepresented", "record_unrepresented"
     ] = "reject_unrepresented",
     model_number: int | None = None,
+    keep_binding_waters: bool = False,
 ) -> AllAtomSystem:
     """Parse one bounded mmCIF coordinate model into a canonical system.
 
@@ -331,6 +332,8 @@ def parse_mmcif_receptor(
         raise ValueError("unsupported mmCIF connectivity_policy")
     if backend not in {"numpy", "torch"}:
         raise ValueError("unsupported coordinate backend")
+    if not isinstance(keep_binding_waters, bool):
+        raise ValueError("keep_binding_waters must be a bool")
     if model_number is not None:
         if (
             not isinstance(model_number, int)
@@ -879,6 +882,29 @@ def parse_mmcif_receptor(
         )
         for chain_id in chain_order
     )
+    binding_water_metadata: dict[str, Any] | None = None
+    if keep_binding_waters:
+        water_residues = [
+            residue
+            for residue in residues
+            if str(residue.name).strip().upper()
+            in {"HOH", "WAT", "DOD", "H2O"}
+        ]
+        water_atom_indices = [
+            int(atom_index)
+            for residue in water_residues
+            for atom_index in residue.atom_indices
+        ]
+        binding_water_metadata = {
+            "enabled": True,
+            "water_residue_names": ["DOD", "H2O", "HOH", "WAT"],
+            "water_residue_count": len(water_residues),
+            "water_atom_count": len(water_atom_indices),
+            "water_residue_indices": [
+                int(residue.index) for residue in water_residues
+            ],
+            "water_atom_indices": water_atom_indices,
+        }
 
     source_sha256 = hashlib.sha256(raw).hexdigest()
     connectivity_audit = {
@@ -914,6 +940,8 @@ def parse_mmcif_receptor(
         "connectivity_policy": connectivity_policy,
         "connectivity_audit": connectivity_audit,
     }
+    if binding_water_metadata is not None:
+        system_metadata["binding_water_preservation"] = binding_water_metadata
     operations: list[str] = ["strict_mmcif_parse"]
     if altloc_policy != "reject":
         operations.append(f"resolve_mmcif_altloc_{altloc_policy}")
