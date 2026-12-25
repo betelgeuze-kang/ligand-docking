@@ -1,0 +1,410 @@
+{
+  "calibrated": false,
+  "claim_safe": false,
+  "dataset_provenance": {
+    "active_prevalence": 0.020080321285140562,
+    "n_active": 100,
+    "n_decoy": 4880,
+    "n_labels_target": 4980,
+    "n_smiles_matched": 4980,
+    "other_targets_status": {
+      "ADRB2": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 311832
+      },
+      "ALDH1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 108516
+      },
+      "ESR1_ago": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 5526
+      },
+      "FEN1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 355054
+      },
+      "GBA": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 295554
+      },
+      "IDH1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 360576
+      },
+      "KAT2A": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 347315
+      },
+      "MAPK1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 62663
+      },
+      "MTORC1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 33069
+      },
+      "OPRK1": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 268881
+      },
+      "PKM2": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 245774
+      },
+      "PPARG": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 5172
+      },
+      "TP53": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 4198
+      },
+      "VDR": {
+        "completed": false,
+        "gap": "no local LIT-PCBA receptor+pocket structure",
+        "labels_rows": 266547
+      }
+    },
+    "schema_id": "betelgeuze.step10_waveA_lit_pcba_uncapped/1.0.0",
+    "smiles_provenance_dir": "/tmp/step10_wave10A/w1/lit_pcba_smiles/LIT_PCBA_AVE_docked_released/Gold/ESR1_ant",
+    "sources": {
+      "labels_csv": {
+        "path": "/mnt/193005ba-8531-4d0b-87c2-43c01ee2ce25/capacity-offload/2026-08-29/data/molecular-dynamics/data/public_benchmarks/lit_pcba/lit_pcba_source_labels.csv",
+        "per_target_rows": {
+          "ADRB2": 311832,
+          "ALDH1": 108516,
+          "ESR1_ago": 5526,
+          "ESR1_ant": 4980,
+          "FEN1": 355054,
+          "GBA": 295554,
+          "IDH1": 360576,
+          "KAT2A": 347315,
+          "MAPK1": 62663,
+          "MTORC1": 33069,
+          "OPRK1": 268881,
+          "PKM2": 245774,
+          "PPARG": 5172,
+          "TP53": 4198,
+          "VDR": 266547
+        },
+        "rows_total": 2675657,
+        "sha256": "faba550fc126515c1e7543471201c0ea3ef4af3d5aceb3efa313b1dbfc765973",
+        "targets": 15
+      },
+      "lit_pcba_archive": {
+        "path": "/mnt/193005ba-8531-4d0b-87c2-43c01ee2ce25/capacity-offload/2026-08-29/data/molecular-dynamics/data/public_benchmarks/lit_pcba/LIT_PCBA_AVE_docked_released.tar.xz",
+        "sha256": "0139d424f2ddfe0d03f5d7a17e88992f33d86f40fd87340ef6b2396878bae980",
+        "use": "Gold/<TARGET>/ligands_T_std.smi and ligands_V_std.smi extracted for all 15 targets under /tmp/step10_wave10A/w1/lit_pcba_smiles (2,683,052 unique SMILES; only ESR1_ant selected for this run)"
+      },
+      "pocket": {
+        "definition": {
+          "center": [
+            31.2776,
+            -1.4996,
+            25.2133
+          ],
+          "pdb_id": "1xp1",
+          "size": [
+            20.5353,
+            15.6153,
+            25.1346
+          ],
+          "source": "hetatm:AIH:A:600"
+        },
+        "path": "/tmp/step10_waveA/w1/lit_pcba_esr1_ant/pocket.json",
+        "provenance": "exact Step-7 bounded report provenance pocket (hetatm:AIH:A:600), restored from committed vs_enrichment_report.json",
+        "sha256": "0c1f05313178734b78e69c8e991950951cd5b34505d0ed5c3fe21ccfdda44a8e"
+      },
+      "receptor_pdb": {
+        "cleaned_receptor_pdb": "/tmp/step10_waveA/w1/lit_pcba_esr1_ant/receptor.pdb",
+        "cleaned_receptor_pdb_sha256": "c4ff5c27159bf64ee4ac9848ce6956b90d6a76d339e4eabb442d59c47221c2a4",
+        "cleaning": "parse_pdb_receptor_clean keeping protein ATOM + metal HETATM; altloc highest_occupancy; 1XP1 HETATM AIH ligand and 150 HOH removed",
+        "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.betelgeuze/cache/rcsb_public_docking_benchmark/1XP1.pdb",
+        "sha256": "7a33d6af4888f94b90d7987422ccc5b0c803bcc6629c017b1e91ed75348fb610"
+      }
+    },
+    "target": "ESR1_ant",
+    "target_pdb": "1XP1"
+  },
+  "gap_statement": "Only ESR1_ant could be run with local receptor+pocket; 14 other LIT-PCBA targets (ADRB2, ALDH1, ESR1_ago, FEN1, GBA, IDH1, KAT2A, MAPK1, MTORC1, OPRK1, PKM2, PPARG, TP53, VDR) have locally available labels/SMILES but no local receptor+pocket structures; no fake/placeholder scores are reported.",
+  "generated_at_utc": "2026-12-25T15:57:53Z",
+  "limitations": [
+    "Only ESR1_ant of 15 LIT-PCBA targets locally obtainable with receptor+pocket; other 14 explicitly missing.",
+    "Uncapped full-decoy R3.5 vs bounded smina paired subset have different prevalences and cannot be compared as if equal; paired R3.5-on-smina-subset metrics are provided separately.",
+    "Fast screening budget e4/p8/refine=False is not sealed/comparable to e16/p32.",
+    "TP53 root-cause limited by missing per-ligand rows and receptor structure; exact gap reported.",
+    "All claim flags False; no claim promotion.",
+    "GPU provider/vs_batch_streamer path was NOT used because the GPU slot1 marker was absent while w3 held the GPU (explicitly notified by w3); full-decoy ESR1_ant was therefore run with the zero-torch CPU AVX2 fallback using the same fast screening e4/p8/refine=False pipeline config. This is not a GPU-ILS timing and is not sealed-comparable."
+  ],
+  "local_cache_receptor_context": {
+    "local_cache_pdbs_present": [
+      "1XP1",
+      "1XQC",
+      "1PME",
+      "2OJG",
+      "3SA0",
+      "2I4J"
+    ],
+    "non_runnable_targets": [
+      "ADRB2",
+      "ALDH1",
+      "ESR1_ago",
+      "FEN1",
+      "GBA",
+      "IDH1",
+      "KAT2A",
+      "MAPK1",
+      "MTORC1",
+      "OPRK1",
+      "PKM2",
+      "PPARG",
+      "TP53",
+      "VDR"
+    ],
+    "note": "Local raw cache contains 1XP1/1XQC (ESR1_ant), 1PME/2OJG/3SA0 (MAPK1), and 2I4J (PPARG), but only ESR1_ant has an exact validated Step-7 pocket definition (1XP1 + pocket hetatm:AIH:A:600 restored from vs_enrichment_report.json). The other 14 LIT-PCBA targets lack unambiguous local receptor+pocket+prep inputs and are reported as gaps.",
+    "targets_with_unambiguous_receptor_plus_pocket": [
+      "ESR1_ant"
+    ]
+  },
+  "preparation": {
+    "failures": [
+      {
+        "error": "ETKDGv3 embedding failed with status -1",
+        "error_code": "embed_failed",
+        "is_binder": 0,
+        "ligand_id": "144211746",
+        "status": "failed",
+        "wall_sec": 2.608830960999967
+      }
+    ],
+    "n_attempted": 4980,
+    "n_failed": 1,
+    "n_prepared_ok": 4979,
+    "prep_policy": {
+      "function": "betelgeuze_engine_v2.io.smiles_prep.prepare_ligand_from_smiles",
+      "ph": 7.4,
+      "protonation_policy": "ph74_heuristic",
+      "seed": 2026
+    },
+    "prepared_dir": "/tmp/step10_waveA/w1/lit_pcba_esr1_ant/prepared"
+  },
+  "product_qualified": false,
+  "protocol": {
+    "metrics_definition": "same as Step 7: EF1/EF5 top ceil(N*1%)/ceil(N*5%) min 1; BEDROC alpha=80.5; ROC-AUC; PR-AUC average precision; ties ligand_id ascending; lower docking score better",
+    "preparation": {
+      "ph": 7.4,
+      "policy": "ph74_heuristic",
+      "seed": 2026
+    },
+    "r35_full_decoy_note": "uncapped all-labeled ESR1_ant; prevalence exact",
+    "r35_pipeline_config": {
+      "ils_exhaustiveness": 4,
+      "ils_grid_spacing": 0.3,
+      "ils_mc_steps": 0,
+      "ils_n_polish": 8,
+      "ils_thread_count": 1,
+      "max_conformers": 1,
+      "refine": false,
+      "rescorer_r2_enabled": true,
+      "rescorer_r2_model": "default",
+      "rescorer_r3_model": "r35",
+      "scorer_version": "v2",
+      "search_engine": "ils",
+      "top_k": 1
+    },
+    "r35_uncapped_backend": "cpu_avx2_fallback_bg_e4_p8",
+    "smina_args": {
+      "cpu": 4,
+      "exhaustiveness": 4,
+      "num_modes": 1,
+      "scoring": "vina",
+      "seed": 7
+    },
+    "smina_paired_subset_note": "smina runs on all 100 actives + deterministic first 100 decoys (source row order); exact prevalence 0.5; NEVER conflate with full-decoy prevalence 0.0201",
+    "target_scope": "full locally obtainable LIT-PCBA target ESR1_ant (other 14 targets lack local receptor/pocket; explicit gaps in manifest)"
+  },
+  "r35_full_decoy": {
+    "backend": "cpu_avx2_fallback_bg_e4_p8",
+    "grid_cache": "per-worker in-memory ReceptorGridCacheRegistry reused across ligands",
+    "grid_precision": "f64 (pipeline default)",
+    "metrics": {
+      "active_prevalence": 0.020080321285140562,
+      "bedroc_80_5": 0.04763124113781551,
+      "ef1": 2.988,
+      "ef5": 1.2000000000000002,
+      "failures": [
+        {
+          "error": "missing_or_failed",
+          "ligand_id": "144211746",
+          "status": "failed"
+        }
+      ],
+      "n_active": 100,
+      "n_failed_or_unscored": 1,
+      "n_inactive": 4880,
+      "n_scored": 4979,
+      "n_total": 4980,
+      "pr_auc": 0.03165644856002578,
+      "roc_auc": 0.6115963114754098,
+      "score_stats": {
+        "max": 33.74373816121229,
+        "mean": -8.181905343689102,
+        "median": -8.082819168511142,
+        "min": -16.046346351117432,
+        "n": 4979,
+        "p95": -4.8425332028094035,
+        "sum": -40737.706706228375
+      },
+      "top1_is_binder": false,
+      "top1_ligand_id": "144206505",
+      "top1_score": -16.046346351117432,
+      "wall_sec": {
+        "max": 6.087000251999598,
+        "mean": 0.6780950977852976,
+        "median": 0.4665815019998263,
+        "min": 0.18952228900025148,
+        "n": 4979,
+        "p95": 1.7790419060002023,
+        "sum": 3376.235491872997
+      }
+    },
+    "n_rows": 4980,
+    "overall_wall_sec": 3376.235491872997
+  },
+  "schema_id": "betelgeuze.step10_waveA_lit_pcba_uncapped/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "smina_paired_subset": {
+    "metadata": {
+      "active_prevalence": 0.5,
+      "full_target_prevalence": 0.020080321285140562,
+      "n_active": 100,
+      "n_decoy": 100,
+      "n_total": 200,
+      "note": "bounded paired smina subset; NEVER pooled/conflated with uncapped full-decoy R3.5 metrics",
+      "selection_rule": "all 100 labeled actives + first 100 decoys in source lit_pcba_source_labels.csv row order for target ESR1_ant; paired subset total 200, exact prevalence 100/200",
+      "subset_ligand_ids_sha256": "4156ec563c5dd6cb5100128aea253b072939a3e5b9772ca5926574698fffc182"
+    },
+    "r35_metrics_on_same_paired_subset": {
+      "active_prevalence": 0.5,
+      "bedroc_80_5": 0.7491406719337884,
+      "ef1": 2.0,
+      "ef5": 1.0,
+      "failures": [],
+      "n_active": 100,
+      "n_failed_or_unscored": 0,
+      "n_inactive": 100,
+      "n_scored": 200,
+      "n_total": 200,
+      "pr_auc": 0.6166400525753393,
+      "roc_auc": 0.6367,
+      "score_stats": {
+        "max": 1.4484020643167228,
+        "mean": -8.367194676139547,
+        "median": -8.403044261254657,
+        "min": -13.929806396704373,
+        "n": 200,
+        "p95": -4.112327601535745,
+        "sum": -1673.4389352279102
+      },
+      "top1_is_binder": true,
+      "top1_ligand_id": "active144206031",
+      "top1_score": -13.929806396704373,
+      "wall_sec": {
+        "max": 5.009132245999808,
+        "mean": 0.7635423837600047,
+        "median": 0.48758389099998567,
+        "min": 0.19199654599970017,
+        "n": 200,
+        "p95": 2.3242798069995843,
+        "sum": 152.70847675200093
+      }
+    },
+    "smina_config": {
+      "args": {
+        "cpu": 4,
+        "exhaustiveness": 4,
+        "num_modes": 1,
+        "scoring": "vina",
+        "seed": 7
+      },
+      "binary": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/smina.static",
+      "binary_sha256": "ffe5e1e78c947f76b0df8805e2c54383d0bbaf2e827a633b643a708cf682a958"
+    },
+    "smina_metrics": {
+      "active_prevalence": 0.5,
+      "bedroc_80_5": 0.8769411249453298,
+      "ef1": 2.0,
+      "ef5": 1.6,
+      "failures": [],
+      "n_active": 100,
+      "n_failed_or_unscored": 0,
+      "n_inactive": 100,
+      "n_scored": 200,
+      "n_total": 200,
+      "pr_auc": 0.6617699847536442,
+      "roc_auc": 0.6613,
+      "score_stats": {
+        "max": -1.33351,
+        "mean": -7.0430722,
+        "median": -7.047975,
+        "min": -11.20951,
+        "n": 200,
+        "p95": -4.54872,
+        "sum": -1408.6144399999994
+      },
+      "top1_is_binder": true,
+      "top1_ligand_id": "active144206814",
+      "top1_score": -11.20951,
+      "wall_sec": {
+        "max": 14.515655258000152,
+        "mean": 2.9898689250499957,
+        "median": 1.8844243139999435,
+        "min": 0.4499632029996974,
+        "n": 200,
+        "p95": 8.674490774999867,
+        "sum": 597.9737850099991
+      }
+    }
+  },
+  "torch_imported": false,
+  "tp53_ef1_zero_root_cause": {
+    "bounded_metrics": {
+      "bedroc_80_5": 0.36194014352388515,
+      "ef1": 0.0,
+      "ef5": 1.258790436005626,
+      "failures_count": 0,
+      "n_active": 79,
+      "n_failed_or_unscored": 0,
+      "n_inactive": 100,
+      "n_scored": 179,
+      "n_total": 179,
+      "pr_auc": 0.48623231836318104,
+      "roc_auc": 0.5439240506329114,
+      "top1_is_binder": false,
+      "top1_ligand_id": "144205427",
+      "top1_score": -9.351382667279868
+    },
+    "diagnosis": "TP53 bounded Step-7 run had 79 actives/100 decoys, 179/179 scored ok and zero pipeline failures, yet EF1=0.000 because the top ceil(179*1%)=2 ranked compounds contained zero actives (top1 was non-binder 144205427, score -9.351 vs active scores apparently above/near threshold); ROC-AUC 0.544 / PR-AUC 0.486 show only chance-level separation, consistent with score-distribution overlap/false-positive decoys outranking actives rather than run failures. Per-ligand TP53 score rows are not in committed local evidence and the local TP53 receptor structure is missing, so active-score distribution cannot be re-inspected without re-docking; exact gap reported.",
+    "gaps": [
+      "TP53 receptor/receptor pocket files absent locally after reboot; no full re-run possible.",
+      "Per-ligand TP53 Step-7 rows were not committed; only aggregate metrics/top1 are locally available."
+    ],
+    "source_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/vs_enrichment_report.json",
+    "source_sha256": "5c53104c791f6bd9af71249e42de6c069ddcd938a4e3686925cc688ba87a811b"
+  }
+}
