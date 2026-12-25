@@ -448,9 +448,13 @@ def _flex_residues_arg(value: str) -> list[str]:
                 "(e.g. A:120)"
             )
         canonical = f"{match.group(1)}:{int(match.group(2))}"
-        if canonical not in seen:
-            seen.add(canonical)
-            normalized.append(canonical)
+        if canonical in seen:
+            raise argparse.ArgumentTypeError(
+                f"duplicate flex residue {canonical!r}; pass each "
+                "CHAIN:RESSEQ at most once"
+            )
+        seen.add(canonical)
+        normalized.append(canonical)
     return normalized
 
 

@@ -207,9 +207,16 @@ def test_health_exposes_feature_schema_booleans_and_claim_safety(tmp_path: Path)
         assert health["features"]["hip_batch"]["available"] is False
         assert health["features"]["hip_batch"]["fail_closed"] is True
         assert health["features"]["hip_batch"]["backend_status"]
-        assert health["hip_ils"] is False
-        assert health["features"]["hip_ils"]["available"] is False
-        assert health["features"]["hip_ils"]["fail_closed"] is True
+        # HIP ILS is an opt-in GPU provider feature whose availability depends
+        # on whether a real provider library is configured in the environment.
+        # The schema contract must stay consistent and fail-closed when absent.
+        hip_ils_available = health["features"]["hip_ils"]["available"]
+        assert isinstance(hip_ils_available, bool)
+        assert health["hip_ils"] is hip_ils_available
+        assert health["features"]["hip_ils"]["fail_closed"] is (
+            not hip_ils_available
+        )
+        assert health["features"]["hip_ils"]["no_cpu_fallback"] is True
         assert health["features"]["hip_ils"]["backend_status"]
         hip_feature = health["features"]["hip_batch"]
         assert hip_feature["scope"] == "grid_scoring_only"

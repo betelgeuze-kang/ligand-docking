@@ -134,65 +134,86 @@ def _scorer_v2_config_class() -> Any:
     return module_attr
 
 
+def _flex_validation_error(exc: BaseException) -> DockingPipelineError:
+    detail = str(exc)
+    if "flex_residues_invalid" not in detail:
+        detail = f"flex_residues_invalid: {detail}"
+    if "fail-closed" not in detail.lower():
+        detail = f"{detail}; fail-closed (no silent ignore)"
+    return DockingPipelineError(detail, error_code="flex_residues_invalid")
+
+
+def _import_flex_sidechains() -> Any | None:
+    try:
+        return importlib.import_module(
+            "betelgeuze_engine_v2.docking.flex_sidechains"
+        )
+    except Exception:  # noqa: BLE001 - optional module probe
+        return None
+
+
 def normalize_flex_residues(flex_residues: Any) -> list[str] | None:
     """Validate/normalize ``CHAIN:RESSEQ`` flex residue specifications.
 
-    Returns ``None`` for absent/empty input, otherwise a deterministic list
-    preserving input order (canonical ``CHAIN:RESSEQ`` strings, deduplicated).
-    Invalid format/type/over-limit input fails closed with
-    ``flex_residues_invalid``.
+    Delegates to the Wave C w1 :mod:`flex_sidechains` canonical validator.
+    Returns ``None`` for absent/empty input, otherwise the canonical list in
+    requested order.  Invalid format/type/duplicate/over-limit input fails
+    closed with ``flex_residues_invalid``.
     """
 
     if flex_residues is None:
         return None
-    if isinstance(flex_residues, str):
-        raw_items = flex_residues.split(",")
-    elif isinstance(flex_residues, (list, tuple)):
-        raw_items = list(flex_residues)
-    else:
+    flex_module = _import_flex_sidechains()
+    if flex_module is not None and callable(
+        getattr(flex_module, "normalize_flex_residue_tokens", None)
+    ):
+        try:
+            tokens = flex_module.normalize_flex_residue_tokens(flex_residues)
+        except ValueError as exc:
+            raise _flex_validation_error(exc) from exc
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise _flex_validation_error(exc) from exc
+        if tokens is None:
+            return None
+        return [str(token) for token in tokens]
+    # Minimal fallback only when the w1 module itself is unavailable.
+    if isinstance(flex_residues, str) or not isinstance(
+        flex_residues, (list, tuple)
+    ):
         raise DockingPipelineError(
-            "flex_residues_invalid: flex_residues must be a list of "
+            "flex_residues_invalid: flex_residues must be a sequence of "
             "'CHAIN:RESSEQ' strings or null; fail-closed (no silent ignore)",
             error_code="flex_residues_invalid",
         )
+    raw_items = list(flex_residues)
     if not raw_items:
         return None
     if len(raw_items) > MAX_FLEX_RESIDUES:
-        raise DockingPipelineError(
-            "flex_residues_invalid: flex_residues supports at most "
-            f"{MAX_FLEX_RESIDUES} residues, got {len(raw_items)}; "
-            "fail-closed (no silent ignore)",
-            error_code="flex_residues_invalid",
+        raise _flex_validation_error(
+            ValueError(
+                f"at most {MAX_FLEX_RESIDUES} flexible residues are supported"
+            )
         )
     normalized: list[str] = []
     seen: set[str] = set()
-    for index, raw_item in enumerate(raw_items, start=1):
+    for raw_item in raw_items:
         if not isinstance(raw_item, str):
-            raise DockingPipelineError(
-                f"flex_residues_invalid: flex_residues[{index}] must be a "
-                f"'CHAIN:RESSEQ' string, got {type(raw_item).__name__}; "
-                "fail-closed (no silent ignore)",
-                error_code="flex_residues_invalid",
+            raise _flex_validation_error(
+                ValueError("each flexible residue key must be a string")
             )
         text = raw_item.strip()
-        if not text:
-            raise DockingPipelineError(
-                f"flex_residues_invalid: flex_residues[{index}] is empty; "
-                "fail-closed (no silent ignore)",
-                error_code="flex_residues_invalid",
-            )
         match = _FLEX_RESIDUE_PATTERN.fullmatch(text)
         if match is None:
-            raise DockingPipelineError(
-                "flex_residues_invalid: malformed flex residue "
-                f"{raw_item!r}; expected 'CHAIN:RESSEQ' (e.g. 'A:120'); "
-                "fail-closed (no silent ignore)",
-                error_code="flex_residues_invalid",
+            raise _flex_validation_error(
+                ValueError(f"malformed residue key {raw_item!r}")
             )
         canonical = f"{match.group(1)}:{int(match.group(2))}"
-        if canonical not in seen:
-            seen.add(canonical)
-            normalized.append(canonical)
+        if canonical in seen:
+            raise _flex_validation_error(
+                ValueError(f"duplicate flexible residue key {canonical!r}")
+            )
+        seen.add(canonical)
+        normalized.append(canonical)
     return normalized
 
 
@@ -220,9 +241,9 @@ def _scorer_config_field_names(config_cls: Any) -> set[str]:
 def flex_residues_option_support() -> dict[str, Any]:
     """Probe whether the current scorer/native stack can consume flex residues.
 
-    The Wave C w1 flex API is merged separately; this contract stays
-    fail-closed until a concrete hook (ScorerV2Config field, ScorerV2Session
-    keyword, or explicit flex_sidechains module capability) is present.
+    Requires both the w1 ``ScorerV2Config.flex_residues`` field and the real
+    ``flex_sidechains`` validation/joint-refinement API.  Missing pieces stay
+    fail-closed.
     """
 
     config_cls = _scorer_v2_config_class()
@@ -244,35 +265,54 @@ def flex_residues_option_support() -> dict[str, Any]:
         )
     except Exception:
         session_keyword = False
-    module_supported = False
+    flex_module = _import_flex_sidechains()
     module_detail = ""
-    try:
-        flex_module = importlib.import_module(
-            "betelgeuze_engine_v2.docking.flex_sidechains"
+    required_api = (
+        "normalize_flex_residue_tokens",
+        "validate_flex_residues",
+        "flex_residue_summary",
+        "build_flex_sidechain_model",
+        "joint_refine_poses",
+    )
+    module_supported = bool(
+        flex_module is not None
+        and all(
+            callable(getattr(flex_module, name, None))
+            for name in required_api
         )
-    except Exception as exc:  # noqa: BLE001 - optional w1 module
-        module_detail = f"{type(exc).__name__}: {exc}"
-        flex_module = None
-    if flex_module is not None:
-        for marker in (
-            "FLEX_RESIDUES_SUPPORTED",
-            "flex_residues_supported",
-        ):
-            if getattr(flex_module, marker, None) is True:
-                module_supported = True
-        if callable(getattr(flex_module, "apply_flex_residues", None)):
-            module_supported = True
-    supported = bool(config_field or session_keyword or module_supported)
+    )
+    if flex_module is None:
+        module_detail = "flex_sidechains module unavailable"
+    elif not module_supported:
+        missing = [
+            name
+            for name in required_api
+            if not callable(getattr(flex_module, name, None))
+        ]
+        module_detail = f"flex_sidechains missing API: {missing}"
+    session_joint_refine = False
+    try:
+        from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Session
+
+        session_joint_refine = callable(
+            getattr(ScorerV2Session, "joint_refine_poses", None)
+        )
+    except Exception:
+        session_joint_refine = False
+    supported = bool(
+        config_field and module_supported and session_joint_refine
+    )
     return {
         "supported": supported,
         "config_field": config_field,
         "session_keyword": session_keyword,
+        "session_joint_refine": session_joint_refine,
         "module_supported": module_supported,
         "module_detail": module_detail,
         "detail": (
-            "flex_residues hook available"
+            "w1 flex_sidechains validation + joint_refine_poses available"
             if supported
-            else "flex_residues physics support is not present in "
+            else "flex_residues physics support is incomplete in "
             "ScorerV2Config/ScorerV2Session/flex_sidechains; fail-closed"
         ),
     }
@@ -294,14 +334,8 @@ def _apply_flex_residues_config(
         )
     config_field = support.get("config_field")
     if config_field:
-        values = list(flex_residues)
+        values = tuple(str(v) for v in flex_residues)
         value: Any = values
-        if dataclasses.is_dataclass(config) and not isinstance(config, type):
-            for field in dataclasses.fields(config):
-                if field.name == config_field:
-                    if isinstance(field.default, tuple):
-                        value = tuple(values)
-                    break
         try:
             if dataclasses.is_dataclass(config) and not isinstance(config, type):
                 config = dataclasses.replace(config, **{config_field: value})
@@ -337,6 +371,25 @@ def validate_flex_residues_against_system(
     normalized = normalize_flex_residues(flex_residues)
     if normalized is None:
         return None
+    flex_module = _import_flex_sidechains()
+    if flex_module is not None and callable(
+        getattr(flex_module, "validate_flex_residues", None)
+    ):
+        try:
+            validated = flex_module.validate_flex_residues(
+                receptor_system, normalized
+            )
+        except ValueError as exc:
+            raise _flex_validation_error(exc) from exc
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            raise _flex_validation_error(exc) from exc
+        if not isinstance(validated, Mapping) or validated.get("enabled") is not True:
+            raise DockingPipelineError(
+                "flex_residues_invalid: flex_sidechains validation did not "
+                "enable the requested residues; fail-closed (no silent ignore)",
+                error_code="flex_residues_invalid",
+            )
+        return normalized
     available = _receptor_residue_keys(receptor_system)
     missing = [spec for spec in normalized if spec not in available]
     if missing:
@@ -408,6 +461,256 @@ def validate_flex_residues_against_receptor(
     if system is None:
         return normalized
     return validate_flex_residues_against_system(normalized, system)
+
+
+_FLEX_POSE_METADATA_KEYS = (
+    "initial_score",
+    "refined_score",
+    "flex_initial_score",
+    "flex_refined_score",
+    "ils_total_score",
+    "flex_chi_initial_deg",
+    "flex_chi_final_deg",
+    "flex_chi_delta_deg",
+    "flex_coordinates",
+    "geometry_validation",
+    "refine_iterations",
+    "refine_accepted_updates",
+    "refine_max_ligand_atom_displacement_angstrom",
+)
+
+
+def _flex_pose_payload_fields(item: Mapping[str, Any]) -> dict[str, Any]:
+    fields: dict[str, Any] = {}
+    for key in _FLEX_POSE_METADATA_KEYS:
+        if key not in item:
+            continue
+        value = item[key]
+        if key in {
+            "initial_score",
+            "refined_score",
+            "flex_initial_score",
+            "flex_refined_score",
+            "ils_total_score",
+            "refine_max_ligand_atom_displacement_angstrom",
+        }:
+            fields[key] = float(value)
+        elif key in {"refine_iterations", "refine_accepted_updates"}:
+            fields[key] = int(value)
+        elif key in {
+            "flex_chi_initial_deg",
+            "flex_chi_final_deg",
+            "flex_chi_delta_deg",
+            "geometry_validation",
+        }:
+            fields[key] = dict(value) if isinstance(value, Mapping) else {}
+        else:
+            fields[key] = value
+    return fields
+
+
+def _joint_refine_flex_poses(
+    scorer_v2_session: Any,
+    poses: Sequence[Mapping[str, Any]],
+    flex_residues: Sequence[str],
+) -> tuple[list[dict[str, Any]], dict[str, Any], float, dict[str, Any]]:
+    """Run w1 joint ligand+sidechain refinement on selected ILS poses.
+
+    w1's ``refined_score`` (background rigid-receptor context + dynamic
+    flexible-sidechain evaluator at the refined flex coordinates) is the
+    authoritative joint energy for flex mode; the pipeline propagates it into
+    ``total_score``/``score``/``score_terms['total_score']`` while preserving
+    the original ILS score for provenance.  Default ``flex_residues=None``
+    never enters this function and remains bit-exact.
+    """
+
+    started = time.perf_counter()
+    joint_inputs: list[dict[str, Any]] = []
+    for pose in poses:
+        item = dict(pose)
+        item["coordinates"] = np.ascontiguousarray(
+            np.asarray(pose["coordinates"], dtype=np.float64)
+        )
+        joint_inputs.append(item)
+    try:
+        joint = scorer_v2_session.joint_refine_poses(
+            joint_inputs,
+            iterations_budget=8,
+            initial_step_size=0.15,
+            max_displacement_angstrom=0.5,
+        )
+    except ValueError as exc:
+        raise _flex_validation_error(exc) from exc
+    except Exception as exc:  # noqa: BLE001 - fail closed
+        raise DockingPipelineError(
+            "flex_refinement_failed: w1 joint_refine_poses failed: "
+            f"{type(exc).__name__}: {exc}; fail-closed (no silent ignore)",
+            error_code="flex_refinement_failed",
+        ) from exc
+    if not isinstance(joint, Mapping):
+        raise DockingPipelineError(
+            "flex_refinement_failed: joint_refine_poses returned a "
+            "non-mapping result; fail-closed",
+            error_code="flex_refinement_failed",
+        )
+    raw_refined = joint.get("poses")
+    if not isinstance(raw_refined, (list, tuple)) or len(raw_refined) != len(
+        joint_inputs
+    ):
+        raise DockingPipelineError(
+            "flex_refinement_failed: joint_refine_poses returned an invalid "
+            "pose sequence; fail-closed",
+            error_code="flex_refinement_failed",
+        )
+    refined_poses: list[dict[str, Any]] = []
+    for original, refined_raw in zip(joint_inputs, raw_refined):
+        if not isinstance(refined_raw, Mapping):
+            raise DockingPipelineError(
+                "flex_refinement_failed: joint_refine_poses returned a "
+                "non-mapping pose; fail-closed",
+                error_code="flex_refinement_failed",
+            )
+        item = dict(refined_raw)
+        for key, value in original.items():
+            if key not in item:
+                item[key] = value
+        old_total = float(
+            original.get("total_score", original.get("score", 0.0))
+        )
+        initial_score = float(item.get("initial_score", old_total))
+        refined_score = float(item.get("refined_score", initial_score))
+        if not (
+            math.isfinite(initial_score) and math.isfinite(refined_score)
+        ):
+            raise DockingPipelineError(
+                "flex_refinement_failed: non-finite joint refinement score; "
+                "fail-closed",
+                error_code="flex_refinement_failed",
+            )
+        item["ils_total_score"] = old_total
+        item["flex_initial_score"] = initial_score
+        item["flex_refined_score"] = refined_score
+        item["initial_score"] = initial_score
+        item["refined_score"] = refined_score
+        item["total_score"] = refined_score
+        item["score"] = refined_score
+        terms = dict(original.get("score_terms", {}) or {})
+        terms["total_score"] = refined_score
+        terms["flex_joint_initial_score"] = initial_score
+        terms["flex_joint_refined_score"] = refined_score
+        item["score_terms"] = terms
+        refined_poses.append(item)
+    refined_poses.sort(
+        key=lambda p: (
+            float(p.get("flex_refined_score", p.get("total_score", 0.0))),
+            int(p.get("conformer_index", 0)),
+            int(p.get("worker_id", 0)),
+            int(p.get("step_id", 0)),
+        )
+    )
+    elapsed = time.perf_counter() - started
+    geometry = dict(joint.get("geometry_validation", {}) or {})
+    timings = dict(joint.get("timings_sec", {}) or {})
+    if not timings.get("total"):
+        timings["total"] = elapsed
+    timings["pipeline_hook_total"] = elapsed
+    summary = {
+        "enabled": True,
+        "schema_id": joint.get("schema_id"),
+        "flex_residues": [str(v) for v in flex_residues],
+        "flex_atom_indices": [
+            int(v) for v in joint.get("flex_atom_indices", []) or []
+        ],
+        "geometry_validation": geometry,
+        "timings_sec": timings,
+        "iterations_budget": 8,
+        "initial_step_size": 0.15,
+        "max_displacement_angstrom": 0.5,
+        "poses_refined": len(refined_poses),
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+    }
+    return refined_poses, dict(joint), elapsed, summary
+
+
+def _physics_sites_metadata(
+    scorer_v2_session: Any,
+    receptor: AllAtomSystem,
+    *,
+    metal_coordination: bool,
+    keep_binding_waters: bool,
+) -> dict[str, Any]:
+    """Extract deterministic metal/water site metadata from w1 typing flags."""
+
+    typing = getattr(scorer_v2_session, "typing", None)
+    if typing is None:
+        return {}
+    chain_ids = {
+        chain.index: (str(chain.chain_id).strip() or "A")
+        for chain in receptor.chains
+    }
+
+    def _site(global_index: int) -> dict[str, Any]:
+        atom = receptor.atoms[int(global_index)]
+        residue = receptor.residues[int(atom.residue_index)]
+        chain = chain_ids.get(int(residue.chain_index), "A")
+        resname = str(residue.name).strip().upper()
+        resseq = int(residue.sequence_number)
+        return {
+            "label": f"{resname} {chain}:{resseq}",
+            "residue": resname,
+            "residue_name": resname,
+            "chain": chain,
+            "resseq": resseq,
+            "atom_name": str(atom.name),
+            "atom_index": int(global_index),
+            "element": str(atom.element).upper(),
+        }
+
+    rec_heavy_indices = list(getattr(typing, "rec_heavy_indices", ()) or ())
+    metadata: dict[str, Any] = {}
+    if metal_coordination:
+        metal_flags = list(getattr(typing, "rec_heavy_metal", ()) or ())
+        metal_sites: list[dict[str, Any]] = []
+        for flag_index, is_metal in enumerate(metal_flags):
+            if not is_metal or flag_index >= len(rec_heavy_indices):
+                continue
+            site = _site(int(rec_heavy_indices[flag_index]))
+            site["ion"] = site["element"]
+            metal_sites.append(site)
+        metadata["metal_ions"] = metal_sites
+        metadata["metal_ion_count"] = len(metal_sites)
+    if keep_binding_waters:
+        water_flags = list(
+            getattr(typing, "rec_heavy_binding_water", ()) or ()
+        )
+        water_sites: list[dict[str, Any]] = []
+        for flag_index, is_water in enumerate(water_flags):
+            if not is_water or flag_index >= len(rec_heavy_indices):
+                continue
+            site = _site(int(rec_heavy_indices[flag_index]))
+            if site["residue_name"] not in {
+                "HOH",
+                "WAT",
+                "H2O",
+                "DOD",
+                "D2O",
+                "TIP3",
+                "TIP3P",
+                "SOL",
+                "BWAT",
+            }:
+                site["residue_name"] = "HOH"
+                site["residue"] = "HOH"
+                site["label"] = (
+                    f"HOH {site['chain']}:{site['resseq']}"
+                )
+            water_sites.append(site)
+        metadata["binding_waters"] = water_sites
+        metadata["binding_water_count"] = len(water_sites)
+        metadata["binding_waters_present"] = bool(water_sites)
+    return metadata
 
 
 def scorer_v2_option_support() -> dict[str, Any]:
@@ -2804,6 +3107,7 @@ def _run_stereoisomer_docking_pipeline(
                 "refined": bool(pose.get("refined", refine)),
                 "coordinates": pose["coordinates"],
                 "validity": pose.get("validity", {}),
+                **_flex_pose_payload_fields(pose),
                 **(
                     {"rescore_score": float(pose["rescore_score"])}
                     if pose.get("rescore_score") is not None
@@ -2919,6 +3223,22 @@ def _run_stereoisomer_docking_pipeline(
     }
     if flex_residues is not None:
         summary["flex_residues"] = list(flex_residues)
+    if isinstance(first_ok_summary, Mapping):
+        for key in (
+            "flex_sidechains",
+            "flex_refinement",
+            "geometry_validation",
+            "flex_geometry_validation",
+            "chi_angles",
+            "chi_angles_by_residue",
+            "metal_ions",
+            "metal_ion_count",
+            "binding_waters",
+            "binding_water_count",
+            "binding_waters_present",
+        ):
+            if key in first_ok_summary and key not in summary:
+                summary[key] = copy.deepcopy(first_ok_summary[key])
     if sdf_path is None:
         summary["sdf_export_error"] = sdf_error or "SDF export failed"
     _write_json(out_path / "summary.json", summary)
@@ -3009,6 +3329,10 @@ def run_docking_pipeline(
     v2_cfg: Any | None = None
     normalized_flex_residues: list[str] | None = None
     flex_session_kwarg: list[str] | None = None
+    flex_joint_result: dict[str, Any] | None = None
+    flex_refinement_summary: dict[str, Any] | None = None
+    flex_sidechain_summary: dict[str, Any] | None = None
+    physics_sites_summary: dict[str, Any] = {}
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -3045,6 +3369,12 @@ def run_docking_pipeline(
         if not isinstance(keep_binding_waters, bool):
             raise ValueError("keep_binding_waters must be a bool")
         normalized_flex_residues = normalize_flex_residues(flex_residues)
+        if normalized_flex_residues is None and scorer_v2_config is not None:
+            configured_flex = getattr(scorer_v2_config, "flex_residues", None)
+            if configured_flex is not None:
+                normalized_flex_residues = normalize_flex_residues(
+                    configured_flex
+                )
         if (metal_coordination or keep_binding_waters) and scorer_version != "v2":
             raise DockingPipelineError(
                 "metal_water_option_unsupported: metal_coordination/"
@@ -3132,7 +3462,9 @@ def run_docking_pipeline(
         backend = _resolve_coordinate_backend(
             scorer_version, search_engine, scorer_v2_config
         )
-        if normalized_flex_residues is not None and backend != "numpy":
+        if normalized_flex_residues is not None and (
+            backend != "numpy" or scorer_version != "v2"
+        ):
             raise DockingPipelineError(
                 "flex_residues_unsupported: flex_residues requires the "
                 "flagship v2 native ILS backend; fail-closed (no silent ignore)",
@@ -3221,6 +3553,10 @@ def run_docking_pipeline(
             pair_cutoff_angstrom=MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
             margin_angstrom=4.0,
         )
+        if normalized_flex_residues is not None:
+            normalized_flex_residues = validate_flex_residues_against_system(
+                normalized_flex_residues, receptor
+            )
         timings["receptor_crop"] = time.perf_counter() - phase_crop
         rotors = detect_ligand_rotors(ligand)
         if backend == "numpy":
@@ -3347,6 +3683,13 @@ def run_docking_pipeline(
                 and v2_cfg.hbond_mode == "nondirectional"
                 and v2_cfg.w_elec == 0.0
             )
+            if normalized_flex_residues is not None and not want_ils:
+                raise DockingPipelineError(
+                    "flex_residues_unsupported: flex_residues requires the "
+                    "flagship v2 native ILS search path; fail-closed "
+                    "(no silent ignore)",
+                    error_code="flex_residues_unsupported",
+                )
             if search_backend == "hip_ils" and not want_ils:
                 raise DockingPipelineError(
                     "hip_ils_unavailable: search_backend='hip_ils' requires "
@@ -3448,6 +3791,28 @@ def run_docking_pipeline(
                 build_soft_core_chemistry_objective(scoring_session) if refine else None
             )
         timings["scoring_setup"] = time.perf_counter() - phase
+        if use_scorer_v2 and scorer_v2_session is not None:
+            if normalized_flex_residues is not None:
+                try:
+                    flex_sidechain_summary = (
+                        scorer_v2_session.flex_residue_summary()
+                    )
+                except Exception:
+                    flex_sidechain_summary = None
+            if (
+                effective_metal_coordination
+                or effective_keep_binding_waters
+            ):
+                physics_sites_summary = _physics_sites_metadata(
+                    scorer_v2_session,
+                    receptor,
+                    metal_coordination=bool(
+                        effective_metal_coordination
+                    ),
+                    keep_binding_waters=bool(
+                        effective_keep_binding_waters
+                    ),
+                )
 
         # Fast-path Step 3 Rust Native Nested Torsion Tree + 3D Grid Multithreaded ILS
         if use_rust_ils and scorer_v2_session is not None and nested_topology is not None:
@@ -3831,6 +4196,31 @@ def run_docking_pipeline(
             timings["ils_mc_bfgs"] = ils_mc_bfgs_ms_total / 1000.0
             timings["exact_polish"] = exact_polish_ms_total / 1000.0
             timings["batch_scoring"] = 0.0
+            if normalized_flex_residues is not None:
+                if scorer_v2_session is None:
+                    raise DockingPipelineError(
+                        "flex_residues_unsupported: flex_residues requires a "
+                        "prepared ScorerV2Session; fail-closed",
+                        error_code="flex_residues_unsupported",
+                    )
+                (
+                    selected_rust_poses,
+                    flex_joint_result,
+                    flex_joint_elapsed,
+                    flex_refinement_summary,
+                ) = _joint_refine_flex_poses(
+                    scorer_v2_session,
+                    selected_rust_poses,
+                    normalized_flex_residues,
+                )
+                timings["flex_joint_refine"] = float(flex_joint_elapsed)
+                if flex_sidechain_summary is None:
+                    try:
+                        flex_sidechain_summary = (
+                            scorer_v2_session.flex_residue_summary()
+                        )
+                    except Exception:
+                        flex_sidechain_summary = None
             if guided_seeds and guided_payload is not None:
                 guided_seed_summary = {
                     **guided_payload,
@@ -3854,10 +4244,35 @@ def run_docking_pipeline(
                     coords_np[:orig_ligand_count].copy()
                 )
                 full_pose_coords.append(coords_np.copy())
+                validity_receptor_coordinates = receptor_coordinates
+                if normalized_flex_residues is not None:
+                    flex_atom_indices = list(
+                        (flex_joint_result or {}).get(
+                            "flex_atom_indices", []
+                        )
+                        or []
+                    )
+                    pose_flex_coords = pose.get("flex_coordinates")
+                    if (
+                        flex_atom_indices
+                        and isinstance(pose_flex_coords, (list, tuple))
+                        and len(pose_flex_coords) == len(flex_atom_indices)
+                    ):
+                        validity_receptor_coordinates = np.asarray(
+                            receptor_coordinates, dtype=np.float64
+                        ).copy()
+                        for flex_index, xyz in zip(
+                            flex_atom_indices, pose_flex_coords
+                        ):
+                            idx = int(flex_index)
+                            if 0 <= idx < validity_receptor_coordinates.shape[0]:
+                                validity_receptor_coordinates[idx] = [
+                                    float(v) for v in xyz
+                                ]
                 diagnostic = diagnose_pose(
                     output_coordinates,
                     orig_ligand_elements,
-                    receptor_coordinates,
+                    validity_receptor_coordinates,
                     receptor_elements,
                     receptor_roles=receptor_validity_roles,
                     bond_pairs=orig_ligand_bond_pairs,
@@ -3866,31 +4281,59 @@ def run_docking_pipeline(
                     reference_ligand_coordinates=orig_ligand_coordinates,
                     reference_stereochemistry_profile=ref_profile,
                 )
-                evaluated.append(
-                    {
-                        "candidate_id": f"ils_{order:03d}_c{pose['conformer_index']}_w{pose['worker_id']}",
-                        "proposal_index": order - 1,
-                        "search_rank": order,
-                        "search_score": float(pose["grid_energy"]),
-                        "score": float(pose["total_score"]),
-                        "score_terms": dict(pose["score_terms"]),
+                evaluated_item: dict[str, Any] = {
+                    "candidate_id": f"ils_{order:03d}_c{pose['conformer_index']}_w{pose['worker_id']}",
+                    "proposal_index": order - 1,
+                    "search_rank": order,
+                    "search_score": float(pose["grid_energy"]),
+                    "score": float(pose["total_score"]),
+                    "score_terms": dict(pose["score_terms"]),
+                    "rotor_count": int(nested_topology.n_rot),
+                    "refined": bool(refine),
+                    "refinement": {
+                        "status": "converged",
+                        "backend": "rust_torsion_tree_bfgs_exact_v2",
                         "rotor_count": int(nested_topology.n_rot),
-                        "refined": bool(refine),
-                        "refinement": {
-                            "status": "converged",
-                            "backend": "rust_torsion_tree_bfgs_exact_v2",
-                            "rotor_count": int(nested_topology.n_rot),
-                            "polish_evals": int(pose["polish_evals"]),
-                            "grid_energy": float(pose["grid_energy"]),
-                            "rejected_by_greedy_guard": False,
-                        },
-                        "position": [float(v) for v in pose["translation"]],
-                        "quaternion": [float(v) for v in pose["quaternion"]],
-                        "coordinates": output_coordinates.tolist(),
-                        "validity": _validity_payload(diagnostic),
-                        "interactions": {},
+                        "polish_evals": int(pose["polish_evals"]),
+                        "grid_energy": float(pose["grid_energy"]),
+                        "rejected_by_greedy_guard": False,
+                    },
+                    "position": [float(v) for v in pose["translation"]],
+                    "quaternion": [float(v) for v in pose["quaternion"]],
+                    "coordinates": output_coordinates.tolist(),
+                    "validity": _validity_payload(diagnostic),
+                    "interactions": {},
+                }
+                if normalized_flex_residues is not None:
+                    evaluated_item.update(_flex_pose_payload_fields(pose))
+                    evaluated_item.setdefault(
+                        "flex_initial_score",
+                        float(pose.get("initial_score", evaluated_item["score"])),
+                    )
+                    evaluated_item.setdefault(
+                        "flex_refined_score",
+                        float(pose.get("refined_score", evaluated_item["score"])),
+                    )
+                    evaluated_item["refinement"][
+                        "backend"
+                    ] = "rust_torsion_tree_bfgs_exact_v2+flex_sidechain_joint_refine"
+                    evaluated_item["refinement"]["flex_joint_refine"] = {
+                        "enabled": True,
+                        "iterations": int(pose.get("refine_iterations", 0)),
+                        "accepted_updates": int(
+                            pose.get("refine_accepted_updates", 0)
+                        ),
+                        "initial_score": float(
+                            evaluated_item["flex_initial_score"]
+                        ),
+                        "refined_score": float(
+                            evaluated_item["flex_refined_score"]
+                        ),
+                        "geometry_validation": dict(
+                            pose.get("geometry_validation", {}) or {}
+                        ),
                     }
-                )
+                evaluated.append(evaluated_item)
             timings["p0_validity"] = time.perf_counter() - phase
             timings["evaluate"] = timings["p0_validity"]
 
@@ -4198,6 +4641,7 @@ def run_docking_pipeline(
                         "refined": item["refined"],
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
+                        **_flex_pose_payload_fields(item),
                         **(
                             {
                                 "rescorer_r2_features": item["rescorer_r2_features"],
@@ -4235,6 +4679,7 @@ def run_docking_pipeline(
                         "score": item["score"],
                         "coordinates": item["coordinates"],
                         "validity": item["validity"],
+                        **_flex_pose_payload_fields(item),
                         **(
                             {
                                 "rescorer_r2_features": item["rescorer_r2_features"],
@@ -4266,6 +4711,74 @@ def run_docking_pipeline(
                     for index, item in enumerate(evaluated)
                 ],
             }
+            flex_summary_fields: dict[str, Any] = {}
+            if normalized_flex_residues is not None:
+                top_flex = evaluated_top[0] if evaluated_top else (
+                    evaluated[0] if evaluated else {}
+                )
+                raw_chi_map = top_flex.get("flex_chi_final_deg", {})
+                final_chi_map: dict[str, list[float]] = {}
+                if isinstance(raw_chi_map, Mapping):
+                    for residue_key, values in raw_chi_map.items():
+                        if isinstance(values, (list, tuple)):
+                            final_chi_map[str(residue_key)] = [
+                                float(v) for v in values
+                            ]
+                flat_chi_angles = [
+                    float(value)
+                    for values in final_chi_map.values()
+                    for value in values
+                ]
+                geometry_validation = dict(
+                    (flex_refinement_summary or {}).get(
+                        "geometry_validation", {}
+                    )
+                    or {}
+                )
+                flex_sidechains_payload = dict(
+                    flex_sidechain_summary or {}
+                )
+                sidechain_residues = flex_sidechains_payload.get(
+                    "residues"
+                )
+                if isinstance(sidechain_residues, list):
+                    normalized_sidechain_residues: list[dict[str, Any]] = []
+                    for residue_entry in sidechain_residues:
+                        if not isinstance(residue_entry, Mapping):
+                            continue
+                        residue_copy = dict(residue_entry)
+                        label = residue_copy.get("key")
+                        if not isinstance(label, str) or not label:
+                            label = (
+                                f"{residue_copy.get('chain_id', 'A')}:"
+                                f"{residue_copy.get('sequence_number', '')}"
+                            )
+                        residue_copy.setdefault("label", label)
+                        residue_copy.setdefault("chain_residue", label)
+                        normalized_sidechain_residues.append(residue_copy)
+                    flex_sidechains_payload[
+                        "residues"
+                    ] = normalized_sidechain_residues
+                flex_summary_fields = {
+                    "flex_residues": list(normalized_flex_residues),
+                    "flex_sidechains": flex_sidechains_payload,
+                    "flex_refinement": dict(
+                        flex_refinement_summary
+                        or {
+                            "enabled": True,
+                            "flex_residues": list(normalized_flex_residues),
+                        }
+                    ),
+                    "geometry_validation": geometry_validation,
+                    "flex_geometry_validation": dict(geometry_validation),
+                    "chi_angles": flat_chi_angles,
+                    "chi_angles_by_residue": final_chi_map,
+                }
+            physics_summary_fields = (
+                dict(physics_sites_summary)
+                if physics_sites_summary
+                else {}
+            )
             summary = {
                 "run_id": run_id,
                 "status": "ok",
@@ -4307,7 +4820,15 @@ def run_docking_pipeline(
                         else "rust_torsion_tree_3d_grid_ils"
                     ),
                     "scoring": SCORER_V2_BACKEND_ID,
-                    "refinement": "rust_torsion_tree_bfgs_exact_v2" if refine else None,
+                    "refinement": (
+                        "rust_torsion_tree_bfgs_exact_v2+flex_sidechain_joint_refine"
+                        if normalized_flex_residues is not None
+                        else (
+                            "rust_torsion_tree_bfgs_exact_v2"
+                            if refine
+                            else None
+                        )
+                    ),
                     "validity": "p0_validity.sparse",
                     "io": "betelgeuze_engine_v2.io",
                 },
@@ -4334,11 +4855,8 @@ def run_docking_pipeline(
                 ),
                 "metal_coordination": bool(effective_metal_coordination),
                 "keep_binding_waters": bool(effective_keep_binding_waters),
-                **(
-                    {"flex_residues": list(normalized_flex_residues)}
-                    if normalized_flex_residues is not None
-                    else {}
-                ),
+                **flex_summary_fields,
+                **physics_summary_fields,
                 "search": {
                     "backend": (
                         "hip_ils"
