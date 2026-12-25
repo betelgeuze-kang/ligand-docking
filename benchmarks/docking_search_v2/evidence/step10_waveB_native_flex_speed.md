@@ -35,3 +35,11 @@
 - Real R4 weights parity not run (no weight JSON artifact); synthetic parity <=1e-6 passes.
 - Python scorer_v2.py reference still old metal formula (w1-owned); affinity_grid radial lacks caps/directional.
 - Full existing Wave B/C test suite blocked by wiped /tmp CASF manifest.
+
+## Follow-up (coordinator merge 0c3c51426)
+
+- R4 real JSON parity: max|Δpose_score|=8.882e-16, max|Δpredicted_pKd|=3.553e-15, max|Δvs_rank|=3.553e-15, tier_exact=True, warning_exact=True (32 realistic rows).
+- Follow-up wheels: AVX2 `18ca586193fad602a72581dcf4026be8df2f66165270ccd89236b5d087ecd509`, portable `6239ec7d4cdebdb1490e22c8b30bf9593f356ce4b1309eb2016ca5fe6f60523f`; provider lib `515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1`.
+- Clean speed matrix (reconstructed LIT-PCBA/1a30 dataset): {"flagship_e16_p32_N50": {"cpu_ms": 34083.4, "gpu_seq_ms": 5733.3, "speedup": 5.945, "async25_ms": 8198.2, "speedup_async25": 4.157, "async_eq": true}, "flagship_e16_p32_N200": {"cpu_ms": 117948.8, "gpu_seq_ms": 18422.2, "speedup": 6.403, "async25_ms": 27086.5, "speedup_async25": 4.355, "async_eq": true}, "fast_e4_p8_N50": {"cpu_ms": 7520.2, "gpu_seq_ms": 3632.4, "speedup": 2.07, "async25_ms": 6676.0, "speedup_async25": 1.126, "async_eq": true}, "fast_e4_p8_N200": {"cpu_ms": 25351.2, "gpu_seq_ms": 5829.6, "speedup": 4.349, "async25_ms": 22980.2, "speedup_async25": 1.103, "async_eq": true}}
+- >=10x verdict: NOT reached; sequential single-batch best; async chunk25 bit-identical but slower.
+- N=15 cohort: rigid {"n": 15, "top1_success": 2, "top3_success": 3, "top5_success": 4, "rmsd_median": 4.573323511252714, "rmsd_mean": 5.083202731978208, "top1_pb_chem_valid": 15, "all_pb": 75, "all_pb_total": 75, "wall_mean_sec": 1.823551254933409}; Flex-in-ILS {"n": 15, "top1_success": 2, "top3_success": 5, "top5_success": 6, "rmsd_median": 5.572433315642226, "rmsd_mean": 5.044288959685633, "top1_pb_chem_valid": 15, "all_pb": 70, "all_pb_total": 75, "wall_mean_sec": 1.0240786139998819}; geometry {"max_bond_length_deviation_angstrom": 1.3766765505351941e-14, "max_bond_angle_deviation_degrees": 5.115907697472721e-13, "max_chirality_signed_volume_deviation_angstrom3": 2.220446049250313e-15, "max_abs_chi_delta_deg": 179.48969402577404}
