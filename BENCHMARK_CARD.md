@@ -19,9 +19,22 @@ New Wave A evidence (explicitly NOT replacements for the sealed
   `30/30 -> 30/30`, overhead mean `82.9 ms` (`<= 250 ms`), Top-1 success
   flat `15/30 -> 15/30`, RMSD median `1.987 -> 1.983 Å`; documented
   `experimental_deprecated`, default off.
-- **CPU kernel speedup (10 cases / 50-ligand batch):** parity
-  `max |Δscore| = 0.0`; single `1.297×` portable / `1.386×` AVX2; 50-ligand
-  batch `5.207×` portable / `5.665×` AVX2 (`baseline_ms / optimized_ms`).
+- **CPU kernel speedup (two labelled workloads; `baseline_ms / optimized_ms`):**
+  parity `max |Δscore| = 0.0`. (a) `fast_screening_mc30`
+  (`e=8, mc_steps=30, n_polish=6`, grid-build/cache-dominated ~70.2%
+  grid-build wall share): 10-case single `1.297×` portable / `1.386×` AVX2;
+  50-ligand batch `5.207×` portable / `5.665×` AVX2 (phase grid/cache
+  `1.443×`/`1.482×`, ILS `1.023×`/`1.217×`, polish `1.159×`/`1.236×`;
+  fresh rerun confirms `1.299×`/`1.316×` single and `5.319×`/`5.399×` batch).
+  (b) `flagship_e16_p32` (`e=16, mc_steps=0` auto/full, `n_polish=32`,
+  4 threads; ILS-dominated 95.0% single / 83.7% batch baseline wall share):
+  10-case single baseline `40924.53 ms` → portable `38168.79 ms` (`1.072×`;
+  ILS `1.063×`, polish `1.139×`, grid `1.403×`) / AVX2 `32880.04 ms`
+  (`1.245×`; ILS `1.239×`, polish `1.226×`, grid `1.473×`); 20-ligand
+  `ESR1_ago` batch baseline `17680.11 ms` → portable `15185.01 ms` (`1.164×`;
+  ILS `1.034×`, polish `1.116×`, grid-incl-cache `8.528×`) / AVX2
+  `12920.63 ms` (`1.368×`; ILS `1.224×`, polish `1.211×`, grid-incl-cache
+  `8.579×`). Flagship Top-1 diagnostic `5/10` all variants.
 
 Reports: `benchmarks/docking_search_v2/evidence/step9_waveA_guided_e16_report.{json,md}`,
 `step9_waveA_post_relax_internal.{json,md}`,
@@ -186,15 +199,60 @@ replace any sealed table in this card**.
 
 - 10-case parity vs frozen baseline (incl. `1gpk`, `1h23`, `3ag9`):
   `max |Δscore| = 0.0` for portable/AVX2 `f64` and exact `f64` polish at
-  `f32`-selected poses. `f32` search + `f64` polish diagnostic Top-1
+  `f32`-selected poses. Prior `f32` search + `f64` polish diagnostic Top-1
   non-regression (n=10): baseline `3/10`, portable `f32` `5/10`, AVX2 `f32`
-  `5/10`.
-- Measured `speedup = baseline_ms / optimized_ms`:
+  `5/10`. New flagship e16/p32 diagnostic (n=10): Top-1 success `5/10` all
+  variants (median RMSD `3.062`/`3.058`/`3.045 Å` for
+  baseline/portable/AVX2); exact `f64` polish at f32-selected flagship poses
+  `max |Δscore| = 0.0` vs baseline.
+- **`fast_screening_mc30`** (`exhaustiveness=8, mc_steps=30, n_polish=6`,
+  4 threads; ultra-fast screening workload, cache/grid-build-dominated:
+  baseline grid-build wall share `70.2%`) — preserved Wave A numbers
+  (`speedup = baseline_ms / optimized_ms`):
 
-| Workload | Baseline (SSE2/HashMap) | Optimized-Portable | Optimized-AVX2 |
+| Workload (`fast_screening_mc30`) | Baseline (SSE2/HashMap) | Optimized-Portable | Optimized-AVX2 |
 |---|---:|---:|---:|
 | 10-case single-ligand total of medians | 1741.102 ms | 1342.188 ms (**1.297×**) | 1256.178 ms (**1.386×**) |
 | 50-ligand ESR1_ago same-receptor batch median | 6346.119 ms | 1218.786 ms (**5.207×**) | 1120.195 ms (**5.665×**) |
+
+  Preserved phase breakdown (10-case total of medians; optimized grid/cache
+  phase derived as wall − ILS − polish, includes cache init + wrapper
+  overhead): baseline grid_build `1222.477 ms` (70.2% wall), ILS `342.419 ms`
+  (19.7%), polish `185.574 ms` (10.7%); portable grid/cache `847.318 ms`
+  (63.1%), ILS `334.727 ms` (24.9%), polish `160.143 ms` (11.9%); AVX2
+  grid/cache `824.736 ms` (65.7%), ILS `281.351 ms` (22.4%), polish
+  `150.091 ms` (11.9%). Phase speedups baseline/optimized: portable
+  grid `1.443×`, ILS `1.023×`, polish `1.159×`; AVX2 grid `1.482×`, ILS
+  `1.217×`, polish `1.236×`. Fresh rerun confirmation (committed
+  `wave9_cpu_kernel_bench.py`, repeats=3): 10-case overall `1.299×`/`1.316×`;
+  50-ligand batch median `6402.844 ms` → `1203.706 ms` (`5.319×`) /
+  `1185.988 ms` (`5.399×`), cache hit 49/50.
+- **`flagship_e16_p32`** (frozen flagship budget `exhaustiveness=16,
+  mc_steps=0` auto/full, `n_polish=32`, 4 threads, seed 7, spacing 0.30,
+  margin 3.0, `mc_bfgs_iters=30`, `polish_bfgs_iters=120`; ILS-dominated:
+  baseline direct-native wall share 95.0% single / 83.7% batch) — NEW
+  empirical run (repeats=3 median, wall includes grid/cache creation):
+
+| Workload (`flagship_e16_p32`) | Variant | Wall total (10-case sum medians) / batch median | grid_build ms (wall share) | ILS ms (wall share) | polish ms (wall share) | Overall speedup (baseline/opt) | Phase speedup grid / ILS / polish |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 10-case single-ligand | Baseline | 40924.53 ms | 1216.16 (3.0%) | 38896.25 (95.0%) | 802.02 (2.0%) | — | — |
+| 10-case single-ligand | Optimized-Portable | 38168.79 ms | 866.81 (2.3%) | 36584.76 (95.8%) | 704.37 (1.8%) | **1.072×** | 1.403× / 1.063× / 1.139× |
+| 10-case single-ligand | Optimized-AVX2 | 32880.04 ms | 825.86 (2.5%) | 31393.33 (95.5%) | 653.96 (2.0%) | **1.245×** | 1.473× / 1.239× / 1.226× |
+| 20-ligand ESR1_ago batch | Baseline | 17680.11 ms | 2179.84 (12.3%) | 14797.09 (83.7%) | 682.51 (3.9%) | — | — |
+| 20-ligand ESR1_ago batch | Optimized-Portable | 15185.01 ms | 255.62 (1.7%) | 14305.40 (94.2%) | 611.77 (4.0%) | **1.164×** | 8.528× / 1.034× / 1.116× |
+| 20-ligand ESR1_ago batch | Optimized-AVX2 | 12920.63 ms | 254.08 (2.0%) | 12091.14 (93.6%) | 563.71 (4.4%) | **1.368×** | 8.579× / 1.224× / 1.211× |
+
+  Notes: optimized grid phase includes `NativeReceptorGridCache` creation
+  (prebuild_palette=False per single case; prebuild_palette=True once per
+  same-receptor batch, cache init ~209 ms and 19/20 hits per repeat), so the
+  batch grid phase speedup is cache reuse and is distinct from ILS. All
+  variants were deterministic across repeats (bit-identical top-1 scores and
+  coordinate SHA-256) and used sequential isolated processes with
+  `thread_count=4`. Full settings, per-case breakdowns, wheel hashes,
+  build_info/target_features and limitations are in
+  `benchmarks/docking_search_v2/evidence/step9_waveA_cpu_kernel_speedup.json`
+  (`summary.fast_screening_mc30`, `summary.flagship_e16_p32`). Sealed tables
+  above remain unchanged; `claim_safe=False`.
 
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 

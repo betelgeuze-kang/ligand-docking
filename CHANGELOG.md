@@ -53,11 +53,30 @@ scientific claim from a package version.
   `scripts/build_native_wheel.sh`; `doctor --json`
   `rust_native_cpu.build_info` exposes `arch_profile`/`target_features`.
   Parity on 10 cases (incl. `1gpk`, `1h23`, `3ag9`): `max |Δscore| = 0.0`.
-  Measured `speedup = baseline_ms / optimized_ms`: 10-case single set
-  `1.297×` portable / `1.386×` AVX2; 50-ligand same-receptor batch
-  `5.207×` portable / `5.665×` AVX2; `f32` search + `f64` polish and AVX2
-  diagnostic Top-1/RMSD non-regression (n=10: 3/10 baseline vs 5/10 both
-  optimized arms). Evidence
+  Measured `speedup = baseline_ms / optimized_ms` is separated into two
+  workloads (`thread_count=4`, repeats=3 median, wall includes grid/cache
+  build):
+  (a) **`fast_screening_mc30`** (`exhaustiveness=8, mc_steps=30,
+  n_polish=6`; grid-cache-dominated screening, baseline grid-build wall
+  share `70.2%`): 10-case single `1.297×` portable / `1.386×` AVX2; 50-ligand
+  same-receptor batch `5.207×` portable / `5.665×` AVX2 (preserved phase
+  speedups grid/cache `1.443×`/`1.482×`, ILS `1.023×`/`1.217×`, polish
+  `1.159×`/`1.236×`; fresh rerun confirms `1.299×`/`1.316×` single and
+  `5.319×`/`5.399×` batch);
+  (b) **`flagship_e16_p32`** (frozen flagship budget `exhaustiveness=16,
+  mc_steps=0` auto/full, `n_polish=32`; ILS-dominated 95.0% single / 83.7%
+  batch baseline wall share): 10-case single baseline `40924.53 ms` →
+  portable `38168.79 ms` (**`1.072×`**; ILS `1.063×`, polish `1.139×`, grid
+  `1.403×`) / AVX2 `32880.04 ms` (**`1.245×`**; ILS `1.239×`, polish
+  `1.226×`, grid `1.473×`); 20-ligand `ESR1_ago` same-receptor batch baseline
+  `17680.11 ms` → portable `15185.01 ms` (**`1.164×`**; ILS `1.034×`, polish
+  `1.116×`, grid-incl-cache `8.528×`) / AVX2 `12920.63 ms` (**`1.368×`**;
+  ILS `1.224×`, polish `1.211×`, grid-incl-cache `8.579×`).
+  Flagship Top-1 diagnostic on the 10-case cohort is `5/10` all variants
+  (median RMSD `3.062`/`3.058`/`3.045 Å`); prior `f32` search + `f64` polish
+  diagnostic preserved (n=10: 3/10 baseline vs 5/10 both optimized arms);
+  exact `f64` polish at f32-selected flagship poses `max |Δscore| = 0.0`.
+  Evidence
   `benchmarks/docking_search_v2/evidence/step9_waveA_cpu_kernel_speedup.json`.
 - **Viewer batch results table:** ligand/SMILES, charge, stereoisomer count,
   Top-1 score, status filter/sort, row-click pose switching, bulk CSV and
