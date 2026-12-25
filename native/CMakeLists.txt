@@ -1575,3 +1575,74 @@ if(BUILD_TESTING)
         )
     endif()
 endif()
+
+# Wave B: GPU-resident ILS provider (ROCm gfx1030), built alongside the
+# existing hip_safe/hip_fast provider targets without altering them. The
+# standalone shared library is consumed by betelgeuze_engine_v2.docking.
+# hip_ils_provider via an explicit BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY path.
+set(BG_HIP_ILS_PROVIDER_SHARED_LIBRARY
+    "${CMAKE_CURRENT_BINARY_DIR}/libbetelgeuze_hip_ils_provider.so")
+if(BG_HIP_SAFE_COMPILED)
+    set(BG_HIP_ILS_PROVIDER_OBJECT
+        "${CMAKE_CURRENT_BINARY_DIR}/hip-ils-provider.o")
+    add_custom_command(
+        OUTPUT "${BG_HIP_ILS_PROVIDER_OBJECT}"
+        COMMAND ${BG_HIPCC_EXECUTABLE}
+            -c
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/hip_ils_provider.hip"
+            -o "${BG_HIP_ILS_PROVIDER_OBJECT}"
+            -std=c++17
+            -O2
+            -fPIC
+            -fno-fast-math
+            -ffp-contract=off
+            -Wall
+            -Wextra
+            ${BG_HIP_SAFE_ARCH_FLAGS}
+            "--rocm-path=${BG_HIP_ROCM_ROOT}"
+            "--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}"
+            "-I${CMAKE_CURRENT_SOURCE_DIR}/src/hip"
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/hip_ils_provider.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/hip_ils_provider.h"
+        COMMENT "Building Wave B GPU-resident ILS provider object"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT "${BG_HIP_ILS_PROVIDER_SHARED_LIBRARY}"
+        COMMAND ${BG_HIPCC_EXECUTABLE}
+            -shared
+            -fPIC
+            ${BG_HIP_SAFE_ARCH_FLAGS}
+            "--rocm-path=${BG_HIP_ROCM_ROOT}"
+            "--rocm-device-lib-path=${BG_HIP_DEVICE_LIB_PATH}"
+            "${BG_HIP_ILS_PROVIDER_OBJECT}"
+            "${BG_AMDHIP64_LIBRARY}"
+            "-Wl,-rpath,${BG_HIP_ROCM_ROOT}/lib"
+            -o "${BG_HIP_ILS_PROVIDER_SHARED_LIBRARY}"
+        DEPENDS
+            "${BG_HIP_ILS_PROVIDER_OBJECT}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/hip/hip_ils_provider.h"
+        COMMENT "Linking Wave B GPU-resident ILS provider shared library"
+        VERBATIM
+    )
+    add_custom_target(
+        betelgeuze_hip_ils_provider_build ALL
+        DEPENDS "${BG_HIP_ILS_PROVIDER_SHARED_LIBRARY}"
+    )
+else()
+    message(STATUS "hip_ils GPU provider disabled (hip_safe toolchain unavailable); fail-closed stub target remains buildable")
+endif()
+
+add_library(betelgeuze_hip_ils_provider_stub SHARED
+    src/hip/hip_ils_provider_stub.cpp)
+target_include_directories(betelgeuze_hip_ils_provider_stub PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/hip)
+set_target_properties(betelgeuze_hip_ils_provider_stub PROPERTIES
+    OUTPUT_NAME betelgeuze_hip_ils_provider_stub
+    CXX_EXTENSIONS OFF)
+target_compile_features(betelgeuze_hip_ils_provider_stub PRIVATE cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(betelgeuze_hip_ils_provider_stub PRIVATE
+        -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -fno-fast-math)
+endif()
