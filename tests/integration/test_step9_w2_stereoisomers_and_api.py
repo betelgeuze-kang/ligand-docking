@@ -27,9 +27,39 @@ from betelgeuze_engine_v2.io.smiles_prep import (
 ROOT = Path(__file__).resolve().parents[2]
 CHARGED_RECEPTOR = ROOT / "tests" / "fixtures" / "prepared_peptide_v1" / "charged_heavy.pdb"
 ASG_RECEPTOR = ROOT / "tests" / "fixtures" / "prepared_peptide_v1" / "asg_heavy.pdb"
+REAL_PROTEIN_RECEPTOR = ROOT / "tests" / "fixtures" / "step9_w2" / "1crn_protein.pdb"
 IBUPROFEN_RACEMIC = "CC(C)Cc1ccc(C(C)C(=O)O)cc1"
 IBUPROFEN_S = "CC(C)Cc1ccc([C@@H](C)C(=O)O)cc1"
 ASPIRIN = "CC(=O)Oc1ccccc1C(=O)O"
+
+
+def _pdb_atom_center_counts(pdb_text: str) -> tuple[list[float], int, int]:
+    atom_lines = [
+        line for line in pdb_text.splitlines() if line.startswith("ATOM  ")
+    ]
+    assert atom_lines
+    coordinates = [
+        (
+            float(line[30:38]),
+            float(line[38:46]),
+            float(line[46:54]),
+        )
+        for line in atom_lines
+    ]
+    residues = {
+        (
+            line[21],
+            line[22:26].strip(),
+            line[26].strip(),
+            line[17:20].strip(),
+        )
+        for line in atom_lines
+    }
+    center = [
+        round(sum(point[axis] for point in coordinates) / len(coordinates), 3)
+        for axis in range(3)
+    ]
+    return center, len(atom_lines), len(residues)
 
 
 def test_smiles_prep_racemic_ibuprofen_assigned_ez_and_limit_exceeded() -> None:
@@ -354,9 +384,14 @@ def test_api_auth_single_job_batch_and_limit_exceeded_e2e(
     monkeypatch.setenv("PRODUCT_API_METRICS_ENABLED", "1")
 
     auth_headers = {"Authorization": f"Bearer {token}"}
-    receptor_text = CHARGED_RECEPTOR.read_text(encoding="utf-8")
+    receptor_text = REAL_PROTEIN_RECEPTOR.read_text(encoding="utf-8")
+    receptor_center, receptor_atom_count, receptor_residue_count = (
+        _pdb_atom_center_counts(receptor_text)
+    )
+    assert receptor_residue_count == 46
+    assert receptor_atom_count == 327
     base_payload = {
-        "receptor": {"filename": "charged_heavy.pdb", "content": receptor_text},
+        "receptor": {"filename": "1crn_protein.pdb", "content": receptor_text},
         "ligand_smiles": IBUPROFEN_RACEMIC,
         "prepare_ph": 7.4,
         "protonation_policy": "ph74_heuristic",
@@ -365,6 +400,7 @@ def test_api_auth_single_job_batch_and_limit_exceeded_e2e(
         "top_k": 4,
         "refine": True,
         "max_conformers": 1,
+        "pocket": {"center": receptor_center, "size": [24.0, 24.0, 24.0]},
     }
 
     app = create_app(work_dir=tmp_path)
@@ -404,7 +440,7 @@ def test_api_auth_single_job_batch_and_limit_exceeded_e2e(
             "/api/v1/docking/batches",
             headers=auth_headers,
             json={
-                "receptor": {"filename": "charged_heavy.pdb", "content": receptor_text},
+                "receptor": {"filename": "1crn_protein.pdb", "content": receptor_text},
                 "ligand_smiles": [IBUPROFEN_RACEMIC, "CC(F)C(Cl)C(Br)C(I)C"],
                 "prepare_ph": 7.4,
                 "protonation_policy": "ph74_heuristic",
@@ -446,6 +482,8 @@ def test_api_auth_single_job_batch_and_limit_exceeded_e2e(
         assert job["claim_safe"] is False
         assert job["stereoisomer_count"] == 2
         assert job["stereoisomers"]["count"] == 2
+        assert job["summary"]["counts"]["receptor_atoms"] == receptor_atom_count
+        assert job["summary"]["pocket"]["source"] == "explicit"
         assert {"top_poses.sdf", "summary.json", "isomer_summary.csv"} <= set(job["artifacts"])
 
         # Download unified top_poses.sdf & isomer_summary.csv
@@ -535,7 +573,12 @@ def test_dockerfile_portable_rust_target_cpu_arg_and_pip_check() -> None:
         '"enumerate_stereoisomers": True',
         '"prepare_ph": 7.4',
         '"refine": True',
-        "charged_heavy.pdb",
+        "1crn_protein.pdb",
+        '"receptor_format"',
+        '"receptor_residue_count"',
+        '"receptor_atom_count"',
+        '"unauth_401"',
+        '"prod_real_multi_residue_receptor"',
         "BETELGEUZE_ISOMER_INDEX",
         "BETELGEUZE_ISOMER_SMILES",
         "isomer_summary.csv",
@@ -544,6 +587,68 @@ def test_dockerfile_portable_rust_target_cpu_arg_and_pip_check() -> None:
         "find_spec('torch') is None",
     ):
         assert token in script, token
+    assert "charged_heavy.pdb" not in script
+
+
+def test_real_multi_residue_protein_fixture_and_script_contract(tmp_path: Path) -> None:
+    from betelgeuze_app.docking_pipeline import run_docking_pipeline
+
+    assert REAL_PROTEIN_RECEPTOR.is_file()
+    provenance = REAL_PROTEIN_RECEPTOR.parent / "PROVENANCE.md"
+    assert provenance.is_file()
+    receptor_text = REAL_PROTEIN_RECEPTOR.read_text(encoding="utf-8")
+    center, atom_count, residue_count = _pdb_atom_center_counts(receptor_text)
+    residue_names = {
+        line[17:20].strip()
+        for line in receptor_text.splitlines()
+        if line.startswith("ATOM  ")
+    }
+    standard_amino_acids = {
+        "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
+        "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL",
+    }
+    assert residue_count == 46
+    assert atom_count == 327
+    assert REAL_PROTEIN_RECEPTOR.stat().st_size == 25864
+    assert residue_count > 30 and atom_count >= 300
+    assert residue_names <= standard_amino_acids
+    assert len(residue_names) == 15
+    provenance_text = provenance.read_text(encoding="utf-8")
+    for token in (
+        "1CRN",
+        "CC0 1.0 Universal",
+        "42199a30a0701864a2a5cc76cd7f35cc544cd0e65fbcf63e03c166543249b811",
+        "7037e74184e9195b1588e3a82aa7f6e263c8a81ab85ec04e1443522bef184265",
+        "46 residues, 327 `ATOM` records",
+    ):
+        assert token in provenance_text, token
+
+    out_dir = tmp_path / "real_protein_pipeline"
+    result = run_docking_pipeline(
+        receptor_path=REAL_PROTEIN_RECEPTOR,
+        ligand_path=None,
+        out_dir=out_dir,
+        pocket={"center": center, "size": [24.0, 24.0, 24.0]},
+        top_k=2,
+        refine=False,
+        max_conformers=1,
+        ils_exhaustiveness=1,
+        ils_n_polish=1,
+        ils_thread_count=1,
+        enumerate_stereoisomers=True,
+        max_stereoisomers=8,
+        ligand_smiles=IBUPROFEN_RACEMIC,
+        prepare_ph=7.4,
+        protonation_policy="ph74_heuristic",
+    )
+    assert result["status"] == "ok", result.get("error")
+    assert result["stereoisomer_count"] == 2
+    assert result["stereoisomers"]["count"] == 2
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["counts"]["receptor_atoms"] == atom_count == 327
+    assert summary["pocket"]["source"] == "explicit"
+    assert summary["outputs"]["top_poses_sdf"] == "top_poses.sdf"
+    assert summary["outputs"]["isomer_summary_csv"] == "isomer_summary.csv"
 
 
 def test_pipeline_direct_ligand_smiles_stereoisomer_enumeration(tmp_path: Path) -> None:

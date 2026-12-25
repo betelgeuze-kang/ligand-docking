@@ -661,7 +661,8 @@ export STEP9_PROD_BASE_URL="http://127.0.0.1:${PROD_HOST_PORT}"
 export STEP9_PROD_API_TOKEN="$PROD_API_TOKEN"
 export STEP9_PROD_CONTAINER_NAME="$PROD_CONTAINER_NAME"
 export STEP9_PROD_HOST_PORT="$PROD_HOST_PORT"
-export STEP9_PROD_RECEPTOR_FIXTURE="${REPO_ROOT}/tests/fixtures/prepared_peptide_v1/charged_heavy.pdb"
+export STEP9_PROD_REPO_ROOT="${REPO_ROOT}"
+export STEP9_PROD_RECEPTOR_FIXTURE="${REPO_ROOT}/tests/fixtures/step9_w2/1crn_protein.pdb"
 export STEP8_P1_EVIDENCE_OUT="$EVIDENCE_OUT"
 export STEP8_P1_EXPECTED_RELEASE_LABEL="$EXPECTED_RELEASE_LABEL"
 
@@ -688,6 +689,8 @@ API_TOKEN = os.environ["STEP9_PROD_API_TOKEN"]
 CONTAINER_NAME = os.environ["STEP9_PROD_CONTAINER_NAME"]
 HOST_PORT = int(os.environ["STEP9_PROD_HOST_PORT"])
 RECEPTOR_FIXTURE = Path(os.environ["STEP9_PROD_RECEPTOR_FIXTURE"])
+REPO_ROOT = Path(os.environ["STEP9_PROD_REPO_ROOT"]).resolve()
+RECEPTOR_RELATIVE_PATH = RECEPTOR_FIXTURE.resolve().relative_to(REPO_ROOT).as_posix()
 EVIDENCE_OUT = Path(os.environ["STEP8_P1_EVIDENCE_OUT"]).expanduser()
 EXPECTED_RELEASE_LABEL = os.environ["STEP8_P1_EXPECTED_RELEASE_LABEL"]
 
@@ -763,6 +766,48 @@ def parse_sdf_records(sdf_text: str) -> list[dict[str, str]]:
     return records
 
 
+def parse_pdb_receptor_summary(pdb_text: str) -> dict:
+    atom_lines = [
+        line for line in pdb_text.splitlines() if line.startswith("ATOM  ")
+    ]
+    if not atom_lines:
+        fail("production receptor fixture contains no PDB ATOM records")
+    residues: set[tuple[str, str, str, str]] = set()
+    residue_names: set[str] = set()
+    chain_ids: set[str] = set()
+    coordinates: list[tuple[float, float, float]] = []
+    for line in atom_lines:
+        try:
+            x = float(line[30:38])
+            y = float(line[38:46])
+            z = float(line[46:54])
+        except (ValueError, IndexError):
+            fail(f"production receptor fixture has malformed ATOM line: {line!r}")
+        if not (math.isfinite(x) and math.isfinite(y) and math.isfinite(z)):
+            fail(f"production receptor fixture has non-finite coordinates: {line!r}")
+        residue_name = line[17:20].strip()
+        chain_id = line[21].strip() or "A"
+        residue_seq = line[22:26].strip()
+        insertion_code = line[26].strip()
+        residues.add((chain_id, residue_seq, insertion_code, residue_name))
+        residue_names.add(residue_name)
+        chain_ids.add(chain_id)
+        coordinates.append((x, y, z))
+    count = len(coordinates)
+    center = [
+        round(sum(coord[axis] for coord in coordinates) / count, 3)
+        for axis in range(3)
+    ]
+    return {
+        "format": "pdb",
+        "atom_count": len(atom_lines),
+        "residue_count": len(residues),
+        "residue_name_count": len(residue_names),
+        "chain_ids": sorted(chain_ids),
+        "center": center,
+    }
+
+
 # 1. Wait for /api/v1/health on authenticated production container.
 deadline = time.monotonic() + 60.0
 health: dict | None = None
@@ -786,8 +831,21 @@ if health.get("claim_safe") is not False:
 if not RECEPTOR_FIXTURE.is_file():
     fail(f"multi-residue receptor fixture missing: {RECEPTOR_FIXTURE}")
 receptor_text = RECEPTOR_FIXTURE.read_text(encoding="utf-8")
+receptor_summary = parse_pdb_receptor_summary(receptor_text)
+receptor_residue_count = int(receptor_summary["residue_count"])
+receptor_atom_count = int(receptor_summary["atom_count"])
+if receptor_residue_count <= 30 or receptor_atom_count < 300:
+    fail(
+        "production receptor fixture must be a real multi-residue protein "
+        f"(>30 residues, >=300 atoms); got {receptor_residue_count} residues/"
+        f"{receptor_atom_count} atoms: {RECEPTOR_RELATIVE_PATH}"
+    )
+pocket_payload = {
+    "center": list(receptor_summary["center"]),
+    "size": [24.0, 24.0, 24.0],
+}
 prod_job_payload = {
-    "receptor": {"filename": "charged_heavy.pdb", "content": receptor_text},
+    "receptor": {"filename": RECEPTOR_FIXTURE.name, "content": receptor_text},
     "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
     "prepare_ph": 7.4,
     "protonation_policy": "ph74_heuristic",
@@ -796,6 +854,7 @@ prod_job_payload = {
     "top_k": 4,
     "refine": True,
     "max_conformers": 1,
+    "pocket": pocket_payload,
 }
 
 unauth_post_status, _h, unauth_post_body = http_json(
@@ -837,7 +896,7 @@ if limit_status != 400 or limit_body.get("error_code") != "stereoisomer_limit_ex
         f"got {limit_status}: {limit_body!r}"
     )
 
-# 4. Submit authenticated real docking job: refine=True + charged_heavy.pdb + racemic ibuprofen + pH 7.4.
+# 4. Submit authenticated real docking job: refine=True + real 1CRN protein receptor + racemic ibuprofen + pH 7.4.
 submit_status, _h, submitted = http_json(
     "POST", "/api/v1/docking/jobs", prod_job_payload, bearer_token=API_TOKEN
 )
@@ -867,6 +926,8 @@ else:
 assert job is not None
 if job.get("status") != "succeeded":
     fail(f"prod job {job_id} ended with status={job.get('status')!r} error={job.get('error')!r}")
+if job.get("error") is not None:
+    fail(f"prod job {job_id} reported error={job.get('error')!r}")
 if job.get("claim_safe") is not False:
     fail("prod job claim_safe must be false")
 if job.get("stereoisomer_count") != 2:
@@ -876,6 +937,20 @@ if not isinstance(stereoisomers, dict) or stereoisomers.get("count") != 2:
     fail(f"prod job stereoisomers metadata invalid: {stereoisomers!r}")
 if "isomer_summary.csv" not in (job.get("artifacts") or []):
     fail(f"isomer_summary.csv missing from job artifacts: {job.get('artifacts')!r}")
+job_summary = job.get("summary")
+if not isinstance(job_summary, dict):
+    fail(f"prod job missing summary payload: {job!r}")
+if job_summary.get("status") != "ok":
+    fail(f"prod job summary status must be ok: {job_summary.get('status')!r}")
+job_counts = job_summary.get("counts")
+if not isinstance(job_counts, dict) or job_counts.get("receptor_atoms") != receptor_atom_count:
+    fail(
+        "prod job receptor atom count mismatch: "
+        f"job={job_counts.get('receptor_atoms') if isinstance(job_counts, dict) else None!r} "
+        f"fixture={receptor_atom_count}"
+    )
+if job_summary.get("pocket", {}).get("source") != "explicit":
+    fail(f"prod job pocket source must be explicit: {job_summary.get('pocket')!r}")
 
 # 6. Download and validate unified top_poses.sdf (R & S both present with tags) and isomer_summary.csv.
 sdf_status, sdf_headers, sdf_bytes = http_request(
@@ -943,21 +1018,34 @@ existing["production_scenario"] = {
     "auth_required": True,
     "container_name": CONTAINER_NAME,
     "host_port": HOST_PORT,
+    "unauth_401": unauth_post_status,
     "unauth_post_status": unauth_post_status,
     "unauth_get_status": unauth_get_status,
+    "unauth_get_401": unauth_get_status,
     "bad_token_status": bad_token_status,
+    "bad_token_401": bad_token_status,
     "auth_list_status": auth_list_status,
+    "bearer_auth_status": auth_list_status,
     "limit_exceeded_status": limit_status,
     "limit_exceeded_error_code": limit_body.get("error_code"),
     "submit_http_status": submit_status,
     "job_id": job_id,
     "job_status": job.get("status"),
-    "receptor_fixture": "tests/fixtures/prepared_peptide_v1/charged_heavy.pdb",
+    "receptor_fixture": RECEPTOR_RELATIVE_PATH,
+    "receptor_filename": RECEPTOR_FIXTURE.name,
+    "receptor_format": receptor_summary["format"],
+    "receptor_residue_count": receptor_residue_count,
+    "receptor_atom_count": receptor_atom_count,
+    "receptor_residue_type_count": int(receptor_summary["residue_name_count"]),
+    "receptor_chain_ids": list(receptor_summary["chain_ids"]),
+    "pocket": pocket_payload,
     "ligand_smiles": IBUPROFEN_RACEMIC_SMILES,
     "refine": True,
     "prepare_ph": 7.4,
     "enumerate_stereoisomers": True,
     "stereoisomer_count": 2,
+    "r_s_isomer_count": len(seen_smiles),
+    "isomer_indices": sorted(seen_indices),
     "isomer_smiles": sorted(seen_smiles),
     "top_poses_sdf_pose_count": len(records),
     "top_poses_sdf_bytes": len(sdf_bytes),
@@ -973,6 +1061,12 @@ existing["checks"].update(
     {
         "prod_auth_401_rejected": True,
         "prod_auth_bearer_accepted": True,
+        "prod_unauth_post_401": True,
+        "prod_unauth_get_401": True,
+        "prod_bad_token_401": True,
+        "prod_bearer_auth_200": True,
+        "prod_real_multi_residue_receptor": True,
+        "prod_receptor_metadata_matches_job": True,
         "prod_stereoisomer_limit_exceeded_400": True,
         "prod_refine_true_succeeded": True,
         "prod_racemic_ibuprofen_2_isomers": True,
@@ -994,6 +1088,9 @@ print(
         {
             "job_id": job_id,
             "unauth_401": unauth_post_status,
+            "receptor_fixture": RECEPTOR_RELATIVE_PATH,
+            "receptor_residues": receptor_residue_count,
+            "receptor_atoms": receptor_atom_count,
             "limit_400": limit_body.get("error_code"),
             "isomers": sorted(seen_smiles),
             "sdf_poses": len(records),
