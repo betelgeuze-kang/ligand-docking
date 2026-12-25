@@ -772,7 +772,7 @@ fn geometric_admission_metrics_one(
 
 #[pyfunction]
 fn build_info() -> BTreeMap<&'static str, String> {
-    BTreeMap::from([
+    let mut info = BTreeMap::from([
         (
             "backend_id",
             if cfg!(feature = "hip") {
@@ -878,7 +878,13 @@ fn build_info() -> BTreeMap<&'static str, String> {
             "geometric_admission_pair_traversal_order",
             GEOMETRIC_ADMISSION_PAIR_TRAVERSAL_ORDER.to_owned(),
         ),
-    ])
+    ]);
+    if env!("BETELGEUZE_BUILD_WRAPPER_CONTROL") != "verified_frozen_wrapper" {
+        info.insert("arch_profile", env!("BETELGEUZE_ARCH_PROFILE").to_owned());
+        info.insert("avx2", env!("BETELGEUZE_HAS_AVX2").to_owned());
+        info.insert("fma", env!("BETELGEUZE_HAS_FMA").to_owned());
+    }
+    info
 }
 
 #[pyfunction]

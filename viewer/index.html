@@ -233,6 +233,52 @@
           <button id="btnDockingCompare" class="btn-small" type="button" disabled>Top-1 vs Top-K 분할 비교</button>
           <button id="btnDockingSingleView" class="btn-small ghost" type="button" disabled>단일 뷰어 복원</button>
         </div>
+        <div class="batch-results-section" id="dockingBatchSection">
+          <h4 class="panel-subtitle">배치 결과 (Batch Results)</h4>
+          <div id="dockingBatchHonesty" class="status-banner muted">/api/v1/docking/batches · claim_safe=False · 연구용 진단 결과(검증된 결합 친화력 주장 아님)</div>
+          <div class="measure-tools batch-toolbar">
+            <button id="btnBatchRefresh" class="btn-small" type="button">↻ 배치 결과 새로고침</button>
+            <label for="batchStatusFilter" class="batch-control-label">Status</label>
+            <select id="batchStatusFilter" class="search-input batch-control">
+              <option value="all" selected>전체 상태</option>
+              <option value="succeeded">succeeded</option>
+              <option value="failed">failed</option>
+              <option value="running">running</option>
+              <option value="queued">queued</option>
+              <option value="cancelled">cancelled</option>
+            </select>
+            <label for="batchSortKey" class="batch-control-label">정렬</label>
+            <select id="batchSortKey" class="search-input batch-control">
+              <option value="top1_score" selected>Top-1 score (좋은 순)</option>
+              <option value="top1_score_desc">Top-1 score (높은 순)</option>
+              <option value="ligand_name">Ligand name</option>
+              <option value="charge">Charge</option>
+              <option value="stereoisomers">Stereoisomers</option>
+              <option value="status">Status</option>
+            </select>
+          </div>
+          <div class="measure-tools batch-download-tools">
+            <button id="btnBatchDownloadCsv" class="btn-small" type="button">CSV 다운로드</button>
+            <button id="btnBatchDownloadSdf" class="btn-small" type="button">통합 SDF 다운로드</button>
+          </div>
+          <div id="dockingBatchStatus" class="status-banner muted">배치 결과를 불러오지 않았습니다.</div>
+          <div class="batch-table-wrap">
+            <table id="dockingBatchTable" class="batch-results-table" aria-label="batch docking results">
+              <thead>
+                <tr>
+                  <th scope="col">Ligand</th>
+                  <th scope="col">SMILES</th>
+                  <th scope="col">Charge</th>
+                  <th scope="col">Stereoisomers</th>
+                  <th scope="col">Top-1 score</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Job</th>
+                </tr>
+              </thead>
+              <tbody id="dockingBatchTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- Confidence Legend -->

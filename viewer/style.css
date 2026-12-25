@@ -3126,3 +3126,139 @@ input[type="range"]::-moz-range-track {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.batch-results-section {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(var(--design-color-evidence-info-rgb), 0.28);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.panel-subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.batch-toolbar,
+.batch-download-tools {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.batch-control-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.batch-control {
+  width: auto;
+  min-width: 7.5rem;
+  padding: 0.28rem 0.45rem;
+  font-size: 0.72rem;
+}
+
+.batch-table-wrap {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid rgba(var(--design-color-evidence-info-rgb), 0.25);
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.025);
+}
+
+.batch-results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.batch-results-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.4rem 0.45rem;
+  text-align: left;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(20, 24, 32, 0.96);
+  border-bottom: 1px solid rgba(var(--design-color-evidence-info-rgb), 0.28);
+  white-space: nowrap;
+}
+
+.batch-results-table tbody td {
+  padding: 0.38rem 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  vertical-align: top;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.batch-results-table tbody tr.batch-row {
+  cursor: pointer;
+}
+
+.batch-results-table tbody tr.batch-row:hover,
+.batch-results-table tbody tr.batch-row:focus {
+  background: rgba(var(--design-color-evidence-info-rgb), 0.10);
+  outline: none;
+}
+
+.batch-results-table tbody tr.batch-row.selected {
+  background: rgba(var(--design-color-evidence-info-rgb), 0.18);
+  box-shadow: inset 3px 0 0 var(--evidence-info);
+}
+
+.batch-results-table tbody tr.batch-row.empty-row {
+  cursor: default;
+}
+
+.batch-row-status {
+  display: inline-block;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.65rem;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-muted);
+}
+
+.batch-row-status[data-status="succeeded"] {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.batch-row-status[data-status="failed"] {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.batch-row-status[data-status="running"],
+.batch-row-status[data-status="queued"] {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.batch-cell-name,
+.batch-cell-smiles,
+.batch-cell-job {
+  max-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.batch-cell-smiles,
+.batch-cell-job {
+  color: var(--text-muted);
+  font-family: var(--design-font-mono, monospace);
+  font-size: 0.64rem;
+}
+
+.batch-cell-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

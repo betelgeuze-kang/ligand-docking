@@ -3,10 +3,15 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use rayon::prelude::*;
-use std::collections::HashMap;
+use sha2::{Digest, Sha256};
 
 const COULOMB_CONST_DIV_4: f64 = 332.0637 / 4.0;
 const R_SAFE_EPS: f64 = 1.0e-12;
+const REC_FLAG_HYD: u8 = 1 << 0;
+const REC_FLAG_DONOR: u8 = 1 << 1;
+const REC_FLAG_ACCEPTOR: u8 = 1 << 2;
+const REC_FLAG_METAL: u8 = 1 << 3;
+const MAX_CSR_GRID_CELLS: usize = 4_000_000;
 
 #[inline]
 pub(crate) fn switch_and_deriv(r: f64, r_on: f64, r_cut: f64) -> (f64, f64) {
@@ -108,34 +113,403 @@ pub(crate) fn pair_base_terms(
     (f_tot, df_dd, e_g1, e_g2, e_rep, e_hyd, e_hb)
 }
 
-struct SpatialGrid {
-    inv_cell: f64,
-    cells: HashMap<(i32, i32, i32), Vec<usize>>,
+/// Flat CSR 3D spatial cell grid with SoA heavy-atom coordinates & parameters.
+///
+/// Cell layout is x-major (`cid = (ix * ny + iy) * nz + iz`), so for any query cell
+/// `(cx, cy, cz)`, scanning `ix in cx-1..=cx+1`, `iy in cy-1..=cy+1`, and the contiguous
+/// CSR range `[offsets[xy + z0] .. offsets[xy + z1 + 1]]` visits receptor atoms in the
+/// exact canonical `(dx, dy, dz, ascending_rj)` order with zero hashing and zero pointer chasing.
+struct HeavyFlatSpatialGrid {
+    base_cell: [i32; 3],
+    inv_cell_size: f64,
+    dims: [usize; 3],
+    cell_offsets: Vec<u32>,
+    atom_indices: Vec<u32>,
+    rx: Vec<f64>,
+    ry: Vec<f64>,
+    rz: Vec<f64>,
+    radii: Vec<f64>,
+    vdw: Vec<f64>,
+    flags: Vec<u8>,
 }
 
-impl SpatialGrid {
-    fn build(coords: &[[f64; 3]], cell_size: f64) -> Self {
-        let inv_cell = 1.0 / cell_size;
-        let mut cells: HashMap<(i32, i32, i32), Vec<usize>> = HashMap::new();
-        for (idx, p) in coords.iter().enumerate() {
-            let key = (
-                (p[0] * inv_cell).floor() as i32,
-                (p[1] * inv_cell).floor() as i32,
-                (p[2] * inv_cell).floor() as i32,
-            );
-            cells.entry(key).or_default().push(idx);
+impl HeavyFlatSpatialGrid {
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        coords: &[[f64; 3]],
+        radii: &[f64],
+        vdw: &[f64],
+        hyd: &[bool],
+        donor: &[bool],
+        acceptor: &[bool],
+        metal: &[bool],
+        cell_size: f64,
+    ) -> Result<Self, String> {
+        let inv_cell_size = 1.0 / cell_size;
+        let n = coords.len();
+        if n == 0 {
+            return Ok(Self {
+                base_cell: [0; 3],
+                inv_cell_size,
+                dims: [0, 0, 0],
+                cell_offsets: vec![0],
+                atom_indices: Vec::new(),
+                rx: Vec::new(),
+                ry: Vec::new(),
+                rz: Vec::new(),
+                radii: Vec::new(),
+                vdw: Vec::new(),
+                flags: Vec::new(),
+            });
         }
-        Self { inv_cell, cells }
+        if n > u32::MAX as usize {
+            return Err("receptor atom count exceeds u32 CSR index capacity".to_owned());
+        }
+
+        let mut min_c = [i32::MAX; 3];
+        let mut max_c = [i32::MIN; 3];
+        let mut atom_cells = Vec::with_capacity(n);
+        for p in coords {
+            let cx = (p[0] * inv_cell_size).floor() as i32;
+            let cy = (p[1] * inv_cell_size).floor() as i32;
+            let cz = (p[2] * inv_cell_size).floor() as i32;
+            min_c[0] = min_c[0].min(cx);
+            min_c[1] = min_c[1].min(cy);
+            min_c[2] = min_c[2].min(cz);
+            max_c[0] = max_c[0].max(cx);
+            max_c[1] = max_c[1].max(cy);
+            max_c[2] = max_c[2].max(cz);
+            atom_cells.push([cx, cy, cz]);
+        }
+
+        let nx = (max_c[0] as i64 - min_c[0] as i64 + 1) as usize;
+        let ny = (max_c[1] as i64 - min_c[1] as i64 + 1) as usize;
+        let nz = (max_c[2] as i64 - min_c[2] as i64 + 1) as usize;
+        let n_cells = nx
+            .checked_mul(ny)
+            .and_then(|v| v.checked_mul(nz))
+            .ok_or_else(|| "CSR spatial grid cell count overflowed".to_owned())?;
+        if n_cells > MAX_CSR_GRID_CELLS {
+            return Err(format!(
+                "CSR spatial grid cell count ({n_cells}) exceeds safety cap ({MAX_CSR_GRID_CELLS})"
+            ));
+        }
+
+        let mut counts = vec![0u32; n_cells];
+        let mut atom_cids = Vec::with_capacity(n);
+        for &[cx, cy, cz] in &atom_cells {
+            let ix = (cx - min_c[0]) as usize;
+            let iy = (cy - min_c[1]) as usize;
+            let iz = (cz - min_c[2]) as usize;
+            let cid = (ix * ny + iy) * nz + iz;
+            counts[cid] += 1;
+            atom_cids.push(cid);
+        }
+
+        let mut cell_offsets = vec![0u32; n_cells + 1];
+        for i in 0..n_cells {
+            cell_offsets[i + 1] = cell_offsets[i] + counts[i];
+        }
+
+        let mut cursor = cell_offsets[..n_cells].to_vec();
+        let mut atom_indices = vec![0u32; n];
+        let mut rx = vec![0.0f64; n];
+        let mut ry = vec![0.0f64; n];
+        let mut rz = vec![0.0f64; n];
+        let mut out_radii = vec![0.0f64; n];
+        let mut out_vdw = vec![0.0f64; n];
+        let mut out_flags = vec![0u8; n];
+
+        for rj in 0..n {
+            let cid = atom_cids[rj];
+            let pos = cursor[cid] as usize;
+            cursor[cid] += 1;
+            atom_indices[pos] = rj as u32;
+            let p = coords[rj];
+            rx[pos] = p[0];
+            ry[pos] = p[1];
+            rz[pos] = p[2];
+            out_radii[pos] = radii[rj];
+            out_vdw[pos] = vdw[rj];
+            let mut f = 0u8;
+            if hyd[rj] {
+                f |= REC_FLAG_HYD;
+            }
+            if donor[rj] {
+                f |= REC_FLAG_DONOR;
+            }
+            if acceptor[rj] {
+                f |= REC_FLAG_ACCEPTOR;
+            }
+            if metal[rj] {
+                f |= REC_FLAG_METAL;
+            }
+            out_flags[pos] = f;
+        }
+
+        Ok(Self {
+            base_cell: min_c,
+            inv_cell_size,
+            dims: [nx, ny, nz],
+            cell_offsets,
+            atom_indices,
+            rx,
+            ry,
+            rz,
+            radii: out_radii,
+            vdw: out_vdw,
+            flags: out_flags,
+        })
     }
 
     #[inline]
-    fn cell_key(&self, p: [f64; 3]) -> (i32, i32, i32) {
-        (
-            (p[0] * self.inv_cell).floor() as i32,
-            (p[1] * self.inv_cell).floor() as i32,
-            (p[2] * self.inv_cell).floor() as i32,
-        )
+    fn neighbor_bounds(&self, p: [f64; 3]) -> Option<(usize, usize, usize, usize, usize, usize)> {
+        if self.atom_indices.is_empty() {
+            return None;
+        }
+        let cx = (p[0] * self.inv_cell_size).floor() as i64 - (self.base_cell[0] as i64);
+        let cy = (p[1] * self.inv_cell_size).floor() as i64 - (self.base_cell[1] as i64);
+        let cz = (p[2] * self.inv_cell_size).floor() as i64 - (self.base_cell[2] as i64);
+        let x0 = (cx - 1).max(0);
+        let x1 = (cx + 1).min(self.dims[0] as i64 - 1);
+        let y0 = (cy - 1).max(0);
+        let y1 = (cy + 1).min(self.dims[1] as i64 - 1);
+        let z0 = (cz - 1).max(0);
+        let z1 = (cz + 1).min(self.dims[2] as i64 - 1);
+        if x0 > x1 || y0 > y1 || z0 > z1 {
+            return None;
+        }
+        Some((
+            x0 as usize,
+            x1 as usize,
+            y0 as usize,
+            y1 as usize,
+            z0 as usize,
+            z1 as usize,
+        ))
     }
+}
+
+/// Flat CSR 3D spatial cell grid with SoA coordinates & charges for optional electrostatics.
+struct ElecFlatSpatialGrid {
+    #[allow(dead_code)]
+    origin: [f64; 3],
+    base_cell: [i32; 3],
+    inv_cell_size: f64,
+    dims: [usize; 3],
+    cell_offsets: Vec<u32>,
+    atom_indices: Vec<u32>,
+    rx: Vec<f64>,
+    ry: Vec<f64>,
+    rz: Vec<f64>,
+    charges: Vec<f64>,
+}
+
+impl ElecFlatSpatialGrid {
+    fn build(coords: &[[f64; 3]], charges: &[f64], cell_size: f64) -> Result<Self, String> {
+        let inv_cell_size = 1.0 / cell_size;
+        let n = coords.len();
+        if n == 0 {
+            return Ok(Self {
+                origin: [0.0; 3],
+                base_cell: [0; 3],
+                inv_cell_size,
+                dims: [0, 0, 0],
+                cell_offsets: vec![0],
+                atom_indices: Vec::new(),
+                rx: Vec::new(),
+                ry: Vec::new(),
+                rz: Vec::new(),
+                charges: Vec::new(),
+            });
+        }
+        if n > u32::MAX as usize {
+            return Err("receptor elec atom count exceeds u32 CSR index capacity".to_owned());
+        }
+
+        let mut min_c = [i32::MAX; 3];
+        let mut max_c = [i32::MIN; 3];
+        let mut atom_cells = Vec::with_capacity(n);
+        for p in coords {
+            let cx = (p[0] * inv_cell_size).floor() as i32;
+            let cy = (p[1] * inv_cell_size).floor() as i32;
+            let cz = (p[2] * inv_cell_size).floor() as i32;
+            min_c[0] = min_c[0].min(cx);
+            min_c[1] = min_c[1].min(cy);
+            min_c[2] = min_c[2].min(cz);
+            max_c[0] = max_c[0].max(cx);
+            max_c[1] = max_c[1].max(cy);
+            max_c[2] = max_c[2].max(cz);
+            atom_cells.push([cx, cy, cz]);
+        }
+
+        let nx = (max_c[0] as i64 - min_c[0] as i64 + 1) as usize;
+        let ny = (max_c[1] as i64 - min_c[1] as i64 + 1) as usize;
+        let nz = (max_c[2] as i64 - min_c[2] as i64 + 1) as usize;
+        let n_cells = nx
+            .checked_mul(ny)
+            .and_then(|v| v.checked_mul(nz))
+            .ok_or_else(|| "CSR elec spatial grid cell count overflowed".to_owned())?;
+        if n_cells > MAX_CSR_GRID_CELLS {
+            return Err(format!(
+                "CSR elec spatial grid cell count ({n_cells}) exceeds safety cap ({MAX_CSR_GRID_CELLS})"
+            ));
+        }
+
+        let mut counts = vec![0u32; n_cells];
+        let mut atom_cids = Vec::with_capacity(n);
+        for &[cx, cy, cz] in &atom_cells {
+            let ix = (cx - min_c[0]) as usize;
+            let iy = (cy - min_c[1]) as usize;
+            let iz = (cz - min_c[2]) as usize;
+            let cid = (ix * ny + iy) * nz + iz;
+            counts[cid] += 1;
+            atom_cids.push(cid);
+        }
+
+        let mut cell_offsets = vec![0u32; n_cells + 1];
+        for i in 0..n_cells {
+            cell_offsets[i + 1] = cell_offsets[i] + counts[i];
+        }
+
+        let mut cursor = cell_offsets[..n_cells].to_vec();
+        let mut atom_indices = vec![0u32; n];
+        let mut rx = vec![0.0f64; n];
+        let mut ry = vec![0.0f64; n];
+        let mut rz = vec![0.0f64; n];
+        let mut out_charges = vec![0.0f64; n];
+
+        for rj in 0..n {
+            let cid = atom_cids[rj];
+            let pos = cursor[cid] as usize;
+            cursor[cid] += 1;
+            atom_indices[pos] = rj as u32;
+            let p = coords[rj];
+            rx[pos] = p[0];
+            ry[pos] = p[1];
+            rz[pos] = p[2];
+            out_charges[pos] = charges[rj];
+        }
+
+        Ok(Self {
+            origin: [
+                (min_c[0] as f64) * cell_size,
+                (min_c[1] as f64) * cell_size,
+                (min_c[2] as f64) * cell_size,
+            ],
+            base_cell: min_c,
+            inv_cell_size,
+            dims: [nx, ny, nz],
+            cell_offsets,
+            atom_indices,
+            rx,
+            ry,
+            rz,
+            charges: out_charges,
+        })
+    }
+
+    #[inline]
+    fn neighbor_bounds(&self, p: [f64; 3]) -> Option<(usize, usize, usize, usize, usize, usize)> {
+        if self.atom_indices.is_empty() {
+            return None;
+        }
+        let cx = (p[0] * self.inv_cell_size).floor() as i64 - (self.base_cell[0] as i64);
+        let cy = (p[1] * self.inv_cell_size).floor() as i64 - (self.base_cell[1] as i64);
+        let cz = (p[2] * self.inv_cell_size).floor() as i64 - (self.base_cell[2] as i64);
+        let x0 = (cx - 1).max(0);
+        let x1 = (cx + 1).min(self.dims[0] as i64 - 1);
+        let y0 = (cy - 1).max(0);
+        let y1 = (cy + 1).min(self.dims[1] as i64 - 1);
+        let z0 = (cz - 1).max(0);
+        let z1 = (cz + 1).min(self.dims[2] as i64 - 1);
+        if x0 > x1 || y0 > y1 || z0 > z1 {
+            return None;
+        }
+        Some((
+            x0 as usize,
+            x1 as usize,
+            y0 as usize,
+            y1 as usize,
+            z0 as usize,
+            z1 as usize,
+        ))
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_receptor_grid_fingerprint(
+    rec_heavy_coords: &[[f64; 3]],
+    rec_heavy_radii: &[f64],
+    rec_heavy_vdw: &[f64],
+    rec_heavy_hyd: &[bool],
+    rec_heavy_donor: &[bool],
+    rec_heavy_acceptor: &[bool],
+    rec_heavy_metal: &[bool],
+    box_center: [f64; 3],
+    box_half: [f64; 3],
+    r_on: f64,
+    r_cut: f64,
+    w_g1: f64,
+    w_g2: f64,
+    w_rep: f64,
+    w_hyd: f64,
+    w_hb: f64,
+    w_elec: f64,
+    w_box: f64,
+    soft_rep_scale: f64,
+    core_vdw_ratio: f64,
+    w_core: f64,
+    directional_hbond: bool,
+) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(b"betelgeuze.scorer_v2.receptor_grid_fingerprint/v1\0");
+    hasher.update((rec_heavy_coords.len() as u64).to_le_bytes());
+    for p in rec_heavy_coords {
+        hasher.update(p[0].to_bits().to_le_bytes());
+        hasher.update(p[1].to_bits().to_le_bytes());
+        hasher.update(p[2].to_bits().to_le_bytes());
+    }
+    for &r in rec_heavy_radii {
+        hasher.update(r.to_bits().to_le_bytes());
+    }
+    for &v in rec_heavy_vdw {
+        hasher.update(v.to_bits().to_le_bytes());
+    }
+    for i in 0..rec_heavy_coords.len() {
+        let b = (rec_heavy_hyd[i] as u8)
+            | ((rec_heavy_donor[i] as u8) << 1)
+            | ((rec_heavy_acceptor[i] as u8) << 2)
+            | ((rec_heavy_metal[i] as u8) << 3);
+        hasher.update([b]);
+    }
+    for &v in &box_center {
+        hasher.update(v.to_bits().to_le_bytes());
+    }
+    for &v in &box_half {
+        hasher.update(v.to_bits().to_le_bytes());
+    }
+    for &v in &[
+        r_on,
+        r_cut,
+        w_g1,
+        w_g2,
+        w_rep,
+        w_hyd,
+        w_hb,
+        w_elec,
+        w_box,
+        soft_rep_scale,
+        core_vdw_ratio,
+        w_core,
+    ] {
+        hasher.update(v.to_bits().to_le_bytes());
+    }
+    hasher.update([directional_hbond as u8]);
+    let digest = hasher.finalize();
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&digest);
+    out
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -178,13 +552,16 @@ pub struct NativeScorerV2Context {
     pub(crate) rec_heavy_metal: Vec<bool>,
     // For each receptor heavy atom index `rj`, list of attached polar H coordinates
     pub(crate) rec_heavy_donor_h_coords: Vec<Vec<[f64; 3]>>,
-    rec_heavy_grid: SpatialGrid,
+    rec_heavy_grid: HeavyFlatSpatialGrid,
 
     // All-atom electrostatic data (only populated/used when w_elec != 0)
     pub(crate) lig_charges: Vec<f64>,
+    #[allow(dead_code)]
     pub(crate) rec_all_coords: Vec<[f64; 3]>,
+    #[allow(dead_code)]
     pub(crate) rec_all_charges: Vec<f64>,
-    rec_elec_grid: SpatialGrid,
+    rec_elec_grid: ElecFlatSpatialGrid,
+    pub(crate) receptor_grid_fingerprint: [u8; 32],
 
     // Strictly upper-triangular ligand heavy internal pairs: (hi, hk) with hi < hk
     pub(crate) internal_pairs: Vec<(usize, usize)>,
@@ -345,12 +722,31 @@ impl NativeScorerV2Context {
         soft_core: bool,
         compute_grad: bool,
     ) -> (ScoreBreakdown, Vec<[f64; 3]>) {
-        let mut bd = ScoreBreakdown::default();
-        let mut grad = if compute_grad {
-            vec![[0.0f64; 3]; self.n_lig_total]
+        if compute_grad {
+            let mut grad = vec![[0.0f64; 3]; self.n_lig_total];
+            let bd = self.eval_core_into(lig_coords, soft_core, Some(&mut grad));
+            (bd, grad)
         } else {
-            Vec::new()
-        };
+            let bd = self.eval_core_into(lig_coords, soft_core, None);
+            (bd, Vec::new())
+        }
+    }
+
+    /// Zero-allocation exact continuous scorer_v2 evaluation into an optional caller gradient buffer.
+    /// When `grad` is `Some`, it is zeroed before accumulation.
+    pub(crate) fn eval_core_into(
+        &self,
+        lig_coords: &[[f64; 3]],
+        soft_core: bool,
+        mut grad: Option<&mut [[f64; 3]]>,
+    ) -> ScoreBreakdown {
+        let mut bd = ScoreBreakdown::default();
+        if let Some(g) = grad.as_deref_mut() {
+            for slot in g.iter_mut() {
+                *slot = [0.0; 3];
+            }
+        }
+        let compute_grad = grad.is_some();
 
         let r_cut_sq = self.r_cut * self.r_cut;
         let w_g1 = self.w_g1;
@@ -365,192 +761,221 @@ impl NativeScorerV2Context {
         let w_core_eff = if soft_core { 0.25 * self.w_core } else { self.w_core };
         let dir_hb = self.directional_hbond;
 
-        // 1. Intermolecular heavy-atom interactions
+        // 1. Intermolecular heavy-atom interactions (Flat CSR + SoA receptor arrays)
+        let hgrid = &self.rec_heavy_grid;
+        let [_, h_ny, h_nz] = hgrid.dims;
+        let h_offsets = &hgrid.cell_offsets;
+        let h_rx = &hgrid.rx;
+        let h_ry = &hgrid.ry;
+        let h_rz = &hgrid.rz;
+        let h_radii = &hgrid.radii;
+        let h_vdw = &hgrid.vdw;
+        let h_flags = &hgrid.flags;
+        let h_orig = &hgrid.atom_indices;
+
         for hi in 0..self.lig_heavy_indices.len() {
             let li = self.lig_heavy_indices[hi];
             let lp = lig_coords[li];
+            let lpx = lp[0];
+            let lpy = lp[1];
+            let lpz = lp[2];
             let lr = self.lig_heavy_radii[hi];
             let l_vdw = self.lig_heavy_vdw[hi];
             let l_hyd = self.lig_heavy_hyd[hi];
             let l_don = self.lig_heavy_donor[hi];
             let l_acc = self.lig_heavy_acceptor[hi];
-            let (cx, cy, cz) = self.rec_heavy_grid.cell_key(lp);
 
-            for dx in -1..=1 {
-                for dy in -1..=1 {
-                    for dz in -1..=1 {
-                        let Some(bucket) = self.rec_heavy_grid.cells.get(&(cx + dx, cy + dy, cz + dz)) else {
+            let Some((x0, x1, y0, y1, z0, z1)) = hgrid.neighbor_bounds(lp) else {
+                continue;
+            };
+
+            let mut gli_x = 0.0f64;
+            let mut gli_y = 0.0f64;
+            let mut gli_z = 0.0f64;
+
+            for ix in x0..=x1 {
+                let x_off = ix * h_ny;
+                for iy in y0..=y1 {
+                    let xy_off = (x_off + iy) * h_nz;
+                    let start = h_offsets[xy_off + z0] as usize;
+                    let end = h_offsets[xy_off + z1 + 1] as usize;
+                    for idx in start..end {
+                        let rpx = h_rx[idx];
+                        let rpy = h_ry[idx];
+                        let rpz = h_rz[idx];
+                        let ux = lpx - rpx;
+                        let uy = lpy - rpy;
+                        let uz = lpz - rpz;
+                        let r2 = ux * ux + uy * uy + uz * uz;
+                        if r2 >= r_cut_sq {
                             continue;
-                        };
-                        for &rj in bucket {
-                            let rp = self.rec_heavy_coords[rj];
-                            let ux = lp[0] - rp[0];
-                            let uy = lp[1] - rp[1];
-                            let uz = lp[2] - rp[2];
-                            let r2 = ux * ux + uy * uy + uz * uz;
-                            if r2 >= r_cut_sq {
-                                continue;
-                            }
-                            let r = r2.sqrt();
-                            let inv_r = if r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
-                            let d = r - (lr + self.rec_heavy_radii[rj]);
-                            let (s, ds) = switch_and_deriv(r, r_on, r_cut);
-                            let is_hyd = l_hyd && self.rec_heavy_hyd[rj];
-                            let is_metal_hb = l_acc && self.rec_heavy_metal[rj];
-                            let is_l_don_r_acc = l_don && self.rec_heavy_acceptor[rj];
-                            let is_r_don_l_acc = l_acc && self.rec_heavy_donor[rj] && !self.rec_heavy_metal[rj];
-                            let is_hb_any = is_metal_hb || is_l_don_r_acc || is_r_don_l_acc;
-                            let is_hb_nd = if dir_hb { is_metal_hb } else { is_hb_any };
+                        }
+                        let r = r2.sqrt();
+                        let inv_r = if r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
+                        let d = r - (lr + h_radii[idx]);
+                        let (s, ds) = switch_and_deriv(r, r_on, r_cut);
+                        let flags = h_flags[idx];
+                        let rec_hyd = (flags & REC_FLAG_HYD) != 0;
+                        let rec_don = (flags & REC_FLAG_DONOR) != 0;
+                        let rec_acc = (flags & REC_FLAG_ACCEPTOR) != 0;
+                        let rec_metal = (flags & REC_FLAG_METAL) != 0;
 
-                            let (mut f_tot, mut df_dd, eg1, eg2, mut erep, ehyd, ehb_nd) = pair_base_terms(
-                                d, is_hyd, is_hb_nd, w_g1, w_g2, w_rep, w_hyd, w_hb, soft_core,
-                                soft_scale,
-                            );
+                        let is_hyd = l_hyd && rec_hyd;
+                        let is_metal_hb = l_acc && rec_metal;
+                        let is_l_don_r_acc = l_don && rec_acc;
+                        let is_r_don_l_acc = l_acc && rec_don && !rec_metal;
+                        let is_hb_any = is_metal_hb || is_l_don_r_acc || is_r_don_l_acc;
+                        let is_hb_nd = if dir_hb { is_metal_hb } else { is_hb_any };
 
-                            // C^1 Pauli core exclusion wall for non-metal pairs below core_ratio * (vdw_i + vdw_j)
-                            if w_core_eff > 0.0 && !self.rec_heavy_metal[rj] {
-                                let r_core = core_ratio * (l_vdw + self.rec_heavy_vdw[rj]);
-                                if r < r_core {
-                                    let pen = r_core - r; // > 0
-                                    let e_core = w_core_eff * pen * pen;
-                                    let de_core_dr = -2.0 * w_core_eff * pen;
-                                    erep += e_core;
-                                    f_tot += e_core;
-                                    df_dd += de_core_dr;
-                                }
-                            }
+                        let (mut f_tot, mut df_dd, eg1, eg2, mut erep, ehyd, ehb_nd) = pair_base_terms(
+                            d, is_hyd, is_hb_nd, w_g1, w_g2, w_rep, w_hyd, w_hb, soft_core,
+                            soft_scale,
+                        );
 
-                            bd.gauss1 += s * eg1;
-                            bd.gauss2 += s * eg2;
-                            bd.repulsion += s * erep;
-                            bd.hydrophobic += s * ehyd;
-                            bd.hbond += s * ehb_nd;
-                            if is_hyd && d < 1.5 {
-                                bd.hydrophobic_count += 1;
+                        // C^1 Pauli core exclusion wall for non-metal pairs below core_ratio * (vdw_i + vdw_j)
+                        if w_core_eff > 0.0 && !rec_metal {
+                            let r_core = core_ratio * (l_vdw + h_vdw[idx]);
+                            if r < r_core {
+                                let pen = r_core - r; // > 0
+                                let e_core = w_core_eff * pen * pen;
+                                let de_core_dr = -2.0 * w_core_eff * pen;
+                                erep += e_core;
+                                f_tot += e_core;
+                                df_dd += de_core_dr;
                             }
-                            if is_hb_nd && d < 0.0 {
-                                bd.hbond_count += 1;
-                            }
-                            if d < -0.6 && !self.rec_heavy_metal[rj] {
-                                bd.clash_count += 1;
-                            }
+                        }
 
-                            if compute_grad && inv_r > 0.0 {
-                                let d_tot_dr = ds * f_tot + s * df_dd;
-                                let coeff = d_tot_dr * inv_r;
-                                grad[li][0] += coeff * ux;
-                                grad[li][1] += coeff * uy;
-                                grad[li][2] += coeff * uz;
-                            }
+                        bd.gauss1 += s * eg1;
+                        bd.gauss2 += s * eg2;
+                        bd.repulsion += s * erep;
+                        bd.hydrophobic += s * ehyd;
+                        bd.hbond += s * ehb_nd;
+                        if is_hyd && d < 1.5 {
+                            bd.hydrophobic_count += 1;
+                        }
+                        if is_hb_nd && d < 0.0 {
+                            bd.hbond_count += 1;
+                        }
+                        if d < -0.6 && !rec_metal {
+                            bd.clash_count += 1;
+                        }
 
-                            // Directional H-bond contributions (strictly C^1 analytic grad)
-                            if dir_hb && !is_metal_hb && (is_l_don_r_acc || is_r_don_l_acc) && d < 0.0 {
-                                let (br, dbr) = smoothstep_down(d, -0.7, 0.0);
-                                if br > 0.0 {
-                                    // Case A: Ligand is donor (D = li, H = h_idx in ligand), Receptor is acceptor (A = rp)
-                                    if is_l_don_r_acc {
-                                        for &h_idx in &self.lig_heavy_donor_hs[hi] {
-                                            let hp = lig_coords[h_idx];
-                                            let d1x = lp[0] - hp[0];
-                                            let d1y = lp[1] - hp[1];
-                                            let d1z = lp[2] - hp[2];
-                                            let l1 = (d1x * d1x + d1y * d1y + d1z * d1z).sqrt();
-                                            let d2x = rp[0] - hp[0];
-                                            let d2y = rp[1] - hp[1];
-                                            let d2z = rp[2] - hp[2];
-                                            let l2 = (d2x * d2x + d2y * d2y + d2z * d2z).sqrt();
-                                            if l1 <= R_SAFE_EPS || l2 <= R_SAFE_EPS {
-                                                continue;
+                        if compute_grad && inv_r > 0.0 {
+                            let d_tot_dr = ds * f_tot + s * df_dd;
+                            let coeff = d_tot_dr * inv_r;
+                            gli_x += coeff * ux;
+                            gli_y += coeff * uy;
+                            gli_z += coeff * uz;
+                        }
+
+                        // Directional H-bond contributions (strictly C^1 analytic grad)
+                        if dir_hb && !is_metal_hb && (is_l_don_r_acc || is_r_don_l_acc) && d < 0.0 {
+                            let (br, dbr) = smoothstep_down(d, -0.7, 0.0);
+                            if br > 0.0 {
+                                // Case A: Ligand is donor (D = li, H = h_idx in ligand), Receptor is acceptor (A = rp)
+                                if is_l_don_r_acc {
+                                    for &h_idx in &self.lig_heavy_donor_hs[hi] {
+                                        let hp = lig_coords[h_idx];
+                                        let d1x = lpx - hp[0];
+                                        let d1y = lpy - hp[1];
+                                        let d1z = lpz - hp[2];
+                                        let l1 = (d1x * d1x + d1y * d1y + d1z * d1z).sqrt();
+                                        let d2x = rpx - hp[0];
+                                        let d2y = rpy - hp[1];
+                                        let d2z = rpz - hp[2];
+                                        let l2 = (d2x * d2x + d2y * d2y + d2z * d2z).sqrt();
+                                        if l1 <= R_SAFE_EPS || l2 <= R_SAFE_EPS {
+                                            continue;
+                                        }
+                                        let v1x = d1x / l1;
+                                        let v1y = d1y / l1;
+                                        let v1z = d1z / l1;
+                                        let v2x = d2x / l2;
+                                        let v2y = d2y / l2;
+                                        let v2z = d2z / l2;
+                                        let cos_th = (v1x * v2x + v1y * v2y + v1z * v2z).clamp(-1.0, 1.0);
+                                        let (ang, dang_dnegcos) = smoothstep_up(-cos_th, 0.5, 1.0);
+                                        if ang <= 0.0 && dang_dnegcos == 0.0 {
+                                            continue;
+                                        }
+                                        let e_term = s * w_hb * br * ang;
+                                        bd.hbond += e_term;
+                                        if ang > 0.0 {
+                                            bd.hbond_count += 1;
+                                        }
+                                        if let Some(g) = grad.as_deref_mut() {
+                                            // Radial derivative wrt li
+                                            if inv_r > 0.0 {
+                                                let dr_coeff = (ds * br + s * dbr) * w_hb * ang * inv_r;
+                                                gli_x += dr_coeff * ux;
+                                                gli_y += dr_coeff * uy;
+                                                gli_z += dr_coeff * uz;
                                             }
-                                            let v1x = d1x / l1;
-                                            let v1y = d1y / l1;
-                                            let v1z = d1z / l1;
-                                            let v2x = d2x / l2;
-                                            let v2y = d2y / l2;
-                                            let v2z = d2z / l2;
-                                            let cos_th = (v1x * v2x + v1y * v2y + v1z * v2z).clamp(-1.0, 1.0);
-                                            let (ang, dang_dnegcos) = smoothstep_up(-cos_th, 0.5, 1.0);
-                                            if ang <= 0.0 && dang_dnegcos == 0.0 {
-                                                continue;
-                                            }
-                                            let e_term = s * w_hb * br * ang;
-                                            bd.hbond += e_term;
-                                            if ang > 0.0 {
-                                                bd.hbond_count += 1;
-                                            }
-                                            if compute_grad {
-                                                // Radial derivative wrt li
-                                                if inv_r > 0.0 {
-                                                    let dr_coeff = (ds * br + s * dbr) * w_hb * ang * inv_r;
-                                                    grad[li][0] += dr_coeff * ux;
-                                                    grad[li][1] += dr_coeff * uy;
-                                                    grad[li][2] += dr_coeff * uz;
-                                                }
-                                                // Angular derivative wrt D=li and H=h_idx
-                                                if dang_dnegcos != 0.0 {
-                                                    let alpha = s * w_hb * br * (-dang_dnegcos); // dE/d(cos_th)
-                                                    let g_dx = (v2x - cos_th * v1x) / l1;
-                                                    let g_dy = (v2y - cos_th * v1y) / l1;
-                                                    let g_dz = (v2z - cos_th * v1z) / l1;
-                                                    let g_ax = (v1x - cos_th * v2x) / l2;
-                                                    let g_ay = (v1y - cos_th * v2y) / l2;
-                                                    let g_az = (v1z - cos_th * v2z) / l2;
-                                                    grad[li][0] += alpha * g_dx;
-                                                    grad[li][1] += alpha * g_dy;
-                                                    grad[li][2] += alpha * g_dz;
-                                                    grad[h_idx][0] -= alpha * (g_dx + g_ax);
-                                                    grad[h_idx][1] -= alpha * (g_dy + g_ay);
-                                                    grad[h_idx][2] -= alpha * (g_dz + g_az);
-                                                }
+                                            // Angular derivative wrt D=li and H=h_idx
+                                            if dang_dnegcos != 0.0 {
+                                                let alpha = s * w_hb * br * (-dang_dnegcos); // dE/d(cos_th)
+                                                let g_dx = (v2x - cos_th * v1x) / l1;
+                                                let g_dy = (v2y - cos_th * v1y) / l1;
+                                                let g_dz = (v2z - cos_th * v1z) / l1;
+                                                let g_ax = (v1x - cos_th * v2x) / l2;
+                                                let g_ay = (v1y - cos_th * v2y) / l2;
+                                                let g_az = (v1z - cos_th * v2z) / l2;
+                                                gli_x += alpha * g_dx;
+                                                gli_y += alpha * g_dy;
+                                                gli_z += alpha * g_dz;
+                                                g[h_idx][0] -= alpha * (g_dx + g_ax);
+                                                g[h_idx][1] -= alpha * (g_dy + g_ay);
+                                                g[h_idx][2] -= alpha * (g_dz + g_az);
                                             }
                                         }
                                     }
-                                    // Case B: Receptor is donor (D = rp, H = hp fixed), Ligand is acceptor (A = li)
-                                    if is_r_don_l_acc {
-                                        for &hp in &self.rec_heavy_donor_h_coords[rj] {
-                                            let d1x = rp[0] - hp[0];
-                                            let d1y = rp[1] - hp[1];
-                                            let d1z = rp[2] - hp[2];
-                                            let l1 = (d1x * d1x + d1y * d1y + d1z * d1z).sqrt();
-                                            let d2x = lp[0] - hp[0];
-                                            let d2y = lp[1] - hp[1];
-                                            let d2z = lp[2] - hp[2];
-                                            let l2 = (d2x * d2x + d2y * d2y + d2z * d2z).sqrt();
-                                            if l1 <= R_SAFE_EPS || l2 <= R_SAFE_EPS {
-                                                continue;
+                                }
+                                // Case B: Receptor is donor (D = rp, H = hp fixed), Ligand is acceptor (A = li)
+                                if is_r_don_l_acc {
+                                    let rj = h_orig[idx] as usize;
+                                    for &hp in &self.rec_heavy_donor_h_coords[rj] {
+                                        let d1x = rpx - hp[0];
+                                        let d1y = rpy - hp[1];
+                                        let d1z = rpz - hp[2];
+                                        let l1 = (d1x * d1x + d1y * d1y + d1z * d1z).sqrt();
+                                        let d2x = lpx - hp[0];
+                                        let d2y = lpy - hp[1];
+                                        let d2z = lpz - hp[2];
+                                        let l2 = (d2x * d2x + d2y * d2y + d2z * d2z).sqrt();
+                                        if l1 <= R_SAFE_EPS || l2 <= R_SAFE_EPS {
+                                            continue;
+                                        }
+                                        let v1x = d1x / l1;
+                                        let v1y = d1y / l1;
+                                        let v1z = d1z / l1;
+                                        let v2x = d2x / l2;
+                                        let v2y = d2y / l2;
+                                        let v2z = d2z / l2;
+                                        let cos_th = (v1x * v2x + v1y * v2y + v1z * v2z).clamp(-1.0, 1.0);
+                                        let (ang, dang_dnegcos) = smoothstep_up(-cos_th, 0.5, 1.0);
+                                        if ang <= 0.0 && dang_dnegcos == 0.0 {
+                                            continue;
+                                        }
+                                        let e_term = s * w_hb * br * ang;
+                                        bd.hbond += e_term;
+                                        if ang > 0.0 {
+                                            bd.hbond_count += 1;
+                                        }
+                                        if compute_grad {
+                                            if inv_r > 0.0 {
+                                                let dr_coeff = (ds * br + s * dbr) * w_hb * ang * inv_r;
+                                                gli_x += dr_coeff * ux;
+                                                gli_y += dr_coeff * uy;
+                                                gli_z += dr_coeff * uz;
                                             }
-                                            let v1x = d1x / l1;
-                                            let v1y = d1y / l1;
-                                            let v1z = d1z / l1;
-                                            let v2x = d2x / l2;
-                                            let v2y = d2y / l2;
-                                            let v2z = d2z / l2;
-                                            let cos_th = (v1x * v2x + v1y * v2y + v1z * v2z).clamp(-1.0, 1.0);
-                                            let (ang, dang_dnegcos) = smoothstep_up(-cos_th, 0.5, 1.0);
-                                            if ang <= 0.0 && dang_dnegcos == 0.0 {
-                                                continue;
-                                            }
-                                            let e_term = s * w_hb * br * ang;
-                                            bd.hbond += e_term;
-                                            if ang > 0.0 {
-                                                bd.hbond_count += 1;
-                                            }
-                                            if compute_grad {
-                                                if inv_r > 0.0 {
-                                                    let dr_coeff = (ds * br + s * dbr) * w_hb * ang * inv_r;
-                                                    grad[li][0] += dr_coeff * ux;
-                                                    grad[li][1] += dr_coeff * uy;
-                                                    grad[li][2] += dr_coeff * uz;
-                                                }
-                                                if dang_dnegcos != 0.0 {
-                                                    let alpha = s * w_hb * br * (-dang_dnegcos);
-                                                    let g_ax = (v1x - cos_th * v2x) / l2;
-                                                    let g_ay = (v1y - cos_th * v2y) / l2;
-                                                    let g_az = (v1z - cos_th * v2z) / l2;
-                                                    grad[li][0] += alpha * g_ax;
-                                                    grad[li][1] += alpha * g_ay;
-                                                    grad[li][2] += alpha * g_az;
-                                                }
+                                            if dang_dnegcos != 0.0 {
+                                                let alpha = s * w_hb * br * (-dang_dnegcos);
+                                                let g_ax = (v1x - cos_th * v2x) / l2;
+                                                let g_ay = (v1y - cos_th * v2y) / l2;
+                                                let g_az = (v1z - cos_th * v2z) / l2;
+                                                gli_x += alpha * g_ax;
+                                                gli_y += alpha * g_ay;
+                                                gli_z += alpha * g_az;
                                             }
                                         }
                                     }
@@ -560,49 +985,64 @@ impl NativeScorerV2Context {
                     }
                 }
             }
+            if let Some(g) = grad.as_deref_mut() {
+                g[li][0] += gli_x;
+                g[li][1] += gli_y;
+                g[li][2] += gli_z;
+            }
         }
 
         // 2. Optional distance-dependent electrostatics (w_elec != 0)
         if self.w_elec != 0.0 {
             let w_elec = self.w_elec;
+            let egrid = &self.rec_elec_grid;
+            let [_, e_ny, e_nz] = egrid.dims;
+            let e_offsets = &egrid.cell_offsets;
+            let e_rx = &egrid.rx;
+            let e_ry = &egrid.ry;
+            let e_rz = &egrid.rz;
+            let e_charges = &egrid.charges;
+
             for li in 0..self.n_lig_total {
                 let ql = self.lig_charges[li];
                 if ql == 0.0 {
                     continue;
                 }
                 let lp = lig_coords[li];
-                let (cx, cy, cz) = self.rec_elec_grid.cell_key(lp);
-                for dx in -1..=1 {
-                    for dy in -1..=1 {
-                        for dz in -1..=1 {
-                            let Some(bucket) = self.rec_elec_grid.cells.get(&(cx + dx, cy + dy, cz + dz)) else {
+                let Some((x0, x1, y0, y1, z0, z1)) = egrid.neighbor_bounds(lp) else {
+                    continue;
+                };
+                for ix in x0..=x1 {
+                    let x_off = ix * e_ny;
+                    for iy in y0..=y1 {
+                        let xy_off = (x_off + iy) * e_nz;
+                        let start = e_offsets[xy_off + z0] as usize;
+                        let end = e_offsets[xy_off + z1 + 1] as usize;
+                        for idx in start..end {
+                            let qr = e_charges[idx];
+                            if qr == 0.0 {
                                 continue;
-                            };
-                            for &rj in bucket {
-                                let qr = self.rec_all_charges[rj];
-                                if qr == 0.0 {
-                                    continue;
-                                }
-                                let rp = self.rec_all_coords[rj];
-                                let ux = lp[0] - rp[0];
-                                let uy = lp[1] - rp[1];
-                                let uz = lp[2] - rp[2];
-                                let r2 = ux * ux + uy * uy + uz * uz;
-                                if r2 >= r_cut_sq {
-                                    continue;
-                                }
-                                let r = r2.sqrt();
-                                let (s, ds) = switch_and_deriv(r, r_on, r_cut);
-                                let qprod = w_elec * COULOMB_CONST_DIV_4 * ql * qr;
-                                let denom = r2 + 1.0;
-                                let e_val = qprod / denom;
-                                bd.elec += s * e_val;
-                                if compute_grad && r > R_SAFE_EPS {
-                                    let de_dr = -2.0 * r * qprod / (denom * denom);
-                                    let coeff = (ds * e_val + s * de_dr) / r;
-                                    grad[li][0] += coeff * ux;
-                                    grad[li][1] += coeff * uy;
-                                    grad[li][2] += coeff * uz;
+                            }
+                            let ux = lp[0] - e_rx[idx];
+                            let uy = lp[1] - e_ry[idx];
+                            let uz = lp[2] - e_rz[idx];
+                            let r2 = ux * ux + uy * uy + uz * uz;
+                            if r2 >= r_cut_sq {
+                                continue;
+                            }
+                            let r = r2.sqrt();
+                            let (s, ds) = switch_and_deriv(r, r_on, r_cut);
+                            let qprod = w_elec * COULOMB_CONST_DIV_4 * ql * qr;
+                            let denom = r2 + 1.0;
+                            let e_val = qprod / denom;
+                            bd.elec += s * e_val;
+                            if compute_grad && r > R_SAFE_EPS {
+                                let de_dr = -2.0 * r * qprod / (denom * denom);
+                                let coeff = (ds * e_val + s * de_dr) / r;
+                                if let Some(g) = grad.as_deref_mut() {
+                                    g[li][0] += coeff * ux;
+                                    g[li][1] += coeff * uy;
+                                    g[li][2] += coeff * uz;
                                 }
                             }
                         }
@@ -645,17 +1085,19 @@ impl NativeScorerV2Context {
                 }
             }
             bd.internal += s * f_tot;
-            if compute_grad && inv_r > 0.0 {
-                let coeff = (ds * f_tot + s * df_dd) * inv_r;
-                let gx = coeff * ux;
-                let gy = coeff * uy;
-                let gz = coeff * uz;
-                grad[li][0] += gx;
-                grad[li][1] += gy;
-                grad[li][2] += gz;
-                grad[lk][0] -= gx;
-                grad[lk][1] -= gy;
-                grad[lk][2] -= gz;
+            if let Some(g) = grad.as_deref_mut() {
+                if inv_r > 0.0 {
+                    let coeff = (ds * f_tot + s * df_dd) * inv_r;
+                    let gx = coeff * ux;
+                    let gy = coeff * uy;
+                    let gz = coeff * uz;
+                    g[li][0] += gx;
+                    g[li][1] += gy;
+                    g[li][2] += gz;
+                    g[lk][0] -= gx;
+                    g[lk][1] -= gy;
+                    g[lk][2] -= gz;
+                }
             }
         }
 
@@ -675,17 +1117,19 @@ impl NativeScorerV2Context {
                 let pen = r_core - r;
                 let e_core = w_core_eff * pen * pen;
                 bd.internal += e_core;
-                if compute_grad && r > R_SAFE_EPS {
-                    let coeff = (-2.0 * w_core_eff * pen) / r;
-                    let gx = coeff * ux;
-                    let gy = coeff * uy;
-                    let gz = coeff * uz;
-                    grad[li][0] += gx;
-                    grad[li][1] += gy;
-                    grad[li][2] += gz;
-                    grad[lk][0] -= gx;
-                    grad[lk][1] -= gy;
-                    grad[lk][2] -= gz;
+                if let Some(g) = grad.as_deref_mut() {
+                    if r > R_SAFE_EPS {
+                        let coeff = (-2.0 * w_core_eff * pen) / r;
+                        let gx = coeff * ux;
+                        let gy = coeff * uy;
+                        let gz = coeff * uz;
+                        g[li][0] += gx;
+                        g[li][1] += gy;
+                        g[li][2] += gz;
+                        g[lk][0] -= gx;
+                        g[lk][1] -= gy;
+                        g[lk][2] -= gz;
+                    }
                 }
             }
         }
@@ -700,9 +1144,9 @@ impl NativeScorerV2Context {
                     let excess = delta.abs() - self.box_half[axis];
                     if excess > 0.0 {
                         bd.box_wall += wb * excess * excess;
-                        if compute_grad {
+                        if let Some(g) = grad.as_deref_mut() {
                             let sign = if delta >= 0.0 { 1.0 } else { -1.0 };
-                            grad[li][axis] += 2.0 * wb * excess * sign;
+                            g[li][axis] += 2.0 * wb * excess * sign;
                         }
                     }
                 }
@@ -711,7 +1155,7 @@ impl NativeScorerV2Context {
 
         bd.total_score =
             bd.gauss1 + bd.gauss2 + bd.repulsion + bd.hydrophobic + bd.hbond + bd.elec + bd.internal + bd.box_wall;
-        (bd, grad)
+        bd
     }
 }
 
@@ -839,8 +1283,43 @@ impl NativeScorerV2Context {
             return Err(PyValueError::new_err("invalid r_on / r_cut"));
         }
 
-        let rec_heavy_grid = SpatialGrid::build(&rh_vec, r_cut);
-        let rec_elec_grid = SpatialGrid::build(&ra_vec, r_cut);
+        let rec_heavy_grid = HeavyFlatSpatialGrid::build(
+            &rh_vec,
+            &rec_heavy_radii,
+            &rec_heavy_vdw,
+            &rec_heavy_hyd,
+            &rec_heavy_donor,
+            &rec_heavy_acceptor,
+            &rec_heavy_metal,
+            r_cut,
+        )
+        .map_err(PyValueError::new_err)?;
+        let rec_elec_grid = ElecFlatSpatialGrid::build(&ra_vec, &rec_all_charges, r_cut)
+            .map_err(PyValueError::new_err)?;
+        let receptor_grid_fingerprint = compute_receptor_grid_fingerprint(
+            &rh_vec,
+            &rec_heavy_radii,
+            &rec_heavy_vdw,
+            &rec_heavy_hyd,
+            &rec_heavy_donor,
+            &rec_heavy_acceptor,
+            &rec_heavy_metal,
+            box_center,
+            box_half,
+            r_on,
+            r_cut,
+            w_g1,
+            w_g2,
+            w_rep,
+            w_hyd,
+            w_hb,
+            w_elec,
+            w_box,
+            soft_rep_scale,
+            core_vdw_ratio,
+            w_core,
+            directional_hbond,
+        );
 
         Ok(Self {
             n_lig_total,
@@ -864,6 +1343,7 @@ impl NativeScorerV2Context {
             rec_all_coords: ra_vec,
             rec_all_charges,
             rec_elec_grid,
+            receptor_grid_fingerprint,
             internal_pairs,
             internal_rep_only_pairs,
             internal_rep_heavy_only_pairs,
@@ -1004,6 +1484,89 @@ mod tests {
             );
             let fd = (f_p - f_m) / (2.0 * eps);
             assert!((df - fd).abs() < 1.0e-6, "d={d} df={df} fd={fd}");
+        }
+    }
+
+    #[test]
+    fn flat_csr_spatial_grid_matches_hashmap_neighbor_order_exactly() {
+        use std::collections::HashMap;
+
+        let coords = vec![
+            [-12.3, 4.1, -0.5],
+            [0.0, 0.0, 0.0],
+            [7.99, 8.01, -7.99],
+            [-4.2, 11.4, 3.8],
+            [1.1, -2.2, 0.4],
+            [15.6, -9.8, 12.2],
+            [-12.1, 4.0, -0.2],
+        ];
+        let n = coords.len();
+        let radii = vec![1.7; n];
+        let vdw = vec![1.6; n];
+        let hyd = vec![true, false, true, false, true, false, true];
+        let donor = vec![false, true, false, true, false, false, false];
+        let acceptor = vec![false, true, false, false, false, true, false];
+        let metal = vec![false, false, false, false, false, true, false];
+        let cell_size = 8.0;
+        let inv = 1.0 / cell_size;
+
+        let flat = HeavyFlatSpatialGrid::build(
+            &coords, &radii, &vdw, &hyd, &donor, &acceptor, &metal, cell_size,
+        )
+        .expect("flat CSR grid build must succeed");
+
+        let mut hm: HashMap<(i32, i32, i32), Vec<usize>> = HashMap::new();
+        for (i, p) in coords.iter().enumerate() {
+            hm.entry((
+                (p[0] * inv).floor() as i32,
+                (p[1] * inv).floor() as i32,
+                (p[2] * inv).floor() as i32,
+            ))
+            .or_default()
+            .push(i);
+        }
+
+        let queries = [
+            [0.5, -0.5, 0.2],
+            [-11.0, 3.5, 0.0],
+            [8.0, 8.0, -8.0],
+            [100.0, 100.0, 100.0],
+            [-100.0, -100.0, -100.0],
+        ];
+        let [_, ny, nz] = flat.dims;
+        for q in queries {
+            let cx = (q[0] * inv).floor() as i32;
+            let cy = (q[1] * inv).floor() as i32;
+            let cz = (q[2] * inv).floor() as i32;
+            let mut expected = Vec::new();
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    for dz in -1..=1 {
+                        if let Some(bucket) = hm.get(&(cx + dx, cy + dy, cz + dz)) {
+                            expected.extend(bucket.iter().map(|&i| i as u32));
+                        }
+                    }
+                }
+            }
+            let mut observed = Vec::new();
+            if let Some((x0, x1, y0, y1, z0, z1)) = flat.neighbor_bounds(q) {
+                for ix in x0..=x1 {
+                    let x_off = ix * ny;
+                    for iy in y0..=y1 {
+                        let xy_off = (x_off + iy) * nz;
+                        let start = flat.cell_offsets[xy_off + z0] as usize;
+                        let end = flat.cell_offsets[xy_off + z1 + 1] as usize;
+                        for idx in start..end {
+                            let orig = flat.atom_indices[idx];
+                            assert_eq!(flat.rx[idx], coords[orig as usize][0]);
+                            assert_eq!(flat.ry[idx], coords[orig as usize][1]);
+                            assert_eq!(flat.rz[idx], coords[orig as usize][2]);
+                            observed.push(orig);
+                        }
+                    }
+                }
+            }
+            assert_eq!(observed, expected, "mismatch for query {q:?}");
         }
     }
 }
