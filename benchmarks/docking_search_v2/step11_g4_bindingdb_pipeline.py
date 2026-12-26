@@ -1452,6 +1452,9 @@ RCSB_FULL_QUERY = """query($ids:[String!]!){ entries(entry_ids:$ids){
     entity_poly{pdbx_seq_one_letter_code_can}
   }
 } }"""
+RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION = (
+    "betelgeuze.rcsb_graphql_chunk/v2_query_seq_schema_bound"
+)
 _RCSB_SESSION: requests.Session | None = None
 
 
@@ -1542,6 +1545,66 @@ def _normalize_entry(entry: Mapping[str, Any], *, with_sequences: bool = False) 
     return out
 
 
+def _rcsb_chunk_cache_key(
+    chunk: Sequence[str],
+    *,
+    query: str,
+    with_sequences: bool,
+    schema_version: str | None = None,
+) -> str:
+    """Hash chunk identity together with query, sequence mode, and schema version."""
+    resolved_schema_version = (
+        RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION
+        if schema_version is None
+        else schema_version
+    )
+    requested_ids = sorted({normalize_pdb_id(x) for x in chunk if x})
+    key_material = json.dumps(
+        {
+            "schema_version": str(resolved_schema_version),
+            "query_sha256": sha256_text(query),
+            "with_sequences": bool(with_sequences),
+            "requested_ids": requested_ids,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return sha256_text(key_material)[:20]
+
+
+def _rcsb_chunk_cache_provenance_valid(
+    chunk_payload: Any,
+    *,
+    expected_requested_ids: Sequence[str],
+    query: str,
+    with_sequences: bool,
+    schema_version: str | None = None,
+) -> bool:
+    """Fail-closed validation of a chunk's declared RCSB cache provenance."""
+    resolved_schema_version = (
+        RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION
+        if schema_version is None
+        else schema_version
+    )
+    if not isinstance(chunk_payload, Mapping):
+        return False
+    prov = chunk_payload.get("cache_provenance")
+    if not isinstance(prov, Mapping):
+        return False
+    if prov.get("schema_version") != resolved_schema_version:
+        return False
+    if prov.get("query_sha256") != sha256_text(query):
+        return False
+    if prov.get("with_sequences") is not bool(with_sequences):
+        return False
+    requested_ids = prov.get("requested_ids")
+    if not isinstance(requested_ids, list):
+        return False
+    if not all(isinstance(pid, str) for pid in requested_ids):
+        return False
+    return requested_ids == list(expected_requested_ids)
+
+
 def fetch_entries_graphql(
     pdb_ids: Sequence[str],
     *,
@@ -1549,6 +1612,7 @@ def fetch_entries_graphql(
     query: str,
     with_sequences: bool,
     batch_size: int = 50,
+    force: bool = False,
 ) -> dict[str, Any]:
     ids = sorted({normalize_pdb_id(x) for x in pdb_ids})
     if not ids:
@@ -1558,13 +1622,31 @@ def fetch_entries_graphql(
     entries: dict[str, Any] = {}
     missing: set[str] = set()
     request_count = 0
+    query_sha256 = sha256_text(query)
     chunks = [ids[i : i + batch_size] for i in range(0, len(ids), batch_size)]
     for chunk in chunks:
-        key = sha256_text(",".join(chunk))[:20]
+        key = _rcsb_chunk_cache_key(
+            chunk,
+            query=query,
+            with_sequences=with_sequences,
+            schema_version=RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+        )
         cp = cdir / f"chunk_{key}.json"
-        if cp.is_file():
-            chunk_payload = load_json(cp)
-        else:
+        chunk_payload = None
+        if not force and cp.is_file():
+            try:
+                cached_payload = load_json(cp)
+            except Exception:
+                cached_payload = None
+            if _rcsb_chunk_cache_provenance_valid(
+                cached_payload,
+                expected_requested_ids=chunk,
+                query=query,
+                with_sequences=with_sequences,
+                schema_version=RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+            ):
+                chunk_payload = cached_payload
+        if chunk_payload is None:
             payload = _rcsb_graphql(query, chunk)
             raw_entries = (payload.get("data") or {}).get("entries") or []
             chunk_map = {}
@@ -1580,6 +1662,12 @@ def fetch_entries_graphql(
                 "returned_count": len(chunk_map),
                 "entries": chunk_map,
                 "fetched_utc": now_utc(),
+                "cache_provenance": {
+                    "schema_version": RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+                    "query_sha256": query_sha256,
+                    "with_sequences": bool(with_sequences),
+                    "requested_ids": list(chunk),
+                },
             }
             write_json_atomic(cp, chunk_payload)
             request_count += 1
@@ -2819,7 +2907,7 @@ def run_rr7_audit_stage(*, force: bool = False) -> dict[str, Any]:
 
 
 G4_CONTACT_CACHE_PROTOCOL = (
-    "betelgeuze.g4_binding_sites/v3_pdb_comp_id_chain_mmcif_rcsb_bound"
+    "betelgeuze.g4_binding_sites/v4_pdb_comp_id_chain_mmcif_rcsb_v2_bound"
 )
 G4_CONTACT_RCSB_CACHE_SUBDIR = "rcsb_full_candidate"
 G4_CONTACT_RCSB_BATCH_SIZE = 100
@@ -2889,19 +2977,44 @@ def _contact_sites_expected_verified_pdbs(dd: Mapping[str, Any]) -> list[str]:
     return sorted(pdbs)
 
 
+def _rcsb_sorted_chunks(
+    pdb_ids: Sequence[str], *, batch_size: int
+) -> list[list[str]]:
+    ids = sorted({normalize_pdb_id(x) for x in pdb_ids if x})
+    return [ids[i : i + batch_size] for i in range(0, len(ids), batch_size)]
+
+
 def _rcsb_chunk_cache_paths(
     pdb_ids: Sequence[str],
     *,
-    cache_subdir: str = G4_CONTACT_RCSB_CACHE_SUBDIR,
-    batch_size: int = G4_CONTACT_RCSB_BATCH_SIZE,
+    cache_subdir: str | None = None,
+    batch_size: int | None = None,
+    query: str | None = None,
+    with_sequences: bool = True,
+    schema_version: str | None = None,
 ) -> dict[str, Path]:
-    ids = sorted({normalize_pdb_id(x) for x in pdb_ids if x})
-    cdir = CACHE / cache_subdir
+    resolved_subdir = (
+        G4_CONTACT_RCSB_CACHE_SUBDIR if cache_subdir is None else cache_subdir
+    )
+    resolved_batch_size = (
+        G4_CONTACT_RCSB_BATCH_SIZE if batch_size is None else batch_size
+    )
+    resolved_query = RCSB_FULL_QUERY if query is None else query
+    resolved_schema_version = (
+        RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION
+        if schema_version is None
+        else schema_version
+    )
+    cdir = CACHE / resolved_subdir
     out: dict[str, Path] = {}
-    for i in range(0, len(ids), batch_size):
-        chunk = ids[i : i + batch_size]
-        key = sha256_text(",".join(chunk))[:20]
-        rel = f"{cache_subdir}/chunk_{key}.json"
+    for chunk in _rcsb_sorted_chunks(pdb_ids, batch_size=resolved_batch_size):
+        key = _rcsb_chunk_cache_key(
+            chunk,
+            query=resolved_query,
+            with_sequences=with_sequences,
+            schema_version=resolved_schema_version,
+        )
+        rel = f"{resolved_subdir}/chunk_{key}.json"
         out[rel] = cdir / f"chunk_{key}.json"
     return out
 
@@ -2953,6 +3066,8 @@ def _contact_sites_cache_is_current() -> bool:
         return False
     if prov.get("rcsb_query_sha256") != sha256_text(RCSB_FULL_QUERY):
         return False
+    if prov.get("rcsb_chunk_schema_version") != RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION:
+        return False
     if not _is_sha256_hex(prov.get("rcsb_entries_canonical_sha256")):
         return False
     expected_pdbs = _contact_sites_expected_verified_pdbs(dd)
@@ -2993,14 +3108,21 @@ def _contact_sites_cache_is_current() -> bool:
                     recorded_mmcif[ref_pid]
                 ):
                     return False
+    expected_chunk_batches = _rcsb_sorted_chunks(
+        expected_pdbs, batch_size=G4_CONTACT_RCSB_BATCH_SIZE
+    )
     expected_chunks = _rcsb_chunk_cache_paths(expected_pdbs)
     recorded_chunks = prov.get("rcsb_metadata_chunk_sha256")
     if not isinstance(recorded_chunks, Mapping):
         return False
     if set(recorded_chunks.keys()) != set(expected_chunks.keys()):
         return False
+    if len(expected_chunk_batches) != len(expected_chunks):
+        return False
     live_entries: dict[str, Any] = {}
-    for rel, cp in expected_chunks.items():
+    for chunk_ids, (rel, cp) in zip(
+        expected_chunk_batches, expected_chunks.items(), strict=True
+    ):
         rec_sha = recorded_chunks[rel]
         if not _is_sha256_hex(rec_sha):
             return False
@@ -3013,6 +3135,14 @@ def _contact_sites_cache_is_current() -> bool:
         except Exception:
             return False
         if not isinstance(chunk_payload, Mapping):
+            return False
+        if not _rcsb_chunk_cache_provenance_valid(
+            chunk_payload,
+            expected_requested_ids=chunk_ids,
+            query=RCSB_FULL_QUERY,
+            with_sequences=True,
+            schema_version=RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+        ):
             return False
         cmap = chunk_payload.get("entries")
         if isinstance(cmap, Mapping):
@@ -3041,13 +3171,19 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
         query=RCSB_FULL_QUERY,
         with_sequences=True,
         batch_size=G4_CONTACT_RCSB_BATCH_SIZE,
+        force=force,
     )
     entries = full["entries"]
     mmcif_sha256: dict[str, str | None] = {}
     for pid in verified_pdbs:
         cif_path = STRUCT / f"{pid}.cif"
         mmcif_sha256[pid] = sha256_file(cif_path) if cif_path.is_file() else None
-    rcsb_chunk_paths = _rcsb_chunk_cache_paths(verified_pdbs)
+    rcsb_chunk_paths = _rcsb_chunk_cache_paths(
+        verified_pdbs,
+        query=RCSB_FULL_QUERY,
+        with_sequences=True,
+        schema_version=RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
     rcsb_metadata_chunk_sha256: dict[str, str | None] = {
         rel: (sha256_file(cp) if cp.is_file() else None)
         for rel, cp in rcsb_chunk_paths.items()
@@ -3247,6 +3383,7 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
             "rcsb_cache_subdir": G4_CONTACT_RCSB_CACHE_SUBDIR,
             "rcsb_batch_size": G4_CONTACT_RCSB_BATCH_SIZE,
             "rcsb_query_sha256": sha256_text(RCSB_FULL_QUERY),
+            "rcsb_chunk_schema_version": RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
             "rcsb_metadata_chunk_sha256": rcsb_metadata_chunk_sha256,
             "rcsb_entries_canonical_sha256": rcsb_entries_canonical_sha256,
         },
