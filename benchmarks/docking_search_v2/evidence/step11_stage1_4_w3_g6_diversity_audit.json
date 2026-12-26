@@ -3,8 +3,8 @@
   "stage": "STEP11_STAGE1_4_RESEARCH_DISCOVERY",
   "base_commit": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
   "branch": "w3/step11-stage1-4-g6-diversity-150",
-  "worker_code_commit_sha": "5b26b4ce1c808ffd6cbf87f7d26b16bd04f7ecfc",
-  "generated_at_utc": "2026-12-26T20:20:00Z",
+  "worker_code_commit_sha": "13c20a96e1d22724a0329ec2b1af9ec78e27950b",
+  "generated_at_utc": "2026-12-26T17:05:17Z",
   "label": "PROPOSED_V2_FEASIBILITY_ONLY",
   "proposed_v2_feasibility_only": true,
   "applied_to_stage1": false,
@@ -29022,9 +29022,9 @@
       "unique_sequences_2024_new_not_in_2025_prior": 3375
     },
     "mmseqs_search": {
-      "rows": 49285,
-      "output_sha256": "aa3a5cf36ad96bb730c72dea426f3637f5f7f8d2205e54dccd44b7b7993398fa",
-      "elapsed_sec": 4.722,
+      "rows": 461034,
+      "output_sha256": "0d6e82aed4de876a3f67f7e8e054115aebc2fbd98a27e08a335584393f8dcc6c",
+      "elapsed_sec": 25.568,
       "command": [
         "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
         "easy-search",
@@ -29049,150 +29049,24 @@
         "--threads",
         "4"
       ],
-      "parsed_rows": 49285,
-      "raw_hit_rows": 49285,
-      "qualifying_full_chain_span_rows": 13911,
-      "unique_qualifying_sequence_edges": 12826,
-      "query_fasta_sha256": "81aa9e7f96f3c8ca0f3946d838485425caea34918e597eafd92d21257ec8ed38",
+      "parsed_rows": 461034,
+      "raw_hit_rows": 461034,
+      "qualifying_full_chain_span_rows": 117056,
+      "unique_qualifying_sequence_edges": 95620,
+      "query_fasta_sha256": "0d067a7ee8594ee620379f21c938da60826ba66be5f2775aaef0869dda87128a",
       "target_fasta_sha256": "4fa561a2ecef707136de9c36f9958c2cf2fa63b3cde4964ec3047fb57c193a51"
     },
     "cluster_analysis": {
       "cluster_definition": "Connected components via shared core over 2024 entries and 2024+2025+prior/G4 unique sequences; sequence edges require core.is_full_chain_hit(fident>=0.30, span coverage>=0.80 both sides); novel = no prior_g4 or 2025 candidate pool sequence in component (2025 pool includes selected 2,800 + all 11,346 undownloaded sequences).",
-      "total_2024_entry_clusters": 2125,
-      "novel_independent_2024_entry_clusters": 1852,
-      "reference_linked_2024_entry_clusters": 273,
-      "novel_2024_entry_count": 2990,
-      "reference_linked_2024_entry_count": 3436,
-      "novel_clusters_with_2024_prefilter_passing_entries": 197,
-      "novel_2024_prefilter_passing_entry_count": 445,
-      "reference_linked_2024_prefilter_passing_entry_count": 1068,
+      "total_2024_entry_clusters": 1414,
+      "novel_independent_2024_entry_clusters": 759,
+      "reference_linked_2024_entry_clusters": 655,
+      "novel_2024_entry_count": 1454,
+      "reference_linked_2024_entry_count": 4972,
+      "novel_clusters_with_2024_prefilter_passing_entries": 65,
+      "novel_2024_prefilter_passing_entry_count": 106,
+      "reference_linked_2024_prefilter_passing_entry_count": 1407,
       "novel_2024_prefilter_passing_clusters": [
-        {
-          "cluster_id": "c24_7be7f5aebd43e2b6",
-          "n_candidate_entries": 198,
-          "n_prefilter_2024_entries": 103,
-          "prefilter_2024_entries": [
-            "7G2E",
-            "7G2F",
-            "7G2G",
-            "7G2J",
-            "7G2K",
-            "7G2L",
-            "7G2M",
-            "7G2N",
-            "7G2O",
-            "7G2P",
-            "7G2Q",
-            "7G2R",
-            "7G2S",
-            "7G2T",
-            "7G2U",
-            "7G2V",
-            "7G2W",
-            "7G2X",
-            "7G2Z",
-            "7G30"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3c317f997cca8067",
-          "n_candidate_entries": 34,
-          "n_prefilter_2024_entries": 25,
-          "prefilter_2024_entries": [
-            "8PL0",
-            "8PL2",
-            "8PL3",
-            "8PL4",
-            "8PL5",
-            "8PL7",
-            "8PL8",
-            "8PL9",
-            "8PLA",
-            "8PLB",
-            "8PLD",
-            "8PLE",
-            "8PLF",
-            "8PLG",
-            "8PLH",
-            "8PLJ",
-            "8PLK",
-            "8PLM",
-            "8PLQ",
-            "8PLS"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_ed17e4f8c07c0638",
-          "n_candidate_entries": 30,
-          "n_prefilter_2024_entries": 15,
-          "prefilter_2024_entries": [
-            "7GYJ",
-            "7GYK",
-            "7GYL",
-            "7GYM",
-            "7GYN",
-            "7GYO",
-            "7GYP",
-            "7GYQ",
-            "7GYR",
-            "7GYS",
-            "7GYT",
-            "7GYU",
-            "7GYV",
-            "7GYW",
-            "7GYX"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_dc0d47c092bc33ed",
-          "n_candidate_entries": 25,
-          "n_prefilter_2024_entries": 13,
-          "prefilter_2024_entries": [
-            "8OGN",
-            "8OGR",
-            "8OGS",
-            "8OGW",
-            "8OGZ",
-            "8OH1",
-            "8OHC",
-            "8OHE",
-            "8OHF",
-            "8OHG",
-            "8OHH",
-            "8OHJ",
-            "8OHK"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b5ce293cbe35b208",
-          "n_candidate_entries": 9,
-          "n_prefilter_2024_entries": 6,
-          "prefilter_2024_entries": [
-            "8RF3",
-            "8RF4",
-            "8RF5",
-            "8RF6",
-            "8RF8",
-            "8RFF"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_ea37786b562f0057",
-          "n_candidate_entries": 9,
-          "n_prefilter_2024_entries": 4,
-          "prefilter_2024_entries": [
-            "8RNK",
-            "8RNL",
-            "8RNQ",
-            "8RNR"
-          ],
-          "sequence_count": 1
-        },
         {
           "cluster_id": "c24_2a554ae319c1504d",
           "n_candidate_entries": 9,
@@ -29206,32 +29080,23 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_f8982b09080c50bb",
+          "cluster_id": "c24_3066c3d768413490",
           "n_candidate_entries": 8,
-          "n_prefilter_2024_entries": 7,
+          "n_prefilter_2024_entries": 2,
           "prefilter_2024_entries": [
-            "8S46",
-            "8S47",
-            "8S48",
-            "8S49",
-            "8S4A",
-            "8S4B",
-            "8S4C"
+            "8VZC",
+            "8VZE"
           ],
-          "sequence_count": 1
+          "sequence_count": 5
         },
         {
-          "cluster_id": "c24_3f12eaf2fa27b86a",
-          "n_candidate_entries": 7,
-          "n_prefilter_2024_entries": 5,
+          "cluster_id": "c24_bf9df0d9374389eb",
+          "n_candidate_entries": 8,
+          "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8CJJ",
-            "8CJK",
-            "8CJL",
-            "8CJM",
-            "8CJN"
+            "8XF4"
           ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_9850e5e90562581c",
@@ -29245,16 +29110,15 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_5824ddc23433f7e4",
-          "n_candidate_entries": 6,
-          "n_prefilter_2024_entries": 6,
+          "cluster_id": "c24_28eb86d167ad1a15",
+          "n_candidate_entries": 7,
+          "n_prefilter_2024_entries": 5,
           "prefilter_2024_entries": [
-            "8OPY",
-            "8OQN",
-            "8OQP",
-            "8OQR",
-            "8OQS",
-            "8PF8"
+            "8QD2",
+            "8QD3",
+            "8QD4",
+            "8QD8",
+            "8QD9"
           ],
           "sequence_count": 2
         },
@@ -29268,15 +29132,15 @@
           "sequence_count": 3
         },
         {
-          "cluster_id": "c24_20af60eb3a2203bd",
+          "cluster_id": "c24_45c6123d351b514d",
           "n_candidate_entries": 6,
           "n_prefilter_2024_entries": 3,
           "prefilter_2024_entries": [
-            "8S39",
-            "8S3A",
-            "8S3B"
+            "9BC9",
+            "9BCA",
+            "9BCC"
           ],
-          "sequence_count": 1
+          "sequence_count": 5
         },
         {
           "cluster_id": "c24_f065e492c42dd295",
@@ -29293,56 +29157,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_cac59b5cb0256773",
-          "n_candidate_entries": 6,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "9BN8",
-            "9BN9"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_2adca03b92dd366d",
-          "n_candidate_entries": 6,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XF4"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_e72e96cdc5c20ecd",
           "n_candidate_entries": 5,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8IXM"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3d13fe2c2898941f",
-          "n_candidate_entries": 5,
-          "n_prefilter_2024_entries": 5,
-          "prefilter_2024_entries": [
-            "8Q26",
-            "8Q2Z",
-            "8Q3D",
-            "8Q3S",
-            "8Q3T"
-          ],
-          "sequence_count": 7
-        },
-        {
-          "cluster_id": "c24_cd5788e557f610d0",
-          "n_candidate_entries": 5,
-          "n_prefilter_2024_entries": 5,
-          "prefilter_2024_entries": [
-            "8RDK",
-            "9FLB",
-            "9FLC",
-            "9FLQ",
-            "9FLR"
           ],
           "sequence_count": 1
         },
@@ -29366,6 +29185,18 @@
           "sequence_count": 1
         },
         {
+          "cluster_id": "c24_58234503ce4c9ddb",
+          "n_candidate_entries": 5,
+          "n_prefilter_2024_entries": 4,
+          "prefilter_2024_entries": [
+            "8YLJ",
+            "8YLK",
+            "8YLL",
+            "8YLM"
+          ],
+          "sequence_count": 3
+        },
+        {
           "cluster_id": "c24_d3c41f07d2a46f03",
           "n_candidate_entries": 5,
           "n_prefilter_2024_entries": 5,
@@ -29377,6 +29208,15 @@
             "9F96"
           ],
           "sequence_count": 1
+        },
+        {
+          "cluster_id": "c24_10d2d3203e1b011e",
+          "n_candidate_entries": 4,
+          "n_prefilter_2024_entries": 1,
+          "prefilter_2024_entries": [
+            "8FW8"
+          ],
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_7ac08a758b8bdf87",
@@ -29391,24 +29231,13 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_12f46c0e8f27edf8",
+          "cluster_id": "c24_7f9d36fe639cae61",
           "n_candidate_entries": 4,
-          "n_prefilter_2024_entries": 2,
+          "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8QD8",
-            "8QD9"
+            "8RVC"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_6e0b1a74214d5be7",
-          "n_candidate_entries": 4,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8QK2",
-            "8QKA"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_ea9203ffd6c3feba",
@@ -29420,125 +29249,34 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_712893fed33ac230",
+          "cluster_id": "c24_bc90d4bbdbb7e135",
           "n_candidate_entries": 4,
-          "n_prefilter_2024_entries": 3,
-          "prefilter_2024_entries": [
-            "8T5G",
-            "8T5R",
-            "8UC9"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c7c605f7086f4f9c",
-          "n_candidate_entries": 4,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VKD"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_6015dfabc1b6d057",
-          "n_candidate_entries": 4,
-          "n_prefilter_2024_entries": 4,
-          "prefilter_2024_entries": [
-            "8Z2H",
-            "8Z2I",
-            "8Z2J",
-            "8Z2K"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c58febfb13b2a4a0",
-          "n_candidate_entries": 3,
           "n_prefilter_2024_entries": 2,
           "prefilter_2024_entries": [
-            "8C41",
-            "8QMB"
+            "8TQV",
+            "8TR4"
           ],
-          "sequence_count": 9
+          "sequence_count": 2
         },
         {
-          "cluster_id": "c24_5bfc5396c2d85c80",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8CEW",
-            "8CF0"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3de05053602b1ab9",
+          "cluster_id": "c24_3ab31dcf667f9289",
           "n_candidate_entries": 3,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8FW8"
+            "8RYZ"
           ],
-          "sequence_count": 1
+          "sequence_count": 3
         },
         {
-          "cluster_id": "c24_497f40c7b6c92fb8",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8W4V",
-            "8W8K"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_77ac68aba601bf55",
+          "cluster_id": "c24_4b4a16daba4910f5",
           "n_candidate_entries": 3,
           "n_prefilter_2024_entries": 3,
           "prefilter_2024_entries": [
-            "8P11",
-            "8P1E",
-            "8P1F"
+            "8QFW",
+            "8S8A",
+            "9EM1"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5308ebb3d349ab42",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8PMZ"
-          ],
-          "sequence_count": 4
-        },
-        {
-          "cluster_id": "c24_780256d5510f11a3",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QB2"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_bdbefdd7797e0072",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8QCN",
-            "8QCO"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0f011ab5c49ae2c7",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 3,
-          "prefilter_2024_entries": [
-            "8QD2",
-            "8QD3",
-            "8QD4"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_a72580c3d93d63ac",
@@ -29550,53 +29288,15 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_2dcbdfbe2b42488e",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8R6V"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5532ff66e6d089be",
+          "cluster_id": "c24_d02046a112225f71",
           "n_candidate_entries": 3,
           "n_prefilter_2024_entries": 3,
           "prefilter_2024_entries": [
-            "8QXZ",
-            "8QY0",
-            "8QY1"
+            "8RE0",
+            "8RFK",
+            "8RG1"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_8d01038e68883285",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8RDN",
-            "8RDO"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_1705553eb60dffb1",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8TR4"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_a5fedf08d75ab8d5",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8U19",
-            "8U1I"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_48b6959bd505c6cc",
@@ -29604,43 +29304,6 @@
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8VR7"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b963c312e935156e",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VZE"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_800df5dc97009257",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8X74",
-            "8XC3"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_e58a3e84a09913bb",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8X9F"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3814ff378e14b5dd",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XE4"
           ],
           "sequence_count": 1
         },
@@ -29676,34 +29339,6 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_9b2d8bf48929cc5e",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "9F2H",
-            "9F2I"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_9e5fae0ef5731592",
-          "n_candidate_entries": 3,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9GN6"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c192f990bf7dd820",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8FOQ"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_7349b63be6cd6c8d",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 1,
@@ -29713,158 +29348,13 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_11a2f953f4ee5896",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8J7I",
-            "8J7L"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_7657283e74ccf8dd",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8JUC",
-            "8JVD"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0fb2360f128a9132",
+          "cluster_id": "c24_5332e16d6625f6f2",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8KGB"
+            "8Q2P"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3b2f0467fc8078d4",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8ORO",
-            "8OXN"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_6fb8740df0895afe",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8P3G"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5fb9dc855f27211f",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8PFL",
-            "8PFO"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_200da6a9c2a7f772",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8PQT"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_1d04985082e05935",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QK9"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_e5fbf901d3c2b785",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QWR"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_79938510e7c33f01",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8QY2",
-            "8QY3"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3eb1a839dd87edb5",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8R6J",
-            "8R6K"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_cd728d4fa0f67bb2",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8RE0",
-            "8RFK"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b090e3494c58ee7f",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8S8A",
-            "9EM1"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3eb2c4433b0eeab2",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8T7N"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b4c1a164a2f19c70",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8T9V",
-            "8TAB"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3a387c2c64e737b4",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8TCL",
-            "8TCM"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_5393450b411111c3",
@@ -29872,15 +29362,6 @@
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8TF1"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_15847171706a4804",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8U0K"
           ],
           "sequence_count": 1
         },
@@ -29894,23 +29375,13 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_39dcbf5a3937502b",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8VKA",
-            "8VKB"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_a7b7dff3cc649200",
+          "cluster_id": "c24_7a30ddb225ed7bb5",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8VQ1"
+            "8VCW"
           ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_0348d430812950f1",
@@ -29919,25 +29390,6 @@
           "prefilter_2024_entries": [
             "8W7W",
             "8WQ7"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_84d6a765c947d9d7",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8X36",
-            "8X37"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_630bcd7066c9a78c",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8X3X"
           ],
           "sequence_count": 1
         },
@@ -29952,32 +29404,13 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_7e7c2d9c6f0873cc",
+          "cluster_id": "c24_009211a683c60bd6",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "8YLJ"
+            "8YNV"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_01d0106f8e307494",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "8YLK",
-            "8YLL"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_fc8accada21eb587",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8YZA"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_8f89077109c6d888",
@@ -29990,51 +29423,13 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_85c85e1ffd9d2b9d",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "9B1U",
-            "9B1V"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_9528cf88b3e2b18f",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 2,
-          "prefilter_2024_entries": [
-            "9BCA",
-            "9BCC"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_87dbc18ad2253f74",
+          "cluster_id": "c24_41d574bc8defc68d",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
-            "9BHY"
+            "9BKQ"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_bf0b8ac3ad9383fa",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9C6W"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_cc4e9d2ef7568d35",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9EXX"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_bd8a9418620a40cf",
@@ -30046,32 +29441,14 @@
           "sequence_count": 2
         },
         {
-          "cluster_id": "c24_e8180c70e48495a2",
+          "cluster_id": "c24_f544a0b9768e33e8",
           "n_candidate_entries": 2,
           "n_prefilter_2024_entries": 2,
           "prefilter_2024_entries": [
-            "9GKV",
-            "9GKY"
+            "9FB8",
+            "9FI9"
           ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b8a1bd0340f2dd73",
-          "n_candidate_entries": 2,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9GKX"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_a8255472e4bc7dc7",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "7SZW"
-          ],
-          "sequence_count": 1
+          "sequence_count": 2
         },
         {
           "cluster_id": "c24_d52e33bcc193aa94",
@@ -30083,110 +29460,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_c90d3bdae7f486f2",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8CO5"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_dfecbfae5207569b",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8CX8"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_e9df40181e7f27e8",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8CYO"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_8595c4d29ccc28a0",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8DIO"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_fe27314e88a1e297",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8FMU"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b23688d0c3179ea9",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8FOR"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_f98d4a4b9af2a010",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8G4A"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_b6043b38c479ee2f",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8GDL"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5e3482569253fa40",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8I2B"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0a03d56c8c84adf2",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8IT9"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0624b48579db97db",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8IVH"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_edd87722cf2ac137",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8J2V"
           ],
           "sequence_count": 1
         },
@@ -30209,38 +29487,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_10b477bd7c363d4f",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8K2E"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_09431f1a49ed72d6",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8K62"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_22b6d35e8482343a",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8KAP"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_ad70f119242a841d",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8OXT"
           ],
           "sequence_count": 1
         },
@@ -30263,24 +29514,6 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_697effd62befc163",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8PAJ"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c9f59cf08aceb40d",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8PAK"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_7c40443f75348a1c",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
@@ -30299,24 +29532,6 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_d7f373435f6931ff",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8Q2P"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_4133616399bffcf2",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QFW"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_bb0c9fd54f2b8896",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
@@ -30324,105 +29539,6 @@
             "8QFZ"
           ],
           "sequence_count": 2
-        },
-        {
-          "cluster_id": "c24_6bc76887cea4f263",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QIC"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_fb32058e100e8667",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8QXY"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_7fef280dbb905f99",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RG1"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_679ab5d63ebee024",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RHR"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_9a6c938215544040",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RPC"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_536712ab89743acc",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RQQ"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0e407af227d7f686",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RVC"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_b9c28bb3aea4b19d",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8RYZ"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_7f565bb4afdcf36c",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8S6J"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5bf841f593408746",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8S7F"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_90d90b8e8b317281",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8SBT"
-          ],
-          "sequence_count": 1
         },
         {
           "cluster_id": "c24_36650aae3702abb6",
@@ -30434,51 +29550,6 @@
           "sequence_count": 2
         },
         {
-          "cluster_id": "c24_9ffd0bcdb23b3135",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8SSV"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_90df6f5a5db4cdab",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8T0N"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_e9d6e42df1591580",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8T0T"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_53a1357ee2cceb0b",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8TAT"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_d549a45d0bc52cb5",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8TBA"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_0e71ee78830141b1",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
@@ -30488,65 +29559,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_f61b86017c4d0048",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8TQV"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_56706362cb5cefea",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8U78"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_1adaf8b8abea4c38",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8UMJ"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_8ddc89b514d30b64",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8UMK"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_9eef760af9a67dfe",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8UML"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_71a85f4ec228a9cf",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8UMM"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c59035c30a83180e",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8UMN"
           ],
           "sequence_count": 1
         },
@@ -30578,78 +29595,6 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_da3ff0c0dfc32e22",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VCW"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_761ee8bf5d7f7272",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VL7"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_f05fc55a4ac49e75",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VO3"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_66fdf94294ccd98f",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VR3"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_23cba35cf3953ed3",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VR5"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_7fab4edbfb3540e1",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VWK"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_3844dcf73299c7cc",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8VZC"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_a1b69ce23f484701",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8W0Z"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_3ff9683ad1efa9a2",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
@@ -30659,128 +29604,11 @@
           "sequence_count": 2
         },
         {
-          "cluster_id": "c24_8b19c29728928f1e",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8WDW"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_403d4d2c956c0410",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8WR2"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5530d6f82121bc2d",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8X35"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_696f4a1827c08bb3",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8X92"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_88d0cc6c768b8802",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XBK"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_cf0402c1b60cf36a",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XDX"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_18e82b95dabfee1b",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XFD"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_fc69850ebd95ba0f",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8XYN"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_24f4149732cad471",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8Y2S"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_c01d96661e174067",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8Y9O"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_93f459e828eb847a",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "8YLA"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_903354525a67d3d0",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8YLM"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_0596b72eeb3f40cd",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8YNV"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_74f61df87a7d7f9c",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8Z2G"
           ],
           "sequence_count": 1
         },
@@ -30803,29 +29631,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_19e2853760547c48",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "8ZFW"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_f592fe5ecfc76c62",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "9BA3"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_58aefd472325c860",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9BC9"
           ],
           "sequence_count": 1
         },
@@ -30839,47 +29649,11 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_e439a1f620c65e63",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9BKQ"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_6ef088d59749cdea",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9BR7"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_792c0d280c8dfab6",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
           "prefilter_2024_entries": [
             "9BUN"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_805b5ac1572a6f64",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9C1W"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_939586f5444293bf",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9C4P"
           ],
           "sequence_count": 1
         },
@@ -30911,69 +29685,6 @@
           "sequence_count": 1
         },
         {
-          "cluster_id": "c24_6810b3273ecc3ecc",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9EXY"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_8d40f43b782d8db8",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9F0F"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_08a60f58dcaddd04",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9FB8"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_e5f7fdc5c9ac54f4",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9FBX"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_d4101eb06ccac921",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9FI9"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_1b0cdde4f550be2d",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9FLT"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_f99579e1106d2e43",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9H8Q"
-          ],
-          "sequence_count": 1
-        },
-        {
           "cluster_id": "c24_73fe507829c33694",
           "n_candidate_entries": 1,
           "n_prefilter_2024_entries": 1,
@@ -30981,78 +29692,33 @@
             "9IIA"
           ],
           "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_421b65d0b3015a84",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9J6I"
-          ],
-          "sequence_count": 1
-        },
-        {
-          "cluster_id": "c24_5a0aa962f298a90e",
-          "n_candidate_entries": 1,
-          "n_prefilter_2024_entries": 1,
-          "prefilter_2024_entries": [
-            "9K1J"
-          ],
-          "sequence_count": 1
         }
       ],
       "reference_linked_clusters_by_source": {
-        "prior_g4": 195,
-        "pool_2025_undownloaded": 236,
-        "pool_2025_selected2800": 117
+        "prior_g4": 418,
+        "pool_2025_undownloaded": 518,
+        "pool_2025_selected2800": 201
       },
       "reference_linked_entries_by_source": {
-        "prior_g4": 3051,
-        "pool_2025_undownloaded": 3282,
-        "pool_2025_selected2800": 2692
+        "prior_g4": 4191,
+        "pool_2025_undownloaded": 4380,
+        "pool_2025_selected2800": 3425
       },
       "novel_entry_cluster_size_stats": {
-        "n": 1852,
+        "n": 759,
         "min": 1.0,
         "median": 1.0,
-        "max": 198.0,
-        "mean": 1.6144708423326133
+        "max": 42.0,
+        "mean": 1.9156785243741765
       },
       "reference_linked_entry_cluster_size_stats": {
-        "n": 273,
+        "n": 655,
         "min": 1.0,
-        "median": 4.0,
-        "max": 431.0,
-        "mean": 12.586080586080586
+        "median": 2.0,
+        "max": 652.0,
+        "mean": 7.590839694656489
       },
       "top_20_novel_2024_clusters": [
-        {
-          "cluster_id": "c24_7be7f5aebd43e2b6",
-          "n_candidate_entries": 198,
-          "n_prefilter_2024_entries": 103,
-          "candidate_entries": [
-            "7G2E",
-            "7G2F",
-            "7G2G",
-            "7G2I",
-            "7G2J",
-            "7G2K",
-            "7G2L",
-            "7G2M",
-            "7G2N",
-            "7G2O",
-            "7G2P",
-            "7G2Q",
-            "7G2R",
-            "7G2S",
-            "7G2T",
-            "7G2U",
-            "7G2V",
-            "7G2W",
-            "7G2X",
-            "7G2Y"
-          ]
-        },
         {
           "cluster_id": "c24_af275937eff884a8",
           "n_candidate_entries": 42,
@@ -31081,91 +29747,13 @@
           ]
         },
         {
-          "cluster_id": "c24_3c317f997cca8067",
-          "n_candidate_entries": 34,
-          "n_prefilter_2024_entries": 25,
-          "candidate_entries": [
-            "8PDD",
-            "8PL0",
-            "8PL1",
-            "8PL2",
-            "8PL3",
-            "8PL4",
-            "8PL5",
-            "8PL6",
-            "8PL7",
-            "8PL8",
-            "8PL9",
-            "8PLA",
-            "8PLB",
-            "8PLC",
-            "8PLD",
-            "8PLE",
-            "8PLF",
-            "8PLG",
-            "8PLH",
-            "8PLI"
-          ]
-        },
-        {
-          "cluster_id": "c24_ed17e4f8c07c0638",
-          "n_candidate_entries": 30,
-          "n_prefilter_2024_entries": 15,
-          "candidate_entries": [
-            "7GY4",
-            "7GY5",
-            "7GY6",
-            "7GY7",
-            "7GY8",
-            "7GY9",
-            "7GYA",
-            "7GYB",
-            "7GYC",
-            "7GYD",
-            "7GYE",
-            "7GYF",
-            "7GYG",
-            "7GYH",
-            "7GYI",
-            "7GYJ",
-            "7GYK",
-            "7GYL",
-            "7GYM",
-            "7GYN"
-          ]
-        },
-        {
-          "cluster_id": "c24_dc0d47c092bc33ed",
-          "n_candidate_entries": 25,
-          "n_prefilter_2024_entries": 13,
-          "candidate_entries": [
-            "8OGK",
-            "8OGN",
-            "8OGO",
-            "8OGP",
-            "8OGQ",
-            "8OGR",
-            "8OGS",
-            "8OGT",
-            "8OGU",
-            "8OGV",
-            "8OGW",
-            "8OGY",
-            "8OGZ",
-            "8OH0",
-            "8OH1",
-            "8OHB",
-            "8OHC",
-            "8OHE",
-            "8OHF",
-            "8OHG"
-          ]
-        },
-        {
-          "cluster_id": "c24_517b7a601f2fb7f3",
-          "n_candidate_entries": 17,
+          "cluster_id": "c24_8527e7d6bde57653",
+          "n_candidate_entries": 20,
           "n_prefilter_2024_entries": 0,
           "candidate_entries": [
+            "8G8H",
+            "8G8J",
+            "8GBF",
             "8UJT",
             "8UJV",
             "8UJX",
@@ -31205,51 +29793,71 @@
           ]
         },
         {
-          "cluster_id": "c24_63a8e4ce5b5391e8",
+          "cluster_id": "c24_734097542c9f0c93",
+          "n_candidate_entries": 11,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "8WBK",
+            "8WBL",
+            "8WBM",
+            "8WBN",
+            "8WBO",
+            "8WBQ",
+            "8WBR",
+            "8WBS",
+            "8WBT",
+            "8WNH",
+            "8WWS"
+          ]
+        },
+        {
+          "cluster_id": "c24_9c52a9e2ced24f3c",
+          "n_candidate_entries": 10,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "8Q3H",
+            "8QOP",
+            "8QOS",
+            "8QOU",
+            "8QOV",
+            "8YRC",
+            "9BJY",
+            "9BK4",
+            "9BK8",
+            "9BKH"
+          ]
+        },
+        {
+          "cluster_id": "c24_b44fc77311d1ba5b",
+          "n_candidate_entries": 10,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "8UOO",
+            "8UOR",
+            "8UOU",
+            "8UOW",
+            "8UP3",
+            "8UP6",
+            "8UP7",
+            "8UP8",
+            "8UP9",
+            "8UPC"
+          ]
+        },
+        {
+          "cluster_id": "c24_763cff6be2f853f1",
           "n_candidate_entries": 9,
           "n_prefilter_2024_entries": 0,
           "candidate_entries": [
-            "8JJA",
-            "8JJK",
-            "8JK5",
-            "8JK8",
-            "8JK9",
-            "8JKA",
-            "8JKP",
-            "8JKR",
-            "8YT5"
-          ]
-        },
-        {
-          "cluster_id": "c24_b5ce293cbe35b208",
-          "n_candidate_entries": 9,
-          "n_prefilter_2024_entries": 6,
-          "candidate_entries": [
-            "8RF2",
-            "8RF3",
-            "8RF4",
-            "8RF5",
-            "8RF6",
-            "8RF8",
-            "8RFC",
-            "8RFD",
-            "8RFF"
-          ]
-        },
-        {
-          "cluster_id": "c24_ea37786b562f0057",
-          "n_candidate_entries": 9,
-          "n_prefilter_2024_entries": 4,
-          "candidate_entries": [
-            "8RNJ",
-            "8RNK",
-            "8RNL",
-            "8RNM",
-            "8RNN",
-            "8RNO",
-            "8RNP",
-            "8RNQ",
-            "8RNR"
+            "8W6Q",
+            "8W6S",
+            "8W6U",
+            "8W74",
+            "8W7O",
+            "8W7Q",
+            "8W7T",
+            "8WPT",
+            "8WPV"
           ]
         },
         {
@@ -31269,21 +29877,6 @@
           ]
         },
         {
-          "cluster_id": "c24_0f1f51fff9f2728b",
-          "n_candidate_entries": 8,
-          "n_prefilter_2024_entries": 0,
-          "candidate_entries": [
-            "8K7E",
-            "8K7F",
-            "8K7G",
-            "8K7H",
-            "8K7I",
-            "8K7J",
-            "8K7K",
-            "8K7L"
-          ]
-        },
-        {
           "cluster_id": "c24_5c4def102074966b",
           "n_candidate_entries": 8,
           "n_prefilter_2024_entries": 0,
@@ -31299,32 +29892,47 @@
           ]
         },
         {
-          "cluster_id": "c24_f8982b09080c50bb",
+          "cluster_id": "c24_3066c3d768413490",
           "n_candidate_entries": 8,
-          "n_prefilter_2024_entries": 7,
+          "n_prefilter_2024_entries": 2,
           "candidate_entries": [
-            "8S45",
-            "8S46",
-            "8S47",
-            "8S48",
-            "8S49",
-            "8S4A",
-            "8S4B",
-            "8S4C"
+            "8VZA",
+            "8VZB",
+            "8VZC",
+            "8VZD",
+            "8VZE",
+            "8VZF",
+            "8VZH",
+            "8VZI"
           ]
         },
         {
-          "cluster_id": "c24_3f12eaf2fa27b86a",
-          "n_candidate_entries": 7,
-          "n_prefilter_2024_entries": 5,
+          "cluster_id": "c24_bf9df0d9374389eb",
+          "n_candidate_entries": 8,
+          "n_prefilter_2024_entries": 1,
           "candidate_entries": [
-            "8CJI",
-            "8CJJ",
-            "8CJK",
-            "8CJL",
-            "8CJM",
-            "8CJN",
-            "8CJO"
+            "8XET",
+            "8XEU",
+            "8XF4",
+            "8XF7",
+            "8XF8",
+            "8XF9",
+            "8XFA",
+            "8XFI"
+          ]
+        },
+        {
+          "cluster_id": "c24_f2655e321a17427f",
+          "n_candidate_entries": 7,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "8BTM",
+            "8K51",
+            "8K56",
+            "8OOM",
+            "8OSV",
+            "8OSZ",
+            "8OT2"
           ]
         },
         {
@@ -31342,6 +29950,20 @@
           ]
         },
         {
+          "cluster_id": "c24_7728f3ceb27a974f",
+          "n_candidate_entries": 7,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "8JA1",
+            "8JA2",
+            "8KGT",
+            "8WWO",
+            "8XRG",
+            "8XRH",
+            "8YIK"
+          ]
+        },
+        {
           "cluster_id": "c24_9850e5e90562581c",
           "n_candidate_entries": 7,
           "n_prefilter_2024_entries": 3,
@@ -31356,17 +29978,31 @@
           ]
         },
         {
-          "cluster_id": "c24_da9cfa043ec54d92",
+          "cluster_id": "c24_72f041db8e7e868e",
           "n_candidate_entries": 7,
           "n_prefilter_2024_entries": 0,
           "candidate_entries": [
-            "8QI9",
-            "8QIA",
-            "8QIB",
-            "8QIF",
-            "8QIG",
-            "8QIH",
-            "8QII"
+            "8PRB",
+            "8PRC",
+            "8PRM",
+            "8PRO",
+            "8PRQ",
+            "8PRR",
+            "8PRT"
+          ]
+        },
+        {
+          "cluster_id": "c24_28eb86d167ad1a15",
+          "n_candidate_entries": 7,
+          "n_prefilter_2024_entries": 5,
+          "candidate_entries": [
+            "8QD2",
+            "8QD3",
+            "8QD4",
+            "8QD8",
+            "8QD9",
+            "8QDA",
+            "8QDB"
           ]
         },
         {
@@ -31395,6 +30031,20 @@
             "8VCQ",
             "8VCS",
             "8VCU"
+          ]
+        },
+        {
+          "cluster_id": "c24_69de8309f71865b0",
+          "n_candidate_entries": 7,
+          "n_prefilter_2024_entries": 0,
+          "candidate_entries": [
+            "9AYN",
+            "9AYO",
+            "9AYP",
+            "9AZ5",
+            "9B06",
+            "9B10",
+            "9B1P"
           ]
         }
       ]
@@ -31517,8 +30167,8 @@
           "posebusters_or_leakage_asserted": false,
           "entries_2024": 6426,
           "prefilter_passing_entries_2024": 1513,
-          "novel_2024_entry_clusters": 1852,
-          "novel_2024_clusters_with_prefilter_passing_entries": 197,
+          "novel_2024_entry_clusters": 759,
+          "novel_2024_clusters_with_prefilter_passing_entries": 65,
           "frozen_cutoff_unchanged": true
         },
         "nonprefilter_10980_scope_status": "UNSAMPLED_NONPREFILTER_10980: 0 entries have eligible Stage-1 passing ligand under metadata re-evaluation; their 1597 novel clusters remain UNKNOWN_SEPARATE_SCOPE (not downloaded/audited).",
@@ -31527,7 +30177,7 @@
           "Step A \u2014 current post-2025 cluster-first pool: realized best 51 independent clusters across five baselines; exact deficits {'default_47': 134, 'seq_id_mode_89': 113, 'global_pairwise_82': 114, 'span_sensitivity_A_120': 100, 'span_sensitivity_B_118': 99}. NO-GO for >=150 independent clusters from this pool under frozen thresholds.",
           "Step B \u2014 prefilter-passing 366 novel tail: 32 novel clusters max; all 32 covered by 39 deterministic representatives; upper bound if all 32 were clean is still below 150 for all baselines; realized subset limited by structural/PB/leakage attrition.",
           "Step C \u2014 non-prefilter 10,980 entries: 1597 novel clusters exist in sequence space, but 0/10,980 pass Stage-1 ligand prefilter; accessing them requires an owner-approved protocol/prefilter change and is NOT applied.",
-          "Step D \u2014 2024 temporal cutoff sensitivity (metadata+sequence only): 1852 novel 2024 clusters overall, 197 with prefilter-passing 2024 entries; requires protocol v2 temporal-cutoff approval plus full mmCIF/PB/leakage audit; currently PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY and not applied to Stage 1.",
+          "Step D \u2014 2024 temporal cutoff sensitivity (metadata+sequence only): 759 novel 2024 clusters overall, 65 with prefilter-passing 2024 entries; requires protocol v2 temporal-cutoff approval plus full mmCIF/PB/leakage audit; currently PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY and not applied to Stage 1.",
           "Step E \u2014 binding-site 3D verification: prior/G4 reference status is PARTIAL_3D_SITE_UNVERIFIED (true crystal 308 vs fallback 4,775 UNKNOWN); any path to Sealed-R5 Lock-1 must resolve or explicitly govern fallback 3D-site uncertainty and re-run a fresh owner-approved preregistration. No threshold weakening or Lock-1 sealing was performed."
         ]
       }
@@ -31633,7 +30283,7 @@
     "sequence_universe_2025.json": "9c98b9bb38191e6d03d0739db9dd5ae5ab0a1fbf671b543596c7f8d0eb764551",
     "mm_2025_search_metadata.json": "aca3def44b78ceaee2b454acaff91615f4bc243c18fbe157899f8f65b6b3b78b",
     "cluster_2025_analysis.json": "60e6530ec2ff44c0a0537818112168082a95ea7a31147ab24b6eb0f0adc597d8",
-    "cluster_2024_sensitivity.json": "323d77e9d057fab65302312d6fc510c3a9110be137af4a204b0a341530badf0b",
+    "cluster_2024_sensitivity.json": "cda1ee35642ee8e2d8ae353ebfa3b107f9b5e30ac69c2b7c448d06a6806a0a49",
     "representative_selection.json": "9bd238358fa3a2572156883715cf18d27c596d46f8001eeeb5ddcbdd6de431b2",
     "download_manifest.json": "d7af851bb802db0be8088036cd10f3ed3794273e2dd3bb85741150523643d2d7",
     "downloaded_reps_structural_pb.json": "0ee1359d6a9028de5717b6504538c30199a3640eedd9e2399825cf18e7ffdce7",
@@ -31644,7 +30294,7 @@
     "protected_reference_sequences.json": "dc7c5590f38d83a29b99465729b6dce3d8ecbd238f0f21a4e92ee89fcfb1e8c2"
   },
   "persistent_cache_root": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/g6_diversity",
-  "persistent_cache_bytes": 136185336,
+  "persistent_cache_bytes": 161382757,
   "mmseqs_2025_search_metadata": {
     "schema_id": "betelgeuze.step11_stage1_4_mmseqs_2025/1.0.0",
     "search": {
@@ -31716,10 +30366,10 @@
       "gpu_jobs_allowed": 0
     },
     "actual": {
-      "disk_free_gib": 125.5,
+      "disk_free_gib": 124.1,
       "vault_size_bytes": 750269602,
       "vault_size_mib": 715.5,
-      "persistent_stage14_dir_bytes": 136185336,
+      "persistent_stage14_dir_bytes": 161382757,
       "downloaded_mmcif_count": 39,
       "downloaded_mmcif_total_bytes": 13795173,
       "download_within_budget": true,
@@ -31873,9 +30523,9 @@
       "stderr_tail": ""
     },
     "mmseqs_2024_search": {
-      "rows": 49285,
-      "output_sha256": "aa3a5cf36ad96bb730c72dea426f3637f5f7f8d2205e54dccd44b7b7993398fa",
-      "elapsed_sec": 4.722,
+      "rows": 461034,
+      "output_sha256": "0d6e82aed4de876a3f67f7e8e054115aebc2fbd98a27e08a335584393f8dcc6c",
+      "elapsed_sec": 25.568,
       "command": [
         "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
         "easy-search",
@@ -31900,11 +30550,11 @@
         "--threads",
         "4"
       ],
-      "parsed_rows": 49285,
-      "raw_hit_rows": 49285,
-      "qualifying_full_chain_span_rows": 13911,
-      "unique_qualifying_sequence_edges": 12826,
-      "query_fasta_sha256": "81aa9e7f96f3c8ca0f3946d838485425caea34918e597eafd92d21257ec8ed38",
+      "parsed_rows": 461034,
+      "raw_hit_rows": 461034,
+      "qualifying_full_chain_span_rows": 117056,
+      "unique_qualifying_sequence_edges": 95620,
+      "query_fasta_sha256": "0d067a7ee8594ee620379f21c938da60826ba66be5f2775aaef0869dda87128a",
       "target_fasta_sha256": "4fa561a2ecef707136de9c36f9958c2cf2fa63b3cde4964ec3047fb57c193a51"
     },
     "mmseqs_rep_leakage_searches": {
@@ -32091,7 +30741,7 @@
     "Cluster-first representative selection covers all 32 novel clusters containing prefilter-passing 366 entries with 39 deterministic reps (32 primary + 7 secondary; budget <=500); structural filter rejected 29/39 (22 ligand_instance_not_one, 7 occupancy_not_one); PoseBusters 0.3.1 passed 10/10 for structurally passing reps; no PB failures among PB-checked.",
     "Only 10 PB-pass reps from 9 distinct novel clusters were audited for leakage/LIT; realized net independent clusters range 16-51 across five baselines; deficits remain large. This is the measured realized result from the selected representatives, not an estimate for all 32/1,629 novel clusters.",
     "Full-chain leakage references include prior cohorts/G4 (4,775 sequences; G4 17,075 PDB IDs / 1,810 ligands via prior_cohorts + ref_full/ref_ligands + g4 fasta 1,263 sequences all present in ref_full), existing772 (854 full sequence occurrences), priority313 (353 full sequences), and combined ligand/site references; prior/G4 binding-site status remains PARTIAL_3D_SITE_UNVERIFIED (true crystal 308 vs fallback 4,775 UNKNOWN); no certified 3D-binding-site zero-leakage claim is made for fallback.",
-    "2024 temporal-cutoff sensitivity is metadata+sequence only: RCSB CC0 1.0 search returned 6,426 entries (missing metadata 0; 11 missing required metadata fields), Stage-1 prefilter passed 1,513 entries/1,540 ligands, 1,852 novel 2024 clusters overall and 197 with prefilter-passing 2024 entries; NO 2024 mmCIF downloads, PoseBusters, or leakage assertions were performed; frozen temporal cutoff remains 2025-01-01.",
+    "2024 temporal-cutoff sensitivity is metadata+sequence only: RCSB CC0 1.0 search returned 6,426 entries (missing metadata 0; 11 missing required metadata fields), Stage-1 prefilter passed 1,513 entries/1,540 ligands, 759 novel 2024 clusters overall and 65 with prefilter-passing 2024 entries; NO 2024 mmCIF downloads, PoseBusters, or leakage assertions were performed; frozen temporal cutoff remains 2025-01-01.",
     "G4 /tmp/step11_stage1/g4_exclusion_pool.json was absent at audit time; G4 exclusion was enforced via cached prior_cohorts G4-BindingDB-pool cohort (17075 PDB IDs, 1810 ligand InChIKeys, 1810 canonical SMILES) and ref_full_map/ref_ligands plus local g4_target_sequences.fasta (1263 G4 fasta sequences, 1263 verified present in ref_full)."
   ]
 }

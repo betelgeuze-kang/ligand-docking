@@ -196,9 +196,12 @@ def test_cluster_first_representative_selection_deterministic_and_bounded():
 
 def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
     module = _load_module()
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    vault_available = VAULT_ROOT.is_dir()
+    if vault_available:
+        assert not (VAULT_ROOT / "locked_v1").exists()
+    guard_root = VAULT_ROOT if vault_available else tmp_path / "absent_vault"
     clean = module.verify_non_sealing_guard(
-        VAULT_ROOT, action_records=[module._action("raw_cache_read")]
+        guard_root, action_records=[module._action("raw_cache_read")]
     )
     assert clean["locked_v1_exists"] is False
     assert clean["vault_sealed"] is False
@@ -211,13 +214,14 @@ def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
     }
     with pytest.raises(RuntimeError):
         module.verify_non_sealing_guard(
-            VAULT_ROOT, action_records=[module._action("rmsd_evaluation")]
+            guard_root, action_records=[module._action("rmsd_evaluation")]
         )
     fake_vault = tmp_path / "vault"
     (fake_vault / "locked_v1").mkdir(parents=True)
     with pytest.raises(RuntimeError):
         module.verify_non_sealing_guard(fake_vault, action_records=[])
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    if vault_available:
+        assert not (VAULT_ROOT / "locked_v1").exists()
 
 
 def test_stage1_4_evidence_schema_labels_scope_and_metadata():
@@ -281,7 +285,8 @@ def test_stage1_4_evidence_schema_labels_scope_and_metadata():
     assert evidence["environment"]["torch_imported"] is False
     assert evidence["environment"]["zero_torch_runtime"] is True
     assert evidence["environment"]["mmseqs_release"] == "15-6f452"
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    if VAULT_ROOT.is_dir():
+        assert not (VAULT_ROOT / "locked_v1").exists()
     for required_literal in (
         "PROPOSED_V2_FEASIBILITY_ONLY",
         "applied_to_stage1=false",
@@ -543,18 +548,19 @@ def test_stage1_4_evidence_2024_sensitivity_and_day0_vs_v2():
     assert cl24["sequence_counts"]["entries_2024"] == 6426
     assert cl24["sequence_counts"]["unique_sequences_2024"] == 3958
     c24 = cl24["cluster_analysis"]
-    assert c24["total_2024_entry_clusters"] == 2125
-    assert c24["novel_independent_2024_entry_clusters"] == 1852
-    assert c24["reference_linked_2024_entry_clusters"] == 273
-    assert c24["novel_2024_entry_count"] == 2990
-    assert c24["reference_linked_2024_entry_count"] == 3436
-    assert c24["novel_clusters_with_2024_prefilter_passing_entries"] == 197
-    assert c24["novel_2024_prefilter_passing_entry_count"] == 445
-    assert c24["reference_linked_2024_prefilter_passing_entry_count"] == 1068
-    assert cl24["mmseqs_search"]["raw_hit_rows"] == 49285
-    assert cl24["mmseqs_search"]["qualifying_full_chain_span_rows"] == 13911
+    assert c24["total_2024_entry_clusters"] == 1414
+    assert c24["novel_independent_2024_entry_clusters"] == 759
+    assert c24["reference_linked_2024_entry_clusters"] == 655
+    assert c24["novel_2024_entry_count"] == 1454
+    assert c24["reference_linked_2024_entry_count"] == 4972
+    assert c24["novel_clusters_with_2024_prefilter_passing_entries"] == 65
+    assert c24["novel_2024_prefilter_passing_entry_count"] == 106
+    assert c24["reference_linked_2024_prefilter_passing_entry_count"] == 1407
+    assert cl24["mmseqs_search"]["raw_hit_rows"] == 461034
+    assert cl24["mmseqs_search"]["qualifying_full_chain_span_rows"] == 117056
+    assert cl24["mmseqs_search"]["unique_qualifying_sequence_edges"] == 95620
     assert cl24["labels"]["mmcif_downloads"] == 0
-    assert cl24["mmseqs_search"]["rows"] == 49285
+    assert cl24["mmseqs_search"]["rows"] == 461034
 
     road = evidence["day0_vs_proposed_v2_roadmap"]["day0_vs_proposed_v2"]
     day0 = road["day0"]
@@ -626,12 +632,227 @@ def test_stage1_4_evidence_2024_sensitivity_and_day0_vs_v2():
         "metadata_and_sequence_only"
     ] is True
     assert v2["sensitivity_2024_cutoff"]["mmcif_downloads"] == 0
-    assert v2["sensitivity_2024_cutoff"]["novel_2024_entry_clusters"] == 1852
+    assert v2["sensitivity_2024_cutoff"]["novel_2024_entry_clusters"] == 759
     assert v2["sensitivity_2024_cutoff"][
         "novel_2024_clusters_with_prefilter_passing_entries"
-    ] == 197
+    ] == 65
     assert "UNSAMPLED_NONPREFILTER_10980" in v2[
         "nonprefilter_10980_scope_status"
     ]
     assert "PARTIAL_3D_SITE_UNVERIFIED" in v2["binding_site_3d_status"]
     assert len(v2["roadmap_steps"]) == 5
+
+
+def test_2024_query_and_target_fasta_include_new_y_sequences_nonempty(
+    tmp_path, monkeypatch
+):
+    module = _load_module()
+    seq_2025 = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQ"
+    seq_novel = "ACDEFGHIKLMNPQRSTVWYACDEFGHIKL"
+    seq_similar = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVA"
+    assert len(seq_2025) == len(seq_similar)
+    assert len({seq_2025, seq_novel, seq_similar}) == 3
+    analysis_dir = tmp_path / "analysis"
+    analysis_dir.mkdir()
+    metadata = {
+        "entries": [
+            {
+                "pdb_id": "P24A",
+                "polymer_sequences": [seq_novel],
+                "prefilter_passing": True,
+                "n_polymer_sequences": 1,
+            },
+            {
+                "pdb_id": "P24B",
+                "polymer_sequences": [seq_novel],
+                "prefilter_passing": False,
+                "n_polymer_sequences": 1,
+            },
+            {
+                "pdb_id": "P24C",
+                "polymer_sequences": [seq_similar],
+                "prefilter_passing": True,
+                "n_polymer_sequences": 1,
+            },
+            {
+                "pdb_id": "P24D",
+                "polymer_sequences": [seq_2025],
+                "prefilter_passing": True,
+                "n_polymer_sequences": 1,
+            },
+        ],
+    }
+    universe = {
+        "sequence_by_id": {"s000000": seq_2025},
+        "seq_tags_by_id": {"s000000": ["selected2800"]},
+    }
+    (analysis_dir / "metadata_2024_sensitivity.json").write_text(
+        json.dumps(metadata), encoding="utf-8"
+    )
+    (analysis_dir / "sequence_universe_2025.json").write_text(
+        json.dumps(universe), encoding="utf-8"
+    )
+    observed = {}
+
+    def fake_run_easysearch(
+        query_fasta,
+        target_fasta,
+        output_tsv,
+        tmp_dir,
+        *,
+        extra_flags=(),
+        threads=4,
+    ):
+        query_records = module._read_fasta_simple(Path(query_fasta))
+        target_records = module._read_fasta_simple(Path(target_fasta))
+        observed["query"] = dict(query_records)
+        observed["target"] = dict(target_records)
+        observed["threads"] = int(threads)
+        rows = []
+        if (
+            query_records.get("y000001") == seq_similar
+            and target_records.get("s000000") == seq_2025
+        ):
+            span = len(seq_2025)
+            rows.append(
+                "\t".join(
+                    [
+                        "y000001",
+                        "s000000",
+                        "0.900",
+                        str(span),
+                        str(span),
+                        str(span),
+                        "1",
+                        str(span),
+                        "1",
+                        str(span),
+                        "1e-10",
+                        "100",
+                    ]
+                )
+            )
+        output_tsv = Path(output_tsv)
+        output_tsv.parent.mkdir(parents=True, exist_ok=True)
+        output_tsv.write_text(
+            ("\n".join(rows) + "\n") if rows else "", encoding="utf-8"
+        )
+        return {
+            "command": ["mmseqs", "easy-search", str(query_fasta)],
+            "returncode": 0,
+            "elapsed_sec": 0.01,
+            "rows": len(rows),
+            "output_path": str(output_tsv),
+            "output_sha256": module._sha256_file(output_tsv),
+            "query_fasta": str(query_fasta),
+            "query_fasta_sha256": module._sha256_file(query_fasta),
+            "target_fasta": str(target_fasta),
+            "target_fasta_sha256": module._sha256_file(target_fasta),
+            "threads": int(threads),
+            "stderr_tail": "",
+        }
+
+    monkeypatch.setattr(module, "_run_easysearch", fake_run_easysearch)
+    result = module.analyze_2024_sensitivity_clusters(
+        metadata_dir=analysis_dir,
+        analysis_dir=analysis_dir,
+        work_dir=tmp_path / "work",
+        action_log=None,
+    )
+    query_fasta = analysis_dir / "seq_queries_2024_sensitivity.fasta"
+    target_fasta = (
+        analysis_dir / "seq_targets_2024_plus_2025_plus_prior.fasta"
+    )
+    expected = {
+        "s000000": seq_2025,
+        "y000000": seq_novel,
+        "y000001": seq_similar,
+    }
+    query_records = module._read_fasta_simple(query_fasta)
+    target_records = module._read_fasta_simple(target_fasta)
+    assert query_records == expected
+    assert target_records == expected
+    assert observed["query"] == expected
+    assert observed["target"] == expected
+    assert observed["threads"] == module.MAX_MMSEQS_THREADS
+    for fasta_path in (query_fasta, target_fasta):
+        lines = fasta_path.read_text(encoding="utf-8").splitlines()
+        assert lines and len(lines) % 2 == 0
+        assert all(lines[index].startswith(">") for index in range(0, len(lines), 2))
+        assert all(lines[index + 1] for index in range(0, len(lines), 2))
+        assert sum(1 for line in lines if not line.strip()) == 0
+    sequence_counts = result["sequence_counts"]
+    assert sequence_counts["entries_2024"] == 4
+    assert sequence_counts["unique_sequences_2024"] == 3
+    assert sequence_counts["unique_sequences_2024_new_not_in_2025_prior"] == 2
+    clusters = result["cluster_analysis"]
+    assert clusters["total_2024_entry_clusters"] == 2
+    assert clusters["novel_independent_2024_entry_clusters"] == 1
+    assert clusters["reference_linked_2024_entry_clusters"] == 1
+    assert clusters["novel_2024_entry_count"] == 2
+    assert clusters["reference_linked_2024_entry_count"] == 2
+    assert clusters["novel_clusters_with_2024_prefilter_passing_entries"] == 1
+    assert clusters["novel_2024_prefilter_passing_entry_count"] == 1
+    assert clusters["reference_linked_2024_prefilter_passing_entry_count"] == 2
+    assert result["mmseqs_search"]["rows"] == 1
+    assert result["mmseqs_search"]["qualifying_full_chain_span_rows"] == 1
+    assert result["mmseqs_search"]["unique_qualifying_sequence_edges"] == 1
+
+
+def test_2024_sensitivity_rejects_empty_query_sequence(tmp_path, monkeypatch):
+    module = _load_module()
+    analysis_dir = tmp_path / "analysis"
+    analysis_dir.mkdir()
+    (analysis_dir / "metadata_2024_sensitivity.json").write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "pdb_id": "EMPTY1",
+                        "polymer_sequences": [""],
+                        "prefilter_passing": False,
+                        "n_polymer_sequences": 1,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (analysis_dir / "sequence_universe_2025.json").write_text(
+        json.dumps(
+            {
+                "sequence_by_id": {"s000000": "MKTAYIAK"},
+                "seq_tags_by_id": {},
+            }
+        ),
+        encoding="utf-8",
+    )
+    calls = {"n": 0}
+
+    def fail_run(*args, **kwargs):
+        calls["n"] += 1
+        raise AssertionError("MMseqs search must not run on empty query")
+
+    monkeypatch.setattr(module, "_run_easysearch", fail_run)
+    with pytest.raises(ValueError) as exc:
+        module.analyze_2024_sensitivity_clusters(
+            metadata_dir=analysis_dir,
+            analysis_dir=analysis_dir,
+            work_dir=tmp_path / "work",
+            action_log=None,
+        )
+    assert str(exc.value) == "empty_sequence_in_2024_query_fasta"
+    assert calls["n"] == 0
+    assert not (analysis_dir / "seq_queries_2024_sensitivity.fasta").exists()
+    assert not (
+        analysis_dir / "seq_targets_2024_plus_2025_plus_prior.fasta"
+    ).exists()
+
+
+def test_write_fasta_rejects_empty_sequence(tmp_path):
+    module = _load_module()
+    target = tmp_path / "empty.fasta"
+    with pytest.raises(ValueError, match="empty_sequence_in_fasta"):
+        module._write_fasta(target, [("seq1", "")])
+    assert not target.exists()
+    assert not target.with_name(target.name + ".tmp").exists()
