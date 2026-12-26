@@ -2496,16 +2496,24 @@ def read_fasta_map(path: Path) -> dict[str, str]:
     return seqs
 
 
-def _write_fasta(path: Path, id_to_seq: Mapping[str, str]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def _fasta_text_for_map(id_to_seq: Mapping[str, str]) -> str:
     lines = []
     for sid in sorted(id_to_seq):
         seq = normalize_sequence(id_to_seq[sid])
         lines.append(f">{sid}")
         for i in range(0, len(seq), PRIOR_FASTA_MAX):
             lines.append(seq[i : i + PRIOR_FASTA_MAX])
+    return "\n".join(lines) + "\n"
+
+
+def _fasta_sha256_for_map(id_to_seq: Mapping[str, str]) -> str:
+    return hashlib.sha256(_fasta_text_for_map(id_to_seq).encode("utf-8")).hexdigest()
+
+
+def _write_fasta(path: Path, id_to_seq: Mapping[str, str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
-    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tmp.write_text(_fasta_text_for_map(id_to_seq), encoding="utf-8")
     os.replace(tmp, path)
 
 
@@ -2555,8 +2563,10 @@ def run_mmseqs_search(
                 and prev_fmt == expected_fields
                 and isinstance(prev_out_sha, str)
                 and prev_out_sha == sha256_file(out)
-                and (prev_qfa_sha is None or prev_qfa_sha == qfa_sha)
-                and (prev_tfa_sha is None or prev_tfa_sha == tfa_sha)
+                and isinstance(prev_qfa_sha, str)
+                and prev_qfa_sha == qfa_sha
+                and isinstance(prev_tfa_sha, str)
+                and prev_tfa_sha == tfa_sha
             )
     if not can_reuse:
         tmpdir = stage_dir / "tmp"
@@ -3458,7 +3468,8 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
         if isinstance(desc, dict) and "inchikey" in desc:
             prior_desc_by_ik.setdefault(desc["inchikey"], desc)
     for ik in prior_lig_to_cohorts:
-        if ik not in prior_desc_by_ik:
+        desc = prior_desc_by_ik.get(ik)
+        if not isinstance(desc, Mapping) or not desc.get("morgan_ecfp4_2048_hex"):
             prior_missing_desc_iks.add(ik)
     prior_fp_list = [
         (ik, morgan_int_from_hex(d["morgan_ecfp4_2048_hex"]), d["canonical_smiles"])
@@ -3514,6 +3525,8 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
             flags[gid].add("ligand_exact_inchikey_overlap")
         if li["tanimoto_hits_ge_0.85"]:
             flags[gid].add("ligand_tanimoto_ge_0.85")
+        if prior_missing_desc_iks:
+            flags[gid].add("prior_ligand_fingerprint_coverage_incomplete")
     out = {
         "schema_id": "betelgeuze.step11_stage1_candidate_leakage_pre_lit/1.0.0",
         "generated_at_utc": now_utc(),
@@ -3528,6 +3541,7 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
         "prior_ligand_inchikey_union_count": len(prior_lig_to_cohorts),
         "prior_ligand_descriptor_count": len(prior_desc_by_ik),
         "prior_ligand_missing_descriptor_count": len(prior_missing_desc_iks),
+        "prior_ligand_fingerprint_coverage_complete": len(prior_missing_desc_iks) == 0,
         "prior_ligand_missing_descriptor_inchikeys": sorted(prior_missing_desc_iks),
         "candidate_group_count": len(groups),
         "flagged_group_count": sum(1 for g in groups if flags[g["group_id"]]),
@@ -3941,6 +3955,13 @@ def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
         "group_flags": final_flags,
         "pre_lit_summary_path": str(CACHE / "candidate_leakage_pre_lit.json"),
         "lit_scan_summary_path": str(CACHE / "lit_ligand_leakage.json"),
+        "prior_ligand_missing_descriptor_count": int(
+            pre.get("prior_ligand_missing_descriptor_count", 0)
+        ),
+        "prior_ligand_fingerprint_coverage_complete": bool(
+            pre.get("prior_ligand_fingerprint_coverage_complete") is True
+            and int(pre.get("prior_ligand_missing_descriptor_count", 0)) == 0
+        ),
         "prior_3d_binding_site_caveat": pre["binding_site_method_caveat"],
         "cache_provenance": {
             "protocol": G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
@@ -5614,6 +5635,21 @@ def audit_prior_leakage_flags() -> dict[str, Any]:
             "flagged_group_count": None,
             "clean_groups_with_nonempty_flags": None,
         }
+    if (
+        leak.get("prior_ligand_fingerprint_coverage_complete") is not True
+        or int(leak.get("prior_ligand_missing_descriptor_count", 0)) > 0
+    ):
+        failures.append("prior_ligand_fingerprint_coverage_incomplete")
+        return {
+            "schema": "betelgeuze.step11_stage1_1_prior_leakage_flags_audit/1.0.0",
+            "checked_utc": now_utc(),
+            "executed": False,
+            "retained_violations": 1,
+            "failures": failures,
+            "clean_group_count": None,
+            "flagged_group_count": None,
+            "clean_groups_with_nonempty_flags": None,
+        }
     groups = dd.get("groups", []) if isinstance(dd, Mapping) else []
     groups_by_id = {
         str(g.get("group_id")): g for g in groups if isinstance(g, Mapping)
@@ -5949,6 +5985,20 @@ def ensure_clean_self_alignment_v2(
         raise RuntimeError(
             f"new clean self-align stage query/target counts mismatch: "
             f"{meta.get('query_count')}/{meta.get('target_count')} vs {len(q_seqs)}"
+        )
+    expected_fasta_sha = _fasta_sha256_for_map(q_seqs)
+    qfa_path = stage_dir / "query.fasta"
+    tfa_path = stage_dir / "target.fasta"
+    if (
+        not qfa_path.is_file()
+        or not tfa_path.is_file()
+        or sha256_file(qfa_path) != expected_fasta_sha
+        or sha256_file(tfa_path) != expected_fasta_sha
+        or str(meta.get("query_fasta_sha256") or "") != expected_fasta_sha
+        or str(meta.get("target_fasta_sha256") or "") != expected_fasta_sha
+    ):
+        raise RuntimeError(
+            "new clean self-align stage FASTA cohort digest mismatch"
         )
     actual_sha = sha256_file(out_path)
     if str(meta.get("output_sha256") or "") != actual_sha:

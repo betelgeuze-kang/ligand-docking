@@ -3987,3 +3987,68 @@ def test_pr653_round8_p2_gap_inflated_12col_legacy_layout_preserved(
     assert reaudit["span_full_chain_hits"] == 1
     assert reaudit["groups_flagged_full_chain_span"] == 1
     assert reaudit["clean_group_count_span"] == 0
+
+
+def test_pr653_round9_p2_self_align_cohort_digest_and_prior_fp_completeness(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 9 Codex P2: ensure_clean_self_alignment_v2 verifies FASTA digests; incomplete prior FPs block clean qualification."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    mm_dir = tmp_path / "mmseqs"
+    stage_dir = mm_dir / g4p.MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE
+    stage_dir.mkdir(parents=True)
+    monkeypatch.setattr(g4p, "MMSEQS_DIR", mm_dir)
+
+    # Cached stage was built for seq_OLD (count=1), but current cohort has seq_NEW (count=1).
+    old_seqs = {"seq_OLD": "ACDEFGHIKLMNPQRSTVWY"}
+    new_seqs = {"seq_NEW": "WWWWWWWWWWWWWWWWWWWW"}
+    g4p._write_fasta(stage_dir / "query.fasta", old_seqs)
+    g4p._write_fasta(stage_dir / "target.fasta", old_seqs)
+    out_path = stage_dir / "search.m8"
+    out_path.write_text("", encoding="utf-8")
+    old_sha = g4p._fasta_sha256_for_map(old_seqs)
+    (stage_dir / "meta.json").write_text(
+        json.dumps(
+            {
+                "query_count": 1,
+                "target_count": 1,
+                "query_fasta_sha256": old_sha,
+                "target_fasta_sha256": old_sha,
+                "output_sha256": g4p.sha256_file(out_path),
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="FASTA cohort digest mismatch"):
+        g4p.ensure_clean_self_alignment_v2(
+            [{"group_id": "G_NEW", "target_sequence_hashes": ["NEW"]}],
+            {"NEW": new_seqs["seq_NEW"]},
+        )
+
+    # P2 #2: Incomplete prior ligand fingerprint coverage blocks clean qualification in audit_prior_leakage_flags.
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps({"groups": [{"group_id": "G1", "ligand_inchikey": "IK1"}]}),
+        encoding="utf-8",
+    )
+    (cache_dir / "leakage_final.json").write_text(
+        json.dumps(
+            {
+                "final_clean_group_ids": ["G1"],
+                "final_flagged_group_ids": [],
+                "group_flags": {"G1": []},
+                "prior_ligand_missing_descriptor_count": 1,
+                "prior_ligand_fingerprint_coverage_complete": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "_final_leakage_cache_is_current", lambda: True)
+    audit = g4p.audit_prior_leakage_flags()
+    assert audit["executed"] is False
+    assert "prior_ligand_fingerprint_coverage_incomplete" in audit["failures"]
