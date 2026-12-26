@@ -1646,6 +1646,9 @@ def _run_easysearch(
 
 
 def _write_fasta(path: Path, records: Sequence[tuple[str, str]]) -> str:
+    for identifier, sequence in records:
+        if not sequence:
+            raise ValueError(f"empty_sequence_in_fasta:{identifier}")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     with tmp.open("w", encoding="utf-8") as handle:
@@ -2837,17 +2840,21 @@ def analyze_2024_sensitivity_clusters(
     query24_ids = sorted(
         {seq_id for seq_ids in entry24_sequences.values() for seq_id in seq_ids}
     )
-    query_fasta = analysis_dir / "seq_queries_2024_sensitivity.fasta"
-    target_fasta = analysis_dir / "seq_targets_2024_plus_2025_plus_prior.fasta"
-    query_sha = _write_fasta(
-        query_fasta,
-        [(seq_id, seq25.get(seq_id, "")) for seq_id in query24_ids],
-    )
-    # Build sequence_by_id for 2024-new IDs.
+    # Build sequence_by_id for all 2025 targets and 2024-new IDs before
+    # writing either FASTA; 2024-new queries (y000000...) are absent from
+    # seq25, so resolving them after the write would silently emit "".
     id_to_sequence = dict(seq25)
     for sequence, seq_id in sequence_to_id.items():
         if seq_id not in id_to_sequence:
             id_to_sequence[seq_id] = sequence
+    if any(not id_to_sequence.get(seq_id) for seq_id in query24_ids):
+        raise ValueError("empty_sequence_in_2024_query_fasta")
+    query_fasta = analysis_dir / "seq_queries_2024_sensitivity.fasta"
+    target_fasta = analysis_dir / "seq_targets_2024_plus_2025_plus_prior.fasta"
+    query_sha = _write_fasta(
+        query_fasta,
+        [(seq_id, id_to_sequence[seq_id]) for seq_id in query24_ids],
+    )
     target_all_ids = sorted(id_to_sequence)
     target_sha = _write_fasta(
         target_fasta,
@@ -5605,7 +5612,8 @@ def assemble_stage1_4_evidence(
                 "2024 temporal-cutoff sensitivity is metadata+sequence only: "
                 "RCSB CC0 1.0 search returned 6,426 entries (missing metadata "
                 "0; 11 missing required metadata fields), Stage-1 prefilter "
-                "passed 1,513 entries/1,540 ligands, 1,852 novel 2024 clusters "
+                "passed 1,513 entries/1,540 ligands, "
+                f"{cluster_24_novel_count(cluster_2024)} novel 2024 clusters "
                 f"overall and {cluster_24_novel_prefilter_count(cluster_2024)} "
                 "with prefilter-passing 2024 entries; NO 2024 mmCIF downloads, "
                 "PoseBusters, or leakage assertions were performed; frozen "
@@ -5632,6 +5640,14 @@ def cluster_24_novel_prefilter_count(cluster_2024: Mapping[str, Any]) -> int:
     return int(
         cluster_2024.get("cluster_analysis", {}).get(
             "novel_clusters_with_2024_prefilter_passing_entries", 0
+        )
+    )
+
+
+def cluster_24_novel_count(cluster_2024: Mapping[str, Any]) -> int:
+    return int(
+        cluster_2024.get("cluster_analysis", {}).get(
+            "novel_independent_2024_entry_clusters", 0
         )
     )
 
