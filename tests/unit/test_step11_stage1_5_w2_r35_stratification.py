@@ -27,6 +27,15 @@ EVIDENCE_JSON = (
     / "step11_stage1_5_w2_r35_stratification.json"
 )
 EVIDENCE_MD = EVIDENCE_JSON.with_suffix(".md")
+SUMMARY_JSON = (
+    ROOT
+    / "benchmarks"
+    / "docking_search_v2"
+    / "evidence"
+    / "step11_stage1_5_r35_overlap_summary.json"
+)
+SUMMARY_MD = SUMMARY_JSON.with_suffix(".md")
+BB_OVERLAP_KEY = "BB_OVERLAP_NOT_DETECTED"
 CLAIM_KEYS = (
     "claim_safe",
     "calibrated",
@@ -1303,3 +1312,403 @@ def test_p1_04_evidence_target_cluster_metrics_invariants() -> None:
                 round(audit.mcnemar_exact_two_sided(rep_b, rep_c), 12),
                 abs=1e-12,
             )
+
+
+# ---------------------------------------------------------------------------
+# Round 2 P1-08: remove official-JSON overclaim wording and record
+# separate BB / SITE multiplicity families with 0 significant cohorts
+# ---------------------------------------------------------------------------
+
+
+def test_p1_08_no_overclaim_wording_and_separate_multiplicity_families() -> None:
+    assert SUMMARY_JSON.is_file() and SUMMARY_MD.is_file()
+    w2_text = EVIDENCE_JSON.read_text(encoding="utf-8")
+    summary_text = SUMMARY_JSON.read_text(encoding="utf-8")
+    forbidden = (
+        "only Sealed-R4-Drug is significantly positive",
+        "only significant positive cohort",
+        "only Sealed-R4-Drug remains significant",
+        "remains significant",
+    )
+    for text in (w2_text, summary_text):
+        for phrase in forbidden:
+            assert phrase not in text
+
+    ev = json.loads(w2_text)
+    summary = json.loads(summary_text)
+    spr = summary["stratified_performance_results"]
+    for label, doc in (("w2", ev), ("summary", spr)):
+        assert label
+        bb = doc["multiplicity_adjustments"]
+        site = doc["multiplicity_adjustments_site_clean_bidir"]
+        assert bb["official_stratum_name"] == "BB_OVERLAP_NOT_DETECTED"
+        assert site["official_stratum_name"] == "SITE_CLEAN_BIDIR"
+        assert bb["test_family"] != site["test_family"]
+        assert bb["families_are_separate_not_combined"] is True
+        assert site["not_combined_with_bb_family"] is True
+        assert site["separate_from_test_family"] == bb["test_family"]
+        for fam in (bb, site):
+            assert fam["n_tests"] == 5
+            assert fam["cohorts_in_family"] == [
+                "CASF-85",
+                "PB-120",
+                "PB-Unseen-100",
+                "Sealed-R3",
+                "Sealed-R4-Drug",
+            ]
+            assert fam["significant_cohort_count_after_bonferroni"] == 0
+            assert fam["significant_cohort_count_after_holm"] == 0
+            assert fam["bonferroni"]["any_reject_at_0_05"] is False
+            assert fam["holm_bonferroni"]["any_reject_at_0_05"] is False
+            assert all(
+                v is False
+                for v in fam["bonferroni"]["reject_at_0_05"].values()
+            )
+            assert all(
+                v is False
+                for v in fam["holm_bonferroni"]["reject_at_0_05"].values()
+            )
+            assert (
+                fam[
+                    "any_cohort_statistically_superior_after_multiplicity_adjustment"
+                ]
+                is False
+            )
+        r4_bb = bb["sealed_r4_drug"]
+        assert r4_bb["N"] == 77
+        assert r4_bb["delta_top1_pp"] == pytest.approx(12.987013)
+        assert r4_bb["nominal_exact_mcnemar_p"] == pytest.approx(
+            0.021270751953, abs=1e-12
+        )
+        assert r4_bb["bonferroni_adjusted_p"] == pytest.approx(
+            0.106353759766, abs=1e-12
+        )
+        assert r4_bb["holm_bonferroni_adjusted_p"] == pytest.approx(
+            0.106353759766, abs=1e-12
+        )
+        assert f"{r4_bb['bonferroni_adjusted_p']:.5f}" == "0.10635"
+        assert f"{r4_bb['holm_bonferroni_adjusted_p']:.5f}" == "0.10635"
+        assert r4_bb["significant_after_multiplicity_adjustment"] is False
+        r4_site = site["sealed_r4_drug"]
+        assert r4_site["N"] == 82
+        assert r4_site["delta_top1_pp"] == pytest.approx(12.195122)
+        assert r4_site["nominal_exact_mcnemar_p"] == pytest.approx(
+            0.021270751953, abs=1e-12
+        )
+        assert f"{r4_site['bonferroni_adjusted_p']:.5f}" == "0.10635"
+        assert f"{r4_site['holm_bonferroni_adjusted_p']:.5f}" == "0.10635"
+        assert r4_site["significant_after_multiplicity_adjustment"] is False
+        fam_sum = doc["multiplicity_families_summary"]
+        assert fam_sum["families_are_separate_not_combined"] is True
+        assert fam_sum["n_cohorts_with_demonstrated_superiority"] == 0
+        assert (
+            fam_sum[
+                "pooled_and_multiplicity_adjusted_superiority_not_demonstrated"
+            ]
+            is True
+        )
+        assert "0 cohorts" in fam_sum["unified_superiority_conclusion_en"]
+        assert "0개 코호트" in fam_sum["unified_superiority_conclusion_ko"]
+
+    # Exact numerical elements of the unified scientific conclusion.
+    r4_block = ev["target_cluster_metrics"]["scopes"]["Sealed-R4-Drug"][
+        "BB_OVERLAP_NOT_DETECTED"
+    ]
+    assert r4_block["N"] == 77
+    assert r4_block["n_clusters"] == 36
+    macro = r4_block["cluster_macro_averaged"]
+    assert macro["delta_pp"] == pytest.approx(9.097222, abs=1e-6)
+    mci = r4_block["cluster_bootstrap"]["cluster_macro_averaged"][
+        "bootstrap_95ci_pp"
+    ]
+    assert mci == pytest.approx([-4.861111, 23.055556], abs=1e-6)
+    rep = r4_block["representative_one_per_cluster"]
+    assert rep["n_clusters"] == 36
+    assert rep["mcnemar_exact_two_sided_p"] == pytest.approx(0.6875)
+    pooled = ev["cohorts"]
+    assert pooled["DRUG_LIKE_SEALED_398"]["N"] == 398
+    assert pooled["ALL4_SEALED_485"]["N"] == 485
+    ans_b = ev["leakage_inflation_and_generalization"]["answers"][
+        "question_b_clean_generalization_vs_smina"
+    ]
+    assert ans_b["n_cohorts_with_demonstrated_superiority"] == 0
+    assert ans_b["significant_cohorts_after_multiplicity_adjustment"] == {
+        "BB_OVERLAP_NOT_DETECTED": [],
+        "SITE_CLEAN_BIDIR": [],
+    }
+    assert ans_b["pooled_superiority_not_demonstrated"] is True
+
+    summary_a = summary["executive_answers"][
+        "a_clean_stratum_generalization_vs_smina"
+    ]
+    assert "0 cohorts" in summary_a["answer"]
+    assert "0개 코호트" in summary_a["unified_superiority_conclusion_ko"]
+    assert "BB_OVERLAP_NOT_DETECTED" in summary_a["question"]
+    assert "BB_CLEAN" not in summary_a["question"]
+    combined = " ".join(
+        [
+            summary_a["answer"],
+            summary_a["unified_superiority_conclusion_en"],
+            summary_a["unified_superiority_conclusion_ko"],
+            summary["executive_answers"][
+                "b_headline_accuracy_overlap_inflation_vs_genuine_generalization"
+            ]["answer"],
+            summary["executive_answers"][
+                "b_headline_accuracy_overlap_inflation_vs_genuine_generalization"
+            ]["unified_superiority_conclusion_ko"],
+            *[
+                x for x in summary["residual_risks_and_unknowns"]
+                if isinstance(x, str)
+            ],
+        ]
+    )
+    assert "0 cohorts" in combined
+    assert "0개 코호트" in combined
+    assert "0.10635" in combined
+    assert "[-4.86" in combined
+    assert "0.6875" in combined
+    summary_md = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "0 cohorts" in summary_md or "0개 코호트" in summary_md
+    assert "0.10635" in summary_md
+
+
+# ---------------------------------------------------------------------------
+# Round 2 P2-01: 42 multi-cluster PDB exclusion sensitivity analysis
+# ---------------------------------------------------------------------------
+
+
+def test_p2_01_multi_cluster_exclusion_sensitivity_invariants() -> None:
+    assert SUMMARY_JSON.is_file() and SUMMARY_MD.is_file()
+    ev = json.loads(EVIDENCE_JSON.read_text(encoding="utf-8"))
+    summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
+    tcm = ev["target_cluster_metrics"]
+    mce = tcm["multi_cluster_exclusion_sensitivity"]
+    assert mce["test_role"] == "exploratory"
+    assert mce["multi_cluster_case_count_in_605_assigned_cases"] == 42
+    assert mce["bootstrap_seed"] == 20261226
+    assert mce["bootstrap_B"] == 10000
+    assert len(mce["multi_cluster_case_ids_sha256"]) == 64
+    assert "binding-chain-anchored" in mce[
+        "sealed_r5_protocol_v2_recommendation"
+    ]
+    assert "결합 체인 중심" in mce[
+        "sealed_r5_protocol_v2_recommendation"
+    ]
+    limitation_text = " ".join(mce["methodological_limitations"])
+    assert "outcome-blind" in limitation_text
+    assert "binding-chain" in limitation_text
+    assert "SHA-256" in limitation_text
+    assert "Protocol v2" in mce["sealed_r5_protocol_v2_recommendation"]
+
+    required_cohorts = [
+        "CASF-85",
+        "PB-120",
+        "PB-Unseen-100",
+        "Sealed-R3",
+        "Sealed-R4-Drug",
+        "DRUG_LIKE_SEALED_398",
+        "ALL4_SEALED_485",
+    ]
+    assert set(mce["scopes"]) == set(required_cohorts)
+    for key, scope_map in mce["scopes"].items():
+        assert BB_OVERLAP_KEY in scope_map
+        if key in ("DRUG_LIKE_SEALED_398", "ALL4_SEALED_485"):
+            assert "ALL_ORIGINAL" in scope_map
+        else:
+            assert set(scope_map) == {BB_OVERLAP_KEY}
+        for scope_name, row in scope_map.items():
+            orig = tcm["scopes"][key][scope_name]
+            assert row["test_role"] == "exploratory"
+            assert row["seed"] == 20261226
+            assert row["B"] == 10000
+            assert row["included_original"]["N"] == orig["N"]
+            assert row["included_original"]["n_clusters"] == orig[
+                "n_clusters"
+            ]
+            assert row["included_original"]["cluster_macro_delta_pp"] == (
+                pytest.approx(orig["cluster_macro_averaged"]["delta_pp"])
+            )
+            assert row["excluded_multi_cluster_case_count"] == (
+                orig["N"] - row["N"]
+            )
+            assert 0 <= row["excluded_multi_cluster_case_count"] <= 42
+            assert row["N"] == (
+                orig["N"] - row["excluded_multi_cluster_case_count"]
+            )
+            assert 1 <= row["n_clusters"] <= orig["n_clusters"]
+            assert row["N"] >= row["n_clusters"]
+            assert row["cluster_macro_point_pp"] == pytest.approx(
+                row["cluster_macro_delta_pp"], abs=1e-9
+            )
+            assert row["case_weighted_point_pp"] == pytest.approx(
+                row["case_weighted_delta_pp"], abs=1e-9
+            )
+            for ci in (
+                row["cluster_macro_bootstrap_95ci_pp"],
+                row["case_weighted_bootstrap_95ci_pp"],
+            ):
+                assert len(ci) == 2
+                assert ci[0] <= ci[1]
+            change = row["delta_change_vs_original_included_pp"]
+            assert change["cluster_macro"] == pytest.approx(
+                row["cluster_macro_delta_pp"]
+                - row["included_original"]["cluster_macro_delta_pp"],
+                abs=1e-6,
+            )
+            assert change["case_weighted"] == pytest.approx(
+                row["case_weighted_delta_pp"]
+                - row["included_original"]["case_weighted_delta_pp"],
+                abs=1e-6,
+            )
+            assert row["direction_maintained"] == (
+                row["direction_maintained_detail"]["cluster_macro"]
+                and row["direction_maintained_detail"]["case_weighted"]
+            )
+
+    # Required direction checks for Drug-like / All4 / Sealed-R4.
+    for key in ("DRUG_LIKE_SEALED_398", "ALL4_SEALED_485", "Sealed-R4-Drug"):
+        for scope_name, row in mce["scopes"][key].items():
+            assert row["direction_maintained"] is True, (key, scope_name)
+            assert row["cluster_macro_delta_pp"] > 0.0
+            assert row["case_weighted_delta_pp"] > 0.0
+
+    r4 = mce["scopes"]["Sealed-R4-Drug"][BB_OVERLAP_KEY]
+    assert r4["N"] == 71
+    assert r4["n_clusters"] == 31
+    assert r4["excluded_multi_cluster_case_count"] == 6
+    assert r4["cluster_macro_delta_pp"] == pytest.approx(
+        10.564516, abs=1e-6
+    )
+    assert r4["cluster_macro_bootstrap_95ci_pp"] == pytest.approx(
+        [-5.485887, 27.018145], abs=1e-6
+    )
+    assert r4["case_weighted_delta_pp"] == pytest.approx(
+        14.084507, abs=1e-6
+    )
+    assert r4["case_weighted_bootstrap_95ci_pp"] == pytest.approx(
+        [1.818182, 25.675986], abs=1e-6
+    )
+    dl = mce["scopes"]["DRUG_LIKE_SEALED_398"][BB_OVERLAP_KEY]
+    assert (dl["N"], dl["n_clusters"], dl["excluded_multi_cluster_case_count"]) == (
+        240,
+        150,
+        29,
+    )
+    all4 = mce["scopes"]["ALL4_SEALED_485"][BB_OVERLAP_KEY]
+    assert (
+        all4["N"],
+        all4["n_clusters"],
+        all4["excluded_multi_cluster_case_count"],
+    ) == (327, 168, 29)
+
+    # Summary JSON and MD carry the same sensitivity block/table.
+    s_mce = summary["stratified_performance_results"][
+        "target_cluster_metrics_summary"
+    ]["multi_cluster_exclusion_sensitivity"]
+    assert s_mce["multi_cluster_case_count_in_605_assigned_cases"] == 42
+    assert s_mce["scopes"] == mce["scopes"]
+    summary_md = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "Multi-Cluster PDB(42개) 제외 민감도" in summary_md
+    assert "binding-chain-anchored" in summary_md
+    assert "| `Sealed-R4-Drug` | `BB_OVERLAP_NOT_DETECTED` | 77/36 | 6 |" in summary_md
+    w2_md = EVIDENCE_MD.read_text(encoding="utf-8")
+    assert "Multi-cluster exclusion sensitivity" in w2_md
+    assert "42 multi-cluster PDBs excluded" in w2_md
+
+
+# ---------------------------------------------------------------------------
+# Round 2 P2-02: historical vs current verification version separation
+# ---------------------------------------------------------------------------
+
+
+def test_p2_02_verification_version_separation_and_evidence_sync() -> None:
+    assert SUMMARY_JSON.is_file() and SUMMARY_MD.is_file()
+    summary = json.loads(SUMMARY_JSON.read_text(encoding="utf-8"))
+    cc = summary["coordinator_cross_verification"]
+    hist = cc["historical_stage1_5_research_branch_verification"]
+    cur = cc["current_p1_remediation_branch_verification"]
+    assert hist["branch"] == "research/step11-stage1-5-r35-overlap"
+    assert hist["main_at_time"] == (
+        "f4b84b921b06f3055a52f00f2e69fcf03e220ed2"
+    )
+    assert hist["pytest_passed"] == 270
+    assert hist["pytest_skipped"] == 1
+    assert hist["repository_hygiene"]["changed_count"] == 81
+    assert hist["repository_hygiene_changed_count"] == 81
+    assert cur["branch"] == "feat/step11-stage1-5-official-correction"
+    assert cur["main_commit"] == (
+        "a7ca2550fa0938923e6612948308ce2a64affb82"
+    )
+    assert isinstance(cur["pytest_passed"], int) and cur["pytest_passed"] > 0
+    assert cur["pytest_failed"] == 0
+    assert cur["ruff_stage1_5_python"] == "All checks passed (0 errors)"
+    assert cur["zero_torch_import_probe"].startswith("PASS")
+    assert cur["locked_v1_absent"] is True
+    assert cur["all_claim_flags_false"] is True
+    assert hist["branch"] != cur["branch"]
+    assert hist["main_at_time"] != cur["main_commit"]
+    assert cc["verification_records_separated_by_branch"] is True
+
+    # The same separated records are present at top level.
+    assert summary[
+        "historical_stage1_5_research_branch_verification"
+    ] == hist
+    assert summary[
+        "current_p1_remediation_branch_verification"
+    ] == cur
+    assert "main_untouched_commit" not in summary
+    assert "integration_branch" not in summary
+    assert summary["main_base_commit"] == cur["main_commit"]
+    assert summary["current_main_commit"] == cur["main_commit"]
+    assert summary["current_official_correction_branch"] == cur["branch"]
+    assert summary["historical_stage1_5_research_branch"] == hist["branch"]
+    assert summary["historical_stage1_5_main_at_time"] == hist[
+        "main_at_time"
+    ]
+    basis = summary["historical_stage1_5_research_basis"]
+    assert basis["branch"] == hist["branch"]
+    assert basis["main_at_time"] == hist["main_at_time"]
+    assert basis["base_commit"] == (
+        "2b09102eb7584894a54944a5f566873284a1dcc7"
+    )
+
+    assert summary["claim_flags"] == audit.CLAIM_FLAGS
+    assert all(
+        v is False for v in summary["claim_flags"].values()
+    )
+    hb = summary["hard_boundaries_verified"]
+    assert hb["torch_imported"] is False
+    assert hb["locked_v1_exists"] is False
+    assert hb["new_docking_runs"] == 0
+    assert hb["gpu_jobs"] == 0
+
+    # Evidence file sizes, hashes, and < 2 MiB contract.
+    w2_bytes = EVIDENCE_JSON.read_bytes()
+    assert len(w2_bytes) < 2 * 1024 * 1024
+    ef = summary["evidence_files_stage1_5"]
+    assert ef["w2_json_bytes"] == len(w2_bytes)
+    assert ef["w2_json_sha256"] == hashlib.sha256(w2_bytes).hexdigest()
+    w2_md_bytes = EVIDENCE_MD.read_bytes()
+    assert ef["w2_md_bytes"] == len(w2_md_bytes)
+    assert ef["w2_md_sha256"] == hashlib.sha256(w2_md_bytes).hexdigest()
+    assert ef["all_claim_flags_false"] is True
+    assert ef["all_under_2_mib"] is True
+    for path in (
+        EVIDENCE_JSON,
+        EVIDENCE_MD,
+        ROOT
+        / "benchmarks"
+        / "docking_search_v2"
+        / "evidence"
+        / "step11_stage1_5_w1_r35_raw_map.json",
+        ROOT
+        / "benchmarks"
+        / "docking_search_v2"
+        / "evidence"
+        / "step11_stage1_5_w3_train_purge_g6_union.json",
+        SUMMARY_JSON,
+    ):
+        assert path.stat().st_size < 2 * 1024 * 1024
+    summary_md = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "f4b84b921b06f3055a52f00f2e69fcf03e220ed2" in summary_md
+    assert "a7ca2550fa0938923e6612948308ce2a64affb82" in summary_md

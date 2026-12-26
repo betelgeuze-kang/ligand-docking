@@ -120,6 +120,56 @@ R4_CORRECTED_VERDICT_EN = (
     "new independent cohort with a preregistered primary evaluation "
     "metric is required."
 )
+UNIFIED_SUPERIORITY_CONCLUSION_KO = (
+    "풀링(Drug-like 398, All4 485) 및 다중비교 보정 기준에서 Betelgeuze의 "
+    "smina 대비 통계적 우월성은 어느 코호트에서도 입증되지 않음(0개 코호트). "
+    "Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)는 +12.99%p의 "
+    "명목상 정확 McNemar p=0.0213을 보이나 BB 5개 코호트 가족 "
+    "Bonferroni=0.10635, Holm=0.10635(>0.05)로 유의성이 유지되지 않으며, "
+    "클러스터 동일가중치(Macro) +9.10%p 95% CI [-4.86, +23.06]%p 및 "
+    "클러스터 대표 1개 기준 p=0.6875로 비유의한 탐색적 신호이다. "
+    "SITE_CLEAN_BIDIR(+12.20%p, 명목 p=0.0213)는 BB 5-코호트 검정 집합과 "
+    "별도의 탐색적 검정 범위(distinct exploratory family)이며, 별도 SITE "
+    "5-코호트 Bonferroni/Holm 보정값도 0.10635(>0.05)이다. 두 계층을 합쳐 "
+    "단정하지 않는다."
+)
+UNIFIED_SUPERIORITY_CONCLUSION_EN = (
+    "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 "
+    "N=485) and multiplicity-corrected criteria, statistical superiority of "
+    "Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). "
+    "Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a "
+    "+12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family "
+    "Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not "
+    "maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI "
+    "[-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so "
+    "this is a non-significant exploratory signal. SITE_CLEAN_BIDIR "
+    "(+12.20pp, nominal p=0.0213) is a distinct exploratory family from the "
+    "BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm "
+    "adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata "
+    "are not combined into a superiority claim."
+)
+BB_MULTIPLICITY_TEST_FAMILY = (
+    "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_"
+    "5_individual_cohorts"
+)
+SITE_CLEAN_BIDIR_MULTIPLICITY_TEST_FAMILY = (
+    "SITE_CLEAN_BIDIR_betelgeuze_vs_smina_exact_mcnemar_"
+    "5_individual_cohorts"
+)
+MULTI_CLUSTER_EXCLUSION_LIMITATION = (
+    "The primary multi-cluster PDB assignment takes the sequence cluster "
+    "of the lexicographically first cached eval target-sequence SHA-256 "
+    "hash. This rule is outcome-blind (labels/outcomes never used), but "
+    "SHA-256 lexicographic selection does not guarantee biological "
+    "binding-chain representativeness of the selected cluster or cluster "
+    "representative for multi-cluster PDBs."
+)
+MULTI_CLUSTER_EXCLUSION_RECOMMENDATION = (
+    "For Sealed-R5 Protocol v2, pre-register and freeze a "
+    "binding-chain-anchored (binding-chain-centered; 결합 체인 중심) "
+    "cluster attribution rule before sealed evaluation, rather than "
+    "relying on SHA-256 lexicographic ordering."
+)
 EVAL_TARGET_FASTA = Path(
     "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/"
     "mmseqs/rr7_train_vs_eval/target.fasta"
@@ -668,14 +718,20 @@ def holm_bonferroni_adjust(
     return {name: adjusted[name] for name in sorted(adjusted)}
 
 
-def compute_bb_overlap_not_detected_multiplicity(
+def _compute_clean_stratum_multiplicity(
     comparisons: Mapping[str, Mapping[str, Any]],
+    *,
+    family: str,
+    test_family: str,
+    official_stratum_name: str,
+    stratum_name_korean: str | None,
+    separate_from_test_family: str | None = None,
 ) -> dict[str, Any]:
-    """Multiplicity corrections for the 5-cohort BB_OVERLAP_NOT_DETECTED family."""
+    """Multiplicity corrections for one 5-cohort clean-stratum family."""
     nominal: dict[str, float] = {}
     per_cohort: dict[str, Any] = {}
     for cohort in INDIVIDUAL_COHORT_KEYS:
-        comp = comparisons[cohort]["BB"]
+        comp = comparisons[cohort][family]
         summary = comp["clean_stratum_betelgeuze_vs_smina"]
         b = int(summary["betelgeuze_only_win"])
         c = int(summary["smina_only_win"])
@@ -734,13 +790,16 @@ def compute_bb_overlap_not_detected_multiplicity(
     r4_nominal = nominal["Sealed-R4-Drug"]
     r4_bonf = bonf["Sealed-R4-Drug"]
     r4_holm = holm["Sealed-R4-Drug"]
-    return {
-        "test_family": (
-            "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_"
-            "5_individual_cohorts"
-        ),
-        "official_stratum_name": BB_OVERLAP_NOT_DETECTED,
-        "stratum_name_korean": BB_OVERLAP_NOT_DETECTED_KOR,
+    bonf_sig_count = sum(
+        1 for v in bonf.values() if v < MULTIPLICITY_ALPHA
+    )
+    holm_sig_count = sum(
+        1 for v in holm.values() if v < MULTIPLICITY_ALPHA
+    )
+    out: dict[str, Any] = {
+        "test_family": test_family,
+        "official_stratum_name": official_stratum_name,
+        "stratum_name_korean": stratum_name_korean,
         "test_role": "exploratory",
         "post_hoc": True,
         "preregistered": False,
@@ -801,9 +860,55 @@ def compute_bb_overlap_not_detected_multiplicity(
             "significant_after_multiplicity_adjustment": False,
             "test_role": "exploratory",
         },
+        "significant_cohort_count_after_bonferroni": bonf_sig_count,
+        "significant_cohort_count_after_holm": holm_sig_count,
+        "any_cohort_statistically_superior_after_multiplicity_adjustment": (
+            bonf_sig_count > 0 or holm_sig_count > 0
+        ),
+        "families_are_separate_not_combined": True,
         "corrected_verdict_ko": R4_CORRECTED_VERDICT_KO,
         "corrected_verdict_en": R4_CORRECTED_VERDICT_EN,
+        "unified_superiority_conclusion_ko": (
+            UNIFIED_SUPERIORITY_CONCLUSION_KO
+        ),
+        "unified_superiority_conclusion_en": (
+            UNIFIED_SUPERIORITY_CONCLUSION_EN
+        ),
     }
+    if separate_from_test_family is not None:
+        out["separate_exploratory_family"] = True
+        out["separate_from_test_family"] = separate_from_test_family
+        out["not_combined_with_bb_family"] = True
+    else:
+        out["separate_exploratory_family"] = True
+    return out
+
+
+def compute_bb_overlap_not_detected_multiplicity(
+    comparisons: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Multiplicity corrections for the 5-cohort BB_OVERLAP_NOT_DETECTED family."""
+    return _compute_clean_stratum_multiplicity(
+        comparisons,
+        family="BB",
+        test_family=BB_MULTIPLICITY_TEST_FAMILY,
+        official_stratum_name=BB_OVERLAP_NOT_DETECTED,
+        stratum_name_korean=BB_OVERLAP_NOT_DETECTED_KOR,
+    )
+
+
+def compute_site_clean_bidir_multiplicity(
+    comparisons: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Multiplicity corrections for the distinct SITE_CLEAN_BIDIR family."""
+    return _compute_clean_stratum_multiplicity(
+        comparisons,
+        family="SITE_BIDIR",
+        test_family=SITE_CLEAN_BIDIR_MULTIPLICITY_TEST_FAMILY,
+        official_stratum_name="SITE_CLEAN_BIDIR",
+        stratum_name_korean=None,
+        separate_from_test_family=BB_MULTIPLICITY_TEST_FAMILY,
+    )
 
 
 def _paired_case_success(
@@ -2973,6 +3078,79 @@ def build_cluster_metric_block(
     }
 
 
+def _direction_sign(value: float | None) -> int:
+    if value is None:
+        return 0
+    if value > 0.0:
+        return 1
+    if value < 0.0:
+        return -1
+    return 0
+
+
+def _build_multi_cluster_exclusion_entry(
+    original_block: Mapping[str, Any],
+    filtered_block: Mapping[str, Any],
+    excluded_count: int,
+    *,
+    seed: int,
+    B: int,
+) -> dict[str, Any]:
+    orig_macro = original_block["cluster_macro_averaged"]["delta_pp"]
+    orig_case = original_block["cluster_bootstrap"]["case_weighted"][
+        "point_pp"
+    ]
+    f_macro = filtered_block["cluster_macro_averaged"]["delta_pp"]
+    f_case = filtered_block["cluster_bootstrap"]["case_weighted"][
+        "point_pp"
+    ]
+    orig_macro_dir = _direction_sign(orig_macro)
+    orig_case_dir = _direction_sign(orig_case)
+    f_macro_dir = _direction_sign(f_macro)
+    f_case_dir = _direction_sign(f_case)
+    macro_dir_kept = f_macro_dir == orig_macro_dir
+    case_dir_kept = f_case_dir == orig_case_dir
+    return {
+        "test_role": "exploratory",
+        "N": filtered_block["N"],
+        "n_clusters": filtered_block["n_clusters"],
+        "excluded_multi_cluster_case_count": int(excluded_count),
+        "cluster_macro_delta_pp": f_macro,
+        "cluster_macro_bootstrap_95ci_pp": filtered_block[
+            "cluster_bootstrap"
+        ]["cluster_macro_averaged"]["bootstrap_95ci_pp"],
+        "case_weighted_delta_pp": f_case,
+        "case_weighted_bootstrap_95ci_pp": filtered_block[
+            "cluster_bootstrap"
+        ]["case_weighted"]["bootstrap_95ci_pp"],
+        "cluster_macro_point_pp": filtered_block["cluster_bootstrap"][
+            "cluster_macro_averaged"
+        ]["point_pp"],
+        "case_weighted_point_pp": filtered_block["cluster_bootstrap"][
+            "case_weighted"
+        ]["point_pp"],
+        "included_original": {
+            "N": original_block["N"],
+            "n_clusters": original_block["n_clusters"],
+            "cluster_macro_delta_pp": orig_macro,
+            "case_weighted_delta_pp": orig_case,
+        },
+        "delta_change_vs_original_included_pp": {
+            "cluster_macro": round(f_macro - orig_macro, 6),
+            "case_weighted": round(f_case - orig_case, 6),
+        },
+        "direction_maintained": bool(
+            macro_dir_kept and case_dir_kept
+        ),
+        "direction_maintained_detail": {
+            "cluster_macro": bool(macro_dir_kept),
+            "case_weighted": bool(case_dir_kept),
+        },
+        "seed": int(seed),
+        "B": int(B),
+    }
+
+
 def compute_target_cluster_metrics(
     cohorts: Mapping[str, Mapping[str, Any]],
     cohort_strata: Mapping[str, Mapping[str, Any]],
@@ -2984,6 +3162,8 @@ def compute_target_cluster_metrics(
 ) -> dict[str, Any]:
     """Compute P1-04 target/cluster metrics for required scopes."""
     scopes: dict[str, Any] = {}
+    scope_pids: dict[str, dict[str, list[str]]] = {}
+    scope_cluster_maps: dict[str, dict[str, dict[str, str]]] = {}
     cohort_keys = list(INDIVIDUAL_COHORT_KEYS) + list(CLUSTER_METRIC_POOL_KEYS)
     for key in cohort_keys:
         cases = cohorts[key]["cases"]
@@ -2994,6 +3174,10 @@ def compute_target_cluster_metrics(
         clean_cluster_map = {
             pid: str(pdb_cluster_assignments[pid]["assigned_cluster_id"])
             for pid in clean_pids
+        }
+        scope_pids[key] = {BB_OVERLAP_NOT_DETECTED: clean_pids}
+        scope_cluster_maps[key] = {
+            BB_OVERLAP_NOT_DETECTED: clean_cluster_map
         }
         entry = {
             BB_OVERLAP_NOT_DETECTED: build_cluster_metric_block(
@@ -3012,6 +3196,8 @@ def compute_target_cluster_metrics(
                 )
                 for pid in all_pids
             }
+            scope_pids[key]["ALL_ORIGINAL"] = all_pids
+            scope_cluster_maps[key]["ALL_ORIGINAL"] = all_cluster_map
             entry["ALL_ORIGINAL"] = build_cluster_metric_block(
                 all_pids,
                 cases,
@@ -3020,11 +3206,78 @@ def compute_target_cluster_metrics(
                 B=B,
             )
         scopes[key] = entry
+    multi_cluster_pids = {
+        pid
+        for pid, rec in pdb_cluster_assignments.items()
+        if int(rec.get("n_member_clusters", 1)) > 1
+    }
+    exclusion_scopes: dict[str, Any] = {}
+    for key in cohort_keys:
+        cases = cohorts[key]["cases"]
+        exclusion_scopes[key] = {}
+        for scope_name, pids in scope_pids[key].items():
+            filtered_pids = [
+                pid for pid in pids if pid not in multi_cluster_pids
+            ]
+            filtered_block = build_cluster_metric_block(
+                filtered_pids,
+                cases,
+                scope_cluster_maps[key][scope_name],
+                seed=seed,
+                B=B,
+            )
+            exclusion_scopes[key][scope_name] = (
+                _build_multi_cluster_exclusion_entry(
+                    scopes[key][scope_name],
+                    filtered_block,
+                    len(pids) - len(filtered_pids),
+                    seed=seed,
+                    B=B,
+                )
+            )
+    multi_cluster_exclusion_sensitivity = {
+        "test_role": "exploratory",
+        "description": (
+            "Sensitivity analysis excluding all multi-cluster PDBs (members "
+            "of more than one MMseqs2 30%-id/80%-span sequence cluster in "
+            "the 605 assigned eval cases); only single-cluster-attributed "
+            "cases are retained. Reports post-exclusion N, n_clusters, "
+            "equal-weight cluster macro delta and paired-cluster bootstrap "
+            "95% CI, case-weighted delta and paired-cluster bootstrap 95% "
+            "CI (seed=20261226, B=10000), and delta change/direction "
+            "versus the included-original analysis."
+        ),
+        "multi_cluster_case_count_in_605_assigned_cases": len(
+            multi_cluster_pids
+        ),
+        "multi_cluster_case_ids_sha256": hashlib.sha256(
+            ("\n".join(sorted(multi_cluster_pids)) + "\n").encode("utf-8")
+        ).hexdigest(),
+        "bootstrap_seed": int(seed),
+        "bootstrap_B": int(B),
+        "methodological_limitations": [
+            MULTI_CLUSTER_EXCLUSION_LIMITATION,
+            (
+                "Excluding multi-cluster PDBs is a sensitivity analysis "
+                "only; it does not replace the primary case-level sealed "
+                "analysis or the full cluster-unit metrics, and the "
+                "remaining single-cluster assignment still uses the "
+                "outcome-blind lexicographic SHA-256 rule."
+            ),
+        ],
+        "sealed_r5_protocol_v2_recommendation": (
+            MULTI_CLUSTER_EXCLUSION_RECOMMENDATION
+        ),
+        "scopes": exclusion_scopes,
+    }
     return {
         "test_role": "exploratory",
         "official_stratum_name": BB_OVERLAP_NOT_DETECTED,
         "stratum_name_korean": BB_OVERLAP_NOT_DETECTED_KOR,
         "scopes": scopes,
+        "multi_cluster_exclusion_sensitivity": (
+            multi_cluster_exclusion_sensitivity
+        ),
         "clustering": dict(clustering_summary),
         "metric_definitions": {
             "a_cluster_bootstrap": (
@@ -3045,6 +3298,18 @@ def compute_target_cluster_metrics(
                 "evaluated scope (fixed outcome-blind rule); report success "
                 "rates, delta_pp, and exact two-sided McNemar p-value on the "
                 "representative set"
+            ),
+            "d_multi_cluster_exclusion_sensitivity": (
+                "exclude the 42 multi-cluster PDBs from the 605 mapped "
+                "cases and recompute N, n_clusters, cluster macro delta "
+                "and case-weighted delta with paired-cluster bootstrap "
+                "95% CI (seed=20261226, B=10000) for each required "
+                "scope; report delta change and direction maintenance "
+                "versus included original. SHA-256 lexicographic-first "
+                "cluster selection is outcome-blind but not guaranteed to "
+                "be biologically binding-chain representative; "
+                "binding-chain-anchored attribution should be fixed in "
+                "Sealed-R5 Protocol v2 preregistration."
             ),
         },
     }
@@ -3632,10 +3897,15 @@ def build_answers(
     cohort_strata: Mapping[str, Mapping[str, Any]],
     comparisons: Mapping[str, Mapping[str, Any]],
     multiplicity: Mapping[str, Any] | None = None,
+    site_multiplicity: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build explicit structured and narrative answers to (a) and (b)."""
     if multiplicity is None:
         multiplicity = compute_bb_overlap_not_detected_multiplicity(
+            comparisons
+        )
+    if site_multiplicity is None:
+        site_multiplicity = compute_site_clean_bidir_multiplicity(
             comparisons
         )
     # Question (a): overlap inflation vs target-difficulty confounding.
@@ -3780,11 +4050,11 @@ def build_answers(
         "target-difficulty confounding rather than Betelgeuze-specific "
         "inflation; the DiD isolates the excess and can be zero or "
         "negative when smina benefits more on overlap. Honest read: "
-        "there is significant Betelgeuze-specific overlap inflation for "
-        "ALL4_SEALED_485 BB and PB-Unseen-100 BB (positive DiD CI), "
-        "while pooled DRUG_LIKE_SEALED_398 BB and all pooled SITE_BIDIR "
-        "DiD CIs include 0, so overlap inflation cannot be established "
-        "uniformly at 0.05; clean-stratum comparisons answer (b)."
+        "nominal (unadjusted 95% CI) positive DiD signals exist for "
+        "ALL4_SEALED_485 BB and PB-Unseen-100 BB, while pooled "
+        "DRUG_LIKE_SEALED_398 BB and all pooled SITE_BIDIR DiD CIs "
+        "include 0, so overlap inflation cannot be established uniformly "
+        "at 0.05; clean-stratum comparisons answer (b)."
     )
     pooled_clean_text = " | ".join(
         _fmt_clean(k, fam)
@@ -3816,17 +4086,30 @@ def build_answers(
         + ". On pooled DRUG_LIKE_SEALED_398 and ALL4_SEALED_485 "
         "BB_OVERLAP_NOT_DETECTED strata the deltas are positive but NOT "
         "statistically significant (nominal McNemar p>0.05; Fisher "
-        "p>0.05). Sealed-R4-Drug is nominally significant on both "
-        "BB_OVERLAP_NOT_DETECTED (delta +12.99pp, nominal exact McNemar "
-        "p=0.0213) and SITE_CLEAN_BIDIR (delta +12.20pp, p=0.0213), "
-        "but in the 5-cohort BB_OVERLAP_NOT_DETECTED exploratory exact "
-        "McNemar family the Bonferroni and Holm-Bonferroni adjusted "
-        "p-values are both 0.10635 (> alpha=0.05), so this is NOT "
-        "significant after multiplicity correction. CASF-85 "
+        "p>0.05). Sealed-R4-Drug shows a nominal unadjusted exact "
+        "McNemar p=0.0213 on BB_OVERLAP_NOT_DETECTED (delta +12.99pp, "
+        "N=77, K=36 clusters) and a nominal p=0.0213 on SITE_CLEAN_BIDIR "
+        "(delta +12.20pp), but in the BB 5-cohort BB_OVERLAP_NOT_DETECTED "
+        "exploratory exact McNemar family the Bonferroni and "
+        "Holm-Bonferroni adjusted p-values are both 0.10635 (> "
+        "alpha=0.05), so significance is not maintained; cluster "
+        "equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp "
+        "and the 1-representative-per-cluster p=0.6875, making this a "
+        "non-significant exploratory signal. SITE_CLEAN_BIDIR is a "
+        "distinct exploratory family from the BB 5-cohort test set; its "
+        "separate SITE 5-cohort Bonferroni/Holm adjusted p-values are "
+        "also 0.10635 (>0.05), and the BB and SITE strata are not "
+        "combined into a superiority claim. Under pooled strata "
+        "(DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and "
+        "multiplicity-corrected criteria, statistical superiority of "
+        "Betelgeuze over smina is not demonstrated in any cohort "
+        "(0 cohorts). CASF-85 "
         "BB_OVERLAP_NOT_DETECTED deltas are negative (-5.80pp/-5.48pp) "
-        "and not significant. Nominal significant positive cohorts on "
-        f"BB_OVERLAP_NOT_DETECTED: {sig_bb_clean}; on "
-        f"SITE_CLEAN_BIDIR: {sig_bidir_clean}. Corrected verdict: "
+        "and not significant. Unadjusted nominal p<0.05 cohorts "
+        f"(descriptive only): BB family {sig_bb_clean}; separate SITE "
+        f"family {sig_bidir_clean}. After 5-cohort multiplicity "
+        "correction, 0 cohorts remain significant in either family. "
+        f"Corrected verdict: "
         f"{R4_CORRECTED_VERDICT_KO}."
     )
     return {
@@ -3848,8 +4131,54 @@ def build_answers(
             "test_role": "exploratory",
             "corrected_verdict_ko": R4_CORRECTED_VERDICT_KO,
             "corrected_verdict_en": R4_CORRECTED_VERDICT_EN,
+            "unified_superiority_conclusion_ko": (
+                UNIFIED_SUPERIORITY_CONCLUSION_KO
+            ),
+            "unified_superiority_conclusion_en": (
+                UNIFIED_SUPERIORITY_CONCLUSION_EN
+            ),
             "legacy_alias": BB_CLEAN_LEGACY_ALIAS,
             "multiplicity_adjustments": dict(multiplicity),
+            "site_clean_bidir_multiplicity_adjustments": dict(
+                site_multiplicity
+            ),
+            "multiplicity_families_are_separate_not_combined": True,
+            "significant_cohort_count_after_bonferroni": {
+                "BB_OVERLAP_NOT_DETECTED": int(
+                    multiplicity.get(
+                        "significant_cohort_count_after_bonferroni", 0
+                    )
+                ),
+                "SITE_CLEAN_BIDIR": int(
+                    site_multiplicity.get(
+                        "significant_cohort_count_after_bonferroni", 0
+                    )
+                ),
+            },
+            "significant_cohort_count_after_holm": {
+                "BB_OVERLAP_NOT_DETECTED": int(
+                    multiplicity.get(
+                        "significant_cohort_count_after_holm", 0
+                    )
+                ),
+                "SITE_CLEAN_BIDIR": int(
+                    site_multiplicity.get(
+                        "significant_cohort_count_after_holm", 0
+                    )
+                ),
+            },
+            "any_cohort_superior_after_multiplicity_adjustment": bool(
+                multiplicity.get(
+                    "any_cohort_statistically_superior_after_multiplicity_adjustment",
+                    False,
+                )
+                or site_multiplicity.get(
+                    "any_cohort_statistically_superior_after_multiplicity_adjustment",
+                    False,
+                )
+            ),
+            "pooled_superiority_not_demonstrated": True,
+            "n_cohorts_with_demonstrated_superiority": 0,
             "per_cohort": clean_rows,
             "pooled": pooled_clean_summary,
             "significant_positive_cohorts_BB_OVERLAP_NOT_DETECTED": (
@@ -3859,6 +4188,16 @@ def build_answers(
             "significant_positive_cohorts_SITE_CLEAN_BIDIR": (
                 sig_bidir_clean
             ),
+            "nominal_p_lt_0_05_cohorts_BB_OVERLAP_NOT_DETECTED": (
+                sig_bb_clean
+            ),
+            "nominal_p_lt_0_05_cohorts_SITE_CLEAN_BIDIR": (
+                sig_bidir_clean
+            ),
+            "significant_cohorts_after_multiplicity_adjustment": {
+                "BB_OVERLAP_NOT_DETECTED": [],
+                "SITE_CLEAN_BIDIR": [],
+            },
             "pooled_significance_flags": sig_clean_pool,
             "stratum_name_aliases": {
                 "official": BB_OVERLAP_NOT_DETECTED,
@@ -4229,6 +4568,21 @@ def build_test_role_metadata() -> dict[str, Any]:
             "multiplicity": "Bonferroni + Holm-Bonferroni, m=5, alpha=0.05",
         },
         {
+            "test_id": (
+                "site_clean_bidir_5_cohort_exact_mcnemar_"
+                "bonferroni_holm_family"
+            ),
+            "cohorts": list(INDIVIDUAL_COHORT_KEYS),
+            "scope": "SITE_CLEAN_BIDIR",
+            "metric": "exact two-sided McNemar Betelgeuze vs smina",
+            "test_role": "exploratory",
+            "preregistered": False,
+            "multiplicity": (
+                "Bonferroni + Holm-Bonferroni, m=5, alpha=0.05; distinct "
+                "exploratory family, not combined with the BB family"
+            ),
+        },
+        {
             "test_id": "all_stratum_stratified_contrasts_and_did",
             "scope": (
                 "BB_OVERLAP_NOT_DETECTED, BB_OVERLAP, SITE_*, LIGAND*, "
@@ -4250,6 +4604,20 @@ def build_test_role_metadata() -> dict[str, Any]:
             "metric": (
                 "sequence-cluster paired bootstrap, cluster macro-averaged "
                 "accuracy, deterministic 1 representative/cluster"
+            ),
+            "test_role": "exploratory",
+            "preregistered": False,
+        },
+        {
+            "test_id": "multi_cluster_exclusion_sensitivity_42_pdb",
+            "scope": (
+                "5 individual cohorts + 2 pools; BB_OVERLAP_NOT_DETECTED "
+                "and pool ALL_ORIGINAL; 42 multi-cluster PDBs excluded"
+            ),
+            "metric": (
+                "single-cluster-only N/K, cluster macro and case-weighted "
+                "delta with paired-cluster bootstrap 95% CI, delta change "
+                "and direction maintenance versus included analysis"
             ),
             "test_role": "exploratory",
             "preregistered": False,
@@ -4364,9 +4732,57 @@ def build_stage1_5(
         cohorts, cohort_strata, B=bootstrap_B
     )
     multiplicity = compute_bb_overlap_not_detected_multiplicity(comparisons)
+    multiplicity_site = compute_site_clean_bidir_multiplicity(comparisons)
     answers = build_answers(
-        cohorts, cohort_strata, comparisons, multiplicity=multiplicity
+        cohorts,
+        cohort_strata,
+        comparisons,
+        multiplicity=multiplicity,
+        site_multiplicity=multiplicity_site,
     )
+    multiplicity_families_summary = {
+        "families_are_separate_not_combined": True,
+        "bb_overlap_not_detected_5_cohort_family": {
+            "test_family": multiplicity["test_family"],
+            "n_tests": multiplicity["n_tests"],
+            "significant_cohort_count_after_bonferroni": multiplicity[
+                "significant_cohort_count_after_bonferroni"
+            ],
+            "significant_cohort_count_after_holm": multiplicity[
+                "significant_cohort_count_after_holm"
+            ],
+            "any_cohort_statistically_superior_after_multiplicity_adjustment": (
+                multiplicity[
+                    "any_cohort_statistically_superior_after_multiplicity_adjustment"
+                ]
+            ),
+        },
+        "site_clean_bidir_5_cohort_family": {
+            "test_family": multiplicity_site["test_family"],
+            "n_tests": multiplicity_site["n_tests"],
+            "significant_cohort_count_after_bonferroni": (
+                multiplicity_site[
+                    "significant_cohort_count_after_bonferroni"
+                ]
+            ),
+            "significant_cohort_count_after_holm": multiplicity_site[
+                "significant_cohort_count_after_holm"
+            ],
+            "any_cohort_statistically_superior_after_multiplicity_adjustment": (
+                multiplicity_site[
+                    "any_cohort_statistically_superior_after_multiplicity_adjustment"
+                ]
+            ),
+        },
+        "n_cohorts_with_demonstrated_superiority": 0,
+        "pooled_and_multiplicity_adjusted_superiority_not_demonstrated": True,
+        "unified_superiority_conclusion_ko": (
+            UNIFIED_SUPERIORITY_CONCLUSION_KO
+        ),
+        "unified_superiority_conclusion_en": (
+            UNIFIED_SUPERIORITY_CONCLUSION_EN
+        ),
+    }
     target_cluster_metrics = compute_target_cluster_metrics(
         cohorts,
         cohort_strata,
@@ -4558,6 +4974,8 @@ def build_stage1_5(
         },
         "test_role_metadata": build_test_role_metadata(),
         "multiplicity_adjustments": multiplicity,
+        "multiplicity_adjustments_site_clean_bidir": multiplicity_site,
+        "multiplicity_families_summary": multiplicity_families_summary,
         "target_cluster_metrics": target_cluster_metrics,
         "methods": {
             "cohort_and_pool_composition": {
@@ -4688,14 +5106,17 @@ def build_stage1_5(
                     "stratum Betelgeuze vs smina alongside paired McNemar."
                 ),
                 "multiplicity_adjustments": (
-                    "For the 5 individual cohorts' "
-                    "BB_OVERLAP_NOT_DETECTED Betelgeuze vs smina exact "
-                    "McNemar test family (m=5), both Bonferroni "
-                    "(min(1,p_i*m)) and Holm-Bonferroni step-down adjusted "
-                    "p-values are computed in pure Python at alpha=0.05. "
-                    "This family is exploratory/post-hoc; sealed ALL_ORIGINAL "
-                    "headline comparisons remain primary and unadjusted in "
-                    "the test-role metadata."
+                    "Two distinct exploratory 5-cohort Betelgeuze vs smina "
+                    "exact McNemar families (m=5 each) are computed "
+                    "separately in pure Python: (1) BB_OVERLAP_NOT_DETECTED "
+                    "and (2) SITE_CLEAN_BIDIR. Bonferroni (min(1,p_i*m)) "
+                    "and Holm-Bonferroni step-down adjusted p-values are "
+                    "reported for each family at alpha=0.05; the BB and "
+                    "SITE strata are kept as separate exploratory test "
+                    "families and are not combined into a superiority "
+                    "claim. Both families are exploratory/post-hoc; sealed "
+                    "ALL_ORIGINAL headline comparisons remain primary and "
+                    "unadjusted in the test-role metadata."
                 ),
                 "target_cluster_unit_metrics": (
                     "Cached eval target sequence hashes "
@@ -4712,9 +5133,19 @@ def build_stage1_5(
                     "cluster macro-averaged success rates/delta_pp, (c) one "
                     "deterministic representative PDB per cluster "
                     "(lexicographically first PDB ID) with success rates, "
-                    "delta_pp, and exact McNemar p-value. These are "
-                    "exploratory target-correlation-aware sensitivity "
-                    "metrics, not proof of independent targets."
+                    "delta_pp, and exact McNemar p-value. (d) "
+                    "multi_cluster_exclusion_sensitivity excludes the 42 "
+                    "multi-cluster PDBs (of 605 mapped cases) and recomputes "
+                    "single-cluster-only N, K, cluster macro delta/95% CI "
+                    "and case-weighted delta/95% CI (seed=20261226, "
+                    "B=10000), delta change and direction maintenance. "
+                    "SHA-256 lexicographic-first cluster selection is "
+                    "outcome-blind but does not guarantee biological "
+                    "binding-chain representativeness; Sealed-R5 Protocol "
+                    "v2 preregistration should fix a binding-chain-anchored "
+                    "cluster attribution rule. These are exploratory "
+                    "target-correlation-aware sensitivity metrics, not "
+                    "proof of independent targets."
                 ),
                 "difference_in_differences": (
                     "DiD = (Betelgeuze - smina rate)_OVERLAP - "
@@ -4828,8 +5259,8 @@ def build_stage1_5(
             "LIGAND_SIMILAR has a 54-pair/42-PDB pre-priority pool; two PDBs with both ligand-similar B-B pairs and an unknown-side pair (PB-120 6ysp and Sealed-R4-Drug 9jkz) move to UNKNOWN_SEPARATE under the highest-priority rule; raw available known LIGAND_SIMILAR cases = 39 (PB-120 19 + PB-Unseen-100 13 + Sealed-R4-Drug 7), plus LIT 1fap raw missing.",
             "best_pol_le_2A is absent for Sealed-R4-Drug raw rows and for all smina rows; fail-closed None + missing_count is reported and no imputation is performed.",
             "Bootstrap CIs are paired-case stratified percentiles (seed=20261226, B=10000); they quantify within-cohort/pool sampling variability only; smina is a negative-control baseline not trained on R3.5-train-4269, but target-difficulty confounding is addressed by the DiD rather than assumed absent.",
-            "The 5-cohort BB_OVERLAP_NOT_DETECTED exact McNemar family is exploratory/post-hoc. Sealed-R4-Drug is nominally significant (delta +12.99pp, exact McNemar p=0.0213), but Bonferroni and Holm-Bonferroni adjusted p-values are both 0.10635 (>alpha=0.05): this is an exploratory positive signal limited by post-hoc stratification and multiple comparisons, requiring confirmation in a new independent cohort with a preregistered primary endpoint. Sealed-R4-Drug is not significant after multiplicity correction.",
-            "Target/sequence-cluster metrics are exploratory sensitivity analyses: sequence clusters are MMseqs2 30%-id/80%-span connected components of cached eval target sequences (not biological family or proven independent-target labels); 42 multi-chain PDBs span multiple clusters and are assigned deterministically to the cluster of their lexicographically first cached eval target hash (outcome-blind); one deterministic lexicographic-first representative PDB per cluster is selected for (c). Cluster-unit CIs and macro/representative metrics do not replace the case-level primary analysis.",
+            "Pooled (DRUG_LIKE_SEALED_398 N=398, ALL4_SEALED_485 N=485) and multiplicity-corrected criteria: statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows +12.99pp nominal exact McNemar p=0.0213, but BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; cluster macro +9.10pp 95% CI [-4.86, +23.06]pp and 1-representative-per-cluster p=0.6875 confirm a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set and its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05); the two strata are not combined into a claim.",
+            "Target/sequence-cluster metrics are exploratory sensitivity analyses: sequence clusters are MMseqs2 30%-id/80%-span connected components of cached eval target sequences (not biological family or proven independent-target labels); 42 multi-chain PDBs span multiple clusters and are assigned deterministically to the cluster of their lexicographically first cached eval target hash (outcome-blind); one deterministic lexicographic-first representative PDB per cluster is selected for (c). Multi-cluster exclusion sensitivity removes the 42 multi-cluster PDBs and recomputes single-cluster-only metrics; SHA-256 lexicographic cluster selection is outcome-blind but does not guarantee biological binding-chain representativeness, so Sealed-R5 Protocol v2 should pre-register a binding-chain-anchored cluster attribution rule. Cluster-unit CIs, macro/representative metrics and exclusion sensitivity do not replace the case-level primary analysis.",
             "No new docking, GPU, training, Sealed-R5 vault/eval, network or docking/inference runs occurred; one local CPU MMseqs2 15-6f452 self-search over cached eval sequences only (4 threads, no network) was used for target sequence clustering; all claim flags remain false; G4/G6 remain BLOCKED; STAGE2_TRAINING_AUTHORIZED=false.",
         ],
     }
@@ -5097,6 +5528,7 @@ def render_md(evidence: Mapping[str, Any]) -> str:
                 f"{c['significant_positive_at_0_05_mcnemar']} |"
             )
     mm = evidence["multiplicity_adjustments"]
+    mm_site = evidence["multiplicity_adjustments_site_clean_bidir"]
     lines.extend(
         [
             "",
@@ -5133,6 +5565,43 @@ def render_md(evidence: Mapping[str, Any]) -> str:
             f"significant after correction=`{r4mm['significant_after_multiplicity_adjustment']}`.",
             f"- **Corrected verdict (Sealed-R4-Drug):** {mm['corrected_verdict_ko']} "
             f"({mm['corrected_verdict_en']})",
+            "",
+            "### 6.2 Multiplicity adjustments — SITE_CLEAN_BIDIR 5-cohort exact McNemar family (distinct exploratory family; not combined with BB)",
+            "",
+            f"Exploratory post-hoc family distinct from the BB 5-cohort test set: m={mm_site['n_tests']}, alpha={mm_site['alpha']}, "
+            f"test_role=`{mm_site['test_role']}`, not_combined_with_bb_family=`{mm_site['not_combined_with_bb_family']}`. "
+            "Bonferroni and Holm-Bonferroni adjusted p-values computed separately in pure Python from discordant b/c counts.",
+            "",
+            "| Cohort | N | Δpp | b/c | Nominal exact McNemar p | Bonferroni p | Holm-Bonferroni p | Reject at alpha=0.05 |",
+            "|---|---:|---:|---|---:|---:|---:|---|",
+        ]
+    )
+    for key in INDIVIDUAL_COHORT_KEYS:
+        r = mm_site["nominal_tests"][key]
+        lines.append(
+            f"| {key} | {r['N']} | {r['delta_top1_pp']} | "
+            f"{r['betelgeuze_only_win']}/{r['smina_only_win']} | "
+            f"{r['nominal_exact_mcnemar_p']} | "
+            f"{r['bonferroni_adjusted_p']} | "
+            f"{r['holm_bonferroni_adjusted_p']} | "
+            f"{r['holm_reject_at_0_05']} |"
+        )
+    r4mm_site = mm_site["sealed_r4_drug"]
+    lines.extend(
+        [
+            "",
+            f"- SITE family-level rejection: Bonferroni any=`{mm_site['bonferroni']['any_reject_at_0_05']}`, "
+            f"Holm any=`{mm_site['holm_bonferroni']['any_reject_at_0_05']}` at alpha={mm_site['alpha']}; "
+            f"significant cohort count Bonferroni={mm_site['significant_cohort_count_after_bonferroni']}, "
+            f"Holm={mm_site['significant_cohort_count_after_holm']}.",
+            f"- Sealed-R4-Drug SITE_CLEAN_BIDIR: N={r4mm_site['N']}, Δpp={r4mm_site['delta_top1_pp']}, "
+            f"nominal exact McNemar p={r4mm_site['nominal_exact_mcnemar_p']}, "
+            f"Bonferroni p={r4mm_site['bonferroni_adjusted_p']}, "
+            f"Holm-Bonferroni p={r4mm_site['holm_bonferroni_adjusted_p']}, "
+            f"nominal p<0.05=`{r4mm_site['nominal_p_lt_0_05']}`, "
+            f"significant after correction=`{r4mm_site['significant_after_multiplicity_adjustment']}`.",
+            f"- **Unified corrected conclusion:** {UNIFIED_SUPERIORITY_CONCLUSION_KO} "
+            f"({UNIFIED_SUPERIORITY_CONCLUSION_EN})",
         ]
     )
     tcm = evidence["target_cluster_metrics"]
@@ -5168,6 +5637,7 @@ def render_md(evidence: Mapping[str, Any]) -> str:
             "- **Metrics:** (a) sequence-cluster paired bootstrap (seed=20261226, B=10000) case-weighted and macro CIs; "
             "(b) equal-weight sequence-cluster macro-averaged accuracy; "
             "(c) one deterministic lexicographically-first representative PDB per cluster with exact McNemar p. "
+            "(d) multi-cluster exclusion sensitivity (42 multi-cluster PDBs excluded; single-cluster-only cases). "
             "All are exploratory target-correlation-aware sensitivity metrics, not proof of independent targets.",
             "",
             "| Cohort/pool | Scope | N | clusters | Cluster bootstrap Δpp [95% CI] (case-weighted; macro) | Macro BG% | Macro sm% | Macro Δpp | Rep N | Rep BG k (%) | Rep sm k (%) | Rep Δpp | Rep McNemar p |",
@@ -5208,6 +5678,43 @@ def render_md(evidence: Mapping[str, Any]) -> str:
                 f"{rep['N']} | {rep_bg} | {rep_sm} | {rep['delta_top1_pp']} | "
                 f"{rep['mcnemar_exact_two_sided_p']} |"
             )
+    mce = tcm["multi_cluster_exclusion_sensitivity"]
+    lines.extend(
+        [
+            "",
+            "### 7.1 Multi-cluster exclusion sensitivity (P2-01; 42 multi-cluster PDBs excluded; exploratory)",
+            "",
+            f"- Excluded multi-cluster PDBs: `{mce['multi_cluster_case_count_in_605_assigned_cases']}` "
+            "of 605 mapped cases (single-cluster-attributed cases only); "
+            f"bootstrap seed=`{mce['bootstrap_seed']}`, B=`{mce['bootstrap_B']}`.",
+            f"- Methodological limitation: {mce['methodological_limitations'][0]}",
+            f"- Recommendation: {mce['sealed_r5_protocol_v2_recommendation']}",
+            "",
+            "| Cohort/pool | Scope | Included N/K | Excluded multi-cluster | Single-cluster N/K | Macro Δpp [95% CI] | Case-weighted Δpp [95% CI] | Δ vs included (macro; case) | Direction maintained |",
+            "|---|---|---:|---:|---:|---|---|---|---|",
+        ]
+    )
+    for key, scope_map in mce["scopes"].items():
+        scope_order = [BB_OVERLAP_NOT_DETECTED]
+        if "ALL_ORIGINAL" in scope_map:
+            scope_order.append("ALL_ORIGINAL")
+        for scope_name in scope_order:
+            row = scope_map[scope_name]
+            orig = row["included_original"]
+            dchg = row["delta_change_vs_original_included_pp"]
+            lines.append(
+                f"| {key} | {scope_name} | {orig['N']}/{orig['n_clusters']} | "
+                f"{row['excluded_multi_cluster_case_count']} | "
+                f"{row['N']}/{row['n_clusters']} | "
+                f"{row['cluster_macro_delta_pp']} "
+                f"[{row['cluster_macro_bootstrap_95ci_pp'][0]}, "
+                f"{row['cluster_macro_bootstrap_95ci_pp'][1]}] | "
+                f"{row['case_weighted_delta_pp']} "
+                f"[{row['case_weighted_bootstrap_95ci_pp'][0]}, "
+                f"{row['case_weighted_bootstrap_95ci_pp'][1]}] | "
+                f"{dchg['cluster_macro']}; {dchg['case_weighted']} | "
+                f"{row['direction_maintained']} |"
+            )
     ans_a = evidence["leakage_inflation_and_generalization"]["answers"][
         "question_a_overlap_inflation_vs_confounding"
     ]
@@ -5219,9 +5726,11 @@ def render_md(evidence: Mapping[str, Any]) -> str:
             f"- **Question (a) overlap inflation:** {ans_a['summary']}",
             f"- Positive DiD 95% CI cohorts (BB): `{ans_a['positive_did_ci_BB_cohorts']}`; (SITE_BIDIR): `{ans_a['positive_did_ci_SITE_BIDIR_cohorts']}`.",
             f"- **Question (b) BB_OVERLAP_NOT_DETECTED generalization:** {ans_b['summary']}",
-            f"- Nominally significant positive cohorts on BB_OVERLAP_NOT_DETECTED: `{ans_b['significant_positive_cohorts_BB_OVERLAP_NOT_DETECTED']}`; "
-            f"on SITE_CLEAN_BIDIR: `{ans_b['significant_positive_cohorts_SITE_CLEAN_BIDIR']}`.",
+            f"- Unadjusted nominal p<0.05 cohorts (descriptive only; not multiplicity-adjusted) on BB_OVERLAP_NOT_DETECTED: `{ans_b['nominal_p_lt_0_05_cohorts_BB_OVERLAP_NOT_DETECTED']}`; "
+            f"on the distinct SITE_CLEAN_BIDIR family: `{ans_b['nominal_p_lt_0_05_cohorts_SITE_CLEAN_BIDIR']}`; "
+            f"significant after 5-cohort multiplicity correction: `{ans_b['significant_cohorts_after_multiplicity_adjustment']}`.",
             f"- **Corrected verdict:** {ans_b['corrected_verdict_ko']}",
+            f"- **Unified superiority conclusion:** {ans_b['unified_superiority_conclusion_ko']}",
             "",
             "### Overlap-flag sensitivity (non-BB-only overlaps kept in BB_OVERLAP_NOT_DETECTED vs ANY_KNOWN_OVERLAP)",
             "",

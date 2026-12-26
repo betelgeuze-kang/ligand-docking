@@ -44969,10 +44969,10 @@
     "bytes": 6851166,
     "no_raw_coordinates_or_raw_protein_sequences": true,
     "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/w2_r35_stratification_detail.json",
-    "sha256": "b85b84ed654c4ddb4a080eb02e9cd95c92e4ed07a007a0fc535a0160bd0b1bb2",
+    "sha256": "dc245e66c5a32842d8ce07c0d6489f76e422897d9be07c1c437d237c803f263a",
     "written": true
   },
-  "generated_at_utc": "2026-12-26T15:36:30Z",
+  "generated_at_utc": "2026-12-26T16:03:11Z",
   "hard_boundaries_zero_runs": {
     "G4_status": "BLOCKED",
     "G6_status": "BLOCKED",
@@ -45367,14 +45367,16 @@
           "ALL4_SEALED_485"
         ],
         "positive_did_ci_SITE_BIDIR_cohorts": [],
-        "summary": "Overlap inflation test: DiD = (Betelgeuze - smina) on overlap minus that on clean, paired-case stratified bootstrap 95% CI (seed=20261226, B=10000). Pooled results: DRUG_LIKE_SEALED_398 BB: BG overlap-clean=5.503078pp (Fisher p=0.309908260576), smina=-4.637698pp (p=0.440074455826), DiD=10.140776pp CI=[-0.296788, 20.424767] | DRUG_LIKE_SEALED_398 SITE_BIDIR: BG overlap-clean=4.875869pp (Fisher p=0.409459704081), smina=-3.528633pp (p=0.566033820092), DiD=8.404502pp CI=[-2.65144, 19.569679] | DRUG_LIKE_4COHORT_425 BB: BG overlap-clean=4.98091pp (Fisher p=0.351046682606), smina=-4.375565pp (p=0.41398701024), DiD=9.356475pp CI=[-0.678187, 19.358485] | DRUG_LIKE_4COHORT_425 SITE_BIDIR: BG overlap-clean=7.17198pp (Fisher p=0.200981423031), smina=-2.936037pp (p=0.600351768286), DiD=10.108017pp CI=[-0.53214, 20.348406] | ALL4_SEALED_485 BB: BG overlap-clean=14.965924pp (Fisher p=0.004314786279), smina=4.37926pp (p=0.462758833034), DiD=10.586664pp CI=[0.750599, 20.749678] | ALL4_SEALED_485 SITE_BIDIR: BG overlap-clean=14.024143pp (Fisher p=0.010813188144), smina=4.985798pp (p=0.38017115808), DiD=9.038344pp CI=[-1.465941, 19.405559]. Positive DiD with 95% CI excluding 0: BB cohorts ['PB-Unseen-100', 'ALL4_SEALED_485']; SITE_BIDIR cohorts []. Smina is the negative control (not trained on R3.5-train-4269): when smina also rises on overlap (e.g., Sealed-R3 BB smina overlap-clean +39.79pp, Fisher p=0.0030 vs BG +36.13pp, p=0.0076; SITE_BIDIR smina +47.65pp, p=0.0057), that is target-difficulty confounding rather than Betelgeuze-specific inflation; the DiD isolates the excess and can be zero or negative when smina benefits more on overlap. Honest read: there is significant Betelgeuze-specific overlap inflation for ALL4_SEALED_485 BB and PB-Unseen-100 BB (positive DiD CI), while pooled DRUG_LIKE_SEALED_398 BB and all pooled SITE_BIDIR DiD CIs include 0, so overlap inflation cannot be established uniformly at 0.05; clean-stratum comparisons answer (b)."
+        "summary": "Overlap inflation test: DiD = (Betelgeuze - smina) on overlap minus that on clean, paired-case stratified bootstrap 95% CI (seed=20261226, B=10000). Pooled results: DRUG_LIKE_SEALED_398 BB: BG overlap-clean=5.503078pp (Fisher p=0.309908260576), smina=-4.637698pp (p=0.440074455826), DiD=10.140776pp CI=[-0.296788, 20.424767] | DRUG_LIKE_SEALED_398 SITE_BIDIR: BG overlap-clean=4.875869pp (Fisher p=0.409459704081), smina=-3.528633pp (p=0.566033820092), DiD=8.404502pp CI=[-2.65144, 19.569679] | DRUG_LIKE_4COHORT_425 BB: BG overlap-clean=4.98091pp (Fisher p=0.351046682606), smina=-4.375565pp (p=0.41398701024), DiD=9.356475pp CI=[-0.678187, 19.358485] | DRUG_LIKE_4COHORT_425 SITE_BIDIR: BG overlap-clean=7.17198pp (Fisher p=0.200981423031), smina=-2.936037pp (p=0.600351768286), DiD=10.108017pp CI=[-0.53214, 20.348406] | ALL4_SEALED_485 BB: BG overlap-clean=14.965924pp (Fisher p=0.004314786279), smina=4.37926pp (p=0.462758833034), DiD=10.586664pp CI=[0.750599, 20.749678] | ALL4_SEALED_485 SITE_BIDIR: BG overlap-clean=14.024143pp (Fisher p=0.010813188144), smina=4.985798pp (p=0.38017115808), DiD=9.038344pp CI=[-1.465941, 19.405559]. Positive DiD with 95% CI excluding 0: BB cohorts ['PB-Unseen-100', 'ALL4_SEALED_485']; SITE_BIDIR cohorts []. Smina is the negative control (not trained on R3.5-train-4269): when smina also rises on overlap (e.g., Sealed-R3 BB smina overlap-clean +39.79pp, Fisher p=0.0030 vs BG +36.13pp, p=0.0076; SITE_BIDIR smina +47.65pp, p=0.0057), that is target-difficulty confounding rather than Betelgeuze-specific inflation; the DiD isolates the excess and can be zero or negative when smina benefits more on overlap. Honest read: nominal (unadjusted 95% CI) positive DiD signals exist for ALL4_SEALED_485 BB and PB-Unseen-100 BB, while pooled DRUG_LIKE_SEALED_398 BB and all pooled SITE_BIDIR DiD CIs include 0, so overlap inflation cannot be established uniformly at 0.05; clean-stratum comparisons answer (b)."
       },
       "question_b_clean_generalization_vs_smina": {
+        "any_cohort_superior_after_multiplicity_adjustment": false,
         "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
         "corrected_verdict_ko": "\uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4",
         "legacy_alias": "BB_CLEAN",
         "multiplicity_adjustments": {
           "alpha": 0.05,
+          "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
           "bonferroni": {
             "adjusted_p_values": {
               "CASF-85": 1.0,
@@ -45404,6 +45406,7 @@
           ],
           "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
           "corrected_verdict_ko": "\uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4",
+          "families_are_separate_not_combined": true,
           "holm_bonferroni": {
             "adjusted_p_values": {
               "CASF-85": 0.961364746094,
@@ -45587,10 +45590,23 @@
             "significant_after_multiplicity_adjustment": false,
             "test_role": "exploratory"
           },
+          "separate_exploratory_family": true,
+          "significant_cohort_count_after_bonferroni": 0,
+          "significant_cohort_count_after_holm": 0,
           "stratum_name_korean": "\uacb0\ud569 \uccb4\uc778 \uc911\ubcf5 \ubbf8\uac80\ucd9c\uad70",
           "test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
-          "test_role": "exploratory"
+          "test_role": "exploratory",
+          "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+          "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
         },
+        "multiplicity_families_are_separate_not_combined": true,
+        "n_cohorts_with_demonstrated_superiority": 0,
+        "nominal_p_lt_0_05_cohorts_BB_OVERLAP_NOT_DETECTED": [
+          "Sealed-R4-Drug"
+        ],
+        "nominal_p_lt_0_05_cohorts_SITE_CLEAN_BIDIR": [
+          "Sealed-R4-Drug"
+        ],
         "per_cohort": {
           "ALL4_SEALED_485": {
             "BB_CLEAN": {
@@ -46692,6 +46708,19 @@
             "SITE_CLEAN_BIDIR": false
           }
         },
+        "pooled_superiority_not_demonstrated": true,
+        "significant_cohort_count_after_bonferroni": {
+          "BB_OVERLAP_NOT_DETECTED": 0,
+          "SITE_CLEAN_BIDIR": 0
+        },
+        "significant_cohort_count_after_holm": {
+          "BB_OVERLAP_NOT_DETECTED": 0,
+          "SITE_CLEAN_BIDIR": 0
+        },
+        "significant_cohorts_after_multiplicity_adjustment": {
+          "BB_OVERLAP_NOT_DETECTED": [],
+          "SITE_CLEAN_BIDIR": []
+        },
         "significant_positive_cohorts_BB_CLEAN": [
           "Sealed-R4-Drug"
         ],
@@ -46701,12 +46730,241 @@
         "significant_positive_cohorts_SITE_CLEAN_BIDIR": [
           "Sealed-R4-Drug"
         ],
+        "site_clean_bidir_multiplicity_adjustments": {
+          "alpha": 0.05,
+          "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
+          "bonferroni": {
+            "adjusted_p_values": {
+              "CASF-85": 1.0,
+              "PB-120": 1.0,
+              "PB-Unseen-100": 1.0,
+              "Sealed-R3": 0.843187719584,
+              "Sealed-R4-Drug": 0.106353759766
+            },
+            "alpha": 0.05,
+            "any_reject_at_0_05": false,
+            "m": 5,
+            "method": "Bonferroni: min(1, p_i * m)",
+            "reject_at_0_05": {
+              "CASF-85": false,
+              "PB-120": false,
+              "PB-Unseen-100": false,
+              "Sealed-R3": false,
+              "Sealed-R4-Drug": false
+            }
+          },
+          "cohorts_in_family": [
+            "CASF-85",
+            "PB-120",
+            "PB-Unseen-100",
+            "Sealed-R3",
+            "Sealed-R4-Drug"
+          ],
+          "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
+          "corrected_verdict_ko": "\uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4",
+          "families_are_separate_not_combined": true,
+          "holm_bonferroni": {
+            "adjusted_p_values": {
+              "CASF-85": 0.961364746094,
+              "PB-120": 0.674550175667,
+              "PB-Unseen-100": 1.0,
+              "Sealed-R3": 0.674550175667,
+              "Sealed-R4-Drug": 0.106353759766
+            },
+            "alpha": 0.05,
+            "any_reject_at_0_05": false,
+            "m": 5,
+            "method": "Holm-Bonferroni step-down: sort ascending (ties by cohort name), p_adj_(i)=min(1, max_{j<=i} (m-j+1)*p_(j))",
+            "ordered_cohorts": [
+              "Sealed-R4-Drug",
+              "Sealed-R3",
+              "PB-120",
+              "CASF-85",
+              "PB-Unseen-100"
+            ],
+            "reject_at_0_05": {
+              "CASF-85": false,
+              "PB-120": false,
+              "PB-Unseen-100": false,
+              "Sealed-R3": false,
+              "Sealed-R4-Drug": false
+            },
+            "steps": [
+              {
+                "cohort": "Sealed-R4-Drug",
+                "holm_adjusted_p": 0.106353759766,
+                "multiplier_m_minus_rank_plus_1": 5,
+                "nominal_exact_mcnemar_p": 0.021270751953,
+                "rank": 1,
+                "reject_at_0_05": false,
+                "uncapped_adjusted_p": 0.106353759765625
+              },
+              {
+                "cohort": "Sealed-R3",
+                "holm_adjusted_p": 0.674550175667,
+                "multiplier_m_minus_rank_plus_1": 4,
+                "nominal_exact_mcnemar_p": 0.168637543917,
+                "rank": 2,
+                "reject_at_0_05": false,
+                "uncapped_adjusted_p": 0.6745501756668091
+              },
+              {
+                "cohort": "PB-120",
+                "holm_adjusted_p": 0.674550175667,
+                "multiplier_m_minus_rank_plus_1": 3,
+                "nominal_exact_mcnemar_p": 0.210039615631,
+                "rank": 3,
+                "reject_at_0_05": false,
+                "uncapped_adjusted_p": 0.6301188468933105
+              },
+              {
+                "cohort": "CASF-85",
+                "holm_adjusted_p": 0.961364746094,
+                "multiplier_m_minus_rank_plus_1": 2,
+                "nominal_exact_mcnemar_p": 0.480682373047,
+                "rank": 4,
+                "reject_at_0_05": false,
+                "uncapped_adjusted_p": 0.96136474609375
+              },
+              {
+                "cohort": "PB-Unseen-100",
+                "holm_adjusted_p": 1.0,
+                "multiplier_m_minus_rank_plus_1": 1,
+                "nominal_exact_mcnemar_p": 1.0,
+                "rank": 5,
+                "reject_at_0_05": false,
+                "uncapped_adjusted_p": 1.0
+              }
+            ]
+          },
+          "n_tests": 5,
+          "nominal_tests": {
+            "CASF-85": {
+              "N": 73,
+              "betelgeuze_only_win": 7,
+              "betelgeuze_top1_k": 40,
+              "betelgeuze_top1_pct": 54.794521,
+              "bonferroni_adjusted_p": 1.0,
+              "bonferroni_reject_at_0_05": false,
+              "delta_top1_pp": -5.479452,
+              "holm_bonferroni_adjusted_p": 0.961364746094,
+              "holm_reject_at_0_05": false,
+              "nominal_exact_mcnemar_p": 0.480682373047,
+              "nominal_exact_mcnemar_p_unrounded": 0.480682373046875,
+              "nominal_p_lt_0_05": false,
+              "smina_only_win": 11,
+              "smina_top1_k": 44,
+              "smina_top1_pct": 60.273973,
+              "test_role": "exploratory"
+            },
+            "PB-120": {
+              "N": 69,
+              "betelgeuze_only_win": 15,
+              "betelgeuze_top1_k": 49,
+              "betelgeuze_top1_pct": 71.014493,
+              "bonferroni_adjusted_p": 1.0,
+              "bonferroni_reject_at_0_05": false,
+              "delta_top1_pp": 10.144928,
+              "holm_bonferroni_adjusted_p": 0.674550175667,
+              "holm_reject_at_0_05": false,
+              "nominal_exact_mcnemar_p": 0.210039615631,
+              "nominal_exact_mcnemar_p_unrounded": 0.21003961563110352,
+              "nominal_p_lt_0_05": false,
+              "smina_only_win": 8,
+              "smina_top1_k": 42,
+              "smina_top1_pct": 60.869565,
+              "test_role": "exploratory"
+            },
+            "PB-Unseen-100": {
+              "N": 60,
+              "betelgeuze_only_win": 9,
+              "betelgeuze_top1_k": 28,
+              "betelgeuze_top1_pct": 46.666667,
+              "bonferroni_adjusted_p": 1.0,
+              "bonferroni_reject_at_0_05": false,
+              "delta_top1_pp": 1.666667,
+              "holm_bonferroni_adjusted_p": 1.0,
+              "holm_reject_at_0_05": false,
+              "nominal_exact_mcnemar_p": 1.0,
+              "nominal_exact_mcnemar_p_unrounded": 1.0,
+              "nominal_p_lt_0_05": false,
+              "smina_only_win": 8,
+              "smina_top1_k": 27,
+              "smina_top1_pct": 45.0,
+              "test_role": "exploratory"
+            },
+            "Sealed-R3": {
+              "N": 170,
+              "betelgeuze_only_win": 17,
+              "betelgeuze_top1_k": 80,
+              "betelgeuze_top1_pct": 47.058824,
+              "bonferroni_adjusted_p": 0.843187719584,
+              "bonferroni_reject_at_0_05": false,
+              "delta_top1_pp": 4.705882,
+              "holm_bonferroni_adjusted_p": 0.674550175667,
+              "holm_reject_at_0_05": false,
+              "nominal_exact_mcnemar_p": 0.168637543917,
+              "nominal_exact_mcnemar_p_unrounded": 0.16863754391670227,
+              "nominal_p_lt_0_05": false,
+              "smina_only_win": 9,
+              "smina_top1_k": 72,
+              "smina_top1_pct": 42.352941,
+              "test_role": "exploratory"
+            },
+            "Sealed-R4-Drug": {
+              "N": 82,
+              "betelgeuze_only_win": 13,
+              "betelgeuze_top1_k": 42,
+              "betelgeuze_top1_pct": 51.219512,
+              "bonferroni_adjusted_p": 0.106353759766,
+              "bonferroni_reject_at_0_05": false,
+              "delta_top1_pp": 12.195122,
+              "holm_bonferroni_adjusted_p": 0.106353759766,
+              "holm_reject_at_0_05": false,
+              "nominal_exact_mcnemar_p": 0.021270751953,
+              "nominal_exact_mcnemar_p_unrounded": 0.021270751953125,
+              "nominal_p_lt_0_05": true,
+              "smina_only_win": 3,
+              "smina_top1_k": 32,
+              "smina_top1_pct": 39.02439,
+              "test_role": "exploratory"
+            }
+          },
+          "not_combined_with_bb_family": true,
+          "official_stratum_name": "SITE_CLEAN_BIDIR",
+          "post_hoc": true,
+          "preregistered": false,
+          "sealed_r4_drug": {
+            "N": 82,
+            "alpha": 0.05,
+            "bonferroni_adjusted_p": 0.106353759766,
+            "bonferroni_reject_at_0_05": false,
+            "delta_top1_pp": 12.195122,
+            "holm_bonferroni_adjusted_p": 0.106353759766,
+            "holm_reject_at_0_05": false,
+            "nominal_exact_mcnemar_p": 0.021270751953,
+            "nominal_p_lt_0_05": true,
+            "significant_after_multiplicity_adjustment": false,
+            "test_role": "exploratory"
+          },
+          "separate_exploratory_family": true,
+          "separate_from_test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
+          "significant_cohort_count_after_bonferroni": 0,
+          "significant_cohort_count_after_holm": 0,
+          "stratum_name_korean": null,
+          "test_family": "SITE_CLEAN_BIDIR_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
+          "test_role": "exploratory",
+          "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+          "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
+        },
         "stratum_name_aliases": {
           "legacy_json_alias": "BB_CLEAN",
           "official": "BB_OVERLAP_NOT_DETECTED"
         },
-        "summary": "BB_OVERLAP_NOT_DETECTED (\uacb0\ud569 \uccb4\uc778 \uc911\ubcf5 \ubbf8\uac80\ucd9c\uad70) and SITE_CLEAN_BIDIR generalization vs smina: DRUG_LIKE_SEALED_398 BB_OVERLAP_NOT_DETECTED: N=269, R3.5=166/269 (61.710037%) vs smina=158/269 (58.736059%), delta=2.973978pp, McNemar p=0.402963075046, Fisher p=0.537539634869 | DRUG_LIKE_SEALED_398 SITE_CLEAN_BIDIR: N=285, R3.5=177/285 (62.105263%) vs smina=166/285 (58.245614%), delta=3.859649pp, McNemar p=0.241644723141, Fisher p=0.392234621304 | DRUG_LIKE_4COHORT_425 BB_OVERLAP_NOT_DETECTED: N=269, R3.5=152/269 (56.505576%) vs smina=139/269 (51.672862%), delta=4.832714pp, McNemar p=0.159711683118, Fisher p=0.299176026271 | DRUG_LIKE_4COHORT_425 SITE_CLEAN_BIDIR: N=284, R3.5=159/284 (55.985915%) vs smina=145/284 (51.056338%), delta=4.929577pp, McNemar p=0.130177680319, Fisher p=0.274094892173 | ALL4_SEALED_485 BB_OVERLAP_NOT_DETECTED: N=356, R3.5=186/356 (52.247191%) vs smina=177/356 (49.719101%), delta=2.52809pp, McNemar p=0.374174417605, Fisher p=0.548709155002 | ALL4_SEALED_485 SITE_CLEAN_BIDIR: N=372, R3.5=197/372 (52.956989%) vs smina=185/372 (49.731183%), delta=3.225806pp, McNemar p=0.229864406969, Fisher p=0.419771245692. On pooled DRUG_LIKE_SEALED_398 and ALL4_SEALED_485 BB_OVERLAP_NOT_DETECTED strata the deltas are positive but NOT statistically significant (nominal McNemar p>0.05; Fisher p>0.05). Sealed-R4-Drug is nominally significant on both BB_OVERLAP_NOT_DETECTED (delta +12.99pp, nominal exact McNemar p=0.0213) and SITE_CLEAN_BIDIR (delta +12.20pp, p=0.0213), but in the 5-cohort BB_OVERLAP_NOT_DETECTED exploratory exact McNemar family the Bonferroni and Holm-Bonferroni adjusted p-values are both 0.10635 (> alpha=0.05), so this is NOT significant after multiplicity correction. CASF-85 BB_OVERLAP_NOT_DETECTED deltas are negative (-5.80pp/-5.48pp) and not significant. Nominal significant positive cohorts on BB_OVERLAP_NOT_DETECTED: ['Sealed-R4-Drug']; on SITE_CLEAN_BIDIR: ['Sealed-R4-Drug']. Corrected verdict: \uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4.",
-        "test_role": "exploratory"
+        "summary": "BB_OVERLAP_NOT_DETECTED (\uacb0\ud569 \uccb4\uc778 \uc911\ubcf5 \ubbf8\uac80\ucd9c\uad70) and SITE_CLEAN_BIDIR generalization vs smina: DRUG_LIKE_SEALED_398 BB_OVERLAP_NOT_DETECTED: N=269, R3.5=166/269 (61.710037%) vs smina=158/269 (58.736059%), delta=2.973978pp, McNemar p=0.402963075046, Fisher p=0.537539634869 | DRUG_LIKE_SEALED_398 SITE_CLEAN_BIDIR: N=285, R3.5=177/285 (62.105263%) vs smina=166/285 (58.245614%), delta=3.859649pp, McNemar p=0.241644723141, Fisher p=0.392234621304 | DRUG_LIKE_4COHORT_425 BB_OVERLAP_NOT_DETECTED: N=269, R3.5=152/269 (56.505576%) vs smina=139/269 (51.672862%), delta=4.832714pp, McNemar p=0.159711683118, Fisher p=0.299176026271 | DRUG_LIKE_4COHORT_425 SITE_CLEAN_BIDIR: N=284, R3.5=159/284 (55.985915%) vs smina=145/284 (51.056338%), delta=4.929577pp, McNemar p=0.130177680319, Fisher p=0.274094892173 | ALL4_SEALED_485 BB_OVERLAP_NOT_DETECTED: N=356, R3.5=186/356 (52.247191%) vs smina=177/356 (49.719101%), delta=2.52809pp, McNemar p=0.374174417605, Fisher p=0.548709155002 | ALL4_SEALED_485 SITE_CLEAN_BIDIR: N=372, R3.5=197/372 (52.956989%) vs smina=185/372 (49.731183%), delta=3.225806pp, McNemar p=0.229864406969, Fisher p=0.419771245692. On pooled DRUG_LIKE_SEALED_398 and ALL4_SEALED_485 BB_OVERLAP_NOT_DETECTED strata the deltas are positive but NOT statistically significant (nominal McNemar p>0.05; Fisher p>0.05). Sealed-R4-Drug shows a nominal unadjusted exact McNemar p=0.0213 on BB_OVERLAP_NOT_DETECTED (delta +12.99pp, N=77, K=36 clusters) and a nominal p=0.0213 on SITE_CLEAN_BIDIR (delta +12.20pp), but in the BB 5-cohort BB_OVERLAP_NOT_DETECTED exploratory exact McNemar family the Bonferroni and Holm-Bonferroni adjusted p-values are both 0.10635 (> alpha=0.05), so significance is not maintained; cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, making this a non-significant exploratory signal. SITE_CLEAN_BIDIR is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05), and the BB and SITE strata are not combined into a superiority claim. Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). CASF-85 BB_OVERLAP_NOT_DETECTED deltas are negative (-5.80pp/-5.48pp) and not significant. Unadjusted nominal p<0.05 cohorts (descriptive only): BB family ['Sealed-R4-Drug']; separate SITE family ['Sealed-R4-Drug']. After 5-cohort multiplicity correction, 0 cohorts remain significant in either family. Corrected verdict: \uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4.",
+        "test_role": "exploratory",
+        "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+        "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
       }
     },
     "overlap_flag_sensitivity": {
@@ -58919,8 +59177,8 @@
     "LIGAND_SIMILAR has a 54-pair/42-PDB pre-priority pool; two PDBs with both ligand-similar B-B pairs and an unknown-side pair (PB-120 6ysp and Sealed-R4-Drug 9jkz) move to UNKNOWN_SEPARATE under the highest-priority rule; raw available known LIGAND_SIMILAR cases = 39 (PB-120 19 + PB-Unseen-100 13 + Sealed-R4-Drug 7), plus LIT 1fap raw missing.",
     "best_pol_le_2A is absent for Sealed-R4-Drug raw rows and for all smina rows; fail-closed None + missing_count is reported and no imputation is performed.",
     "Bootstrap CIs are paired-case stratified percentiles (seed=20261226, B=10000); they quantify within-cohort/pool sampling variability only; smina is a negative-control baseline not trained on R3.5-train-4269, but target-difficulty confounding is addressed by the DiD rather than assumed absent.",
-    "The 5-cohort BB_OVERLAP_NOT_DETECTED exact McNemar family is exploratory/post-hoc. Sealed-R4-Drug is nominally significant (delta +12.99pp, exact McNemar p=0.0213), but Bonferroni and Holm-Bonferroni adjusted p-values are both 0.10635 (>alpha=0.05): this is an exploratory positive signal limited by post-hoc stratification and multiple comparisons, requiring confirmation in a new independent cohort with a preregistered primary endpoint. Sealed-R4-Drug is not significant after multiplicity correction.",
-    "Target/sequence-cluster metrics are exploratory sensitivity analyses: sequence clusters are MMseqs2 30%-id/80%-span connected components of cached eval target sequences (not biological family or proven independent-target labels); 42 multi-chain PDBs span multiple clusters and are assigned deterministically to the cluster of their lexicographically first cached eval target hash (outcome-blind); one deterministic lexicographic-first representative PDB per cluster is selected for (c). Cluster-unit CIs and macro/representative metrics do not replace the case-level primary analysis.",
+    "Pooled (DRUG_LIKE_SEALED_398 N=398, ALL4_SEALED_485 N=485) and multiplicity-corrected criteria: statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows +12.99pp nominal exact McNemar p=0.0213, but BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; cluster macro +9.10pp 95% CI [-4.86, +23.06]pp and 1-representative-per-cluster p=0.6875 confirm a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set and its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05); the two strata are not combined into a claim.",
+    "Target/sequence-cluster metrics are exploratory sensitivity analyses: sequence clusters are MMseqs2 30%-id/80%-span connected components of cached eval target sequences (not biological family or proven independent-target labels); 42 multi-chain PDBs span multiple clusters and are assigned deterministically to the cluster of their lexicographically first cached eval target hash (outcome-blind); one deterministic lexicographic-first representative PDB per cluster is selected for (c). Multi-cluster exclusion sensitivity removes the 42 multi-cluster PDBs and recomputes single-cluster-only metrics; SHA-256 lexicographic cluster selection is outcome-blind but does not guarantee biological binding-chain representativeness, so Sealed-R5 Protocol v2 should pre-register a binding-chain-anchored cluster attribution rule. Cluster-unit CIs, macro/representative metrics and exclusion sensitivity do not replace the case-level primary analysis.",
     "No new docking, GPU, training, Sealed-R5 vault/eval, network or docking/inference runs occurred; one local CPU MMseqs2 15-6f452 self-search over cached eval sequences only (4 threads, no network) was used for target sequence clustering; all claim flags remain false; G4/G6 remain BLOCKED; STAGE2_TRAINING_AUTHORIZED=false."
   ],
   "manifest_verification": {
@@ -58979,9 +59237,9 @@
       "fisher": "Exact two-sided Fisher test (sum of hypergeometric probabilities <= observed) on 2x2 success/failure counts; reported for BB_OVERLAP vs BB_OVERLAP_NOT_DETECTED and SITE_GE_040_BIDIR vs SITE_CLEAN_BIDIR within each engine; unpaired Fisher also reported for clean stratum Betelgeuze vs smina alongside paired McNemar.",
       "mcnemar": "Exact two-sided McNemar/binomial test on discordant pairs (b=Betelgeuze-only win, c=smina-only win): p=min(1, 2*sum_{i=0}^{min(b,c)} C(b+c,i)/2^(b+c)); b+c=0 -> 1.0.",
       "missing_data_policy": "Fail-closed: missing/non-finite fields yield None plus explicit missing counts; no imputation; best_pol_le_2A absent in R4 raw rows and smina rows reported as None with missing_count=N.",
-      "multiplicity_adjustments": "For the 5 individual cohorts' BB_OVERLAP_NOT_DETECTED Betelgeuze vs smina exact McNemar test family (m=5), both Bonferroni (min(1,p_i*m)) and Holm-Bonferroni step-down adjusted p-values are computed in pure Python at alpha=0.05. This family is exploratory/post-hoc; sealed ALL_ORIGINAL headline comparisons remain primary and unadjusted in the test-role metadata.",
+      "multiplicity_adjustments": "Two distinct exploratory 5-cohort Betelgeuze vs smina exact McNemar families (m=5 each) are computed separately in pure Python: (1) BB_OVERLAP_NOT_DETECTED and (2) SITE_CLEAN_BIDIR. Bonferroni (min(1,p_i*m)) and Holm-Bonferroni step-down adjusted p-values are reported for each family at alpha=0.05; the BB and SITE strata are kept as separate exploratory test families and are not combined into a superiority claim. Both families are exploratory/post-hoc; sealed ALL_ORIGINAL headline comparisons remain primary and unadjusted in the test-role metadata.",
       "pb_chem_valid_note": "pb_chem_valid from raw fields (R3.5 config / smina row); reported if present; missing count explicit.",
-      "target_cluster_unit_metrics": "Cached eval target sequence hashes (Stage 1.4 target.fasta; 632 sequences) are clustered by local pinned MMseqs2 15-6f452 easy-search self-search (threads=4, query==target, no network) as connected components under canonical is_full_chain_hit (fident>=0.30 AND span-based query coverage>=0.80 AND target coverage>=0.80). Cases are assigned to the cluster of their lexicographically first cached eval target hash (outcome-blind; multi-cluster PDBs listed). Reported: (a) sequence-cluster paired bootstrap (seed=20261226, B=10000) for delta_pp, (b) equal-weight cluster macro-averaged success rates/delta_pp, (c) one deterministic representative PDB per cluster (lexicographically first PDB ID) with success rates, delta_pp, and exact McNemar p-value. These are exploratory target-correlation-aware sensitivity metrics, not proof of independent targets.",
+      "target_cluster_unit_metrics": "Cached eval target sequence hashes (Stage 1.4 target.fasta; 632 sequences) are clustered by local pinned MMseqs2 15-6f452 easy-search self-search (threads=4, query==target, no network) as connected components under canonical is_full_chain_hit (fident>=0.30 AND span-based query coverage>=0.80 AND target coverage>=0.80). Cases are assigned to the cluster of their lexicographically first cached eval target hash (outcome-blind; multi-cluster PDBs listed). Reported: (a) sequence-cluster paired bootstrap (seed=20261226, B=10000) for delta_pp, (b) equal-weight cluster macro-averaged success rates/delta_pp, (c) one deterministic representative PDB per cluster (lexicographically first PDB ID) with success rates, delta_pp, and exact McNemar p-value. (d) multi_cluster_exclusion_sensitivity excludes the 42 multi-cluster PDBs (of 605 mapped cases) and recomputes single-cluster-only N, K, cluster macro delta/95% CI and case-weighted delta/95% CI (seed=20261226, B=10000), delta change and direction maintenance. SHA-256 lexicographic-first cluster selection is outcome-blind but does not guarantee biological binding-chain representativeness; Sealed-R5 Protocol v2 preregistration should fix a binding-chain-anchored cluster attribution rule. These are exploratory target-correlation-aware sensitivity metrics, not proof of independent targets.",
       "top1_metric": "pb_valid_and_le2 = PoseBusters chemical validity AND top1_rmsd <= 2.0 A (ITT denominator; N raw cases)",
       "top1_rmsd_definition": "top1_rmsd = symmetry-corrected heavy-atom RMSD (angstrom) of the top-1 ranked collected pose vs the crystal ligand under the sealed manifest protocol; R3.5 uses configs['R3.5-MC-B0']['top1_rmsd'], smina uses row['top1_rmsd']; headline success pb_valid_and_le2 = PoseBusters chemical validity AND top1_rmsd <= 2.0 A (ITT denominator); no missing values are imputed.",
       "wilson_95ci": "Wilson score interval with z=1.959963984540054 (NormalDist().inv_cdf(0.975)); reported in percentage points [lo_pct, hi_pct]; n=0 -> [None, None]."
@@ -59264,6 +59522,7 @@
   },
   "multiplicity_adjustments": {
     "alpha": 0.05,
+    "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
     "bonferroni": {
       "adjusted_p_values": {
         "CASF-85": 1.0,
@@ -59293,6 +59552,7 @@
     ],
     "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
     "corrected_verdict_ko": "\uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4",
+    "families_are_separate_not_combined": true,
     "holm_bonferroni": {
       "adjusted_p_values": {
         "CASF-85": 0.961364746094,
@@ -59476,9 +59736,262 @@
       "significant_after_multiplicity_adjustment": false,
       "test_role": "exploratory"
     },
+    "separate_exploratory_family": true,
+    "significant_cohort_count_after_bonferroni": 0,
+    "significant_cohort_count_after_holm": 0,
     "stratum_name_korean": "\uacb0\ud569 \uccb4\uc778 \uc911\ubcf5 \ubbf8\uac80\ucd9c\uad70",
     "test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
-    "test_role": "exploratory"
+    "test_role": "exploratory",
+    "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+    "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
+  },
+  "multiplicity_adjustments_site_clean_bidir": {
+    "alpha": 0.05,
+    "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
+    "bonferroni": {
+      "adjusted_p_values": {
+        "CASF-85": 1.0,
+        "PB-120": 1.0,
+        "PB-Unseen-100": 1.0,
+        "Sealed-R3": 0.843187719584,
+        "Sealed-R4-Drug": 0.106353759766
+      },
+      "alpha": 0.05,
+      "any_reject_at_0_05": false,
+      "m": 5,
+      "method": "Bonferroni: min(1, p_i * m)",
+      "reject_at_0_05": {
+        "CASF-85": false,
+        "PB-120": false,
+        "PB-Unseen-100": false,
+        "Sealed-R3": false,
+        "Sealed-R4-Drug": false
+      }
+    },
+    "cohorts_in_family": [
+      "CASF-85",
+      "PB-120",
+      "PB-Unseen-100",
+      "Sealed-R3",
+      "Sealed-R4-Drug"
+    ],
+    "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
+    "corrected_verdict_ko": "\uac1c\ubcc4 \uc815\ud655 McNemar \uac80\uc815 \uba85\ubaa9\uc0c1 \uc720\uc758(p=0.0213)\uc774\ub098 \uc0ac\ud6c4 \uce35\ud654 \ubc0f \ub2e4\uc911 \ube44\uad50 \ud55c\uacc4\uac00 \uc788\ub294 \ud0d0\uc0c9\uc801 \uae0d\uc815 \uacb0\uacfc\uc774\uba70, \uc2e0\uaddc \ub3c5\ub9bd \ucf54\ud638\ud2b8\uc5d0\uc11c \uc0ac\uc804\ub4f1\ub85d\ub41c \uc8fc\ud3c9\uac00 \uc9c0\ud45c\ub85c \uc7ac\uac80\uc99d\uc774 \ud544\uc694\ud558\ub2e4",
+    "families_are_separate_not_combined": true,
+    "holm_bonferroni": {
+      "adjusted_p_values": {
+        "CASF-85": 0.961364746094,
+        "PB-120": 0.674550175667,
+        "PB-Unseen-100": 1.0,
+        "Sealed-R3": 0.674550175667,
+        "Sealed-R4-Drug": 0.106353759766
+      },
+      "alpha": 0.05,
+      "any_reject_at_0_05": false,
+      "m": 5,
+      "method": "Holm-Bonferroni step-down: sort ascending (ties by cohort name), p_adj_(i)=min(1, max_{j<=i} (m-j+1)*p_(j))",
+      "ordered_cohorts": [
+        "Sealed-R4-Drug",
+        "Sealed-R3",
+        "PB-120",
+        "CASF-85",
+        "PB-Unseen-100"
+      ],
+      "reject_at_0_05": {
+        "CASF-85": false,
+        "PB-120": false,
+        "PB-Unseen-100": false,
+        "Sealed-R3": false,
+        "Sealed-R4-Drug": false
+      },
+      "steps": [
+        {
+          "cohort": "Sealed-R4-Drug",
+          "holm_adjusted_p": 0.106353759766,
+          "multiplier_m_minus_rank_plus_1": 5,
+          "nominal_exact_mcnemar_p": 0.021270751953,
+          "rank": 1,
+          "reject_at_0_05": false,
+          "uncapped_adjusted_p": 0.106353759765625
+        },
+        {
+          "cohort": "Sealed-R3",
+          "holm_adjusted_p": 0.674550175667,
+          "multiplier_m_minus_rank_plus_1": 4,
+          "nominal_exact_mcnemar_p": 0.168637543917,
+          "rank": 2,
+          "reject_at_0_05": false,
+          "uncapped_adjusted_p": 0.6745501756668091
+        },
+        {
+          "cohort": "PB-120",
+          "holm_adjusted_p": 0.674550175667,
+          "multiplier_m_minus_rank_plus_1": 3,
+          "nominal_exact_mcnemar_p": 0.210039615631,
+          "rank": 3,
+          "reject_at_0_05": false,
+          "uncapped_adjusted_p": 0.6301188468933105
+        },
+        {
+          "cohort": "CASF-85",
+          "holm_adjusted_p": 0.961364746094,
+          "multiplier_m_minus_rank_plus_1": 2,
+          "nominal_exact_mcnemar_p": 0.480682373047,
+          "rank": 4,
+          "reject_at_0_05": false,
+          "uncapped_adjusted_p": 0.96136474609375
+        },
+        {
+          "cohort": "PB-Unseen-100",
+          "holm_adjusted_p": 1.0,
+          "multiplier_m_minus_rank_plus_1": 1,
+          "nominal_exact_mcnemar_p": 1.0,
+          "rank": 5,
+          "reject_at_0_05": false,
+          "uncapped_adjusted_p": 1.0
+        }
+      ]
+    },
+    "n_tests": 5,
+    "nominal_tests": {
+      "CASF-85": {
+        "N": 73,
+        "betelgeuze_only_win": 7,
+        "betelgeuze_top1_k": 40,
+        "betelgeuze_top1_pct": 54.794521,
+        "bonferroni_adjusted_p": 1.0,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": -5.479452,
+        "holm_bonferroni_adjusted_p": 0.961364746094,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 0.480682373047,
+        "nominal_exact_mcnemar_p_unrounded": 0.480682373046875,
+        "nominal_p_lt_0_05": false,
+        "smina_only_win": 11,
+        "smina_top1_k": 44,
+        "smina_top1_pct": 60.273973,
+        "test_role": "exploratory"
+      },
+      "PB-120": {
+        "N": 69,
+        "betelgeuze_only_win": 15,
+        "betelgeuze_top1_k": 49,
+        "betelgeuze_top1_pct": 71.014493,
+        "bonferroni_adjusted_p": 1.0,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": 10.144928,
+        "holm_bonferroni_adjusted_p": 0.674550175667,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 0.210039615631,
+        "nominal_exact_mcnemar_p_unrounded": 0.21003961563110352,
+        "nominal_p_lt_0_05": false,
+        "smina_only_win": 8,
+        "smina_top1_k": 42,
+        "smina_top1_pct": 60.869565,
+        "test_role": "exploratory"
+      },
+      "PB-Unseen-100": {
+        "N": 60,
+        "betelgeuze_only_win": 9,
+        "betelgeuze_top1_k": 28,
+        "betelgeuze_top1_pct": 46.666667,
+        "bonferroni_adjusted_p": 1.0,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": 1.666667,
+        "holm_bonferroni_adjusted_p": 1.0,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 1.0,
+        "nominal_exact_mcnemar_p_unrounded": 1.0,
+        "nominal_p_lt_0_05": false,
+        "smina_only_win": 8,
+        "smina_top1_k": 27,
+        "smina_top1_pct": 45.0,
+        "test_role": "exploratory"
+      },
+      "Sealed-R3": {
+        "N": 170,
+        "betelgeuze_only_win": 17,
+        "betelgeuze_top1_k": 80,
+        "betelgeuze_top1_pct": 47.058824,
+        "bonferroni_adjusted_p": 0.843187719584,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": 4.705882,
+        "holm_bonferroni_adjusted_p": 0.674550175667,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 0.168637543917,
+        "nominal_exact_mcnemar_p_unrounded": 0.16863754391670227,
+        "nominal_p_lt_0_05": false,
+        "smina_only_win": 9,
+        "smina_top1_k": 72,
+        "smina_top1_pct": 42.352941,
+        "test_role": "exploratory"
+      },
+      "Sealed-R4-Drug": {
+        "N": 82,
+        "betelgeuze_only_win": 13,
+        "betelgeuze_top1_k": 42,
+        "betelgeuze_top1_pct": 51.219512,
+        "bonferroni_adjusted_p": 0.106353759766,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": 12.195122,
+        "holm_bonferroni_adjusted_p": 0.106353759766,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 0.021270751953,
+        "nominal_exact_mcnemar_p_unrounded": 0.021270751953125,
+        "nominal_p_lt_0_05": true,
+        "smina_only_win": 3,
+        "smina_top1_k": 32,
+        "smina_top1_pct": 39.02439,
+        "test_role": "exploratory"
+      }
+    },
+    "not_combined_with_bb_family": true,
+    "official_stratum_name": "SITE_CLEAN_BIDIR",
+    "post_hoc": true,
+    "preregistered": false,
+    "sealed_r4_drug": {
+      "N": 82,
+      "alpha": 0.05,
+      "bonferroni_adjusted_p": 0.106353759766,
+      "bonferroni_reject_at_0_05": false,
+      "delta_top1_pp": 12.195122,
+      "holm_bonferroni_adjusted_p": 0.106353759766,
+      "holm_reject_at_0_05": false,
+      "nominal_exact_mcnemar_p": 0.021270751953,
+      "nominal_p_lt_0_05": true,
+      "significant_after_multiplicity_adjustment": false,
+      "test_role": "exploratory"
+    },
+    "separate_exploratory_family": true,
+    "separate_from_test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
+    "significant_cohort_count_after_bonferroni": 0,
+    "significant_cohort_count_after_holm": 0,
+    "stratum_name_korean": null,
+    "test_family": "SITE_CLEAN_BIDIR_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
+    "test_role": "exploratory",
+    "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+    "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
+  },
+  "multiplicity_families_summary": {
+    "bb_overlap_not_detected_5_cohort_family": {
+      "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
+      "n_tests": 5,
+      "significant_cohort_count_after_bonferroni": 0,
+      "significant_cohort_count_after_holm": 0,
+      "test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts"
+    },
+    "families_are_separate_not_combined": true,
+    "n_cohorts_with_demonstrated_superiority": 0,
+    "pooled_and_multiplicity_adjusted_superiority_not_demonstrated": true,
+    "site_clean_bidir_5_cohort_family": {
+      "any_cohort_statistically_superior_after_multiplicity_adjustment": false,
+      "n_tests": 5,
+      "significant_cohort_count_after_bonferroni": 0,
+      "significant_cohort_count_after_holm": 0,
+      "test_family": "SITE_CLEAN_BIDIR_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts"
+    },
+    "unified_superiority_conclusion_en": "Under pooled strata (DRUG_LIKE_SEALED_398 N=398; ALL4_SEALED_485 N=485) and multiplicity-corrected criteria, statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows a +12.99pp nominal exact McNemar p=0.0213, but in the BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; the cluster equal-weight (macro) delta is +9.10pp 95% CI [-4.86, +23.06]pp and the 1-representative-per-cluster p=0.6875, so this is a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set; its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05). The BB and SITE strata are not combined into a superiority claim.",
+    "unified_superiority_conclusion_ko": "\ud480\ub9c1(Drug-like 398, All4 485) \ubc0f \ub2e4\uc911\ube44\uad50 \ubcf4\uc815 \uae30\uc900\uc5d0\uc11c Betelgeuze\uc758 smina \ub300\ube44 \ud1b5\uacc4\uc801 \uc6b0\uc6d4\uc131\uc740 \uc5b4\ub290 \ucf54\ud638\ud2b8\uc5d0\uc11c\ub3c4 \uc785\uc99d\ub418\uc9c0 \uc54a\uc74c(0\uac1c \ucf54\ud638\ud2b8). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED(N=77, K=36 clusters)\ub294 +12.99%p\uc758 \uba85\ubaa9\uc0c1 \uc815\ud655 McNemar p=0.0213\uc744 \ubcf4\uc774\ub098 BB 5\uac1c \ucf54\ud638\ud2b8 \uac00\uc871 Bonferroni=0.10635, Holm=0.10635(>0.05)\ub85c \uc720\uc758\uc131\uc774 \uc720\uc9c0\ub418\uc9c0 \uc54a\uc73c\uba70, \ud074\ub7ec\uc2a4\ud130 \ub3d9\uc77c\uac00\uc911\uce58(Macro) +9.10%p 95% CI [-4.86, +23.06]%p \ubc0f \ud074\ub7ec\uc2a4\ud130 \ub300\ud45c 1\uac1c \uae30\uc900 p=0.6875\ub85c \ube44\uc720\uc758\ud55c \ud0d0\uc0c9\uc801 \uc2e0\ud638\uc774\ub2e4. SITE_CLEAN_BIDIR(+12.20%p, \uba85\ubaa9 p=0.0213)\ub294 BB 5-\ucf54\ud638\ud2b8 \uac80\uc815 \uc9d1\ud569\uacfc \ubcc4\ub3c4\uc758 \ud0d0\uc0c9\uc801 \uac80\uc815 \ubc94\uc704(distinct exploratory family)\uc774\uba70, \ubcc4\ub3c4 SITE 5-\ucf54\ud638\ud2b8 Bonferroni/Holm \ubcf4\uc815\uac12\ub3c4 0.10635(>0.05)\uc774\ub2e4. \ub450 \uacc4\uce35\uc744 \ud569\uccd0 \ub2e8\uc815\ud558\uc9c0 \uc54a\ub294\ub2e4."
   },
   "product_qualified": false,
   "raw_prediction_sources_provenance": [
@@ -59675,11 +60188,11 @@
       "used_for_metrics": true
     },
     {
-      "bytes": 55316,
+      "bytes": 62048,
       "exists": true,
       "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w2/BENCHMARK_CARD.md",
       "role": "BENCHMARK_CARD.md sealed tables (read-only reference)",
-      "sha256": "f004b32228c01bd7b4d3c95f2ce6bf49706ba0cdcafb652c3663615984c55a69",
+      "sha256": "b242ce73294ff8c17c3ac0c614233be82a86fd4cf80b294ffc59e92e8b7b5744",
       "used_for_metrics": false
     },
     {
@@ -62211,7 +62724,352 @@
     "metric_definitions": {
       "a_cluster_bootstrap": "sequence-cluster unit paired bootstrap: resample sequence clusters with replacement (B=10000, seed=20261226), include all paired PDB cases assigned to each sampled cluster; report 95% percentile CI for Betelgeuze - smina delta_pp (both case-weighted and equal-weight cluster macro variants)",
       "b_cluster_macro_averaged": "equal weight per unique sequence cluster: mean over clusters of per-cluster success rate for each engine, then delta_pp = BG macro - smina macro",
-      "c_deterministic_representative": "one representative PDB per sequence cluster = lexicographically first PDB ID in that cluster within the evaluated scope (fixed outcome-blind rule); report success rates, delta_pp, and exact two-sided McNemar p-value on the representative set"
+      "c_deterministic_representative": "one representative PDB per sequence cluster = lexicographically first PDB ID in that cluster within the evaluated scope (fixed outcome-blind rule); report success rates, delta_pp, and exact two-sided McNemar p-value on the representative set",
+      "d_multi_cluster_exclusion_sensitivity": "exclude the 42 multi-cluster PDBs from the 605 mapped cases and recompute N, n_clusters, cluster macro delta and case-weighted delta with paired-cluster bootstrap 95% CI (seed=20261226, B=10000) for each required scope; report delta change and direction maintenance versus included original. SHA-256 lexicographic-first cluster selection is outcome-blind but not guaranteed to be biologically binding-chain representative; binding-chain-anchored attribution should be fixed in Sealed-R5 Protocol v2 preregistration."
+    },
+    "multi_cluster_exclusion_sensitivity": {
+      "bootstrap_B": 10000,
+      "bootstrap_seed": 20261226,
+      "description": "Sensitivity analysis excluding all multi-cluster PDBs (members of more than one MMseqs2 30%-id/80%-span sequence cluster in the 605 assigned eval cases); only single-cluster-attributed cases are retained. Reports post-exclusion N, n_clusters, equal-weight cluster macro delta and paired-cluster bootstrap 95% CI, case-weighted delta and paired-cluster bootstrap 95% CI (seed=20261226, B=10000), and delta change/direction versus the included-original analysis.",
+      "methodological_limitations": [
+        "The primary multi-cluster PDB assignment takes the sequence cluster of the lexicographically first cached eval target-sequence SHA-256 hash. This rule is outcome-blind (labels/outcomes never used), but SHA-256 lexicographic selection does not guarantee biological binding-chain representativeness of the selected cluster or cluster representative for multi-cluster PDBs.",
+        "Excluding multi-cluster PDBs is a sensitivity analysis only; it does not replace the primary case-level sealed analysis or the full cluster-unit metrics, and the remaining single-cluster assignment still uses the outcome-blind lexicographic SHA-256 rule."
+      ],
+      "multi_cluster_case_count_in_605_assigned_cases": 42,
+      "multi_cluster_case_ids_sha256": "76a9cc0ca5e8e3b504cdb5be2ea5e29078666dc46118322a25d18e4ca37677e8",
+      "scopes": {
+        "ALL4_SEALED_485": {
+          "ALL_ORIGINAL": {
+            "B": 10000,
+            "N": 450,
+            "case_weighted_bootstrap_95ci_pp": [
+              -0.518135,
+              10.067193
+            ],
+            "case_weighted_delta_pp": 4.888889,
+            "case_weighted_point_pp": 4.888889,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -2.165437,
+              9.165842
+            ],
+            "cluster_macro_delta_pp": 3.457435,
+            "cluster_macro_point_pp": 3.457435,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.26575,
+              "cluster_macro": -0.293661
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 35,
+            "included_original": {
+              "N": 485,
+              "case_weighted_delta_pp": 5.154639,
+              "cluster_macro_delta_pp": 3.751096,
+              "n_clusters": 262
+            },
+            "n_clusters": 241,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          },
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 327,
+            "case_weighted_bootstrap_95ci_pp": [
+              -3.610217,
+              7.75419
+            ],
+            "case_weighted_delta_pp": 2.140673,
+            "case_weighted_point_pp": 2.140673,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -5.55591,
+              8.395114
+            ],
+            "cluster_macro_delta_pp": 1.462476,
+            "cluster_macro_point_pp": 1.462476,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.387417,
+              "cluster_macro": -0.420032
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 29,
+            "included_original": {
+              "N": 356,
+              "case_weighted_delta_pp": 2.52809,
+              "cluster_macro_delta_pp": 1.882508,
+              "n_clusters": 186
+            },
+            "n_clusters": 168,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "CASF-85": {
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 60,
+            "case_weighted_bootstrap_95ci_pp": [
+              -18.367347,
+              5.263158
+            ],
+            "case_weighted_delta_pp": -6.666667,
+            "case_weighted_point_pp": -6.666667,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -18.645062,
+              8.765432
+            ],
+            "cluster_macro_delta_pp": -5.185185,
+            "cluster_macro_point_pp": -5.185185,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.869566,
+              "cluster_macro": -0.439153
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 9,
+            "included_original": {
+              "N": 69,
+              "case_weighted_delta_pp": -5.797101,
+              "cluster_macro_delta_pp": -4.746032,
+              "n_clusters": 30
+            },
+            "n_clusters": 27,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "DRUG_LIKE_SEALED_398": {
+          "ALL_ORIGINAL": {
+            "B": 10000,
+            "N": 363,
+            "case_weighted_bootstrap_95ci_pp": [
+              -0.579752,
+              11.448916
+            ],
+            "case_weighted_delta_pp": 5.785124,
+            "case_weighted_point_pp": 5.785124,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -2.390722,
+              9.877322
+            ],
+            "cluster_macro_delta_pp": 3.76041,
+            "cluster_macro_point_pp": 3.76041,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.245027,
+              "cluster_macro": -0.289249
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 35,
+            "included_original": {
+              "N": 398,
+              "case_weighted_delta_pp": 6.030151,
+              "cluster_macro_delta_pp": 4.049659,
+              "n_clusters": 244
+            },
+            "n_clusters": 223,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          },
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 240,
+            "case_weighted_bootstrap_95ci_pp": [
+              -4.602994,
+              9.195517
+            ],
+            "case_weighted_delta_pp": 2.5,
+            "case_weighted_point_pp": 2.5,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -6.266667,
+              9.280833
+            ],
+            "cluster_macro_delta_pp": 1.673504,
+            "cluster_macro_point_pp": 1.673504,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.473978,
+              "cluster_macro": -0.442426
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 29,
+            "included_original": {
+              "N": 269,
+              "case_weighted_delta_pp": 2.973978,
+              "cluster_macro_delta_pp": 2.11593,
+              "n_clusters": 168
+            },
+            "n_clusters": 150,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "PB-120": {
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 58,
+            "case_weighted_bootstrap_95ci_pp": [
+              -5.555556,
+              22.807018
+            ],
+            "case_weighted_delta_pp": 8.62069,
+            "case_weighted_point_pp": 8.62069,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -7.692308,
+              21.794872
+            ],
+            "cluster_macro_delta_pp": 7.051282,
+            "cluster_macro_point_pp": 7.051282,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -1.827071,
+              "cluster_macro": -2.393162
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 9,
+            "included_original": {
+              "N": 67,
+              "case_weighted_delta_pp": 10.447761,
+              "cluster_macro_delta_pp": 9.444444,
+              "n_clusters": 60
+            },
+            "n_clusters": 52,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "PB-Unseen-100": {
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 52,
+            "case_weighted_bootstrap_95ci_pp": [
+              -12.962963,
+              16.666667
+            ],
+            "case_weighted_delta_pp": 1.923077,
+            "case_weighted_point_pp": 1.923077,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -15.555556,
+              20.0
+            ],
+            "cluster_macro_delta_pp": 2.222222,
+            "cluster_macro_point_pp": 2.222222,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": 1.923077,
+              "cluster_macro": 2.222222
+            },
+            "direction_maintained": false,
+            "direction_maintained_detail": {
+              "case_weighted": false,
+              "cluster_macro": false
+            },
+            "excluded_multi_cluster_case_count": 4,
+            "included_original": {
+              "N": 56,
+              "case_weighted_delta_pp": 0.0,
+              "cluster_macro_delta_pp": 0.0,
+              "n_clusters": 49
+            },
+            "n_clusters": 45,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "Sealed-R3": {
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 157,
+            "case_weighted_bootstrap_95ci_pp": [
+              -3.703704,
+              10.191083
+            ],
+            "case_weighted_delta_pp": 3.184713,
+            "case_weighted_point_pp": 3.184713,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -5.377782,
+              10.000097
+            ],
+            "cluster_macro_delta_pp": 2.329212,
+            "cluster_macro_point_pp": 2.329212,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": -0.473824,
+              "cluster_macro": -0.980635
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 7,
+            "included_original": {
+              "N": 164,
+              "case_weighted_delta_pp": 3.658537,
+              "cluster_macro_delta_pp": 3.309847,
+              "n_clusters": 85
+            },
+            "n_clusters": 80,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        },
+        "Sealed-R4-Drug": {
+          "BB_OVERLAP_NOT_DETECTED": {
+            "B": 10000,
+            "N": 71,
+            "case_weighted_bootstrap_95ci_pp": [
+              1.818182,
+              25.675986
+            ],
+            "case_weighted_delta_pp": 14.084507,
+            "case_weighted_point_pp": 14.084507,
+            "cluster_macro_bootstrap_95ci_pp": [
+              -5.485887,
+              27.018145
+            ],
+            "cluster_macro_delta_pp": 10.564516,
+            "cluster_macro_point_pp": 10.564516,
+            "delta_change_vs_original_included_pp": {
+              "case_weighted": 1.097494,
+              "cluster_macro": 1.467294
+            },
+            "direction_maintained": true,
+            "direction_maintained_detail": {
+              "case_weighted": true,
+              "cluster_macro": true
+            },
+            "excluded_multi_cluster_case_count": 6,
+            "included_original": {
+              "N": 77,
+              "case_weighted_delta_pp": 12.987013,
+              "cluster_macro_delta_pp": 9.097222,
+              "n_clusters": 36
+            },
+            "n_clusters": 31,
+            "seed": 20261226,
+            "test_role": "exploratory"
+          }
+        }
+      },
+      "sealed_r5_protocol_v2_recommendation": "For Sealed-R5 Protocol v2, pre-register and freeze a binding-chain-anchored (binding-chain-centered; \uacb0\ud569 \uccb4\uc778 \uc911\uc2ec) cluster attribution rule before sealed evaluation, rather than relying on SHA-256 lexicographic ordering.",
+      "test_role": "exploratory"
     },
     "official_stratum_name": "BB_OVERLAP_NOT_DETECTED",
     "scopes": {
@@ -64084,6 +64942,21 @@
           "test_role": "exploratory"
         },
         {
+          "cohorts": [
+            "CASF-85",
+            "PB-120",
+            "PB-Unseen-100",
+            "Sealed-R3",
+            "Sealed-R4-Drug"
+          ],
+          "metric": "exact two-sided McNemar Betelgeuze vs smina",
+          "multiplicity": "Bonferroni + Holm-Bonferroni, m=5, alpha=0.05; distinct exploratory family, not combined with the BB family",
+          "preregistered": false,
+          "scope": "SITE_CLEAN_BIDIR",
+          "test_id": "site_clean_bidir_5_cohort_exact_mcnemar_bonferroni_holm_family",
+          "test_role": "exploratory"
+        },
+        {
           "metric": "stratified Fisher/McNemar contrasts, paired-case bootstrap DiD",
           "preregistered": false,
           "scope": "BB_OVERLAP_NOT_DETECTED, BB_OVERLAP, SITE_*, LIGAND*, ANY_KNOWN*, BB_SENSITIVITY, DiD",
@@ -64095,6 +64968,13 @@
           "preregistered": false,
           "scope": "5 individual cohorts + 2 pools; BB_OVERLAP_NOT_DETECTED and pool ALL_ORIGINAL",
           "test_id": "target_sequence_cluster_unit_metrics",
+          "test_role": "exploratory"
+        },
+        {
+          "metric": "single-cluster-only N/K, cluster macro and case-weighted delta with paired-cluster bootstrap 95% CI, delta change and direction maintenance versus included analysis",
+          "preregistered": false,
+          "scope": "5 individual cohorts + 2 pools; BB_OVERLAP_NOT_DETECTED and pool ALL_ORIGINAL; 42 multi-cluster PDBs excluded",
+          "test_id": "multi_cluster_exclusion_sensitivity_42_pdb",
           "test_role": "exploratory"
         },
         {
@@ -64204,5 +65084,5 @@
   },
   "version": "v0.13.0-beta",
   "worker": "w2-api-ops",
-  "worker_commit_sha": "8b85af6348bbdc080f60363288c9d65522f46ee8"
+  "worker_commit_sha": "f9b41d0711c37c062392167b41dae1946e67f77d"
 }
