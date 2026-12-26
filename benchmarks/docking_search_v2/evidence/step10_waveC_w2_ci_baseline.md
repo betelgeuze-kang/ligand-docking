@@ -56,3 +56,5 @@ Actual workflow diffs vs Wave10B base `db67ff2c9` (9 files): ci-api-h4-hosted.ym
 - Both residual PR #651 failures outside w2 ownership; w2 did not edit engine package/verifier/workflows/existing tests.
 - ci-fail-1 requires verifier/workflow owner decision.
 - ci-fail-2 requires engine/readiness owner action despite fail-closed docking execution.
+
+- Evidence initial commit SHA: `9276bf174967434aa9a73256dc85aee0be205662` (worker commit `527ca9606ad1fc65d700218350e333eefd6e313e`; final evidence record commit recorded in `/tmp/step10_wave10C/gpu_slot3_receipt.json`).

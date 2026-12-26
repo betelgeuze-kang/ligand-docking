@@ -126,8 +126,8 @@
     "tests_elapsed_sec": 44.86,
     "tests_max_rss_kb": 1060480
   },
-  "evidence_commit_note": "Set by follow-up evidence commit; exact evidence commit in /tmp/step10_wave10C/gpu_slot3_receipt.json",
-  "evidence_commit_sha": null,
+  "evidence_commit_note": "Initial evidence commit on w2/step10-wave10C-phaseA; final metadata record commit recorded in /tmp/step10_wave10C/gpu_slot3_receipt.json",
+  "evidence_commit_sha": "9276bf174967434aa9a73256dc85aee0be205662",
   "generated_at_utc": "2026-12-26T01:51:12.471504+00:00",
   "honest_gaps_and_limits": [
     "Phase A only: no training/R4.1, no sealed cohort eval, no long 5k/10k GPU runs, no frozen physics changes, no claim promotion. R4 long real-GPU streaming interrupt + 5,000/5,000x2 stress = NOT_RUN deferred Phase B pending approval.",

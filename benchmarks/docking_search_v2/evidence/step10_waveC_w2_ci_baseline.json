@@ -4,8 +4,8 @@
   "branch": "w2/step10-wave10C-phaseA",
   "calibrated": false,
   "claim_safe": false,
-  "evidence_commit_note": "Set by follow-up evidence commit; exact evidence commit in /tmp/step10_wave10C/gpu_slot3_receipt.json",
-  "evidence_commit_sha": null,
+  "evidence_commit_note": "Initial evidence commit on w2/step10-wave10C-phaseA; final metadata record commit recorded in /tmp/step10_wave10C/gpu_slot3_receipt.json",
+  "evidence_commit_sha": "9276bf174967434aa9a73256dc85aee0be205662",
   "failures": [
     {
       "exception": "ValueError: PR 484 predecessor workflow is not the exact frozen-object transform",

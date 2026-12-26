@@ -52,3 +52,5 @@
 - Two PR #651 residual failures outside w2 ownership (engine verifier/workflow; engine __init__/readiness); baseline audit records root causes/runtime impact/required owner actions; not fixed here.
 - Supply-chain vulnerability scan NOT_RUN (no supported scanner installed; bounded offline audit avoided network/database updates); SBOM reconstructed from metadata; secrets scan bounded regex/config; Docker image audited is pre-existing local micf-api:v0.12.0-beta, not a Wave10C build.
 - GPU slot3 receipt status skipped_no_gpu_in_phaseA; no GPU command executed; no fake GPU claim.
+
+- Evidence initial commit SHA: `9276bf174967434aa9a73256dc85aee0be205662` (worker commit `527ca9606ad1fc65d700218350e333eefd6e313e`; final evidence record commit recorded in `/tmp/step10_wave10C/gpu_slot3_receipt.json`).
