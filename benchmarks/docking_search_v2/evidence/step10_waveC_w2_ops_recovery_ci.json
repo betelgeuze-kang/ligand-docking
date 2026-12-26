@@ -1,0 +1,441 @@
+{
+  "api_5000_limit_contract": {
+    "5001": {
+      "http_status": 422,
+      "no_batches_created": true,
+      "no_jobs_created": true,
+      "paths": [
+        "ligands upload list",
+        "ligand_smiles list"
+      ],
+      "sqlite_jobs_count": 0
+    },
+    "VS_STREAM_MAX_LIGANDS": 5000,
+    "boundary_5000": {
+      "default_non_streaming_limit": 100,
+      "normalizer_accepts_5000": true,
+      "normalizer_rejects_5001": true,
+      "note": "validated via fast model/normalizer; no long 5000-ligand GPU run",
+      "pydantic_accepts_5000_vs_streaming": true
+    },
+    "changed": false,
+    "test": "tests/unit/test_step10_waveC_w2_recovery.py::test_vs_stream_max_ligands_5000_contract_and_5001_rejected_no_jobs"
+  },
+  "base_commit": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "branch": "w2/step10-wave10C-phaseA",
+  "calibrated": false,
+  "checkpoint_v2_integration": {
+    "checkpoint_format_version": "2.0.0",
+    "details": {
+      "coords": "store_top_pose_coords true stores float32-rounded finite Nx3 coords + score terms; missing/nonfinite fails closed checkpoint_corrupted",
+      "cpu_v2": "API CPU streaming checkpoint migrated to schema betelgeuze.vs_streaming_checkpoint/2.0.0 with required header fields, hashes, settings, signature",
+      "direct": "pipeline passes explicit hash args to streamer when signature accepts; maps CheckpointError codes to DockingPipelineError.error_code",
+      "preflight": "API preflight rejects existing key/legacy v1/corrupt/duplicate/v2 collision with HTTP 400 matching error_code and no jobs",
+      "r4": "real R4 weights sha256 and module SCHEMA_ID bound into header when rescorer r4",
+      "raw": "raw .raw manifest/sidecars bind result_sha256+case_id+checkpoint_signature_sha to checkpoint header; mismatch fails closed checkpoint_corrupted"
+    },
+    "error_codes": [
+      "checkpoint_version_mismatch",
+      "checkpoint_signature_mismatch",
+      "checkpoint_corrupted",
+      "checkpoint_duplicate_batch"
+    ],
+    "frozen_contract": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step10_waveC_checkpoint_v2_contract.json (commit bb0f04996)",
+    "required_header_fields": [
+      "type",
+      "schema_id",
+      "checkpoint_format_version",
+      "receptor_sha256",
+      "ligand_manifest_sha256",
+      "pocket_sha256",
+      "engine_build_sha256",
+      "rescorer_weights_sha256",
+      "feature_schema_version",
+      "store_top_pose_coords",
+      "signature",
+      "signature_sha256"
+    ],
+    "schema_id": "betelgeuze.vs_streaming_checkpoint/2.0.0",
+    "tested_error_codes_http_400": [
+      "checkpoint_version_mismatch",
+      "checkpoint_corrupted",
+      "checkpoint_duplicate_batch",
+      "checkpoint_signature_mismatch"
+    ],
+    "w3_integration_note": "Base cb5696f42 has w3 v1 streamer; integration signature-filters explicit hash args so base v1 callers keep working and w3 v2 streamer receives all contract args; CheckpointError codes mapped to DockingPipelineError.error_code and HTTP 400 preflight/job metadata. No w3/w1 edits; coordinator must merge w3 and rerun tests."
+  },
+  "claim_safe": false,
+  "docs": {
+    "explicit_tokens": {
+      "VS_STREAM_MAX_LIGANDS_5000": true,
+      "claim_safe_false": true,
+      "frozen_experimental_features_metal_coordination_keep_binding_waters_guided_seeds_post_relax_flex_in_ils": true,
+      "r35_default_r4_opt_in": true,
+      "rocm_troubleshooting": true,
+      "sqlite_wal_troubleshooting": true
+    },
+    "files": [
+      "docs/QUICKSTART.md",
+      "docs/OPERATIONS_RUNBOOK.md"
+    ]
+  },
+  "environment": {
+    "disk_root_free_gib_observed": 121,
+    "docker_builds_executed": 0,
+    "gpu_commands_executed": 0,
+    "gpu_required": false,
+    "note": "No GPU command was executed; R4 long GPU streaming interrupt + 5,000/5,000x2 scale stress NOT_RUN deferred Phase B; no Docker builds or long stress runs.",
+    "platform": "linux x86_64",
+    "python": "3.10.12",
+    "resource_budget": {
+      "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+      "estimate": {
+        "cpu_threads_cap": 4,
+        "disk_growth_cap_gib": 2.0,
+        "estimated_cpu_parallelism": "<=2 pytest worker threads / sequential subprocesses; no GPU",
+        "estimated_disk_growth_gib": 0.05,
+        "estimated_ram_gib": 1.5,
+        "estimated_wall_minutes": 3,
+        "gpu_required": false,
+        "ram_cap_gib": 12.0,
+        "root_free_gib_floor": 25.0,
+        "root_free_gib_observed_before_runs": 121
+      },
+      "notes": "No GPU command executed in Phase A; R4 long GPU streaming interrupt + 5,000/5,000x2 scale stress NOT_RUN deferred to Phase B pending approval. Audit outputs live under /tmp only; no Docker builds run in this task.",
+      "observed": {
+        "recovery_tests_result": "11 passed",
+        "root_free_gib_after_runs": 121,
+        "supply_chain_audit_elapsed_sec": 2.48,
+        "supply_chain_audit_exit_code": 0,
+        "supply_chain_audit_max_rss_kb": 30084,
+        "supply_chain_audit_output_mib": 0.22,
+        "targeted_suite_cpu_percent": 105,
+        "targeted_suite_elapsed_sec": 44.86,
+        "targeted_suite_max_rss_kb": 1060480,
+        "targeted_suite_result": "176 passed, 2 skipped"
+      },
+      "phase": "Phase A only",
+      "recorded_utc": "2026-12-26T01:49:04.526841+00:00",
+      "schema": "betelgeuze.step10_wave10C_w2_budget_estimate/1.0.0",
+      "worker_sha": "527ca9606ad1fc65d700218350e333eefd6e313e"
+    },
+    "resource_budget_estimate_file": "/tmp/step10_wave10C/w2_budget_estimate.json",
+    "supply_chain_outputs_bytes": 210276,
+    "tests_cpu_percent": 105,
+    "tests_elapsed_sec": 44.86,
+    "tests_max_rss_kb": 1060480
+  },
+  "evidence_commit_note": "Set by follow-up evidence commit; exact evidence commit in /tmp/step10_wave10C/gpu_slot3_receipt.json",
+  "evidence_commit_sha": null,
+  "generated_at_utc": "2026-12-26T01:51:12.471504+00:00",
+  "honest_gaps_and_limits": [
+    "Phase A only: no training/R4.1, no sealed cohort eval, no long 5k/10k GPU runs, no frozen physics changes, no claim promotion. R4 long real-GPU streaming interrupt + 5,000/5,000x2 stress = NOT_RUN deferred Phase B pending approval.",
+    "w3 checkpoint v2 streamer not present on base cb5696f42; w2 integration forward-compatible and tested via contract/fake streamer + own CPU v2/.raw validation. Coordinator must merge w3 then rerun integration/recovery tests. No w3/w1/workflow edits.",
+    "Two PR #651 residual failures outside w2 ownership (engine verifier/workflow; engine __init__/readiness); baseline audit records root causes/runtime impact/required owner actions; not fixed here.",
+    "Supply-chain vulnerability scan NOT_RUN (no supported scanner installed; bounded offline audit avoided network/database updates); SBOM reconstructed from metadata; secrets scan bounded regex/config; Docker image audited is pre-existing local micf-api:v0.12.0-beta, not a Wave10C build.",
+    "GPU slot3 receipt status skipped_no_gpu_in_phaseA; no GPU command executed; no fake GPU claim."
+  ],
+  "phase": "Step 10 Wave 10C Phase A only (v0.13.0-beta prep)",
+  "product_qualified": false,
+  "recovery_matrix": {
+    "R1": {
+      "detail": "same-process clean interrupt after chunk0 -> resume batches_resumed=1/executed=2; 0 missing/duplicate/mis-marked",
+      "status": "PASS",
+      "test": "test_r1_same_process_clean_interrupt_and_resume_cpu_streaming"
+    },
+    "R2": {
+      "detail": "real worker subprocess SIGKILL after chunk0 checkpoint -> recovery resumes; 3/3 exactly once",
+      "status": "PASS",
+      "test": "test_r2_worker_subprocess_sigkill_recovery"
+    },
+    "R3": {
+      "detail": "real uvicorn server SIGKILL -> full server restart same SQLite work dir -> batch succeeded; HTTP artifacts equal disk durable bytes; second restart durable",
+      "status": "PASS",
+      "test": "test_r3_full_api_server_process_restart_recovery_durable_artifacts"
+    },
+    "R4": {
+      "detail": "long real-GPU streaming interrupt + 5,000/5,000x2 scale stress explicitly NOT_RUN; 0 GPU commands executed",
+      "status": "NOT_RUN (deferred to Phase B pending approval)"
+    },
+    "R5": {
+      "detail": "tampered .raw sidecar result and deleted manifest fail closed checkpoint_corrupted",
+      "status": "PASS",
+      "test": "test_r5_injected_raw_sidecar_mismatch_fail_closed"
+    },
+    "R6": {
+      "detail": "missing summary and missing vs_hits.csv injections -> jobs failed vs_streaming_artifact_mismatch, summaries overwritten failed, batch failed, 0 completed/running",
+      "status": "PASS",
+      "test": "test_r6_sqlite_vs_disk_artifact_mismatch_fail_closed_no_false_succeeded"
+    },
+    "phaseA_required_cases": [
+      "R1",
+      "R2",
+      "R3",
+      "R5",
+      "R6"
+    ],
+    "phaseB_deferred": [
+      "R4",
+      "5000/5000x2 long GPU stress"
+    ],
+    "tests_command": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step10_waveC_w2_recovery.py",
+    "tests_result": "11 passed in 4.04s"
+  },
+  "schema": "betelgeuze.step10_waveC_w2_ops_recovery_ci/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "sqlite_wal_checks": {
+    "asserted_in_tests": [
+      "R1",
+      "R2",
+      "R3",
+      "R6"
+    ],
+    "integrity_check": "ok",
+    "journal_mode": "wal",
+    "note": "_assert_sqlite_clean asserts integrity ok, wal, checkpoint [0,0,0], running 0",
+    "stale_running_rows": 0,
+    "wal_checkpoint": [
+      0,
+      0,
+      0
+    ]
+  },
+  "supply_chain_audit": {
+    "artifacts": [
+      {
+        "docker_image": {
+          "distributions": 62,
+          "status": "OBSERVED"
+        },
+        "file": "01_sbom.json",
+        "local": {
+          "distributions": 359,
+          "status": "OBSERVED"
+        },
+        "sha256": "247d7d70360dcdce55833c8fc9af7e3b73a2ebc175dcdeddecba03a7fec77b10"
+      },
+      {
+        "docker_image": {
+          "declared": 31,
+          "unknown": 31
+        },
+        "file": "02_license_report.json",
+        "local": {
+          "declared": 280,
+          "unknown": 79
+        },
+        "sha256": "d467b4f4edce16de17da725ba343e0dab1837d362bdd0fe9998e7eacc6906580"
+      },
+      {
+        "docker_image": {
+          "reason": "no local vulnerability scanner installed (pip-audit/safety/trivy/grype/osv-scanner) and bounded Phase A audit does not update databases or scan image layers online",
+          "status": "NOT_RUN"
+        },
+        "file": "03_vulnerability_scan.json",
+        "local": {
+          "reason": "no supported vulnerability scanner installed (pip-audit/safety/trivy/grype/osv-scanner); network/database-dependent scan not attempted in bounded offline Phase A audit",
+          "status": "NOT_RUN"
+        },
+        "sha256": "b67e7609a0edc3f65dfdff389d4a1261cdda237a77738c6f1bd8e88cd44804f2"
+      },
+      {
+        "docker_image": {
+          "findings": 0,
+          "status": "no_high_confidence_findings"
+        },
+        "file": "04_secrets_scan.json",
+        "local": {
+          "findings": 0,
+          "scanned_files": 8756,
+          "status": "no_high_confidence_findings"
+        },
+        "sha256": "1fdcba9ae7ee1c58e2adb8fcad783dbe8196629ed3e234585496d1af8cf6e49d"
+      },
+      {
+        "docker_image": {
+          "architecture": "amd64",
+          "config_digest": "sha256:82bb0c06f8872f8c98fe186e8ea0fcb945328453259b3af6f2bc0322cda02a2c",
+          "created": "2026-12-26T04:00:54.684584944+09:00",
+          "digest_note": "registry repo digest present",
+          "image": "micf-api:v0.12.0-beta",
+          "image_id": "sha256:82bb0c06f8872f8c98fe186e8ea0fcb945328453259b3af6f2bc0322cda02a2c",
+          "labels": {
+            "com.betelgeuze.calibrated": "false",
+            "com.betelgeuze.claim_safe": "false",
+            "com.betelgeuze.product_qualified": "false",
+            "com.betelgeuze.release_label": "v0.12.0-beta",
+            "com.betelgeuze.scientifically_validated": "false",
+            "com.betelgeuze.zero_torch": "true",
+            "org.opencontainers.image.title": "betelgeuze-cpu-slim",
+            "org.opencontainers.image.version": "v0.12.0-beta"
+          },
+          "os": "linux",
+          "repo_digests": [
+            "micf-api@sha256:82bb0c06f8872f8c98fe186e8ea0fcb945328453259b3af6f2bc0322cda02a2c"
+          ],
+          "size_bytes": 226852235,
+          "status": "OBSERVED"
+        },
+        "file": "05_build_provenance.json",
+        "local": {
+          "git_branch": "w2/step10-wave10C-phaseA",
+          "git_commit": "527ca9606ad1fc65d700218350e333eefd6e313e",
+          "git_dirty": false,
+          "git_status_porcelain": [],
+          "platform": "Linux-6.5.0-26-generic-x86_64-with-glibc2.35",
+          "python_implementation": "CPython",
+          "python_version": "3.10.12",
+          "requirements_files": [
+            {
+              "bytes": 163,
+              "path": "requirements-api.txt",
+              "sha256": "1837e9b221a4239caf641588d153ecbd5c5bbcf7447a78ba827017fbab4d7a92"
+            },
+            {
+              "bytes": 146,
+              "path": "requirements-base.txt",
+              "sha256": "114290b325271ee5a8fb59cc4625eacb31702ba83c30262a5f56bd53316bdac6"
+            },
+            {
+              "bytes": 146,
+              "path": "requirements-cpu.txt",
+              "sha256": "114290b325271ee5a8fb59cc4625eacb31702ba83c30262a5f56bd53316bdac6"
+            },
+            {
+              "bytes": 96,
+              "path": "requirements-deploy.txt",
+              "sha256": "ce9bd8a78ecc6d0d681197ff50e8253905491340f25a38baf74b2f19f4d0c2a1"
+            },
+            {
+              "bytes": 27,
+              "path": "requirements-dev.txt",
+              "sha256": "6603d61524204b7e415c2d1303e6ee817871ec912963584b6d11611039ca4b8c"
+            },
+            {
+              "bytes": 425,
+              "path": "requirements-mobile.txt",
+              "sha256": "591e3965ffb0e9caa46882f677718bea507ffaa5b9ddfa90274a869721b7d80c"
+            },
+            {
+              "bytes": 140,
+              "path": "requirements-optional.txt",
+              "sha256": "7ce7a9c72f1b4edf818406473f00c7b66ab95a9027a76726a235b039430e683a"
+            },
+            {
+              "bytes": 721,
+              "path": "requirements-package.txt",
+              "sha256": "787c742c5822a95451abc1dc5e736f50dc9ac7e513f9a4a9d5d30ad4463fe51b"
+            },
+            {
+              "bytes": 216,
+              "path": "requirements-product-rocm.txt",
+              "sha256": "b9c9e5c06eca2780710d439367d9294e0144a8e8c1702b2e00857d7ef725a705"
+            },
+            {
+              "bytes": 220,
+              "path": "requirements-rocm.txt",
+              "sha256": "38df7fbfa509a96f0aff11c671fddc4b600e24cfe6bb81769a920f0de682281b"
+            },
+            {
+              "bytes": 190,
+              "path": "requirements-torch.txt",
+              "sha256": "c0991b7726df795b06ddd3ae2f6b20550218d70a615c405a5766f9dc5bd872b9"
+            },
+            {
+              "bytes": 118,
+              "path": "requirements-train.txt",
+              "sha256": "2800620714d9244a03cf651ffef87999ae6cbee29d802cf2bf269e13de414af8"
+            },
+            {
+              "bytes": 169,
+              "path": "requirements.txt",
+              "sha256": "c2f69cee48e9242b9240d51ab97c58167983b84a36d639f09519307431abf99e"
+            }
+          ],
+          "scope_note": "Local source checkout environment; not the Docker image.",
+          "status": "OBSERVED",
+          "wheel": {
+            "path": null,
+            "reason": "no --wheel supplied",
+            "sha256": null,
+            "status": "NOT_RUN"
+          }
+        },
+        "sha256": "2617c60fbb424bd6ba9922bff79789c580ff3dc44a3109b927a1ef7cc8e49bdb"
+      },
+      {
+        "file": "SUMMARY.json",
+        "sha256": "0cdbe5e2c1360ceaff3f6b01bc26c188b24cc45d5bb58b6169a1196c2fb10950"
+      }
+    ],
+    "command": "scripts/audit_supply_chain.sh --out-dir /tmp/step10_wave10C/supply_chain_audit --image micf-api:v0.12.0-beta",
+    "elapsed_sec": 2.48,
+    "executable": true,
+    "exit_code": 0,
+    "known_limitations": [
+      "Vulnerability scanning is NOT_RUN unless a supported scanner is installed; no network/database update or image-layer scan is performed in this bounded Phase A tool.",
+      "SBOM is reconstructed from installed Python distribution metadata (local env and local image runtime), not from container filesystem layer inventories.",
+      "License report is metadata-declared only and is not a legal compatibility review.",
+      "Secrets scan covers tracked local text files and Docker config metadata with bounded high-confidence patterns; it is not an entropy/full-filesystem secret scanner.",
+      "Docker image target is inspected only when a local image is supplied; no image pull occurs and image filesystem layers are not scanned.",
+      "Local source environment and Docker image are reported in separate sections in every artifact; do not conflate them."
+    ],
+    "max_rss_kb": 30084,
+    "out_dir": "/tmp/step10_wave10C/supply_chain_audit",
+    "outputs_not_committed": true,
+    "script": "scripts/audit_supply_chain.sh",
+    "summary_targets": {
+      "docker_image": {
+        "image": "micf-api:v0.12.0-beta",
+        "image_id": "sha256:82bb0c06f8872f8c98fe186e8ea0fcb945328453259b3af6f2bc0322cda02a2c",
+        "reason": "",
+        "sbom_distributions": 62,
+        "secrets_status": "no_high_confidence_findings",
+        "status": "OBSERVED",
+        "vulnerability_status": "NOT_RUN"
+      },
+      "local_source_env": {
+        "git_commit": "527ca9606ad1fc65d700218350e333eefd6e313e",
+        "git_dirty": false,
+        "license_unknown_count": 79,
+        "sbom_distributions": 359,
+        "secrets_status": "no_high_confidence_findings",
+        "vulnerability_status": "NOT_RUN"
+      }
+    }
+  },
+  "tests": {
+    "audit_bash_syntax": "ok",
+    "git_diff_check": "clean",
+    "provider_env_note": "Run with BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY and LD_LIBRARY_PATH unset; no GPU provider used.",
+    "ruff_check": "All checks passed",
+    "targeted_regression_suite": {
+      "log": "/tmp/step10_wave10C/final_tests.log",
+      "result": "176 passed, 2 skipped in 43.92s (44.86s wall, max RSS 1060480 KiB, CPU 105%)",
+      "scope": "Wave10C recovery + Wave10B r4/vs/evidence + PR651 fixes + Docker/workflow/API/CLI/engine mapping tests"
+    },
+    "wave10c_recovery_tests": {
+      "elapsed_sec": 4.04,
+      "functions": [
+        "test_vs_stream_max_ligands_5000_contract_and_5001_rejected_no_jobs",
+        "test_checkpoint_v2_preflight_error_codes_map_to_http_400_no_jobs",
+        "test_pipeline_passes_explicit_checkpoint_hashes_and_maps_checkpoint_error",
+        "test_cpu_r4_checkpoint_v2_binds_weights_and_feature_schema",
+        "test_checkpoint_v2_store_top_pose_coords_contract",
+        "test_r1_same_process_clean_interrupt_and_resume_cpu_streaming",
+        "test_r2_worker_subprocess_sigkill_recovery",
+        "test_r3_full_api_server_process_restart_recovery_durable_artifacts",
+        "test_r5_injected_raw_sidecar_mismatch_fail_closed",
+        "test_r6_sqlite_vs_disk_artifact_mismatch_fail_closed_no_false_succeeded[missing_summary]",
+        "test_r6_sqlite_vs_disk_artifact_mismatch_fail_closed_no_false_succeeded[missing_vs_hits_csv]"
+      ],
+      "path": "tests/unit/test_step10_waveC_w2_recovery.py",
+      "result": "11 passed"
+    }
+  },
+  "worker_commit_sha": "527ca9606ad1fc65d700218350e333eefd6e313e",
+  "worker_sha": "527ca9606ad1fc65d700218350e333eefd6e313e",
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2"
+}

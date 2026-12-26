@@ -1,0 +1,189 @@
+{
+  "base_commit": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "branch": "w2/step10-wave10C-phaseA",
+  "calibrated": false,
+  "claim_safe": false,
+  "evidence_commit_note": "Set by follow-up evidence commit; exact evidence commit in /tmp/step10_wave10C/gpu_slot3_receipt.json",
+  "evidence_commit_sha": null,
+  "failures": [
+    {
+      "exception": "ValueError: PR 484 predecessor workflow is not the exact frozen-object transform",
+      "failure_id": "ci-fail-1",
+      "local_repro": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q ...::test_exact_profile_manifest_and_contracts -> FAILED same ValueError on base",
+      "owner_action": "Engine-v2 verifier/workflow owner (outside w2 scope): restore exact frozen workflows or explicitly update frozen-object lineage for Wave10A retirement; w2 did not edit verifier/workflows.",
+      "root_cause": "Verifier compares checked-out predecessor workflow .github/workflows/ci-engine-v2-native-particle-mesh-ewald-composite-dynamics-rust-reciprocal-provider-validated-nonempty-input-soa-binding.yml byte-for-byte to expected frozen PR484 transform (77,431 bytes/642 lines, pull_request+push 258 paths); checkout stub is 9,809 bytes/124 lines workflow_dispatch only.",
+      "test_function": "test_exact_profile_manifest_and_contracts",
+      "test_node_id": "tests/unit/test_engine_v2_native_particle_mesh_ewald_composite_dynamics_rust_reciprocal_provider_validated_nonempty_input_soa_binding_v1.py::test_exact_profile_manifest_and_contracts",
+      "traceback": [
+        "test line 18 verifier.verify(ROOT)",
+        "verifier:962 require_contracts",
+        "verifier:953 require_workflow_contract",
+        "verifier:598 fail(\"PR 484 predecessor workflow is not the exact frozen-object transform\")",
+        "verifier:214 raise ValueError"
+      ],
+      "trigger_analysis": {
+        "changed_commit": "db67ff2c9 (Release v0.11.0-beta Step 10 Wave 10A, PR #650) replaced frozen workflow with workflow_dispatch-only retirement stub for 49 macOS jobs; Wave 10B did not edit this workflow.",
+        "checks": {
+          "base_cb5696f42_bytes": 9809,
+          "base_cb5696f42_lines": 124,
+          "cabe01deb_bytes": 77431,
+          "cabe01deb_lines": 642,
+          "db67ff2c9_bytes": 9809,
+          "db67ff2c9_lines": 124
+        },
+        "triggered_by_wave10A_workflow_edit": true,
+        "triggered_by_wave10B_workflow_edit": false
+      }
+    },
+    {
+      "exception": "AssertionError: assert 0 != 0",
+      "failure_id": "ci-fail-2",
+      "independent_runtime_impact": {
+        "api": {
+          "executor_available": true,
+          "health_status": "ok",
+          "hip_ils": false,
+          "job_error": "OSError: synthetic qualified HIP preload failure",
+          "job_status": "failed",
+          "marker": 1,
+          "native_rust_cpu": false,
+          "verdict": "docking job fails closed; health status remains ok with native false"
+        },
+        "capabilities": {
+          "marker": "ABSENT",
+          "returncode": 0
+        },
+        "cli_dock": {
+          "error": "OSError: synthetic qualified HIP preload failure",
+          "marker": 1,
+          "returncode": 1,
+          "status": "failed",
+          "verdict": "fail closed, no CPU fallback"
+        },
+        "completed": true,
+        "doctor_json": {
+          "healthy": true,
+          "native_available": false,
+          "native_detail": "import failed: OSError: synthetic qualified HIP preload failure",
+          "native_status": "error",
+          "returncode": 0,
+          "rust_native_cpu_available": false,
+          "verdict": "capability reports error/unavailable but overall doctor healthy=True"
+        },
+        "fake_native": "/tmp/step10_wave10C/runtime_impact/betelgeuze_engine_v2_native.py raises OSError(\"synthetic qualified HIP preload failure\") and increments import_count marker",
+        "package_import": {
+          "command": "PYTHONPATH=/tmp/step10_wave10C/runtime_impact:$PWD python3 -c \"import betelgeuze_engine_v2\"",
+          "marker": "ABSENT",
+          "returncode": 0,
+          "verdict": "silently succeeds without attempting preload"
+        },
+        "verdict": "Real docking execution fails closed on native OSError (no silent fallback). Package import no longer eagerly preloads native (violates preload test contract; OSError invisible until native consumer). doctor healthy=True and API health status=ok while native capability error/unavailable => degraded readiness reporting gap. Required owner action in non-owned engine __init__/readiness policy: restore eager fatal preload or revise test/health policy."
+      },
+      "local_repro": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_engine_v2_native_preload.py::test_installed_native_preload_oserror_is_fatal_and_not_retried -> FAILED assert 0 != 0",
+      "owner_action": "Engine-v2 package owner + CLI/API readiness owners (outside w2 scope): reconcile eager preload contract vs lazy init and degraded health semantics; w2 did not edit engine/test.",
+      "root_cause": "Eager fatal native preload in betelgeuze_engine_v2/__init__.py (PR #303 a03ded315) was removed by lazy-init refactor a4af538be (v0.5.0-beta PR #646); package import never imports native, so OSError fake module is never touched. Surfaced after Wave10B fixed earlier suite _identity_value/_stream_identity_value test.",
+      "test_function": "test_installed_native_preload_oserror_is_fatal_and_not_retried",
+      "test_node_id": "tests/unit/test_engine_v2_native_preload.py::test_installed_native_preload_oserror_is_fatal_and_not_retried",
+      "traceback": [
+        "tests/unit/test_engine_v2_native_preload.py:33 assert completed.returncode != 0",
+        "CompletedProcess([sys.executable,\"-c\",\"import betelgeuze_engine_v2\"], returncode=0, stdout=\"\", stderr=\"\")"
+      ],
+      "trigger_analysis": {
+        "introduced_by": "a4af538be",
+        "surfaced_after": "Wave10B fixed test_engine_v2_runtime_mapping_dispatch.py so full suite ran",
+        "triggered_by_wave10_workflow_edit": false
+      }
+    }
+  ],
+  "generated_at_utc": "2026-12-26T01:51:12.471504+00:00",
+  "limitations": [
+    "Both residual PR #651 failures are outside w2 exclusive ownership; w2 did not edit engine package, verifier, workflows, or existing tests.",
+    "ci-fail-1 requires engine-v2 verifier/workflow owner decision to restore frozen workflow or update frozen-object lineage for Wave10A retirement.",
+    "ci-fail-2: docking execution fails closed, but package import skips preload and doctor/API health stay ok/healthy despite native capability error; owner action required."
+  ],
+  "phase": "Step 10 Wave 10C Phase A only",
+  "pr651": {
+    "failed_step": "Run complete Engine v2 unit suite (step 7)",
+    "failed_test_count": 2,
+    "head_sha": "a4e7cd4199f8d4474aa739d71fa922e497438553",
+    "job_conclusion": "failure",
+    "job_id": 160372749072,
+    "job_name": "complete-engine-v2-suite",
+    "job_node_id": "CR_kwDOSKl3R88AAAAlVvXzEA",
+    "job_url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51872491024/job/160372749072",
+    "pr_url": "https://github.com/betelgeuze-kang/ligand-docking/pull/651",
+    "raw_logs": [
+      "/tmp/step10_wave10C/job160372749072.json",
+      "/tmp/step10_wave10C/pr651_complete_engine_failed.log"
+    ],
+    "run_id": 51872491024,
+    "suite_summary": "2 failed, 2254 passed, 1226 skipped in 945.42s"
+  },
+  "product_qualified": false,
+  "required_workflow_zero_diff": {
+    "current_branch_changed_workflows": [],
+    "diff_command": "git diff cb5696f42f94fa0f7bfac2c88fac033a999ac710 --name-only -- <9 required workflow files>",
+    "diff_lines": 0,
+    "diff_output": "",
+    "required_context_count": 20,
+    "required_workflow_files": [
+      "ci-engine-v2-ai.yml",
+      "ci-engine-v2-package.yml",
+      "ci-engine-v2-orchestrator.yml",
+      "ci-engine-v2-main.yml",
+      "ci-engine-v2-release-candidate.yml",
+      "ci-repository-hygiene.yml",
+      "ci-engine-v2-runtime.yml",
+      "ci-engine-v2-sparse.yml",
+      "ci-engine-v2-docking-semantics.yml"
+    ],
+    "zero_diff_verified": true
+  },
+  "schema": "betelgeuze.step10_waveC_w2_ci_baseline/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "wave10b_action_separation": {
+    "active_fix_workflows": [
+      "ci-docking-search-v2 (development-protocol: 8 owned ruff fixes + stale format/duplicate boundary workflow config removed)",
+      "ci-engine-v2-top-stack (complete-engine-v2-suite: owned runtime mapping test updated to _stream_identity_value)"
+    ],
+    "active_fixes": 2,
+    "actual_workflow_diffs_vs_db67ff2c9": [
+      "ci-api-h4-hosted.yml",
+      "ci-assay-rank-e123.yml",
+      "ci-cpu-refinement-v1-2.yml",
+      "ci-docking-review-contracts.yml",
+      "ci-docking-search-v2.yml",
+      "ci-external-oracle-pack.yml",
+      "ci-prepared-candidate-comparison.yml",
+      "ci-prepared-lifecycle.yml",
+      "product-api-worker.yml"
+    ],
+    "hybrid_policy_protected_pr": {
+      "jobs": 4,
+      "list": [
+        "ci-api-h4-hosted api-security (legacy ai_md steps if:false + active commercial API tests)",
+        "product-api-worker api-worker-contract (legacy ai_md dispatch tests replaced + active commercial API/mobile tests)",
+        "ci-docking-review-contracts api-and-package 3.10/3.12 (legacy ai_md HTTP test removed; active API/scientific jobs kept)"
+      ],
+      "workflows": 3
+    },
+    "pure_quarantined_workflow_dispatch": {
+      "jobs": 9,
+      "list": [
+        "ci-assay-rank-e123 (3)",
+        "ci-cpu-refinement-v1-2 (2)",
+        "ci-prepared-lifecycle (2)",
+        "ci-prepared-candidate-comparison (1)",
+        "ci-external-oracle-pack (1)"
+      ],
+      "workflows": 5
+    },
+    "reference": "benchmarks/docking_search_v2/evidence/step10_waveB_api_ci_docker.json (commit c48cdd2134134ab4df06ba3799b029c1799ca991 merged in 596e93940)",
+    "total": 15
+  },
+  "worker_commit_sha": "527ca9606ad1fc65d700218350e333eefd6e313e",
+  "worker_sha": "527ca9606ad1fc65d700218350e333eefd6e313e",
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2"
+}
