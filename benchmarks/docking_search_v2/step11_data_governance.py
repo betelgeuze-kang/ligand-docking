@@ -1499,6 +1499,34 @@ def detect_vault_tampering(
             if not candidate.is_file() and not candidate.is_symlink():
                 continue
             if candidate.resolve() == ignored_manifest:
+                rel_manifest = candidate.relative_to(vault_root).as_posix()
+                if candidate.is_symlink():
+                    findings.append(
+                        {
+                            "code": "symlink_file",
+                            "kind": "symlink_file",
+                            "path": rel_manifest,
+                        }
+                    )
+                elif not candidate.is_file():
+                    findings.append(
+                        {
+                            "code": "not_regular_file",
+                            "kind": "not_regular_file",
+                            "path": rel_manifest,
+                        }
+                    )
+                else:
+                    manifest_mode = stat.S_IMODE(candidate.stat().st_mode)
+                    if manifest_mode & 0o222:
+                        findings.append(
+                            {
+                                "code": "writable_file",
+                                "kind": "writable_file",
+                                "path": rel_manifest,
+                                "mode": oct(manifest_mode),
+                            }
+                        )
                 continue
             actual_files.append(candidate)
         for candidate in actual_files:

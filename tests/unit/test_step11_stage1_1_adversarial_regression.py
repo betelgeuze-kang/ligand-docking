@@ -3607,3 +3607,172 @@ def test_pr653_round4_p2_rescue_vs_existing_digests_and_global_alignment_fail_cl
             r_fa,
             {0: {"r0"}},
         )
+
+
+def test_pr653_round5_p1_lit_worker_preserves_keys_beyond_100_cap_and_binds_cohort(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 5 Codex P1 & P2: LIT rejection sets stay uncapped beyond 100 examples; LIT cache binds candidate cohort."""
+    import gzip
+
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+
+    # Build a synthetic LIT gzipped TSV with 100 matches for candidate A followed by 1 exact match for candidate B.
+    smi_a = "CCO"
+    smi_b = "c1ccccc1"
+    mol_a = Chem.MolFromSmiles(smi_a)
+    mol_b = Chem.MolFromSmiles(smi_b)
+    can_a = Chem.MolToSmiles(mol_a, canonical=True, isomericSmiles=True)
+    can_b = Chem.MolToSmiles(mol_b, canonical=True, isomericSmiles=True)
+    fp_a = int(AllChem.GetMorganFingerprintAsBitVect(mol_a, 2, nBits=2048).ToBitString(), 2)
+    fp_b = int(AllChem.GetMorganFingerprintAsBitVect(mol_b, 2, nBits=2048).ToBitString(), 2)
+
+    lit_gz = tmp_path / "actives.tsv.gz"
+    with gzip.open(lit_gz, "wt", encoding="utf-8") as fh:
+        fh.write("id\tsmiles\n")
+        for idx in range(100):
+            fh.write(f"A{idx}\t{smi_a}\n")
+        fh.write(f"B0\t{smi_b}\n")
+
+    worker_res = g4p._lit_scan_worker(
+        {
+            "path": str(lit_gz),
+            "target": "TEST_TGT",
+            "table": "active",
+            "candidates": [
+                {"key": "IK_A", "canonical_smiles": can_a, "inchikey": "IK_A", "fp_int": fp_a},
+                {"key": "IK_B", "canonical_smiles": can_b, "inchikey": "IK_B", "fp_int": fp_b},
+            ],
+        }
+    )
+    assert worker_res["exact_hit_count"] == 101
+    assert len(worker_res["exact_hits"]) == 100
+    assert len(worker_res["tanimoto_hits"]) == 100
+    # Candidate B MUST still be in the uncapped rejection key sets!
+    assert set(worker_res["exact_candidate_keys"]) == {"IK_A", "IK_B"}
+    assert set(worker_res["tanimoto_candidate_keys"]) == {"IK_A", "IK_B"}
+
+    # P2: _lit_cache_is_current rejects unversioned or cohort-mismatched LIT caches, and build_leakage_final_stage regenerates.
+    cache_dir = tmp_path / "cache"
+    lit_dir = tmp_path / "lit"
+    (lit_dir / "T1").mkdir(parents=True)
+    cache_dir.mkdir()
+    (lit_dir / "T1" / "actives.tsv.gz").write_bytes(lit_gz.read_bytes())
+    (lit_dir / "T1" / "decoys.tsv.gz").write_bytes(lit_gz.read_bytes())
+    (lit_dir / "manifest.json").write_text(
+        json.dumps({"targets": {"T1": {}}}), encoding="utf-8"
+    )
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {
+                        "group_id": "G1",
+                        "ligand_inchikey": "IK_A",
+                        "ligand_canonical_smiles": can_a,
+                        "ligand_morgan_ecfp4_hex": hex(fp_a),
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "lit_ligand_leakage.json").write_text(
+        json.dumps(
+            {
+                "candidate_keys_with_exact_hits": [],
+                "candidate_keys_with_tanimoto_hits": [],
+                "lit_ligands_scanned": 0,
+                "all_lit_rows_accounted": True,
+                "max_tanimoto": 0.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "LIT_PERSIST", lit_dir)
+    assert g4p._lit_cache_is_current() is False
+    monkeypatch.setattr(g4p, "_pre_lit_cache_is_current", lambda: True)
+    (cache_dir / "candidate_leakage_pre_lit.json").write_text(
+        json.dumps(
+            {
+                "clean_group_count": 1,
+                "flagged_group_count": 0,
+                "group_flags": {"G1": []},
+                "binding_site_method_caveat": "ok",
+            }
+        ),
+        encoding="utf-8",
+    )
+    lit_regen = {"called": False}
+
+    def _spy_lit(*, force: bool = False, workers: int = 8) -> dict:
+        lit_regen["called"] = True
+        assert force is True
+        raise RuntimeError("lit_regeneration_required")
+
+    monkeypatch.setattr(g4p, "run_lit_ligand_leakage_stage", _spy_lit)
+    with pytest.raises(RuntimeError, match="lit_regeneration_required"):
+        g4p.build_leakage_final_stage()
+    assert lit_regen["called"] is True
+
+
+def test_pr653_round5_p2_in_vault_manifest_must_be_read_only_and_regular(
+    tmp_path: Path,
+) -> None:
+    """Round 5 Codex P2: sealed_r5_manifest.json residing inside locked_v1 must be regular, non-symlink, non-writable."""
+    import hashlib
+
+    vault = tmp_path / "locked_v1"
+    vault.mkdir()
+    data = vault / "case_1.pdb"
+    data.write_bytes(b"PDB1\n")
+    data.chmod(0o400)
+    manifest = vault / "sealed_r5_manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "lock_state": "LOCK1_UNTOUCHED",
+                "runs": {
+                    "docking_runs_executed": 0,
+                    "model_inferences_executed": 0,
+                    "rmsd_evaluations_executed": 0,
+                },
+                "files": [
+                    {
+                        "path": "case_1.pdb",
+                        "sha256": hashlib.sha256(b"PDB1\n").hexdigest(),
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    try:
+        # 0500 vault + 0400 data + 0666 writable manifest inside vault MUST FAIL with writable_file.
+        manifest.chmod(0o666)
+        vault.chmod(0o500)
+        det = governance.detect_vault_tampering(manifest, vault)
+        assert det["ok"] is False
+        assert "writable_file" in det["error_codes"]
+        with pytest.raises(governance.GovernanceError) as exc_info:
+            governance.verify_sealed_r5_vault_lock1(manifest, vault)
+        assert exc_info.value.error_code == "writable_file"
+
+        # Locking the in-vault manifest to 0400 passes.
+        vault.chmod(0o700)
+        manifest.chmod(0o400)
+        vault.chmod(0o500)
+        ok = governance.verify_sealed_r5_vault_lock1(manifest, vault)
+        assert ok["ok"] is True
+        assert ok["all_files_read_only"] is True
+        assert ok["all_dirs_read_only"] is True
+    finally:
+        vault.chmod(0o700)
+        manifest.chmod(0o600)

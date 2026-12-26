@@ -2812,6 +2812,9 @@ G4_CONTACT_CACHE_PROTOCOL = "betelgeuze.g4_binding_sites/v2_pdb_comp_id_chain"
 G4_PRE_LIT_CACHE_PROTOCOL = (
     "betelgeuze.g4_pre_lit_leakage/v2_qaln_taln_complex_attributed"
 )
+G4_LIT_CACHE_PROTOCOL = (
+    "betelgeuze.g4_lit_ligand_leakage/v2_uncapped_keys_cohort_bound"
+)
 G4_FINAL_LEAKAGE_CACHE_PROTOCOL = (
     "betelgeuze.g4_leakage_final/v2_qaln_taln_complex_attributed"
 )
@@ -3573,6 +3576,8 @@ def _lit_scan_worker(task: Mapping[str, Any]) -> dict[str, Any]:
     invalid = 0
     exact_hits: list[dict[str, Any]] = []
     tanimoto_hits: list[dict[str, Any]] = []
+    exact_candidate_keys: set[str] = set()
+    tanimoto_candidate_keys: set[str] = set()
     exact_hit_count = 0
     tanimoto_hit_count = 0
     max_t = 0.0
@@ -3599,6 +3604,7 @@ def _lit_scan_worker(task: Mapping[str, Any]) -> dict[str, Any]:
                 continue
             if can in cand_by_can:
                 exact_hit_count += len(cand_by_can[can])
+                exact_candidate_keys.update(cand_by_can[can])
                 if len(exact_hits) < 100:
                     exact_hits.append(
                         {
@@ -3625,6 +3631,7 @@ def _lit_scan_worker(task: Mapping[str, Any]) -> dict[str, Any]:
                     }
                 if t >= 0.85:
                     tanimoto_hit_count += 1
+                    tanimoto_candidate_keys.add(key)
                     if len(tanimoto_hits) < 100:
                         tanimoto_hits.append(
                             {
@@ -3646,6 +3653,8 @@ def _lit_scan_worker(task: Mapping[str, Any]) -> dict[str, Any]:
         "invalid_smiles": invalid,
         "exact_hit_count": exact_hit_count,
         "tanimoto_hit_count": tanimoto_hit_count,
+        "exact_candidate_keys": sorted(exact_candidate_keys),
+        "tanimoto_candidate_keys": sorted(tanimoto_candidate_keys),
         "exact_hits": exact_hits,
         "tanimoto_hits": tanimoto_hits,
         "max_tanimoto": max_t,
@@ -3653,11 +3662,72 @@ def _lit_scan_worker(task: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _lit_candidate_cohort_digest(groups: Sequence[Mapping[str, Any]]) -> str:
+    """Canonical SHA-256 over the deduplicated candidate ligand cohort scanned against LIT-PCBA."""
+    seen: dict[str, tuple[str, str, str]] = {}
+    for g in groups:
+        ik = str(g.get("ligand_inchikey", "") or "").strip()
+        if ik in seen:
+            continue
+        seen[ik] = (
+            ik,
+            str(g.get("ligand_canonical_smiles", "") or "").strip(),
+            str(g.get("ligand_morgan_ecfp4_hex", "") or "").strip().lower(),
+        )
+    rows = [list(seen[k]) for k in sorted(seen)]
+    return hashlib.sha256(
+        json.dumps(rows, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    ).hexdigest()
+
+
+def _lit_upstream_paths() -> dict[str, Path] | None:
+    manifest_path = LIT_PERSIST / "manifest.json"
+    dedup_path = CACHE / "candidate_deduped.json"
+    if not (manifest_path.is_file() and dedup_path.is_file()):
+        return None
+    try:
+        lit_manifest = load_json(manifest_path)
+    except Exception:
+        return None
+    targets = lit_manifest.get("targets") if isinstance(lit_manifest, Mapping) else None
+    if not isinstance(targets, Mapping) or not targets:
+        return None
+    upstream: dict[str, Path] = {
+        "candidate_deduped.json": dedup_path,
+        "lit_manifest.json": manifest_path,
+    }
+    for target in sorted(targets):
+        for fn in ("actives.tsv.gz", "decoys.tsv.gz"):
+            upstream[f"lit/{target}/{fn}"] = LIT_PERSIST / str(target) / fn
+    return upstream
+
+
+def _lit_cache_is_current() -> bool:
+    """Return True iff lit_ligand_leakage.json matches current protocol, candidate ligand cohort, and LIT inputs."""
+    cache_path = CACHE / "lit_ligand_leakage.json"
+    upstream = _lit_upstream_paths()
+    if upstream is None:
+        return False
+    if not _derived_cache_valid(cache_path, G4_LIT_CACHE_PROTOCOL, upstream):
+        return False
+    try:
+        cached = load_json(cache_path)
+        dd = load_json(CACHE / "candidate_deduped.json")
+    except Exception:
+        return False
+    expected_cohort_digest = _lit_candidate_cohort_digest(dd.get("groups", []))
+    return (
+        isinstance(cached, Mapping)
+        and cached.get("candidate_ligand_cohort_digest_sha256") == expected_cohort_digest
+    )
+
+
 def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> dict[str, Any]:
     cache_path = CACHE / "lit_ligand_leakage.json"
-    if not force and cache_path.is_file():
+    if not force and _lit_cache_is_current():
         return load_json(cache_path)
     dd = load_json(CACHE / "candidate_deduped.json")
+    cohort_digest = _lit_candidate_cohort_digest(dd["groups"])
     # all unique candidate ligands across dedup kept groups
     candidates = []
     seen_ik = set()
@@ -3711,6 +3781,8 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
     total_invalid = sum(r["invalid_smiles"] for r in results)
     exact_hits: list[dict[str, Any]] = []
     tanimoto_hits: list[dict[str, Any]] = []
+    all_exact_keys: set[str] = set()
+    all_tanimoto_keys: set[str] = set()
     exact_count = 0
     tanimoto_count = 0
     max_info = None
@@ -3719,24 +3791,26 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
         tanimoto_count += r["tanimoto_hit_count"]
         exact_hits.extend(r["exact_hits"])
         tanimoto_hits.extend(r["tanimoto_hits"])
+        all_exact_keys.update(r.get("exact_candidate_keys", []))
+        all_tanimoto_keys.update(r.get("tanimoto_candidate_keys", []))
         if r["max_info"] and (
             max_info is None or r["max_info"]["tanimoto"] > max_info["tanimoto"]
         ):
             max_info = r["max_info"]
-    # candidate key -> LIT hit mapping
-    lit_lookup_exact: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    lit_lookup_tanimoto: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    # Complete uncapped rejection key sets (independent of capped illustrative hit examples).
     for h in exact_hits:
-        for key in h["candidate_keys"]:
-            lit_lookup_exact[key].append(h)
+        all_exact_keys.update(h.get("candidate_keys", []))
     for h in tanimoto_hits:
-        lit_lookup_tanimoto[h["candidate_key"]].append(h)
+        if h.get("candidate_key"):
+            all_tanimoto_keys.add(h["candidate_key"])
+    upstream = _lit_upstream_paths() or {}
     out = {
         "schema_id": "betelgeuze.step11_stage1_lit_ligand_leakage/1.0.0",
         "generated_at_utc": now_utc(),
         "elapsed_sec": round(wall, 3),
         "workers": workers,
         "candidate_unique_ligand_count": len(candidates),
+        "candidate_ligand_cohort_digest_sha256": cohort_digest,
         "lit_targets_scanned": sorted(lit["targets"]),
         "lit_files_scanned": len(results),
         "lit_ligands_scanned": total_scanned,
@@ -3751,8 +3825,8 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
         "tanimoto_hits_ge_0.85": sorted(
             tanimoto_hits, key=lambda x: -x["tanimoto"]
         )[:500],
-        "candidate_keys_with_exact_hits": sorted(lit_lookup_exact),
-        "candidate_keys_with_tanimoto_hits": sorted(lit_lookup_tanimoto),
+        "candidate_keys_with_exact_hits": sorted(all_exact_keys),
+        "candidate_keys_with_tanimoto_hits": sorted(all_tanimoto_keys),
         "per_file": [
             {
                 k: r[k]
@@ -3772,6 +3846,12 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
             for r in results
         ],
         "method": "full persistent 10-target LIT-PCBA actives+decoys TSV scan via 8 worker processes; RDKit isomeric canonical SMILES exact equality and Morgan ECFP4 radius2 2048-bit Tanimoto >=0.85; no LIT structures/models evaluated",
+        "cache_provenance": {
+            "protocol": G4_LIT_CACHE_PROTOCOL,
+            "upstream_sha256": {
+                key: sha256_file(p) for key, p in upstream.items() if p.is_file()
+            },
+        },
     }
     write_json_atomic(cache_path, out)
     return out
@@ -3785,9 +3865,11 @@ def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
     }
     pre_lit_current = _pre_lit_cache_is_current()
+    lit_current = _lit_cache_is_current()
     if (
         not force
         and pre_lit_current
+        and lit_current
         and _derived_cache_valid(cache_path, G4_FINAL_LEAKAGE_CACHE_PROTOCOL, upstream)
     ):
         return load_json(cache_path)
@@ -3795,7 +3877,10 @@ def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
         pre = run_candidate_leakage_pre_lit_stage(force=True)
     else:
         pre = load_json(CACHE / "candidate_leakage_pre_lit.json")
-    lit = load_json(CACHE / "lit_ligand_leakage.json")
+    if force or not lit_current:
+        lit = run_lit_ligand_leakage_stage(force=True)
+    else:
+        lit = load_json(CACHE / "lit_ligand_leakage.json")
     dd = load_json(CACHE / "candidate_deduped.json")
     exact_keys = set(lit["candidate_keys_with_exact_hits"])
     tani_keys = set(lit["candidate_keys_with_tanimoto_hits"])
