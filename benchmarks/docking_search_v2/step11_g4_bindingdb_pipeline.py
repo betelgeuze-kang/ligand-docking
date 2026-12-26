@@ -6877,7 +6877,33 @@ def reaudit_g4_vs_prior_span_coverage(
         if dedup_path is not None
         else PERSIST / "cache" / "candidate_deduped.json"
     )
-    parsed = parse_mmseqs_file(m8)
+    explicit_columns: tuple[str, ...] | None = None
+    meta_file = m8.parent / "meta.json"
+    if meta_file.is_file():
+        try:
+            meta_obj = load_json(meta_file)
+            fmt_str = (
+                str(meta_obj.get("format_output", "")).strip()
+                if isinstance(meta_obj, Mapping)
+                else ""
+            )
+            if fmt_str:
+                explicit_columns = tuple(
+                    col.strip() for col in fmt_str.split(",") if col.strip()
+                )
+        except Exception:
+            explicit_columns = None
+    if explicit_columns is None and m8.is_file():
+        with m8.open("r", encoding="utf-8") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                parts = line.split("\t")
+                if len(parts) == len(LEGACY_ALIGN_COLUMNS):
+                    explicit_columns = LEGACY_ALIGN_COLUMNS
+                break
+    parsed = parse_mmseqs_file(m8, columns=explicit_columns)
     hits = parsed["hits"] if isinstance(parsed, Mapping) else list(parsed)
     legacy_hits = [
         h

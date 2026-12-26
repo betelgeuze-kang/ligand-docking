@@ -219,13 +219,18 @@ def detect_columns(parts: Sequence[Any]) -> tuple[str, ...]:
         return CANONICAL_COLUMNS
     if n == len(LEGACY_ALIGN_COLUMNS):
         try:
-            alnlen = int(values[3])
             c4 = int(values[4])
             c5 = int(values[5])
             qs, qe, ts, te = (int(values[i]) for i in (6, 7, 8, 9))
         except ValueError:
             return CLASSIC_M8_COLUMNS
-        if c4 >= alnlen and c5 >= alnlen and min(qs, qe, ts, te) > 0:
+        # In LEGACY_ALIGN_COLUMNS, cols 4-5 are (qlen, tlen) which must cover
+        # the 1-based aligned coordinates even when gaps make alnlen > qlen/tlen.
+        if (
+            min(qs, qe, ts, te) > 0
+            and c4 >= max(qs, qe)
+            and c5 >= max(ts, te)
+        ):
             return LEGACY_ALIGN_COLUMNS
         return CLASSIC_M8_COLUMNS
     if n == len(LEGACY_LENGTH_ONLY_COLUMNS):

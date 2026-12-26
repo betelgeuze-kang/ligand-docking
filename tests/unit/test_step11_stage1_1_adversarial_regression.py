@@ -3949,3 +3949,39 @@ def test_pr653_round7_p2_prior_ligand_rdkit_provenance_and_span_reaudit_no_doubl
     assert reaudit["clean_group_count_legacy"] == 0
     assert reaudit["clean_group_count_span"] == 1
     assert reaudit["groups_becoming_clean_under_span"] == ["G1"]
+
+
+def test_pr653_round8_p2_gap_inflated_12col_legacy_layout_preserved(
+    tmp_path: Path,
+) -> None:
+    """Round 8 Codex P2: headerless 12-col legacy alignment with alnlen > qlen/tlen stays LEGACY_ALIGN_COLUMNS."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    row = ["cseq_h1", "pseq_r1", "0.50", "110", "100", "100", "1", "90", "1", "90", "1e-10", "100"]
+    assert core.detect_columns(row) == core.LEGACY_ALIGN_COLUMNS
+    # Classic m8 with small mismatch/gapopen (5, 1) still resolves to CLASSIC_M8_COLUMNS.
+    classic_row = ["cseq_h1", "pseq_r1", "0.90", "90", "5", "1", "1", "90", "1", "90", "1e-20", "150"]
+    assert core.detect_columns(classic_row) == core.CLASSIC_M8_COLUMNS
+
+    m8_path = tmp_path / "gap_inflated.m8"
+    m8_path.write_text("\t".join(row) + "\n", encoding="utf-8")
+    dedup_path = tmp_path / "candidate_deduped.json"
+    dedup_path.write_text(
+        json.dumps({"groups": [{"group_id": "G1", "target_sequence_hashes": ["h1"]}]}),
+        encoding="utf-8",
+    )
+    leak_path = tmp_path / "leakage_final.json"
+    leak_path.write_text(
+        json.dumps({"final_clean_group_count": 0, "final_clean_group_ids": [], "group_flags": {"G1": []}}),
+        encoding="utf-8",
+    )
+    reaudit = g4p.reaudit_g4_vs_prior_span_coverage(
+        m8_path=m8_path,
+        dedup_path=dedup_path,
+        leakage_final_path=leak_path,
+    )
+    assert reaudit["span_full_chain_hits"] == 1
+    assert reaudit["groups_flagged_full_chain_span"] == 1
+    assert reaudit["clean_group_count_span"] == 0
