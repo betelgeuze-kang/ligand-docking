@@ -182,12 +182,23 @@ def test_checkpoint_helpers_and_legacy_rejection(tmp_path, monkeypatch):
 def test_same_case_ids_different_receptor_or_ligand_rejected(tmp_path, monkeypatch):
     _install_fake(monkeypatch)
     ck = tmp_path / "cp.jsonl"
-    st.stream_vs_batch(_cases(2), checkpoint_path=ck, **_kw())
+    st.stream_vs_batch(
+        _cases(2),
+        checkpoint_path=ck,
+        **_kw(engine_build_sha256="controlled-build-id-v1"),
+    )
     with pytest.raises(st.CheckpointError) as e1:
         st.stream_vs_batch(
             _cases(2), checkpoint_path=ck, **_kw(receptor_sha256="b" * 64)
         )
     assert e1.value.error_code == "checkpoint_signature_mismatch"
+    with pytest.raises(st.CheckpointError) as e1b:
+        st.stream_vs_batch(
+            _cases(2),
+            checkpoint_path=ck,
+            **_kw(engine_build_sha256="controlled-build-id-v2"),
+        )
+    assert e1b.value.error_code == "checkpoint_signature_mismatch"
     mut = _cases(2)
     mut[1]["ref_coords"] = np.full((2, 3), 99.0)
     with pytest.raises(st.CheckpointError) as e2:

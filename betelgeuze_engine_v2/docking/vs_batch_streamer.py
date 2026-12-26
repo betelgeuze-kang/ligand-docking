@@ -736,7 +736,6 @@ def _parse_checkpoint_lines(path: Path):
         "receptor_sha256",
         "ligand_manifest_sha256",
         "pocket_sha256",
-        "engine_build_sha256",
         "signature_sha256",
     ):
         if not isinstance(header.get(field), str) or not _HEX64_RE.match(header[field]):
@@ -744,6 +743,14 @@ def _parse_checkpoint_lines(path: Path):
                 "checkpoint_signature_mismatch",
                 f"header field {field} must be lowercase 64-hex",
             )
+    if (
+        not isinstance(header.get("engine_build_sha256"), str)
+        or not header["engine_build_sha256"]
+    ):
+        raise _cp_error(
+            "checkpoint_signature_mismatch",
+            "header field engine_build_sha256 must be a non-empty string",
+        )
     if header.get("rescorer_weights_sha256") is not None and (
         not isinstance(header["rescorer_weights_sha256"], str)
         or not _HEX64_RE.match(header["rescorer_weights_sha256"])
@@ -947,11 +954,12 @@ def stream_vs_batch(
     else:
         ligand_manifest_sha = globals()["ligand_manifest_sha256"](case_list)
     pocket_sha = _derive_pocket_sha256(case_list, pocket, pocket_sha256)
-    engine_sha = (
-        str(_validate_sha256(engine_build_sha256, "engine_build_sha256"))
-        if engine_build_sha256 is not None
-        else compute_engine_build_sha256()
-    )
+    if engine_build_sha256 is not None:
+        if not isinstance(engine_build_sha256, str) or not engine_build_sha256:
+            raise ValueError("engine_build_sha256 must be a non-empty string")
+        engine_sha = engine_build_sha256
+    else:
+        engine_sha = compute_engine_build_sha256()
     r4_weights_sha, resolved_feature_schema = _resolve_r4_weights(
         rescorer_r4_weights_path, feature_schema_version
     )
