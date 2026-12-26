@@ -17,6 +17,7 @@ import multiprocessing
 import gzip
 import hashlib
 import io
+import itertools
 import json
 import math
 import os
@@ -36,6 +37,57 @@ from typing import Any, Iterable, Mapping, Sequence
 import requests
 from rdkit import Chem, RDLogger
 from rdkit.Chem import AllChem, rdMolDescriptors
+
+try:
+    from step11_sequence_alignment_core import (
+        BINDING_SITE_MIN_IDENTITY,
+        BINDING_SITE_STATUS_PARTIAL,
+        BINDING_SITE_STATUS_UNKNOWN,
+        BINDING_SITE_STATUS_VERIFIED,
+        FULL_CHAIN_MIN_COVERAGE,
+        FULL_CHAIN_MIN_FIDENT,
+        LEGACY_ALIGN_COLUMNS,
+        LEGACY_ALIGN_WITH_ALIGNMENT_COLUMNS,
+        LOCAL_MIN_FIDENT,
+        MORGAN_TANIMOTO_MIN,
+        REQUIRED_CLAIM_FLAGS as REQUIRED_CLAIM_FLAGS,
+        SPLIT_NAMES,
+        TYPED_EDGE_TYPES,
+        aligned_span as aligned_span,
+        build_connected_components,
+        build_multimodal_components,
+        is_full_chain_hit,
+        is_legacy_alnlen_full_chain_hit,
+        is_local_hit,
+        parse_mmseqs_file as parse_mmseqs_file,
+        parse_mmseqs_rows as parse_mmseqs_rows,
+        span_coverage as span_coverage,
+    )
+except ImportError:  # pragma: no cover - package import fallback
+    from .step11_sequence_alignment_core import (
+        BINDING_SITE_MIN_IDENTITY,
+        BINDING_SITE_STATUS_PARTIAL,
+        BINDING_SITE_STATUS_UNKNOWN,
+        BINDING_SITE_STATUS_VERIFIED,
+        FULL_CHAIN_MIN_COVERAGE,
+        FULL_CHAIN_MIN_FIDENT,
+        LEGACY_ALIGN_COLUMNS,
+        LEGACY_ALIGN_WITH_ALIGNMENT_COLUMNS,
+        LOCAL_MIN_FIDENT,
+        MORGAN_TANIMOTO_MIN,
+        REQUIRED_CLAIM_FLAGS as REQUIRED_CLAIM_FLAGS,
+        SPLIT_NAMES,
+        TYPED_EDGE_TYPES,
+        aligned_span as aligned_span,
+        build_connected_components,
+        build_multimodal_components,
+        is_full_chain_hit,
+        is_legacy_alnlen_full_chain_hit,
+        is_local_hit,
+        parse_mmseqs_file as parse_mmseqs_file,
+        parse_mmseqs_rows as parse_mmseqs_rows,
+        span_coverage as span_coverage,
+    )
 
 RDLogger.DisableLog("rdApp.*")
 
@@ -62,6 +114,50 @@ EVIDENCE_JSON = EVIDENCE_DIR / "step11_stage1_w1_g4_qualification.json"
 EVIDENCE_MD = EVIDENCE_DIR / "step11_stage1_w1_g4_qualification.md"
 SPLITS_MANIFEST = EVIDENCE_DIR / "step11_stage1_w1_g4_splits_manifest.json"
 
+STAGE1_1_BASE_SHA = "5c5f2cd2886a65daba54ff5ed491f090d33a4410"
+DAY0_COMMIT_SHA = "e60d50720085af3383709285f4a5e9303fa88fa1"
+STAGE1_1_STAGE = "STEP11_STAGE1_1_REMEDIATION_ONLY"
+STAGE1_1_CONTRACT_PATH = EVIDENCE_DIR / "step11_stage1_1_contract.json"
+STAGE1_1_EVIDENCE_JSON = (
+    EVIDENCE_DIR / "step11_stage1_1_w1_g4_qualification.json"
+)
+STAGE1_1_EVIDENCE_MD = EVIDENCE_DIR / "step11_stage1_1_w1_g4_qualification.md"
+UNIFIED_SPLITS_V2_JSON = (
+    EVIDENCE_DIR / "step11_stage1_1_w1_g4_unified_splits_v2.json"
+)
+RR7_AUDIT_STAGE1_1_JSON = EVIDENCE_DIR / "step11_stage1_1_w1_rr7_audit.json"
+RR7_AUDIT_STAGE1_1_MD = EVIDENCE_DIR / "step11_stage1_1_w1_rr7_audit.md"
+QUALIFICATION_STAGE1_1_SCHEMA = (
+    "betelgeuze.step11_stage1_1_w1_g4_qualification/1.0.0"
+)
+UNIFIED_SPLITS_V2_SCHEMA = (
+    "betelgeuze.step11_stage1_1_w1_g4_unified_splits_v2/1.0.0"
+)
+RR7_AUDIT_STAGE1_1_SCHEMA = "betelgeuze.step11_stage1_1_w1_rr7_audit/1.0.0"
+STAGE1_SPLITS_MANIFEST_SHA256 = (
+    "bcc12c23c836ab4ef35de197969048504c12ee8a9e59b291e66298b4dfd0aa25"
+)
+EXPECTED_G4_CLEAN_SELF_COMPONENTS_SHA256 = (
+    "fc32ed5decf7745368ffa5bf2623ea9fbf74409c3454e9927ac2240bd20ee04f"
+)
+EXPECTED_RR7_SEARCH_SHA256 = (
+    "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd"
+)
+UNIFIED_SPLITS_V2_CACHE = CACHE / "unified_splits_v2_result.json"
+RR7_AUDIT_STAGE1_1_CACHE = CACHE / "rr7_stage1_1_audit_result.json"
+FUNNEL_MISMATCH_DIAG_CACHE = CACHE / "funnel_sequence_mismatch_diagnostic_v2.json"
+LICENSE_RAW_AUDIT_CACHE = CACHE / "license_raw_audit_v2.json"
+PRIOR_3D_BINDING_SITE_REFS_CACHE = (
+    CACHE / "prior_3d_binding_site_contact_refs_v2.json"
+)
+MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE = "g4_clean_seq_self_align_v2"
+REQUIRED_MMSEQS_STAGES = (
+    "rr7_train_vs_eval",
+    "g4_vs_prior_align_e10",
+    "g4_clean_seq_self_components",
+    MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE,
+)
+
 SCRATCH = Path(
     "/home/betelgeuze/.gemini/antigravity/brain/"
     "63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch"
@@ -86,11 +182,13 @@ ALL_CLAIM_FLAGS = {
 }
 
 # BindingDB license whitelist: raw direct-curation label actually present in the
-# 202612 articles archive plus canonical literal from the frozen contract.
+# 202612 articles archive.  The canonical literal "BindingDB" is accepted only
+# as the canonical mapped value in legacy helper calls/tests, never as a raw
+# archive label in the Stage 1.1 raw-license audit.
 RAW_DIRECT_BINDINGDB_LABELS = {
     "Curated from the literature by BindingDB",
-    "BindingDB",
 }
+CANONICAL_DIRECT_BINDINGDB_LITERAL = "BindingDB"
 LICENSE_REJECT_KNOWN = {
     "ChEMBL": "CC BY-SA 3.0 / rejected per contract",
     "PubChem": "rejected/not whitelisted",
@@ -161,7 +259,10 @@ def canonical_license_source(raw: Any) -> str | None:
     if not isinstance(raw, str):
         return None
     value = raw.strip()
-    if value in RAW_DIRECT_BINDINGDB_LABELS:
+    if (
+        value in RAW_DIRECT_BINDINGDB_LABELS
+        or value == CANONICAL_DIRECT_BINDINGDB_LITERAL
+    ):
         return "BindingDB"
     return None
 
@@ -388,29 +489,8 @@ def dedup_affinity_groups(records: Sequence[Mapping[str, Any]], *, std_threshold
 
 
 def connected_components(nodes: Iterable[str], edges: Iterable[tuple[str, str]]) -> list[list[str]]:
-    parent = {n: n for n in nodes}
-
-    def find(x: str) -> str:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def union(a: str, b: str) -> None:
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[max(ra, rb)] = min(ra, rb)
-
-    for a, b in edges:
-        if a not in parent:
-            parent[a] = a
-        if b not in parent:
-            parent[b] = b
-        union(a, b)
-    comp: dict[str, list[str]] = defaultdict(list)
-    for n in sorted(parent):
-        comp[find(n)].append(n)
-    return [sorted(v) for _, v in sorted(comp.items())]
+    """Backwards-compatible wrapper delegating to the shared alignment core."""
+    return build_connected_components(nodes, edges)["components"]
 
 
 def assign_splits_by_components(
@@ -1238,6 +1318,99 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "light_request_count": meta["light_request_count"],
                     "matched_pdb_count": meta["matched_pdb_count"],
                     "match_summary": meta["match_summary"],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+    if args.stage in ("splits-v2", "splits_v2"):
+        t0 = time.monotonic()
+        worker_sha = _resolve_worker_sha(args.worker_sha)
+        manifest = run_unified_splits_stage_v2(
+            worker_sha, force=args.force
+        )
+        print(
+            json.dumps(
+                {
+                    "stage": "splits-v2",
+                    "elapsed_sec": round(time.monotonic() - t0, 3),
+                    "worker_sha": worker_sha,
+                    "manifest_path": str(UNIFIED_SPLITS_V2_JSON),
+                    "manifest_sha256": sha256_file(UNIFIED_SPLITS_V2_JSON)
+                    if UNIFIED_SPLITS_V2_JSON.is_file()
+                    else None,
+                    "counts": manifest["counts"],
+                    "unified_split_audit": {
+                        "pass": manifest["unified_split_audit"]["pass"],
+                        "violations_total": manifest["unified_split_audit"][
+                            "counts_by_type"
+                        ]["violations_total"],
+                    },
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+    if args.stage in ("rr7-v2", "rr7-audit-v2", "rr7_stage1_1"):
+        t0 = time.monotonic()
+        worker_sha = _resolve_worker_sha(args.worker_sha)
+        audit, audit_sha = build_rr7_stage1_1_audit(
+            worker_sha, write_files=True, include_pair_details=True
+        )
+        print(
+            json.dumps(
+                {
+                    "stage": "rr7-v2",
+                    "elapsed_sec": round(time.monotonic() - t0, 3),
+                    "worker_sha": worker_sha,
+                    "rr7_audit_json": str(RR7_AUDIT_STAGE1_1_JSON),
+                    "rr7_audit_sha256": audit_sha,
+                    "rr7_verdict": audit["rr7_verdict"],
+                    "rr7_audit_complete": audit["rr7_audit_complete"],
+                    "span_full_chain_count": audit["span_vs_legacy"][
+                        "span_full_chain_count"
+                    ],
+                    "legacy_alnlen_full_chain_count": audit["span_vs_legacy"][
+                        "legacy_alnlen_full_chain_count"
+                    ],
+                    "identical_sequence_hash_pair_count": audit[
+                        "span_vs_legacy"
+                    ]["identical_sequence_hash_pair_count"],
+                    "gap_inflated": audit["span_vs_legacy"]["gap_inflated"],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+    if args.stage in ("stage1-1-evidence", "evidence-v2", "qualification-v2"):
+        t0 = time.monotonic()
+        worker_sha = _resolve_worker_sha(args.worker_sha)
+        ev, ev_sha = build_stage1_1_evidence(worker_sha, write_files=True)
+        print(
+            json.dumps(
+                {
+                    "stage": "stage1-1-evidence",
+                    "elapsed_sec": round(time.monotonic() - t0, 3),
+                    "worker_sha": worker_sha,
+                    "qualification_json": str(STAGE1_1_EVIDENCE_JSON),
+                    "qualification_sha256": ev_sha,
+                    "qualification_bytes": STAGE1_1_EVIDENCE_JSON.stat().st_size,
+                    "unified_splits_v2": str(UNIFIED_SPLITS_V2_JSON),
+                    "unified_splits_v2_sha256": ev["unified_splits_v2"]["sha256"],
+                    "rr7_audit": str(RR7_AUDIT_STAGE1_1_JSON),
+                    "rr7_audit_sha256": ev["rr7_audit"]["sha256"],
+                    "G4_TIER_A_STRICT": ev["g4_verdict"]["G4_TIER_A_STRICT"],
+                    "G4_TIER_A_STRICT_PASS": ev["g4_verdict"][
+                        "G4_TIER_A_STRICT_PASS"
+                    ],
+                    "failed_checks": ev["g4_verdict"]["failed_checks"],
+                    "binding_site_3d_coverage_status": ev["g4_verdict"][
+                        "binding_site_3d_coverage_status"
+                    ],
+                    "rr7_verdict": ev["rr7_audit"]["rr7_verdict"],
                 },
                 indent=2,
                 sort_keys=True,
@@ -3423,13 +3596,22 @@ def run_splits_stage(*, force: bool = False) -> dict[str, Any]:
                     items=items,
                 )
             else:
+                empty_items = {
+                    "train": [],
+                    "dev": [],
+                    "calibration": [],
+                    "independent_eval": [],
+                }
                 assign = {
                     "ratios": {"train": 0.60, "dev": 0.15, "calibration": 0.10, "independent_eval": 0.15},
                     "target_counts": {"train": 0, "dev": 0, "calibration": 0, "independent_eval": 0},
                     "actual_counts": {"train": 0, "dev": 0, "calibration": 0, "independent_eval": 0},
                     "component_to_split": {},
-                    "items_by_split": {"train": [], "dev": [], "calibration": [], "independent_eval": []},
-                    "component_indivisible": True,
+                    "items_by_split": empty_items,
+                    "component_indivisible": bool(
+                        len({len(v) for v in empty_items.values()}) == 1
+                        and sum(len(v) for v in empty_items.values()) == 0
+                    ),
                 }
             split_items = assign["items_by_split"]
             item_records = {}
@@ -3488,39 +3670,104 @@ def run_splits_stage(*, force: bool = False) -> dict[str, Any]:
         assay: tier_results["Tier-B_Relaxed-Conditions"][assay]["split_counts"]["independent_eval"]
         for assay in ("Kd", "Ki")
     }
-    leakage_real = True
-    license_cleared = True
-    retained_zero_leakage = True  # all final clean groups have zero flag reasons
-    max_tierA_eval = max(tierA_eval.values()) if tierA_eval else 0
-    pass_rule = bool(license_cleared and leakage_real and retained_zero_leakage and max_tierA_eval >= 200)
-    g4_verdict = {
-        "G4_TIER_A_STRICT": "PASS" if pass_rule else "BLOCKED",
-        "G4_TIER_A_STRICT_PASS": pass_rule,
-        "license_cleared": license_cleared,
-        "license_basis": "BindingDB direct-curated rows (CC BY 4.0 whitelist) + RCSB PDB CC0 structures",
-        "real_mmseqs2_leakage_audit_executed": leakage_real,
-        "retained_leakage_zero": retained_zero_leakage,
-        "leakage_flagged_removed_before_splits": leak["final_flagged_group_count"],
-        "tier_a_independent_eval_counts": tierA_eval,
-        "independent_eval_min_n_required": 200,
-        "tier_a_independent_eval_min_n_observed": max_tierA_eval,
-        "blocking_reasons": (
-            []
-            if pass_rule
-            else [
-                f"Tier-A Strict independent_eval N<200 for both assays (Kd={tierA_eval['Kd']}, Ki={tierA_eval['Ki']}); required >=200 for at least one of Kd or Ki"
-            ]
-        ),
-        "G4_TIER_B_RELAXED": {
-            "verdict": "DIAGNOSTIC_ONLY_NOT_QUALIFIED",
-            "promoted_to_G4_PASS": False,
-            "independent_eval_counts": tierB_eval,
-            "inclusive_superset_counts": inclusive_counts,
-            "note": "Tier-B Relaxed-Conditions is diagnostic only; never promoted to Tier-A Strict G4 PASS without separate owner approval",
-        },
-        "surrogate_e_v040_used_or_allowed": False,
-        "all_claim_flags": dict(ALL_CLAIM_FLAGS),
+    # Stage 1.1 P0-02: no hardcoded verdict booleans.  Every input below is
+    # recomputed dynamically from raw/cached artifacts; the legacy v1
+    # tier/assay-reassigned splits are audited as-is (fail-closed).
+    legacy_records: list[dict[str, Any]] = []
+    for tier, tdata in tier_results.items():
+        for assay, adata in tdata.items():
+            for item in adata["items"]:
+                g = groups[item["group_id"]]
+                legacy_records.append(
+                    {
+                        "group_id": item["group_id"],
+                        "split": item["split"],
+                        "tier": tier,
+                        "assay_type": assay,
+                        "component_id": item["component_id"],
+                        "target_seq_sha256": item["target_seq_sha256"],
+                        "target_sequence_hashes": item["target_sequence_hashes"],
+                        "ligand_inchikey": item["ligand_inchikey"],
+                        "ligand_canonical_smiles": g["ligand_canonical_smiles"],
+                        "verified_pdb_ids": item["verified_pdb_ids"],
+                    }
+                )
+    legacy_comp_groups: dict[str, list[str]] = defaultdict(list)
+    for gid, cid in group_to_comp.items():
+        legacy_comp_groups[cid].append(gid)
+    legacy_seq_edges = []
+    for cid in sorted(legacy_comp_groups):
+        gids = sorted(legacy_comp_groups[cid])
+        for gid in gids[1:]:
+            legacy_seq_edges.append(
+                {
+                    "edge_type": "sequence_full_chain",
+                    "source": gids[0],
+                    "target": gid,
+                    "edge_reason": "legacy_v1_sequence_component_membership",
+                }
+            )
+    legacy_ligand_edges = build_ligand_modal_edges_for_groups(clean_groups)
+    legacy_audit_edges = {
+        "sequence_full_chain": legacy_seq_edges,
+        "binding_site": [],
+        "ligand_exact_inchikey": legacy_ligand_edges["ligand_exact_inchikey"],
+        "ligand_exact_smiles": legacy_ligand_edges["ligand_exact_smiles"],
+        "ligand_ecfp4_tanimoto": legacy_ligand_edges["ligand_ecfp4_tanimoto"],
     }
+    legacy_audit = audit_unified_splits_v2(legacy_records, legacy_audit_edges)
+    legacy_license = audit_raw_license_archive()
+    legacy_mmseqs = verify_mmseqs2_attestation()
+    legacy_prior = audit_prior_leakage_flags()
+    legacy_coverage = assess_binding_site_3d_coverage()
+    legacy_leakage_executed = bool(
+        legacy_mmseqs.get("ok") is True and legacy_prior.get("executed") is True
+    )
+    legacy_retained_violations = int(
+        legacy_prior.get("retained_violations", 0)
+        + len(legacy_audit.get("violations", []))
+    )
+    legacy_gate_inputs = {
+        "license_result": {
+            "cleared": legacy_license["cleared"],
+            "rejected_leaked": legacy_license["rejected_leaked"],
+        },
+        "mmseqs_attestation": {"ok": legacy_mmseqs["ok"]},
+        "leakage_audit_result": {
+            "executed": legacy_leakage_executed,
+            "retained_violations": legacy_retained_violations,
+        },
+        "unified_split_audit": {
+            "pass": legacy_audit["pass"],
+            "violations": legacy_audit["violations"],
+        },
+        "binding_site_coverage_status": legacy_coverage["status"],
+        "tier_a_eval_counts": tierA_eval,
+        "min_eval_n": 200,
+    }
+    legacy_gate = evaluate_g4_gate(**legacy_gate_inputs)
+    g4_verdict = dict(legacy_gate)
+    g4_verdict.update(
+        {
+            "license_cleared": legacy_gate["checks"]["license_cleared"],
+            "license_basis": "BindingDB direct-curated rows (CC BY 4.0 whitelist) + RCSB PDB CC0 structures",
+            "real_mmseqs2_leakage_audit_executed": bool(legacy_leakage_executed),
+            "retained_leakage_zero": legacy_gate["checks"]["retained_leakage_zero"],
+            "leakage_flagged_removed_before_splits": leak["final_flagged_group_count"],
+            "tier_a_independent_eval_counts": tierA_eval,
+            "independent_eval_min_n_required": legacy_gate["min_eval_n"],
+            "tier_a_independent_eval_min_n_observed": legacy_gate["max_tier_a_eval_count"],
+            "G4_TIER_B_RELAXED": {
+                "verdict": "DIAGNOSTIC_ONLY_NOT_QUALIFIED",
+                "promoted_to_G4_PASS": False,
+                "independent_eval_counts": tierB_eval,
+                "inclusive_superset_counts": inclusive_counts,
+                "note": "Tier-B Relaxed-Conditions is diagnostic only; never promoted to Tier-A Strict G4 PASS without separate owner approval",
+            },
+            "surrogate_e_v040_used_or_allowed": False,
+            "all_claim_flags": dict(ALL_CLAIM_FLAGS),
+        }
+    )
     out = {
         "schema_id": "betelgeuze.step11_stage1_w1_g4_splits_result/1.0.0",
         "generated_at_utc": now_utc(),
@@ -3656,7 +3903,13 @@ def build_splits_manifest(
         "split_policy": {
             "method": "deterministic whole-component greedy assignment to largest remaining split deficit",
             "ratios": {"train": 0.60, "dev": 0.15, "calibration": 0.10, "independent_eval": 0.15},
-            "component_indivisible": True,
+            "component_indivisible": bool(
+                all(
+                    adata["component_indivisible"]
+                    for tdata in splits["tier_results"].values()
+                    for adata in tdata.values()
+                )
+            ),
             "component_threshold": "MMseqs2 full-chain fident>=0.30 with both q/t coverage>=0.80; connected components",
             "tie_break": ["independent_eval", "calibration", "dev", "train"],
         },
@@ -3882,7 +4135,9 @@ def build_evidence_stage(worker_sha: str, *, force: bool = False) -> tuple[dict[
         },
         "tier_b_relaxed_diagnostic_counts": splits["tier_b_inclusive_superset_counts"],
         "leakage_audit": {
-            "real_mmseqs2_executed": True,
+            "real_mmseqs2_executed": bool(
+                verify_mmseqs2_attestation().get("ok") is True
+            ),
             "thresholds": {
                 "full_chain_identity": 0.30,
                 "full_chain_coverage_each": 0.80,
@@ -4153,6 +4408,4862 @@ def render_stage11_evidence_md(ev: Mapping[str, Any]) -> str:
         lines.append(f"- {gap}")
     lines.append("")
     return "\n".join(lines)
+
+
+def _is_strict_int(value: Any) -> bool:
+    return type(value) is int
+
+
+def _is_strict_nonneg_int(value: Any) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _strip_seq_prefix(identifier: Any, prefix: str = "seq_") -> str:
+    text = str(identifier)
+    return text[len(prefix) :] if text.startswith(prefix) else text
+
+
+def _resolve_worker_sha(worker_sha: str) -> str:
+    resolved = str(worker_sha or "").strip()
+    if not resolved:
+        resolved = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(ROOT), text=True
+        ).strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", resolved):
+        raise ValueError(f"worker_sha must be 40-hex commit SHA, got {resolved!r}")
+    return resolved
+
+
+def _tree_digest(directory: Path, pattern: str = "*.json") -> dict[str, Any]:
+    files = sorted(directory.glob(pattern)) if directory.is_dir() else []
+    digest = hashlib.sha256()
+    total_bytes = 0
+    for path in files:
+        file_sha = sha256_file(path)
+        total_bytes += path.stat().st_size
+        digest.update(f"{path.name}\t{file_sha}\n".encode("utf-8"))
+    return {
+        "path": str(directory),
+        "pattern": pattern,
+        "file_count": len(files),
+        "total_bytes": total_bytes,
+        "tree_sha256": digest.hexdigest(),
+    }
+
+
+def _file_provenance(path: Path, *, role: str = "") -> dict[str, Any]:
+    exists = path.is_file()
+    return {
+        "role": role,
+        "path": str(path),
+        "exists": bool(exists),
+        "bytes": path.stat().st_size if exists else None,
+        "sha256": sha256_file(path) if exists else None,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Stage 1.1 P0-02 dynamic checks: raw license audit, MMseqs2 attestation,
+# prior leakage flags, 3D binding-site coverage status, G4 promotion gate
+# ---------------------------------------------------------------------------
+
+
+def audit_raw_license_archive() -> dict[str, Any]:
+    """Dynamic raw BindingDB archive + retained-row license audit (fail-closed).
+
+    Streams every row of the raw archive member and verifies that every
+    accepted row carries an exact raw direct-BindingDB whitelist label, then
+    verifies that every retained candidate endpoint record and every record
+    backing the 71 clean groups carries a whitelisted raw source label.
+    """
+
+    allowed_labels = sorted(RAW_DIRECT_BINDINGDB_LABELS)
+    failures: list[str] = []
+    result: dict[str, Any] = {
+        "schema": "betelgeuze.step11_stage1_1_license_raw_audit/1.0.0",
+        "checked_utc": now_utc(),
+        "archive_path": str(BINDINGDB_ZIP),
+        "archive_exists": bool(BINDINGDB_ZIP.is_file()),
+        "archive_bytes": None,
+        "archive_sha256": None,
+        "sidecar_path": str(BINDINGDB_ZIP) + ".sha256",
+        "sidecar_sha256_matches": False,
+        "member_name": BINDINGDB_TSV_MEMBER,
+        "member_present": False,
+        "raw_whitelist_labels": allowed_labels,
+        "canonical_literal_accepted_for_legacy_helpers": CANONICAL_DIRECT_BINDINGDB_LITERAL,
+        "rows_total": 0,
+        "malformed_row_width": 0,
+        "raw_source_counts": {},
+        "allowed_rows": 0,
+        "rejected_rows": 0,
+        "rejected_reason_counts": {},
+        "canonical_accepts_non_whitelisted_raw_rows": 0,
+        "non_whitelisted_accepted_rows": 0,
+        "retained_endpoint_records_checked": 0,
+        "retained_endpoint_non_whitelisted": 0,
+        "retained_endpoint_bad_canonical": 0,
+        "retained_clean_groups_checked": 0,
+        "retained_clean_group_records_checked": 0,
+        "retained_clean_group_non_whitelisted": 0,
+        "retained_missing_record_references": 0,
+        "retained_clean_group_ids_missing": 0,
+        "cleared": False,
+        "rejected_leaked": 0,
+        "failures": failures,
+    }
+    if not BINDINGDB_ZIP.is_file():
+        failures.append("bindingdb_archive_missing")
+        return result
+    archive_sha = sha256_file(BINDINGDB_ZIP)
+    result["archive_sha256"] = archive_sha
+    result["archive_bytes"] = BINDINGDB_ZIP.stat().st_size
+    sidecar = Path(str(BINDINGDB_ZIP) + ".sha256")
+    if sidecar.is_file():
+        tokens = sidecar.read_text(encoding="utf-8", errors="replace").split()
+        sidecar_hash = tokens[0].lower() if tokens else ""
+        result["sidecar_sha256_matches"] = bool(sidecar_hash == archive_sha)
+    if not result["sidecar_sha256_matches"]:
+        failures.append("archive_sha256_sidecar_mismatch_or_missing")
+    raw_source_counts: Counter[str] = Counter()
+    rejected_reason_counts: Counter[str] = Counter()
+    raw_policy_violations = 0
+    try:
+        with zipfile.ZipFile(BINDINGDB_ZIP) as zf:
+            names = set(zf.namelist())
+            result["member_present"] = BINDINGDB_TSV_MEMBER in names
+            if not result["member_present"]:
+                failures.append("bindingdb_tsv_member_missing")
+            else:
+                with zf.open(BINDINGDB_TSV_MEMBER) as raw:
+                    text = io.TextIOWrapper(
+                        raw, encoding="utf-8", errors="replace", newline=""
+                    )
+                    reader = csv.reader(text, delimiter="\t")
+                    header = next(reader, None)
+                    if not header or "Curation/DataSource" not in header:
+                        failures.append("bindingdb_header_missing_curation_column")
+                    else:
+                        idx = _header_index(header)
+                        src_col = idx["Curation/DataSource"]
+                        for row in reader:
+                            result["rows_total"] += 1
+                            if len(row) != len(header):
+                                result["malformed_row_width"] += 1
+                                continue
+                            raw_src = row[src_col].strip()
+                            raw_source_counts[raw_src if raw_src else "<blank>"] += 1
+                            if raw_src in RAW_DIRECT_BINDINGDB_LABELS:
+                                result["allowed_rows"] += 1
+                            else:
+                                result["rejected_rows"] += 1
+                                rejected_reason_counts[license_reject_reason(raw_src)] += 1
+                                if canonical_license_source(raw_src) is not None:
+                                    result["canonical_accepts_non_whitelisted_raw_rows"] += 1
+                                    raw_policy_violations += 1
+    except Exception as exc:  # fail closed on corrupt archive
+        failures.append(f"archive_read_error:{type(exc).__name__}")
+    result["raw_source_counts"] = dict(sorted(raw_source_counts.items()))
+    result["rejected_reason_counts"] = dict(sorted(rejected_reason_counts.items()))
+    result["non_whitelisted_accepted_rows"] = int(raw_policy_violations)
+    # Retained candidate endpoints and clean-group backing records.
+    endpoints = load_json(CACHE / "candidate_endpoints.json") or {}
+    endpoint_records = endpoints.get("records", []) if isinstance(endpoints, Mapping) else []
+    rec_by_id: dict[str, Mapping[str, Any]] = {}
+    for rec in endpoint_records:
+        if not isinstance(rec, Mapping):
+            continue
+        rid = str(rec.get("record_id") or "")
+        if rid:
+            rec_by_id[rid] = rec
+        result["retained_endpoint_records_checked"] += 1
+        if str(rec.get("source_raw") or "").strip() not in RAW_DIRECT_BINDINGDB_LABELS:
+            result["retained_endpoint_non_whitelisted"] += 1
+        if rec.get("source_canonical") != "BindingDB":
+            result["retained_endpoint_bad_canonical"] += 1
+    dedup = load_json(CACHE / "candidate_deduped.json") or {}
+    leakage = load_json(CACHE / "leakage_final.json") or {}
+    groups = dedup.get("groups", []) if isinstance(dedup, Mapping) else []
+    groups_by_id = {
+        str(g.get("group_id")): g for g in groups if isinstance(g, Mapping)
+    }
+    clean_ids = sorted(leakage.get("final_clean_group_ids", [])) if isinstance(leakage, Mapping) else []
+    clean_records_seen: set[str] = set()
+    for gid in clean_ids:
+        group = groups_by_id.get(str(gid))
+        if group is None:
+            result["retained_clean_group_ids_missing"] += 1
+            continue
+        result["retained_clean_groups_checked"] += 1
+        for rid in group.get("record_ids", []):
+            rid_s = str(rid)
+            if rid_s in clean_records_seen:
+                continue
+            clean_records_seen.add(rid_s)
+            rec = rec_by_id.get(rid_s)
+            if rec is None:
+                result["retained_missing_record_references"] += 1
+                continue
+            result["retained_clean_group_records_checked"] += 1
+            if str(rec.get("source_raw") or "").strip() not in RAW_DIRECT_BINDINGDB_LABELS:
+                result["retained_clean_group_non_whitelisted"] += 1
+    rejected_leaked = int(
+        raw_policy_violations
+        + result["retained_endpoint_non_whitelisted"]
+        + result["retained_endpoint_bad_canonical"]
+        + result["retained_clean_group_non_whitelisted"]
+        + result["retained_missing_record_references"]
+    )
+    result["rejected_leaked"] = rejected_leaked
+    if rejected_leaked:
+        failures.append("non_whitelisted_or_unverifiable_retained_rows")
+    if result["rows_total"] <= 0:
+        failures.append("archive_rows_total_zero")
+    if result["allowed_rows"] <= 0:
+        failures.append("archive_allowed_rows_zero")
+    if result["malformed_row_width"]:
+        failures.append("archive_malformed_rows_present")
+    archive_provenance_ok = bool(
+        result["archive_exists"]
+        and result["member_present"]
+        and result["sidecar_sha256_matches"]
+        and result["rows_total"] > 0
+    )
+    result["cleared"] = bool(
+        archive_provenance_ok
+        and rejected_leaked == 0
+        and result["retained_endpoint_records_checked"] > 0
+        and result["retained_clean_groups_checked"] > 0
+        and result["retained_clean_group_records_checked"] > 0
+        and not failures
+    )
+    return result
+
+
+def verify_mmseqs2_attestation(
+    *,
+    ready_path: Path | None = None,
+    stage_names: Sequence[str] | None = None,
+    stages_root: Path | None = None,
+) -> dict[str, Any]:
+    """Verify real MMseqs2 receipt, binary hash, and every required stage."""
+
+    ready_file = Path(ready_path) if ready_path is not None else MMSEQS_READY
+    stage_root = Path(stages_root) if stages_root is not None else MMSEQS_DIR
+    names = tuple(stage_names) if stage_names is not None else REQUIRED_MMSEQS_STAGES
+    failures: list[str] = []
+    ready_present = ready_file.is_file()
+    ready = load_json(ready_file) if ready_present else None
+    ready_mapping = isinstance(ready, Mapping)
+    if not ready_present:
+        failures.append("mmseqs_ready_marker_missing")
+    if not ready_mapping:
+        failures.append("mmseqs_ready_marker_malformed")
+    ready_dict = ready if ready_mapping else {}
+    binary_path = Path(str(ready_dict.get("binary_path") or MMSEQS_BIN))
+    binary_exists = binary_path.is_file()
+    if not binary_exists:
+        failures.append("mmseqs_binary_missing")
+    binary_sha = sha256_file(binary_path) if binary_exists else None
+    receipt_binary_sha = str(ready_dict.get("binary_sha256") or "")
+    binary_sha_matches_receipt = bool(
+        binary_sha and receipt_binary_sha and binary_sha == receipt_binary_sha
+    )
+    if not binary_sha_matches_receipt:
+        failures.append("mmseqs_binary_sha256_mismatch")
+    release_text = " ".join(
+        str(ready_dict.get(k) or "")
+        for k in ("release", "release_url", "version_command_output", "version")
+    )
+    release_contains_15_6f452 = "15-6f452" in release_text
+    if not release_contains_15_6f452:
+        failures.append("mmseqs_release_15-6f452_missing")
+    ready_status_ok = bool(str(ready_dict.get("status") or "") == "ready")
+    if not ready_status_ok:
+        failures.append("mmseqs_ready_status_not_ready")
+    stages_out: dict[str, Any] = {}
+    for stage_name in names:
+        stage_dir = stage_root / stage_name
+        meta_path = stage_dir / "meta.json"
+        meta_present = meta_path.is_file()
+        meta = load_json(meta_path) if meta_present else None
+        info: dict[str, Any] = {
+            "stage": stage_name,
+            "meta_path": str(meta_path),
+            "meta_present": meta_present,
+            "returncode": None,
+            "returncode_zero": False,
+            "command_nonempty": False,
+            "output_path": None,
+            "output_exists": False,
+            "output_sha256_recorded": None,
+            "output_sha256_actual": None,
+            "output_sha256_matches": False,
+            "query_count": None,
+            "target_count": None,
+            "counts_positive": False,
+            "meta_binary_sha256": None,
+            "meta_binary_sha256_matches_actual": False,
+            "wall_sec": None,
+            "completed_utc": None,
+            "ok": False,
+        }
+        if isinstance(meta, Mapping):
+            returncode = meta.get("returncode")
+            info["returncode"] = returncode
+            info["returncode_zero"] = bool(_is_strict_int(returncode) and returncode == 0)
+            command = meta.get("command")
+            command_nonempty = bool(
+                (isinstance(command, list) and len(command) > 0 and all(isinstance(x, str) and x for x in command))
+                or (isinstance(command, str) and command.strip())
+            )
+            info["command_nonempty"] = command_nonempty
+            out_path_raw = meta.get("output_path")
+            out_path = Path(str(out_path_raw)) if out_path_raw else None
+            info["output_path"] = str(out_path) if out_path else None
+            out_exists = bool(out_path and out_path.is_file())
+            info["output_exists"] = out_exists
+            recorded_sha = str(meta.get("output_sha256") or "")
+            info["output_sha256_recorded"] = recorded_sha or None
+            actual_sha = sha256_file(out_path) if out_exists and out_path else None
+            info["output_sha256_actual"] = actual_sha
+            info["output_sha256_matches"] = bool(
+                out_exists and recorded_sha and actual_sha == recorded_sha
+            )
+            qc = meta.get("query_count")
+            tc = meta.get("target_count")
+            info["query_count"] = qc if _is_strict_int(qc) else None
+            info["target_count"] = tc if _is_strict_int(tc) else None
+            info["counts_positive"] = bool(
+                _is_strict_int(qc) and qc > 0 and _is_strict_int(tc) and tc > 0
+            )
+            meta_bin_sha = str(meta.get("mmseqs_binary_sha256") or "")
+            info["meta_binary_sha256"] = meta_bin_sha or None
+            info["meta_binary_sha256_matches_actual"] = bool(
+                binary_sha and meta_bin_sha and meta_bin_sha == binary_sha
+            )
+            info["wall_sec"] = meta.get("wall_sec")
+            info["completed_utc"] = meta.get("completed_utc")
+            info["ok"] = bool(
+                info["returncode_zero"]
+                and info["command_nonempty"]
+                and info["output_exists"]
+                and info["output_sha256_matches"]
+                and info["counts_positive"]
+                and info["meta_binary_sha256_matches_actual"]
+            )
+        else:
+            failures.append(f"stage_meta_missing_or_malformed:{stage_name}")
+        if not info["ok"]:
+            failures.append(f"stage_attestation_failed:{stage_name}")
+        stages_out[stage_name] = info
+    all_stages_ok = bool(names) and all(info["ok"] for info in stages_out.values())
+    ok = bool(
+        ready_present
+        and ready_mapping
+        and ready_status_ok
+        and binary_exists
+        and binary_sha_matches_receipt
+        and release_contains_15_6f452
+        and all_stages_ok
+        and not failures
+    )
+    return {
+        "schema": "betelgeuze.step11_stage1_1_mmseqs2_attestation/1.0.0",
+        "checked_utc": now_utc(),
+        "ok": ok,
+        "ready_marker_path": str(ready_file),
+        "ready_marker_present": bool(ready_present),
+        "ready_marker_status": ready_dict.get("status"),
+        "ready_marker_sha256": sha256_file(ready_file) if ready_present else None,
+        "binary_path": str(binary_path),
+        "binary_exists": bool(binary_exists),
+        "binary_sha256_actual": binary_sha,
+        "binary_sha256_receipt": receipt_binary_sha or None,
+        "binary_sha256_matches_receipt": binary_sha_matches_receipt,
+        "release": ready_dict.get("release"),
+        "version": ready_dict.get("version"),
+        "release_contains_15-6f452": release_contains_15_6f452,
+        "required_stages": list(names),
+        "stages": stages_out,
+        "all_stages_ok": all_stages_ok,
+        "failures": sorted(set(failures)),
+    }
+
+
+def derive_binding_site_3d_coverage_status(
+    *,
+    candidate_target_sequence_count: Any,
+    candidate_sequences_with_contact_sets: Any,
+    clean_target_sequence_count: Any,
+    clean_sequences_with_contact_sets: Any,
+    prior_pdb_count: Any,
+    prior_pdbs_with_local_3d_receptor_and_ligand: Any,
+    prior_3d_contact_reference_sets_extracted: Any,
+    prior_3d_contact_extraction_executed: Any,
+    candidate_missing_target_sequences: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Derive binding-site 3D coverage status dynamically (fail-closed)."""
+
+    def _valid_counts(*values: Any) -> bool:
+        return all(_is_strict_nonneg_int(v) for v in values)
+
+    valid = _valid_counts(
+        candidate_target_sequence_count,
+        candidate_sequences_with_contact_sets,
+        clean_target_sequence_count,
+        clean_sequences_with_contact_sets,
+        prior_pdb_count,
+        prior_pdbs_with_local_3d_receptor_and_ligand,
+        prior_3d_contact_reference_sets_extracted,
+    ) and isinstance(prior_3d_contact_extraction_executed, bool)
+    reasons: list[str] = []
+    if not valid:
+        reasons.append("invalid_or_malformed_coverage_inputs")
+        return {
+            "status": BINDING_SITE_STATUS_UNKNOWN,
+            "conditions": {
+                "inputs_valid": False,
+                "candidate_contact_coverage_complete": False,
+                "clean_sequence_contact_coverage_complete": False,
+                "prior_3d_contact_coverage_complete": False,
+            },
+            "reasons": reasons,
+            "counts": {
+                "candidate_target_sequence_count": candidate_target_sequence_count,
+                "candidate_sequences_with_contact_sets": candidate_sequences_with_contact_sets,
+                "candidate_missing_target_sequence_count": None,
+                "clean_target_sequence_count": clean_target_sequence_count,
+                "clean_sequences_with_contact_sets": clean_sequences_with_contact_sets,
+                "prior_pdb_count": prior_pdb_count,
+                "prior_pdbs_with_local_3d_receptor_and_ligand": prior_pdbs_with_local_3d_receptor_and_ligand,
+                "prior_3d_contact_reference_sets_extracted": prior_3d_contact_reference_sets_extracted,
+                "prior_3d_contact_extraction_executed": prior_3d_contact_extraction_executed,
+            },
+        }
+    candidate_complete = bool(
+        candidate_target_sequence_count > 0
+        and candidate_sequences_with_contact_sets == candidate_target_sequence_count
+    )
+    clean_complete = bool(
+        clean_target_sequence_count > 0
+        and clean_sequences_with_contact_sets == clean_target_sequence_count
+    )
+    prior_complete = bool(
+        prior_3d_contact_extraction_executed is True
+        and prior_pdb_count > 0
+        and prior_3d_contact_reference_sets_extracted >= prior_pdb_count
+    )
+    if not candidate_complete:
+        missing_n = int(candidate_target_sequence_count - candidate_sequences_with_contact_sets)
+        reasons.append(
+            f"candidate_contact_sets_incomplete:{candidate_sequences_with_contact_sets}/{candidate_target_sequence_count} (missing {missing_n})"
+        )
+    if not clean_complete:
+        reasons.append(
+            f"clean_sequence_contact_sets_incomplete:{clean_sequences_with_contact_sets}/{clean_target_sequence_count}"
+        )
+    if not prior_3d_contact_extraction_executed:
+        reasons.append("prior_3d_contact_extraction_not_executed")
+    if prior_3d_contact_reference_sets_extracted < prior_pdb_count:
+        reasons.append(
+            f"prior_3d_contact_reference_sets_incomplete:{prior_3d_contact_reference_sets_extracted}/{prior_pdb_count}"
+        )
+    if candidate_complete and clean_complete and prior_complete:
+        status = BINDING_SITE_STATUS_VERIFIED
+    elif (
+        candidate_sequences_with_contact_sets > 0
+        or prior_pdbs_with_local_3d_receptor_and_ligand > 0
+    ):
+        status = BINDING_SITE_STATUS_PARTIAL
+    else:
+        status = BINDING_SITE_STATUS_UNKNOWN
+    missing_list = sorted(str(x) for x in (candidate_missing_target_sequences or []))
+    return {
+        "status": status,
+        "conditions": {
+            "inputs_valid": valid,
+            "candidate_contact_coverage_complete": candidate_complete,
+            "clean_sequence_contact_coverage_complete": clean_complete,
+            "prior_3d_contact_coverage_complete": prior_complete,
+        },
+        "reasons": reasons,
+        "counts": {
+            "candidate_target_sequence_count": candidate_target_sequence_count,
+            "candidate_sequences_with_contact_sets": candidate_sequences_with_contact_sets,
+            "candidate_missing_target_sequence_count": int(
+                candidate_target_sequence_count - candidate_sequences_with_contact_sets
+            ),
+            "candidate_missing_target_sequences": missing_list,
+            "clean_target_sequence_count": clean_target_sequence_count,
+            "clean_sequences_with_contact_sets": clean_sequences_with_contact_sets,
+            "prior_pdb_count": prior_pdb_count,
+            "prior_pdbs_with_local_3d_receptor_and_ligand": prior_pdbs_with_local_3d_receptor_and_ligand,
+            "prior_3d_contact_reference_sets_extracted": prior_3d_contact_reference_sets_extracted,
+            "prior_3d_contact_extraction_executed": prior_3d_contact_extraction_executed,
+        },
+    }
+
+
+def assess_binding_site_3d_coverage() -> dict[str, Any]:
+    """Compute actual candidate/prior binding-site 3D coverage diagnostic."""
+
+    dd = load_json(CACHE / "candidate_deduped.json") or {}
+    leak = load_json(CACHE / "leakage_final.json") or {}
+    sites = load_json(CACHE / "candidate_binding_sites.json") or {}
+    prior = load_json(CACHE / "prior_cohorts.json") or {}
+    groups = dd.get("groups", []) if isinstance(dd, Mapping) else []
+    all_target_hashes = sorted(
+        {
+            str(h)
+            for g in groups
+            if isinstance(g, Mapping)
+            for h in g.get("target_sequence_hashes", [])
+        }
+    )
+    groups_by_id = {
+        str(g.get("group_id")): g for g in groups if isinstance(g, Mapping)
+    }
+    clean_ids = sorted(leak.get("final_clean_group_ids", [])) if isinstance(leak, Mapping) else []
+    clean_groups = [groups_by_id[gid] for gid in clean_ids if gid in groups_by_id]
+    clean_target_hashes = sorted(
+        {
+            str(h)
+            for g in clean_groups
+            for h in g.get("target_sequence_hashes", [])
+        }
+    )
+    contact_sets = sites.get("contact_sets_by_target_seq", {}) if isinstance(sites, Mapping) else {}
+    contact_hashes = {str(h) for h in contact_sets}
+    candidate_with = len(set(all_target_hashes) & contact_hashes)
+    clean_with = len(set(clean_target_hashes) & contact_hashes)
+    missing_candidate = sorted(set(all_target_hashes) - contact_hashes)
+    missing_clean = sorted(set(clean_target_hashes) - contact_hashes)
+    prior_pdb_count = (
+        int(prior.get("union_pdb_count", 0)) if isinstance(prior, Mapping) else 0
+    )
+    prior_entries = _load_rcsb_chunks(CACHE / "rcsb_full_prior")["entries"]
+    prior_pdb_ids = set(prior_entries)
+    # Locally present 3D structures for prior PDB IDs: candidate CIFs whose
+    # PDB ID is in the prior cohort union, plus Sealed-R3/R4 scratch cases
+    # with existing local receptor PDB + crystal ligand SDF.
+    cif_prior_ids = {
+        path.stem
+        for path in STRUCT.glob("*.cif")
+        if path.stem in prior_pdb_ids and path.stat().st_size > 200
+    }
+    scratch_prior_ids: set[str] = set()
+    scratch_counts = {
+        "sealed_r3_cases_total": 0,
+        "sealed_r3_local_receptor_and_ligand_present": 0,
+        "sealed_r4_cases_total": 0,
+        "sealed_r4_local_receptor_and_ligand_present": 0,
+    }
+    for rel, prefix in (
+        ("step4_r3/sealed_r3_manifest.json", "sealed_r3"),
+        ("step4_r4_gate/sealed_r4_drug_manifest.json", "sealed_r4"),
+    ):
+        manifest = load_json(SCRATCH / rel) or {}
+        cases = manifest.get("cases", []) if isinstance(manifest, Mapping) else []
+        scratch_counts[f"{prefix}_cases_total"] = len(cases)
+        present = 0
+        for case in cases:
+            if not isinstance(case, Mapping):
+                continue
+            rp = Path(str(case.get("receptor_pdb") or ""))
+            sp = Path(str(case.get("crystal_sdf") or ""))
+            pid = str(case.get("pdb_id") or "").lower()
+            if rp.is_file() and sp.is_file():
+                present += 1
+                if pid in prior_pdb_ids:
+                    scratch_prior_ids.add(pid)
+        scratch_counts[f"{prefix}_local_receptor_and_ligand_present"] = present
+    prior_local_ids = sorted(cif_prior_ids | scratch_prior_ids)
+    prior_refs_artifact = load_json(PRIOR_3D_BINDING_SITE_REFS_CACHE)
+    if isinstance(prior_refs_artifact, Mapping):
+        ref_sets = prior_refs_artifact.get("reference_sets", [])
+        if isinstance(ref_sets, list):
+            prior_ref_sets_extracted = len(ref_sets)
+        else:
+            prior_ref_sets_extracted = 0
+        prior_extraction_executed = bool(
+            isinstance(prior_refs_artifact.get("extraction_executed"), bool)
+            and prior_refs_artifact.get("extraction_executed") is True
+        )
+    else:
+        prior_ref_sets_extracted = 0
+        prior_extraction_executed = False
+    derived = derive_binding_site_3d_coverage_status(
+        candidate_target_sequence_count=len(all_target_hashes),
+        candidate_sequences_with_contact_sets=candidate_with,
+        clean_target_sequence_count=len(clean_target_hashes),
+        clean_sequences_with_contact_sets=clean_with,
+        prior_pdb_count=prior_pdb_count,
+        prior_pdbs_with_local_3d_receptor_and_ligand=len(prior_local_ids),
+        prior_3d_contact_reference_sets_extracted=prior_ref_sets_extracted,
+        prior_3d_contact_extraction_executed=prior_extraction_executed,
+        candidate_missing_target_sequences=missing_candidate,
+    )
+    derived["counts"].update(
+        {
+            "candidate_contact_set_total": int(sites.get("total_contact_sets", 0))
+            if isinstance(sites, Mapping)
+            else 0,
+            "clean_missing_target_sequence_count": len(missing_clean),
+            "clean_missing_target_sequences": missing_clean,
+            "prior_pdbs_with_candidate_cif_local_3d": len(cif_prior_ids),
+            "prior_pdbs_with_sealed_r3_r4_local_3d": len(scratch_prior_ids),
+            "prior_pdbs_with_any_local_3d": len(prior_local_ids),
+            "scratch_local_3d_manifest_counts": scratch_counts,
+            "prior_3d_binding_site_refs_cache_path": str(PRIOR_3D_BINDING_SITE_REFS_CACHE),
+            "prior_3d_binding_site_refs_cache_present": bool(
+                PRIOR_3D_BINDING_SITE_REFS_CACHE.is_file()
+            ),
+        }
+    )
+    derived["checked_utc"] = now_utc()
+    derived["method_note"] = (
+        "Candidate binding-site contact sets extracted from verified mmCIF "
+        "<=5.0 A heavy-atom contacts; prior-side 3D ligand-contact reference "
+        "sets were not extracted (0 reference sets, 0 prior 3D contact "
+        "coordinates), so the prior-side screen uses MMseqs2 alignment "
+        "sequence-position identity and full-chain fallback; status is "
+        "fail-closed PARTIAL_3D_SITE_UNVERIFIED unless both candidate and "
+        "prior 3D contact coverage are complete."
+    )
+    return derived
+
+
+def audit_prior_leakage_flags() -> dict[str, Any]:
+    """Dynamically audit prior-cohort leakage flags of the 71 clean groups."""
+
+    dd = load_json(CACHE / "candidate_deduped.json")
+    leak = load_json(CACHE / "leakage_final.json")
+    executed = bool(isinstance(dd, Mapping) and isinstance(leak, Mapping))
+    failures: list[str] = []
+    if not executed:
+        failures.append("leakage_or_dedup_cache_missing_or_malformed")
+        return {
+            "schema": "betelgeuze.step11_stage1_1_prior_leakage_flags_audit/1.0.0",
+            "checked_utc": now_utc(),
+            "executed": executed,
+            "retained_violations": 1,
+            "failures": failures,
+            "clean_group_count": None,
+            "flagged_group_count": None,
+        }
+    groups = dd.get("groups", []) if isinstance(dd, Mapping) else []
+    groups_by_id = {
+        str(g.get("group_id")): g for g in groups if isinstance(g, Mapping)
+    }
+    group_flags = leak.get("group_flags", {}) if isinstance(leak, Mapping) else {}
+    clean_ids = sorted(str(x) for x in leak.get("final_clean_group_ids", []))
+    flagged_ids = sorted(str(x) for x in leak.get("final_flagged_group_ids", []))
+    clean_missing = 0
+    clean_nonempty = 0
+    flagged_empty = 0
+    for gid in clean_ids:
+        if gid not in groups_by_id or gid not in group_flags:
+            clean_missing += 1
+            continue
+        flags = group_flags.get(gid)
+        if not isinstance(flags, list):
+            clean_missing += 1
+        elif len(flags) > 0:
+            clean_nonempty += 1
+    for gid in flagged_ids:
+        flags = group_flags.get(gid)
+        if not isinstance(flags, list) or len(flags) == 0:
+            flagged_empty += 1
+    # Any group that is neither clean nor flagged is an inconsistency.
+    unclassified_ids = sorted(set(groups_by_id) - set(clean_ids) - set(flagged_ids))
+    duplicates = len(clean_ids) + len(flagged_ids) - len(set(clean_ids) | set(flagged_ids))
+    retained_violations = int(
+        clean_missing + clean_nonempty + flagged_empty + len(unclassified_ids) + duplicates
+    )
+    if clean_missing:
+        failures.append("clean_groups_missing_or_without_flag_entries")
+    if clean_nonempty:
+        failures.append("clean_groups_with_nonempty_leakage_flags")
+    if flagged_empty:
+        failures.append("flagged_groups_with_empty_flags")
+    if unclassified_ids:
+        failures.append("unclassified_groups_present")
+    if duplicates:
+        failures.append("clean_or_flagged_id_overlap")
+    cached_counts_match = bool(
+        leak.get("final_clean_group_count") == len(clean_ids)
+        and leak.get("final_flagged_group_count") == len(flagged_ids)
+        and len(clean_ids) + len(flagged_ids) == len(groups)
+    )
+    if not cached_counts_match:
+        failures.append("leakage_final_cached_counts_inconsistent")
+        retained_violations += 1
+    return {
+        "schema": "betelgeuze.step11_stage1_1_prior_leakage_flags_audit/1.0.0",
+        "checked_utc": now_utc(),
+        "executed": executed,
+        "retained_violations": int(retained_violations),
+        "candidate_group_count": len(groups),
+        "clean_group_count": len(clean_ids),
+        "flagged_group_count": len(flagged_ids),
+        "clean_groups_missing_or_invalid_flags": clean_missing,
+        "clean_groups_with_nonempty_flags": clean_nonempty,
+        "flagged_groups_with_empty_flags": flagged_empty,
+        "unclassified_group_ids": unclassified_ids,
+        "id_overlap_count": duplicates,
+        "cached_counts_match_recomputed": cached_counts_match,
+        "cached_flag_reason_counts": leak.get("flag_reason_counts"),
+        "clean_group_ids_sha256": sha256_text("\n".join(clean_ids)),
+        "flagged_group_ids_sha256": sha256_text("\n".join(flagged_ids)),
+        "source_cache_paths": {
+            "candidate_deduped": str(CACHE / "candidate_deduped.json"),
+            "leakage_final": str(CACHE / "leakage_final.json"),
+        },
+        "failures": sorted(set(failures)),
+    }
+
+
+def evaluate_g4_gate(
+    *,
+    license_result: Any,
+    mmseqs_attestation: Any,
+    leakage_audit_result: Any,
+    unified_split_audit: Any,
+    binding_site_coverage_status: Any,
+    tier_a_eval_counts: Any,
+    min_eval_n: Any = 200,
+) -> dict[str, Any]:
+    """Dynamic fail-closed G4 Tier-A Strict promotion gate (contract API)."""
+
+    license_mapping = isinstance(license_result, Mapping)
+    license_cleared = bool(
+        license_mapping and license_result.get("cleared") is True
+    )
+    rejected_leaked = (
+        license_result.get("rejected_leaked") if license_mapping else None
+    )
+    license_rejected_leaked_zero = bool(
+        _is_strict_int(rejected_leaked) and rejected_leaked == 0
+    )
+    mmseqs_attestation_ok = bool(
+        isinstance(mmseqs_attestation, Mapping)
+        and mmseqs_attestation.get("ok") is True
+    )
+    leakage_mapping = isinstance(leakage_audit_result, Mapping)
+    leakage_audit_executed = bool(
+        leakage_mapping and leakage_audit_result.get("executed") is True
+    )
+    retained_violations = (
+        leakage_audit_result.get("retained_violations")
+        if leakage_mapping
+        else None
+    )
+    retained_leakage_zero = bool(
+        _is_strict_int(retained_violations) and retained_violations == 0
+    )
+    audit_mapping = isinstance(unified_split_audit, Mapping)
+    unified_split_audit_pass = bool(
+        audit_mapping and unified_split_audit.get("pass") is True
+    )
+    violations_obj = (
+        unified_split_audit.get("violations") if audit_mapping else None
+    )
+    unified_split_violations_zero = bool(
+        isinstance(violations_obj, list) and len(violations_obj) == 0
+    )
+    unified_split_violations_count = (
+        len(violations_obj) if isinstance(violations_obj, list) else None
+    )
+    binding_site_verified = bool(
+        isinstance(binding_site_coverage_status, str)
+        and binding_site_coverage_status == BINDING_SITE_STATUS_VERIFIED
+    )
+    # tier_a_eval_counts must be a non-empty mapping str -> strict int >= 0
+    counts_copy = (
+        dict(tier_a_eval_counts)
+        if isinstance(tier_a_eval_counts, Mapping)
+        else {}
+    )
+    counts_valid = bool(
+        isinstance(tier_a_eval_counts, Mapping)
+        and len(tier_a_eval_counts) > 0
+        and all(
+            isinstance(k, str) and _is_strict_nonneg_int(v)
+            for k, v in tier_a_eval_counts.items()
+        )
+    )
+    max_tier_a_eval_count = (
+        max(tier_a_eval_counts.values()) if counts_valid else None
+    )
+    min_eval_n_valid = bool(
+        _is_strict_int(min_eval_n) and min_eval_n >= 0
+    )
+    tier_a_eval_min_n_met = bool(
+        counts_valid
+        and min_eval_n_valid
+        and max_tier_a_eval_count is not None
+        and max_tier_a_eval_count >= min_eval_n
+    )
+    checks = {
+        "license_cleared": license_cleared,
+        "license_rejected_leaked_zero": license_rejected_leaked_zero,
+        "mmseqs_attestation_ok": mmseqs_attestation_ok,
+        "leakage_audit_executed": leakage_audit_executed,
+        "retained_leakage_zero": retained_leakage_zero,
+        "unified_split_audit_pass": unified_split_audit_pass,
+        "unified_split_violations_zero": unified_split_violations_zero,
+        "binding_site_coverage_verified_3d_complete": binding_site_verified,
+        "tier_a_eval_min_n_met": tier_a_eval_min_n_met,
+    }
+    code_order = [
+        ("license_cleared", "license_not_cleared", "BindingDB raw license audit is not cleared."),
+        (
+            "license_rejected_leaked_zero",
+            "license_rejected_leaked_nonzero",
+            f"License audit rejected_leaked is not strict int 0 (observed={rejected_leaked!r}).",
+        ),
+        (
+            "mmseqs_attestation_ok",
+            "mmseqs_attestation_not_ok",
+            "MMseqs2 receipt/binary/stage attestation is not ok (fail-closed).",
+        ),
+        (
+            "leakage_audit_executed",
+            "leakage_audit_not_executed",
+            "Real MMseqs2/prior leakage audit is not marked executed (fail-closed).",
+        ),
+        (
+            "retained_leakage_zero",
+            "retained_leakage_nonzero",
+            f"Retained leakage violations are not strict int 0 (observed={retained_violations!r}).",
+        ),
+        (
+            "unified_split_audit_pass",
+            "unified_split_audit_not_pass",
+            "Unified v2 cross-split audit pass is not True.",
+        ),
+        (
+            "unified_split_violations_zero",
+            "unified_split_violations_present",
+            f"Unified v2 cross-split audit has violations (count={unified_split_violations_count!r}).",
+        ),
+        (
+            "binding_site_coverage_verified_3d_complete",
+            "binding_site_coverage_not_verified_3d_complete",
+            f"Binding-site 3D coverage status is {binding_site_coverage_status!r}, not '{BINDING_SITE_STATUS_VERIFIED}'.",
+        ),
+        (
+            "tier_a_eval_min_n_met",
+            "tier_a_eval_min_n_not_met",
+            f"Tier-A independent_eval counts {counts_copy!r} do not satisfy max >= {min_eval_n!r} (max={max_tier_a_eval_count!r}).",
+        ),
+    ]
+    failed_checks = [code for key, code, _ in code_order if not checks[key]]
+    blocking_reasons = [reason for key, _, reason in code_order if not checks[key]]
+    passed = bool(all(checks.values()))
+    verdict_text = "PASS" if passed else "BLOCKED"
+    return {
+        "gate": "G4_TIER_A_STRICT",
+        "verdict": verdict_text,
+        "G4_TIER_A_STRICT": verdict_text,
+        "G4_TIER_A_STRICT_PASS": passed,
+        "passed": passed,
+        "failed_checks": failed_checks,
+        "blocking_reasons": blocking_reasons,
+        "checks": checks,
+        "binding_site_coverage_status": binding_site_coverage_status,
+        "tier_a_eval_counts": counts_copy,
+        "max_tier_a_eval_count": max_tier_a_eval_count,
+        "min_eval_n": min_eval_n,
+        "unified_split_violations_count": unified_split_violations_count,
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+    }
+
+
+# Contract-compatible alias (same function object semantics, no w2 import).
+evaluate_g4_promotion_gate = evaluate_g4_gate
+
+
+# ---------------------------------------------------------------------------
+# Stage 1.1 P0-01 unified multi-modal G4 split v2 + independent audit
+# ---------------------------------------------------------------------------
+
+
+def _load_rcsb_chunks(cache_subdir: Path) -> dict[str, Any]:
+    entries: dict[str, Any] = {}
+    files = sorted(cache_subdir.glob("*.json")) if cache_subdir.is_dir() else []
+    for path in files:
+        payload = load_json(path)
+        if isinstance(payload, Mapping) and isinstance(payload.get("entries"), Mapping):
+            entries.update(payload["entries"])
+    return {
+        "entries": entries,
+        "file_count": len(files),
+        "tree": _tree_digest(cache_subdir, "*.json"),
+    }
+
+
+def build_ligand_modal_edges_for_groups(
+    clean_groups: Sequence[Mapping[str, Any]],
+    *,
+    tanimoto_min: float = MORGAN_TANIMOTO_MIN,
+) -> dict[str, Any]:
+    """Exact InChIKey, exact canonical SMILES, and ECFP4 edges over groups."""
+
+    groups_sorted = sorted(clean_groups, key=lambda g: str(g["group_id"]))
+    group_ids = [str(g["group_id"]) for g in groups_sorted]
+    by_ik: dict[str, list[str]] = defaultdict(list)
+    by_smiles: dict[str, list[str]] = defaultdict(list)
+    for g in groups_sorted:
+        gid = str(g["group_id"])
+        ik = str(g.get("ligand_inchikey") or "")
+        smi = str(g.get("ligand_canonical_smiles") or "")
+        if ik:
+            by_ik[ik].append(gid)
+        if smi:
+            by_smiles[smi].append(gid)
+    ik_edges: list[dict[str, Any]] = []
+    shared_ik_groups: list[dict[str, Any]] = []
+    for ik in sorted(by_ik):
+        gids = sorted(set(by_ik[ik]))
+        if len(gids) < 2:
+            continue
+        shared_ik_groups.append(
+            {
+                "ligand_inchikey": ik,
+                "group_ids": gids,
+                "group_count": len(gids),
+            }
+        )
+        for a, b in itertools.combinations(gids, 2):
+            ik_edges.append(
+                {
+                    "edge_type": "ligand_exact_inchikey",
+                    "source": a,
+                    "target": b,
+                    "ligand_inchikey": ik,
+                    "shared_group_count": len(gids),
+                    "edge_reason": "exact_inchikey_match",
+                }
+            )
+    smiles_edges: list[dict[str, Any]] = []
+    shared_smiles_groups: list[dict[str, Any]] = []
+    for smi in sorted(by_smiles):
+        gids = sorted(set(by_smiles[smi]))
+        if len(gids) < 2:
+            continue
+        shared_smiles_groups.append(
+            {
+                "ligand_canonical_smiles": smi,
+                "group_ids": gids,
+                "group_count": len(gids),
+            }
+        )
+        for a, b in itertools.combinations(gids, 2):
+            smiles_edges.append(
+                {
+                    "edge_type": "ligand_exact_smiles",
+                    "source": a,
+                    "target": b,
+                    "ligand_canonical_smiles": smi,
+                    "shared_group_count": len(gids),
+                    "edge_reason": "exact_canonical_smiles_match",
+                }
+            )
+    fps = {
+        str(g["group_id"]): morgan_int_from_hex(
+            str(g.get("ligand_morgan_ecfp4_hex") or "")
+        )
+        for g in groups_sorted
+    }
+    ecfp4_edges: list[dict[str, Any]] = []
+    max_tanimoto = None
+    pairs_compared = 0
+    missing_fp = 0
+    for g in groups_sorted:
+        if not str(g.get("ligand_morgan_ecfp4_hex") or ""):
+            missing_fp += 1
+    for a, b in itertools.combinations(group_ids, 2):
+        pairs_compared += 1
+        fa, fb = fps[a], fps[b]
+        union = (fa | fb).bit_count()
+        t = ((fa & fb).bit_count() / union) if union else 0.0
+        if max_tanimoto is None or t > max_tanimoto:
+            max_tanimoto = t
+        if t >= tanimoto_min:
+            ga = next(g for g in groups_sorted if str(g["group_id"]) == a)
+            gb = next(g for g in groups_sorted if str(g["group_id"]) == b)
+            ecfp4_edges.append(
+                {
+                    "edge_type": "ligand_ecfp4_tanimoto",
+                    "source": a,
+                    "target": b,
+                    "tanimoto": round(t, 6),
+                    "ligand_inchikey_source": ga.get("ligand_inchikey"),
+                    "ligand_inchikey_target": gb.get("ligand_inchikey"),
+                    "same_inchikey": bool(
+                        ga.get("ligand_inchikey") == gb.get("ligand_inchikey")
+                    ),
+                    "edge_reason": f"morgan_ecfp4_tanimoto_ge_{tanimoto_min:g}",
+                }
+            )
+    return {
+        "ligand_exact_inchikey": ik_edges,
+        "ligand_exact_smiles": smiles_edges,
+        "ligand_ecfp4_tanimoto": ecfp4_edges,
+        "shared_inchikey_groups": shared_ik_groups,
+        "shared_smiles_groups": shared_smiles_groups,
+        "tanimoto_min": tanimoto_min,
+        "pairs_compared": pairs_compared,
+        "max_tanimoto_observed": max_tanimoto,
+        "groups_missing_morgan_hex": missing_fp,
+    }
+
+
+def _load_mmseqs_stage_hits(
+    stage_name: str,
+    *,
+    columns: Sequence[str] | None,
+    expected_sha256: str | None = None,
+) -> dict[str, Any]:
+    stage_dir = MMSEQS_DIR / stage_name
+    meta_path = stage_dir / "meta.json"
+    out_path = stage_dir / "search.m8"
+    meta = load_json(meta_path)
+    if not isinstance(meta, Mapping) or not out_path.is_file():
+        raise RuntimeError(
+            f"MMseqs2 stage artifacts missing/malformed: {stage_name}"
+        )
+    actual_sha = sha256_file(out_path)
+    meta_sha = str(meta.get("output_sha256") or "")
+    if not meta_sha or meta_sha != actual_sha:
+        raise RuntimeError(
+            f"MMseqs2 stage output SHA mismatch for {stage_name}: "
+            f"meta={meta_sha} actual={actual_sha}"
+        )
+    if expected_sha256 is not None and actual_sha != expected_sha256:
+        raise RuntimeError(
+            f"MMseqs2 stage output SHA {actual_sha} != expected frozen SHA "
+            f"{expected_sha256} for {stage_name}"
+        )
+    hits = parse_mmseqs_file(out_path, columns=columns)
+    return {
+        "stage": stage_name,
+        "stage_dir": str(stage_dir),
+        "meta_path": str(meta_path),
+        "output_path": str(out_path),
+        "output_sha256": actual_sha,
+        "meta_output_sha256": meta_sha,
+        "output_sha256_matches_meta": bool(actual_sha == meta_sha),
+        "expected_sha256": expected_sha256,
+        "expected_sha256_matches": bool(
+            expected_sha256 is None or actual_sha == expected_sha256
+        ),
+        "output_bytes": out_path.stat().st_size,
+        "query_count": meta.get("query_count"),
+        "target_count": meta.get("target_count"),
+        "returncode": meta.get("returncode"),
+        "command": meta.get("command"),
+        "with_alignment": meta.get("with_alignment"),
+        "hits": hits,
+        "hit_count": len(hits),
+    }
+
+
+def ensure_clean_self_alignment_v2(
+    clean_groups: Sequence[Mapping[str, Any]],
+    seqs_map: Mapping[str, str],
+) -> dict[str, Any]:
+    """Load or create the new versioned clean-sequence aligned MMseqs2 stage."""
+
+    seq_hashes = sorted(
+        {str(h) for g in clean_groups for h in g.get("target_sequence_hashes", [])}
+    )
+    missing = [h for h in seq_hashes if h not in seqs_map]
+    if missing:
+        raise RuntimeError(
+            f"clean group target sequence hashes missing from target_sequences: {missing}"
+        )
+    q_seqs = {f"seq_{h}": seqs_map[h] for h in seq_hashes}
+    stage_dir = MMSEQS_DIR / MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE
+    meta_path = stage_dir / "meta.json"
+    out_path = stage_dir / "search.m8"
+    ran_now = False
+    if not (meta_path.is_file() and out_path.is_file()):
+        # Never overwrite an existing raw MMseqs2 directory; only create the
+        # new versioned stage when it does not exist yet.
+        if stage_dir.exists():
+            raise RuntimeError(
+                f"new MMseqs2 stage directory exists but is incomplete: {stage_dir}"
+            )
+        run_mmseqs_search(
+            MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE,
+            q_seqs,
+            q_seqs,
+            min_seq_id=0.0,
+            with_alignment=True,
+            evalue=10,
+            max_seqs=200,
+            force=False,
+        )
+        ran_now = True
+    meta = load_json(meta_path)
+    if not isinstance(meta, Mapping):
+        raise RuntimeError(f"malformed meta.json for {stage_dir}")
+    if (
+        meta.get("query_count") != len(q_seqs)
+        or meta.get("target_count") != len(q_seqs)
+    ):
+        raise RuntimeError(
+            f"new clean self-align stage query/target counts mismatch: "
+            f"{meta.get('query_count')}/{meta.get('target_count')} vs {len(q_seqs)}"
+        )
+    actual_sha = sha256_file(out_path)
+    if str(meta.get("output_sha256") or "") != actual_sha:
+        raise RuntimeError("new clean self-align stage output SHA mismatch")
+    return {
+        "stage": MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE,
+        "stage_dir": str(stage_dir),
+        "meta_path": str(meta_path),
+        "output_path": str(out_path),
+        "output_sha256": actual_sha,
+        "meta_output_sha256": meta.get("output_sha256"),
+        "output_bytes": out_path.stat().st_size,
+        "query_count": meta.get("query_count"),
+        "target_count": meta.get("target_count"),
+        "returncode": meta.get("returncode"),
+        "command": meta.get("command"),
+        "with_alignment": meta.get("with_alignment"),
+        "created_in_this_run": ran_now,
+        "clean_sequence_count": len(seq_hashes),
+    }
+
+
+def build_unified_split_edges_v2(
+    *,
+    clean_groups: Sequence[Mapping[str, Any]],
+    binding_sites: Mapping[str, Any],
+    clean_seq_hits: Sequence[Mapping[str, Any]],
+    clean_align_hits: Sequence[Mapping[str, Any]],
+    tanimoto_min: float = MORGAN_TANIMOTO_MIN,
+) -> dict[str, Any]:
+    """Build all typed group-level edges for the unified 71-group graph."""
+
+    seq_to_groups: dict[str, list[str]] = defaultdict(list)
+    group_by_id: dict[str, Mapping[str, Any]] = {}
+    for g in sorted(clean_groups, key=lambda x: str(x["group_id"])):
+        gid = str(g["group_id"])
+        group_by_id[gid] = g
+        for h in g.get("target_sequence_hashes", []):
+            seq_to_groups[str(h)].append(gid)
+    for h in list(seq_to_groups):
+        seq_to_groups[h] = sorted(set(seq_to_groups[h]))
+    seq_hashes = sorted(seq_to_groups)
+    # --- Sequence full-chain edges (span-based canonical predicate) ---
+    seq_pair_hits: dict[tuple[str, str], dict[str, Any]] = {}
+    full_chain_hit_count = 0
+    local_hit_count = 0
+    self_sequence_hit_count = 0
+    for hit in clean_seq_hits:
+        if is_local_hit(hit, LOCAL_MIN_FIDENT):
+            local_hit_count += 1
+        if not is_full_chain_hit(hit, FULL_CHAIN_MIN_FIDENT, FULL_CHAIN_MIN_COVERAGE):
+            continue
+        full_chain_hit_count += 1
+        qh = _strip_seq_prefix(hit.get("query"))
+        th = _strip_seq_prefix(hit.get("target"))
+        if qh == th:
+            self_sequence_hit_count += 1
+            continue
+        if qh not in seq_to_groups or th not in seq_to_groups:
+            raise ValueError("sequence full-chain hit references unknown clean sequence")
+        pair = tuple(sorted((qh, th)))
+        summary = {
+            "fident": hit.get("fident"),
+            "alnlen": hit.get("alnlen"),
+            "qlen": hit.get("qlen"),
+            "tlen": hit.get("tlen"),
+            "qstart": hit.get("qstart"),
+            "qend": hit.get("qend"),
+            "tstart": hit.get("tstart"),
+            "tend": hit.get("tend"),
+            "query_span_coverage": round(float(hit.get("query_span_coverage") or 0.0), 6),
+            "target_span_coverage": round(float(hit.get("target_span_coverage") or 0.0), 6),
+        }
+        existing = seq_pair_hits.get(pair)
+        if existing is None:
+            seq_pair_hits[pair] = {
+                "best": summary,
+                "hit_count": 1,
+            }
+        else:
+            existing["hit_count"] += 1
+            if float(summary["fident"] or 0.0) > float(existing["best"]["fident"] or 0.0):
+                existing["best"] = summary
+    seq_edge_map: dict[tuple[str, str], dict[str, Any]] = {}
+    for (a, b), payload in sorted(seq_pair_hits.items()):
+        best = dict(payload["best"])
+        for ga in seq_to_groups[a]:
+            for gb in seq_to_groups[b]:
+                if ga == gb:
+                    continue
+                src, dst = sorted((ga, gb))
+                meta = {
+                    "query_seq_hash": a,
+                    "target_seq_hash": b,
+                    "fident": best["fident"],
+                    "alnlen": best["alnlen"],
+                    "qlen": best["qlen"],
+                    "tlen": best["tlen"],
+                    "qstart": best["qstart"],
+                    "qend": best["qend"],
+                    "tstart": best["tstart"],
+                    "tend": best["tend"],
+                    "query_span_coverage": best["query_span_coverage"],
+                    "target_span_coverage": best["target_span_coverage"],
+                    "sequence_pair_hit_count": payload["hit_count"],
+                    "edge_reason": "span_full_chain_ge_0.30_cov_0.80",
+                }
+                key = (src, dst)
+                if key in seq_edge_map:
+                    old = seq_edge_map[key]
+                    old["sequence_pair_hit_count"] = int(
+                        old.get("sequence_pair_hit_count", 1)
+                    ) + 1
+                else:
+                    seq_edge_map[key] = {
+                        "edge_type": "sequence_full_chain",
+                        "source": src,
+                        "target": dst,
+                        **meta,
+                    }
+    shared_exact_seq_group_pairs = 0
+    for h, gids in sorted(seq_to_groups.items()):
+        if len(gids) < 2:
+            continue
+        for ga, gb in itertools.combinations(gids, 2):
+            src, dst = sorted((ga, gb))
+            key = (src, dst)
+            shared_exact_seq_group_pairs += 1
+            if key in seq_edge_map:
+                seq_edge_map[key]["also_shared_exact_target_sequence_hash"] = h
+            else:
+                seq_edge_map[key] = {
+                    "edge_type": "sequence_full_chain",
+                    "source": src,
+                    "target": dst,
+                    "query_seq_hash": h,
+                    "target_seq_hash": h,
+                    "fident": 1.0,
+                    "query_span_coverage": 1.0,
+                    "target_span_coverage": 1.0,
+                    "edge_reason": "shared_exact_target_sequence_hash",
+                }
+    intra_group_multi_sequence_edges = 0
+    for gid, g in sorted(group_by_id.items()):
+        hashes = sorted({str(h) for h in g.get("target_sequence_hashes", [])})
+        if len(hashes) > 1:
+            intra_group_multi_sequence_edges += 1
+            seq_edge_map[(gid, gid)] = {
+                "edge_type": "sequence_full_chain",
+                "source": gid,
+                "target": gid,
+                "target_sequence_hashes": hashes,
+                "edge_reason": "intra_group_multi_sequence_union",
+            }
+    sequence_edges = [seq_edge_map[k] for k in sorted(seq_edge_map)]
+    # --- Binding-site identity edges (contact-position identity >= 0.40) ---
+    contact_sets = (
+        binding_sites.get("contact_sets_by_target_seq", {})
+        if isinstance(binding_sites, Mapping)
+        else {}
+    )
+    clean_contact_seqs = [h for h in seq_hashes if h in contact_sets]
+    clean_missing_contact_seqs = [h for h in seq_hashes if h not in contact_sets]
+    ordered_best: dict[tuple[str, str], dict[str, Any]] = {}
+    align_hits_evaluated = 0
+    for hit in clean_align_hits:
+        qh = _strip_seq_prefix(hit.get("query"))
+        th = _strip_seq_prefix(hit.get("target"))
+        if qh == th or qh not in seq_to_groups or th not in seq_to_groups:
+            continue
+        if qh not in contact_sets or th not in contact_sets:
+            continue
+        align_hits_evaluated += 1
+        max_identity = 0.0
+        best_cs = None
+        for cs in contact_sets.get(qh, []):
+            ident = _alignment_contact_identity(hit, cs.get("contact_positions", []))
+            if ident > max_identity:
+                max_identity = ident
+                best_cs = cs
+        if best_cs is None:
+            continue
+        prev = ordered_best.get((qh, th))
+        if prev is None or max_identity > prev["contact_identity"]:
+            ordered_best[(qh, th)] = {
+                "contact_identity": max_identity,
+                "fident": hit.get("fident"),
+                "alnlen": hit.get("alnlen"),
+                "qlen": hit.get("qlen"),
+                "tlen": hit.get("tlen"),
+                "qstart": hit.get("qstart"),
+                "qend": hit.get("qend"),
+                "tstart": hit.get("tstart"),
+                "tend": hit.get("tend"),
+                "contact_positions_count": len(best_cs.get("contact_positions", [])),
+                "contact_pdb_ids": sorted(str(x) for x in best_cs.get("pdb_ids", [])),
+            }
+    all_unordered_pairs_with_contacts = set()
+    for qh, th in ordered_best:
+        all_unordered_pairs_with_contacts.add(tuple(sorted((qh, th))))
+    binding_site_edge_map: dict[tuple[str, str], dict[str, Any]] = {}
+    binding_site_seq_pair_details: list[dict[str, Any]] = []
+    for a, b in sorted(all_unordered_pairs_with_contacts):
+        ab = ordered_best.get((a, b))
+        ba = ordered_best.get((b, a))
+        ab_val = ab["contact_identity"] if ab else None
+        ba_val = ba["contact_identity"] if ba else None
+        best_val = max(v for v in (ab_val, ba_val) if v is not None)
+        best_dir = "a_to_b" if (ab_val is not None and ab_val >= (ba_val or -1.0)) else "b_to_a"
+        best_hit = ab if best_dir == "a_to_b" else ba
+        is_edge = bool(best_val >= BINDING_SITE_MIN_IDENTITY)
+        detail = {
+            "seq_hash_a": a,
+            "seq_hash_b": b,
+            "a_to_b_contact_identity": round(ab_val, 6) if ab_val is not None else None,
+            "b_to_a_contact_identity": round(ba_val, 6) if ba_val is not None else None,
+            "max_contact_identity": round(best_val, 6),
+            "best_direction": best_dir,
+            "threshold": BINDING_SITE_MIN_IDENTITY,
+            "edge_built": is_edge,
+            "best_hit_fident": best_hit["fident"] if best_hit else None,
+        }
+        binding_site_seq_pair_details.append(detail)
+        if not is_edge:
+            continue
+        for ga in seq_to_groups[a]:
+            for gb in seq_to_groups[b]:
+                if ga == gb:
+                    continue
+                src, dst = sorted((ga, gb))
+                if (src, dst) in binding_site_edge_map:
+                    old = binding_site_edge_map[(src, dst)]
+                    if best_val > float(old.get("max_contact_identity", 0.0)):
+                        old.update(
+                            {
+                                "max_contact_identity": round(best_val, 6),
+                                "a_to_b_contact_identity": detail["a_to_b_contact_identity"],
+                                "b_to_a_contact_identity": detail["b_to_a_contact_identity"],
+                                "best_direction": best_dir,
+                                "seq_hash_a": a,
+                                "seq_hash_b": b,
+                                "best_hit_fident": detail["best_hit_fident"],
+                            }
+                        )
+                    continue
+                binding_site_edge_map[(src, dst)] = {
+                    "edge_type": "binding_site",
+                    "source": src,
+                    "target": dst,
+                    "seq_hash_a": a,
+                    "seq_hash_b": b,
+                    "a_to_b_contact_identity": detail["a_to_b_contact_identity"],
+                    "b_to_a_contact_identity": detail["b_to_a_contact_identity"],
+                    "max_contact_identity": round(best_val, 6),
+                    "best_direction": best_dir,
+                    "best_hit_fident": detail["best_hit_fident"],
+                    "best_hit_alnlen": best_hit["alnlen"] if best_hit else None,
+                    "best_hit_qstart": best_hit["qstart"] if best_hit else None,
+                    "best_hit_qend": best_hit["qend"] if best_hit else None,
+                    "best_hit_tstart": best_hit["tstart"] if best_hit else None,
+                    "best_hit_tend": best_hit["tend"] if best_hit else None,
+                    "contact_positions_count": best_hit["contact_positions_count"] if best_hit else None,
+                    "contact_pdb_ids": best_hit["contact_pdb_ids"] if best_hit else [],
+                    "contact_set_count_a": len(contact_sets.get(a, [])),
+                    "contact_set_count_b": len(contact_sets.get(b, [])),
+                    "edge_reason": "candidate_contact_position_identity_ge_0.40",
+                }
+    binding_site_edges = [
+        binding_site_edge_map[k] for k in sorted(binding_site_edge_map)
+    ]
+    binding_site_seq_edges_count = sum(
+        1 for d in binding_site_seq_pair_details if d["edge_built"]
+    )
+    ligand_edges = build_ligand_modal_edges_for_groups(
+        clean_groups, tanimoto_min=tanimoto_min
+    )
+    typed_edges = (
+        list(sequence_edges)
+        + list(binding_site_edges)
+        + list(ligand_edges["ligand_exact_inchikey"])
+        + list(ligand_edges["ligand_exact_smiles"])
+        + list(ligand_edges["ligand_ecfp4_tanimoto"])
+    )
+    return {
+        "typed_edges": typed_edges,
+        "audit_edges": {
+            "sequence_full_chain": sequence_edges,
+            "binding_site": binding_site_edges,
+            "ligand_exact_inchikey": ligand_edges["ligand_exact_inchikey"],
+            "ligand_exact_smiles": ligand_edges["ligand_exact_smiles"],
+            "ligand_ecfp4_tanimoto": ligand_edges["ligand_ecfp4_tanimoto"],
+        },
+        "sequence_edge_audit": {
+            "clean_sequence_count": len(seq_hashes),
+            "raw_hits_total": len(clean_seq_hits),
+            "raw_hits_local_fident_ge_0.30": local_hit_count,
+            "span_full_chain_hits_including_self": full_chain_hit_count,
+            "span_full_chain_self_hits": self_sequence_hit_count,
+            "span_full_chain_distinct_sequence_pairs": len(seq_pair_hits),
+            "group_level_sequence_edges_from_full_chain_hits": len(
+                [
+                    e
+                    for e in sequence_edges
+                    if e.get("edge_reason") == "span_full_chain_ge_0.30_cov_0.80"
+                ]
+            ),
+            "group_level_sequence_edges_from_shared_exact_sequence_hash": len(
+                [
+                    e
+                    for e in sequence_edges
+                    if e.get("edge_reason") == "shared_exact_target_sequence_hash"
+                ]
+            ),
+            "shared_exact_sequence_group_pair_count": shared_exact_seq_group_pairs,
+            "intra_group_multi_sequence_edges": intra_group_multi_sequence_edges,
+            "group_level_sequence_edges_total": len(sequence_edges),
+        },
+        "binding_site_edge_audit": {
+            "threshold": BINDING_SITE_MIN_IDENTITY,
+            "clean_sequences_total": len(seq_hashes),
+            "clean_sequences_with_contact_sets": len(clean_contact_seqs),
+            "clean_sequences_without_contact_sets": clean_missing_contact_seqs,
+            "clean_contact_set_total": sum(
+                len(contact_sets.get(h, [])) for h in clean_contact_seqs
+            ),
+            "align_hits_total": len(clean_align_hits),
+            "align_hits_evaluated_both_contact_sets": align_hits_evaluated,
+            "unordered_sequence_pairs_evaluated": len(binding_site_seq_pair_details),
+            "sequence_pairs_ge_0.40": binding_site_seq_edges_count,
+            "group_level_binding_site_edges": len(binding_site_edges),
+            "sequence_pair_details": binding_site_seq_pair_details,
+            "direction": "candidate-vs-candidate contact-position identity over 0-based BindingDB target-sequence contact positions, both directions, max identity",
+        },
+        "ligand_edge_audit": {
+            "exact_inchikey_edges": len(ligand_edges["ligand_exact_inchikey"]),
+            "exact_smiles_edges": len(ligand_edges["ligand_exact_smiles"]),
+            "ecfp4_tanimoto_edges": len(ligand_edges["ligand_ecfp4_tanimoto"]),
+            "shared_inchikey_groups": ligand_edges["shared_inchikey_groups"],
+            "shared_smiles_groups": ligand_edges["shared_smiles_groups"],
+            "tanimoto_min": ligand_edges["tanimoto_min"],
+            "pairs_compared": ligand_edges["pairs_compared"],
+            "max_tanimoto_observed": ligand_edges["max_tanimoto_observed"],
+            "groups_missing_morgan_hex": ligand_edges["groups_missing_morgan_hex"],
+        },
+    }
+
+
+def _normalize_audit_edge_pair(edge: Any) -> tuple[str | None, str | None]:
+    if isinstance(edge, Mapping):
+        src = edge.get("source", edge.get("a", edge.get("node_a")))
+        dst = edge.get("target", edge.get("b", edge.get("node_b")))
+        if src is None or dst is None:
+            return None, None
+        return str(src), str(dst)
+    if isinstance(edge, (list, tuple)) and len(edge) == 2:
+        return str(edge[0]), str(edge[1])
+    return None, None
+
+
+def audit_unified_splits_v2(
+    records: Sequence[Mapping[str, Any]],
+    audit_edges: Mapping[str, Any],
+    *,
+    min_tanimoto: float = MORGAN_TANIMOTO_MIN,
+) -> dict[str, Any]:
+    """Independent post-assignment cross-split audit over all records/tiers."""
+
+    if isinstance(min_tanimoto, bool) or not isinstance(min_tanimoto, (int, float)):
+        raise ValueError("min_tanimoto must be a numeric value")
+    if not math.isfinite(float(min_tanimoto)) or not (0.0 <= float(min_tanimoto) <= 1.0):
+        raise ValueError("min_tanimoto must be finite in [0, 1]")
+    if not isinstance(audit_edges, Mapping):
+        raise ValueError("audit_edges must be a mapping")
+    violations: list[dict[str, Any]] = []
+    violation_counters: Counter[str] = Counter()
+    split_rank = {name: i for i, name in enumerate(SPLIT_NAMES)}
+    valid_records: list[dict[str, Any]] = []
+    group_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    schema_violations = 0
+    records_without_smiles = 0
+
+    def canonical_splits_pair(a: str, b: str) -> tuple[str, str]:
+        return (a, b) if split_rank.get(a, 999) <= split_rank.get(b, 999) else (b, a)
+
+    def add_violation(vtype: str, split_a: str | None, split_b: str | None, details: Mapping[str, Any]) -> None:
+        sa, sb = (split_a, split_b)
+        if sa is not None and sb is not None and sa != sb:
+            sa, sb = canonical_splits_pair(sa, sb)
+        violations.append(
+            {
+                "type": vtype,
+                "split_a": sa,
+                "split_b": sb,
+                "details": dict(details),
+            }
+        )
+        violation_counters[vtype] += 1
+
+    for idx, raw_rec in enumerate(records):
+        if not isinstance(raw_rec, Mapping):
+            schema_violations += 1
+            add_violation(
+                "record_schema_violation",
+                None,
+                None,
+                {"index": idx, "reason": "record_not_mapping"},
+            )
+            continue
+        group_id = raw_rec.get("group_id")
+        split = raw_rec.get("split")
+        verified_pdbs = raw_rec.get("verified_pdb_ids")
+        ik = raw_rec.get("ligand_inchikey")
+        target_hashes_raw = raw_rec.get("target_sequence_hashes")
+        target_seq_sha = raw_rec.get("target_seq_sha256")
+        reasons: list[str] = []
+        if not isinstance(group_id, str) or not group_id:
+            reasons.append("group_id_missing_or_invalid")
+        if not isinstance(split, str) or split not in SPLIT_NAMES:
+            reasons.append("split_missing_or_invalid")
+        if not isinstance(verified_pdbs, list) or not all(
+            isinstance(p, str) for p in verified_pdbs
+        ):
+            reasons.append("verified_pdb_ids_missing_or_invalid")
+        if not isinstance(ik, str) or not ik:
+            reasons.append("ligand_inchikey_missing_or_invalid")
+        target_hashes: list[str] = []
+        if isinstance(target_hashes_raw, list) and all(
+            isinstance(h, str) for h in target_hashes_raw
+        ):
+            target_hashes = list(target_hashes_raw)
+        elif isinstance(target_seq_sha, str) and target_seq_sha:
+            target_hashes = [target_seq_sha]
+        else:
+            reasons.append("target_sequence_hashes_missing_or_invalid")
+        if reasons:
+            schema_violations += 1
+            add_violation(
+                "record_schema_violation",
+                split if isinstance(split, str) else None,
+                split if isinstance(split, str) else None,
+                {"record_index": idx, "group_id": str(group_id or ""), "reasons": reasons},
+            )
+            if not isinstance(verified_pdbs, list) or not isinstance(target_hashes_raw, list):
+                continue
+        canonical_smiles = raw_rec.get("ligand_canonical_smiles")
+        if not isinstance(canonical_smiles, str) or not canonical_smiles.strip():
+            records_without_smiles += 1
+            canonical_smiles = ""
+        else:
+            canonical_smiles = canonical_smiles.strip()
+        site_hashes = raw_rec.get("binding_site_sequence_hashes")
+        site_hashes_list = (
+            [str(h) for h in site_hashes]
+            if isinstance(site_hashes, list)
+            else []
+        )
+        norm = {
+            "group_id": str(group_id or ""),
+            "split": str(split or ""),
+            "tier": raw_rec.get("tier"),
+            "assay_type": raw_rec.get("assay_type"),
+            "verified_pdb_ids": [str(p) for p in verified_pdbs] if isinstance(verified_pdbs, list) else [],
+            "ligand_inchikey": str(ik or ""),
+            "ligand_canonical_smiles": canonical_smiles,
+            "target_sequence_hashes": target_hashes,
+            "binding_site_sequence_hashes": site_hashes_list,
+        }
+        valid_records.append(norm)
+        if norm["group_id"]:
+            group_records[norm["group_id"]].append(norm)
+    present_splits = [
+        name for name in SPLIT_NAMES if any(r["split"] == name for r in valid_records)
+    ]
+    split_pairs = [
+        list(pair)
+        for pair in itertools.combinations(present_splits, 2)
+        if pair[0] != pair[1]
+    ]
+    # Normalize split order in pairs using SPLIT_NAMES rank.
+    split_pairs = [
+        list(canonical_splits_pair(pair[0], pair[1])) for pair in split_pairs
+    ]
+    # group_id split conflicts
+    group_id_conflicts = 0
+    for gid, recs in sorted(group_records.items()):
+        splits = sorted({r["split"] for r in recs if r["split"] in SPLIT_NAMES}, key=lambda s: split_rank[s])
+        if len(splits) > 1:
+            group_id_conflicts += 1
+            for a, b in itertools.combinations(splits, 2):
+                add_violation(
+                    "group_id_split_conflict",
+                    a,
+                    b,
+                    {"group_id": gid, "splits": splits, "record_count": len(recs)},
+                )
+    valid_group_ids = {r["group_id"] for r in valid_records if r["group_id"]}
+    # PDB ID overlap
+    pdb_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for r in valid_records:
+        if r["split"] not in SPLIT_NAMES:
+            continue
+        for pdb_id in r["verified_pdb_ids"]:
+            pdb_index[pdb_id][r["split"]].add(r["group_id"])
+    for pdb_id, split_map in sorted(pdb_index.items()):
+        if len(split_map) > 1:
+            for a, b in itertools.combinations(
+                sorted(split_map, key=lambda s: split_rank[s]), 2
+            ):
+                add_violation(
+                    "pdb_id_overlap",
+                    a,
+                    b,
+                    {
+                        "pdb_id": pdb_id,
+                        "group_ids": sorted(split_map[a] | split_map[b]),
+                        "group_ids_split_a": sorted(split_map[a]),
+                        "group_ids_split_b": sorted(split_map[b]),
+                    },
+                )
+    # Exact InChIKey overlap
+    ik_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for r in valid_records:
+        if r["split"] not in SPLIT_NAMES or not r["ligand_inchikey"]:
+            continue
+        ik_index[r["ligand_inchikey"]][r["split"]].add(r["group_id"])
+    for ik, split_map in sorted(ik_index.items()):
+        if len(split_map) > 1:
+            for a, b in itertools.combinations(
+                sorted(split_map, key=lambda s: split_rank[s]), 2
+            ):
+                add_violation(
+                    "ligand_exact_inchikey_overlap",
+                    a,
+                    b,
+                    {
+                        "ligand_inchikey": ik,
+                        "group_ids": sorted(split_map[a] | split_map[b]),
+                    },
+                )
+    # Exact canonical SMILES overlap
+    smiles_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for r in valid_records:
+        if r["split"] not in SPLIT_NAMES or not r["ligand_canonical_smiles"]:
+            continue
+        smiles_index[r["ligand_canonical_smiles"]][r["split"]].add(r["group_id"])
+    for smi, split_map in sorted(smiles_index.items()):
+        if len(split_map) > 1:
+            for a, b in itertools.combinations(
+                sorted(split_map, key=lambda s: split_rank[s]), 2
+            ):
+                add_violation(
+                    "ligand_exact_canonical_smiles_overlap",
+                    a,
+                    b,
+                    {
+                        "ligand_canonical_smiles": smi,
+                        "group_ids": sorted(split_map[a] | split_map[b]),
+                    },
+                )
+    # ECFP4 Tanimoto >= threshold overlap
+    tanimoto_edges = audit_edges.get("ligand_ecfp4_tanimoto", [])
+    tanimoto_edges_checked = 0
+    if not isinstance(tanimoto_edges, (list, tuple)):
+        add_violation(
+            "unresolved_edge_violation",
+            None,
+            None,
+            {"edge_group": "ligand_ecfp4_tanimoto", "reason": "edge_collection_not_list"},
+        )
+        tanimoto_edges = []
+    ik_to_groups: dict[str, set[str]] = defaultdict(set)
+    for r in valid_records:
+        if r["ligand_inchikey"]:
+            ik_to_groups[r["ligand_inchikey"]].add(r["group_id"])
+    for edge in tanimoto_edges:
+        tanimoto_edges_checked += 1
+        if not isinstance(edge, Mapping):
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {"edge_group": "ligand_ecfp4_tanimoto", "reason": "edge_not_mapping"},
+            )
+            continue
+        src = edge.get("source", edge.get("a"))
+        dst = edge.get("target", edge.get("b"))
+        raw_t = edge.get("tanimoto")
+        if (
+            src is None
+            or dst is None
+            or isinstance(raw_t, bool)
+            or not isinstance(raw_t, (int, float))
+            or not math.isfinite(float(raw_t))
+            or not (0.0 <= float(raw_t) <= 1.0)
+        ):
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {
+                    "edge_group": "ligand_ecfp4_tanimoto",
+                    "source": str(src),
+                    "target": str(dst),
+                    "reason": "invalid_or_missing_tanimoto_or_endpoint",
+                },
+            )
+            continue
+        t = float(raw_t)
+        if t < float(min_tanimoto):
+            continue
+        src_ids = {str(src)} if str(src) in valid_group_ids else set(ik_to_groups.get(str(src), set()))
+        dst_ids = {str(dst)} if str(dst) in valid_group_ids else set(ik_to_groups.get(str(dst), set()))
+        if not src_ids or not dst_ids:
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {
+                    "edge_group": "ligand_ecfp4_tanimoto",
+                    "source": str(src),
+                    "target": str(dst),
+                    "reason": "unresolved_endpoint",
+                },
+            )
+            continue
+        endpoint_records = [
+            r for r in valid_records
+            if r["group_id"] in (src_ids | dst_ids) and r["split"] in SPLIT_NAMES
+        ]
+        splits_union = sorted({r["split"] for r in endpoint_records}, key=lambda s: split_rank[s])
+        if len(splits_union) > 1:
+            for a, b in itertools.combinations(splits_union, 2):
+                groups_a = sorted(
+                    {r["group_id"] for r in endpoint_records if r["split"] == a}
+                )
+                groups_b = sorted(
+                    {r["group_id"] for r in endpoint_records if r["split"] == b}
+                )
+                if not groups_a or not groups_b:
+                    continue
+                add_violation(
+                    "ligand_ecfp4_tanimoto_overlap",
+                    a,
+                    b,
+                    {
+                        "source": str(src),
+                        "target": str(dst),
+                        "tanimoto": round(t, 6),
+                        "group_ids_split_a": groups_a,
+                        "group_ids_split_b": groups_b,
+                    },
+                )
+    # Sequence components over records unioned by shared target_sequence_hashes
+    # plus sequence_edges, using shared core.build_connected_components.
+    sequence_nodes: set[str] = set(valid_group_ids)
+    target_hash_to_groups: dict[str, set[str]] = defaultdict(set)
+    for r in valid_records:
+        if not r["group_id"]:
+            continue
+        for h in r["target_sequence_hashes"]:
+            target_hash_to_groups[h].add(r["group_id"])
+            sequence_nodes.add(h)
+    sequence_edges = audit_edges.get("sequence_full_chain", [])
+    sequence_edges_checked = 0
+    sequence_edge_simple_pairs: list[tuple[str, str]] = []
+    for r in valid_records:
+        if not r["group_id"]:
+            continue
+        for h in r["target_sequence_hashes"]:
+            sequence_edge_simple_pairs.append((r["group_id"], h))
+    if not isinstance(sequence_edges, (list, tuple)):
+        add_violation(
+            "unresolved_edge_violation",
+            None,
+            None,
+            {"edge_group": "sequence_full_chain", "reason": "edge_collection_not_list"},
+        )
+        sequence_edges = []
+    for edge in sequence_edges:
+        sequence_edges_checked += 1
+        src, dst = _normalize_audit_edge_pair(edge)
+        if src is None or dst is None:
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {"edge_group": "sequence_full_chain", "reason": "malformed_edge"},
+            )
+            continue
+        if (
+            src not in sequence_nodes
+            and src not in target_hash_to_groups
+            and src not in valid_group_ids
+        ) or (
+            dst not in sequence_nodes
+            and dst not in target_hash_to_groups
+            and dst not in valid_group_ids
+        ):
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {
+                    "edge_group": "sequence_full_chain",
+                    "source": src,
+                    "target": dst,
+                    "reason": "unresolved_endpoint",
+                },
+            )
+            continue
+        sequence_nodes.add(src)
+        sequence_nodes.add(dst)
+        sequence_edge_simple_pairs.append((src, dst))
+    sequence_components = build_connected_components(
+        sorted(sequence_nodes), sequence_edge_simple_pairs
+    )
+    sequence_hash_cross_split = 0
+    for h, gids in sorted(target_hash_to_groups.items()):
+        splits_h = sorted(
+            {
+                r["split"]
+                for r in valid_records
+                if r["group_id"] in gids and r["split"] in SPLIT_NAMES
+            },
+            key=lambda s: split_rank[s],
+        )
+        if len(splits_h) > 1:
+            sequence_hash_cross_split += 1
+    for comp_id, members in sorted(sequence_components["components_by_id"].items()):
+        member_group_ids = sorted(m for m in members if m in valid_group_ids)
+        if not member_group_ids:
+            continue
+        splits_comp = sorted(
+            {
+                r["split"]
+                for r in valid_records
+                if r["group_id"] in set(member_group_ids) and r["split"] in SPLIT_NAMES
+            },
+            key=lambda s: split_rank[s],
+        )
+        if len(splits_comp) > 1:
+            for a, b in itertools.combinations(splits_comp, 2):
+                groups_a = sorted(
+                    {
+                        r["group_id"]
+                        for r in valid_records
+                        if r["group_id"] in set(member_group_ids) and r["split"] == a
+                    }
+                )
+                groups_b = sorted(
+                    {
+                        r["group_id"]
+                        for r in valid_records
+                        if r["group_id"] in set(member_group_ids) and r["split"] == b
+                    }
+                )
+                if not groups_a or not groups_b:
+                    continue
+                add_violation(
+                    "sequence_component_overlap",
+                    a,
+                    b,
+                    {
+                        "component_id": comp_id,
+                        "group_ids_split_a": groups_a,
+                        "group_ids_split_b": groups_b,
+                        "member_node_count": len(members),
+                    },
+                )
+    # Binding-site components over records unioned by binding_site hashes plus
+    # site_edges, resolved to group IDs.
+    site_nodes = set(valid_group_ids)
+    site_hash_to_groups: dict[str, set[str]] = defaultdict(set)
+    for r in valid_records:
+        if not r["group_id"]:
+            continue
+        for h in r["binding_site_sequence_hashes"]:
+            site_hash_to_groups[h].add(r["group_id"])
+            site_nodes.add(h)
+    site_edges = audit_edges.get("binding_site", [])
+    site_edges_checked = 0
+    site_simple_edges: list[tuple[str, str]] = []
+    for r in valid_records:
+        if not r["group_id"]:
+            continue
+        for h in r["binding_site_sequence_hashes"]:
+            site_simple_edges.append((r["group_id"], h))
+    if not isinstance(site_edges, (list, tuple)):
+        add_violation(
+            "unresolved_edge_violation",
+            None,
+            None,
+            {"edge_group": "binding_site", "reason": "edge_collection_not_list"},
+        )
+        site_edges = []
+    for edge in site_edges:
+        site_edges_checked += 1
+        src, dst = _normalize_audit_edge_pair(edge)
+        if src is None or dst is None:
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {"edge_group": "binding_site", "reason": "malformed_edge"},
+            )
+            continue
+
+        def resolve_site_node(node: str) -> list[str] | None:
+            if node in valid_group_ids:
+                return [node]
+            if node in target_hash_to_groups:
+                return sorted(target_hash_to_groups[node])
+            if node in site_hash_to_groups:
+                return sorted(site_hash_to_groups[node])
+            return None
+
+        src_resolved = resolve_site_node(src)
+        dst_resolved = resolve_site_node(dst)
+        if not src_resolved or not dst_resolved:
+            add_violation(
+                "unresolved_edge_violation",
+                None,
+                None,
+                {
+                    "edge_group": "binding_site",
+                    "source": src,
+                    "target": dst,
+                    "reason": "unresolved_endpoint",
+                },
+            )
+            continue
+        for gs in src_resolved:
+            for gd in dst_resolved:
+                site_nodes.add(gs)
+                site_nodes.add(gd)
+                site_simple_edges.append((gs, gd))
+    # Also union records sharing optional binding_site_sequence_hashes.
+    for h, gids in sorted(site_hash_to_groups.items()):
+        sorted_gids = sorted(gids)
+        for gid in sorted_gids[1:]:
+            site_simple_edges.append((sorted_gids[0], gid))
+    site_components = build_connected_components(sorted(site_nodes), site_simple_edges)
+    for comp_id, members in sorted(site_components["components_by_id"].items()):
+        member_group_ids = sorted(m for m in members if m in valid_group_ids)
+        if not member_group_ids:
+            continue
+        splits_comp = sorted(
+            {
+                r["split"]
+                for r in valid_records
+                if r["group_id"] in set(member_group_ids) and r["split"] in SPLIT_NAMES
+            },
+            key=lambda s: split_rank[s],
+        )
+        if len(splits_comp) > 1:
+            for a, b in itertools.combinations(splits_comp, 2):
+                groups_a = sorted(
+                    {
+                        r["group_id"]
+                        for r in valid_records
+                        if r["group_id"] in set(member_group_ids) and r["split"] == a
+                    }
+                )
+                groups_b = sorted(
+                    {
+                        r["group_id"]
+                        for r in valid_records
+                        if r["group_id"] in set(member_group_ids) and r["split"] == b
+                    }
+                )
+                if not groups_a or not groups_b:
+                    continue
+                add_violation(
+                    "binding_site_overlap",
+                    a,
+                    b,
+                    {
+                        "component_id": comp_id,
+                        "group_ids_split_a": groups_a,
+                        "group_ids_split_b": groups_b,
+                        "member_node_count": len(members),
+                    },
+                )
+    # Deterministic sort of violations.
+    violations = sorted(
+        violations,
+        key=lambda v: (
+            str(v.get("type")),
+            str(v.get("split_a")),
+            str(v.get("split_b")),
+            json.dumps(v.get("details", {}), sort_keys=True, default=str),
+        ),
+    )
+    counts_by_type = {
+        "records_checked": len(valid_records),
+        "splits_present": len(present_splits),
+        "split_pairs_checked": len(split_pairs),
+        "pdb_id_overlap": violation_counters["pdb_id_overlap"],
+        "ligand_exact_inchikey_overlap": violation_counters[
+            "ligand_exact_inchikey_overlap"
+        ],
+        "ligand_exact_canonical_smiles_overlap": violation_counters[
+            "ligand_exact_canonical_smiles_overlap"
+        ],
+        "ligand_ecfp4_tanimoto_overlap": violation_counters[
+            "ligand_ecfp4_tanimoto_overlap"
+        ],
+        "sequence_component_overlap": violation_counters[
+            "sequence_component_overlap"
+        ],
+        "binding_site_overlap": violation_counters["binding_site_overlap"],
+        "group_id_split_conflict": violation_counters["group_id_split_conflict"],
+        "record_schema_violation": violation_counters["record_schema_violation"],
+        "unresolved_edge_violation": violation_counters[
+            "unresolved_edge_violation"
+        ],
+        "records_without_canonical_smiles": records_without_smiles,
+        "violations_total": len(violations),
+        "sequence_hash_overlap": sequence_hash_cross_split,
+        "pdb_ids_checked": len(pdb_index),
+        "inchikeys_checked": len(ik_index),
+        "canonical_smiles_checked": len(smiles_index),
+        "tanimoto_edges_checked": tanimoto_edges_checked,
+        "sequence_edges_checked": sequence_edges_checked,
+        "binding_site_edges_checked": site_edges_checked,
+        "sequence_components_checked": sequence_components["component_count"],
+        "binding_site_components_checked": site_components["component_count"],
+    }
+    return {
+        "pass": bool(len(violations) == 0),
+        "violations": violations,
+        "counts_by_type": counts_by_type,
+        "split_pairs": split_pairs,
+        "splits_present": present_splits,
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+        "checks": {
+            "pdb_id_overlap": counts_by_type["pdb_id_overlap"],
+            "ligand_exact_inchikey_overlap": counts_by_type[
+                "ligand_exact_inchikey_overlap"
+            ],
+            "ligand_exact_canonical_smiles_overlap": counts_by_type[
+                "ligand_exact_canonical_smiles_overlap"
+            ],
+            "ligand_ecfp4_tanimoto_overlap": counts_by_type[
+                "ligand_ecfp4_tanimoto_overlap"
+            ],
+            "sequence_component_overlap": counts_by_type[
+                "sequence_component_overlap"
+            ],
+            "binding_site_overlap": counts_by_type["binding_site_overlap"],
+            "group_id_split_conflict": counts_by_type[
+                "group_id_split_conflict"
+            ],
+            "record_schema_violation": counts_by_type[
+                "record_schema_violation"
+            ],
+            "unresolved_edge_violation": counts_by_type[
+                "unresolved_edge_violation"
+            ],
+            "sequence_hash_overlap": counts_by_type["sequence_hash_overlap"],
+        },
+    }
+
+
+def build_unified_splits_v2(
+    worker_sha: str = "",
+    *,
+    write_manifest: bool = True,
+    coverage_diagnostic: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build the single-pass multi-modal unified G4 v2 split manifest."""
+
+    resolved_worker = _resolve_worker_sha(worker_sha)
+    dd = load_json(CACHE / "candidate_deduped.json")
+    leak = load_json(CACHE / "leakage_final.json")
+    seqs_map = load_json(CACHE / "target_sequences.json") or {}
+    binding_sites = load_json(CACHE / "candidate_binding_sites.json") or {}
+    if not isinstance(dd, Mapping) or not isinstance(leak, Mapping):
+        raise RuntimeError("candidate_deduped/leakage_final caches missing")
+    groups_by_id = {
+        str(g["group_id"]): g for g in dd.get("groups", [])
+    }
+    clean_ids = sorted(str(gid) for gid in leak.get("final_clean_group_ids", []))
+    clean_groups = []
+    missing_clean = []
+    for gid in clean_ids:
+        if gid not in groups_by_id:
+            missing_clean.append(gid)
+        else:
+            clean_groups.append(groups_by_id[gid])
+    if missing_clean:
+        raise RuntimeError(
+            f"clean group IDs missing from candidate_deduped: {missing_clean}"
+        )
+    # Frozen raw self-component search: parse with shared core, verify SHA.
+    old_stage = _load_mmseqs_stage_hits(
+        "g4_clean_seq_self_components",
+        columns=LEGACY_ALIGN_COLUMNS,
+        expected_sha256=EXPECTED_G4_CLEAN_SELF_COMPONENTS_SHA256,
+    )
+    clean_seq_hits = old_stage["hits"]
+    align_stage = ensure_clean_self_alignment_v2(clean_groups, seqs_map)
+    align_path = Path(align_stage["output_path"])
+    clean_align_hits = parse_mmseqs_file(
+        align_path, columns=LEGACY_ALIGN_WITH_ALIGNMENT_COLUMNS
+    )
+    edge_build = build_unified_split_edges_v2(
+        clean_groups=clean_groups,
+        binding_sites=binding_sites,
+        clean_seq_hits=clean_seq_hits,
+        clean_align_hits=clean_align_hits,
+        tanimoto_min=MORGAN_TANIMOTO_MIN,
+    )
+    typed_edges = edge_build["typed_edges"]
+    modal_components = build_multimodal_components(clean_ids, typed_edges)
+    # PDB-ID overlap is a hard cross-split prohibition in the governance
+    # audit.  It is not one of the five frozen typed multi-modal edge labels,
+    # so it is applied transparently as an additional unification constraint
+    # over the modal components using the shared core union-find.
+    pdb_groups: dict[str, list[str]] = defaultdict(list)
+    for gid in clean_ids:
+        for pdb_id in sorted(set(str(p) for p in groups_by_id[gid]["verified_pdb_ids"])):
+            pdb_groups[pdb_id].append(gid)
+    pdb_overlap_edges: list[dict[str, Any]] = []
+    for pdb_id, gids in sorted(pdb_groups.items()):
+        unique_gids = sorted(set(gids))
+        if len(unique_gids) < 2:
+            continue
+        for a, b in itertools.combinations(unique_gids, 2):
+            pdb_overlap_edges.append(
+                {
+                    "edge_type": "pdb_id_shared_constraint",
+                    "source": a,
+                    "target": b,
+                    "shared_pdb_id": pdb_id,
+                    "edge_reason": "shared_verified_pdb_id_cross_split_forbidden",
+                }
+            )
+    modal_to_super_edges: list[tuple[str, str]] = []
+    for edge in pdb_overlap_edges:
+        ca = modal_components["node_to_component"][edge["source"]]
+        cb = modal_components["node_to_component"][edge["target"]]
+        if ca != cb:
+            modal_to_super_edges.append((ca, cb))
+    super_components = build_connected_components(
+        sorted(modal_components["components_by_id"]),
+        modal_to_super_edges,
+    )
+    merged_final_edges: list[tuple[str, str]] = []
+    for super_id, modal_members in sorted(
+        super_components["components_by_id"].items()
+    ):
+        gids = sorted(
+            gid
+            for modal_id in modal_members
+            for gid in modal_components["components_by_id"][modal_id]
+        )
+        for gid in gids[1:]:
+            merged_final_edges.append((gids[0], gid))
+    components = build_connected_components(clean_ids, merged_final_edges)
+    components["modal_edge_audit"] = modal_components["edge_audit"]
+    components["modal_edge_counts_by_type"] = modal_components[
+        "edge_counts_by_type"
+    ]
+    split_assign = assign_splits_by_components(
+        components=list(components["components_by_id"]),
+        item_to_component=components["node_to_component"],
+        items=clean_ids,
+    )
+    split_by_group = {
+        gid: split_name
+        for split_name, ids in split_assign["items_by_split"].items()
+        for gid in ids
+    }
+    records: list[dict[str, Any]] = []
+    for gid in clean_ids:
+        g = groups_by_id[gid]
+        records.append(
+            {
+                "group_id": gid,
+                "split": split_by_group[gid],
+                "tier": g["tier_conditions"],
+                "assay_type": g["assay_type"],
+                "component_id": components["node_to_component"][gid],
+                "target_seq_sha256": g["target_seq_sha256"],
+                "target_sequence_hashes": sorted(
+                    str(h) for h in g["target_sequence_hashes"]
+                ),
+                "ligand_inchikey": g["ligand_inchikey"],
+                "ligand_canonical_smiles": g["ligand_canonical_smiles"],
+                "median_nM": g["median_nM"],
+                "median_log10_nM": g["median_log10_nM"],
+                "verified_pdb_ids": sorted(str(p) for p in g["verified_pdb_ids"]),
+            }
+        )
+    record_by_gid = {r["group_id"]: r for r in records}
+    audit = audit_unified_splits_v2(
+        records, edge_build["audit_edges"], min_tanimoto=MORGAN_TANIMOTO_MIN
+    )
+    # Reporting-only slices per tier/assay; never re-assign.
+    tiers = sorted({r["tier"] for r in records})
+    assays = sorted({r["assay_type"] for r in records})
+    tier_assay_slices: dict[str, Any] = {}
+    for tier in tiers:
+        tier_assay_slices[tier] = {}
+        for assay in assays:
+            slice_records = [
+                r for r in records if r["tier"] == tier and r["assay_type"] == assay
+            ]
+            split_counts = {
+                sp: sum(1 for r in slice_records if r["split"] == sp)
+                for sp in SPLIT_NAMES
+            }
+            comp_to_splits: dict[str, set[str]] = defaultdict(set)
+            for r in slice_records:
+                comp_to_splits[r["component_id"]].add(r["split"])
+            tier_assay_slices[tier][assay] = {
+                "items_total": len(slice_records),
+                "split_counts": split_counts,
+                "group_ids_by_split": {
+                    sp: sorted(
+                        r["group_id"] for r in slice_records if r["split"] == sp
+                    )
+                    for sp in SPLIT_NAMES
+                },
+                "component_count": len(comp_to_splits),
+                "component_split_span_counts": {
+                    sp: len(
+                        {
+                            r["component_id"]
+                            for r in slice_records
+                            if r["split"] == sp
+                        }
+                    )
+                    for sp in SPLIT_NAMES
+                },
+                "component_indivisible_in_slice": bool(
+                    all(len(s) <= 1 for s in comp_to_splits.values())
+                ),
+                "reporting_only_from_unified_assignment": bool(
+                    all(
+                        split_by_group[r["group_id"]] == r["split"]
+                        for r in slice_records
+                    )
+                    and len(slice_records)
+                    == sum(split_counts.values())
+                ),
+            }
+    tier_b_inclusive_counts = {}
+    for assay in assays:
+        items = [r for r in records if r["assay_type"] == assay]
+        tier_b_inclusive_counts[assay] = {
+            "clean_groups_all_condition_tiers": len(items),
+            "tier_a_strict_count": sum(
+                1 for r in items if r["tier"] == "Tier-A_Strict"
+            ),
+            "tier_b_relaxed_conditions_count": sum(
+                1 for r in items if r["tier"] == "Tier-B_Relaxed-Conditions"
+            ),
+        }
+    # Exact shared IK/SMILES proofs (3UFU/4CX3, 3UFV/4CX4, YNZFF..., others).
+    shared_ik_groups = edge_build["ligand_edge_audit"]["shared_inchikey_groups"]
+    all_shared_ik_proofs = []
+    for item in shared_ik_groups:
+        gids = item["group_ids"]
+        splits = sorted({record_by_gid[g]["split"] for g in gids})
+        comps = sorted({record_by_gid[g]["component_id"] for g in gids})
+        smiles_set = sorted(
+            {record_by_gid[g]["ligand_canonical_smiles"] for g in gids}
+        )
+        pdb_map = {
+            g: sorted(record_by_gid[g]["verified_pdb_ids"]) for g in gids
+        }
+        all_shared_ik_proofs.append(
+            {
+                "ligand_inchikey": item["ligand_inchikey"],
+                "group_ids": gids,
+                "split_by_group": {g: record_by_gid[g]["split"] for g in gids},
+                "splits": splits,
+                "same_split": bool(len(splits) == 1),
+                "same_unified_component": bool(len(comps) == 1),
+                "component_ids": comps,
+                "shared_canonical_smiles": bool(len(smiles_set) == 1),
+                "verified_pdb_ids_by_group": pdb_map,
+            }
+        )
+    def _proof_for_ik(ik: str, expected_group_ids: Sequence[str]) -> dict[str, Any]:
+        matches = [r for r in records if r["ligand_inchikey"] == ik]
+        gids = sorted(r["group_id"] for r in matches)
+        splits = sorted({r["split"] for r in matches})
+        return {
+            "ligand_inchikey": ik,
+            "expected_group_ids": sorted(expected_group_ids),
+            "observed_group_ids": gids,
+            "expected_group_ids_present": bool(
+                set(expected_group_ids).issubset(set(gids))
+            ),
+            "split_by_group": {r["group_id"]: r["split"] for r in matches},
+            "splits": splits,
+            "same_split": bool(len(gids) >= 2 and len(splits) == 1),
+            "same_unified_component": bool(
+                len({r["component_id"] for r in matches}) == 1 if matches else False
+            ),
+            "verified_pdb_ids_by_group": {
+                r["group_id"]: sorted(r["verified_pdb_ids"]) for r in matches
+            },
+        }
+    proof_3ufu_4cx3 = _proof_for_ik(
+        "CSFKTRORRCGDRY-XLIONFOSSA-N",
+        ["G4GROUP:035a9aceee864c4a03f0", "G4GROUP:0549d78a8b7636459d07"],
+    )
+    proof_3ufv_4cx4 = _proof_for_ik(
+        "ZWYPXJQSZOXLSP-NQIIRXRSSA-N",
+        ["G4GROUP:1affa0b250490b03cf1d", "G4GROUP:cd5646237c27830ba29c"],
+    )
+    proof_ynzff = _proof_for_ik(
+        "YNZFFALZMRAPHQ-SYYKKAFVSA-N",
+        [
+            "G4GROUP:51fa9defa0c855f66c69",
+            "G4GROUP:9e6c00c9512208340044",
+            "G4GROUP:ddb0ce878114bbb5fb7a",
+        ],
+    )
+    old_manifest_sha = (
+        sha256_file(SPLITS_MANIFEST) if SPLITS_MANIFEST.is_file() else None
+    )
+    coverage = (
+        dict(coverage_diagnostic)
+        if isinstance(coverage_diagnostic, Mapping)
+        else assess_binding_site_3d_coverage()
+    )
+    counts = {
+        "clean_groups": len(records),
+        "unique_target_sequences": edge_build["sequence_edge_audit"][
+            "clean_sequence_count"
+        ],
+        "multimodal_component_count": modal_components["component_count"],
+        "unified_component_count": components["component_count"],
+        "unified_component_sizes_desc": sorted(
+            (len(v) for v in components["components_by_id"].values()), reverse=True
+        ),
+        "typed_edge_counts": modal_components["edge_counts_by_type"],
+        "total_typed_edges": len(modal_components["edge_audit"]),
+        "pdb_id_overlap_constraint_edge_count": len(pdb_overlap_edges),
+        "pdb_id_overlap_constraint_merged_component_pairs": len(
+            modal_to_super_edges
+        ),
+        "audit_edge_counts": {
+            k: len(v) for k, v in edge_build["audit_edges"].items()
+        },
+        "group_counts_by_split": {
+            sp: sum(1 for r in records if r["split"] == sp) for sp in SPLIT_NAMES
+        },
+        "split_ratios": split_assign["ratios"],
+        "split_target_counts": split_assign["target_counts"],
+        "split_actual_counts": split_assign["actual_counts"],
+        "component_indivisible": split_assign["component_indivisible"],
+        "components_by_split": {
+            sp: len(
+                {
+                    r["component_id"]
+                    for r in records
+                    if r["split"] == sp
+                }
+            )
+            for sp in SPLIT_NAMES
+        },
+        "sequence_full_chain_hit_count_span": edge_build["sequence_edge_audit"][
+            "span_full_chain_hits_including_self"
+        ],
+        "sequence_full_chain_hit_count_local": edge_build["sequence_edge_audit"][
+            "raw_hits_local_fident_ge_0.30"
+        ],
+        "binding_site_sequence_pairs_ge_0.40": edge_build[
+            "binding_site_edge_audit"
+        ]["sequence_pairs_ge_0.40"],
+        "binding_site_group_edges": edge_build["binding_site_edge_audit"][
+            "group_level_binding_site_edges"
+        ],
+        "exact_inchikey_shared_group_entries": len(shared_ik_groups),
+        "exact_smiles_shared_group_entries": len(
+            edge_build["ligand_edge_audit"]["shared_smiles_groups"]
+        ),
+        "ecfp4_tanimoto_ge_0.85_edges": edge_build["ligand_edge_audit"][
+            "ecfp4_tanimoto_edges"
+        ],
+        "ecfp4_max_tanimoto_observed": edge_build["ligand_edge_audit"][
+            "max_tanimoto_observed"
+        ],
+        "binding_site_3d_coverage_status": coverage["status"],
+        "old_v1_manifest_sha256": old_manifest_sha,
+        "old_v1_manifest_sha256_matches_stage1_expected": bool(
+            old_manifest_sha == STAGE1_SPLITS_MANIFEST_SHA256
+        ),
+    }
+    generated_utc = now_utc()
+    manifest = {
+        "schema_id": UNIFIED_SPLITS_V2_SCHEMA,
+        "stage": STAGE1_1_STAGE,
+        "kind": "step11_stage1_1_w1_g4_unified_splits_v2",
+        "generated_at_utc": generated_utc,
+        "base_sha": STAGE1_1_BASE_SHA,
+        "day0_commit": DAY0_COMMIT_SHA,
+        "worker_sha": resolved_worker,
+        "worker_commit_sha": resolved_worker,
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+        "binding_site_3d_coverage_status": coverage["status"],
+        "split_policy": {
+            "method": "single unified multi-modal connected components over all clean groups; deterministic whole-component greedy assignment to largest remaining split deficit; slices are reporting-only and never reassigned",
+            "ratios": split_assign["ratios"],
+            "component_indivisible": split_assign["component_indivisible"],
+            "tie_break": ["independent_eval", "calibration", "dev", "train"],
+            "edge_types": list(TYPED_EDGE_TYPES),
+            "thresholds": {
+                "sequence_full_chain_min_fident": FULL_CHAIN_MIN_FIDENT,
+                "sequence_full_chain_min_span_coverage_each": FULL_CHAIN_MIN_COVERAGE,
+                "binding_site_min_contact_identity": BINDING_SITE_MIN_IDENTITY,
+                "ligand_morgan_ecfp4_tanimoto_min": MORGAN_TANIMOTO_MIN,
+                "exact_inchikey": "any shared InChIKey forms edge",
+                "exact_canonical_smiles": "any shared canonical SMILES forms edge",
+            },
+        },
+        "counts": counts,
+        "splits": records,
+        "tier_assay_slices_reporting_only": tier_assay_slices,
+        "tier_b_inclusive_superset_counts": tier_b_inclusive_counts,
+        "audit_edges": edge_build["audit_edges"],
+        "component_graph_audit": {
+            "multimodal_component_count": modal_components["component_count"],
+            "multimodal_component_sizes_desc": sorted(
+                (
+                    len(v)
+                    for v in modal_components["components_by_id"].values()
+                ),
+                reverse=True,
+            ),
+            "modal_edge_counts_by_type": modal_components[
+                "edge_counts_by_type"
+            ],
+            "modal_total_typed_edges": len(modal_components["edge_audit"]),
+            "pdb_id_overlap_constraint_edges": pdb_overlap_edges,
+            "pdb_id_overlap_constraint_merged_modal_component_edges": [
+                [a, b] for a, b in modal_to_super_edges
+            ],
+            "unified_component_count": components["component_count"],
+            "unified_component_sizes_desc": sorted(
+                (len(v) for v in components["components_by_id"].values()),
+                reverse=True,
+            ),
+            "final_component_assignment_source": "shared core.build_multimodal_components over 5 typed modalities plus transparent shared-verified-PDB-ID unification constraint via shared core.build_connected_components",
+        },
+        "unified_split_audit": {
+            "pass": audit["pass"],
+            "violations": audit["violations"],
+            "counts_by_type": audit["counts_by_type"],
+            "split_pairs": audit["split_pairs"],
+            "splits_present": audit["splits_present"],
+            "checks": audit["checks"],
+            "claim_flags": audit["claim_flags"],
+        },
+        "binding_site_audit": edge_build["binding_site_edge_audit"],
+        "sequence_edge_audit": edge_build["sequence_edge_audit"],
+        "ligand_edge_audit": edge_build["ligand_edge_audit"],
+        "proof_pairs": {
+            "3UFU_4CX3_CSFKTRORRCGDRY-XLIONFOSSA-N": proof_3ufu_4cx3,
+            "3UFV_4CX4_ZWYPXJQSZOXLSP-NQIIRXRSSA-N": proof_3ufv_4cx4,
+            "YNZFFALZMRAPHQ-SYYKKAFVSA-N": proof_ynzff,
+        },
+        "exact_inchikey_shared_groups": all_shared_ik_proofs,
+        "old_v1_manifest": {
+            "path": str(SPLITS_MANIFEST),
+            "sha256": old_manifest_sha,
+            "expected_stage1_sha256": STAGE1_SPLITS_MANIFEST_SHA256,
+            "unchanged_from_stage1": bool(
+                old_manifest_sha == STAGE1_SPLITS_MANIFEST_SHA256
+            ),
+        },
+        "provenance": {
+            "old_clean_self_components_stage": {
+                k: v
+                for k, v in old_stage.items()
+                if k not in ("hits",)
+            },
+            "new_clean_self_align_stage_v2": {
+                k: v for k, v in align_stage.items() if k != "hits"
+            },
+            "candidate_binding_sites_path": str(
+                CACHE / "candidate_binding_sites.json"
+            ),
+            "candidate_binding_sites_sha256": sha256_file(
+                CACHE / "candidate_binding_sites.json"
+            )
+            if (CACHE / "candidate_binding_sites.json").is_file()
+            else None,
+            "target_sequences_path": str(CACHE / "target_sequences.json"),
+            "target_sequences_sha256": sha256_file(
+                CACHE / "target_sequences.json"
+            )
+            if (CACHE / "target_sequences.json").is_file()
+            else None,
+            "binding_site_coverage_diagnostic": {
+                "status": coverage["status"],
+                "conditions": coverage.get("conditions"),
+                "reasons": coverage.get("reasons"),
+                "counts": coverage.get("counts"),
+            },
+        },
+        "governance_audit_inputs_schema": {
+            "records_key": "splits",
+            "sequence_edges_key": "audit_edges.sequence_full_chain",
+            "site_edges_key": "audit_edges.binding_site",
+            "ligand_tanimoto_edges_key": "audit_edges.ligand_ecfp4_tanimoto",
+            "exact_edges_keys": [
+                "audit_edges.ligand_exact_inchikey",
+                "audit_edges.ligand_exact_smiles",
+            ],
+        },
+    }
+    assert_compact_manifest_no_raw(manifest)
+    if write_manifest:
+        write_json_atomic(UNIFIED_SPLITS_V2_JSON, manifest)
+        write_json_atomic(UNIFIED_SPLITS_V2_CACHE, manifest)
+    return manifest
+
+
+def run_unified_splits_stage_v2(
+    worker_sha: str = "", *, force: bool = False
+) -> dict[str, Any]:
+    """CLI/pipeline stage entry point for unified v2 splits (single pass)."""
+
+    if not force and UNIFIED_SPLITS_V2_CACHE.is_file() and UNIFIED_SPLITS_V2_JSON.is_file():
+        cached = load_json(UNIFIED_SPLITS_V2_CACHE)
+        if isinstance(cached, Mapping) and cached.get("schema_id") == UNIFIED_SPLITS_V2_SCHEMA:
+            return cached
+    return build_unified_splits_v2(worker_sha, write_manifest=True)
+
+
+def build_unified_split_governance_inputs_v2(
+    manifest: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Extract exact inputs for w2 verify_unified_split_independence."""
+
+    audit_edges = manifest.get("audit_edges", {})
+    if not isinstance(audit_edges, Mapping):
+        raise ValueError("manifest audit_edges missing or malformed")
+    return {
+        "records": list(manifest.get("splits", [])),
+        "sequence_edges": list(audit_edges.get("sequence_full_chain", [])),
+        "site_edges": list(audit_edges.get("binding_site", [])),
+        "ligand_tanimoto_edges": list(
+            audit_edges.get("ligand_ecfp4_tanimoto", [])
+        ),
+        "exact_inchikey_edges": list(
+            audit_edges.get("ligand_exact_inchikey", [])
+        ),
+        "exact_smiles_edges": list(
+            audit_edges.get("ligand_exact_smiles", [])
+        ),
+        "min_tanimoto": MORGAN_TANIMOTO_MIN,
+        "binding_site_3d_coverage_status": manifest.get(
+            "binding_site_3d_coverage_status"
+        ),
+        "unified_split_audit": manifest.get("unified_split_audit"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Stage 1.1 P0-03 RR7 re-aggregation, chain-role separation, ligand audit,
+# and 2,616 -> 577 funnel sequence-matching diagnostic
+# ---------------------------------------------------------------------------
+
+
+def _structure_polymer_sequence(chain: Any) -> str:
+    import gemmi
+
+    letters: list[str] = []
+    for res in chain:
+        if res.entity_type != gemmi.EntityType.Polymer:
+            continue
+        info = gemmi.find_tabulated_residue(res.name)
+        code = info.one_letter_code if info else "X"
+        if code and code != " ":
+            letters.append(code.upper())
+    return "".join(letters)
+
+
+def _entry_chain_seq_maps(
+    entry: Mapping[str, Any] | None,
+) -> tuple[dict[str, str], dict[str, str]]:
+    auth_map: dict[str, str] = {}
+    seq_by_hash: dict[str, str] = {}
+    if not isinstance(entry, Mapping):
+        return auth_map, seq_by_hash
+    for pe in entry.get("polymer_entities", []) or []:
+        if not isinstance(pe, Mapping):
+            continue
+        seq = normalize_sequence(pe.get("sequence") or "")
+        if not seq:
+            continue
+        h = sha256_text(seq)
+        seq_by_hash[h] = seq
+        for asym in pe.get("auth_asym_ids") or []:
+            auth_map[str(asym)] = h
+    return auth_map, seq_by_hash
+
+
+def _map_structure_chain(
+    chain: Any,
+    auth_map: Mapping[str, str],
+    seq_by_hash: Mapping[str, str],
+) -> tuple[str | None, str, str | None]:
+    """Map a structure polymer chain to a metadata sequence hash."""
+
+    if chain.name in auth_map:
+        return auth_map[chain.name], "auth_chain_id", None
+    derived = _structure_polymer_sequence(chain)
+    if not derived:
+        return None, "unmapped_empty_derived_sequence", None
+    derived_hash = sha256_text(derived)
+    if derived_hash in seq_by_hash:
+        return derived_hash, "derived_sequence_exact", derived
+    best_hash = None
+    best_len = -1
+    for h, meta_seq in seq_by_hash.items():
+        if len(derived) >= 6 and len(meta_seq) >= 6 and (
+            derived in meta_seq or meta_seq in derived
+        ):
+            if len(meta_seq) > best_len:
+                best_len = len(meta_seq)
+                best_hash = h
+    if best_hash is not None:
+        return best_hash, "derived_sequence_containment", derived
+    return None, "unmapped_no_metadata_sequence_match", derived
+
+
+def _chain_contacts_ligand(
+    chain: Any, lig_coords: Sequence[tuple[float, float, float]]
+) -> bool:
+    import gemmi
+
+    if not lig_coords:
+        return False
+    for res in chain:
+        if res.entity_type != gemmi.EntityType.Polymer:
+            continue
+        for atom in res:
+            try:
+                is_h = atom.element.is_hydrogen
+            except Exception:
+                is_h = str(atom.element.name).upper() in {"H", "D"}
+            if is_h:
+                continue
+            ax, ay, az = atom.pos.x, atom.pos.y, atom.pos.z
+            for lx, ly, lz in lig_coords:
+                dx = ax - lx
+                dy = ay - ly
+                dz = az - lz
+                if dx * dx + dy * dy + dz * dz <= 25.0:
+                    return True
+    return False
+
+
+def classify_rr7_chain_roles(
+    *,
+    candidate_entries: Mapping[str, Any],
+    prior_entries: Mapping[str, Any],
+    prior_cohorts: Mapping[str, Any],
+    verified_metadata: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Classify local 3D crystal chain roles for RR7 sequence hashes."""
+
+    import gemmi
+
+    pdb_comp_ids: dict[str, set[str]] = defaultdict(set)
+    for _rid, hits in (verified_metadata.get("records", {}) or {}).items():
+        if not isinstance(hits, list):
+            continue
+        for h in hits:
+            if isinstance(h, Mapping) and h.get("pdb_id") and h.get("comp_id"):
+                pdb_comp_ids[str(h["pdb_id"]).lower()].add(str(h["comp_id"]))
+    seq_to_cohorts = (
+        prior_cohorts.get("sequence_to_cohorts", {})
+        if isinstance(prior_cohorts, Mapping)
+        else {}
+    )
+    prior_seq_hashes = set(str(h) for h in seq_to_cohorts)
+    observations: list[dict[str, Any]] = []
+    obs_by_seq: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    stats: Counter[str] = Counter()
+    unmatched_examples: list[dict[str, Any]] = []
+    unclassified_cif_pdbs: list[str] = []
+    cif_files = sorted(STRUCT.glob("*.cif")) if STRUCT.is_dir() else []
+    stats["candidate_cif_files_total"] = len(cif_files)
+    for cif_path in cif_files:
+        pid = cif_path.stem
+        ent = candidate_entries.get(pid)
+        comp_ids = pdb_comp_ids.get(pid, set())
+        if not isinstance(ent, Mapping) or not comp_ids:
+            stats["candidate_cif_skipped_missing_metadata_or_ligand_comp"] += 1
+            unclassified_cif_pdbs.append(pid)
+            continue
+        try:
+            st = gemmi.read_structure(str(cif_path))
+        except Exception:
+            stats["candidate_cif_parse_error"] += 1
+            unclassified_cif_pdbs.append(pid)
+            continue
+        model = st[0] if len(st) else None
+        lig_coords: list[tuple[float, float, float]] = []
+        if model is not None:
+            for ch in model:
+                for res in ch:
+                    if res.name in comp_ids:
+                        for atom in res:
+                            try:
+                                is_h = atom.element.is_hydrogen
+                            except Exception:
+                                is_h = str(atom.element.name).upper() in {"H", "D"}
+                            if not is_h:
+                                lig_coords.append(
+                                    (atom.pos.x, atom.pos.y, atom.pos.z)
+                                )
+        if not lig_coords:
+            stats["candidate_cif_skipped_no_ligand_heavy_atoms"] += 1
+            unclassified_cif_pdbs.append(pid)
+            continue
+        stats["candidate_cif_structures_classified"] += 1
+        auth_map, seq_by_hash = _entry_chain_seq_maps(ent)
+        if model is None:
+            continue
+        for ch in model:
+            has_poly = any(
+                res.entity_type == gemmi.EntityType.Polymer for res in ch
+            )
+            if not has_poly:
+                continue
+            h, method, derived = _map_structure_chain(ch, auth_map, seq_by_hash)
+            if h is None:
+                stats["unmatched_polymer_chains"] += 1
+                if len(unmatched_examples) < 25:
+                    unmatched_examples.append(
+                        {
+                            "source": "candidate_cif",
+                            "pdb_id": pid,
+                            "chain": ch.name,
+                            "method": method,
+                            "derived_sequence_length": len(derived or ""),
+                        }
+                    )
+                continue
+            contact = _chain_contacts_ligand(ch, lig_coords)
+            obs = {
+                "source": "candidate_cif",
+                "pdb_id": pid,
+                "chain": str(ch.name),
+                "sequence_sha256": h,
+                "ligand_contacting": bool(contact),
+                "mapping_method": method,
+                "in_prior_cohort_metadata": bool(pid in prior_entries),
+                "cohorts": sorted(seq_to_cohorts.get(h, [])),
+            }
+            observations.append(obs)
+            obs_by_seq[h].append(obs)
+    scratch_manifest_stats: dict[str, Any] = {}
+    for rel, source, prefix in (
+        ("step4_r3/sealed_r3_manifest.json", "sealed_r3_local", "sealed_r3"),
+        (
+            "step4_r4_gate/sealed_r4_drug_manifest.json",
+            "sealed_r4_local",
+            "sealed_r4",
+        ),
+    ):
+        manifest = load_json(SCRATCH / rel) or {}
+        cases = manifest.get("cases", []) if isinstance(manifest, Mapping) else []
+        local_present = 0
+        local_classified = 0
+        for case in cases:
+            if not isinstance(case, Mapping):
+                continue
+            rp = Path(str(case.get("receptor_pdb") or ""))
+            sp = Path(str(case.get("crystal_sdf") or ""))
+            if not (rp.is_file() and sp.is_file()):
+                stats[f"{prefix}_missing_local_files"] += 1
+                continue
+            local_present += 1
+            pid = str(case.get("pdb_id") or "").lower()
+            ent = prior_entries.get(pid)
+            if not isinstance(ent, Mapping):
+                stats[f"{prefix}_missing_prior_metadata"] += 1
+                continue
+            mol = Chem.MolFromMolFile(str(sp), removeHs=False, sanitize=False)
+            if mol is None:
+                stats[f"{prefix}_sdf_parse_error"] += 1
+                continue
+            conf = mol.GetConformer()
+            lig_coords = [
+                (
+                    conf.GetAtomPosition(atom.GetIdx()).x,
+                    conf.GetAtomPosition(atom.GetIdx()).y,
+                    conf.GetAtomPosition(atom.GetIdx()).z,
+                )
+                for atom in mol.GetAtoms()
+                if atom.GetAtomicNum() > 1
+            ]
+            if not lig_coords:
+                stats[f"{prefix}_no_ligand_heavy_atoms"] += 1
+                continue
+            try:
+                st = gemmi.read_structure(str(rp))
+            except Exception:
+                stats[f"{prefix}_receptor_parse_error"] += 1
+                continue
+            model = st[0] if len(st) else None
+            if model is None:
+                continue
+            auth_map, seq_by_hash = _entry_chain_seq_maps(ent)
+            mapped_any = False
+            for ch in model:
+                has_poly = any(
+                    res.entity_type == gemmi.EntityType.Polymer for res in ch
+                )
+                if not has_poly:
+                    continue
+                h, method, derived = _map_structure_chain(
+                    ch, auth_map, seq_by_hash
+                )
+                if h is None:
+                    stats["unmatched_polymer_chains"] += 1
+                    if len(unmatched_examples) < 25:
+                        unmatched_examples.append(
+                            {
+                                "source": source,
+                                "pdb_id": pid,
+                                "chain": ch.name,
+                                "method": method,
+                                "derived_sequence_length": len(derived or ""),
+                            }
+                        )
+                    continue
+                mapped_any = True
+                contact = _chain_contacts_ligand(ch, lig_coords)
+                obs = {
+                    "source": source,
+                    "pdb_id": pid,
+                    "chain": str(ch.name),
+                    "sequence_sha256": h,
+                    "ligand_contacting": bool(contact),
+                    "mapping_method": method,
+                    "in_prior_cohort_metadata": bool(pid in prior_entries),
+                    "cohorts": sorted(seq_to_cohorts.get(h, [])),
+                }
+                observations.append(obs)
+                obs_by_seq[h].append(obs)
+            if mapped_any:
+                local_classified += 1
+                stats[f"{prefix}_cases_classified"] += 1
+            else:
+                stats[f"{prefix}_cases_no_mapped_chain"] += 1
+        scratch_manifest_stats[prefix] = {
+            "manifest_path": str(SCRATCH / rel),
+            "manifest_present": bool((SCRATCH / rel).is_file()),
+            "cases_total": len(cases),
+            "local_receptor_and_ligand_present": local_present,
+            "cases_classified": local_classified,
+        }
+    train_manifest_path = SCRATCH / "step4_r3/train_r3_manifest.json"
+    train_total = 0
+    train_local = 0
+    if train_manifest_path.is_file():
+        tm = load_json(train_manifest_path) or {}
+        tcases = tm.get("cases", []) if isinstance(tm, Mapping) else []
+        train_total = len(tcases)
+        for case in tcases:
+            if not isinstance(case, Mapping):
+                continue
+            if (
+                Path(str(case.get("receptor_pdb") or "")).is_file()
+                and Path(str(case.get("crystal_sdf") or "")).is_file()
+            ):
+                train_local += 1
+    observations.sort(
+        key=lambda o: (
+            str(o["source"]),
+            str(o["pdb_id"]),
+            str(o["chain"]),
+            str(o["sequence_sha256"]),
+        )
+    )
+    sequence_roles_observed: dict[str, Any] = {}
+    for h in sorted(obs_by_seq):
+        obsl = obs_by_seq[h]
+        contact_obs = sum(1 for o in obsl if o["ligand_contacting"])
+        noncontact_obs = len(obsl) - contact_obs
+        contact_pdbs = sorted(
+            {o["pdb_id"] for o in obsl if o["ligand_contacting"]}
+        )
+        noncontact_pdbs = sorted(
+            {o["pdb_id"] for o in obsl if not o["ligand_contacting"]}
+        )
+        if contact_obs > 0:
+            role = "ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN"
+        elif noncontact_obs > 0:
+            role = "NON_CONTACT_OR_AUXILIARY_CO_COMPLEX_CHAIN"
+        else:
+            role = "UNKNOWN_NO_3D_LOCAL"
+        sequence_roles_observed[h] = {
+            "role": role,
+            "contact_observations": contact_obs,
+            "non_contact_observations": noncontact_obs,
+            "mixed_role_across_pdbs_or_chains": bool(
+                contact_obs > 0 and noncontact_obs > 0
+            ),
+            "observation_count": len(obsl),
+            "pdb_count": len({o["pdb_id"] for o in obsl}),
+            "contacting_pdb_count": len(contact_pdbs),
+            "non_contacting_pdb_count": len(noncontact_pdbs),
+            "sources": sorted({o["source"] for o in obsl}),
+            "mapping_methods": sorted({o["mapping_method"] for o in obsl}),
+        }
+    prior_role_counts: Counter[str] = Counter()
+    mixed_prior_hashes: list[str] = []
+    observed_prior_count = 0
+    for h in prior_seq_hashes:
+        info = sequence_roles_observed.get(h)
+        if info is None:
+            prior_role_counts["UNKNOWN_NO_3D_LOCAL"] += 1
+            continue
+        observed_prior_count += 1
+        prior_role_counts[info["role"]] += 1
+        if info["mixed_role_across_pdbs_or_chains"]:
+            mixed_prior_hashes.append(h)
+    mixed_examples = [
+        {
+            "sequence_sha256": h,
+            "contact_observations": sequence_roles_observed[h][
+                "contact_observations"
+            ],
+            "non_contact_observations": sequence_roles_observed[h][
+                "non_contact_observations"
+            ],
+            "pdb_count": sequence_roles_observed[h]["pdb_count"],
+        }
+        for h in mixed_prior_hashes[:15]
+    ]
+    return {
+        "local_3d_sources": {
+            "candidate_cif_dir": str(STRUCT),
+            "candidate_cif_files_total": len(cif_files),
+            "candidate_cif_files_classified": int(
+                stats.get("candidate_cif_structures_classified", 0)
+            ),
+            "candidate_cif_unclassified_pdbs": sorted(unclassified_cif_pdbs),
+            "scratch_manifests": scratch_manifest_stats,
+            "train_r3_manifest": {
+                "manifest_path": str(train_manifest_path),
+                "manifest_present": bool(train_manifest_path.is_file()),
+                "cases_total": train_total,
+                "local_receptor_and_ligand_present": train_local,
+                "note": "train R3.5 manifest points to absent /tmp structure paths; 0 local 3D files",
+            },
+            "local_3d_ligand_contact_definition": "polymer chain has any heavy atom <=5.0 A from crystal ligand heavy atoms",
+        },
+        "statistics": dict(sorted(stats.items())),
+        "unmatched_polymer_chain_examples": unmatched_examples,
+        "pdb_chain_role_observations": observations,
+        "chain_observation_count": len(observations),
+        "chain_observation_contacting_count": sum(
+            1 for o in observations if o["ligand_contacting"]
+        ),
+        "chain_observation_non_contact_count": sum(
+            1 for o in observations if not o["ligand_contacting"]
+        ),
+        "sequence_role_classification_observed": sequence_roles_observed,
+        "observed_sequence_count": len(sequence_roles_observed),
+        "observed_prior_sequence_count": observed_prior_count,
+        "prior_sequence_role_counts": dict(sorted(prior_role_counts.items())),
+        "prior_sequence_total": len(prior_seq_hashes),
+        "mixed_role_sequence_count": len(mixed_prior_hashes),
+        "mixed_role_sequence_examples": mixed_examples,
+        "additional_observed_sequences_not_in_prior_cohort_metadata": len(
+            set(sequence_roles_observed) - prior_seq_hashes
+        ),
+        "deterministic_sequence_role_rule": "if any local 3D observation chain contacts crystal ligand <=5.0 A => ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN (mixed flag if some observations do not contact); else if any local observation exists => NON_CONTACT_OR_AUXILIARY_CO_COMPLEX_CHAIN; else UNKNOWN_NO_3D_LOCAL",
+    }
+
+
+def _rr7_pair_role_breakdown(
+    hits: Sequence[Mapping[str, Any]],
+    role_classification: Mapping[str, Any],
+    *,
+    include_pair_details: bool,
+) -> dict[str, Any]:
+    seq_roles = role_classification.get("sequence_role_classification_observed", {})
+    matrix: Counter[str] = Counter()
+    pairs_any_unknown = 0
+    pairs_both_unknown = 0
+    pairs_both_actual = 0
+    pairs_any_actual = 0
+    pairs_both_non_contact = 0
+    pairs_any_mixed = 0
+    unique_query_roles: Counter[str] = Counter()
+    unique_target_roles: Counter[str] = Counter()
+    unique_query_hashes: set[str] = set()
+    unique_target_hashes: set[str] = set()
+    details: list[dict[str, Any]] = []
+    for h in hits:
+        qh = _strip_seq_prefix(h.get("query"))
+        th = _strip_seq_prefix(h.get("target"))
+        q_info = seq_roles.get(qh, {})
+        t_info = seq_roles.get(th, {})
+        qr = q_info.get("role", "UNKNOWN_NO_3D_LOCAL")
+        tr = t_info.get("role", "UNKNOWN_NO_3D_LOCAL")
+        matrix[f"{qr}|{tr}"] += 1
+        unique_query_hashes.add(qh)
+        unique_target_hashes.add(th)
+        if qr == "UNKNOWN_NO_3D_LOCAL" or tr == "UNKNOWN_NO_3D_LOCAL":
+            pairs_any_unknown += 1
+        if qr == "UNKNOWN_NO_3D_LOCAL" and tr == "UNKNOWN_NO_3D_LOCAL":
+            pairs_both_unknown += 1
+        if qr == "ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN" and tr == "ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN":
+            pairs_both_actual += 1
+        if qr == "ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN" or tr == "ACTUAL_LIGAND_CONTACTING_TARGET_CHAIN":
+            pairs_any_actual += 1
+        if qr == "NON_CONTACT_OR_AUXILIARY_CO_COMPLEX_CHAIN" and tr == "NON_CONTACT_OR_AUXILIARY_CO_COMPLEX_CHAIN":
+            pairs_both_non_contact += 1
+        if q_info.get("mixed_role_across_pdbs_or_chains") or t_info.get(
+            "mixed_role_across_pdbs_or_chains"
+        ):
+            pairs_any_mixed += 1
+        if include_pair_details:
+            details.append(
+                {
+                    "query_seq_sha256": qh,
+                    "target_seq_sha256": th,
+                    "fident": h.get("fident"),
+                    "query_span_coverage": round(
+                        float(h.get("query_span_coverage") or 0.0), 6
+                    ),
+                    "target_span_coverage": round(
+                        float(h.get("target_span_coverage") or 0.0), 6
+                    ),
+                    "query_role": qr,
+                    "target_role": tr,
+                    "query_mixed": bool(
+                        q_info.get("mixed_role_across_pdbs_or_chains")
+                    ),
+                    "target_mixed": bool(
+                        t_info.get("mixed_role_across_pdbs_or_chains")
+                    ),
+                }
+            )
+    for qh in sorted(unique_query_hashes):
+        unique_query_roles[
+            seq_roles.get(qh, {}).get("role", "UNKNOWN_NO_3D_LOCAL")
+        ] += 1
+    for th in sorted(unique_target_hashes):
+        unique_target_roles[
+            seq_roles.get(th, {}).get("role", "UNKNOWN_NO_3D_LOCAL")
+        ] += 1
+    return {
+        "pairs_total": len(hits),
+        "query_role_target_role_matrix": dict(sorted(matrix.items())),
+        "pairs_both_roles_actual_contacting": pairs_both_actual,
+        "pairs_at_least_one_side_actual_contacting": pairs_any_actual,
+        "pairs_with_any_unknown_role": pairs_any_unknown,
+        "pairs_both_unknown_role": pairs_both_unknown,
+        "pairs_both_non_contact_or_auxiliary": pairs_both_non_contact,
+        "pairs_with_any_mixed_role_sequence": pairs_any_mixed,
+        "unique_query_sequences": len(unique_query_hashes),
+        "unique_target_sequences": len(unique_target_hashes),
+        "unique_query_sequence_role_counts": dict(sorted(unique_query_roles.items())),
+        "unique_target_sequence_role_counts": dict(sorted(unique_target_roles.items())),
+        "span_or_legacy_pair_details": details
+        if include_pair_details
+        else None,
+    }
+
+
+def build_rr7_ligand_audit(
+    prior_cohorts: Mapping[str, Any],
+    descriptor_cache: Mapping[str, Any],
+    prior_entries: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Cached-descriptor ligand overlap audit between R3.5 train and eval."""
+
+    train_cohort = "R3.5-train-4269"
+    eval_cohorts = [
+        "CASF-2016-285",
+        "PoseBusters-120",
+        "PB-Unseen-100",
+        "Sealed-R3-180",
+        "Sealed-R4-Drug-120",
+        "LIT-PCBA-10",
+    ]
+    cohorts = prior_cohorts.get("cohorts", {}) if isinstance(prior_cohorts, Mapping) else {}
+    ik_to_desc: dict[str, Mapping[str, Any]] = {}
+    descriptor_entries_total = len(descriptor_cache) if isinstance(descriptor_cache, Mapping) else 0
+    valid_descriptor_entries = 0
+    for _key, desc in (
+        descriptor_cache.items() if isinstance(descriptor_cache, Mapping) else []
+    ):
+        if not isinstance(desc, Mapping):
+            continue
+        ik = str(desc.get("inchikey") or "").upper()
+        if ik:
+            valid_descriptor_entries += 1
+            ik_to_desc.setdefault(ik, desc)
+    cohort_ik_sets: dict[str, set[str]] = {}
+    cohort_summary: dict[str, Any] = {}
+    empty_ik_counts: dict[str, int] = {}
+    for cname in [train_cohort] + eval_cohorts:
+        info = cohorts.get(cname, {}) if isinstance(cohorts, Mapping) else {}
+        raw_list = list(info.get("ligand_inchikeys", []))
+        nonempty = {str(ik).upper() for ik in raw_list if str(ik).strip()}
+        cohort_ik_sets[cname] = nonempty
+        empty_count = sum(1 for ik in raw_list if not str(ik).strip())
+        empty_ik_counts[cname] = empty_count
+        desc_covered = [ik for ik in sorted(nonempty) if ik in ik_to_desc]
+        missing_desc = sorted(nonempty - set(ik_to_desc))
+        with_fp = [
+            ik
+            for ik in desc_covered
+            if str(ik_to_desc[ik].get("morgan_ecfp4_2048_hex") or "")
+        ]
+        cohort_summary[cname] = {
+            "ligand_inchikey_raw_entries": len(raw_list),
+            "nonempty_ligand_inchikey_count": len(nonempty),
+            "empty_inchikey_entry_count": empty_count,
+            "descriptor_covered_count": len(desc_covered),
+            "missing_descriptor_count_unknown": len(missing_desc),
+            "missing_descriptor_inchikeys": missing_desc[:50],
+            "morgan_fp_covered_count": len(with_fp),
+            "missing_morgan_fp_count_unknown": len(
+                set(desc_covered) - set(with_fp)
+            ),
+            "cached_ligand_source_counts": info.get("ligand_source_counts"),
+        }
+    train_iks = cohort_ik_sets[train_cohort]
+    eval_union = set().union(*(cohort_ik_sets[c] for c in eval_cohorts))
+    exact_ik_overlap = sorted(train_iks & eval_union)
+    exact_ik_by_cohort = {
+        c: len(train_iks & cohort_ik_sets[c]) for c in eval_cohorts
+    }
+    ik_names: dict[str, set[str]] = defaultdict(set)
+    ik_formulas: dict[str, set[str]] = defaultdict(set)
+    for ent in prior_entries.values() if isinstance(prior_entries, Mapping) else []:
+        if not isinstance(ent, Mapping):
+            continue
+        for np in ent.get("nonpolymer_entities", []) or []:
+            if not isinstance(np, Mapping):
+                continue
+            ik = str(np.get("inchikey") or "").upper()
+            if not ik:
+                continue
+            if np.get("name"):
+                ik_names[ik].add(str(np["name"]))
+            if np.get("formula"):
+                ik_formulas[ik].add(str(np["formula"]))
+    ik_to_cohorts: dict[str, set[str]] = defaultdict(set)
+    for c in eval_cohorts:
+        for ik in cohort_ik_sets[c]:
+            ik_to_cohorts[ik].add(c)
+    overlap_ik_details = []
+    for ik in exact_ik_overlap:
+        desc = ik_to_desc.get(ik, {})
+        formula = (
+            str(desc.get("formula") or "")
+            or ", ".join(sorted(ik_formulas.get(ik, set())))
+        )
+        names = sorted(ik_names.get(ik, set()))
+        overlap_ik_details.append(
+            {
+                "ligand_inchikey": ik,
+                "formula": formula[:120],
+                "name": (names[0][:120] if names else ""),
+                "has_rcsb_nonpolymer_name": bool(names),
+                "eval_cohorts": sorted(ik_to_cohorts.get(ik, set())),
+            }
+        )
+    overlap_with_rcsb_name = sum(
+        1 for item in overlap_ik_details if item["has_rcsb_nonpolymer_name"]
+    )
+    train_smiles = {
+        str(ik_to_desc[ik].get("canonical_smiles") or "")
+        for ik in train_iks
+        if ik in ik_to_desc and ik_to_desc[ik].get("canonical_smiles")
+    }
+    eval_smiles = {
+        str(ik_to_desc[ik].get("canonical_smiles") or "")
+        for ik in eval_union
+        if ik in ik_to_desc and ik_to_desc[ik].get("canonical_smiles")
+    }
+    exact_smiles_overlap_count = len(train_smiles & eval_smiles)
+    train_missing_descriptor = len(train_iks - set(ik_to_desc))
+    eval_missing_descriptor = len(eval_union - set(ik_to_desc))
+    train_fp_items = [
+        (ik, int(str(ik_to_desc[ik]["morgan_ecfp4_2048_hex"]), 16))
+        for ik in sorted(train_iks)
+        if ik in ik_to_desc and ik_to_desc[ik].get("morgan_ecfp4_2048_hex")
+    ]
+    eval_fp_items = [
+        (ik, int(str(ik_to_desc[ik]["morgan_ecfp4_2048_hex"]), 16))
+        for ik in sorted(eval_union)
+        if ik in ik_to_desc and ik_to_desc[ik].get("morgan_ecfp4_2048_hex")
+    ]
+    per_cohort_pair_counts = {c: 0 for c in eval_cohorts}
+    per_cohort_eval_ligands: dict[str, set[str]] = {c: set() for c in eval_cohorts}
+    per_cohort_train_ligands: dict[str, set[str]] = {c: set() for c in eval_cohorts}
+    per_cohort_max_tanimoto: dict[str, Any] = {c: None for c in eval_cohorts}
+    pairs_ge_threshold: list[dict[str, Any]] = []
+    max_tanimoto = None
+    max_pair = None
+    for eik, efp in eval_fp_items:
+        e_cohorts = sorted(ik_to_cohorts.get(eik, set()))
+        for tik, tfp in train_fp_items:
+            union = (efp | tfp).bit_count()
+            t = ((efp & tfp).bit_count() / union) if union else 0.0
+            if max_tanimoto is None or t > max_tanimoto:
+                max_tanimoto = t
+                max_pair = (eik, tik)
+            for c in e_cohorts:
+                prev_max = per_cohort_max_tanimoto[c]
+                if prev_max is None or t > prev_max:
+                    per_cohort_max_tanimoto[c] = t
+            if t >= MORGAN_TANIMOTO_MIN:
+                pairs_ge_threshold.append(
+                    {
+                        "eval_ligand_inchikey": eik,
+                        "train_ligand_inchikey": tik,
+                        "tanimoto": round(t, 6),
+                        "same_inchikey": bool(eik == tik),
+                    }
+                )
+                for c in e_cohorts:
+                    per_cohort_pair_counts[c] += 1
+                    per_cohort_eval_ligands[c].add(eik)
+                    per_cohort_train_ligands[c].add(tik)
+    pairs_ge_threshold.sort(
+        key=lambda x: (
+            -float(x["tanimoto"]),
+            str(x["eval_ligand_inchikey"]),
+            str(x["train_ligand_inchikey"]),
+        )
+    )
+    unique_eval_ligands_ge = sorted(
+        {p["eval_ligand_inchikey"] for p in pairs_ge_threshold}
+    )
+    unique_train_ligands_ge = sorted(
+        {p["train_ligand_inchikey"] for p in pairs_ge_threshold}
+    )
+    same_ik_pairs_ge = sum(1 for p in pairs_ge_threshold if p["same_inchikey"])
+    non_identical_ik_pairs_ge = len(pairs_ge_threshold) - same_ik_pairs_ge
+    for c in eval_cohorts:
+        cs = cohort_summary[c]
+        cs.update(
+            {
+                "exact_ik_overlap_with_train_count": exact_ik_by_cohort[c],
+                "ecfp4_tanimoto_ge_0.85_pair_count_with_train": per_cohort_pair_counts[c],
+                "unique_eval_ligands_with_ecfp4_ge_0.85": len(
+                    per_cohort_eval_ligands[c]
+                ),
+                "unique_train_ligands_with_ecfp4_ge_0.85": len(
+                    per_cohort_train_ligands[c]
+                ),
+                "max_tanimoto_with_train": (
+                    round(per_cohort_max_tanimoto[c], 6)
+                    if per_cohort_max_tanimoto[c] is not None
+                    else None
+                ),
+            }
+        )
+    lit_scan = load_json(CACHE / "lit_ligand_leakage.json") or {}
+    lit_scan_rescanned_rr7 = False
+    lit_scan_summary = {
+        "rr7_full_library_ligand_audit_status": "UNKNOWN_NOT_RE_EXECUTED_IN_RR7",
+        "rr7_lit_full_1_565_523_rows_rescanned": bool(lit_scan_rescanned_rr7),
+        "rr7_lit_full_library_scan_note": "LIT-PCBA-10 full 1,565,523-row ligand library was NOT re-scanned in RR7; only cached cohort ligand sets (including LIT-PCBA-10 RCSB nonpolymer descriptor set of 19 InChIKeys) were audited. Stage 1 candidate-vs-LIT scan is referenced separately and is not an RR7 train-vs-eval result.",
+        "stage1_candidate_vs_lit_scan_reference": {
+            "path": str(CACHE / "lit_ligand_leakage.json"),
+            "sha256": sha256_file(CACHE / "lit_ligand_leakage.json")
+            if (CACHE / "lit_ligand_leakage.json").is_file()
+            else None,
+            "ligands_scanned": lit_scan.get("lit_ligands_scanned"),
+            "all_rows_accounted": lit_scan.get("all_rows_accounted"),
+            "exact_canonical_smiles_hit_count": lit_scan.get(
+                "exact_canonical_smiles_hit_count"
+            ),
+            "tanimoto_ge_0.85_hit_count": lit_scan.get(
+                "tanimoto_ge_0.85_hit_count"
+            ),
+        },
+    }
+    return {
+        "schema": "betelgeuze.step11_stage1_1_rr7_ligand_audit/1.0.0",
+        "train_cohort": train_cohort,
+        "eval_cohorts": eval_cohorts,
+        "descriptor_cache_entries_total": descriptor_entries_total,
+        "descriptor_cache_valid_inchikey_entries": valid_descriptor_entries,
+        "train_nonempty_ligand_inchikey_count": len(train_iks),
+        "eval_union_nonempty_ligand_inchikey_count": len(eval_union),
+        "empty_inchikey_entry_counts_by_cohort": empty_ik_counts,
+        "exact_inchikey_overlap_count": len(exact_ik_overlap),
+        "exact_inchikey_overlap_by_eval_cohort": exact_ik_by_cohort,
+        "exact_inchikey_overlap_details": overlap_ik_details,
+        "exact_inchikey_overlap_with_rcsb_nonpolymer_name_count": overlap_with_rcsb_name,
+        "exact_canonical_smiles_overlap_count": exact_smiles_overlap_count,
+        "exact_canonical_smiles_overlap_note": "computed from cached RDKit canonical isomeric SMILES descriptors of train/eval ligand InChIKey sets",
+        "missing_descriptor_counts_unknown": {
+            "train": train_missing_descriptor,
+            "eval_union": eval_missing_descriptor,
+        },
+        "morgan_fp_counts": {
+            "train": len(train_fp_items),
+            "eval_union": len(eval_fp_items),
+            "train_missing_fp_unknown": len(train_iks) - len(train_fp_items),
+            "eval_missing_fp_unknown": len(eval_union) - len(eval_fp_items),
+        },
+        "ecfp4_tanimoto_threshold": MORGAN_TANIMOTO_MIN,
+        "ecfp4_pairs_ge_threshold_count": len(pairs_ge_threshold),
+        "ecfp4_pairs_ge_threshold_same_inchikey_count": same_ik_pairs_ge,
+        "ecfp4_pairs_ge_threshold_non_identical_inchikey_count": non_identical_ik_pairs_ge,
+        "ecfp4_unique_eval_ligands_ge_threshold": len(unique_eval_ligands_ge),
+        "ecfp4_unique_train_ligands_ge_threshold": len(unique_train_ligands_ge),
+        "ecfp4_max_tanimoto": round(max_tanimoto, 6)
+        if max_tanimoto is not None
+        else None,
+        "ecfp4_max_pair": {
+            "eval_ligand_inchikey": max_pair[0] if max_pair else None,
+            "train_ligand_inchikey": max_pair[1] if max_pair else None,
+        },
+        "ecfp4_pairs_ge_threshold_details": pairs_ge_threshold,
+        "per_cohort_ligand_summary": cohort_summary,
+        "common_ligand_caveat": (
+            "Cohort ligand sets include all RCSB nonpolymer chem_comp "
+            "descriptors (common solvents/buffers/ions/metabolites/cofactors) "
+            "plus locally present manifest ligand SMILES; overlaps include "
+            "common RCSB nonpolymer components and therefore are not all "
+            "evidence of active drug-like ligand leakage. Exact overlap "
+            "details with formulas/names are listed for characterization."
+        ),
+        "lit_pcba_full_library_ligand_audit": lit_scan_summary,
+    }
+
+
+def build_funnel_sequence_mismatch_diagnostic(
+    *, sample_size: int = 200
+) -> dict[str, Any]:
+    """Exact 2,616 -> 577 funnel diagnostic plus compact approximate sample."""
+
+    import difflib
+
+    candidates_payload = load_json(CACHE / "candidate_endpoints.json") or {}
+    candidates = candidates_payload.get("records", []) if isinstance(candidates_payload, Mapping) else []
+    rec_by_id = {
+        str(r["record_id"]): r for r in candidates if isinstance(r, Mapping)
+    }
+    seqs = load_json(CACHE / "target_sequences.json") or {}
+    match_payload = load_json(CACHE / "candidate_ligand_matches.json") or {}
+    matches = match_payload.get("matches", {}) if isinstance(match_payload, Mapping) else {}
+    match_summary = match_payload.get("match_summary", {}) if isinstance(match_payload, Mapping) else {}
+    vm = load_json(CACHE / "candidate_verified_metadata.json") or {}
+    vm_records = vm.get("records", {}) if isinstance(vm, Mapping) else {}
+    vm_summary = vm.get("summary", {}) if isinstance(vm, Mapping) else {}
+    entries: dict[str, Any] = {}
+    for fp in sorted((CACHE / "rcsb_full_candidate").glob("*.json")):
+        payload = load_json(fp) or {}
+        if isinstance(payload, Mapping) and isinstance(payload.get("entries"), Mapping):
+            entries.update(payload["entries"])
+    verified_ids: set[str] = set()
+    exact_any_ids: set[str] = set()
+    containment_only_ids: set[str] = set()
+    record_kind_combos: Counter[str] = Counter()
+    mismatch_ids: set[str] = set()
+    occurrence_verified_kinds: Counter[str] = Counter()
+    mismatch_occ_categories: Counter[str] = Counter()
+    mismatch_record_reason_combos: Counter[str] = Counter()
+    verified_occ_count = 0
+    mismatch_occ_count = 0
+    for rid in sorted(matches):
+        rec = rec_by_id.get(rid)
+        if rec is None:
+            mismatch_ids.add(rid)
+            continue
+        tseqs = [
+            normalize_sequence(seqs[h])
+            for h in rec.get("target_sequence_hashes", [])
+            if h in seqs
+        ]
+        rec_kinds: set[str] = set()
+        rec_occ_reasons: Counter[str] = Counter()
+        rec_verify = False
+        for hit in matches[rid]:
+            pid = str(hit.get("pdb_id") or "").lower()
+            ent = entries.get(pid)
+            if not isinstance(ent, Mapping):
+                mismatch_occ_categories["entry_missing"] += 1
+                rec_occ_reasons["entry_missing"] += 1
+                continue
+            sm = _sequence_matches_entry(tseqs, ent)
+            if sm:
+                rec_verify = True
+                verified_occ_count += 1
+                kinds = sorted({m["match_kind"] for m in sm})
+                for k in kinds:
+                    occurrence_verified_kinds[k] += 1
+                    rec_kinds.add(k)
+            else:
+                mismatch_occ_count += 1
+                rec_occ_reasons["mismatch_occurrence"] += 1
+                pes = ent.get("polymer_entities", []) or []
+                pseqs = [
+                    normalize_sequence(pe.get("sequence") or "")
+                    for pe in pes
+                    if isinstance(pe, Mapping)
+                ]
+                pseqs_ge = [s for s in pseqs if len(s) >= 20]
+                tge = [s for s in tseqs if len(s) >= 20]
+                if not pes or not any(pseqs):
+                    mismatch_occ_categories["pdb_no_polymer_entities"] += 1
+                    rec_occ_reasons["pdb_no_polymer_entities"] += 1
+                elif not pseqs_ge and not tge:
+                    mismatch_occ_categories["both_sequences_lt_20aa"] += 1
+                    rec_occ_reasons["both_sequences_lt_20aa"] += 1
+                elif not pseqs_ge:
+                    mismatch_occ_categories["pdb_polymer_entities_all_lt_20aa"] += 1
+                    rec_occ_reasons["pdb_polymer_entities_all_lt_20aa"] += 1
+                elif not tge:
+                    mismatch_occ_categories["target_sequence_lt_20aa_or_missing"] += 1
+                    rec_occ_reasons["target_sequence_lt_20aa_or_missing"] += 1
+                else:
+                    mismatch_occ_categories[
+                        "not_exact_or_containment_both_ge_20aa"
+                    ] += 1
+                    rec_occ_reasons["not_exact_or_containment_both_ge_20aa"] += 1
+        if rec_verify:
+            verified_ids.add(rid)
+            if "exact" in rec_kinds:
+                exact_any_ids.add(rid)
+            else:
+                containment_only_ids.add(rid)
+            record_kind_combos["+".join(sorted(rec_kinds))] += 1
+        else:
+            mismatch_ids.add(rid)
+            mismatch_record_reason_combos["+".join(sorted(rec_occ_reasons))] += 1
+    records_without_ligand_match = len(candidates) - len(matches)
+    kmer_k = 5
+
+    def kmers(seq: str) -> set[str]:
+        return {seq[i : i + kmer_k] for i in range(max(0, len(seq) - kmer_k + 1))}
+
+    mismatch_sorted = sorted(mismatch_ids)
+    n_sample = min(max(0, int(sample_size)), len(mismatch_sorted))
+    sample_indices = (
+        sorted({(i * len(mismatch_sorted)) // n_sample for i in range(n_sample)})
+        if n_sample > 0
+        else []
+    )
+    sample_ids = [mismatch_sorted[i] for i in sample_indices]
+    sample_categories: Counter[str] = Counter()
+    sample_examples: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for rid in sample_ids:
+        rec = rec_by_id.get(rid)
+        if rec is None:
+            sample_categories["record_missing"] += 1
+            continue
+        tseqs = [
+            normalize_sequence(seqs[h])
+            for h in rec.get("target_sequence_hashes", [])
+            if h in seqs and len(normalize_sequence(seqs[h])) >= 20
+        ]
+        best: dict[str, Any] | None = None
+        for hit in matches.get(rid, []):
+            ent = entries.get(str(hit.get("pdb_id") or "").lower())
+            if not isinstance(ent, Mapping):
+                continue
+            for pe in ent.get("polymer_entities", []) or []:
+                if not isinstance(pe, Mapping):
+                    continue
+                pseq = normalize_sequence(pe.get("sequence") or "")
+                if len(pseq) < 20:
+                    continue
+                for tseq in tseqs:
+                    tk = kmers(tseq)
+                    pk = kmers(pseq)
+                    if not tk or not pk:
+                        continue
+                    inter = len(tk & pk)
+                    cov_t = inter / len(tk)
+                    cov_p = inter / len(pk)
+                    score = max(cov_t, cov_p)
+                    if best is None or score > best["score"]:
+                        best = {
+                            "score": score,
+                            "cov_target_kmers": cov_t,
+                            "cov_pdb_kmers": cov_p,
+                            "target_length": len(tseq),
+                            "pdb_length": len(pseq),
+                            "pdb_id": str(hit.get("pdb_id") or ""),
+                            "target_seq": tseq,
+                            "pdb_seq": pseq,
+                        }
+        if best is None:
+            sample_categories["no_comparable_sequence_ge_20aa"] += 1
+            continue
+        score = best["score"]
+        matched_fraction = None
+        if score >= 0.5:
+            sm = difflib.SequenceMatcher(
+                None, best["target_seq"], best["pdb_seq"], autojunk=False
+            )
+            matched = sum(b.size for b in sm.get_matching_blocks())
+            matched_fraction = matched / max(
+                best["target_length"], best["pdb_length"], 1
+            )
+        if score >= 0.9:
+            category = "near_ge_0.9_5mer_containment"
+        elif score >= 0.6:
+            category = "related_0.6_0.9_5mer_containment"
+        elif score >= 0.3:
+            category = "weak_related_0.3_0.6_5mer_containment"
+        else:
+            category = "unrelated_lt_0.3_5mer_containment"
+        sample_categories[category] += 1
+        if len(sample_examples[category]) < 5:
+            sample_examples[category].append(
+                {
+                    "record_id": rid,
+                    "pdb_id": best["pdb_id"],
+                    "target_length": best["target_length"],
+                    "pdb_polymer_length": best["pdb_length"],
+                    "kmer5_containment_score": round(score, 4),
+                    "sequence_matcher_matched_fraction": round(matched_fraction, 4)
+                    if matched_fraction is not None
+                    else None,
+                }
+            )
+    dedup = load_json(CACHE / "candidate_deduped.json") or {}
+    leak = load_json(CACHE / "leakage_final.json") or {}
+    mmcif = load_json(CACHE / "candidate_mmcif_confirmed.json") or {}
+    return {
+        "schema": "betelgeuze.step11_stage1_1_funnel_sequence_mismatch_diagnostic/1.0.0",
+        "generated_at_utc": now_utc(),
+        "exact_counts": {
+            "candidate_endpoint_records_total": len(candidates),
+            "records_with_ligand_match": len(matches),
+            "records_without_ligand_match": records_without_ligand_match,
+            "cached_match_summary": dict(match_summary),
+            "cached_match_summary_consistent": bool(
+                match_summary.get("records_with_ligand_match") == len(matches)
+                and match_summary.get("records_without_ligand_match")
+                == records_without_ligand_match
+            ),
+            "records_verified_after_sequence_check": len(verified_ids),
+            "records_with_no_verifying_sequence_match": len(mismatch_ids),
+            "cached_verified_summary": dict(vm_summary),
+            "cached_verified_records_match_recomputed": bool(
+                set(vm_records) == verified_ids
+            ),
+            "verified_records_with_any_exact_sequence_match": len(exact_any_ids),
+            "verified_records_containment_only_no_exact_match": len(
+                containment_only_ids
+            ),
+            "verified_record_match_kind_combinations": dict(
+                sorted(record_kind_combos.items())
+            ),
+            "verified_pdb_occurrences_recomputed": verified_occ_count,
+            "verified_occurrence_match_kinds_non_exclusive": dict(
+                sorted(occurrence_verified_kinds.items())
+            ),
+            "mismatch_pdb_occurrences_recomputed": mismatch_occ_count,
+            "mismatch_occurrence_categories_exact": dict(
+                sorted(mismatch_occ_categories.items())
+            ),
+            "mismatch_record_reason_combinations_exact": dict(
+                sorted(mismatch_record_reason_combos.items())
+            ),
+            "mmcif_confirmed_records": mmcif.get("confirmed_record_count"),
+            "mmcif_confirmed_pdbs": mmcif.get("confirmed_pdb_count"),
+            "dedup_kept_groups": (dedup.get("dedup_summary", {}) or {}).get(
+                "kept_groups"
+            )
+            if isinstance(dedup, Mapping)
+            else None,
+            "leakage_clean_groups": leak.get("final_clean_group_count")
+            if isinstance(leak, Mapping)
+            else None,
+            "leakage_flagged_groups": leak.get("final_flagged_group_count")
+            if isinstance(leak, Mapping)
+            else None,
+        },
+        "approximate_sample_audit": {
+            "method": "deterministic evenly-spaced sample of sorted mismatch record_ids; compare 5-mer containment between every BindingDB target sequence >=20 aa and every ligand-matched PDB polymer entity sequence >=20 aa; best score per record; categories are approximate estimates; SequenceMatcher matched-block fraction reported for best score >=0.5",
+            "sample_size": len(sample_ids),
+            "mismatch_records_total": len(mismatch_sorted),
+            "sampling_indices": sample_indices,
+            "sample_record_ids_sha256": sha256_text("\n".join(sample_ids)),
+            "sample_categories_approximate": dict(sorted(sample_categories.items())),
+            "sample_near_match_ge_0.9_count": sample_categories.get(
+                "near_ge_0.9_5mer_containment", 0
+            ),
+            "sample_near_match_ge_0.9_fraction": (
+                round(
+                    sample_categories.get("near_ge_0.9_5mer_containment", 0)
+                    / len(sample_ids),
+                    4,
+                )
+                if sample_ids
+                else None
+            ),
+            "sample_examples": {
+                k: v for k, v in sorted(sample_examples.items())
+            },
+            "approximate_not_exact": True,
+            "interpretation": "High 5-mer containment near matches indicate false-rejection risk from strict exact/containment sequence matching (isoform/construct truncation/numbering/mutation/entity choice); ligand-matched PDBs may also reflect common/solvent ligands. Estimates are sample-based, not exact all-record rates.",
+        },
+        "exact_vs_approximate_scope": {
+            "exact": "all record/occurrence counts and category counts in exact_counts",
+            "approximate": "near-match fractions/category counts in approximate_sample_audit only (sample-based)",
+        },
+    }
+
+
+def render_rr7_audit_md(audit: Mapping[str, Any]) -> str:
+    span = audit.get("span_vs_legacy", {})
+    roles = audit.get("chain_role_separation", {})
+    ligand = audit.get("ligand_level_rr7_audit", {})
+    funnel = audit.get("funnel_sequence_matching_diagnostic", {})
+    lines = [
+        "# Step 11 Stage 1.1 — W1 RR7 Re-Audit (honest FAIL / INCOMPLETE)",
+        "",
+        f"- **Stage**: `{audit.get('stage')}`; base `{audit.get('base_sha')}`; day0 `{audit.get('day0_commit')}`; worker `{audit.get('worker_sha')}`",
+        f"- **RR7 verdict**: **`{audit.get('rr7_verdict')}`**; `rr7_audit_complete={audit.get('rr7_audit_complete')}`",
+        f"- **Claim flags**: all `False` `{json.dumps(audit.get('claim_flags'), sort_keys=True)}`",
+        f"- **Raw m8**: `{audit.get('raw_file', {}).get('path')}`",
+        f"  - SHA-256 actual `{audit.get('raw_file', {}).get('sha256_actual')}` vs meta `{audit.get('raw_file', {}).get('sha256_meta')}` (matches=`{audit.get('raw_file', {}).get('sha256_matches_meta')}`); frozen expected match=`{audit.get('raw_file', {}).get('sha256_matches_expected')}`",
+        "",
+        "## Span-based vs legacy aggregation",
+        "",
+        f"- Total hits `{span.get('total_hits')}`; local fident>=0.30 `{span.get('local_fident_ge_0_30_count')}`",
+        f"- Span `is_full_chain_hit(0.30,0.80)` count **`{span.get('span_full_chain_count')}`**",
+        f"- Legacy `is_legacy_alnlen_full_chain_hit(0.30,0.80)` diagnostic count **`{span.get('legacy_alnlen_full_chain_count')}`** (difference `{span.get('legacy_minus_span_difference')}`; all due span coverage <0.80 for at least one side despite gap-inflated alnlen ratio)",
+        f"- Exact identical sequence-hash pairs `{span.get('identical_sequence_hash_pair_count')}`; max fident observed `{span.get('max_fident_observed')}`; unique train/eval sequences with span full-chain hits `{span.get('unique_train_sequences_with_span_full_chain_hit')}` / `{span.get('unique_eval_sequences_with_span_full_chain_hit')}`",
+        f"- Gap-inflated pairs (`alnlen>qlen or alnlen>tlen`): total `{span.get('gap_inflated', {}).get('total')}`, fident>=0.30 `{span.get('gap_inflated', {}).get('fident_ge_0_30')}`, legacy-full `{span.get('gap_inflated', {}).get('legacy_full')}`, span-full `{span.get('gap_inflated', {}).get('span_full')}`",
+        "",
+        "## Chain-role separation (local 3D only)",
+        "",
+        f"- Prior metadata sequences reconstructed `{roles.get('prior_metadata_sequence_reconstruction', {}).get('reconstructed_unique_sequence_count')}` (matches prior_cohorts=`{roles.get('prior_metadata_sequence_reconstruction', {}).get('prior_cohorts_unique_sequence_count')}`; reproducible=`{roles.get('prior_metadata_sequence_reconstruction', {}).get('reproducible')}`)",
+        f"- Local 3D observations: chains `{roles.get('chain_role_classification', {}).get('chain_observation_count')}`, contacting `{roles.get('chain_role_classification', {}).get('chain_observation_contacting_count')}`, non-contact `{roles.get('chain_role_classification', {}).get('chain_observation_non_contact_count')}`; mixed-role prior sequences `{roles.get('chain_role_classification', {}).get('mixed_role_sequence_count')}`",
+        f"- Prior sequence roles (all {roles.get('chain_role_classification', {}).get('prior_sequence_total')}): `{json.dumps(roles.get('chain_role_classification', {}).get('prior_sequence_role_counts'), sort_keys=True)}`",
+        f"- Span full-chain 597-pair role breakdown: any unknown `{roles.get('span_full_chain_597_role_breakdown', {}).get('pairs_with_any_unknown_role')}`, both unknown `{roles.get('span_full_chain_597_role_breakdown', {}).get('pairs_both_unknown_role')}`, both actual contacting `{roles.get('span_full_chain_597_role_breakdown', {}).get('pairs_both_roles_actual_contacting')}`, at least one actual contacting `{roles.get('span_full_chain_597_role_breakdown', {}).get('pairs_at_least_one_side_actual_contacting')}`",
+        "- **Not all 597/611 span/legacy full-chain pairs are confirmed ligand-binding target leaks**; 3D verification is incomplete (only local CIFs + 300 Sealed-R3/R4 cases; prior-side 3D contact extraction not executed).",
+        "",
+        "## Ligand-level RR7 audit",
+        "",
+        f"- Train/eval ligand InChIKey overlap `{ligand.get('exact_inchikey_overlap_count')}`; exact canonical SMILES overlap `{ligand.get('exact_canonical_smiles_overlap_count')}`; ECFP4 Tanimoto>=0.85 pairs `{ligand.get('ecfp4_pairs_ge_threshold_count')}` (max `{ligand.get('ecfp4_max_tanimoto')}`; same-IK `{ligand.get('ecfp4_pairs_ge_threshold_same_inchikey_count')}`, non-identical-IK `{ligand.get('ecfp4_pairs_ge_threshold_non_identical_inchikey_count')}`)",
+        f"- Missing descriptor counts (UNKNOWN) `{json.dumps(ligand.get('missing_descriptor_counts_unknown'), sort_keys=True)}`; LIT full library `{ligand.get('lit_pcba_full_library_ligand_audit', {}).get('rr7_full_library_ligand_audit_status')}` (not re-scanned; do not overclaim)",
+        f"- Common-ligand caveat: {ligand.get('common_ligand_caveat')}",
+        "",
+        "## Funnel 2,616 -> 577 sequence-matching diagnostic",
+        "",
+        f"- Exact: records with ligand match `{funnel.get('exact_counts', {}).get('records_with_ligand_match')}` -> verified `{funnel.get('exact_counts', {}).get('records_verified_after_sequence_check')}`; no verifying sequence match `{funnel.get('exact_counts', {}).get('records_with_no_verifying_sequence_match')}`; verified exact-any `{funnel.get('exact_counts', {}).get('verified_records_with_any_exact_sequence_match')}`, containment-only `{funnel.get('exact_counts', {}).get('verified_records_containment_only_no_exact_match')}`",
+        f"- Mismatch occurrence categories exact `{json.dumps(funnel.get('exact_counts', {}).get('mismatch_occurrence_categories_exact'), sort_keys=True)}`",
+        f"- Approximate sample `{funnel.get('approximate_sample_audit', {}).get('sample_size')}` records: categories `{json.dumps(funnel.get('approximate_sample_audit', {}).get('sample_categories_approximate'), sort_keys=True)}`",
+        "",
+        "## Verdict basis / unknowns",
+        "",
+        f"- Conditions: `{json.dumps(audit.get('verdict_conditions'), sort_keys=True)}`",
+        f"- Resolution: {audit.get('resolution_statement')}",
+    ]
+    for item in audit.get("remaining_unknowns", []):
+        lines.append(f"- Unknown: {item}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_rr7_stage1_1_audit(
+    worker_sha: str = "",
+    *,
+    write_files: bool = True,
+    include_pair_details: bool = True,
+) -> tuple[dict[str, Any], str]:
+    """Re-aggregate the existing RR7 raw m8 with shared core (no run)."""
+
+    resolved_worker = _resolve_worker_sha(worker_sha)
+    rr_dir = MMSEQS_DIR / "rr7_train_vs_eval"
+    meta_path = rr_dir / "meta.json"
+    out_path = rr_dir / "search.m8"
+    meta = load_json(meta_path)
+    if not isinstance(meta, Mapping) or not out_path.is_file():
+        raise RuntimeError(f"RR7 raw search.m8/meta missing: {out_path}")
+    actual_sha = sha256_file(out_path)
+    meta_sha = str(meta.get("output_sha256") or "")
+    hits = parse_mmseqs_file(out_path, columns=LEGACY_ALIGN_COLUMNS)
+    local_hits = [h for h in hits if is_local_hit(h, LOCAL_MIN_FIDENT)]
+    span_full = [
+        h
+        for h in hits
+        if is_full_chain_hit(h, FULL_CHAIN_MIN_FIDENT, FULL_CHAIN_MIN_COVERAGE)
+    ]
+    legacy_full = [
+        h
+        for h in hits
+        if is_legacy_alnlen_full_chain_hit(
+            h, FULL_CHAIN_MIN_FIDENT, FULL_CHAIN_MIN_COVERAGE
+        )
+    ]
+    span_full_set = {id(h) for h in span_full}
+    legacy_full_set = {id(h) for h in legacy_full}
+    legacy_minus_span = [h for h in legacy_full if id(h) not in span_full_set]
+    span_minus_legacy = [h for h in span_full if id(h) not in legacy_full_set]
+    identical_hits = [h for h in hits if h["query"] == h["target"]]
+    gap_inflated_hits = [
+        h
+        for h in hits
+        if int(h["alnlen"]) > int(h["qlen"]) or int(h["alnlen"]) > int(h["tlen"])
+    ]
+    gap_inflated_fident = [
+        h for h in gap_inflated_hits if is_local_hit(h, LOCAL_MIN_FIDENT)
+    ]
+    gap_inflated_legacy_full = [
+        h
+        for h in gap_inflated_hits
+        if is_legacy_alnlen_full_chain_hit(
+            h, FULL_CHAIN_MIN_FIDENT, FULL_CHAIN_MIN_COVERAGE
+        )
+    ]
+    gap_inflated_span_full = [
+        h
+        for h in gap_inflated_hits
+        if is_full_chain_hit(h, FULL_CHAIN_MIN_FIDENT, FULL_CHAIN_MIN_COVERAGE)
+    ]
+    max_fident = max((h["fident"] for h in hits), default=None)
+    max_hits = [h for h in hits if h["fident"] == max_fident]
+    max_full = max(span_full, key=lambda h: h["fident"], default=None)
+    pc = load_json(PRIOR_COHORTS_CACHE) or {}
+    eval_cohorts = [
+        "CASF-2016-285",
+        "PoseBusters-120",
+        "PB-Unseen-100",
+        "Sealed-R3-180",
+        "Sealed-R4-Drug-120",
+        "LIT-PCBA-10",
+    ]
+    train_cohort = "R3.5-train-4269"
+    train_hashes = set(
+        pc.get("cohorts", {}).get(train_cohort, {}).get("sequence_hashes", [])
+    )
+    eval_hashes_by_cohort = {
+        c: set(pc.get("cohorts", {}).get(c, {}).get("sequence_hashes", []))
+        for c in eval_cohorts
+    }
+    eval_union = set().union(*eval_hashes_by_cohort.values())
+    query_fasta = read_fasta_map(rr_dir / "query.fasta")
+    target_fasta = read_fasta_map(rr_dir / "target.fasta")
+    query_hashes = {_strip_seq_prefix(k) for k in query_fasta}
+    target_hashes = {_strip_seq_prefix(k) for k in target_fasta}
+    seq_to_cohorts = pc.get("sequence_to_cohorts", {})
+    span_full_target_cohort_counts: dict[str, Any] = {}
+    for c in eval_cohorts:
+        c_hashes = eval_hashes_by_cohort[c]
+        c_hits = [
+            h for h in span_full if _strip_seq_prefix(h["target"]) in c_hashes
+        ]
+        span_full_target_cohort_counts[c] = {
+            "sequence_count": len(c_hashes),
+            "span_full_chain_hit_count": len(c_hits),
+            "unique_target_sequences_with_span_full_chain_hit": len(
+                {_strip_seq_prefix(h["target"]) for h in c_hits}
+            ),
+        }
+    legacy_minus_span_details = []
+    for h in legacy_minus_span:
+        qcov = float(h.get("query_span_coverage") or 0.0)
+        tcov = float(h.get("target_span_coverage") or 0.0)
+        reasons = []
+        if qcov < FULL_CHAIN_MIN_COVERAGE:
+            reasons.append("query_span_coverage_lt_0.80")
+        if tcov < FULL_CHAIN_MIN_COVERAGE:
+            reasons.append("target_span_coverage_lt_0.80")
+        legacy_minus_span_details.append(
+            {
+                "query_seq_sha256": _strip_seq_prefix(h["query"]),
+                "target_seq_sha256": _strip_seq_prefix(h["target"]),
+                "fident": h["fident"],
+                "alnlen": h["alnlen"],
+                "qlen": h["qlen"],
+                "tlen": h["tlen"],
+                "qstart": h["qstart"],
+                "qend": h["qend"],
+                "tstart": h["tstart"],
+                "tend": h["tend"],
+                "query_span_coverage": round(qcov, 6),
+                "target_span_coverage": round(tcov, 6),
+                "alnlen_query_ratio": round(float(h.get("alnlen_query_ratio") or 0.0), 6),
+                "alnlen_target_ratio": round(float(h.get("alnlen_target_ratio") or 0.0), 6),
+                "reasons": reasons,
+            }
+        )
+    prior_chunks = _load_rcsb_chunks(CACHE / "rcsb_full_prior")
+    candidate_chunks = _load_rcsb_chunks(CACHE / "rcsb_full_candidate")
+    prior_entries = prior_chunks["entries"]
+    candidate_entries = candidate_chunks["entries"]
+    reconstructed_seq_hashes: dict[str, str] = {}
+    for ent in prior_entries.values():
+        if not isinstance(ent, Mapping):
+            continue
+        for pe in ent.get("polymer_entities", []) or []:
+            seq = normalize_sequence((pe or {}).get("sequence") or "")
+            if len(seq) < 20:
+                continue
+            reconstructed_seq_hashes[sha256_text(seq)] = seq
+    prior_fasta_map = _prior_sequence_fasta_map()
+    reconstruction_keys_match = bool(
+        set(reconstructed_seq_hashes) == set(seq_to_cohorts)
+    )
+    reconstruction_fasta_match = bool(
+        set(prior_fasta_map) == set(reconstructed_seq_hashes)
+        and all(
+            prior_fasta_map.get(h) == reconstructed_seq_hashes.get(h)
+            for h in reconstructed_seq_hashes
+        )
+    )
+    verified_metadata = load_json(CACHE / "candidate_verified_metadata.json") or {}
+    role_classification = classify_rr7_chain_roles(
+        candidate_entries=candidate_entries,
+        prior_entries=prior_entries,
+        prior_cohorts=pc,
+        verified_metadata=verified_metadata,
+    )
+    span_role_breakdown = _rr7_pair_role_breakdown(
+        span_full, role_classification, include_pair_details=include_pair_details
+    )
+    legacy_role_breakdown = _rr7_pair_role_breakdown(
+        legacy_full, role_classification, include_pair_details=False
+    )
+    ligand_audit = build_rr7_ligand_audit(
+        pc,
+        load_json(CACHE / "prior_ligand_rdkit.json") or {},
+        prior_entries,
+    )
+    funnel_diag = build_funnel_sequence_mismatch_diagnostic()
+    old_rr7_cache = load_json(CACHE / "rr7_audit.json") or {}
+    locked_ref = {
+        "source": "step4_r3/leakage_audit_r3.json (Stage 1 existing locked audit reference)",
+        "max_eval_seq_identity": 0.299401,
+        "sequence_identity_threshold": "<0.30",
+        "pdb_overlap_count": 0,
+        "population_definition_present": False,
+        "note": "Earlier locked audit used a restricted reference sequence population; max 0.299401 cannot be directly reconciled without its exact population/definition; this audit does not claim it was arithmetically wrong and does not invalidate R3.5.",
+    }
+    coverage_status = assess_binding_site_3d_coverage().get("status")
+    locked_reconciled = bool(
+        old_rr7_cache.get("existing_locked_audit_reference", {}).get(
+            "population_definition"
+        )
+        or locked_ref.get("population_definition_present")
+    )
+    verdict_conditions = {
+        "no_span_full_chain_pairs_ge_0.30_cov_0.80": bool(len(span_full) == 0),
+        "binding_site_3d_coverage_verified_complete": bool(
+            coverage_status == BINDING_SITE_STATUS_VERIFIED
+        ),
+        "all_span_full_chain_pairs_have_known_3d_chain_role": bool(
+            span_role_breakdown.get("pairs_with_any_unknown_role") == 0
+        ),
+        "ligand_descriptor_coverage_complete": bool(
+            ligand_audit["missing_descriptor_counts_unknown"]["train"] == 0
+            and ligand_audit["missing_descriptor_counts_unknown"]["eval_union"] == 0
+        ),
+        "lit_full_library_re_scanned": bool(
+            ligand_audit["lit_pcba_full_library_ligand_audit"][
+                "rr7_lit_full_1_565_523_rows_rescanned"
+            ]
+        ),
+        "locked_audit_population_reconciled": locked_reconciled,
+    }
+    verdict_pass = bool(all(verdict_conditions.values()))
+    audit = {
+        "schema_id": RR7_AUDIT_STAGE1_1_SCHEMA,
+        "stage": STAGE1_1_STAGE,
+        "kind": "step11_stage1_1_w1_rr7_audit",
+        "generated_at_utc": now_utc(),
+        "base_sha": STAGE1_1_BASE_SHA,
+        "day0_commit": DAY0_COMMIT_SHA,
+        "worker_sha": resolved_worker,
+        "worker_commit_sha": resolved_worker,
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+        "rr7_verdict": "PASS" if verdict_pass else "FAIL",
+        "rr7_audit_complete": verdict_pass,
+        "verdict_conditions": verdict_conditions,
+        "raw_file": {
+            "path": str(out_path),
+            "meta_path": str(meta_path),
+            "bytes": out_path.stat().st_size,
+            "sha256_actual": actual_sha,
+            "sha256_meta": meta_sha or None,
+            "sha256_matches_meta": bool(actual_sha == meta_sha),
+            "sha256_expected_frozen": EXPECTED_RR7_SEARCH_SHA256,
+            "sha256_matches_expected": bool(
+                actual_sha == EXPECTED_RR7_SEARCH_SHA256
+            ),
+            "raw_file_unchanged_reaggregated_without_write": bool(
+                actual_sha == meta_sha == EXPECTED_RR7_SEARCH_SHA256
+            ),
+            "meta_query_count": meta.get("query_count"),
+            "meta_target_count": meta.get("target_count"),
+            "meta_command": meta.get("command"),
+            "meta_returncode": meta.get("returncode"),
+            "method": "existing raw search.m8 re-parsed with shared core.parse_mmseqs_file (12-col legacy align); no MMseqs2 rerun, no raw file modification",
+        },
+        "cohort_mapping": {
+            "train_cohort": train_cohort,
+            "eval_cohorts": eval_cohorts,
+            "query_fasta_sequence_count": len(query_fasta),
+            "target_fasta_sequence_count": len(target_fasta),
+            "query_sequence_set_equals_train_cohort": bool(
+                query_hashes == train_hashes
+            ),
+            "target_sequence_set_equals_eval_union": bool(
+                target_hashes == eval_union
+            ),
+            "train_cohort_sequence_count": len(train_hashes),
+            "eval_union_sequence_count": len(eval_union),
+            "train_eval_sequence_hash_overlap_count": len(
+                train_hashes & eval_union
+            ),
+            "query_sequences_without_train_cohort_mapping": len(
+                {
+                    q
+                    for q in query_hashes
+                    if train_cohort not in seq_to_cohorts.get(q, [])
+                }
+            ),
+            "target_sequences_without_any_eval_cohort_mapping": len(
+                {
+                    t
+                    for t in target_hashes
+                    if not any(c in seq_to_cohorts.get(t, []) for c in eval_cohorts)
+                }
+            ),
+            "span_full_chain_pair_counts_by_eval_cohort": span_full_target_cohort_counts,
+        },
+        "span_vs_legacy": {
+            "thresholds": {
+                "full_chain_min_fident": FULL_CHAIN_MIN_FIDENT,
+                "full_chain_min_span_coverage_each": FULL_CHAIN_MIN_COVERAGE,
+                "local_min_fident": LOCAL_MIN_FIDENT,
+            },
+            "total_hits": len(hits),
+            "local_fident_ge_0_30_count": len(local_hits),
+            "span_full_chain_count": len(span_full),
+            "legacy_alnlen_full_chain_count": len(legacy_full),
+            "legacy_minus_span_difference": len(legacy_full) - len(span_full),
+            "legacy_full_but_not_span_full_count": len(legacy_minus_span),
+            "legacy_full_but_not_span_full_details": legacy_minus_span_details,
+            "span_full_but_not_legacy_full_count": len(span_minus_legacy),
+            "identical_sequence_hash_pair_count": len(identical_hits),
+            "identical_sequence_hash_unique_pair_count": len(
+                {(h["query"], h["target"]) for h in identical_hits}
+            ),
+            "identical_sequence_hash_span_full_count": sum(
+                1 for h in span_full if h["query"] == h["target"]
+            ),
+            "identical_sequence_hash_legacy_full_count": sum(
+                1 for h in legacy_full if h["query"] == h["target"]
+            ),
+            "identical_sequence_hash_all_fident_one": bool(
+                all(h["fident"] == 1.0 for h in identical_hits)
+            )
+            if identical_hits
+            else False,
+            "gap_inflated": {
+                "definition": "alnlen > qlen or alnlen > tlen",
+                "total": len(gap_inflated_hits),
+                "fident_ge_0_30": len(gap_inflated_fident),
+                "legacy_full": len(gap_inflated_legacy_full),
+                "span_full": len(gap_inflated_span_full),
+                "legacy_full_and_span_full": len(
+                    [
+                        h
+                        for h in gap_inflated_legacy_full
+                        if is_full_chain_hit(
+                            h,
+                            FULL_CHAIN_MIN_FIDENT,
+                            FULL_CHAIN_MIN_COVERAGE,
+                        )
+                    ]
+                ),
+            },
+            "max_fident_observed": max_fident,
+            "hits_at_max_fident_count": len(max_hits),
+            "max_fident_full_chain_cov80": max_full["fident"] if max_full else None,
+            "max_full_chain_hit_details": {
+                k: max_full[k]
+                for k in (
+                    "query",
+                    "target",
+                    "fident",
+                    "alnlen",
+                    "qlen",
+                    "tlen",
+                    "qstart",
+                    "qend",
+                    "tstart",
+                    "tend",
+                    "query_span_coverage",
+                    "target_span_coverage",
+                )
+            }
+            if max_full
+            else None,
+            "unique_train_sequences_with_any_hit": len(
+                {h["query"] for h in hits}
+            ),
+            "unique_eval_sequences_with_any_hit": len({h["target"] for h in hits}),
+            "unique_train_sequences_with_local_ge_0_30": len(
+                {h["query"] for h in local_hits}
+            ),
+            "unique_eval_sequences_with_local_ge_0_30": len(
+                {h["target"] for h in local_hits}
+            ),
+            "unique_train_sequences_with_span_full_chain_hit": len(
+                {h["query"] for h in span_full}
+            ),
+            "unique_eval_sequences_with_span_full_chain_hit": len(
+                {h["target"] for h in span_full}
+            ),
+            "unique_train_sequences_with_legacy_full_chain_hit": len(
+                {h["query"] for h in legacy_full}
+            ),
+            "unique_eval_sequences_with_legacy_full_chain_hit": len(
+                {h["target"] for h in legacy_full}
+            ),
+            "existing_stage1_cached_rr7_audit_crosscheck": {
+                "cached_hits_ge_0_30_full_chain_coverage80_count": old_rr7_cache.get(
+                    "hits_ge_0_30_full_chain_coverage80_count"
+                ),
+                "cached_max_fident_observed": old_rr7_cache.get(
+                    "max_fident_observed"
+                ),
+                "note": "Stage 1 cached RR7 used legacy alnlen coverage (611); Stage 1.1 canonical span predicate gives 597.",
+            },
+        },
+        "chain_role_separation": {
+            "prior_metadata_sequence_reconstruction": {
+                "prior_rcsb_metadata_entries": len(prior_entries),
+                "candidate_rcsb_metadata_entries": len(candidate_entries),
+                "prior_metadata_tree": prior_chunks["tree"],
+                "candidate_metadata_tree": candidate_chunks["tree"],
+                "reconstructed_unique_sequence_count": len(
+                    reconstructed_seq_hashes
+                ),
+                "prior_cohorts_unique_sequence_count": len(seq_to_cohorts),
+                "sequence_hash_key_sets_equal": reconstruction_keys_match,
+                "prior_fasta_sequence_sets_and_values_equal": reconstruction_fasta_match,
+                "reproducible": bool(
+                    reconstruction_keys_match and reconstruction_fasta_match
+                ),
+            },
+            "chain_role_classification": role_classification,
+            "span_full_chain_597_role_breakdown": span_role_breakdown,
+            "legacy_full_chain_611_role_breakdown": legacy_role_breakdown,
+            "explicit_scope_statement": "Role classification uses ONLY locally present 3D structures (459 G4 candidate CIF files, of which 458 have ligand/metadata, plus 300 existing local Sealed-R3/R4 receptor+crystal-SDF cases); train R3.5 manifest has 0 local receptor/SDF files and other manifests point to absent /tmp paths. Many sequences/PDBs have no local 3D structure and are UNKNOWN_NO_3D_LOCAL. Therefore this audit does NOT claim all 597 span or 611 legacy full-chain pairs are confirmed ligand-binding target-chain leaks.",
+        },
+        "ligand_level_rr7_audit": ligand_audit,
+        "funnel_sequence_matching_diagnostic": funnel_diag,
+        "existing_locked_audit_reference": locked_ref,
+        "resolution_statement": (
+            "Real MMseqs2 over all-chain RCSB metadata finds span-based full-chain pairs >=0.30 (597) vs legacy alnlen 611, identical sequence-hash pairs 31, and gap-inflated pairs 63 (all gap-inflated span-full); "
+            "the earlier locked audit used a restricted reference sequence population and its max 0.299401 cannot be directly reconciled without its exact population/definition; "
+            "this audit does not claim all 597/611 are confirmed ligand-binding target leaks, does not claim the earlier locked audit was arithmetically wrong, and does not invalidate R3.5; "
+            "RR7 verdict is FAIL/INCOMPLETE because full-chain similarity >=0.30 pairs exist and 3D chain-role/prior-side 3D/LIT full-library coverage remains incomplete/unknown."
+        ),
+        "does_not_claim": [
+            "does NOT claim all 597 span full-chain or 611 legacy full-chain pairs are confirmed ligand-binding target-chain leaks",
+            "does NOT claim prior locked audit max 0.299401 was arithmetically wrong without its matching population/definition",
+            "does NOT claim R3.5 is invalidated",
+            "does NOT claim LIT-PCBA full 1.5M ligand library was re-scanned in RR7 (LIT-PCBA-10 full library ligand audit remains UNKNOWN/not re-executed)",
+            "does NOT claim binding-site 3D coverage is complete (PARTIAL_3D_SITE_UNVERIFIED)",
+        ],
+        "remaining_unknowns": [
+            "Span/legacy full-chain role status for pairs with UNKNOWN_NO_3D_LOCAL sequences; only local 3D structures were inspected (prior-side 3D contact extraction not executed).",
+            "Prior locked audit sequence population/definition is not present in this worktree; exact reconciliation of 0.299401 with 597/611 is UNKNOWN.",
+            "LIT-PCBA full 1,565,523-row ligand library was NOT re-scanned in RR7; only cached cohort ligand sets were audited.",
+            "Common RCSB nonpolymer chem_comp ligands (solvents/buffers/ions/metabolites/cofactors) inflate ligand overlap counts; ligand-level overlaps are not all evidence of active drug-like leakage.",
+            "Funnel 2,616 -> 577 mismatch sample near-match rates are approximate sample estimates, not exact all-record rates.",
+        ],
+    }
+    if write_files:
+        write_json_atomic(RR7_AUDIT_STAGE1_1_JSON, audit)
+        write_json_atomic(RR7_AUDIT_STAGE1_1_CACHE, audit)
+        RR7_AUDIT_STAGE1_1_MD.write_text(
+            render_rr7_audit_md(audit), encoding="utf-8"
+        )
+    file_sha = (
+        sha256_file(RR7_AUDIT_STAGE1_1_JSON)
+        if RR7_AUDIT_STAGE1_1_JSON.is_file()
+        else ""
+    )
+    return audit, file_sha
+
+
+def _git_audit_proof_stage1_1(worker_sha: str) -> dict[str, Any]:
+    if not re.fullmatch(r"[0-9a-f]{40}", worker_sha):
+        raise ValueError(f"worker_sha must be 40-hex commit SHA, got {worker_sha!r}")
+
+    def git(*args: str) -> bytes:
+        return subprocess.check_output(["git", *args], cwd=str(ROOT))
+
+    git("cat-file", "-e", f"{STAGE1_1_BASE_SHA}^{{commit}}")
+    git("cat-file", "-e", f"{DAY0_COMMIT_SHA}^{{commit}}")
+    git("cat-file", "-e", f"{worker_sha}^{{commit}}")
+    git("merge-base", "--is-ancestor", STAGE1_1_BASE_SHA, worker_sha)
+    git("merge-base", "--is-ancestor", DAY0_COMMIT_SHA, worker_sha)
+    protected_paths = [
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+        "rust_engine_v2",
+        "native",
+        "betelgeuze_engine_v2/docking/scorer_v2.py",
+        "betelgeuze_engine_v2/docking/flex_sidechains.py",
+        "benchmarks/oracles/historical_sources/global_orientation_v1",
+        "betelgeuze_engine_v2/io/__init__.py",
+        "betelgeuze_engine_v2/physics/__init__.py",
+        ".github/workflows",
+        "BENCHMARK_CARD.md",
+        "README.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "betelgeuze_product/version.py",
+    ]
+    diff_protected = (
+        git("diff", "--name-only", STAGE1_1_BASE_SHA, worker_sha, "--", *protected_paths)
+        .decode("utf-8")
+        .splitlines()
+    )
+    all_new = sorted(
+        git("diff", "--name-status", STAGE1_1_BASE_SHA, worker_sha)
+        .decode("utf-8")
+        .splitlines()
+    )
+    rescorer_hashes = {}
+    for rel in (
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+    ):
+        base_h = sha256_bytes(git("show", f"{STAGE1_1_BASE_SHA}:{rel}"))
+        worker_h = sha256_bytes(git("show", f"{worker_sha}:{rel}"))
+        cur_h = sha256_file(ROOT / rel)
+        rescorer_hashes[rel] = {
+            "base_sha256": base_h,
+            "worker_sha256": worker_h,
+            "current_worktree_sha256": cur_h,
+            "unchanged": bool(base_h == worker_h == cur_h),
+        }
+    old_stage1_files = [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_splits_manifest.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_qualification.md",
+    ]
+    old_files_changed = (
+        git(
+            "diff",
+            "--name-only",
+            STAGE1_1_BASE_SHA,
+            worker_sha,
+            "--",
+            *old_stage1_files,
+        )
+        .decode("utf-8")
+        .splitlines()
+    )
+    old_manifest_sha = (
+        sha256_file(SPLITS_MANIFEST) if SPLITS_MANIFEST.is_file() else None
+    )
+    old_manifest_base_sha = sha256_bytes(
+        git("show", f"{STAGE1_1_BASE_SHA}:{old_stage1_files[0]}")
+    )
+    return {
+        "base_sha": STAGE1_1_BASE_SHA,
+        "day0_commit": DAY0_COMMIT_SHA,
+        "worker_sha": worker_sha,
+        "current_head": git("rev-parse", "HEAD").decode().strip(),
+        "protected_paths_checked": protected_paths,
+        "protected_paths_changed_base_to_worker": diff_protected,
+        "all_new_or_changed_files_base_to_worker": all_new,
+        "rescorer_hashes": rescorer_hashes,
+        "old_stage1_files_checked": old_stage1_files,
+        "old_stage1_files_changed_base_to_worker": old_files_changed,
+        "old_stage1_manifest_sha256_current": old_manifest_sha,
+        "old_stage1_manifest_sha256_at_base": old_manifest_base_sha,
+        "old_stage1_manifest_sha256_expected": STAGE1_SPLITS_MANIFEST_SHA256,
+        "old_stage1_manifest_unchanged": bool(
+            old_manifest_sha
+            == old_manifest_base_sha
+            == STAGE1_SPLITS_MANIFEST_SHA256
+            and not old_files_changed
+        ),
+        "no_model_weight_or_source_edits": bool(
+            not diff_protected
+            and all(v["unchanged"] for v in rescorer_hashes.values())
+        ),
+    }
+
+
+def collect_stage1_1_input_provenance() -> dict[str, Any]:
+    core_module_path = Path(__file__).with_name("step11_sequence_alignment_core.py")
+    files = [
+        _file_provenance(STAGE1_1_CONTRACT_PATH, role="frozen stage 1.1 contract"),
+        _file_provenance(core_module_path, role="shared alignment core"),
+        _file_provenance(Path(__file__), role="w1 G4 pipeline source"),
+        _file_provenance(SPLITS_MANIFEST, role="original Stage 1 splits manifest (must remain untouched)"),
+        _file_provenance(EVIDENCE_JSON, role="original Stage 1 qualification JSON (must remain untouched)"),
+        _file_provenance(EVIDENCE_MD, role="original Stage 1 qualification MD (must remain untouched)"),
+        _file_provenance(BINDINGDB_ZIP, role="raw BindingDB archive"),
+        _file_provenance(Path(str(BINDINGDB_ZIP) + ".sha256"), role="BindingDB archive sha sidecar"),
+        _file_provenance(MMSEQS_READY, role="MMseqs2 ready marker"),
+    ]
+    stage_commands: dict[str, Any] = {}
+    for stage_name in REQUIRED_MMSEQS_STAGES:
+        stage_dir = MMSEQS_DIR / stage_name
+        meta_path = stage_dir / "meta.json"
+        out_path = stage_dir / "search.m8"
+        files.append(
+            _file_provenance(meta_path, role=f"MMseqs2 stage meta: {stage_name}")
+        )
+        files.append(
+            _file_provenance(out_path, role=f"MMseqs2 stage output m8: {stage_name}")
+        )
+        meta = load_json(meta_path)
+        stage_commands[stage_name] = {
+            "meta_path": str(meta_path),
+            "command": meta.get("command") if isinstance(meta, Mapping) else None,
+            "returncode": meta.get("returncode") if isinstance(meta, Mapping) else None,
+            "query_count": meta.get("query_count") if isinstance(meta, Mapping) else None,
+            "target_count": meta.get("target_count") if isinstance(meta, Mapping) else None,
+            "output_path": meta.get("output_path") if isinstance(meta, Mapping) else None,
+            "output_sha256": meta.get("output_sha256") if isinstance(meta, Mapping) else None,
+            "with_alignment": meta.get("with_alignment") if isinstance(meta, Mapping) else None,
+        }
+    for name in (
+        "candidate_deduped.json",
+        "leakage_final.json",
+        "candidate_binding_sites.json",
+        "target_sequences.json",
+        "candidate_ligand_matches.json",
+        "candidate_verified_metadata.json",
+        "candidate_endpoints.json",
+        "candidate_mmcif_confirmed.json",
+        "prior_cohorts.json",
+        "prior_ligand_rdkit.json",
+        "bindingdb_funnel.json",
+        "splits_result.json",
+        "candidate_leakage_pre_lit.json",
+        "lit_ligand_leakage.json",
+        "rr7_audit.json",
+    ):
+        files.append(
+            _file_provenance(CACHE / name, role=f"cached stage input: {name}")
+        )
+    trees = {
+        "rcsb_full_prior_cache": _tree_digest(CACHE / "rcsb_full_prior", "*.json"),
+        "rcsb_full_candidate_cache": _tree_digest(
+            CACHE / "rcsb_full_candidate", "*.json"
+        ),
+        "sealed_r3_local_cases_dir": {
+            "path": str(SCRATCH / "step4_r3/sealed_r3_cases"),
+            "exists": bool((SCRATCH / "step4_r3/sealed_r3_cases").is_dir()),
+        },
+        "sealed_r4_local_cases_dir": {
+            "path": str(SCRATCH / "step4_r4_gate/sealed_r4_cases"),
+            "exists": bool((SCRATCH / "step4_r4_gate/sealed_r4_cases").is_dir()),
+        },
+    }
+    return {
+        "files": files,
+        "directory_trees": trees,
+        "mmseqs_commands": stage_commands,
+        "commands_executed": [
+            {
+                "stage": "g4_clean_seq_self_align_v2",
+                "command": stage_commands.get(MMSEQS_CLEAN_SELF_ALIGN_V2_STAGE, {}).get("command"),
+                "note": "Single CPU-only MMseqs2 easy-search with alignment among the 33 clean sequences; output written to new versioned persistent stage; existing raw mmseqs stages untouched.",
+            },
+            {
+                "stage": "stage1-1-evidence",
+                "command": "python3 benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py --stage stage1-1-evidence --worker-sha <CODE_SHA>",
+                "note": "No network, no GPU, no torch, no training, no Sealed-R5 docking/inference/RMSD; reads existing caches/raw files only and writes compact evidence JSON/MD.",
+            },
+        ],
+    }
+
+
+def _render_stage1_1_evidence_md(ev: Mapping[str, Any]) -> str:
+    g4 = ev["g4_verdict"]
+    counts = ev["unified_splits_v2"]["counts"]
+    audit = ev["unified_splits_v2"]["unified_split_audit"]
+    license_audit = ev["license_and_provenance"]["raw_license_audit"]
+    mm = ev["mmseqs2"]["attestation"]
+    rr7 = ev["rr7_audit"]
+    funnel = ev["funnel"]["funnel_2616_to_577_sequence_matching_diagnostic"]
+    lines = [
+        "# Step 11 Stage 1.1 — W1 G4 Qualification Evidence (Remediation Only)",
+        "",
+        f"- **Stage**: `{ev['stage']}`; base `{ev['base_sha']}`; day0 `{ev['day0_commit']}`; worker/code commit `{ev['worker_sha']}`",
+        f"- **Claim flags**: all `False` `{json.dumps(ev['claim_flags'], sort_keys=True)}`",
+        f"- **G4_TIER_A_STRICT**: **`{g4['G4_TIER_A_STRICT']}`** (pass=`{g4['G4_TIER_A_STRICT_PASS']}`); failed checks `{g4['failed_checks']}`",
+        f"- **Tier-A independent_eval counts**: `{json.dumps(g4['tier_a_independent_eval_counts'], sort_keys=True)}` (max `{g4['max_tier_a_eval_count']}`, required >= `{g4['min_eval_n']}`)",
+        f"- **Binding-site 3D coverage status**: `{g4['binding_site_3d_coverage_status']}`",
+        f"- **G4_TIER_B_RELAXED**: diagnostic only; promoted=`{g4['G4_TIER_B_RELAXED']['promoted_to_G4_PASS']}`; eval counts `{json.dumps(g4['G4_TIER_B_RELAXED']['independent_eval_counts'], sort_keys=True)}`",
+        f"- **Zero-torch / GPU**: torch imported=`{ev['prohibitions_and_zero_actions']['torch_imported_in_process']}`, GPU jobs=`{ev['prohibitions_and_zero_actions']['gpu_jobs']}`; no training/R4/Sealed-R5 runs/surrogate/version bump/push",
+        "",
+        "## Dynamic G4 verdict (no hardcoded True)",
+        "",
+        f"- Checks: `{json.dumps(g4['checks'], sort_keys=True)}`",
+        f"- Failed checks: `{g4['failed_checks']}`",
+        f"- Blocking reasons: `{json.dumps(g4['blocking_reasons'], sort_keys=True)}`",
+        f"- License cleared: `{g4['license_cleared']}`; real MMseqs2 leakage audit executed: `{g4['real_mmseqs2_leakage_audit_executed']}`; retained leakage zero: `{g4['retained_leakage_zero']}`; binding site status: `{g4['binding_site_3d_coverage_status']}`",
+        "",
+        "## License raw audit",
+        "",
+        f"- BindingDB archive `{license_audit['archive_path']}` sha256 `{license_audit['archive_sha256']}` bytes `{license_audit['archive_bytes']}` sidecar match `{license_audit['sidecar_sha256_matches']}`",
+        f"- Raw rows `{license_audit['rows_total']}`: allowed `{license_audit['allowed_rows']}`, rejected `{license_audit['rejected_rows']}`, raw source counts `{json.dumps(license_audit['raw_source_counts'], sort_keys=True)}`",
+        f"- Retained checks: endpoint records `{license_audit['retained_endpoint_records_checked']}` non-whitelisted `{license_audit['retained_endpoint_non_whitelisted']}`; clean groups `{license_audit['retained_clean_groups_checked']}` backed records `{license_audit['retained_clean_group_records_checked']}` non-whitelisted `{license_audit['retained_clean_group_non_whitelisted']}`; cleared=`{license_audit['cleared']}` rejected_leaked=`{license_audit['rejected_leaked']}`",
+        "",
+        "## MMseqs2 attestation",
+        "",
+        f"- ok=`{mm['ok']}`; ready marker `{mm['ready_marker_path']}` present=`{mm['ready_marker_present']}`; binary `{mm['binary_path']}` sha `{mm['binary_sha256_actual']}` matches receipt=`{mm['binary_sha256_matches_receipt']}`; release `15-6f452`=`{mm['release_contains_15-6f452']}`",
+        f"- Stages: `{json.dumps({k: {'ok': v['ok'], 'output_sha256': v['output_sha256_actual'], 'query_count': v['query_count'], 'target_count': v['target_count']} for k, v in mm['stages'].items()}, sort_keys=True)}`",
+        "",
+        "## Unified single-pass multi-modal splits v2",
+        "",
+        f"- Manifest: `{ev['unified_splits_v2']['path']}` sha256 `{ev['unified_splits_v2']['sha256']}` bytes `{ev['unified_splits_v2']['bytes']}`",
+        f"- Clean groups `{counts['clean_groups']}`; unique sequences `{counts['unique_target_sequences']}`; modal components `{counts['multimodal_component_count']}`; unified components `{counts['unified_component_count']}`; typed edge counts `{json.dumps(counts['typed_edge_counts'], sort_keys=True)}`; PDB-overlap unification constraint edges `{counts['pdb_id_overlap_constraint_edge_count']}`",
+        f"- Split counts `{json.dumps(counts['group_counts_by_split'], sort_keys=True)}`; audit pass=`{audit['pass']}`; violations total=`{audit['counts_by_type']['violations_total']}`; split pairs checked=`{audit['counts_by_type']['split_pairs_checked']}`",
+        f"- Cross-split audit counts: `{json.dumps({k: audit['counts_by_type'][k] for k in ['pdb_id_overlap','ligand_exact_inchikey_overlap','ligand_exact_canonical_smiles_overlap','ligand_ecfp4_tanimoto_overlap','sequence_component_overlap','binding_site_overlap','group_id_split_conflict','record_schema_violation','unresolved_edge_violation']}, sort_keys=True)}`",
+        f"- 3UFU/4CX3 same split=`{ev['unified_splits_v2']['proof_pairs']['3UFU_4CX3_CSFKTRORRCGDRY-XLIONFOSSA-N']['same_split']}`; 3UFV/4CX4 same split=`{ev['unified_splits_v2']['proof_pairs']['3UFV_4CX4_ZWYPXJQSZOXLSP-NQIIRXRSSA-N']['same_split']}`",
+        f"- Old Stage 1 manifest sha256 `{counts['old_v1_manifest_sha256']}` (unchanged from expected=`{counts['old_v1_manifest_sha256_matches_stage1_expected']}`)",
+        "",
+        "## RR7 re-audit (honest FAIL / INCOMPLETE)",
+        "",
+        f"- Audit file: `{rr7['path']}` sha256 `{rr7['sha256']}` bytes `{rr7['bytes']}`; verdict **`{rr7['rr7_verdict']}`** complete=`{rr7['rr7_audit_complete']}`",
+        f"- Span full-chain `{rr7['span_full_chain_count']}` vs legacy alnlen `{rr7['legacy_alnlen_full_chain_count']}`; identical sequence-hash pairs `{rr7['identical_sequence_hash_pair_count']}`; gap-inflated `{json.dumps(rr7['gap_inflated'], sort_keys=True)}`; total hits `{rr7['total_hits']}`; local fident>=0.30 `{rr7['local_fident_ge_0_30_count']}`",
+        f"- Chain-role breakdown 597 pairs: `{json.dumps(rr7['span_full_chain_597_role_breakdown_summary'], sort_keys=True)}`",
+        f"- Ligand audit: exact IK overlap `{rr7['ligand_audit_summary']['exact_inchikey_overlap_count']}`; exact canonical SMILES overlap `{rr7['ligand_audit_summary']['exact_canonical_smiles_overlap_count']}`; ECFP4 >=0.85 pairs `{rr7['ligand_audit_summary']['ecfp4_pairs_ge_threshold_count']}`; max Tanimoto `{rr7['ligand_audit_summary']['ecfp4_max_tanimoto']}`; LIT full library `{rr7['ligand_audit_summary']['lit_full_library_status']}`",
+        "",
+        "## Funnel 2,616 -> 577 sequence-matching diagnostic",
+        "",
+        f"- Exact: records with ligand match `{funnel['exact_counts']['records_with_ligand_match']}`; without ligand match `{funnel['exact_counts']['records_without_ligand_match']}`; verified after sequence check `{funnel['exact_counts']['records_verified_after_sequence_check']}`; no verifying match `{funnel['exact_counts']['records_with_no_verifying_sequence_match']}`",
+        f"- Verified exact-any `{funnel['exact_counts']['verified_records_with_any_exact_sequence_match']}`; containment-only `{funnel['exact_counts']['verified_records_containment_only_no_exact_match']}`; mismatch occurrence categories `{json.dumps(funnel['exact_counts']['mismatch_occurrence_categories_exact'], sort_keys=True)}`",
+        f"- Approximate sample size `{funnel['approximate_sample_audit']['sample_size']}` categories `{json.dumps(funnel['approximate_sample_audit']['sample_categories_approximate'], sort_keys=True)}` (clearly approximate, not exact)",
+        "",
+        "## Honest gaps",
+        "",
+    ]
+    for gap in ev.get("honest_gaps", []):
+        lines.append(f"- {gap}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_stage1_1_evidence(
+    worker_sha: str = "", *, write_files: bool = True
+) -> tuple[dict[str, Any], str]:
+    """Build Stage 1.1 qualification JSON/MD, unified v2 manifest, RR7 audit."""
+
+    resolved_worker = _resolve_worker_sha(worker_sha)
+    coverage = assess_binding_site_3d_coverage()
+    license_audit = audit_raw_license_archive()
+    mmseqs_att = verify_mmseqs2_attestation()
+    prior_audit = audit_prior_leakage_flags()
+    manifest = build_unified_splits_v2(
+        resolved_worker,
+        write_manifest=write_files,
+        coverage_diagnostic=coverage,
+    )
+    rr7_audit, rr7_file_sha = build_rr7_stage1_1_audit(
+        resolved_worker, write_files=write_files, include_pair_details=True
+    )
+    funnel_diag = rr7_audit["funnel_sequence_matching_diagnostic"]
+    if write_files:
+        write_json_atomic(FUNNEL_MISMATCH_DIAG_CACHE, funnel_diag)
+        write_json_atomic(LICENSE_RAW_AUDIT_CACHE, license_audit)
+    assays = sorted({str(r["assay_type"]) for r in manifest["splits"]})
+    tier_a_eval_counts = {
+        assay: sum(
+            1
+            for r in manifest["splits"]
+            if r["tier"] == "Tier-A_Strict"
+            and r["assay_type"] == assay
+            and r["split"] == "independent_eval"
+        )
+        for assay in assays
+    }
+    tier_b_eval_counts = {
+        assay: sum(
+            1
+            for r in manifest["splits"]
+            if r["tier"] == "Tier-B_Relaxed-Conditions"
+            and r["assay_type"] == assay
+            and r["split"] == "independent_eval"
+        )
+        for assay in assays
+    }
+    unified_audit = manifest["unified_split_audit"]
+    leakage_executed = bool(
+        mmseqs_att.get("ok") is True and prior_audit.get("executed") is True
+    )
+    retained_violations = int(
+        prior_audit.get("retained_violations", 0)
+        + len(unified_audit.get("violations", []))
+    )
+    gate_inputs = {
+        "license_result": {
+            "cleared": license_audit["cleared"],
+            "rejected_leaked": license_audit["rejected_leaked"],
+            "archive_sha256": license_audit["archive_sha256"],
+            "raw_whitelist_labels": license_audit["raw_whitelist_labels"],
+            "rows_total": license_audit["rows_total"],
+            "allowed_rows": license_audit["allowed_rows"],
+            "rejected_rows": license_audit["rejected_rows"],
+        },
+        "mmseqs_attestation": {
+            "ok": mmseqs_att["ok"],
+            "failures": mmseqs_att["failures"],
+            "all_stages_ok": mmseqs_att["all_stages_ok"],
+            "binary_sha256_matches_receipt": mmseqs_att[
+                "binary_sha256_matches_receipt"
+            ],
+            "release_contains_15-6f452": mmseqs_att["release_contains_15-6f452"],
+        },
+        "leakage_audit_result": {
+            "executed": leakage_executed,
+            "retained_violations": retained_violations,
+            "prior_clean_groups_checked": prior_audit["clean_group_count"],
+            "prior_clean_groups_with_nonempty_flags": prior_audit[
+                "clean_groups_with_nonempty_flags"
+            ],
+            "unified_v2_audit_violations": len(
+                unified_audit.get("violations", [])
+            ),
+        },
+        "unified_split_audit": {
+            "pass": unified_audit["pass"],
+            "violations": unified_audit["violations"],
+            "counts_by_type": unified_audit["counts_by_type"],
+            "split_pairs": unified_audit["split_pairs"],
+        },
+        "binding_site_coverage_status": coverage["status"],
+        "tier_a_eval_counts": tier_a_eval_counts,
+        "min_eval_n": 200,
+    }
+    gate = evaluate_g4_gate(**gate_inputs)
+    g4_verdict = dict(gate)
+    g4_verdict.update(
+        {
+            "license_cleared": gate["checks"]["license_cleared"],
+            "license_basis": "BindingDB direct-curated rows (CC BY 4.0 raw whitelist) + RCSB PDB CC0 structures; raw archive audited dynamically",
+            "real_mmseqs2_leakage_audit_executed": bool(
+                gate["checks"]["mmseqs_attestation_ok"]
+                and gate["checks"]["leakage_audit_executed"]
+            ),
+            "retained_leakage_zero": gate["checks"]["retained_leakage_zero"],
+            "binding_site_3d_coverage_status": gate[
+                "binding_site_coverage_status"
+            ],
+            "leakage_flagged_removed_before_splits": prior_audit[
+                "flagged_group_count"
+            ],
+            "tier_a_independent_eval_counts": gate["tier_a_eval_counts"],
+            "independent_eval_min_n_required": gate["min_eval_n"],
+            "tier_a_independent_eval_min_n_observed": gate[
+                "max_tier_a_eval_count"
+            ],
+            "G4_TIER_B_RELAXED": {
+                "verdict": "DIAGNOSTIC_ONLY_NOT_QUALIFIED",
+                "promoted_to_G4_PASS": False,
+                "independent_eval_counts": tier_b_eval_counts,
+                "inclusive_superset_counts": manifest[
+                    "tier_b_inclusive_superset_counts"
+                ],
+                "note": "Tier-B Relaxed-Conditions is diagnostic only; never promoted to Tier-A Strict G4 PASS without separate owner approval",
+            },
+            "surrogate_e_v040_used_or_allowed": False,
+            "all_claim_flags": dict(ALL_CLAIM_FLAGS),
+        }
+    )
+    git_proof = _git_audit_proof_stage1_1(resolved_worker)
+    input_prov = collect_stage1_1_input_provenance()
+    manifest_sha = (
+        sha256_file(UNIFIED_SPLITS_V2_JSON)
+        if UNIFIED_SPLITS_V2_JSON.is_file()
+        else None
+    )
+    manifest_bytes = (
+        UNIFIED_SPLITS_V2_JSON.stat().st_size
+        if UNIFIED_SPLITS_V2_JSON.is_file()
+        else None
+    )
+    rr7_bytes = (
+        RR7_AUDIT_STAGE1_1_JSON.stat().st_size
+        if RR7_AUDIT_STAGE1_1_JSON.is_file()
+        else None
+    )
+    if not rr7_file_sha and RR7_AUDIT_STAGE1_1_JSON.is_file():
+        rr7_file_sha = sha256_file(RR7_AUDIT_STAGE1_1_JSON)
+    contract_payload = load_json(STAGE1_1_CONTRACT_PATH) or {}
+    completed_utc = now_utc()
+    span_vs_legacy = rr7_audit["span_vs_legacy"]
+    role_breakdown = rr7_audit["chain_role_separation"][
+        "span_full_chain_597_role_breakdown"
+    ]
+    ligand_audit = rr7_audit["ligand_level_rr7_audit"]
+    old_manifest_proof = {
+        "path": str(SPLITS_MANIFEST),
+        "sha256": git_proof["old_stage1_manifest_sha256_current"],
+        "expected_stage1_sha256": STAGE1_SPLITS_MANIFEST_SHA256,
+        "at_base_sha256": git_proof["old_stage1_manifest_sha256_at_base"],
+        "unchanged": git_proof["old_stage1_manifest_unchanged"],
+    }
+    funnel_ordered = {
+        "rows_total": (load_json(CACHE / "bindingdb_funnel.json") or {})
+        .get("funnel", {})
+        .get("rows_total"),
+        "after_license_direct_bindingdb": license_audit["allowed_rows"],
+        "after_required_valid_pdb_id": (load_json(CACHE / "bindingdb_funnel.json") or {})
+        .get("funnel", {})
+        .get("valid_pdb_rows"),
+        "after_numeric_uncensored_kd_or_ki_endpoint": (load_json(CACHE / "bindingdb_funnel.json") or {})
+        .get("funnel", {})
+        .get("numeric_endpoints_on_valid_pdb_rows"),
+        "after_rdkit_valid_smiles_endpoint": (load_json(CACHE / "bindingdb_funnel.json") or {})
+        .get("funnel", {})
+        .get("numeric_endpoints_candidate_after_rdkit"),
+        "after_rcsb_ligand_chem_comp_match_endpoint_records": funnel_diag[
+            "exact_counts"
+        ]["records_with_ligand_match"],
+        "after_rcsb_ligand_plus_sequence_metadata_endpoint_records": funnel_diag[
+            "exact_counts"
+        ]["records_verified_after_sequence_check"],
+        "after_rcsb_mmcif_structural_confirmation_endpoint_records": funnel_diag[
+            "exact_counts"
+        ]["mmcif_confirmed_records"],
+        "after_rcsb_mmcif_structural_confirmation_unique_pdbs": funnel_diag[
+            "exact_counts"
+        ]["mmcif_confirmed_pdbs"],
+        "after_dedup_kept_groups": funnel_diag["exact_counts"][
+            "dedup_kept_groups"
+        ],
+        "after_leakage_clean_groups": funnel_diag["exact_counts"][
+            "leakage_clean_groups"
+        ],
+        "after_leakage_flagged_groups_removed": funnel_diag["exact_counts"][
+            "leakage_flagged_groups"
+        ],
+    }
+    evidence = {
+        "schema_id": QUALIFICATION_STAGE1_1_SCHEMA,
+        "stage": STAGE1_1_STAGE,
+        "kind": "step11_stage1_1_w1_g4_qualification",
+        "generated_at_utc": completed_utc,
+        "completed_at_utc": completed_utc,
+        "base_sha": STAGE1_1_BASE_SHA,
+        "day0_commit": DAY0_COMMIT_SHA,
+        "worker_sha": resolved_worker,
+        "worker_commit_sha": resolved_worker,
+        "evidence_commit_sha": "RECORDED_SEPARATELY_IN_HANDOFF",
+        "contract": {
+            "path": str(STAGE1_1_CONTRACT_PATH),
+            "sha256": sha256_file(STAGE1_1_CONTRACT_PATH)
+            if STAGE1_1_CONTRACT_PATH.is_file()
+            else None,
+            "schema": contract_payload.get("schema"),
+            "base_commit": contract_payload.get("base_commit"),
+            "stage": contract_payload.get("stage"),
+        },
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+        "prohibitions_and_zero_actions": {
+            "model_training_runs": 0,
+            "r41_training_runs": 0,
+            "weight_or_model_updates": 0,
+            "rescorer_r4_edits": False,
+            "rust_or_native_edits": False,
+            "frozen_physics_edits": False,
+            "protected_path_and_workflow_edits": False,
+            "sealed_r5_docking_runs": 0,
+            "sealed_r5_model_inference_runs": 0,
+            "sealed_r5_rmsd_evaluations": 0,
+            "gpu_jobs": 0,
+            "gpu_commands_executed": 0,
+            "surrogate_e_v040_g4_fallback_used": False,
+            "version_bump": False,
+            "push_pr_tag_executed": False,
+            "stage2_started": False,
+            "torch_imported_in_process": bool("torch" in sys.modules),
+            "zero_torch_runtime": bool("torch" not in sys.modules),
+            "git_proof": git_proof,
+        },
+        "mmseqs2": {
+            "ready_marker_path": str(MMSEQS_READY),
+            "ready_marker_sha256": sha256_file(MMSEQS_READY)
+            if MMSEQS_READY.is_file()
+            else None,
+            "binary_path": str(MMSEQS_BIN),
+            "binary_sha256": sha256_file(MMSEQS_BIN)
+            if MMSEQS_BIN.is_file()
+            else None,
+            "release": (load_json(MMSEQS_READY) or {}).get("release"),
+            "version": (load_json(MMSEQS_READY) or {}).get("version"),
+            "attestation": mmseqs_att,
+            "stage_commands": input_prov["mmseqs_commands"],
+        },
+        "license_and_provenance": {
+            "bindingdb_archive": {
+                "path": str(BINDINGDB_ZIP),
+                "bytes": license_audit["archive_bytes"],
+                "sha256": license_audit["archive_sha256"],
+                "sidecar_path": license_audit["sidecar_path"],
+                "sidecar_sha256_matches": license_audit[
+                    "sidecar_sha256_matches"
+                ],
+            },
+            "license_whitelist_raw_labels": license_audit[
+                "raw_whitelist_labels"
+            ],
+            "canonical_literal_accepted_for_legacy_helpers": CANONICAL_DIRECT_BINDINGDB_LITERAL,
+            "license_whitelist_mapping_policy": "FAIL-CLOSED row-level raw Curation/DataSource whitelist: accept only exact raw direct BindingDB label(s) under CC BY 4.0; canonical literal BindingDB remains accepted only by legacy helper canonical_license_source for backwards-compatible unit tests, never by raw archive audit; reject ChEMBL/Taylor/PubChem/PDSP/BioLiP/etc/blank.",
+            "raw_license_audit": license_audit,
+            "rcsb_license": RCSB_LICENSE,
+        },
+        "unified_splits_v2": {
+            "path": str(UNIFIED_SPLITS_V2_JSON),
+            "sha256": manifest_sha,
+            "bytes": manifest_bytes,
+            "schema_id": manifest["schema_id"],
+            "counts": manifest["counts"],
+            "binding_site_3d_coverage_status": manifest[
+                "binding_site_3d_coverage_status"
+            ],
+            "unified_split_audit": manifest["unified_split_audit"],
+            "component_graph_audit": manifest["component_graph_audit"],
+            "proof_pairs": manifest["proof_pairs"],
+            "old_v1_manifest": old_manifest_proof,
+            "tier_assay_slices_reporting_only": manifest[
+                "tier_assay_slices_reporting_only"
+            ],
+            "governance_audit_inputs_ready": bool(
+                isinstance(
+                    build_unified_split_governance_inputs_v2(manifest), dict
+                )
+                and len(manifest.get("audit_edges", {})) == 5
+            ),
+            "audit_edges_keys": sorted(manifest["audit_edges"].keys()),
+        },
+        "binding_site_3d_coverage": coverage,
+        "leakage_audit": {
+            "real_mmseqs2_executed": bool(
+                mmseqs_att.get("ok") is True
+            ),
+            "retained_leakage_zero": gate["checks"]["retained_leakage_zero"],
+            "prior_leakage_flags_audit": prior_audit,
+            "unified_v2_cross_split_audit": manifest["unified_split_audit"],
+            "thresholds": {
+                "full_chain_identity": FULL_CHAIN_MIN_FIDENT,
+                "full_chain_coverage_each": FULL_CHAIN_MIN_COVERAGE,
+                "binding_site_contact_identity": BINDING_SITE_MIN_IDENTITY,
+                "binding_site_scope": "<=5.0 A heavy atoms; prior side 3D refs incomplete (0 extracted)",
+                "ligand_morgan_ecfp4_tanimoto": MORGAN_TANIMOTO_MIN,
+                "exact_inchikey_or_canonical_smiles": "zero allowed",
+                "pdb_id_overlap": "zero allowed",
+            },
+            "binding_site_contact_extraction": {
+                "source_path": str(CACHE / "candidate_binding_sites.json"),
+                "source_sha256": sha256_file(
+                    CACHE / "candidate_binding_sites.json"
+                )
+                if (CACHE / "candidate_binding_sites.json").is_file()
+                else None,
+                "target_sequence_count": coverage["counts"][
+                    "candidate_target_sequence_count"
+                ],
+                "target_sequences_with_contact_sets": coverage["counts"][
+                    "candidate_sequences_with_contact_sets"
+                ],
+                "total_contact_sets": coverage["counts"][
+                    "candidate_contact_set_total"
+                ],
+                "missing_target_sequence_count": coverage["counts"][
+                    "candidate_missing_target_sequence_count"
+                ],
+                "prior_3d_contact_reference_sets_extracted": coverage["counts"][
+                    "prior_3d_contact_reference_sets_extracted"
+                ],
+                "prior_3d_contact_extraction_executed": coverage["counts"][
+                    "prior_3d_contact_extraction_executed"
+                ],
+            },
+            "rr7_stage1_1_audit_reference": {
+                "path": str(RR7_AUDIT_STAGE1_1_JSON),
+                "sha256": rr7_file_sha,
+                "bytes": rr7_bytes,
+                "rr7_verdict": rr7_audit["rr7_verdict"],
+                "rr7_audit_complete": rr7_audit["rr7_audit_complete"],
+            },
+        },
+        "g4_verdict": g4_verdict,
+        "gate_inputs": gate_inputs,
+        "funnel": {
+            "ordered_count_funnel": funnel_ordered,
+            "funnel_2616_to_577_sequence_matching_diagnostic": funnel_diag,
+        },
+        "rr7_audit": {
+            "path": str(RR7_AUDIT_STAGE1_1_JSON),
+            "md_path": str(RR7_AUDIT_STAGE1_1_MD),
+            "sha256": rr7_file_sha,
+            "bytes": rr7_bytes,
+            "schema_id": rr7_audit["schema_id"],
+            "rr7_verdict": rr7_audit["rr7_verdict"],
+            "rr7_audit_complete": rr7_audit["rr7_audit_complete"],
+            "verdict_conditions": rr7_audit["verdict_conditions"],
+            "raw_file": rr7_audit["raw_file"],
+            "cohort_mapping": rr7_audit["cohort_mapping"],
+            "total_hits": span_vs_legacy["total_hits"],
+            "local_fident_ge_0_30_count": span_vs_legacy[
+                "local_fident_ge_0_30_count"
+            ],
+            "span_full_chain_count": span_vs_legacy["span_full_chain_count"],
+            "legacy_alnlen_full_chain_count": span_vs_legacy[
+                "legacy_alnlen_full_chain_count"
+            ],
+            "legacy_minus_span_difference": span_vs_legacy[
+                "legacy_minus_span_difference"
+            ],
+            "identical_sequence_hash_pair_count": span_vs_legacy[
+                "identical_sequence_hash_pair_count"
+            ],
+            "gap_inflated": span_vs_legacy["gap_inflated"],
+            "max_fident_observed": span_vs_legacy["max_fident_observed"],
+            "unique_train_sequences_with_span_full_chain_hit": span_vs_legacy[
+                "unique_train_sequences_with_span_full_chain_hit"
+            ],
+            "unique_eval_sequences_with_span_full_chain_hit": span_vs_legacy[
+                "unique_eval_sequences_with_span_full_chain_hit"
+            ],
+            "span_full_chain_597_role_breakdown_summary": {
+                k: v
+                for k, v in role_breakdown.items()
+                if k != "span_or_legacy_pair_details"
+            },
+            "legacy_full_chain_611_role_breakdown_summary": {
+                k: v
+                for k, v in rr7_audit["chain_role_separation"][
+                    "legacy_full_chain_611_role_breakdown"
+                ].items()
+                if k != "span_or_legacy_pair_details"
+            },
+            "prior_metadata_sequence_reconstruction": rr7_audit[
+                "chain_role_separation"
+            ]["prior_metadata_sequence_reconstruction"],
+            "local_3d_sources": rr7_audit["chain_role_separation"][
+                "chain_role_classification"
+            ]["local_3d_sources"],
+            "prior_sequence_role_counts": rr7_audit["chain_role_separation"][
+                "chain_role_classification"
+            ]["prior_sequence_role_counts"],
+            "mixed_role_sequence_count": rr7_audit["chain_role_separation"][
+                "chain_role_classification"
+            ]["mixed_role_sequence_count"],
+            "ligand_audit_summary": {
+                "train_nonempty_ligand_inchikey_count": ligand_audit[
+                    "train_nonempty_ligand_inchikey_count"
+                ],
+                "eval_union_nonempty_ligand_inchikey_count": ligand_audit[
+                    "eval_union_nonempty_ligand_inchikey_count"
+                ],
+                "exact_inchikey_overlap_count": ligand_audit[
+                    "exact_inchikey_overlap_count"
+                ],
+                "exact_inchikey_overlap_by_eval_cohort": ligand_audit[
+                    "exact_inchikey_overlap_by_eval_cohort"
+                ],
+                "exact_canonical_smiles_overlap_count": ligand_audit[
+                    "exact_canonical_smiles_overlap_count"
+                ],
+                "ecfp4_pairs_ge_threshold_count": ligand_audit[
+                    "ecfp4_pairs_ge_threshold_count"
+                ],
+                "ecfp4_pairs_ge_threshold_same_inchikey_count": ligand_audit[
+                    "ecfp4_pairs_ge_threshold_same_inchikey_count"
+                ],
+                "ecfp4_pairs_ge_threshold_non_identical_inchikey_count": ligand_audit[
+                    "ecfp4_pairs_ge_threshold_non_identical_inchikey_count"
+                ],
+                "ecfp4_max_tanimoto": ligand_audit["ecfp4_max_tanimoto"],
+                "missing_descriptor_counts_unknown": ligand_audit[
+                    "missing_descriptor_counts_unknown"
+                ],
+                "lit_full_library_status": ligand_audit[
+                    "lit_pcba_full_library_ligand_audit"
+                ]["rr7_full_library_ligand_audit_status"],
+                "common_ligand_caveat": ligand_audit[
+                    "common_ligand_caveat"
+                ],
+            },
+            "existing_locked_audit_reference": rr7_audit[
+                "existing_locked_audit_reference"
+            ],
+            "resolution_statement": rr7_audit["resolution_statement"],
+            "does_not_claim": rr7_audit["does_not_claim"],
+            "remaining_unknowns": rr7_audit["remaining_unknowns"],
+        },
+        "input_provenance": input_prov,
+        "honest_gaps": [
+            "G4_TIER_A_STRICT stays BLOCKED dynamically: binding_site_3d_coverage_status='PARTIAL_3D_SITE_UNVERIFIED' (116/123 candidate target sequences covered; prior-side 3D contact reference sets 0/5084 extracted) and max Tier-A independent_eval count is below 200.",
+            "Unified v2 components include a transparent PDB-ID-overlap unification constraint (shared verified PDB ID 3h0a between two groups) because PDB-ID overlap is not one of the five frozen typed edge labels; final split audit has 0 PDB/IK/SMILES/ECFP4/sequence/site overlaps across all 6 split pairs.",
+            "RR7 verdict FAIL/INCOMPLETE: span full-chain >=0.30 pairs 597 (legacy 611), identical sequence-hash pairs 31, gap-inflated 63 (all span-full); earlier locked audit max 0.299401 uses a restricted reference population and cannot be reconciled without its exact definition; R3.5 not invalidated.",
+            "RR7 chain-role separation is limited to locally present 3D structures (459 candidate CIFs + 300 Sealed-R3/R4 local cases; train R3.5 0 local); 581/597 span pairs include at least one UNKNOWN_NO_3D_LOCAL sequence. Not all 597/611 pairs are confirmed ligand-binding target leaks.",
+            "RR7 ligand-level audit covers cached cohort ligand InChIKeys/RCSB nonpolymer descriptors (including common solvents/buffers/ions/metabolites/cofactors); LIT-PCBA full 1,565,523-row library was NOT re-scanned in RR7 and remains UNKNOWN.",
+            "Funnel 2,616 -> 577: 2,039 records fail strict sequence verification; exact mismatch occurrence categories and an approximate 200-record near-match sample are reported (near-match sample suggests false-rejection risk from construct/isoform/mutation differences; sample estimates are approximate).",
+            "Bindingsite 3D coverage remains PARTIAL_3D_SITE_UNVERIFIED; 7 candidate target sequences lack contact sets and are fail-closed flagged in Stage 1 leakage flagging.",
+            "No new downloads, no GPU, no Torch, no training, no Sealed-R5 docking/inference/RMSD, no surrogate -e_v040, no version bump, no push/PR/tag; original Stage 1 manifest/evidence untouched (sha256 recorded).",
+        ],
+        "resource_budget": {
+            "gpu_jobs": 0,
+            "torch_imported_in_process": bool("torch" in sys.modules),
+            "mmseqs_new_alignment_cpu_stage_executed": bool(
+                manifest["provenance"]["new_clean_self_align_stage_v2"].get(
+                    "created_in_this_run"
+                )
+            ),
+            "new_alignment_cpu_threads": 8,
+            "new_alignment_wall_sec": None,
+            "disk_free_gib_end": round(shutil.disk_usage("/").free / (1024.0 ** 3), 3),
+        },
+    }
+    if write_files:
+        write_json_atomic(STAGE1_1_EVIDENCE_JSON, evidence)
+        STAGE1_1_EVIDENCE_MD.write_text(
+            _render_stage1_1_evidence_md(evidence), encoding="utf-8"
+        )
+    ev_sha = (
+        sha256_file(STAGE1_1_EVIDENCE_JSON)
+        if STAGE1_1_EVIDENCE_JSON.is_file()
+        else ""
+    )
+    return evidence, ev_sha
 
 
 if __name__ == "__main__":
