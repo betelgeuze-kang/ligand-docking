@@ -2,6 +2,42 @@
 
 > **Positioning:** `Betelgeuze v0.13.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`) and opt-in uncalibrated dual-head `R4-PoseVS`. It is a **Public Beta research prototype** (Step10 Wave 10C **Phase A only** built on the `v0.12.0-beta`/`v0.11.0-beta`/`v0.10.0-beta`/`v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
 
+## Step 11 Stage 1.5 Official Benchmark Correction & Overlap-Stratified Disclosure (historical sealed tables preserved unchanged)
+
+> **Critical scientific disclosure:** All historical sealed tables in Sections 1–2 below are preserved verbatim for provenance. However, the Step 11 Stage 1.4/1.5 RR7 binding-chain sequence-overlap audit (MMseqs2 full-chain ≥30% identity / ≥80% span coverage against the 4,269-complex `R3.5` training corpus) identified binding-chain overlap (`BB_OVERLAP`) in **191/815** unique evaluation PDBs under the primary partition (196/815 including 5 co-occurring `UNKNOWN_SEPARATE` cases; 13 `UNKNOWN_SEPARATE`, 611 `BB_OVERLAP_NOT_DETECTED`). **Overall statistical superiority of `R3.5-MC-B0` over `smina` is NOT established in the pooled overlap-not-detected strata.** The prior `PB-Unseen-100` superiority claim on independent unseen targets is **withdrawn** (27/56 vs 27/56, `0.00%p`, `p=1.000`).
+
+### Pooled overlap-stratified re-aggregation (`PB-Valid & <= 2.0 Å`, exact two-sided McNemar)
+
+| Pool | Stratum | N | `R3.5-MC-B0` | `smina --cpu 4` | Delta | Discordant (BG/SM) | Exact McNemar p | Interpretation |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **Drug-like sealed** | Historical overall | 398 | 253 (63.57%) | 229 (57.54%) | +6.03%p | 62/38 | 0.0210 | Unstratified historical headline |
+| **Drug-like sealed** | `BB_OVERLAP` | 122 | 82 (67.21%) | 66 (54.10%) | +13.11%p | 23/7 | 0.00522 | Binding-chain overlap detected |
+| **Drug-like sealed** | **`BB_OVERLAP_NOT_DETECTED`** | **269** | **166 (61.71%)** | **158 (58.74%)** | **+2.97%p** | **39/31** | **0.403** | **Superiority not established** |
+| **Drug-like sealed** | `UNKNOWN_SEPARATE` | 7 | 5 (71.43%) | 5 (71.43%) | 0.00%p | 0/0 | 1.000 | Unresolved chain role separated |
+| **All 4 cohorts pooled** | Historical overall | 485 | 273 (56.29%) | 248 (51.13%) | +5.15%p | 68/43 | 0.0223 | Unstratified historical headline |
+| **All 4 cohorts pooled** | `BB_OVERLAP` | 122 | 82 (67.21%) | 66 (54.10%) | +13.11%p | 23/7 | 0.00522 | Binding-chain overlap detected |
+| **All 4 cohorts pooled** | **`BB_OVERLAP_NOT_DETECTED`** | **356** | **186 (52.25%)** | **177 (49.72%)** | **+2.53%p** | **45/36** | **0.374** | **Superiority not established** |
+| **All 4 cohorts pooled** | `UNKNOWN_SEPARATE` | 7 | 5 (71.43%) | 5 (71.43%) | 0.00%p | 0/0 | 1.000 | Unresolved chain role separated |
+
+### Per-cohort `BB_OVERLAP_NOT_DETECTED` breakdown (`PB-Valid & <= 2.0 Å`)
+
+| Cohort | `BB_OVERLAP_NOT_DETECTED` N | `R3.5-MC-B0` | `smina --cpu 4` | Delta | Discordant (BG/SM) | Nominal McNemar p | Notes |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `CASF-85` | 69 | 38 (55.07%) | 42 (60.87%) | −5.80%p | 7/11 | 0.481 | Negative point estimate vs smina |
+| `PB-120` | 67 | 47 (70.15%) | 40 (59.70%) | +10.45%p | 15/8 | 0.210 | Non-significant |
+| `PB-Unseen-100` | 56 | 27 (48.21%) | 27 (48.21%) | 0.00%p | 8/8 | 1.000 | Prior unseen-target advantage withdrawn |
+| `Sealed-R3` | 164 | 74 (45.12%) | 68 (41.46%) | +3.66%p | 15/9 | 0.307 | Non-significant |
+| `Sealed-R4-Drug` | 77 | 40 (51.95%) | 30 (38.96%) | +12.99%p | 13/3 | 0.0213* | Exploratory post-hoc result (*see caveat) |
+
+- **\*Multiple-comparison & post-hoc caveat (`Sealed-R4-Drug`):** In `Sealed-R4-Drug`, the `+12.99%p` advantage on `BB_OVERLAP_NOT_DETECTED` (`N=77`, `40/77` vs `30/77`, closely tracking the overall `N=120` `+12.50%p`) has nominal exact two-sided McNemar `p=0.0213`. Because this arises from post-hoc stratification across 5 cohorts, illustrative family-wise Bonferroni/Holm adjustment across the 5 cohort tests yields `p_adj=0.10635` (`> 0.05`). It is reported as a positive **exploratory** finding requiring prospective re-verification on a newly frozen independent cohort (`Sealed-R5 Protocol v2`), not as confirmed statistical superiority.
+- **Target-cluster correlation sensitivity (MMseqs2 30%-id / 80%-span sequence clusters, `seed=20261226`, `B=10000`):** Accounting for target correlation confirms that pooled superiority is not established and tempers single-cohort point estimates:
+  - `Drug-like 398` `BB_OVERLAP_NOT_DETECTED` (`N=269`, `K=168` clusters): case-weighted cluster-bootstrap `95% CI [−3.76, +9.57]%p`; equal-weight cluster-macro `+2.12%p [−5.40, +9.62]%p`; deterministic 1-rep-per-cluster `100/168` vs `95/168` (`+2.98%p`, McNemar `p=0.5424`).
+  - `All 4 cohorts` `BB_OVERLAP_NOT_DETECTED` (`N=356`, `K=186` clusters): case-weighted cluster-bootstrap `95% CI [−3.01, +7.81]%p`; cluster-macro `+1.88%p [−4.86, +8.49]%p`; 1-rep-per-cluster `106/186` vs `101/186` (`+2.69%p`, `p=0.5424`).
+  - `Sealed-R4-Drug` `BB_OVERLAP_NOT_DETECTED` (`N=77`, `K=36` clusters): case-weighted cluster-bootstrap `+12.99%p [+1.56, +23.47]%p`, but equal-weight cluster-macro drops to `+9.10%p [−4.86, +23.06]%p` and deterministic 1-rep-per-cluster is `15/36` vs `13/36` (`+5.56%p`, `p=0.6875`).
+  - `PB-Unseen-100` `BB_OVERLAP_NOT_DETECTED` (`N=56`, `K=49` clusters): cluster-macro `0.00%p [−16.33, +16.33]%p`; 1-rep-per-cluster `23/49` vs `23/49` (`0.00%p`, `p=1.0000`).
+- **Scope of `BB_OVERLAP_NOT_DETECTED` (legacy alias `BB_CLEAN`):** This label guarantees only that no RR7 B-B span overlap was detected and that `UNKNOWN_SEPARATE` cases were isolated. It does **not** certify full protein-family independence, binding-site independence, chemical-scaffold independence, or independence of prior model selection. Furthermore, the 51% point-estimate drop in Drug-like pooled delta (`+6.03%p` → `+2.97%p`) must not be attributed wholly to causal training-leakage inflation without accounting for target-difficulty confounding (e.g., `smina` itself rises `+39.79%p` on overlapping `Sealed-R3` targets).
+- **Missing raw predictions & governance status:** Per-case raw predictions for `CASF-2016` (`N=285`) and `LIT-PCBA` remain `RAW_PREDICTIONS_MISSING` and are not stratified or interpolated. Purged training-corpus audit (`P4_FULL_POLYMER_597`) retains `3,744/4,269` (`87.70%`) complexes and `1,509/1,603` (`94.14%`) MMseqs2 span clusters (`525/525` span train PDBs mapped, `0` unmapped train sequence hashes; separately `15` unknown-chain-role pairs out of `597` and `17` failed/unclassified structures; sufficient volume/diversity for future clean retraining, **not** zero-leakage certified). Unified `G6` post-2025 clean independent clusters reach at most **66** under a single policy (`Span B`) and **68** across the union of all 5 evaluated policies (vs target 150 under the currently audited structure pool and evaluated policies; **0** sealed `Sealed-R5` complexes; `G6 = BLOCKED`). `G4 = BLOCKED`; `Stage 2` retraining remains `NO-GO` until `Sealed-R5 Protocol v2` is preregistered and frozen; all five claim flags remain `False`.
+
 ## v0.13.0-beta Step10 Wave 10C Phase A diagnostic note (sealed evidence unchanged / NO training / NO sealed evaluation)
 
 Wave 10C **Phase A only** adds checkpoint v2 integrity, API 5,000-limit/recovery

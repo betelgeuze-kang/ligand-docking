@@ -1,0 +1,2218 @@
+{
+  "base_commit": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+  "branch": "w1/step11-stage1-3-g4-drop",
+  "build_elapsed_sec": 7.239,
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "commercial_source_expansion_assessment": {
+    "concrete_recommendations": [
+      "Owner-authorized acquisition of the full BindingDB CC BY 4.0 direct-curated catalog beyond the local 93,709-row Articles subset (excluding ChEMBL-imported/Taylor rows by raw label audit), followed by the same funnel audit/recovery, 3D CIF confirmation, binding-site ref extraction, prior-cohort leakage filtering, and unified split/gate verification; yield is UNKNOWN until acquired and measured.",
+      "Do not weaken sequence/leakage/3D/split/gate rules: current exact-rule recovery is 0; simulated construct/isoform recovery needs owner-approved formal rule change plus 3D CIF/site verification and still yields 0 clean new groups under strict leakage filters.",
+      "Resolve 3D binding-site verification gaps: extract prior-side 3D contact reference sets (currently 0/5,084 PDBs) and candidate contact sets for any recovered target sequences (currently 116/123 candidate target sequences; recovered targets mostly lack contact sets) so binding_site_3d_coverage_status can move from PARTIAL_3D_SITE_UNVERIFIED toward VERIFIED_3D_COMPLETE; keep PARTIAL until truly complete.",
+      "Legal-cleared commercial source/license strategy: ChEMBL CC BY-SA 3.0 requires legal review of share-alike/derivative obligations and is not commercial-clean under current whitelist; BioLiP/BioLiP2/HiQBind/PDBbind are NC; BindingMOAD/PLINDER license/upstream provenance is UNKNOWN locally; BindingDB CC BY 4.0 direct + RCSB CC0 are the only current commercial-clean whitelist sources.",
+      "Do not expect N>=200 independent_eval Tier-A groups from the current local BindingDB Articles cache alone under Stage 1.2.2 governance: strict recoverable clean new groups=0, projected Tier-A eval counts remain Kd=1/Ki=4, and even non-governing sensitivity upper bounds stay below 200 per assay; new authorized commercial-clean data acquisition and closed 3D-site/leakage gaps are prerequisites."
+    ],
+    "decision_matrix": [
+      {
+        "commercial_usable_under_current_policy": true,
+        "current_policy_whitelist_status": "WHITELISTED_BASELINE",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "measured local Stage 1.2.2 cache; no estimate",
+          "measured": {
+            "candidate_endpoint_records": 2627,
+            "clean_groups": 71,
+            "dedup_kept_groups": 328,
+            "ligand_matched_records": 2616,
+            "sequence_verified_records": 577,
+            "tier_a_clean_groups_by_assay": {
+              "Kd": 5,
+              "Ki": 33
+            },
+            "tier_a_independent_eval_counts": {
+              "Kd": 1,
+              "Ki": 4
+            }
+          }
+        },
+        "experimental_kd_ki_availability": true,
+        "ingestion_status": "BASELINE_ALREADY_INGESTED_STAGE1",
+        "license": "CC BY 4.0 (direct-curated raw label 'Curated from the literature by BindingDB' accepted; ChEMBL/Taylor raw rows rejected)",
+        "license_documentation_basis": "Stage 1 contract + Stage 1.1 raw license audit of local archive sha 46d8c7b8...669 (93,709 rows; 93,023 direct allowed; 686 rejected)",
+        "recommendation": "Retain as current baseline; insufficient for N>=200 independent eval under governance; do not weaken rules.",
+        "source": "BindingDB_Articles_202612_local_snapshot_baseline",
+        "three_d_complex_availability": "Linked RCSB PDB structures (CC0 1.0); locally cached 459 mmCIF files / 458 verified PDBs"
+      },
+      {
+        "commercial_usable_under_current_policy": true,
+        "current_policy_whitelist_status": "WHITELISTED_SOURCE_LICENSE_BUT_FULL_CATALOG_NOT_LOCALLY_ACQUIRED",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_LOCALLY_MEASURABLE",
+          "estimate": null,
+          "reason": "full BindingDB size/row overlap beyond local 93,709-row Articles snapshot is not locally measurable without owner-approved acquisition; no number fabricated; same funnel (exact/containment rule), dedup, 3D confirmation, leakage and split gates would still apply"
+        },
+        "experimental_kd_ki_availability": true,
+        "ingestion_status": "NOT_INGESTED",
+        "license": "CC BY 4.0 for direct-curated BindingDB rows (attribution required); ChEMBL-imported rows inside BindingDB are a separate CC BY-SA 3.0 upstream subset and must be excluded fail-closed",
+        "license_documentation_basis": "Stage 1 contract whitelist BindingDB_direct CC BY 4.0; local archive is Articles 202612 subset only; full catalog terms/row counts beyond local are not present locally",
+        "recommendation": "HIGHEST-PRIORITY owner-authorized acquisition of full BindingDB CC BY 4.0 direct-curated catalog (excluding ChEMBL-imported/Taylor rows via raw label audit), then same funnel audit/recovery + 3D CIF confirmation + binding-site refs + governance verification; only License-compatible affinity expansion path under current policy.",
+        "source": "BindingDB_full_CC_BY_4_0_direct_curated_catalog_beyond_local_Articles_subset",
+        "three_d_complex_availability": "PDB IDs in BindingDB rows link to RCSB PDB (CC0 1.0) structures; 3D complex confirmation requires owner-authorized acquisition/verification of non-local PDB/CIFs"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NOT_COMMERCIAL_CLEAN",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "not locally acquired/audited; strict Kd/Ki-only filtering, target sequence mapping, 3D confirmation and prior-cohort leakage removal would be required; share-alike legal review needed before any derivative use"
+        },
+        "experimental_kd_ki_availability": true,
+        "ingestion_status": "NOT_INGESTED",
+        "license": "CC BY-SA 3.0 (documented in Stage 1 contract; share-alike / derivative obligations)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES: ChEMBL CC BY-SA 3.0 excluded from commercial-clean G4 pool (license_sharealike_or_noncommercial)",
+        "recommendation": "Do NOT ingest under current commercial-clean whitelist; requires owner/legal review of CC BY-SA 3.0 share-alike/derivative obligations and separate license strategy; no definitive legal conclusion made here.",
+        "source": "ChEMBL",
+        "three_d_complex_availability": "Bioactivity database generally text/compound-target records; 3D coordinates not systematically present; linked PDB availability/coverage UNKNOWN without acquisition"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NC",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "NC source not locally acquired; yield not measurable"
+        },
+        "experimental_kd_ki_availability": "PARTIAL/UNKNOWN_DATABASE_SPECIFIC",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "NC (BioLiP2 / BioLiP NC upstream restrictions documented in Stage 1 contract)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES: BioLiP/BioLiP2 NC rejected (license_sharealike_or_noncommercial)",
+        "recommendation": "Exclude from commercial product under current policy unless license changes or separate legal clearance is obtained.",
+        "source": "BioLiP2",
+        "three_d_complex_availability": true
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NC",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "NC source not locally acquired; yield not measurable"
+        },
+        "experimental_kd_ki_availability": "PARTIAL/UNKNOWN_DATABASE_SPECIFIC",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "NC (BioLiP upstream restrictions documented in Stage 1 contract)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES: BioLiP NC",
+        "recommendation": "Exclude from commercial product under current policy; upstream of HiQBind also NC.",
+        "source": "BioLiP",
+        "three_d_complex_availability": true
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "NOT_WHITELISTED_LICENSE_UNKNOWN",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "no local data; cannot estimate Tier-A yield or leakage overlap"
+        },
+        "experimental_kd_ki_availability": "YES_BINDING_AFFINITY_ANNOTATIONS (Kd/Ki/IC50 etc.; exact Kd/Ki separation UNKNOWN without acquisition)",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "UNKNOWN_NOT_DOCUMENTED_IN_LOCAL_CONTRACT_OR_CACHE",
+        "license_documentation_basis": "No BindingMOAD license text or white-list entry is present in local Stage 1 contract/evidence; external license verification requires owner/legal review; fail-closed not whitelisted",
+        "recommendation": "Do not ingest until license text/commercial rights and upstream PDB-derived provenance are documented and owner/legal approved; treat as fail-closed not whitelisted.",
+        "source": "BindingMOAD",
+        "three_d_complex_availability": "YES_PDB_DERIVED_COMPLEXES (availability of local data not acquired; specific terms UNKNOWN)"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "NOT_WHITELISTED_LICENSE_UNKNOWN",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "no local data; upstream labels may inherit PDBbind/ChEMBL/other restrictions; yield and leakage overlap UNKNOWN"
+        },
+        "experimental_kd_ki_availability": "UNKNOWN_DERIVED_UPSTREAM_LABELS",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "UNKNOWN_NOT_DOCUMENTED_IN_LOCAL_CONTRACT_OR_CACHE",
+        "license_documentation_basis": "No PLINDER license/upstream-provenance statement is present in local Stage 1 contract/evidence; external license verification requires owner/legal review; fail-closed not whitelisted",
+        "recommendation": "Do not ingest; owner/legal must verify actual license and upstream affinity-label provenance/restrictions before any consideration; treat as fail-closed not whitelisted.",
+        "source": "PLINDER",
+        "three_d_complex_availability": "YES_PROTEIN_LIGAND_INTERACTION_STRUCTURES (exact local acquisition/terms UNKNOWN)"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NC",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "NC source not locally acquired; yield not measurable"
+        },
+        "experimental_kd_ki_availability": true,
+        "ingestion_status": "NOT_INGESTED",
+        "license": "NC (PDBbind v2020 non-commercial restrictions documented in Stage 1 contract)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES: PDBbind NC rejected (license_sharealike_or_noncommercial)",
+        "recommendation": "Exclude from commercial product under current policy unless separate commercial license is obtained/legal cleared.",
+        "source": "PDBbind",
+        "three_d_complex_availability": true
+      },
+      {
+        "already_used_in_stage1_as_cc0_structure_source": true,
+        "commercial_usable_under_current_policy": true,
+        "current_policy_whitelist_status": "WHITELISTED_STRUCTURE_SOURCE",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "NOT_AN_AFFINITY_SOURCE; structure/coordinate source for 3D confirmation and binding-site refs",
+          "measured": null
+        },
+        "experimental_kd_ki_availability": false,
+        "ingestion_status": "NOT_INGESTED",
+        "license": "CC0 1.0 (documented in Stage 1 contract)",
+        "license_documentation_basis": "Stage 1 contract whitelist RCSB_PDB CC0 1.0; local Stage 1/1.1 uses RCSB metadata/mmCIF cache",
+        "recommendation": "Continue as commercial-clean CC0 structure/3D confirmation source; does not add Kd/Ki labels by itself.",
+        "source": "RCSB_PDB_wwPDB",
+        "three_d_complex_availability": true
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NOT_WHITELISTED",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "not whitelisted; no local acquisition"
+        },
+        "experimental_kd_ki_availability": "MIXED_BIOASSAY_DATA; strict Kd/Ki availability UNKNOWN",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "Not whitelisted under current policy (Stage 1 contract rejected/not whitelisted; compound/bioassay terms require separate review)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES PubChem rejected/not whitelisted",
+        "recommendation": "Exclude under current whitelist; separate legal/license review required before any policy change.",
+        "source": "PubChem",
+        "three_d_complex_availability": "LIMITED/UNKNOWN_3D_COMPLEX_COVERAGE"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NOT_WHITELISTED",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "not whitelisted; no local acquisition"
+        },
+        "experimental_kd_ki_availability": "PARTIAL/UNKNOWN",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "NC/not whitelisted under current policy (Stage 1 contract rejected/not whitelisted)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES PDSP rejected/not whitelisted",
+        "recommendation": "Exclude under current whitelist; separate legal/license review required.",
+        "source": "PDSP",
+        "three_d_complex_availability": "LIMITED/UNKNOWN"
+      },
+      {
+        "commercial_usable_under_current_policy": false,
+        "current_policy_whitelist_status": "REJECTED_NC",
+        "expected_tier_a_strict_yield_after_prior_leakage_removal": {
+          "basis": "UNKNOWN_NOT_INGESTED",
+          "estimate": null,
+          "reason": "NC upstream; no local acquisition"
+        },
+        "experimental_kd_ki_availability": "PARTIAL/UNKNOWN",
+        "ingestion_status": "NOT_INGESTED",
+        "license": "BioLiP NC upstream rejected (documented in Stage 1 contract)",
+        "license_documentation_basis": "Stage 1 contract REJECTED_SOURCE_LICENSES HiQBind BioLiP NC upstream",
+        "recommendation": "Exclude from commercial product under current policy.",
+        "source": "HiQBind",
+        "three_d_complex_availability": true
+      }
+    ],
+    "legal_scope_statement": "Only documented local contract/license labels and cached evidence are used; no definitive legal conclusions are made; commercial usability under current policy reflects the frozen Stage 1 whitelist only; external license texts for BindingMOAD/PLINDER (and full BindingDB catalog terms beyond local snapshot) require owner/legal verification.",
+    "no_license_restricted_ingestion": true,
+    "no_network_no_new_downloads": true,
+    "zero_spin": true
+  },
+  "false_rejection_audit": {
+    "aligned_below_0.30": 112,
+    "alignment_method": {
+      "binary_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+      "binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+      "command": [
+        "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "easy-search",
+        "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/query.fasta",
+        "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/target.fasta",
+        "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits.m8",
+        "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/tmp",
+        "--min-seq-id",
+        "0.25",
+        "-c",
+        "0.0",
+        "--cov-mode",
+        "0",
+        "-e",
+        "100000",
+        "-s",
+        "7.5",
+        "--max-seqs",
+        "20000",
+        "--threads",
+        "4",
+        "--format-output",
+        "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+      ],
+      "filtered_relevant_hits_rows_from_meta": 3188,
+      "params": {
+        "evalue": 100000,
+        "max_seqs": 20000,
+        "min_seq_id": 0.25,
+        "sensitivity": 7.5,
+        "threads": 4
+      },
+      "parsed_with_shared_core": "step11_sequence_alignment_core.parse_mmseqs_file (LEGACY_ALIGN_WITH_ALIGNMENT_COLUMNS)",
+      "query_target_construction": "query = 483 unique BindingDB target sequences of 2,039 dropped records; target = 9,545 unique PDB polymer entity sequences length>=20 aa from the dropped records' own ligand-matched PDB entries; search hits filtered to record's own target-sequence/PDB-polymer-sequence pairs before per-record aggregation",
+      "raw_hits_rows_total": 235981,
+      "relevant_filtered_hits_rows": 3188,
+      "remaining_approximation": "MMseqs2 heuristic prefilter (sensitivity 7.5) with min-seq-id floor 0.25; no-hit means no local alignment >=0.25 at this sensitivity; full Smith-Waterman differences below this floor are not expected to affect >=0.30/>=0.90/>=0.95 threshold counts materially; 81 dropped records have at least one PDB polymer occurrence whose entities are all <20 aa and were excluded from alignment by the >=20 aa rule; counts are exact relative to this declared search sensitivity.",
+      "short_alignments_excluded_spans_lt_20aa": 297,
+      "tool": "MMseqs2 15-6f452 easy-search CPU-only with alignment",
+      "valid_alignment_hits_both_spans_ge_20aa": 2891,
+      "valid_hit_definition": "both aligned query span and target span (1-based inclusive abs(end-start)+1) >=20 aa; queried against the record's own ligand-matched PDB polymer entity sequences"
+    },
+    "any_full_chain_span_hit_ge_0.30_cov_0.80": 830,
+    "any_legacy_alnlen_full_chain_hit_ge_0.30_cov_0.80_diagnostic": 851,
+    "dropped_primary_reason_comparison": {
+      "construct_mutation_chimera_sequence_mismatch": 392,
+      "sequence_identity_or_coverage_threshold_rejection": 877,
+      "unrelated_or_no_homology_sequence": 752
+    },
+    "exact_rule_retained_vs_dropped": {
+      "dropped_records": 2039,
+      "dropped_records_short_chain_only_pdb_occurrence": 81,
+      "dropped_records_with_exact_or_containment_match": 0,
+      "note": "current verify rule is exact equality or bidirectional containment >=20 aa; all 577 retained passed that rule; all 2,039 dropped have zero such matches among their ligand-matched PDB polymer entities",
+      "retained_verified_pdb_occurrences": 1184,
+      "retained_verified_records": 577,
+      "retained_verified_records_containment_only_no_exact_match": 372,
+      "retained_verified_records_with_any_exact_sequence_match": 205
+    },
+    "high_identity_ge0.90_with_any_full_chain_span_hit": 293,
+    "high_identity_ge0.90_without_full_chain_span_hit_partial_or_construct": 113,
+    "no_valid_alignment_hit_at_floor": 641,
+    "plausible_false_rejection_candidates": {
+      "any_full_chain_span_hit_count": 830,
+      "any_full_chain_span_hit_fraction_of_dropped": 0.407062,
+      "caution": "high-identity alignments can arise from common-ligand PDB complexes or homologous proteins; recovery still requires verified 3D complex ligand match and all leakage filters",
+      "definition": "dropped records with a valid local alignment to their own ligand-matched PDB polymer entity sequence at fident>=0.90 (near-identical construct/mutation/chimera/isoform-like variant) or with full-chain span hit >=0.30; plausible candidates for owner review, not asserted as proven false rejections until 3D/leakage/rule review",
+      "fident_ge_0.90_count": 406,
+      "fident_ge_0.90_fraction_of_dropped": 0.199117,
+      "fident_ge_0.95_count": 370,
+      "fident_ge_0.95_fraction_of_dropped": 0.181462,
+      "fident_ge_0.99_count": 329,
+      "fident_ge_0.99_fraction_of_dropped": 0.161354,
+      "true_mismatch_or_unclassified_remainder_below_0.90_or_no_hit": 1633
+    },
+    "threshold_counts_over_all_2039_dropped": {
+      "max_valid_fident_ge_0.25": 1398,
+      "max_valid_fident_ge_0.30": 1286,
+      "max_valid_fident_ge_0.40": 921,
+      "max_valid_fident_ge_0.50": 814,
+      "max_valid_fident_ge_0.60": 674,
+      "max_valid_fident_ge_0.70": 506,
+      "max_valid_fident_ge_0.80": 463,
+      "max_valid_fident_ge_0.85": 443,
+      "max_valid_fident_ge_0.90": 406,
+      "max_valid_fident_ge_0.95": 370,
+      "max_valid_fident_ge_0.98": 350,
+      "max_valid_fident_ge_0.99": 329
+    }
+  },
+  "funnel_accounting": {
+    "equation": {
+      "candidate_endpoint_records": 2627,
+      "dropped_plus_retained_equals_ligand_matched": true,
+      "dropped_records": 2039,
+      "ligand_matched_records": 2616,
+      "records_without_ligand_match": 11,
+      "retained_verified_records": 577
+    },
+    "expanded_per_record_work_file": {
+      "bytes": 3177579,
+      "exists": true,
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/expanded_drop_dissection.json",
+      "sha256": "99af044e356c92a3d69eec0737c65e9647a93d3acdd00c968472a17e37230356"
+    },
+    "partition_invariants": {
+      "all_checks_pass": true,
+      "dropped": 2039,
+      "issues": [],
+      "ligand_matched": 2616,
+      "primary_reason_count": 8,
+      "primary_reason_sum_equals_dropped": true,
+      "retained_plus_dropped_equals_ligand_matched": true,
+      "retained_verified": 577
+    },
+    "primary_reason_count_sum": 2039,
+    "primary_reason_counts": {
+      "construct_mutation_chimera_sequence_mismatch": 392,
+      "isoform_or_accession_parsing_failure": 0,
+      "missing_uniprot_or_pdb_chain_mapping_or_missing_pdb_metadata": 0,
+      "multi_chain_heteromer_or_multi_target_mapping_ambiguity": 18,
+      "obsolete_superseded_or_unreleased_pdb_id": 0,
+      "other_or_unclassified": 0,
+      "sequence_identity_or_coverage_threshold_rejection": 877,
+      "unrelated_or_no_homology_sequence": 752
+    },
+    "primary_reasons_ordered": [
+      {
+        "count": 0,
+        "definition": "Any ligand-matched PDB occurrence is absent from cached RCSB metadata, lacks polymer_entities with non-empty sequences, lacks a release date, or any target_sequence_hashes entry is absent from target_sequences.json.",
+        "examples": [],
+        "percentage_of_dropped": 0.0,
+        "reason": "missing_uniprot_or_pdb_chain_mapping_or_missing_pdb_metadata",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 0
+        },
+        "tier_assay_counts": {}
+      },
+      {
+        "count": 0,
+        "definition": "Any ligand-matched PDB entry is explicitly marked obsolete/superseded/unreleased in cached metadata or has an initial_release_date after the local snapshot cutoff 2026-12-26T00:00:00Z. Cached schema has no obsolete flag field; absent flags are not counted as obsolete.",
+        "examples": [],
+        "percentage_of_dropped": 0.0,
+        "reason": "obsolete_superseded_or_unreleased_pdb_id",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 0
+        },
+        "tier_assay_counts": {}
+      },
+      {
+        "count": 0,
+        "definition": "Target sequence is missing/empty/shorter than 20 aa or contains non-amino-acid characters outside ACDEFGHIKLMNPQRSTVWYBXZUO*. Local BindingDB Articles candidate records expose no UniProt accession/isoform identifier fields; accession-field parsing failures are not observable locally.",
+        "examples": [],
+        "percentage_of_dropped": 0.0,
+        "reason": "isoform_or_accession_parsing_failure",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 0
+        },
+        "tier_assay_counts": {}
+      },
+      {
+        "count": 18,
+        "definition": "Record maps to >1 distinct target chain sequence (multi-target BindingDB row) OR a single ligand-matched PDB entry has >=2 distinct polymer entity sequences each with a valid local alignment fident>=0.90 to the record's target sequence (heteromer/multi-chain entity ambiguity).",
+        "examples": [
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 289,
+              "fident": 0.457,
+              "pdb_id": "2fvd",
+              "qend": 294,
+              "qlen": 303,
+              "qstart": 6,
+              "query_span_coverage": 0.953795,
+              "target_span_coverage": 0.946309,
+              "tend": 285,
+              "tlen": 298,
+              "tstart": 4
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "JRNJNYBQQYBCLE-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": 0.457,
+            "multi_target_record": true,
+            "record_id": "BDB:22964:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              303,
+              295
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 294,
+              "fident": 0.664,
+              "pdb_id": "2fvd",
+              "qend": 294,
+              "qlen": 297,
+              "qstart": 1,
+              "query_span_coverage": 0.989899,
+              "target_span_coverage": 0.983221,
+              "tend": 293,
+              "tlen": 298,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "JRNJNYBQQYBCLE-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": 0.664,
+            "multi_target_record": true,
+            "record_id": "BDB:22990:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              433,
+              297
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 755,
+              "fident": 0.993,
+              "pdb_id": "6uo8",
+              "qend": 918,
+              "qlen": 960,
+              "qstart": 164,
+              "query_span_coverage": 0.786458,
+              "target_span_coverage": 0.990814,
+              "tend": 756,
+              "tlen": 762,
+              "tstart": 2
+            },
+            "heteromer_ambiguous_entity_ge_0_90": true,
+            "ligand_inchikey": "NHVRIDDXGZPJTJ-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 2,
+            "max_valid_fident": 0.993,
+            "multi_target_record": true,
+            "record_id": "BDB:44187:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              960,
+              900
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 543,
+              "fident": 0.998,
+              "pdb_id": "1fk9",
+              "qend": 543,
+              "qlen": 560,
+              "qstart": 1,
+              "query_span_coverage": 0.969643,
+              "target_span_coverage": 1.0,
+              "tend": 543,
+              "tlen": 543,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": true,
+            "ligand_inchikey": "XPOQHMRABVBWPR-ZDUSSCGKSA-N",
+            "ligand_matched_pdb_occurrence_count": 11,
+            "max_valid_fident": 0.998,
+            "multi_target_record": true,
+            "record_id": "BDB:50786:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              440,
+              560
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 560,
+              "fident": 0.998,
+              "pdb_id": "1jkh",
+              "qend": 560,
+              "qlen": 560,
+              "qstart": 1,
+              "query_span_coverage": 1.0,
+              "target_span_coverage": 1.0,
+              "tend": 560,
+              "tlen": 560,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": true,
+            "ligand_inchikey": "XPOQHMRABVBWPR-ZDUSSCGKSA-N",
+            "ligand_matched_pdb_occurrence_count": 11,
+            "max_valid_fident": 0.998,
+            "multi_target_record": true,
+            "record_id": "BDB:50796:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              440,
+              560
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          }
+        ],
+        "percentage_of_dropped": 0.8828,
+        "reason": "multi_chain_heteromer_or_multi_target_mapping_ambiguity",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 1,
+          "identity_0.30_to_0.70": 2,
+          "identity_0.70_to_0.90": 1,
+          "identity_ge_0.90": 14,
+          "identity_ge_0.95": 13,
+          "identity_ge_0.99": 12,
+          "with_any_full_chain_span_hit": 14
+        },
+        "tier_assay_counts": {
+          "Tier-A_Strict|Ki": 5,
+          "Tier-B_Relaxed-Conditions|Ki": 13
+        }
+      },
+      {
+        "count": 392,
+        "definition": "Not in a higher-priority category; best valid local alignment (aligned query and target spans >=20 aa against the record's own ligand-matched PDB polymer entities) has fident>=0.90 but is not exact/containment >=20 aa (near-identical construct/mutation/chimera/isoform-like variant).",
+        "examples": [
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 529,
+              "fident": 0.992,
+              "pdb_id": "4bds",
+              "qend": 557,
+              "qlen": 602,
+              "qstart": 29,
+              "query_span_coverage": 0.878738,
+              "target_span_coverage": 1.0,
+              "tend": 529,
+              "tlen": 529,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "YLJREFDVOIBQDA-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 7,
+            "max_valid_fident": 0.992,
+            "multi_target_record": false,
+            "record_id": "BDB:18028:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              602
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Kd",
+            "best_hit": {
+              "alnlen": 433,
+              "fident": 0.997,
+              "pdb_id": "2a3c",
+              "qend": 433,
+              "qlen": 433,
+              "qstart": 1,
+              "query_span_coverage": 1.0,
+              "target_span_coverage": 1.0,
+              "tend": 433,
+              "tlen": 433,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "BYPFEZZEUUWMEJ-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 6,
+            "max_valid_fident": 0.997,
+            "multi_target_record": false,
+            "record_id": "BDB:18691:Kd",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              433
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Kd",
+            "best_hit": {
+              "alnlen": 433,
+              "fident": 0.997,
+              "pdb_id": "2a3c",
+              "qend": 433,
+              "qlen": 433,
+              "qstart": 1,
+              "query_span_coverage": 1.0,
+              "target_span_coverage": 1.0,
+              "tend": 433,
+              "tlen": 433,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "BYPFEZZEUUWMEJ-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 6,
+            "max_valid_fident": 0.997,
+            "multi_target_record": false,
+            "record_id": "BDB:18692:Kd",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              433
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Kd",
+            "best_hit": {
+              "alnlen": 433,
+              "fident": 0.997,
+              "pdb_id": "2a3c",
+              "qend": 433,
+              "qlen": 433,
+              "qstart": 1,
+              "query_span_coverage": 1.0,
+              "target_span_coverage": 1.0,
+              "tend": 433,
+              "tlen": 433,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "BYPFEZZEUUWMEJ-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 6,
+            "max_valid_fident": 0.997,
+            "multi_target_record": false,
+            "record_id": "BDB:18693:Kd",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              433
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Kd",
+            "best_hit": {
+              "alnlen": 433,
+              "fident": 0.997,
+              "pdb_id": "2a3c",
+              "qend": 433,
+              "qlen": 433,
+              "qstart": 1,
+              "query_span_coverage": 1.0,
+              "target_span_coverage": 1.0,
+              "tend": 433,
+              "tlen": 433,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "BYPFEZZEUUWMEJ-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 6,
+            "max_valid_fident": 0.997,
+            "multi_target_record": false,
+            "record_id": "BDB:18694:Kd",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              433
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          }
+        ],
+        "percentage_of_dropped": 19.2251,
+        "reason": "construct_mutation_chimera_sequence_mismatch",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 392,
+          "identity_ge_0.95": 357,
+          "identity_ge_0.99": 317,
+          "with_any_full_chain_span_hit": 281
+        },
+        "tier_assay_counts": {
+          "Tier-A_Strict|Kd": 43,
+          "Tier-A_Strict|Ki": 114,
+          "Tier-B_Relaxed-Conditions|Kd": 109,
+          "Tier-B_Relaxed-Conditions|Ki": 126
+        }
+      },
+      {
+        "count": 877,
+        "definition": "Not in a higher-priority category; best valid local alignment has 0.30<=fident<0.90 (homologous local alignment rejected by strict exact/containment rule and below near-identical threshold / coverage thresholds).",
+        "examples": [
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 98,
+              "fident": 0.489,
+              "pdb_id": "5upj",
+              "qend": 98,
+              "qlen": 99,
+              "qstart": 1,
+              "query_span_coverage": 0.989899,
+              "target_span_coverage": 0.989899,
+              "tend": 98,
+              "tlen": 99,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "UXCLJNSXDNCIIT-HNNXBMFYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": 0.489,
+            "multi_target_record": false,
+            "record_id": "BDB:1266:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              99
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 44,
+              "fident": 0.318,
+              "pdb_id": "9drs",
+              "qend": 288,
+              "qlen": 361,
+              "qstart": 247,
+              "query_span_coverage": 0.116343,
+              "target_span_coverage": 0.052695,
+              "tend": 142,
+              "tlen": 835,
+              "tstart": 99
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "JWYUFVNJZUSCSM-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 30,
+            "max_valid_fident": 0.318,
+            "multi_target_record": false,
+            "record_id": "BDB:13791:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              361
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 45,
+              "fident": 0.311,
+              "pdb_id": "6zqh",
+              "qend": 193,
+              "qlen": 362,
+              "qstart": 150,
+              "query_span_coverage": 0.121547,
+              "target_span_coverage": 0.043945,
+              "tend": 659,
+              "tlen": 1024,
+              "tstart": 615
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "DGVVWUTYPXICAM-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 793,
+            "max_valid_fident": 0.311,
+            "multi_target_record": false,
+            "record_id": "BDB:13801:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              362
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 329,
+              "fident": 0.854,
+              "pdb_id": "2afx",
+              "qend": 362,
+              "qlen": 362,
+              "qstart": 34,
+              "query_span_coverage": 0.90884,
+              "target_span_coverage": 1.0,
+              "tend": 329,
+              "tlen": 329,
+              "tstart": 1
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "KKKDZZRICRFGSD-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 4,
+            "max_valid_fident": 0.854,
+            "multi_target_record": false,
+            "record_id": "BDB:13807:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              362
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": {
+              "alnlen": 540,
+              "fident": 0.575,
+              "pdb_id": "2cmf",
+              "qend": 574,
+              "qlen": 614,
+              "qstart": 35,
+              "query_span_coverage": 0.879479,
+              "target_span_coverage": 0.983425,
+              "tend": 535,
+              "tlen": 543,
+              "tstart": 2
+            },
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "NECDJQNRWSICKG-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": 0.575,
+            "multi_target_record": false,
+            "record_id": "BDB:15677:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              614
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          }
+        ],
+        "percentage_of_dropped": 43.0113,
+        "reason": "sequence_identity_or_coverage_threshold_rejection",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 778,
+          "identity_0.70_to_0.90": 99,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 535
+        },
+        "tier_assay_counts": {
+          "Tier-A_Strict|Kd": 24,
+          "Tier-A_Strict|Ki": 293,
+          "Tier-B_Relaxed-Conditions|Kd": 100,
+          "Tier-B_Relaxed-Conditions|Ki": 460
+        }
+      },
+      {
+        "count": 752,
+        "definition": "Not in a higher-priority category; no valid local alignment hit at the MMseqs2 search floor, or best valid alignment fident<0.30.",
+        "examples": [
+          {
+            "assay_type": "Ki",
+            "best_hit": null,
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "ZPEIMTDSQAKGNT-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 10,
+            "max_valid_fident": null,
+            "multi_target_record": false,
+            "record_id": "BDB:116:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              479
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": null,
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "HYZJCKYKOHLVJF-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 17,
+            "max_valid_fident": null,
+            "multi_target_record": false,
+            "record_id": "BDB:13774:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              361
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": null,
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "VIHYIVKEECZGOU-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": null,
+            "multi_target_record": false,
+            "record_id": "BDB:13776:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              361
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": null,
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "DVLGIQNHKLWSRU-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 1,
+            "max_valid_fident": null,
+            "multi_target_record": false,
+            "record_id": "BDB:13787:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              361
+            ],
+            "tier_conditions": "Tier-B_Relaxed-Conditions"
+          },
+          {
+            "assay_type": "Ki",
+            "best_hit": null,
+            "heteromer_ambiguous_entity_ge_0_90": false,
+            "ligand_inchikey": "UFULAYFCSOUIOV-UHFFFAOYSA-N",
+            "ligand_matched_pdb_occurrence_count": 13,
+            "max_valid_fident": null,
+            "multi_target_record": false,
+            "record_id": "BDB:13798:Ki",
+            "short_chain_only_pdb_occurrence": false,
+            "target_sequence_lengths": [
+              362
+            ],
+            "tier_conditions": "Tier-A_Strict"
+          }
+        ],
+        "percentage_of_dropped": 36.8808,
+        "reason": "unrelated_or_no_homology_sequence",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 752,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 0
+        },
+        "tier_assay_counts": {
+          "Tier-A_Strict|Kd": 14,
+          "Tier-A_Strict|Ki": 221,
+          "Tier-B_Relaxed-Conditions|Kd": 39,
+          "Tier-B_Relaxed-Conditions|Ki": 478
+        }
+      },
+      {
+        "count": 0,
+        "definition": "Residual records with malformed/invalid alignment feature values or any record not fitting the defined categories (expected 0 in current cache).",
+        "examples": [],
+        "percentage_of_dropped": 0.0,
+        "reason": "other_or_unclassified",
+        "sub_counts": {
+          "below_0.30_or_no_hit": 0,
+          "identity_0.30_to_0.70": 0,
+          "identity_0.70_to_0.90": 0,
+          "identity_ge_0.90": 0,
+          "identity_ge_0.95": 0,
+          "identity_ge_0.99": 0,
+          "with_any_full_chain_span_hit": 0
+        },
+        "tier_assay_counts": {}
+      }
+    ],
+    "secondary_reason_counts_nonexclusive": {
+      "aligned_below_0.30": 112,
+      "any_full_chain_span_hit": 830,
+      "any_legacy_full_chain_hit": 851,
+      "heteromer_ambiguous_entity_ge_0_90": 9,
+      "identity_ge_0.25": 1398,
+      "identity_ge_0.30": 1286,
+      "identity_ge_0.40": 921,
+      "identity_ge_0.50": 814,
+      "identity_ge_0.70": 506,
+      "identity_ge_0.80": 463,
+      "identity_ge_0.90": 406,
+      "identity_ge_0.90_without_full_chain_span_hit": 113,
+      "identity_ge_0.95": 370,
+      "identity_ge_0.99": 329,
+      "multi_entity_pdb_occurrence": 770,
+      "multi_target_record": 16,
+      "no_valid_alignment_hit_at_floor": 641,
+      "short_chain_only_pdb_occurrence": 81
+    },
+    "tier_assay_counts_dropped": {
+      "Tier-A_Strict|Kd": 81,
+      "Tier-A_Strict|Ki": 633,
+      "Tier-B_Relaxed-Conditions|Kd": 248,
+      "Tier-B_Relaxed-Conditions|Ki": 1077
+    }
+  },
+  "generated_at_utc": "2026-12-26T09:42:11Z",
+  "input_provenance": {
+    "commands_executed": [
+      {
+        "command": [
+          "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "easy-search",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/query.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/target.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits.m8",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/tmp",
+          "--min-seq-id",
+          "0.25",
+          "-c",
+          "0.0",
+          "--cov-mode",
+          "0",
+          "-e",
+          "100000",
+          "-s",
+          "7.5",
+          "--max-seqs",
+          "20000",
+          "--threads",
+          "4",
+          "--format-output",
+          "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+        ],
+        "purpose": "CPU-only MMseqs2 alignment of all dropped-record target sequences vs unique long PDB polymer sequences from dropped records' own ligand-matched PDBs; parsed by shared core",
+        "stage": "stage1_3_drop_alignment_v1"
+      },
+      {
+        "command": [
+          "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "easy-search",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/query.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/target.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/search.m8",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/tmp",
+          "--min-seq-id",
+          "0",
+          "-c",
+          "0.0",
+          "--cov-mode",
+          "0",
+          "-e",
+          "10",
+          "-s",
+          "7.5",
+          "--max-seqs",
+          "200",
+          "--threads",
+          "4",
+          "--format-output",
+          "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+        ],
+        "purpose": "CPU-only MMseqs2 alignment of all dropped-record target sequences vs prior cohort sequences for span full-chain / binding-site leakage filters in recovery dry-run",
+        "stage": "stage1_3_dropped_targets_vs_prior_v1"
+      },
+      {
+        "note": "No network, no GPU, no Torch; read-only cache access; writes owned evidence files and persistent work dir",
+        "script": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/step11_stage1_3_g4_funnel_audit.py",
+        "stage": "step11_stage1_3_g4_funnel_audit"
+      }
+    ],
+    "files": [
+      {
+        "bytes": 6103187,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_endpoints.json",
+        "role": "candidate endpoint records",
+        "sha256": "6deb30b22ab3fad28e48ced362da7b826a2630d0508668ad70a25d2b38793cd8"
+      },
+      {
+        "bytes": 19271584,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_ligand_matches.json",
+        "role": "ligand-matched PDB occurrences",
+        "sha256": "ecac9fd04a3bdda1004492c8f925bead2786b241a83d772bcc5ee13b6b43e737"
+      },
+      {
+        "bytes": 721821,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_verified_metadata.json",
+        "role": "verified sequence-matched records",
+        "sha256": "05fa2d2f5ebe5f5df3b47079c8c11e9d84b4e6d3eb0f5e3c6cb69d6bc75c467d"
+      },
+      {
+        "bytes": 1810515,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_mmcif_confirmed.json",
+        "role": "mmCIF-confirmed records/PDBs",
+        "sha256": "2dc42eff451bdc2f5194530b54761a55db7a58f13446262bfc83b7acdce807a2"
+      },
+      {
+        "bytes": 819315,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/target_sequences.json",
+        "role": "BindingDB target sequences",
+        "sha256": "519c8fe459c6733625c0365c644bf5e9cedc1f0c57d1575c13a6c85fbf5f371f"
+      },
+      {
+        "bytes": 1058785,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_deduped.json",
+        "role": "existing Stage 1 dedup groups",
+        "sha256": "9fd67a861d5a5a2e4dff5d8512e05a1014d5b5cdec5ce1a92af2e276582ac448"
+      },
+      {
+        "bytes": 231799,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_binding_sites.json",
+        "role": "candidate binding-site contact sets",
+        "sha256": "b3d0eca6bd71b7f8659c63495512345e742bc0d3afc13fb62357263ccb7ab168"
+      },
+      {
+        "bytes": 913240,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/prior_cohorts.json",
+        "role": "prior cohort sequences/ligands/PDBs",
+        "sha256": "bb8e24c84a2e432563d179722aaeca985e44c0f96a472ae5bc74630ae6022c0c"
+      },
+      {
+        "bytes": 5437575,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/prior_ligand_rdkit.json",
+        "role": "prior cohort ligand descriptors",
+        "sha256": "c70c25ec7b14180b7b134e1a061f4335d97d04a5720f5dc19cfd4ce52e94a199"
+      },
+      {
+        "bytes": 657631,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_leakage_pre_lit.json",
+        "role": "Stage 1 pre-LIT leakage flags",
+        "sha256": "3d0ff590893821b98e96b402b1cbe6179330698eebaac7810e9d31d9124f6440"
+      },
+      {
+        "bytes": 55996,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/leakage_final.json",
+        "role": "Stage 1 final leakage flags",
+        "sha256": "257689993cfb532b41bc7319ba78ad5c35d92cece2ec812b7dc4c35af0958262"
+      },
+      {
+        "bytes": 265071,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/lit_ligand_leakage.json",
+        "role": "Stage 1 LIT-PCBA candidate scan cache",
+        "sha256": "ce9c32a3df74bc4767ad2378eae4d52b689a80ac51071181c986009c3e759550"
+      },
+      {
+        "bytes": 11609,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/funnel_sequence_mismatch_diagnostic_v2.json",
+        "role": "Stage 1.1 funnel diagnostic cache",
+        "sha256": "32eb236f791c653435eb670f2cd0886153e2614093ce8f135fc3a73bc809c6aa"
+      },
+      {
+        "bytes": 99511,
+        "exists": true,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "role": "Stage 1.1 qualification evidence",
+        "sha256": "c6bc75767d029cc95dd982625ec45278e8f7d191562c4bddb6b97127e2b76b52"
+      },
+      {
+        "bytes": 315489,
+        "exists": true,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "role": "Stage 1.1 unified splits v2 manifest",
+        "sha256": "afb2d75d5d7216d194c74ad944f164005fda57c416ea8ca2d6693ed67dab1957"
+      },
+      {
+        "bytes": 8040,
+        "exists": true,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_2_g4_g6_scorecard.json",
+        "role": "Stage 1.2 scorecard",
+        "sha256": "03c01bb9a54f513646100562d5c4b12dc79f78bb46a143411466d33833d22b4a"
+      },
+      {
+        "bytes": 18273207,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/BindingDB_BindingDB_Articles_202612_tsv.zip",
+        "role": "raw BindingDB Articles archive",
+        "sha256": "46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669"
+      },
+      {
+        "bytes": 124196360,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "role": "MMseqs2 15-6f452 binary",
+        "sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7"
+      }
+    ],
+    "rcsb_cc0_cif_dir": {
+      "cif_file_count": 459,
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/rcsb_cc0"
+    },
+    "rcsb_full_candidate_cache_tree": {
+      "file_count": 122,
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/rcsb_full_candidate",
+      "pattern": "*.json",
+      "total_bytes": 25463949,
+      "tree_sha256": "59d3a956b7af168a8e0a1da296e72060904ae7e978a4c55b817e512ab2623793"
+    },
+    "rcsb_full_prior_cache_tree": {
+      "file_count": 51,
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/rcsb_full_prior",
+      "pattern": "*.json",
+      "total_bytes": 8322437,
+      "tree_sha256": "427ba709d623d7672c93a2894d0704e8729e4a048ac67c4670f90dc39944b9fe"
+    },
+    "work_artifacts": {
+      "drop_alignment_stage": {
+        "filtered_hits_bytes": 3265934,
+        "filtered_hits_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits_filtered_relevant.m8",
+        "filtered_hits_sha256": "ed8f7c03f8b45c33d08b4b738e2a5dcf34e090b012d80fde71847611afe3818f",
+        "meta": {
+          "claim_flags": {
+            "calibrated": false,
+            "claim_safe": false,
+            "product_qualified": false,
+            "scientific_validity_green": false,
+            "scientifically_validated": false
+          },
+          "command": [
+            "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+            "easy-search",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/query.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/target.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits.m8",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/tmp",
+            "--min-seq-id",
+            "0.25",
+            "-c",
+            "0.0",
+            "--cov-mode",
+            "0",
+            "-e",
+            "100000",
+            "-s",
+            "7.5",
+            "--max-seqs",
+            "20000",
+            "--threads",
+            "4",
+            "--format-output",
+            "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+          ],
+          "completed_utc": "2026-12-26T09:37:51Z",
+          "evalue": 100000,
+          "filtered_relevant_hits_kept_rows": 3188,
+          "max_seqs": 20000,
+          "min_seq_id": 0.25,
+          "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+          "output_bytes": 345553566,
+          "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits.m8",
+          "output_sha256": "e93711dc2fc4769160e1a95dab5b4c71dc987cfc105e083f66bfb459689aeec0",
+          "query_count": 483,
+          "raw_hits_rows_total": 235981,
+          "raw_result_revalidated_from_existing_file": true,
+          "returncode": 0,
+          "stage": "stage1_3_drop_alignment_v1",
+          "target_count": 9545,
+          "threads": 4
+        },
+        "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/meta.json",
+        "raw_hits_bytes": 345553566,
+        "raw_hits_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1/hits.m8",
+        "raw_hits_sha256": "e93711dc2fc4769160e1a95dab5b4c71dc987cfc105e083f66bfb459689aeec0",
+        "stage_dir": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_drop_alignment_v1"
+      },
+      "expanded_drop_dissection": {
+        "bytes": 3177579,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/expanded_drop_dissection.json",
+        "sha256": "99af044e356c92a3d69eec0737c65e9647a93d3acdd00c968472a17e37230356"
+      },
+      "expanded_recovery_simulation": {
+        "bytes": 1822915,
+        "exists": true,
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/expanded_recovery_simulation.json",
+        "sha256": "e22822dc5e3230478c37e2704c17e5b5d958ca6fb852ccd14d8613e58db2a8de"
+      },
+      "prior_alignment_stage": {
+        "meta": {
+          "claim_flags": {
+            "calibrated": false,
+            "claim_safe": false,
+            "product_qualified": false,
+            "scientific_validity_green": false,
+            "scientifically_validated": false
+          },
+          "command": [
+            "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+            "easy-search",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/query.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/target.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/search.m8",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/tmp",
+            "--min-seq-id",
+            "0",
+            "-c",
+            "0.0",
+            "--cov-mode",
+            "0",
+            "-e",
+            "10",
+            "-s",
+            "7.5",
+            "--max-seqs",
+            "200",
+            "--threads",
+            "4",
+            "--format-output",
+            "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+          ],
+          "completed_utc": "2026-12-26T09:30:03Z",
+          "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+          "output_bytes": 12755939,
+          "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/search.m8",
+          "output_sha256": "6d58efdb8249e13f5574dc06c17dec7f82a128a47b5be992a56ce159fa84a26a",
+          "query_count": 483,
+          "returncode": 0,
+          "stage": "dropped_targets_vs_prior_v1",
+          "target_count": 3454,
+          "wall_sec": 4.995
+        },
+        "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/meta.json",
+        "output_bytes": 12755939,
+        "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1/search.m8",
+        "output_sha256": "6d58efdb8249e13f5574dc06c17dec7f82a128a47b5be992a56ce159fa84a26a",
+        "stage_dir": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1/mmseqs_dropped_targets_vs_prior_v1"
+      }
+    },
+    "work_directory": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_3/w1"
+  },
+  "kind": "step11_stage1_3_w1_g4_funnel_audit",
+  "limitations_and_unknowns": [
+    "Local BindingDB snapshot is Articles 202612 only (93,709 rows; 93,023 direct-curated allowed; 686 rejected); full BindingDB catalog size/overlap beyond this snapshot is UNKNOWN and not locally measurable without owner-approved acquisition.",
+    "No new downloads/network/license-restricted ingestion; 3D complex verification in recovery dry-run requires locally cached CIF files (459 files / 458 verified PDBs), so only 68 of 286 simulated sequence-recovered records (25 Tier-A) have local 3D ligand+sequence confirmation; metadata-only yields are labeled non-governing upper bounds.",
+    "Binding-site 3D coverage remains PARTIAL_3D_SITE_UNVERIFIED: candidate contact sets cover 116/123 existing candidate target sequences (7 missing fail-closed) and prior-side 3D contact reference sets extracted=0/5,084 PDBs; recovered variant target sequences mostly lack contact sets; no full 3D binding-site zero-leakage claim is made.",
+    "Simulated construct/isoform recovery (fident>=0.90 both aligned spans coverage>=0.80) is a hypothetical dry-run and NOT current Stage 1.2.2 rule; exact current-rule recovery is 0. Any future recovery requires owner-approved formal rule change, 3D confirmation and leakage/contact-set resolution.",
+    "False-rejection alignment uses MMseqs2 heuristic prefilter sensitivity 7.5 with min-seq-id floor 0.25 and requires both aligned spans>=20 aa; no-hit records are classified below 0.25/0.30 at this declared sensitivity; short PDB polymer entities (<20 aa, present in 81 dropped records) are excluded by the current exact/containment rule and by alignment target construction.",
+    "LIT-PCBA full 1,565,523-row library scan was executed in Stage 1 only for 271 existing dedup-group ligand InChIKeys; newly recovered candidate ligands not in that scanned set are fail-closed flagged UNKNOWN_NOT_SCANNED in metadata-only sensitivity and were never used as clean.",
+    "Original /tmp/step11_stage1/mmseqs_ready.json receipt is absent after environment tmp cleanup; gate MMseqs2 input revalidates frozen Stage 1.1 attestation evidence plus current raw binary/stage meta/output SHAs and records the missing receipt explicitly.",
+    "Commercial-source matrix is metadata/license/feasibility only, uses only documented local contract/license labels, makes no definitive legal conclusions beyond those terms, and marks BindingMOAD/PLINDER/full BindingDB catalog terms and yields UNKNOWN pending owner/legal verification.",
+    "All acquisition funnel leakage rules were applied to recovered groups using existing prior cohort manifests/caches; existing Stage 1 clean groups remain 71 and all claim_flags remain False."
+  ],
+  "recovery_dry_run": {
+    "absolute_all_ligand_matched_records_upper_bound": {
+      "dedup_conflict_groups": 47,
+      "dedup_kept_groups": 1973,
+      "input_records": 2616,
+      "note": "assumes all 2,616 ligand-matched records pass sequence+3D verification and dedup with no leakage/contact-set removal; ignores governance; shows only raw Articles-cache capacity if every rule were satisfied",
+      "status": "THEORETICAL_UNVERIFIED_UPPER_BOUND_ONLY",
+      "tier_a_dedup_groups_by_assay": {
+        "Kd": 126,
+        "Ki": 601
+      },
+      "tier_a_total": 727
+    },
+    "exact_current_rule_only": {
+      "existing_dedup_reconstruction_matches_cache": true,
+      "projected_clean_group_count": 71,
+      "projected_tier_a_independent_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      },
+      "projected_tier_a_unique_group_counts": {
+        "Kd": 5,
+        "Ki": 33
+      },
+      "reason": "no dropped record has an exact/containment >=20 aa sequence match to a ligand-matched PDB polymer entity, so current verify_candidate_metadata_stage rule recovers zero records",
+      "recoverable_dropped_records": 0,
+      "recoverable_new_clean_groups": 0,
+      "total_tier_a_clean_group_counts": {
+        "Kd": 5,
+        "Ki": 33
+      }
+    },
+    "gate_evaluation": {
+      "binding_site_coverage": {
+        "candidate_missing_target_sequence_count": 7,
+        "candidate_missing_target_sequences": [
+          "075cd160a22e392ad92776143a4af52ed1c6ac1e68ba82bc253ba8dd9daef9c1",
+          "228c06ab7ac18d9d0dd106622e4b97082cbb8f4b1450ecaa4cf204a02d46c27c",
+          "5fd4f5fb97c813fcf528e4af37a4d820800deb852c28a3774919a97db1bb4822",
+          "94ef6fa11d9d40713944139879627f32723421291755ddae73e248a4385b02c2",
+          "9f7342b429f72c3cd33b4bedc96aa4fe1dbd65671c845d1b7be4c005687ffeb2",
+          "e42ef42abfd920238cbec2459074e600546e293bfbced65b88f4370b7eb73fbf",
+          "eadd004fd476ce2487a75bb701dc445e693b51f12f85d5129a1f174e33eace73"
+        ],
+        "candidate_sequences_with_contact_sets": 116,
+        "candidate_target_sequence_count": 123,
+        "conditions": {
+          "candidate_contact_coverage_complete": false,
+          "prior_3d_contact_coverage_complete": false
+        },
+        "prior_3d_contact_extraction_executed": false,
+        "prior_3d_contact_reference_sets_extracted": 0,
+        "prior_pdb_count": 5084,
+        "reasons": [
+          "candidate_contact_sets_incomplete:116/123 (missing 7)",
+          "prior_3d_contact_extraction_not_executed"
+        ],
+        "status": "PARTIAL_3D_SITE_UNVERIFIED"
+      },
+      "fail_closed_note": "Gate remains BLOCKED on binding_site_coverage_not_verified_3d_complete and tier_a_eval_min_n_not_met; license/MMseqs2/leakage/unified-split digest checks pass; no fail-closed reason is hidden.",
+      "function": "step11_data_governance.evaluate_g4_promotion_gate",
+      "gate_result": {
+        "G4_TIER_A_STRICT": "BLOCKED",
+        "G4_TIER_A_STRICT_PASS": false,
+        "allowed_assay_keys": [
+          "Kd",
+          "Ki"
+        ],
+        "binding_site_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED",
+        "blocking_reasons": [
+          "binding_site_coverage_not_verified_3d_complete: binding_site_coverage_status is not VERIFIED_3D_COMPLETE",
+          "tier_a_eval_min_n_not_met: max valid Kd/Ki Tier-A independent_eval count < required min_eval_n (official floor 200)"
+        ],
+        "checks": {
+          "binding_site_coverage_verified_3d_complete": false,
+          "leakage_audit_executed": true,
+          "license_cleared": true,
+          "license_rejected_leaked_zero": true,
+          "min_eval_n_official_valid": true,
+          "mmseqs_attestation_ok": true,
+          "retained_leakage_zero": true,
+          "tier_a_eval_assays_valid": true,
+          "tier_a_eval_min_n_met": false,
+          "tier_a_eval_unique_groups_consistent": true,
+          "unified_split_audit_pass": true,
+          "unified_split_violations_zero": true
+        },
+        "claim_flags": {
+          "calibrated": false,
+          "claim_safe": false,
+          "product_qualified": false,
+          "scientific_validity_green": false,
+          "scientifically_validated": false
+        },
+        "failed_checks": [
+          "binding_site_coverage_not_verified_3d_complete",
+          "tier_a_eval_min_n_not_met"
+        ],
+        "gate": "G4_TIER_A_STRICT",
+        "max_tier_a_eval_count": 4,
+        "min_eval_n": 200,
+        "official_min_eval_n_floor": 200,
+        "passed": false,
+        "recomputed_unique_tier_a_eval_counts": {
+          "Kd": 1,
+          "Ki": 4
+        },
+        "tier_a_eval_counts": {
+          "Kd": 1,
+          "Ki": 4
+        },
+        "unified_split_violations_count": 0,
+        "verdict": "BLOCKED"
+      },
+      "leakage_audit_result": {
+        "executed": true,
+        "retained_violations": 0
+      },
+      "license_audit_summary": {
+        "allowed_rows": 93023,
+        "archive_sha256": "46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669",
+        "cleared": true,
+        "rejected_leaked": 0,
+        "rejected_rows": 686,
+        "rows_total": 93709
+      },
+      "license_result": {
+        "cleared": true,
+        "rejected_leaked": 0
+      },
+      "min_eval_n": 200,
+      "mmseqs_attestation_revalidation": {
+        "all_raw_stage_checks_ok": true,
+        "basis": "Stage 1.1 frozen attestation evidence + current raw binary/stage meta/output SHA revalidation; /tmp/step11_stage1/mmseqs_ready.json is absent after environment tmp cleanup, so receipt-path presence check is not repeated (documented limitation)",
+        "binary_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "binary_sha256_actual": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+        "binary_sha256_frozen_evidence": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+        "binary_sha256_matches_frozen_evidence": true,
+        "binary_version": "6f45232ac8daca14e354ae320a4359056ec524c2",
+        "frozen_stage1_1_attestation_ok": true,
+        "ok": true,
+        "raw_stage_checks": {
+          "g4_clean_seq_self_align_v2": {
+            "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_align_v2/meta.json",
+            "ok": true,
+            "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_align_v2/search.m8",
+            "output_sha256_actual": "b6dca6ab3c8a17ef1521e1cc1297b2894f1daa056ecf7b4c53cd975acbe9a45a",
+            "output_sha256_recorded": "b6dca6ab3c8a17ef1521e1cc1297b2894f1daa056ecf7b4c53cd975acbe9a45a"
+          },
+          "g4_clean_seq_self_components": {
+            "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/meta.json",
+            "ok": true,
+            "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/search.m8",
+            "output_sha256_actual": "fc32ed5decf7745368ffa5bf2623ea9fbf74409c3454e9927ac2240bd20ee04f",
+            "output_sha256_recorded": "fc32ed5decf7745368ffa5bf2623ea9fbf74409c3454e9927ac2240bd20ee04f"
+          },
+          "g4_vs_prior_align_e10": {
+            "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/meta.json",
+            "ok": true,
+            "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/search.m8",
+            "output_sha256_actual": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a",
+            "output_sha256_recorded": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a"
+          },
+          "rr7_train_vs_eval": {
+            "meta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/meta.json",
+            "ok": true,
+            "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8",
+            "output_sha256_actual": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+            "output_sha256_recorded": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd"
+          }
+        },
+        "ready_marker_path": "/tmp/step11_stage1/mmseqs_ready.json",
+        "ready_marker_present": false
+      },
+      "tier_a_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      }
+    },
+    "governance_rules_applied": [
+      "Tier-A_Strict only for recovered groups (record tier_conditions == 'Tier-A_Strict')",
+      "numeric uncensored Kd/Ki and pH 5-9 / Temp 4-45 (already enforced in candidate_endpoints tier assignment)",
+      "duplicate-group key (target_seq_sha256, ligand_inchikey, assay_type), whole-group conflict drop for log10 std>0.5, median aggregation",
+      "verified 3D complex ligand match required: strict local cached CIF exists + ligand comp_id heavy atom count matches chem_comp formula + matched metadata polymer sequence present in cached CIF entity_poly sequences",
+      "zero leakage vs all prior cohorts using Stage 1.2.2 filters: PDB ID raw/verified, exact InChIKey, exact canonical SMILES, ECFP4 Tanimoto>=0.85, full-chain span>=0.30 both coverage>=0.80 via shared core, binding-site contact identity>=0.40 where contact sets exist, missing contact set fail-closed flag, LIT-PCBA existing full scan hit keys and fail-closed new-ligand unscanned flag",
+      "unified multi-modal components + deterministic component-indivisible 4-way split assignment over projected clean groups + existing 71 clean groups using shared core; no per-tier/assay re-assignment",
+      "Stage 1.2.2 verify_unified_split_independence with expected_group_ids and evaluate_g4_promotion_gate (official min_eval_n=200, allowed assay keys Kd/Ki)"
+    ],
+    "honest_conclusion": {
+      "basis": "exact-rule recovery=0; hypothetical near-identical recovery with strict local cached CIF 3D confirmation yields 25 new Tier-A groups, all removed by existing leakage filters (0 clean new groups); metadata-only upper bound yields 98 new Tier-A groups, 0 clean under strict leakage filters; even ignoring fail-closed missing-contact-set and unscanned-new-ligand flags (not allowed) at most 37 new Ki clean groups -> max total Tier-A Ki clean 33+37=70 <200 and Kd 5 <200; absolute theoretical all-2616-record dedup upper bound has 727 Tier-A groups (126 Kd/601 Ki) but assumes all rules satisfied and cannot be reached without new authorized data acquisition and governance verification.",
+      "realistically_reachable_N_ge_200_eval_from_current_Articles_cache_under_stage1_2_2_rules": false
+    },
+    "metadata_only_upper_bound_sensitivity": {
+      "clean_new_tier_a_groups_under_strict_leakage_rules": 0,
+      "leakage_flag_counts_on_new_tier_a_groups": {
+        "binding_site_contact_set_missing_for_some_target_seq": 85,
+        "binding_site_identity_ge_0.40": 4,
+        "full_chain_identity_ge_0.30": 55,
+        "ligand_exact_inchikey_overlap": 9,
+        "ligand_tanimoto_ge_0.85": 12,
+        "lit_pcba_ligand_exact_canonical_smiles_overlap": 19,
+        "lit_pcba_ligand_scan_not_executed_for_new_ligand": 69,
+        "lit_pcba_ligand_tanimoto_ge_0.85": 19,
+        "pdb_id_overlap_raw_cell": 10,
+        "pdb_id_overlap_verified": 2
+      },
+      "max_total_tier_a_clean_groups_existing_plus_sensitivity": {
+        "Kd": 5,
+        "Ki": 70
+      },
+      "new_tier_a_groups": 98,
+      "new_tier_a_groups_by_assay": {
+        "Kd": 27,
+        "Ki": 71
+      },
+      "note": "assumes sequence recovery + future local 3D CIF acquisition/confirmation for all eligible records; downstream dedup and leakage rules still applied strictly; not a verified projection",
+      "recovered_records_tier_a": 112,
+      "recovered_records_total": 286,
+      "sensitivity_clean_by_assay_ignoring_two_flags_not_allowed": {
+        "Ki": 37
+      },
+      "sensitivity_clean_groups_ignoring_missing_contact_set_and_new_lit_unknown_not_allowed": 37,
+      "status": "NOT_ALLOWED_CURRENT_RULE_UPPER_BOUND_ONLY"
+    },
+    "projected_unified_splits_and_governance": {
+      "assign_actual_counts": {
+        "calibration": 5,
+        "dev": 12,
+        "independent_eval": 12,
+        "train": 42
+      },
+      "assignment_matches_stage1_1_v2": true,
+      "governance_verifier_audit_inputs_digest_sha256": "c84d84ebd0ee10d3ea9de6e2116403e6bcaab871084ad13243651fb1753d0ca7",
+      "governance_verifier_audit_protocol_digest_sha256": "22e3b9abcbd3b6946e14788cb62243b6ad773e21a39f9d69555114b46708a349",
+      "governance_verifier_counts_by_type": {
+        "binding_site_overlap": 0,
+        "duplicate_group_id": 0,
+        "empty_records_prohibited": 0,
+        "expected_group_id_mismatch": 0,
+        "group_id_split_conflict": 0,
+        "ligand_ecfp4_tanimoto_overlap": 0,
+        "ligand_exact_canonical_smiles_overlap": 0,
+        "ligand_exact_inchikey_overlap": 0,
+        "pdb_id_overlap": 0,
+        "record_schema_violation": 0,
+        "records_checked": 71,
+        "records_without_canonical_smiles": 0,
+        "sequence_component_overlap": 0,
+        "split_pairs_checked": 6,
+        "splits_present": 4,
+        "unique_groups_checked": 71,
+        "unresolved_edge_violation": 0,
+        "violations_total": 0
+      },
+      "governance_verifier_function": "step11_data_governance.verify_unified_split_independence",
+      "governance_verifier_pass": true,
+      "governance_verifier_records_content_digest_sha256": "cf06c44659e87c71ac4408f2e2ce631ca0fa5ee94366f6891eb94baab1bc1e70",
+      "governance_verifier_records_match_unique_groups": true,
+      "governance_verifier_records_split_digest_sha256": "7f9a4946484ce03abecc8e59e77f1e6325b0c43eb8bc03cfc5c5ea7e729086b5",
+      "governance_verifier_unique_counts_by_split": {
+        "calibration": 5,
+        "dev": 12,
+        "independent_eval": 12,
+        "train": 42
+      },
+      "governance_verifier_unique_group_count": 71,
+      "governance_verifier_unique_tier_a_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      },
+      "governance_verifier_violations_count": 0,
+      "projected_clean_group_count": 71,
+      "projected_component_count": 19,
+      "projected_component_indivisible": true,
+      "projected_component_sizes_desc": [
+        19,
+        12,
+        5,
+        5,
+        4,
+        4,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "projected_tier_a_independent_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      }
+    },
+    "simulated_construct_isoform_recovery_primary": {
+      "dedup_new_groups": 66,
+      "dedup_projected_groups_total": 394,
+      "leakage_flag_counts_on_new_tier_a_groups": {
+        "binding_site_contact_set_missing_for_some_target_seq": 19,
+        "binding_site_identity_ge_0.40": 2,
+        "full_chain_identity_ge_0.30": 22,
+        "ligand_tanimoto_ge_0.85": 3,
+        "lit_pcba_ligand_exact_canonical_smiles_overlap": 18,
+        "lit_pcba_ligand_tanimoto_ge_0.85": 18,
+        "pdb_id_overlap_raw_cell": 1
+      },
+      "local3d_confirmed_tier_a_assay_counts": {
+        "Kd": 11,
+        "Ki": 14
+      },
+      "local_cached_cif_3d_confirmed_records_tier_a": 25,
+      "local_cached_cif_3d_confirmed_records_total": 68,
+      "new_group_flag_details": {
+        "G4GROUP:0985fe14fcc6f7629a60": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 36,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.28866,
+            "target_seqs_without_contact_set": [
+              "2ca304e5cd4b1db7bdcd05f4bd26b46bf868c3142ea0a425bbfd6d285303322c"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:24479:Kd"
+          ]
+        },
+        "G4GROUP:0c8f34d7ce2588976229": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 2,
+            "max_full_chain_fident_vs_prior": 0.528,
+            "max_prior_tanimoto": 0.888889,
+            "max_prior_tanimoto_ik": "YZXBAPSDXZZRGB-DOFZRALJSA-N",
+            "target_seqs_without_contact_set": [
+              "fba248e3cb7b656f4bca1da9c542ce690cb77e8c0fe676ad4903ae4ac0e0b1cf"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:79600:Ki"
+          ]
+        },
+        "G4GROUP:1622420cab90d06c8657": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 4,
+            "max_full_chain_fident_vs_prior": 0.985,
+            "max_prior_tanimoto": 1.0,
+            "max_prior_tanimoto_ik": "ZKZXNDJNWUTGDK-UHFFFAOYSA-N",
+            "pdb_overlap_raw": [
+              "1ydt"
+            ],
+            "target_seqs_without_contact_set": [
+              "09790ca752b2c4d89d139f9aed5ae97351dcf32149a9e6a065260be51c045776"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "ligand_tanimoto_ge_0.85",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85",
+            "pdb_id_overlap_raw_cell"
+          ],
+          "record_ids": [
+            "BDB:50269:Kd"
+          ]
+        },
+        "G4GROUP:30180a86e59c905a3981": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 34,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.28866,
+            "target_seqs_without_contact_set": [
+              "06fed215ad57947335fe262b9f94c08f3874bc74426f895aec5fdfc17b47dda4"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:24480:Kd"
+          ]
+        },
+        "G4GROUP:38eab43c67740172e77e": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.49,
+            "max_prior_tanimoto": 0.565217,
+            "target_seqs_without_contact_set": [
+              "1d956d52a76ba7428fb0945e2f25c9c1e08941720816470376718b757789f488"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:48212:Ki"
+          ]
+        },
+        "G4GROUP:39b9ae2af24df95e71c7": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.895,
+            "max_prior_tanimoto": 0.489796
+          },
+          "flags": [
+            "full_chain_identity_ge_0.30"
+          ],
+          "record_ids": [
+            "BDB:56435:Kd"
+          ]
+        },
+        "G4GROUP:427e92de38d1292292b9": {
+          "assay_type": "Ki",
+          "details": {
+            "max_prior_tanimoto": 0.482759,
+            "target_seqs_without_contact_set": [
+              "f937e1aab1749281016930e188af4a8b2923a691cf66cb1961b7338b5a0f8c81"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq"
+          ],
+          "record_ids": [
+            "BDB:19122:Ki"
+          ]
+        },
+        "G4GROUP:4c3fe59308f742b90284": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.484,
+            "max_prior_tanimoto": 0.565217,
+            "target_seqs_without_contact_set": [
+              "86feecb272e6d1a64ff31d77bbe1673949d984b6670309dd87de6d92e4aad5ce"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:48215:Ki"
+          ]
+        },
+        "G4GROUP:54ddd61c6bd36fa929eb": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 21,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.45122,
+            "target_seqs_without_contact_set": [
+              "3d0be297359f16ccededc210864b7c9f6d5b6d00329ddb9925c389cc57657c7a"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:47745:Kd"
+          ]
+        },
+        "G4GROUP:5578a7ef837328eaeb57": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 36,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.28866,
+            "target_seqs_without_contact_set": [
+              "058ab663a1bbd9258709a9a8d69fd2724188aa0cb9aab41b581bae3120e340c2"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:24477:Kd"
+          ]
+        },
+        "G4GROUP:5b32629da5c3d90eecd0": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 2,
+            "max_full_chain_fident_vs_prior": 0.552,
+            "max_prior_tanimoto": 0.888889,
+            "max_prior_tanimoto_ik": "YZXBAPSDXZZRGB-DOFZRALJSA-N",
+            "target_seqs_without_contact_set": [
+              "18620c952a59df9175daafde62ce5e35ea1d664030c8558bfb85bd3406201b74"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:79606:Ki"
+          ]
+        },
+        "G4GROUP:5cd209ef075c42e7790c": {
+          "assay_type": "Ki",
+          "details": {
+            "max_prior_tanimoto": 0.295455,
+            "target_seqs_without_contact_set": [
+              "228c06ab7ac18d9d0dd106622e4b97082cbb8f4b1450ecaa4cf204a02d46c27c"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:33742:Ki"
+          ]
+        },
+        "G4GROUP:6b486f1ce9657c6c4c0e": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.487,
+            "max_prior_tanimoto": 0.565217,
+            "target_seqs_without_contact_set": [
+              "609c73f7aa519fbf16ab499ef51f661f5ab6f53930302e6fa8043568cd67800b"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:48214:Ki"
+          ]
+        },
+        "G4GROUP:6ce11d427ff949a42951": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 21,
+            "max_full_chain_fident_vs_prior": 0.993,
+            "max_prior_tanimoto": 0.45122,
+            "target_seqs_without_contact_set": [
+              "f93c808a87204f41e3f0d1bd2e9a5430aa009865bdb693a21b3869125857b8d2"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:47749:Kd"
+          ]
+        },
+        "G4GROUP:780380502ac796170170": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_binding_site_contact_identity_vs_prior": 1.0,
+            "max_full_chain_fident_vs_prior": 1.0,
+            "max_prior_tanimoto": 0.483871
+          },
+          "flags": [
+            "binding_site_identity_ge_0.40",
+            "full_chain_identity_ge_0.30"
+          ],
+          "record_ids": [
+            "BDB:29960:Ki"
+          ]
+        },
+        "G4GROUP:85e8d9b8383f82bc0d01": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 36,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.28866,
+            "target_seqs_without_contact_set": [
+              "652b02e616d8ca23a97ba98dbcd16d61142f51fa670ed0ca50b470f8bdff1aab"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:24481:Kd"
+          ]
+        },
+        "G4GROUP:8ce4e5d4459ec4fc11d6": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_binding_site_contact_identity_vs_prior": 1.0,
+            "max_full_chain_fident_vs_prior": 1.0,
+            "max_prior_tanimoto": 0.454545
+          },
+          "flags": [
+            "binding_site_identity_ge_0.40",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:29948:Ki"
+          ]
+        },
+        "G4GROUP:93b2883571fe4416f9e3": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.487,
+            "max_prior_tanimoto": 0.565217,
+            "target_seqs_without_contact_set": [
+              "511a213d0be1f03ad3eb8e4e1d7e31ed4db9f59b1bc3ff253f65d41d418a38bb"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:48213:Ki"
+          ]
+        },
+        "G4GROUP:b52348001cdb874313ee": {
+          "assay_type": "Ki",
+          "details": {
+            "max_prior_tanimoto": 0.295455
+          },
+          "flags": [
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:33745:Ki"
+          ]
+        },
+        "G4GROUP:c1a11fa15a5b1b57f1fb": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.49,
+            "max_prior_tanimoto": 0.565217,
+            "target_seqs_without_contact_set": [
+              "116646df9fc2739de57d10f1e8ee66e4421ee39aad2c5e710432673995f3bed0"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:48216:Ki"
+          ]
+        },
+        "G4GROUP:c485003a6944b57b2d81": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 5,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.236364,
+            "target_seqs_without_contact_set": [
+              "0b69470eeec54ff72d85a3eebbafcae22c43e1721840483dea65472cb90717bf",
+              "dd2505d84d30803ae660889ebaeb1c2ce1530e15d02cfac9ef581991068269f0"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:50786:Ki"
+          ]
+        },
+        "G4GROUP:c894a69f792f68263ccb": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.895,
+            "max_prior_tanimoto": 0.545455
+          },
+          "flags": [
+            "full_chain_identity_ge_0.30"
+          ],
+          "record_ids": [
+            "BDB:56436:Kd"
+          ]
+        },
+        "G4GROUP:d1527c93e815fc501fc4": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 36,
+            "max_full_chain_fident_vs_prior": 0.996,
+            "max_prior_tanimoto": 0.28866,
+            "target_seqs_without_contact_set": [
+              "a22b2462d0ad53d2396d8379b3a7d4fd42fa33a980dfca46008dcd36c26cfc14"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:24478:Kd"
+          ]
+        },
+        "G4GROUP:eb5b1ef56e99280b2077": {
+          "assay_type": "Kd",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 1,
+            "max_full_chain_fident_vs_prior": 0.895,
+            "max_prior_tanimoto": 0.531915
+          },
+          "flags": [
+            "full_chain_identity_ge_0.30"
+          ],
+          "record_ids": [
+            "BDB:56437:Kd"
+          ]
+        },
+        "G4GROUP:edec9d9bf4c0e7744c08": {
+          "assay_type": "Ki",
+          "details": {
+            "full_chain_span_hits_vs_prior_span": 5,
+            "max_full_chain_fident_vs_prior": 0.998,
+            "max_prior_tanimoto": 0.236364,
+            "target_seqs_without_contact_set": [
+              "6aed1cf44208b00c97e144eecbbb1099a89f9fa21f8985e6c718b9f80852f977",
+              "d4fb6614dcc753ec60adce1e7e7c3b0a20e0e0ad52e1d025dc9bc6248a0ceaf1"
+            ]
+          },
+          "flags": [
+            "binding_site_contact_set_missing_for_some_target_seq",
+            "full_chain_identity_ge_0.30",
+            "lit_pcba_ligand_exact_canonical_smiles_overlap",
+            "lit_pcba_ligand_tanimoto_ge_0.85"
+          ],
+          "record_ids": [
+            "BDB:50796:Ki"
+          ]
+        }
+      },
+      "new_tier_a_clean_groups": [],
+      "new_tier_a_groups": 25,
+      "new_tier_a_groups_by_assay": {
+        "Kd": 11,
+        "Ki": 14
+      },
+      "new_tier_a_groups_clean_under_strict_current_rules": 0,
+      "projected_clean_group_count": 71,
+      "projected_tier_a_independent_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      },
+      "projected_tier_a_unique_group_counts": {
+        "Kd": 5,
+        "Ki": 33
+      },
+      "recoverable_non_leaking_new_groups": 0,
+      "sequence_eligible_records_tier_a": 112,
+      "sequence_eligible_records_total": 286,
+      "simulated_sequence_recovery_criterion": "valid local MMseqs2 alignment (both aligned spans>=20 aa) to record's own ligand-matched PDB polymer entity sequence with fident>=0.90 and query_span_coverage>=0.80 and target_span_coverage>=0.80; requires owner-approved construct/isoform mapping policy before real implementation",
+      "status": "HYPOTHETICAL_DRY_RUN_NOT_CURRENT_RULE_NOT_AUTHORIZED"
+    }
+  },
+  "schema_id": "betelgeuze.step11_stage1_3_w1_g4_funnel_audit/1.0.0",
+  "stage": "STEP11_STAGE1_3_RESEARCH_DISCOVERY",
+  "worker_commit_sha": "48a1c75ee488375bf6299c16f374784526bf8352",
+  "zero_actions_and_prohibitions": {
+    "cpu_threads_max_used": 4,
+    "existing_files_modified": 0,
+    "gpu_jobs": 0,
+    "mmseqs_alignment_stages_used_or_revalidated": 2,
+    "model_training_runs": 0,
+    "network_calls_or_downloads": 0,
+    "new_license_restricted_ingestion": 0,
+    "note": "Only owned new files created; existing manifests/contracts/evidence/raw caches untouched.",
+    "r41_training_runs": 0,
+    "raw_cache_files_modified": 0,
+    "sealed_r5_docking_runs": 0,
+    "sealed_r5_rmsd_evaluations": 0,
+    "sealed_r5_scoring_runs": 0,
+    "torch_imported_in_process": false,
+    "vault_sealing_runs": 0,
+    "zero_torch_runtime": true
+  }
+}

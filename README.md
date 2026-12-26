@@ -4,12 +4,19 @@
 
 **Betelgeuze v0.13.0-beta** is a **Public Beta research prototype** for molecular docking combining a fast native-Rust search/scoring engine with an SE(3)-invariant 3D pairwise/multi-channel neural residual rescorer (`R3.5-MC-B0`) and the opt-in uncalibrated dual-head `R4-PoseVS` research rescorer. It is the **Step10 Wave 10C Phase A only** release built on the `v0.12.0-beta`/`v0.11.0-beta`/`v0.10.0-beta`/`v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history; it is **not** a "Commercial 1.0" product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. All scientific flags remain **`False`**.
 
-**Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations. Headline public results:
-- Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
-- All 4 cohorts `N=485`: **273/485 (56.3%)** vs smina 248/485 (51.1%) — **+5.15%p**, p=0.0223; PB Chem-Valid 485/485 (100%).
-- `N=200` tracking set: **114/200 (57.0%)** vs smina 108/200 (54.0%) — **+3.0%p**; PB Chem-Valid 196/200 (98.0%).
-- One-shot untouched `Sealed-R4-Drug N=120`: **62/120 (51.67%)** vs smina **47/120 (39.17%)** — **+12.50%p**, p=0.00813; PB Chem-Valid 119/120 (99.17%); **4.04× faster** (5.549 s vs 22.438 s mean).
-- Known loss: **`CASF-85` 45/85 (52.9%) vs smina 47/85 (55.3%) — −2.4%p** (reported honestly, not hidden).
+**Benchmark evidence:** see [`BENCHMARK_CARD.md`](BENCHMARK_CARD.md) for full public-cohort tables, Step 11 Stage 1.5 overlap-stratified reassessment, McNemar tests, rotor breakdown, speed, cold-start, and honest limitations.
+- **Step 11 Stage 1.5 overlap-stratified correction (governing interpretation):** After auditing RR7 binding-chain sequence overlap against the 4,269-complex `R3.5` training corpus, **overall statistical superiority over `smina` is NOT established in the pooled binding-chain overlap-not-detected (`BB_OVERLAP_NOT_DETECTED`) strata**:
+  - Drug-like pooled `BB_OVERLAP_NOT_DETECTED` (`N=269`): `R3.5-MC-B0` **166/269 (61.71%)** vs `smina` 158/269 (58.74%) — **+2.97%p**, exact two-sided McNemar `p=0.403` (vs `BB_OVERLAP` `N=122`: `67.21%` vs `54.10%`, `+13.11%p`, `p=0.00522`; `UNKNOWN_SEPARATE` `N=7`: `71.43%` vs `71.43%`, `p=1.000`).
+  - All 4 cohorts `BB_OVERLAP_NOT_DETECTED` (`N=356`): **186/356 (52.25%)** vs `smina` 177/356 (49.72%) — **+2.53%p**, McNemar `p=0.374`.
+  - `PB-Unseen-100` `BB_OVERLAP_NOT_DETECTED` (`N=56`): **27/56 (48.21%)** vs `smina` 27/56 (48.21%) — **0.00%p**, `p=1.000` (prior claim of superiority on independent unseen targets withdrawn).
+  - `Sealed-R4-Drug` `BB_OVERLAP_NOT_DETECTED` (`N=77`): **40/77 (51.95%)** vs `smina` 30/77 (38.96%) — **+12.99%p**, nominal McNemar `p=0.0213` (positive **exploratory** post-hoc finding; illustrative 5-cohort Bonferroni/Holm adjusted `p=0.10635 > 0.05`; requires prospective re-verification on a frozen `Sealed-R5 Protocol v2` cohort).
+  - `BB_OVERLAP_NOT_DETECTED` certifies only absence of RR7 B-B span overlap (with `UNKNOWN_SEPARATE` isolated), not full family/binding-site/scaffold/model-selection independence. `G4 = BLOCKED`, `G6 = BLOCKED` (single-policy max 66 / evaluated-policy union 68 clean independent clusters vs 150 target; 0 sealed `Sealed-R5`), `Stage 2` retraining = `NO-GO`.
+- **Historical unstratified public results (preserved verbatim for provenance; do not cite as proven overlap-free superiority):**
+  - Drug-like pooled `N=398`: `R3.5-MC-B0` **253/398 (63.6%)** vs `smina --cpu 4` 229/398 (57.5%) — **+6.03%p**, McNemar p=0.0210.
+  - All 4 cohorts `N=485`: **273/485 (56.3%)** vs smina 248/485 (51.1%) — **+5.15%p**, p=0.0223; PB Chem-Valid 485/485 (100%).
+  - `N=200` tracking set: **114/200 (57.0%)** vs smina 108/200 (54.0%) — **+3.0%p**; PB Chem-Valid 196/200 (98.0%).
+  - Historical `Sealed-R4-Drug N=120` (reclassified `historical_holdout_reassessment`): **62/120 (51.67%)** vs smina **47/120 (39.17%)** — **+12.50%p**, p=0.00813; PB Chem-Valid 119/120 (99.17%); **4.04× faster** (5.549 s vs 22.438 s mean).
+  - Known loss: **`CASF-85` 45/85 (52.9%) vs smina 47/85 (55.3%) — −2.4%p** (`BB_OVERLAP_NOT_DETECTED` `N=69`: `55.07%` vs `60.87%`, `−5.80%p`, `p=0.481`; reported honestly, not hidden).
 
 ## v0.13.0-beta Step10 Wave 10C Phase A scope (NO training / NO sealed evaluation)
 

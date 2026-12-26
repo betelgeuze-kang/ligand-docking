@@ -1,0 +1,899 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_4_discovery_summary/1.0.0",
+  "stage": "STEP11_STAGE1_4_RESEARCH_DISCOVERY",
+  "decision": "STAGE_1_4_DISCOVERY_COMPLETE__RR7_BINDING_BINDING_LEAK_DOMINANT__G4_FULL_CCBY_BLOCKED__G6_CLUSTER_FIRST_BELOW_150__NO_GO_STAGE2",
+  "base_commit": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
+  "base_branch": "research/step11-stage1-3-discovery",
+  "integration_branch": "research/step11-stage1-4-discovery",
+  "local_only": true,
+  "pushed": false,
+  "pull_request_created": false,
+  "tag_created": false,
+  "main_untouched_commit": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+  "stage1_3_branch_untouched_commit": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
+  "pr653_branch_untouched_commit": "f072983eda6ef090baf8b6186bf057160da9ad38",
+  "stage2_training_authorized": false,
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "hard_boundaries_verified": {
+    "gpu_jobs": 0,
+    "torch_imported": false,
+    "zero_torch_runtime": true,
+    "r4_1_training_or_inference_runs": 0,
+    "sealed_r5_docking_runs": 0,
+    "sealed_r5_scoring_or_rescoring_runs": 0,
+    "sealed_r5_rmsd_evaluations": 0,
+    "sealed_r5_vault_sealed": false,
+    "locked_v1_exists": false,
+    "license_restricted_ingestion": 0,
+    "restricted_archives_downloaded": 0,
+    "allowed_network_sources_only": [
+      "RCSB PDB CC0 1.0 mmCIF/GraphQL",
+      "BindingDB CC BY 4.0 official release (stream-filtered exclusively to direct BindingDB raw label; restricted rows rejected/not retained)"
+    ],
+    "raw_coordinates_or_downloads_in_git": false,
+    "protected_or_frozen_files_modified": 0,
+    "existing_stage1_evidence_modified": 0,
+    "version_remains": "v0.13.0-beta",
+    "remote_push_pr_tag": false,
+    "stage2_entered": false,
+    "workers_alive_after_completion": true,
+    "resource_caps_respected": true,
+    "http_workers_per_worker_max": 2,
+    "cpu_threads_per_worker_max": 4,
+    "stage1_4_download_bytes_network_total_estimate": 733948410,
+    "stage1_4_download_budget_bytes": 16106127360,
+    "stage1_4_persistent_usage_gib_approx": 1.4,
+    "disk_free_gib_end": 126,
+    "disk_free_min_required_gib": 50
+  },
+  "worker_provenance": {
+    "w1_io_physics": {
+      "branch": "w1/step11-stage1-4-g4-full-ccby",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1",
+      "code_commit": "7f738969b4392f2d3f587c938f531fb4c2641ca6",
+      "evidence_commit": "6fd7f2d0d54c4488e9df8d960d60fe8c56b62c72",
+      "merge_commit": "b1779372a0b242dda1715aad29647fd0eae9c1e2",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_4_g4_full_ccby_audit.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w1_g4_full_ccby_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w1_g4_full_ccby_audit.md",
+        "tests/unit/test_step11_stage1_4_w1_g4_full_ccby.py"
+      ],
+      "tests_passed": 4
+    },
+    "w2_api_ops": {
+      "branch": "w2/step11-stage1-4-rr7-581-3d",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+      "code_commit": "c5f13c3866470c39ce93fd9b6004d08a352779c5",
+      "evidence_commit": "0ff5558a9374ed729e9fdca844649fb2409491ce",
+      "merge_commit": "fffe46b4a8a4ec61b0674cfdaf4c6c994007003b",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_4_rr7_full_3d_audit.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.md",
+        "tests/unit/test_step11_stage1_4_w2_rr7_full_3d.py"
+      ],
+      "tests_passed": 5
+    },
+    "w3_viewer_native": {
+      "branch": "w3/step11-stage1-4-g6-diversity-150",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+      "code_commit": "5b26b4ce1c808ffd6cbf87f7d26b16bd04f7ecfc",
+      "evidence_commit": "5d8583c73d94075049838e08df2a056ed9e0eae4",
+      "merge_commit": "15027a15f2efe36e9fc61dfe8f416fb755cb0715",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_4_g6_diversity_audit.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.md",
+        "tests/unit/test_step11_stage1_4_w3_g6_diversity.py"
+      ],
+      "tests_passed": 6
+    }
+  },
+  "worker_findings": {
+    "w2_rr7_full_3d_closure_top_priority": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.md"
+      ],
+      "3d_closure": {
+        "span_597_unique_pdbs": 731,
+        "span_597_unique_train_pdbs": 525,
+        "span_597_unique_eval_pdbs": 206,
+        "legacy_611_unique_pdbs": 740,
+        "needed_pdbs_covered_by_existing_local_sources": 71,
+        "newly_needed_download_pdbs": 669,
+        "downloaded_or_cached_present": 669,
+        "downloaded_now": 668,
+        "pre_existing_cached": 1,
+        "failed_or_404_or_obsolete": 0,
+        "download_gz_bytes": 125217318,
+        "decompressed_cif_bytes": 494508415,
+        "download_manifest_sha256": "fc0c9ae5e36dd0caec23e06117105505e2bd0f6c70295c117a96abab91f68450",
+        "download_target_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/rr7_mmcif",
+        "unknown_side_pairs_before": 581,
+        "unknown_side_pairs_after": 15,
+        "unknown_side_fraction_after": 0.025126,
+        "target_lt_5pct_met": true,
+        "no_true_ligand_pdbs_under_strict_true_ligand_selection": 17,
+        "no_true_ligand_pdb_ids": [
+          "1a30",
+          "3lxm",
+          "3rds",
+          "4ahk",
+          "4aoh",
+          "4bx5",
+          "4p7y",
+          "4zl9",
+          "5k30",
+          "5m9c",
+          "5m9m",
+          "5m9r",
+          "5z9j",
+          "6xhp",
+          "7caq",
+          "7cas",
+          "7ed1"
+        ],
+        "no_true_ligand_note": "17 valid PDBs have only buffer/solvent/ion/cofactor/no true ligand under strict ligand separation; listed exactly, remaining UNKNOWN_STRUCTURE_MISSING with no guessing",
+        "structures_processed": 740,
+        "structures_classified": 723,
+        "chain_observations_total": 1438,
+        "chain_observations_contacting": 1305,
+        "chain_observations_non_contact": 133,
+        "known_benchmark_ligand_structures": 718,
+        "fallback_drug_like_ligand_structures": 5,
+        "cofactor_class_known_ligand_structures_flagged": 13,
+        "bound_ligand_selection_rule": "prefer known prior-cohort benchmark ligand if present and not metal/solvent/buffer/water; else largest non-water/non-metal/non-solvent/non-cofactor organic ligand with carbon and >=6 heavy atoms; if none -> UNKNOWN"
+      },
+      "final_3x3_span_matrix_597": {
+        "role_order": [
+          "LIGAND_BINDING_CHAIN",
+          "AUXILIARY_NON_BINDING_CHAIN",
+          "UNKNOWN_STRUCTURE_MISSING"
+        ],
+        "rows": "train/query",
+        "cols": "eval/target",
+        "matrix": {
+          "BINDING": {
+            "BINDING": 570,
+            "AUXILIARY": 8,
+            "UNKNOWN": 1
+          },
+          "AUXILIARY": {
+            "BINDING": 2,
+            "AUXILIARY": 2,
+            "UNKNOWN": 0
+          },
+          "UNKNOWN": {
+            "BINDING": 14,
+            "AUXILIARY": 0,
+            "UNKNOWN": 0
+          }
+        },
+        "sum": 597,
+        "sum_conserved": true,
+        "symmetric_totals": {
+          "binding_binding": 570,
+          "binding_auxiliary_or_auxiliary_binding": 10,
+          "binding_unknown_or_unknown_binding": 15,
+          "auxiliary_auxiliary": 2,
+          "auxiliary_unknown_or_unknown_auxiliary": 0,
+          "unknown_unknown": 0
+        },
+        "legacy_611_matrix": {
+          "BINDING": {
+            "BINDING": 584,
+            "AUXILIARY": 8,
+            "UNKNOWN": 1
+          },
+          "AUXILIARY": {
+            "BINDING": 2,
+            "AUXILIARY": 2,
+            "UNKNOWN": 0
+          },
+          "UNKNOWN": {
+            "BINDING": 14,
+            "AUXILIARY": 0,
+            "UNKNOWN": 0
+          }
+        },
+        "legacy_611_sum": 611,
+        "expansion_cells": {
+          "BB": {
+            "span_pairs": 570,
+            "metadata_occurrence_pairs": 4616,
+            "unique_metadata_train_pdbs": 511,
+            "unique_metadata_eval_pdbs": 196,
+            "local_3d_observation_pairs": 20963,
+            "unique_local_train_pdbs": 539,
+            "unique_local_eval_pdbs": 279
+          },
+          "BA": {
+            "span_pairs": 8,
+            "metadata_occurrence_pairs": 30,
+            "unique_metadata_train_pdbs": 4,
+            "unique_metadata_eval_pdbs": 2,
+            "local_3d_observation_pairs": 30
+          },
+          "AB": {
+            "span_pairs": 2,
+            "metadata_occurrence_pairs": 4,
+            "unique_metadata_train_pdbs": 1,
+            "unique_metadata_eval_pdbs": 1,
+            "local_3d_observation_pairs": 4
+          },
+          "AA": {
+            "span_pairs": 2,
+            "metadata_occurrence_pairs": 3,
+            "unique_metadata_train_pdbs": 1,
+            "unique_metadata_eval_pdbs": 2,
+            "local_3d_observation_pairs": 3
+          },
+          "BU": {
+            "span_pairs": 1,
+            "metadata_occurrence_pairs": 2,
+            "unique_metadata_train_pdbs": 1,
+            "unique_metadata_eval_pdbs": 1
+          },
+          "UB": {
+            "span_pairs": 14,
+            "metadata_occurrence_pairs": 149,
+            "unique_metadata_train_pdbs": 14,
+            "unique_metadata_eval_pdbs": 12
+          },
+          "AU": {
+            "span_pairs": 0
+          },
+          "UA": {
+            "span_pairs": 0
+          },
+          "UU": {
+            "span_pairs": 0
+          }
+        },
+        "mixed_role_sequences": {
+          "query_sequences": 30,
+          "target_sequences": 19,
+          "pairs_with_any_mixed_role_sequence": 101
+        }
+      },
+      "day0_gapped_qaln_taln_multimodal": {
+        "raw_m8_sha256_unchanged": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+        "fresh_qaln_search_hits": 73041,
+        "fresh_qaln_span_pairs": 597,
+        "fresh_qaln_output_sha256": "4857cecb59f28e3c5d455d0ad1f43df92de85977e2ae226e6f2297d2f9e363bc",
+        "all_rows_len_qaln_eq_taln_eq_alnlen": true,
+        "legacy_qseq_tseq_rejected": true,
+        "binding_binding_pairs_total": 570,
+        "binding_binding_pairs_contact_auditable": 570,
+        "binding_binding_pairs_max_directional_contact_identity_ge_0_40": 519,
+        "binding_binding_pairs_query_side_contact_identity_ge_0_40": 502,
+        "binding_binding_pairs_target_side_contact_identity_ge_0_40": 477,
+        "max_contact_identity": 1.0,
+        "binding_binding_pairs_exact_inchikey": 52,
+        "binding_binding_pairs_exact_canonical_smiles": 52,
+        "binding_binding_pairs_ecfp4_ge_0_85": 54,
+        "binding_binding_pairs_ligand_same_or_similar": 54,
+        "binding_binding_pairs_ligand_same_or_similar_noncofactor": 53,
+        "binding_binding_pairs_exact_inchikey_noncofactor": 51,
+        "binding_binding_pairs_with_cofactor_class_ligand_flagged": 34,
+        "max_ecfp4_tanimoto": 1.0,
+        "missing_ligand_descriptors": 0,
+        "missing_contact_positions_mapping": 0
+      },
+      "per_eval_cohort_leakage_breakdown": {
+        "note": "Full-cohort counts overlap/double-count shared cohort members; independent exclusive subset and deduplicated union provided. Metrics a=any span full-chain overlap, b=true BINDING-BINDING overlap, c=B-B + gapped contact identity>=0.40, d=B-B + ligand same/similar (exact IK or ECFP4>=0.85). Values shown as span_pairs (unique_eval_pdbs for a/b/c/d in evidence JSON).",
+        "cohorts": {
+          "CASF-2016": {
+            "denominator_eval_pdbs": 285,
+            "denominator_eval_sequences": 171,
+            "denominator_span_pairs": 72,
+            "a_span_pairs": 72,
+            "b_span_pairs": 66,
+            "c_span_pairs": 61,
+            "d_span_pairs": 0,
+            "independent_exclusive_pdbs": 200,
+            "independent_exclusive_sequences": 100
+          },
+          "CASF-85": {
+            "denominator_eval_pdbs": 85,
+            "denominator_eval_sequences": 66,
+            "denominator_span_pairs": 29,
+            "a_span_pairs": 29,
+            "b_span_pairs": 28,
+            "c_span_pairs": 26,
+            "d_span_pairs": 0,
+            "independent_exclusive_pdbs": 0,
+            "independent_exclusive_sequences": 0,
+            "note": "subset of CASF-2016-285; exclusive 0"
+          },
+          "PB-120": {
+            "denominator_eval_pdbs": 120,
+            "denominator_eval_sequences": 129,
+            "denominator_span_pairs": 176,
+            "a_span_pairs": 176,
+            "b_span_pairs": 164,
+            "c_span_pairs": 155,
+            "d_span_pairs": 28,
+            "independent_exclusive_pdbs": 120,
+            "independent_exclusive_sequences": 124
+          },
+          "PB-Unseen-100": {
+            "denominator_eval_pdbs": 100,
+            "denominator_eval_sequences": 110,
+            "denominator_span_pairs": 151,
+            "a_span_pairs": 151,
+            "b_span_pairs": 148,
+            "c_span_pairs": 135,
+            "d_span_pairs": 15,
+            "independent_exclusive_pdbs": 100,
+            "independent_exclusive_sequences": 105
+          },
+          "Sealed-R3": {
+            "denominator_eval_pdbs": 180,
+            "denominator_eval_sequences": 123,
+            "denominator_span_pairs": 47,
+            "a_span_pairs": 47,
+            "b_span_pairs": 47,
+            "c_span_pairs": 37,
+            "d_span_pairs": 0,
+            "independent_exclusive_pdbs": 180,
+            "independent_exclusive_sequences": 114
+          },
+          "Sealed-R4-Drug": {
+            "denominator_eval_pdbs": 120,
+            "denominator_eval_sequences": 105,
+            "denominator_span_pairs": 146,
+            "a_span_pairs": 146,
+            "b_span_pairs": 145,
+            "c_span_pairs": 131,
+            "d_span_pairs": 10,
+            "independent_exclusive_pdbs": 120,
+            "independent_exclusive_sequences": 102
+          },
+          "LIT-PCBA": {
+            "denominator_eval_pdbs": 10,
+            "denominator_eval_sequences": 12,
+            "denominator_span_pairs": 9,
+            "a_span_pairs": 9,
+            "b_span_pairs": 4,
+            "c_span_pairs": 4,
+            "d_span_pairs": 1,
+            "independent_exclusive_pdbs": 10,
+            "independent_exclusive_sequences": 10
+          }
+        },
+        "deduplicated_union": {
+          "unique_eval_pdbs": 815,
+          "unique_eval_sequences": 632,
+          "a_span_pairs": 597,
+          "a_unique_eval_pdbs": 206,
+          "a_unique_eval_sequences": 185,
+          "b_span_pairs": 570,
+          "b_unique_eval_pdbs": 196,
+          "b_unique_eval_sequences": 179,
+          "c_span_pairs": 519,
+          "c_unique_eval_pdbs": 187,
+          "c_unique_eval_sequences": 175,
+          "d_span_pairs": 54,
+          "d_unique_eval_pdbs": 42,
+          "d_unique_eval_sequences": 42
+        }
+      },
+      "verdicts": {
+        "RR7_ROOT_CAUSE_STATUS": "BINDING_BINDING_TRUE_LEAK_DOMINANT",
+        "R3_5_TRUST_BOUNDARY_VERDICT": "R3.5_ZERO_FULL_CHAIN_LEAKAGE_CLAIM_NOT_CERTIFIED",
+        "root_cause_support": "570/597 (95.477%) span pairs are true LIGAND_BINDING_CHAIN↔LIGAND_BINDING_CHAIN; 519/570 have gapped binding-site contact identity>=0.40; 54/570 have same/similar ligand; 10 BA/AB + 2 AA; 15 unknown-side pairs from 17 strict no-true-ligand PDBs. Missing local 3D is no longer the dominant limitation.",
+        "trust_boundary_note": "No claim R3.5 is wholly invalid unless empirically proven; historical 0.299401 restricted-population reconciliation referenced only. Zero full-chain leakage claim for R3.5 is NOT certified. Benchmark accounting treats R3.5 overlaps as historical leakage and requires owner/benchmark correction.",
+        "correction_drafts_embedded_in_evidence": true,
+        "protected_readme_benchmark_card_files_untouched": true
+      }
+    },
+    "w1_g4_full_bindingdb_ccby_and_qaln": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w1_g4_full_ccby_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w1_g4_full_ccby_audit.md"
+      ],
+      "pr653_qaln_taln_precision_dissection": {
+        "new_gapped_qaln_search_hits": 3369,
+        "all_hits_len_qaln_eq_taln_eq_alnlen": true,
+        "legacy_qseq_tseq_hits_failing_length_validation": 3324,
+        "legacy_qseq_tseq_rejected": true,
+        "groups_total": 328,
+        "binding_site_identity_ge_0_40_groups_total": 296,
+        "legacy_clean_groups": 71,
+        "newly_flagged_under_qaln_taln": 53,
+        "clean_groups_remaining_under_qaln_taln": 18,
+        "remaining_18_clean_tier_assay_counts": {
+          "Tier-A_Strict": {
+            "Kd": 0,
+            "Ki": 3
+          },
+          "Tier-B_Relaxed-Conditions": {
+            "Kd": 8,
+            "Ki": 7
+          }
+        },
+        "remaining_18_clean_stage1_1_v2_split_counts": {
+          "train": 2,
+          "dev": 7,
+          "calibration": 1,
+          "independent_eval": 8
+        },
+        "remaining_18_clean_tier_a_strict_split_counts": {
+          "independent_eval": {
+            "Ki": 3
+          }
+        },
+        "pr653_reproduction_exact": true,
+        "full_per_group_detail_cache": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/g4_qaln/qaln_group_details.json"
+      },
+      "stage1_3_wording_correction": {
+        "old_overbroad_claim_retracted": true,
+        "corrected_korean_wording": "현재 동결 기준 및 조사된 복구 시나리오에서 하한 미달",
+        "corrected_english_explanation": "Under the current frozen rules and the investigated recovery scenarios only — not under any possible rule revision — the N>=200 lower bound is not met.",
+        "old_stage1_3_files_untouched": true
+      },
+      "bindingdb_full_ccby_audit": {
+        "catalog_url": "https://www.bindingdb.org/rwd/bind/chemsearch/marvin/Download.jsp",
+        "catalog_http_status": 200,
+        "catalog_bytes": 33352,
+        "official_archive_url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.zip",
+        "archive_bytes": 594896669,
+        "archive_md5": "e7742cf2bb73e7febe4430f7bc2f2d3e",
+        "archive_md5_matches_sidecar": true,
+        "archive_sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+        "restricted_archives_downloaded": [],
+        "restricted_data_ingested": 0,
+        "uncompressed_size_gb_not_extracted_whole": 9.02,
+        "strict_direct_whitelist_raw_label": "Curated from the literature by BindingDB",
+        "raw_rows_total": 3247008,
+        "direct_ccby_rows": 93088,
+        "rejected_non_direct_rows": 3153920,
+        "rejected_source_breakdown": {
+          "ChEMBL": 1658234,
+          "US_Patent": 1351383,
+          "PubChem": 102553,
+          "PDSP_Ki": 27715,
+          "WIPO": 9953,
+          "D3R": 2990,
+          "CSAR": 818,
+          "Taylor_Research_Group_UCSD": 274
+        },
+        "funnel": {
+          "raw_rows": 3247008,
+          "direct_ccby_rows": 93088,
+          "valid_pdb_id_rows": 6805,
+          "numeric_uncensored_kd_ki_endpoints": 2628,
+          "candidate_endpoints_after_stage1_strict_rules_and_rdkit": 2628,
+          "ligand_matched_records": 2617,
+          "no_ligand_match_records": 11,
+          "sequence_verified_records": 577,
+          "mmcif_confirmed_records": 576,
+          "mmcif_confirmed_unique_pdbs": 455,
+          "binding_site_contact_sets": 429,
+          "contact_covered_target_sequences": 116,
+          "total_target_sequences": 123,
+          "missing_contact_sequences": 7,
+          "dedup_kept_groups": 328,
+          "dedup_conflict_groups": 16,
+          "new_group_ids_vs_stage1_328": [],
+          "clean_groups_after_corrected_qaln_and_leakage": 18
+        },
+        "leakage_flag_counts_at_clean_cut": {
+          "binding_site_identity_ge_0.40": 296,
+          "full_chain_identity_ge_0.30": 218,
+          "ligand_exact_inchikey_overlap": 57,
+          "ligand_exact_canonical_smiles_overlap": 57,
+          "ligand_tanimoto_ge_0.85": 63,
+          "lit_pcba_ligand_exact_canonical_smiles_overlap": 67,
+          "lit_pcba_ligand_tanimoto_ge_0.85": 76,
+          "pdb_id_overlap_raw_cell": 60,
+          "pdb_id_overlap_verified": 22,
+          "binding_site_contact_set_missing_for_some_target_seq": 8
+        },
+        "projected_unified_splits": {
+          "clean_groups": 18,
+          "tier_breakdown": {
+            "Tier-A_Strict": 3,
+            "Tier-B_Relaxed-Conditions": 15
+          },
+          "modal_components": 9,
+          "split_actual_counts": {
+            "train": 9,
+            "dev": 3,
+            "calibration": 0,
+            "independent_eval": 6
+          },
+          "projected_tier_a_unique_group_counts": {
+            "Kd": 0,
+            "Ki": 3
+          },
+          "projected_tier_a_independent_eval_counts": {
+            "Kd": 0,
+            "Ki": 2
+          },
+          "governance_verify_unified_split_independence": {
+            "pass": true,
+            "violations": 0,
+            "unique_group_count": 18,
+            "records_match_unique_groups": true
+          }
+        },
+        "gate_result": {
+          "G4_TIER_A_STRICT": "BLOCKED",
+          "G4_TIER_A_STRICT_PASS": false,
+          "failed_checks": [
+            "binding_site_coverage_not_verified_3d_complete",
+            "tier_a_eval_min_n_not_met"
+          ],
+          "binding_site_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED",
+          "hypothetical_if_3d_site_verified_clearly_separated": {
+            "verdict": "BLOCKED",
+            "failed_checks": [
+              "tier_a_eval_min_n_not_met"
+            ],
+            "max_tier_a_eval_count": 2
+          },
+          "n_ge_200_met": false,
+          "max_tier_a_eval_count": 2
+        },
+        "net_new_vs_stage1_baseline": {
+          "legacy_stage1_clean_groups": 71,
+          "full_ccby_clean_groups": 18,
+          "clean_delta": -53,
+          "tier_a_unique_delta": {
+            "Kd": -5,
+            "Ki": -30
+          },
+          "tier_a_eval_delta": {
+            "Kd": -1,
+            "Ki": -2
+          }
+        },
+        "conclusion": "BindingDB_All_202612 is 97.1% restricted/unknown-source rows; its strict direct BindingDB CC BY 4.0 subset is essentially the Stage 1 Articles dataset (+65 direct rows; same 328 dedup groups plus 2 extra candidate endpoints 4ug2/4uhr and 1 local missing). Corrected qaln/taln binding-site cut leaves 18 clean groups, Tier-A Strict Ki 3, independent_eval Ki 2. N>=200 is NOT met under current frozen rules and full BindingDB CC BY 4.0 direct-curated catalog; no restricted source ingested.",
+        "http_workers_max": 1,
+        "download_bytes_total_estimate": 594935919
+      }
+    },
+    "w3_g6_diversity_150_feasibility": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.md"
+      ],
+      "scope_11346": {
+        "total_post2025_search_entries": 14146,
+        "prefilter_passing_entries": 3166,
+        "downloaded_audited_stage1": 2800,
+        "undownloaded_total": 11346,
+        "prefilter_passing_undownloaded": 366,
+        "nonprefilter_undownloaded": 10980,
+        "nonprefilter_eligible_ligand_on_reeval": 0,
+        "all_11346_polymer_metadata_fetched": true,
+        "graphql_pages": 114,
+        "graphql_response_bytes": 6230692,
+        "sequence_occurrences_all_11346": 14415,
+        "unique_sequences_all_11346": 7263,
+        "prefilter366_occurrences": 427,
+        "prefilter366_unique": 268,
+        "nonprefilter10980_occurrences": 13988,
+        "nonprefilter10980_unique": 7098,
+        "prefilter_rule_reproduced_exactly": true
+      },
+      "mmseqs2_cluster_first": {
+        "query_universe_unique_sequences": 12241,
+        "prior_g4_reference_sequences": 4775,
+        "total_hits_rows": 712353,
+        "qualifying_full_chain_span_rows": 189095,
+        "unique_qualifying_sequence_edges": 100533,
+        "undownloaded_query_qualifying_rows": 172003,
+        "undownloaded_query_unique_edges": 97904,
+        "total_candidate_entry_clusters": 2241,
+        "novel_independent_clusters": 1629,
+        "reference_linked_clusters": 612,
+        "novel_entries": 3898,
+        "novel_clusters_with_prefilter_366": 32,
+        "novel_clusters_only_nonprefilter": 1597,
+        "novel_clusters_both_prefilter_and_nonprefilter": 16,
+        "prefilter366_entries_in_novel_clusters": 41,
+        "prefilter366_entries_in_reference_linked_clusters": 325,
+        "selected2800_clusters": 392,
+        "selected2800_clusters_not_prior_g4_linked": 183,
+        "prefilter366_novel_clusters_absent_from_selected2800": 24,
+        "prefilter366_novel_clusters_present_in_selected2800": 8
+      },
+      "representative_download_and_validation": {
+        "eligible_novel_clusters_covered": 32,
+        "eligible_novel_clusters_uncovered": 0,
+        "representatives_selected": 39,
+        "primary_selected": 32,
+        "secondary_selected": 7,
+        "downloads_ok": 39,
+        "downloads_failed": 0,
+        "download_bytes": 13795173,
+        "structural_pass": 10,
+        "structural_reject": 29,
+        "structural_reject_reasons": {
+          "ligand_instance_not_one": 22,
+          "occupancy_not_one": 7
+        },
+        "posebusters_checked": 10,
+        "posebusters_pass": 10,
+        "posebusters_reject": 0,
+        "pb_pass_distinct_novel_clusters": 9,
+        "leakage_summary": {
+          "pdb_id_overlap_count": 0,
+          "exact_ligand_overlap_count": 4,
+          "tanimoto_ge_0.85_count": 4,
+          "full_chain_local_rejected": 7,
+          "full_chain_short_rejected": 6,
+          "full_chain_span_rejected": 0,
+          "full_chain_legacy_alnlen_rejected": 0,
+          "site_default_rejected": 1,
+          "site_short_rejected": 1,
+          "global_pairwise_rejected": 2,
+          "lit_scan_rows_scanned": 1565523,
+          "lit_invalid": 0,
+          "lit_exact_hits": 1,
+          "lit_tanimoto_ge_0.85_hits": 1,
+          "binding_site_3d_verification_status": "PARTIAL_3D_SITE_UNVERIFIED"
+        },
+        "realized_net_independent_clusters_by_baseline": {
+          "default_47": {
+            "baseline_clusters": 15,
+            "clean_reps_added": 1,
+            "new_clusters": 1,
+            "delivered_clean_total": 48,
+            "delivered_clusters": 16,
+            "deficit_to_150": 134
+          },
+          "seq_id_mode_89": {
+            "baseline_clusters": 35,
+            "clean_reps_added": 2,
+            "new_clusters": 2,
+            "delivered_clean_total": 91,
+            "delivered_clusters": 37,
+            "deficit_to_150": 113
+          },
+          "global_pairwise_82": {
+            "baseline_clusters": 33,
+            "clean_reps_added": 3,
+            "new_clusters": 3,
+            "delivered_clean_total": 85,
+            "delivered_clusters": 36,
+            "deficit_to_150": 114
+          },
+          "span_sensitivity_A_120": {
+            "baseline_clusters": 46,
+            "clean_reps_added": 5,
+            "new_clusters": 4,
+            "delivered_clean_total": 125,
+            "delivered_clusters": 50,
+            "deficit_to_150": 100
+          },
+          "span_sensitivity_B_118": {
+            "baseline_clusters": 47,
+            "clean_reps_added": 5,
+            "new_clusters": 4,
+            "delivered_clean_total": 123,
+            "delivered_clusters": 51,
+            "deficit_to_150": 99
+          }
+        },
+        "best_realized_total_clusters": 51,
+        "best_realized_cluster_deficit": 99,
+        "best_realized_clean_candidates": 125,
+        "downloads_saved_vs_all_366_tail": 327,
+        "verdict": "POST_2025_CLUSTER_FIRST_REALIZED_DOES_NOT_REACH_150_INDEPENDENT_CLUSTERS"
+      },
+      "sensitivity_2024_temporal_cutoff": {
+        "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY",
+        "applied_to_stage1": false,
+        "metadata_and_sequence_only": true,
+        "frozen_temporal_cutoff_unchanged": "2025-01-01T00:00:00Z",
+        "window": "2024-01-01T00:00:00Z..2024-12-31T23:59:59Z",
+        "rcsb_search_entries": 6426,
+        "metadata_missing_entries": 0,
+        "entries_missing_required_field": 11,
+        "release_date_range": "2024-01-03..2024-12-25",
+        "all_have_polymer_sequences": true,
+        "sequence_occurrences": 8482,
+        "unique_sequences": 3958,
+        "unique_sequences_new_not_in_2025_prior": 3375,
+        "prefilter_passing_entries": 1513,
+        "prefilter_passing_ligands": 1540,
+        "prefilter_sequence_occurrences": 1796,
+        "prefilter_unique_sequences": 587,
+        "mmseqs_rows": 49285,
+        "mmseqs_qualifying_span_rows": 13911,
+        "mmseqs_unique_edges": 12826,
+        "total_2024_clusters": 2125,
+        "novel_2024_clusters": 1852,
+        "reference_linked_2024_clusters": 273,
+        "novel_2024_entries": 2990,
+        "novel_clusters_with_prefilter_passing_2024_entries": 197,
+        "prefilter_passing_2024_entries_novel": 445,
+        "prefilter_passing_2024_entries_reference_linked": 1068,
+        "mmcif_downloads": 0,
+        "posebusters_or_leakage_assertion": false,
+        "note": "Metadata+sequence cluster count only; requires owner-approved temporal-cutoff protocol v2 and full structural/PB/leakage audit before any use."
+      },
+      "day0_vs_proposed_v2": {
+        "day0_contract": {
+          "target_n_structures": 150,
+          "hard_min_structures": 100,
+          "one_per_cluster_preference": true,
+          "frozen_stage1_clean_counts": {
+            "default_47": 47,
+            "seq_id_mode_89": 89,
+            "global_pairwise_82": 82,
+            "span_sensitivity_A_120": 120,
+            "span_sensitivity_B_118": 118
+          },
+          "frozen_stage1_status": "BLOCKED",
+          "post2025_realized_best_clean_candidates": 125,
+          "hard_min_100_met_by_span_sensitivity_only": true,
+          "target_150_structures_met": false,
+          "clean_deficit_to_150": 25
+        },
+        "proposed_v2_strict": {
+          "target": ">=150 independent protein clusters",
+          "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY",
+          "applied_to_stage1": false,
+          "realized_total_clusters_by_baseline": {
+            "default_47": 16,
+            "seq_id_mode_89": 37,
+            "global_pairwise_82": 36,
+            "span_sensitivity_A_120": 50,
+            "span_sensitivity_B_118": 51
+          },
+          "deficits_by_baseline": {
+            "default_47": 134,
+            "seq_id_mode_89": 113,
+            "global_pairwise_82": 114,
+            "span_sensitivity_A_120": 100,
+            "span_sensitivity_B_118": 99
+          },
+          "best_realized_total_clusters": 51,
+          "deficit_to_150": 99,
+          "any_baseline_reaches_150": false,
+          "verdict": "NO_GO_CURRENT_2025_CLUSTER_FIRST_POOL_BELOW_150_CLUSTERS"
+        },
+        "roadmap": [
+          "A. Current post-2025 cluster-first realized pool still far below 150 (best 51 clusters, deficit 99; best clean candidates 125 vs Day-0 target 150 structures).",
+          "B. All 32 prefilter novel clusters already covered by 39 reps; upper bound even if all 32 clean is 79 clusters based on baseline clusters, still <150.",
+          "C. 1,597 novel non-prefilter clusters have 0 eligible Stage-1 ligands on metadata re-evaluation and remain UNSAMPLED_NONPREFILTER_10980; requiring ligand/prefilter change would need owner-approved protocol change.",
+          "D. 2024 temporal sensitivity shows 197 novel prefilter-passing 2024 clusters metadata-only (1,852 novel clusters total), requiring owner-approved temporal-cutoff protocol v2 plus full structural/PB/leakage audit; not applied.",
+          "E. Binding-site 3D status remains PARTIAL_3D_SITE_UNVERIFIED (true crystal 308 vs full-chain fallback 4,775 UNKNOWN); strict >=150 independent clusters remains BLOCKED without protocol/source expansion; locked_v1/ absent and zero runs maintained."
+        ]
+      }
+    }
+  },
+  "integrated_go_no_go_recommendations": {
+    "stage2_training": {
+      "authorized": false,
+      "recommendation": "NO-GO",
+      "rationale": "All Stage 1.4 findings keep G4 Tier-A Strict BLOCKED, G6 Lock-1 BLOCKED, R3.5 leakage certification NOT CERTIFIED; no Stage 2/R4.1/Sealed-R5 evaluation authorized; claim flags all False."
+    },
+    "rr7_and_r3_5_trust_boundary": {
+      "recommendation": "DO_NOT_CERTIFY_R3_5_ZERO_LEAKAGE; APPLY_BENCHMARK_DOCUMENTATION_CORRECTION; OWNER_DECISION_ON_R3_5_REMEDIATION",
+      "findings": "570/597 span pairs true BINDING-BINDING (95.48%); 519/570 binding-site contact identity>=0.40; 54/570 ligand same/similar; 15 unknown-side pairs from 17 no-true-ligand PDBs; per-cohort overlaps exact in evidence table (dedup union 815 PDB/632 seq; a597/b570/c519/d54).",
+      "options": [
+        "Adopt embedded benchmark_card_correction_draft/readme_correction_draft wording stating exact independent vs overlapping counts per cohort; do not claim R3.5 wholly invalid unless empirically proven.",
+        "Treat R3.5 train/eval overlap as confirmed historical leakage for any future benchmark/certification use; require owner-approved independent train/validation/eval rebuild or exclusion mapping before using R3.5 as a leakage-free reference.",
+        "Resolve residual 15 unknown-side pairs (17 PDBs with only buffer/solvent/cofactor/no true benchmark ligand) transparently as UNKNOWN; do not guess ligands.",
+        "Keep historical 0.299401 restricted-population reconciliation documented, not rewritten."
+      ]
+    },
+    "g4_tier_a_strict_and_full_bindingdb_ccby": {
+      "recommendation": "NO-GO_CURRENT_CATALOG_BELOW_200; DO_NOT_WEAKEN_RULES; REQUIRE_NEW_AUTHORIZED_SOURCE_OR_FUTURE_RELEASE",
+      "findings": "Corrected gapped qaln/taln cut 71->18 clean groups; full BindingDB All_202612 direct CC BY 4.0 subset is essentially same Articles dataset (+65 direct rows; 328 dedup groups identical; 2 extra candidate endpoints). Projected Tier-A Strict clean Kd0/Ki3, independent_eval Kd0/Ki2; gate BLOCKED on binding_site_coverage_not_verified_3d_complete and tier_a_eval_min_n_not_met; even hypothetical verified 3D site remains BLOCKED with max eval=2.",
+      "options": [
+        "Keep frozen governance/rules unchanged and binding-site 3D status PARTIAL_3D_SITE_UNVERIFIED until prior-side 3D contact refs (0/5,084) and missing candidate contact sets (116/123) are extracted/resolved.",
+        "Do not pursue restricted sources (ChEMBL/PubChem/Patents/PDSP/NC) under current whitelist; only new BindingDB CC BY 4.0 direct-curated releases or legal-cleared commercial sources with owner authorization could change yield; current full direct catalog is far below N>=200.",
+        "Retain corrected Stage 1.3 wording: current frozen rules and investigated recovery scenarios miss the N>=200 lower bound (retraction of any broader impossibility claim is recorded)."
+      ]
+    },
+    "g6_sealed_r5_lock1_and_diversity_150": {
+      "recommendation": "NO-GO_CURRENT_2025_CLUSTER_FIRST_POOL; CONDITIONAL_GO_ONLY_FOR_OWNER_APPROVED_PROTOCOL_V2_2024_SENSITIVITY_AND_EXPANDED_SOURCES",
+      "findings": "Post-2025 cluster-first realized total independent clusters 16/37/36/50/51 across baselines vs strict target 150 (best deficit 99); best clean candidates 125 vs Day-0 target 150 structures (hard min 100 only under span-A sensitivity not applied). 2024 metadata+sequence sensitivity finds 1,852 novel clusters total / 197 novel prefilter-passing clusters but no mmCIF/PB/leakage audit.",
+      "options": [
+        "Keep Sealed-R5 Lock-1 BLOCKED; locked_v1/ absent; zero docking/scoring/RMSD; no sealing.",
+        "If owner approves Protocol v2, prioritize (i) full structural/PB/leakage audit of 2024 temporal sensitivity candidate pool (197 novel prefilter clusters) and (ii) owner-approved resolution of 1,597 non-prefilter novel clusters (currently 0 eligible ligands) or additional RCSB/source pool; re-run cluster-first audit and require >=150 independent clusters and resolved binding-site 3D status before any Protocol v2 sealing decision.",
+        "Distinguish Day-0 target (150 structures, hard min 100, 1/cluster preference) from strict proposed v2 target (>=150 independent clusters); do not conflate them in reporting."
+      ]
+    }
+  },
+  "coordinator_verification": {
+    "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
+    "pytest_passed": 246,
+    "pytest_failed": 0,
+    "pytest_skipped": 1,
+    "pytest_skip_reason": "pre-existing conditional skip (old locked_v1 absence as expected)",
+    "ruff_changed_and_stage1_python": "All checks passed (0 errors)",
+    "git_diff_check": "clean (base 98ab9c4bd and origin/main ranges)",
+    "repository_hygiene": {
+      "command": "python3 tools/check_repository_hygiene.py --base origin/main --head HEAD",
+      "status": "pass",
+      "changed_count": 67
+    },
+    "zero_torch_import_probe": "PASS for all 3 new Stage 1.4 scripts with sys.modules['torch']=None",
+    "protected_and_frozen_diff": 0,
+    "protected_readme_benchmark_card_untouched": true,
+    "existing_stage1_evidence_untouched": true,
+    "locked_v1_absent": true,
+    "main_still_at": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+    "stage1_3_branch_still_at": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
+    "pr653_branch_untouched": true,
+    "workers_alive": true,
+    "downloads": {
+      "w1_bindingdb_bytes": 594935919,
+      "w2_rr7_gz_bytes": 125217318,
+      "w2_rr7_decompressed_cif_bytes": 494508415,
+      "w3_g6_reps_bytes": 13795173,
+      "w3_g6_metadata_bytes": 6230692,
+      "network_total_estimate_bytes": 733948410,
+      "budget_bytes": 16106127360,
+      "within_15gib": true,
+      "persistent_usage_gib_approx": 1.4,
+      "disk_free_gib_end": 126,
+      "disk_free_min_required_gib": 50,
+      "within_disk_floor": true
+    }
+  },
+  "evidence_files_stage1_4": {
+    "w1_json_bytes": 375884,
+    "w1_md_bytes": 22007,
+    "w2_json_bytes": 1721232,
+    "w2_md_bytes": 30440,
+    "w3_json_bytes": 758952,
+    "w3_md_bytes": 24817,
+    "all_claim_flags_false": true,
+    "all_under_2_mib": true
+  },
+  "residual_risks_and_unknowns": [
+    "Stage 2 training/R4.1/Sealed-R5 docking/scoring/RMSD/sealing remain NO-GO and unauthorized; all 5 claim flags remain False.",
+    "RR7: 570/597 span pairs true BINDING-BINDING; 519/570 binding-site contact>=0.40; 54/570 ligand same/similar; 15 unknown-side pairs remain from 17 valid PDBs with only buffer/solvent/cofactor/no true ligand; R3.5 zero-full-chain-leakage claim NOT CERTIFIED. Benchmark card/README correction drafts embedded in w2 evidence; protected files untouched.",
+    "Per-eval-cohort counts overlap (CASF-85 subset of CASF-2016-285, sequence sharing across cohorts); full-cohort, exclusive, and deduplicated union counts are all reported; never extrapolate to missing/obsolete structures.",
+    "G4: corrected gapped qaln/taln cut legacy 71 clean -> 18 clean; full BindingDB All_202612 direct CC BY 4.0 subset is essentially same Articles dataset (93,088 direct rows vs 93,023 local; 328 dedup groups identical; +2 candidate endpoints) and leaves Tier-A Strict Ki 3 / independent_eval Ki 2 <200; gate BLOCKED on PARTIAL_3D_SITE_UNVERIFIED and N<200; no restricted archive downloaded/ingested (3,153,920 restricted rows rejected).",
+    "G4 Stage 1.3 overbroad wording retracted in Stage 1.4 evidence; corrected wording is current frozen rules and investigated recovery scenarios only.",
+    "G6: post-2025 cluster-first realized best 51 independent clusters vs 150 (deficit 99; best clean candidates 125 vs Day-0 target 150 structures; 1,597 novel non-prefilter clusters unsampled/0 eligible ligands); 2024 temporal sensitivity metadata-only 1,852 novel clusters / 197 novel prefilter-passing clusters requires owner-approved Protocol v2 plus full audit; binding-site 3D status PARTIAL_3D_SITE_UNVERIFIED; locked_v1 absent.",
+    "BindingDB full archive 594,896,669 bytes downloaded and stream-filtered to direct-only 55 MB JSONL; uncompressed 9.02 GB never fully extracted; restricted rows rejected/never derived; persistent cache under /home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/ ~1.4 GiB total, disk free 126 GiB.",
+    "Local-only branch research/step11-stage1-4-discovery was created from Stage 1.3 branch 98ab9c4bd and not merged into main; main remains f4b84b921; no push/PR/tag; all three resident workers remain alive."
+  ],
+  "pr654_thread4_and_thread5_recomputation_addendum": {
+    "thread4_2024_query_fasta_fix": {
+      "bug": "new 2024 y* sequences were written as empty strings in query_fasta before id_to_sequence was populated",
+      "novel_independent_2024_entry_clusters_corrected": 759,
+      "novel_clusters_with_2024_prefilter_passing_entries_corrected": 65,
+      "novel_2024_prefilter_passing_entries_corrected": 106,
+      "supersedes_buggy_counts": {
+        "novel_clusters": 1852,
+        "prefilter_passing_clusters": 197,
+        "prefilter_passing_entries": 445
+      }
+    },
+    "thread5_rr7_cohort_scoped_fix": {
+      "bug": "observations_by_sequence pooled train and eval structures without cohort filtering, producing self-cohort ligand matches",
+      "max_dir_contact_identity_ge_0_40_pairs_corrected": 517,
+      "strict_bidir_contact_identity_ge_0_40_pairs_corrected": 459,
+      "ligand_same_or_similar_pairs_corrected": 18,
+      "exact_inchikey_pairs_corrected": 18,
+      "exact_canonical_smiles_pairs_corrected": 18,
+      "ecfp4_ge_0_85_pairs_corrected": 18,
+      "supersedes_buggy_counts": {
+        "max_dir": 519,
+        "strict_bidir": 460,
+        "ligand_same_or_similar": 54,
+        "exact_ik": 52
+      }
+    }
+  }
+}

@@ -4052,3 +4052,730 @@ def test_pr653_round9_p2_self_align_cohort_digest_and_prior_fp_completeness(
     audit = g4p.audit_prior_leakage_flags()
     assert audit["executed"] is False
     assert "prior_ligand_fingerprint_coverage_incomplete" in audit["failures"]
+
+
+def test_p1_01_binding_site_cache_tracks_mmcif_and_rcsb_metadata_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P1-01 adversarial regression: modifying or deleting source mmCIF or RCSB metadata invalidates binding-site and downstream leakage caches."""
+    import gemmi
+
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "cache"
+    struct_dir = tmp_path / "structures"
+    cache_dir.mkdir()
+    struct_dir.mkdir()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "STRUCT", struct_dir)
+
+    pid = "1tst"
+    comp_id = "LIG"
+    tseq_hash = "seq_hash_p1_01"
+    entity_seq = "AA"
+
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {
+                        "group_id": "G1",
+                        "ligand_inchikey": "IK1",
+                        "target_sequence_hashes": [tseq_hash],
+                        "verified_pdb_ids": [pid],
+                        "verified_hits": [{"pdb_id": pid, "comp_id": comp_id}],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "target_sequences.json").write_text(
+        json.dumps({tseq_hash: entity_seq}),
+        encoding="utf-8",
+    )
+
+    chunk_paths = g4p._rcsb_chunk_cache_paths([pid])
+    assert len(chunk_paths) == 1
+    chunk_rel, chunk_file = next(iter(chunk_paths.items()))
+    chunk_file.parent.mkdir(parents=True, exist_ok=True)
+
+    def _write_rcsb_chunk(seq_str: str) -> None:
+        chunk_file.write_text(
+            json.dumps(
+                {
+                    "requested_ids": [pid],
+                    "returned_count": 1,
+                    "cache_provenance": {
+                        "schema_version": g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+                        "query_sha256": g4p.sha256_text(g4p.RCSB_FULL_QUERY),
+                        "with_sequences": True,
+                        "requested_ids": [pid],
+                    },
+                    "entries": {
+                        pid: {
+                            "rcsb_id": pid.upper(),
+                            "polymer_entities": [
+                                {
+                                    "entity_id": "1",
+                                    "auth_asym_ids": ["A"],
+                                    "sequence": seq_str,
+                                }
+                            ],
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def _write_synthetic_mmcif(lig_x: float) -> Path:
+        st = gemmi.Structure()
+        st.name = pid.upper()
+        model = gemmi.Model("1")
+        chain_a = gemmi.Chain("A")
+        for seq_idx, x_coord in ((1, 0.0), (2, 20.0)):
+            res = gemmi.Residue()
+            res.name = "ALA"
+            res.seqid = gemmi.SeqId(str(seq_idx))
+            res.label_seq = seq_idx
+            atom = gemmi.Atom()
+            atom.name = "CA"
+            atom.element = gemmi.Element("C")
+            atom.pos = gemmi.Position(x_coord, 0.0, 0.0)
+            res.add_atom(atom)
+            chain_a.add_residue(res)
+        lig = gemmi.Residue()
+        lig.name = comp_id
+        lig.seqid = gemmi.SeqId("101")
+        lig_atom = gemmi.Atom()
+        lig_atom.name = "C1"
+        lig_atom.element = gemmi.Element("C")
+        lig_atom.pos = gemmi.Position(lig_x, 0.0, 0.0)
+        lig.add_atom(lig_atom)
+        chain_a.add_residue(lig)
+        model.add_chain(chain_a)
+        st.add_model(model)
+        cif_path = struct_dir / f"{pid}.cif"
+        st.make_mmcif_document().write_file(str(cif_path))
+        return cif_path
+
+    _write_rcsb_chunk(entity_seq)
+    cif_path = _write_synthetic_mmcif(lig_x=2.0)
+
+    # 1. Initial extraction succeeds and records mmCIF + RCSB provenance.
+    bs1 = g4p._extract_candidate_binding_sites()
+    assert bs1["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    prov1 = bs1["cache_provenance"]
+    assert prov1["protocol"] == g4p.G4_CONTACT_CACHE_PROTOCOL
+    assert prov1["verified_pdb_ids"] == [pid]
+    assert (
+        prov1["rcsb_chunk_schema_version"]
+        == g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION
+    )
+    assert prov1["mmcif_sha256"][pid] == g4p.sha256_file(cif_path)
+    assert prov1["rcsb_metadata_chunk_sha256"][chunk_rel] == g4p.sha256_file(chunk_file)
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 2. Unchanged structure reuses cache without re-reading mmCIF.
+    def _fail_read_structure(*_args, **_kwargs):
+        raise AssertionError("gemmi.read_structure should not run on cache hit")
+
+    monkeypatch.setattr(gemmi, "read_structure", _fail_read_structure)
+    bs_hit = g4p._extract_candidate_binding_sites()
+    assert bs_hit["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    monkeypatch.undo()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "STRUCT", struct_dir)
+
+    # 3. Modifying the source mmCIF invalidates contact & downstream caches and recomputes contacts.
+    _write_synthetic_mmcif(lig_x=19.0)
+    assert g4p._contact_sites_cache_is_current() is False
+    assert g4p._pre_lit_cache_is_current() is False
+    assert g4p._final_leakage_cache_is_current() is False
+    bs2 = g4p._extract_candidate_binding_sites()
+    assert bs2["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [1]
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 4. Modifying or deleting RCSB metadata chunk invalidates contact cache.
+    _write_rcsb_chunk("GG")
+    assert g4p._contact_sites_cache_is_current() is False
+    _write_rcsb_chunk(entity_seq)
+    assert g4p._contact_sites_cache_is_current() is True
+    chunk_file.unlink()
+    assert g4p._contact_sites_cache_is_current() is False
+    _write_rcsb_chunk(entity_seq)
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 5. Deleting the source mmCIF invalidates cache; re-extraction clears stale contacts (UNKNOWN downstream).
+    cif_path.unlink()
+    assert g4p._contact_sites_cache_is_current() is False
+    assert g4p._pre_lit_cache_is_current() is False
+    bs3 = g4p._extract_candidate_binding_sites()
+    assert bs3["contact_sets_by_target_seq"] == {}
+    assert bs3["summary"]["missing_cif_or_metadata"] == 1
+    assert bs3["cache_provenance"]["mmcif_sha256"][pid] is None
+    assert bs3["cache_provenance"]["mmcif_missing_pdb_ids"] == [pid]
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 6. Forged cache claiming mmcif_sha256=None while smuggling contact sets for that PDB fails closed.
+    bs_path = cache_dir / "candidate_binding_sites.json"
+    forged = json.loads(bs_path.read_text(encoding="utf-8"))
+    forged["contact_sets_by_target_seq"] = {
+        tseq_hash: [
+            {
+                "pdb_ids": [pid],
+                "comp_ids": [comp_id],
+                "chains": ["A"],
+                "group_ids": ["G1"],
+                "source_complexes": [
+                    {"pdb_id": pid, "comp_id": comp_id, "chain": "A", "group_id": "G1"}
+                ],
+                "contact_positions": [1],
+                "contact_residue_count": 1,
+                "target_seq_length": 2,
+            }
+        ]
+    }
+    bs_path.write_text(json.dumps(forged), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is False
+
+    # 7. Restoring the deleted mmCIF invalidates the missing-file cache so contacts are re-extracted.
+    bs_path.write_text(json.dumps(bs3), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is True
+    _write_synthetic_mmcif(lig_x=2.0)
+    assert g4p._contact_sites_cache_is_current() is False
+    bs4 = g4p._extract_candidate_binding_sites()
+    assert bs4["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    assert g4p._contact_sites_cache_is_current() is True
+
+
+def test_p1_07_rcsb_chunk_cache_query_seq_schema_provenance_and_force(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P1-07 adversarial regression: RCSB chunk keys/provenance bind query, sequence mode, schema, and force refresh."""
+    import gemmi
+
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "cache"
+    struct_dir = tmp_path / "structures"
+    cache_dir.mkdir()
+    struct_dir.mkdir()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "STRUCT", struct_dir)
+
+    pid = "1p07"
+    comp_id = "LIG"
+    tseq_hash = "seq_hash_p1_07"
+    entity_seq = "AA"
+    calls: list[tuple[str, list[str]]] = []
+    response_epoch = {"value": 0}
+
+    def _fake_rcsb_graphql(
+        query: str, ids: list[str], *, retries: int = 5
+    ) -> dict:
+        calls.append((query, list(ids)))
+        entity_id = str(response_epoch["value"] + 1)
+        raw_entries = []
+        for raw_pid in ids:
+            raw_entries.append(
+                {
+                    "rcsb_id": raw_pid.upper(),
+                    "rcsb_accession_info": {"initial_release_date": "2020-01-01"},
+                    "exptl": [{"method": "X-RAY DIFFRACTION"}],
+                    "rcsb_entry_info": {"resolution_combined": 2.0},
+                    "nonpolymer_entities": [
+                        {
+                            "rcsb_nonpolymer_entity_container_identifiers": {
+                                "nonpolymer_comp_id": comp_id,
+                                "auth_asym_ids": ["A"],
+                            },
+                            "nonpolymer_comp": {
+                                "chem_comp": {
+                                    "id": comp_id,
+                                    "name": "LIGAND",
+                                    "formula": "C",
+                                    "type": "non-polymer",
+                                },
+                                "rcsb_chem_comp_descriptor": {
+                                    "InChIKey": "IKP07",
+                                    "SMILES": "CCO",
+                                },
+                            },
+                        }
+                    ],
+                    "polymer_entities": [
+                        {
+                            "rcsb_polymer_entity_container_identifiers": {
+                                "entity_id": entity_id,
+                                "auth_asym_ids": ["A"],
+                            },
+                            "entity_poly": {
+                                "pdbx_seq_one_letter_code_can": entity_seq,
+                            },
+                        }
+                    ],
+                }
+            )
+        return {"data": {"entries": raw_entries}}
+
+    monkeypatch.setattr(g4p, "_rcsb_graphql", _fake_rcsb_graphql)
+
+    # 1. Query A (with_sequences=False) must not satisfy Query B (with_sequences=True).
+    query_a = g4p.RCSB_LIGHT_QUERY
+    query_b = g4p.RCSB_FULL_QUERY
+    res_a = g4p.fetch_entries_graphql(
+        [pid],
+        cache_subdir="p1_07_query_switch",
+        query=query_a,
+        with_sequences=False,
+        batch_size=10,
+    )
+    assert res_a["request_count"] == 1
+    assert calls == [(query_a, [pid])]
+    assert "polymer_entities" not in res_a["entries"][pid]
+    paths_a = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        cache_subdir="p1_07_query_switch",
+        query=query_a,
+        with_sequences=False,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    res_b = g4p.fetch_entries_graphql(
+        [pid],
+        cache_subdir="p1_07_query_switch",
+        query=query_b,
+        with_sequences=True,
+        batch_size=10,
+    )
+    assert res_b["request_count"] == 1
+    assert len(calls) == 2
+    assert calls[-1] == (query_b, [pid])
+    assert (
+        res_b["entries"][pid]["polymer_entities"][0]["sequence"] == entity_seq
+    )
+    paths_b = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        cache_subdir="p1_07_query_switch",
+        query=query_b,
+        with_sequences=True,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    assert set(paths_a).isdisjoint(paths_b)
+
+    # 2. Same query with_sequences False -> True triggers a fresh request.
+    query_same = "query same no sequence binding"
+    res_seq_false = g4p.fetch_entries_graphql(
+        [pid],
+        cache_subdir="p1_07_seq_mode_switch",
+        query=query_same,
+        with_sequences=False,
+        batch_size=10,
+    )
+    assert res_seq_false["request_count"] == 1
+    assert len(calls) == 3
+    assert "polymer_entities" not in res_seq_false["entries"][pid]
+    res_seq_true = g4p.fetch_entries_graphql(
+        [pid],
+        cache_subdir="p1_07_seq_mode_switch",
+        query=query_same,
+        with_sequences=True,
+        batch_size=10,
+    )
+    assert res_seq_true["request_count"] == 1
+    assert len(calls) == 4
+    assert (
+        res_seq_true["entries"][pid]["polymer_entities"][0]["sequence"]
+        == entity_seq
+    )
+    paths_seq_false = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        cache_subdir="p1_07_seq_mode_switch",
+        query=query_same,
+        with_sequences=False,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    paths_seq_true = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        cache_subdir="p1_07_seq_mode_switch",
+        query=query_same,
+        with_sequences=True,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    assert set(paths_seq_false).isdisjoint(paths_seq_true)
+
+    # Minimal extraction cache fixture for provenance validation tests.
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {
+                        "group_id": "G1",
+                        "ligand_inchikey": "IKP07",
+                        "target_sequence_hashes": [tseq_hash],
+                        "verified_pdb_ids": [pid],
+                        "verified_hits": [{"pdb_id": pid, "comp_id": comp_id}],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "target_sequences.json").write_text(
+        json.dumps({tseq_hash: entity_seq}),
+        encoding="utf-8",
+    )
+    st = gemmi.Structure()
+    st.name = pid.upper()
+    model = gemmi.Model("1")
+    chain_a = gemmi.Chain("A")
+    for seq_idx, x_coord in ((1, 0.0), (2, 20.0)):
+        res = gemmi.Residue()
+        res.name = "ALA"
+        res.seqid = gemmi.SeqId(str(seq_idx))
+        res.label_seq = seq_idx
+        atom = gemmi.Atom()
+        atom.name = "CA"
+        atom.element = gemmi.Element("C")
+        atom.pos = gemmi.Position(x_coord, 0.0, 0.0)
+        res.add_atom(atom)
+        chain_a.add_residue(res)
+    lig = gemmi.Residue()
+    lig.name = comp_id
+    lig.seqid = gemmi.SeqId("101")
+    lig_atom = gemmi.Atom()
+    lig_atom.name = "C1"
+    lig_atom.element = gemmi.Element("C")
+    lig_atom.pos = gemmi.Position(2.0, 0.0, 0.0)
+    lig.add_atom(lig_atom)
+    chain_a.add_residue(lig)
+    model.add_chain(chain_a)
+    st.add_model(model)
+    st.make_mmcif_document().write_file(str(struct_dir / f"{pid}.cif"))
+
+    full_chunk_paths = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        query=g4p.RCSB_FULL_QUERY,
+        with_sequences=True,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    assert len(full_chunk_paths) == 1
+    full_chunk_rel, full_chunk_file = next(iter(full_chunk_paths.items()))
+    full_chunk_file.parent.mkdir(parents=True, exist_ok=True)
+
+    def _valid_chunk_payload(seq_str: str = entity_seq) -> dict:
+        return {
+            "requested_ids": [pid],
+            "returned_count": 1,
+            "entries": {
+                pid: {
+                    "rcsb_id": pid.upper(),
+                    "polymer_entities": [
+                        {
+                            "entity_id": "1",
+                            "auth_asym_ids": ["A"],
+                            "sequence": seq_str,
+                        }
+                    ],
+                }
+            },
+            "cache_provenance": {
+                "schema_version": g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+                "query_sha256": g4p.sha256_text(g4p.RCSB_FULL_QUERY),
+                "with_sequences": True,
+                "requested_ids": [pid],
+            },
+        }
+
+    # 3. Legacy/tampered chunks are never auto-approved by fetch or cache validator.
+    legacy_payload = _valid_chunk_payload()
+    legacy_payload.pop("cache_provenance")
+    full_chunk_file.write_text(json.dumps(legacy_payload), encoding="utf-8")
+    calls_before = len(calls)
+    legacy_res = g4p.fetch_entries_graphql(
+        [pid],
+        cache_subdir=g4p.G4_CONTACT_RCSB_CACHE_SUBDIR,
+        query=g4p.RCSB_FULL_QUERY,
+        with_sequences=True,
+        batch_size=g4p.G4_CONTACT_RCSB_BATCH_SIZE,
+    )
+    assert legacy_res["request_count"] == 1
+    assert len(calls) == calls_before + 1
+    refreshed = json.loads(full_chunk_file.read_text(encoding="utf-8"))
+    assert refreshed["cache_provenance"] == {
+        "schema_version": g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+        "query_sha256": g4p.sha256_text(g4p.RCSB_FULL_QUERY),
+        "with_sequences": True,
+        "requested_ids": [pid],
+    }
+
+    tamper_cases = (
+        {"schema_version": "betelgeuze.rcsb_graphql_chunk/v1_legacy"},
+        {"query_sha256": "0" * 64},
+        {"with_sequences": False},
+        {"requested_ids": ["9zzz"]},
+    )
+    for mutation in tamper_cases:
+        tampered = _valid_chunk_payload()
+        tampered["cache_provenance"].update(mutation)
+        full_chunk_file.write_text(json.dumps(tampered), encoding="utf-8")
+        calls_before = len(calls)
+        tampered_res = g4p.fetch_entries_graphql(
+            [pid],
+            cache_subdir=g4p.G4_CONTACT_RCSB_CACHE_SUBDIR,
+            query=g4p.RCSB_FULL_QUERY,
+            with_sequences=True,
+            batch_size=g4p.G4_CONTACT_RCSB_BATCH_SIZE,
+        )
+        assert tampered_res["request_count"] == 1, mutation
+        assert len(calls) == calls_before + 1, mutation
+
+    bs0 = g4p._extract_candidate_binding_sites()
+    assert g4p._contact_sites_cache_is_current() is True
+    assert (
+        bs0["cache_provenance"]["rcsb_chunk_schema_version"]
+        == g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION
+    )
+    assert bs0["cache_provenance"]["rcsb_query_sha256"] == g4p.sha256_text(
+        g4p.RCSB_FULL_QUERY
+    )
+    assert (
+        bs0["cache_provenance"]["rcsb_metadata_chunk_sha256"][full_chunk_rel]
+        == g4p.sha256_file(full_chunk_file)
+    )
+    assert bs0["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [
+        0
+    ]
+
+    bs_path = cache_dir / "candidate_binding_sites.json"
+    invalid_chunk_payloads = []
+    no_prov = _valid_chunk_payload()
+    no_prov.pop("cache_provenance")
+    invalid_chunk_payloads.append(no_prov)
+    for mutation in (
+        {"schema_version": "betelgeuze.rcsb_graphql_chunk/v1_legacy"},
+        {"query_sha256": "0" * 64},
+    ):
+        invalid = _valid_chunk_payload()
+        invalid["cache_provenance"].update(mutation)
+        invalid_chunk_payloads.append(invalid)
+    for invalid_payload in invalid_chunk_payloads:
+        full_chunk_file.write_text(json.dumps(invalid_payload), encoding="utf-8")
+        forged_bs = json.loads(bs_path.read_text(encoding="utf-8"))
+        forged_bs["cache_provenance"]["rcsb_metadata_chunk_sha256"][
+            full_chunk_rel
+        ] = g4p.sha256_file(full_chunk_file)
+        bs_path.write_text(json.dumps(forged_bs), encoding="utf-8")
+        assert g4p._contact_sites_cache_is_current() is False
+
+    calls_before = len(calls)
+    bs_repaired = g4p._extract_candidate_binding_sites()
+    assert len(calls) == calls_before + 1
+    assert g4p._contact_sites_cache_is_current() is True
+
+    forged_bs = json.loads(bs_path.read_text(encoding="utf-8"))
+    forged_bs["cache_provenance"]["rcsb_chunk_schema_version"] = "old_schema"
+    bs_path.write_text(json.dumps(forged_bs), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is False
+    bs_path.write_text(json.dumps(bs_repaired), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 4. Changed query must fetch anew rather than re-certify old chunk data under new query SHA.
+    original_query = g4p.RCSB_FULL_QUERY
+    changed_query = original_query + "\n# p1_07 changed query"
+    response_epoch["value"] = 1
+    calls_before = len(calls)
+    monkeypatch.setattr(g4p, "RCSB_FULL_QUERY", changed_query)
+    bs_changed = g4p._extract_candidate_binding_sites()
+    assert len(calls) == calls_before + 1
+    assert calls[-1] == (changed_query, [pid])
+    assert bs_changed["cache_provenance"]["rcsb_query_sha256"] == g4p.sha256_text(
+        changed_query
+    )
+    assert bs_changed["cache_provenance"]["rcsb_query_sha256"] != g4p.sha256_text(
+        original_query
+    )
+    changed_chunk_paths = g4p._rcsb_chunk_cache_paths(
+        [pid],
+        query=changed_query,
+        with_sequences=True,
+        schema_version=g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+    )
+    changed_rel, changed_file = next(iter(changed_chunk_paths.items()))
+    assert changed_rel != full_chunk_rel
+    changed_payload = json.loads(changed_file.read_text(encoding="utf-8"))
+    assert changed_payload["cache_provenance"]["query_sha256"] == g4p.sha256_text(
+        changed_query
+    )
+    assert (
+        changed_payload["entries"][pid]["polymer_entities"][0]["entity_id"]
+        == "2"
+    )
+    old_payload = json.loads(full_chunk_file.read_text(encoding="utf-8"))
+    assert old_payload["entries"][pid]["polymer_entities"][0]["entity_id"] == "1"
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 5. force=True propagates to fetch_entries_graphql and refreshes the chunk on disk.
+    observed_fetch_force: list[bool | None] = []
+    real_fetch = g4p.fetch_entries_graphql
+
+    def _spy_fetch(*args: object, **kwargs: object) -> dict:
+        observed_fetch_force.append(kwargs.get("force"))
+        return real_fetch(*args, **kwargs)
+
+    monkeypatch.setattr(g4p, "fetch_entries_graphql", _spy_fetch)
+    response_epoch["value"] = 2
+    calls_before = len(calls)
+    bs_forced = g4p._extract_candidate_binding_sites(force=True)
+    assert observed_fetch_force == [True]
+    assert len(calls) == calls_before + 1
+    assert calls[-1] == (changed_query, [pid])
+    forced_payload = json.loads(changed_file.read_text(encoding="utf-8"))
+    assert forced_payload["entries"][pid]["polymer_entities"][0]["entity_id"] == "3"
+    assert forced_payload["cache_provenance"]["query_sha256"] == g4p.sha256_text(
+        changed_query
+    )
+    assert (
+        bs_forced["cache_provenance"]["rcsb_metadata_chunk_sha256"][changed_rel]
+        == g4p.sha256_file(changed_file)
+    )
+    assert g4p._contact_sites_cache_is_current() is True
+
+
+def test_pr654_t1_rcsb_chunk_loader_prefers_v2_over_trailing_legacy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PR #654 Thread 1: legacy chunks must not overwrite v2 provenance chunks."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    query_sha = "a" * 64
+    v2_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}},
+        "cache_provenance": {
+            "schema_version": g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+            "query_sha256": query_sha,
+            "with_sequences": True,
+            "requested_ids": ["1abc"],
+        },
+    }
+    legacy_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "legacy"}},
+    }
+    assert g4p._is_v2_provenance_rcsb_chunk(v2_payload) is True
+    assert g4p._is_v2_provenance_rcsb_chunk(legacy_payload) is False
+    for mutation in (
+        {"schema_version": "betelgeuze.rcsb_graphql_chunk/v1_legacy"},
+        {"query_sha256": "not-a-sha"},
+        {"query_sha256": "A" * 64},
+        {"with_sequences": "yes"},
+        {"requested_ids": "1abc"},
+    ):
+        bad = json.loads(json.dumps(v2_payload))
+        bad["cache_provenance"].update(mutation)
+        assert g4p._is_v2_provenance_rcsb_chunk(bad) is False, mutation
+
+    cache_dir = tmp_path / "rcsb_full_candidate"
+    cache_dir.mkdir()
+    (cache_dir / "chunk_00000000000000000001.json").write_text(
+        json.dumps(v2_payload), encoding="utf-8"
+    )
+    (cache_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    loaded = g4p._load_rcsb_chunks(cache_dir)
+    assert loaded["entries"] == {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}}
+    assert loaded["file_count"] == 2
+    assert loaded["v2_chunk_file_count"] == 1
+    assert loaded["legacy_chunk_file_count"] == 1
+    assert loaded["ignored_legacy_chunk_files"] == 1
+    assert loaded["used_legacy_fallback"] is False
+
+    # Legacy-only frozen caches keep fallback; require_provenance disables it.
+    legacy_dir = tmp_path / "legacy_only"
+    legacy_dir.mkdir()
+    (legacy_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    legacy_loaded = g4p._load_rcsb_chunks(legacy_dir)
+    assert legacy_loaded["entries"] == legacy_payload["entries"]
+    assert legacy_loaded["ignored_legacy_chunk_files"] == 0
+    assert legacy_loaded["used_legacy_fallback"] is True
+    required_loaded = g4p._load_rcsb_chunks(legacy_dir, require_provenance=True)
+    assert required_loaded["entries"] == {}
+    assert required_loaded["ignored_legacy_chunk_files"] == 1
+    assert required_loaded["used_legacy_fallback"] is False
+
+    # The directory-scan funnel diagnostic must also prefer v2 entries.
+    cache_root = tmp_path / "funnel_cache"
+    funnel_chunks = cache_root / "rcsb_full_candidate"
+    funnel_chunks.mkdir(parents=True)
+    seq = "A" * 20
+    stale_seq = "C" * 20
+    (cache_root / "candidate_endpoints.json").write_text(
+        json.dumps(
+            {
+                "records": [
+                    {
+                        "record_id": "R1",
+                        "target_sequence_hashes": ["h1"],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_root / "target_sequences.json").write_text(
+        json.dumps({"h1": seq}), encoding="utf-8"
+    )
+    (cache_root / "candidate_ligand_matches.json").write_text(
+        json.dumps(
+            {
+                "matches": {"R1": [{"pdb_id": "1abc"}]},
+                "match_summary": {
+                    "records_with_ligand_match": 1,
+                    "records_without_ligand_match": 0,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_root / "candidate_verified_metadata.json").write_text(
+        json.dumps({"records": {}, "summary": {}}), encoding="utf-8"
+    )
+    v2_funnel = json.loads(json.dumps(v2_payload))
+    v2_funnel["entries"] = {
+        "1abc": {
+            "rcsb_id": "1ABC",
+            "polymer_entities": [{"sequence": seq}],
+        }
+    }
+    legacy_funnel = json.loads(json.dumps(legacy_payload))
+    legacy_funnel["entries"] = {
+        "1abc": {
+            "rcsb_id": "1ABC",
+            "polymer_entities": [{"sequence": stale_seq}],
+        }
+    }
+    (funnel_chunks / "chunk_00000000000000000001.json").write_text(
+        json.dumps(v2_funnel), encoding="utf-8"
+    )
+    (funnel_chunks / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_funnel), encoding="utf-8"
+    )
+    monkeypatch.setattr(g4p, "CACHE", cache_root)
+    diag = g4p.build_funnel_sequence_mismatch_diagnostic(sample_size=10)
+    assert diag["exact_counts"]["records_verified_after_sequence_check"] == 1
+    assert (
+        diag["exact_counts"]["records_with_no_verifying_sequence_match"] == 0
+    )
