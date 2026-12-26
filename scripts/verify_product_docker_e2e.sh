@@ -8,9 +8,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}"
-EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.12.0-beta}"
-RELEASE_LABEL="${BETELGEUZE_RELEASE_LABEL:-v0.12.0-beta}"
+PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.13.0-beta}"
+EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.13.0-beta}"
+RELEASE_LABEL="${BETELGEUZE_RELEASE_LABEL:-v0.13.0-beta}"
 EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"
 NO_BUILD="${PRODUCT_DOCKER_E2E_NO_BUILD:-0}"
 CLEANUP_IMAGE="${PRODUCT_DOCKER_E2E_CLEANUP_IMAGE:-0}"
@@ -27,12 +27,12 @@ Usage: scripts/verify_product_docker_e2e.sh [options]
 
 Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
-  --image TAG                      Image tag (default: micf-api:v0.12.0-beta).
+  --image TAG                      Image tag (default: micf-api:v0.13.0-beta).
   --release-label LABEL            Build-arg RELEASE_LABEL passed to Dockerfile.product
-                                   (default: v0.12.0-beta; use v0.12.0-beta locally
+                                   (default: v0.13.0-beta; use v0.13.0-beta locally
                                    until shared code version is synced).
   --expected-release-label LABEL   Expected /api/v1/health release_label
-                                   (default: v0.12.0-beta).
+                                   (default: v0.13.0-beta).
   --evidence-out PATH              Evidence JSON output path
                                    (default: /tmp/step8_p1_docker_e2e_evidence.json).
   --host-port PORT                 Host port mapped to container port 8000
@@ -128,7 +128,7 @@ trap cleanup EXIT
 
 if [[ "$NO_BUILD" != "1" ]]; then
   echo "[step8-p1] clean build: docker build --no-cache --build-arg RELEASE_LABEL=${RELEASE_LABEL} -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
-  (cd "$REPO_ROOT" && docker build --no-cache --build-arg RELEASE_LABEL="${RELEASE_LABEL}" -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}" .)
+  (cd "$REPO_ROOT" && docker build --no-cache --build-arg RELEASE_LABEL="${RELEASE_LABEL}" -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.13.0-beta}" .)
   DID_BUILD=1
 else
   echo "[step8-p1] reusing image (--no-build): ${PRODUCT_IMAGE}"

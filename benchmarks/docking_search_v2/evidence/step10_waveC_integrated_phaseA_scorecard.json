@@ -1,0 +1,164 @@
+{
+  "schema_id": "betelgeuze.step10_waveC_integrated_phaseA_scorecard/1.0.0",
+  "phase": "PHASE_A_ONLY",
+  "decision": "CONDITIONAL_GO / PHASE_A_ONLY",
+  "target_version": "v0.13.0-beta",
+  "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "coordinator_day0_contract_commit": "bb0f04996",
+  "coordinator_integrated_commit": "pending-record-commit",
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "phase_a_prohibitions_enforced": {
+    "no_new_model_training_R41": true,
+    "no_rescorer_r4_weight_or_runtime_edits": true,
+    "no_sealed_cohort_evaluation": true,
+    "no_long_5k_or_10k_gpu_stress": true,
+    "vs_stream_max_ligands_unchanged_5000": true,
+    "no_frozen_physics_changes": true,
+    "no_claim_promotion": true,
+    "no_push_pr_tag": true,
+    "no_phase_b_c_entry": true,
+    "rust_engine_v2_and_r4_rescorer_diff_vs_base_lines": 0
+  },
+  "provenance": {
+    "worker_branches_merged_order": ["w3", "w1", "w2"],
+    "w3_viewer_native": {
+      "branch": "w3/step10-wave10C-phaseA",
+      "worker_code_commit": "e9da3e4fb86482c62736f756697aa5e24cfdc332",
+      "worker_evidence_commit": "09ca328fe6d19a201347c3b62dc3bba02b61660f",
+      "merge_commit": "643d98693",
+      "head_at_report": "09ca328fe6d19a201347c3b62dc3bba02b61660f",
+      "evidence_files": [
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w3_checkpoint_native.json",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w3_checkpoint_native.md"
+      ],
+      "evidence_json_sha256": "01436a3659a53b793c21a7d0bb7d9f4fb36cc1c408941571127ad361c202c575",
+      "gpu_receipt": "/tmp/step10_wave10C/gpu_slot1_receipt.json",
+      "gpu_receipt_status": "pass",
+      "gpu_receipt_tests_passed": 10,
+      "budget_estimate": {"cpu_threads_cap": 7, "ram_gib_cap": 12, "vram_gib_cap": 12.8, "disk_growth_gib_cap": 3, "gpu_required": true}
+    },
+    "w1_io_physics": {
+      "branch": "w1/step10-wave10C-phaseA",
+      "worker_code_commit": "eed7a283e04fa0e0f19de6365dbed535c9ce8747",
+      "worker_evidence_commit": "d394f34893fba0459507da09d5125e2ced38f31c",
+      "merge_commit": "e1438575d",
+      "head_at_report": "d394f34893fba0459507da09d5125e2ced38f31c",
+      "evidence_files": [
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w1_data_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w1_data_qualification.md",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w1_eval_audit.json",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w1_eval_audit.md"
+      ],
+      "gpu_receipt": "/tmp/step10_wave10C/gpu_slot2_receipt.json",
+      "gpu_receipt_status": "skipped_no_gpu_in_phaseA",
+      "gpu_receipt_tests_passed": 9,
+      "budget_estimate": {"cpu_threads_cap": 8, "ram_gib_cap": 12, "vram_gib_cap": 0, "disk_growth_est_gib": "<0.1", "gpu_required": false}
+    },
+    "w2_api_ops": {
+      "branch": "w2/step10-wave10C-phaseA",
+      "worker_code_commit": "527ca9606ad1fc65d700218350e333eefd6e313e",
+      "worker_initial_evidence_commit": "9276bf174967434aa9a73256dc85aee0be205662",
+      "worker_final_evidence_record_commit": "df0cc30646ce0b23c7fc587f5d7dc15a66110189",
+      "merge_commit": "81032775a",
+      "head_at_report": "df0cc30646ce0b23c7fc587f5d7dc15a66110189",
+      "evidence_files": [
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w2_ci_baseline.json",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w2_ci_baseline.md",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w2_ops_recovery_ci.json",
+        "benchmarks/docking_search_v2/evidence/step10_waveC_w2_ops_recovery_ci.md"
+      ],
+      "evidence_sha256": "5626b23ff1270fd98a9d2f23e8f597f8c0c7e8d343a2489487f7c77708ff27a6",
+      "gpu_receipt": "/tmp/step10_wave10C/gpu_slot3_receipt.json",
+      "gpu_receipt_status": "skipped_no_gpu_in_phaseA",
+      "gpu_receipt_tests_passed": 11,
+      "budget_estimate": {"cpu_threads_cap": 4, "ram_gib_cap": 12, "vram_gib_cap": 0, "disk_growth_gib_est": "<0.5", "gpu_required": false}
+    },
+    "environment": {
+      "python": "3.10.12",
+      "base_rust_source_diff_lines": 0,
+      "installed_native_so_sha256": "1e9907beca5279a5bf490321ba51b056b37aa955d81d206222701b0a8131867e",
+      "hip_provider_so_sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1",
+      "gpu": "AMD Radeon RX 6900 XT (gfx1030), warpSize=32 actual",
+      "rocm": "6.0.2",
+      "disk_free_before_after_gib": [121, 120],
+      "external_fixture_note": "Minimal /tmp/betelgeuze_casf85/manifest.json (1a30) reconstructed from existing real /tmp/step10_wave10A/w3/casf10b/cases/1a30 files to run pre-existing Wave B/C parity tests; no repo data fabricated."
+    }
+  },
+  "gate_scorecard": {
+    "G0": {"status": "PASS", "description": "Base/tag/CI/phase boundary confirmed", "evidence": "origin/main=cb5696f42 (v0.12.0-beta, PR #651 20/20 required CI green, 0 unresolved threads per owner); Day-0 checkpoint v2 contract frozen at bb0f04996"},
+    "G1": {"status": "PASS", "description": "Checkpoint v2 schema/integrity/compatibility", "evidence": "schema betelgeuze.vs_streaming_checkpoint/2.0.0; 7 mandatory negative tests + legacy/helper/result_sha/nonfinite/async tests pass; bounded GPU flock check worker 10 pass + coordinator w3_gpu_bounded 1 pass; merged main Wave10C tests 27 pass"},
+    "G2": {"status": "PASS", "description": "API 5,000 contract + checkpoint v2/.raw integration + bounded recovery R1/R2/R3/R5/R6", "evidence": "5001 rejected HTTP 422 with 0 jobs; 5000 boundary accepted via fast model/normalizer (no long GPU); R1/R2/R3/R5/R6 pass; SQLite integrity_check=ok, WAL checkpoint [0,0,0], 0 stale running rows; R4 long real-GPU streaming interrupt + 5000/5000x2 stress NOT_RUN (deferred to Phase B, not counted as pass)"},
+    "G2_R4_LONG_GPU_STRESS": {"status": "NOT_RUN", "description": "R4 long real-GPU streaming interrupt + 5,000/5,000x2 scale stress", "evidence": "explicitly deferred to Phase B pending owner approval; 0 long GPU runs executed in Phase A"},
+    "G3": {"status": "PASS", "description": "Native regression/default-off/R4 parity/metal FD/ROCm support matrix", "evidence": "cargo test --release --offline --no-default-features 37 passed/0 failed; rust_engine_v2 diff 0 vs base; default-off 1gpk/1h23/3ag9 max|Delta|=0.0; R4 real-weight Rust/NumPy max|Delta| 8.88e-16/3.55e-15 tiers+warnings exact; metal v2 wall FD max err 4.75e-10; actual probe warpSize=32 + all 6 kernels wavefront_size=32, 40 CUs, 15.98 GiB; docs/ROCM_SUPPORT_MATRIX.md"},
+    "G4": {"status": "BLOCKED", "description": "Data qualification/license/Kd-Ki separation/zero-leakage/fail-closed surrogate ban", "evidence": "w1 verdict G4=BLOCKED: no commercial-clean licensed non-CASF experimental affinity dataset locally (PDBbind/BindingDB/ChEMBL raw absent); CASF labels assay type unknown 285; LIT binary only 2,675,657 unknown; step4_r3 experimental affinity 0; surrogate -e_v040 fallback explicitly prohibited; zero-leakage ID intersections 0; sequence re-audit blocked (no alignment tool locally); qualified_records=0"},
+    "G5": {"status": "FAIL", "description": "PR #651 baseline residual non-required CI failures + runtime readiness audit", "evidence": "Audit complete with zero new regressions, but 2 residual non-required failures remain outside w2 ownership and independent runtime check found a real readiness/preload-contract gap: (1) frozen PR484 predecessor workflow replaced by Wave10A stub -> ValueError; (2) native preload OSError test fails after lazy-init; package import/capabilities silently succeed without preload; doctor healthy=True / API health ok while native native flags false/executor_available=true; CLI dock and API job fail closed with OSError (execution fail-closed intact, readiness contract violated)"},
+    "G6": {"status": "BLOCKED", "description": "Independent generalization / truly untouched cohort", "sub_status": "NOT_RUN", "evidence": "No Sealed-R5 or untouched locked local cohort exists; Sealed-R4-Drug N=120 reclassified historical_holdout_reassessment (62/120 p=0.00813 already observed in BENCHMARK_CARD); independent generalization NOT_RUN/BLOCKED"},
+    "G7": {"status": "PASS", "description": "Deployment docs + separated supply-chain audit tooling prep", "sub_status": {"vulnerability_scan": "NOT_RUN", "reason": "no pip-audit/safety/trivy/grype/osv-scanner installed; bounded offline no DB update"}, "evidence": "docs/QUICKSTART.md + docs/OPERATIONS_RUNBOOK.md + docs/ROCM_SUPPORT_MATRIX.md; scripts/audit_supply_chain.sh ran exit 0 in 2.48s producing 5 separated artifacts (SBOM local 359 dists/image 62, license report, vulnerability scan NOT_RUN, secrets scan 8752 tracked text files no high-confidence findings, provenance local sha + image digest) with local_source_env vs docker_image sections; audit image was pre-existing v0.12.0-beta not Wave10C build"},
+    "G8": {"status": "PASS", "description": "Phase A integrated verification and stop boundary", "evidence": "Merged w3->w1->w2; v0.13.0-beta release docs/version synced; protected paths diff 0; 9 required workflow files diff 0; historical_snapshot_verified; cargo 37 pass; merged-main Wave10C tests 27 pass; broad pytest 464 passed, 20 skipped, 0 failed; bounded GPU merged main 1 pass under flock; ruff 0 errors; hygiene pass; zero-Torch dummy import pass; all claim flags False; no training/weight edits/sealed eval; no push/PR/tag; Phase B/C not entered; workers alive"}
+  },
+  "ci_baseline_pr651": {
+    "run_id": 51872491024,
+    "head_commit": "a4e7cd4199f8d4474aa739d71fa922e497438553",
+    "job_name": "complete-engine-v2-suite",
+    "job_id": "160372749072",
+    "job_node_id": "CR_kwDOSKl3R88AAAAlVvXzEA",
+    "suite_result": "2 failed, 2254 passed, 1226 skipped in 945.42s",
+    "failures": [
+      {
+        "node_id": "tests/unit/test_engine_v2_native_particle_mesh_ewald_composite_dynamics_rust_reciprocal_provider_validated_nonempty_input_soa_binding_v1.py::test_exact_profile_manifest_and_contracts",
+        "error": "ValueError: PR 484 predecessor workflow is not the exact frozen-object transform",
+        "root_cause": "Wave10A workflow retirement commit db67ff2c9 replaced the frozen PR484 predecessor workflow (77431 bytes/642 lines) with a 9809-byte/124-line dispatch-only stub; Wave10B did not touch it; base cb5696f42 still has stub",
+        "owner_action_required": "engine-v2 verifier/workflow owner restore frozen workflow or explicitly update lineage (outside w2 ownership; not edited in Phase A)"
+      },
+      {
+        "node_id": "tests/unit/test_engine_v2_native_preload.py::test_installed_native_preload_oserror_is_fatal_and_not_retried",
+        "error": "AssertionError: assert 0 != 0",
+        "root_cause": "eager fatal native preload (PR #303 a03ded315) removed by lazy-init refactor a4af538be; surfaced after Wave10B fixed earlier suite collection/test",
+        "runtime_impact_verdict": "Execution fails closed on native OSError (CLI dock and API job status=failed error OSError; no silent CPU fallback). But package import and CLI capabilities succeed without attempting preload; doctor healthy=True/API health ok while native only available=false; indicative readiness/preload contract violation requiring non-owned engine __init__/readiness policy owner action. Reproductions under /tmp/step10_wave10C/runtime_impact/."
+      }
+    ],
+    "wave10b_15_actions_separation": {
+      "active_fixes": 2,
+      "pure_quarantined_jobs": 9,
+      "pure_quarantined_workflows": 5,
+      "hybrid_pr_trust_jobs": 4,
+      "hybrid_pr_trust_workflows": 3,
+      "required_workflows_diff_lines": 0
+    }
+  },
+  "phase_a_artifacts": {
+    "w3_commits": ["e9da3e4fb", "09ca328fe"],
+    "w1_commits": ["eed7a283e", "d394f3489"],
+    "w2_commits": ["527ca9606", "9276bf174", "df0cc3064"],
+    "coordinator_contract": ["bb0f04996"],
+    "release_sync": "v0.13.0-beta docs/version + integrated scorecard"
+  },
+  "residual_risk_register": [
+    {"id": "RR1", "severity": "high", "status": "BLOCKED", "risk": "No commercial-clean licensed non-CASF experimental affinity dataset locally; R4.1 affinity training/calibration cannot start without dataset acquisition and license review; surrogate fallback prohibited"},
+    {"id": "RR2", "severity": "high", "status": "BLOCKED", "risk": "No truly untouched independent generalization cohort (Sealed-R5/untouched locked set absent); Sealed-R4-Drug already observed and is historical reassessment only"},
+    {"id": "RR3", "severity": "high", "status": "FAIL", "risk": "2 residual non-required CI failures persist on PR #651 (frozen PR484 workflow stub; native preload OSError test); readiness/preload contract gap in doctor/API health/package import requires non-owned engine owner action"},
+    {"id": "RR4", "severity": "medium", "status": "NOT_RUN", "risk": "R4 long real-GPU streaming interrupt + 5,000/5,000x2 scale stress deferred Phase B; Phase A recovery only bounded/small mocks/real small subprocess/server restart"},
+    {"id": "RR5", "severity": "medium", "status": "NOT_RUN", "risk": "Vulnerability scan NOT_RUN (no scanner installed/offline); SBOM/license/secrets are bounded metadata/regex scans; Docker audit used pre-existing v0.12.0-beta image, not Wave10C build; no new Docker E2E in Phase A"},
+    {"id": "RR6", "severity": "medium", "status": "PASS_WITH_CAVEAT", "risk": "Actual gfx1030 warpSize=32; Wave9/10 kernels validated with 64-thread workgroup fallback (2x32-lane waves); future optimization must not assume 64 lanes; support matrix limited to observed RX 6900 XT/ROCm 6.0.2"},
+    {"id": "RR7", "severity": "medium", "status": "BLOCKED", "risk": "Sequence-identity re-audit blocked (mmseqs2/blastp/usearch/vsearch/foldseek unavailable locally); prior R3.5 locked audit quoted; split policy planned not executed"},
+    {"id": "RR8", "severity": "medium", "status": "FROZEN", "risk": "Frozen physics extensions unchanged default-off: metal_coordination v2 regression gate still failed 3 PB cases in Wave10B; Flex-in-ILS N15 cohort top1 no gain; keep opt-in/default-off"},
+    {"id": "RR9", "severity": "low", "status": "KNOWN", "risk": "External fixture /tmp/betelgeuze_casf85/manifest.json absent in environment; minimal 1a30 fixture reconstructed from existing real /tmp/step10_wave10A data for parity verification only, not committed; tests requiring other cases skip"},
+    {"id": "RR10", "severity": "low", "status": "KNOWN", "risk": "Only ESR1_ant full uncapped LIT-PCBA completed in prior Wave10B; 9 other materialized targets have bounded subsets only; no new evaluation in Phase A"}
+  ],
+  "phase_b_go_no_go": {
+    "overall": "NO-GO for R4.1 training/sealed evaluation until G4/G6 resolved; CONDITIONAL-GO only for bounded infrastructure work if owner approves",
+    "required_before_phase_b": [
+      "Acquire and legally clear a commercial-use-permitted non-CASF experimental affinity dataset with Kd/Ki assay-type separation and explicit license; do not use -e_v040 surrogate for R4.1 qualification",
+      "Define and lock a truly untouched independent generalization cohort (G6) before any model selection on it; keep Sealed-R4-Drug labeled historical_holdout_reassessment",
+      "Engine/workflow owner fixes residual PR #651 CI failures and native preload/readiness contract; no new regressions",
+      "Phase B approval explicitly for R4 long real-GPU streaming interrupt + 5,000/5,000x2 scale stress under flock with receipts",
+      "If deployment gate needs Wave10C container, build/audit fresh v0.13 image and run vulnerability scan with available scanner/DB"
+    ]
+  }
+}

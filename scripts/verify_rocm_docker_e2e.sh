@@ -20,11 +20,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-IMAGE="${ROCM_E2E_IMAGE:-betelgeuze-hip-ils:v0.12.0-beta}"
+IMAGE="${ROCM_E2E_IMAGE:-betelgeuze-hip-ils:v0.13.0-beta}"
 EVIDENCE_OUT="${ROCM_E2E_EVIDENCE_OUT:-/tmp/step10_wave10B/w2_rocm_docker_e2e.json}"
 HOST_PORT="${ROCM_E2E_HOST_PORT:-}"
-EXPECTED_IMAGE_RELEASE_LABEL="${ROCM_E2E_EXPECTED_IMAGE_RELEASE_LABEL:-v0.12.0-beta}"
-EXPECTED_HEALTH_RELEASE_LABEL="${ROCM_E2E_EXPECTED_HEALTH_RELEASE_LABEL:-v0.12.0-beta}"
+EXPECTED_IMAGE_RELEASE_LABEL="${ROCM_E2E_EXPECTED_IMAGE_RELEASE_LABEL:-v0.13.0-beta}"
+EXPECTED_HEALTH_RELEASE_LABEL="${ROCM_E2E_EXPECTED_HEALTH_RELEASE_LABEL:-v0.13.0-beta}"
 SLOT_GATE_DIR="${WAVE10B_GPU_SLOT_GATE_DIR:-/tmp/step10_wave10B}"
 SKIP_SLOT_GATE="${ROCM_E2E_SKIP_GPU_SLOT_GATE:-0}"
 KEEP_CONTAINER="${ROCM_E2E_KEEP_CONTAINER:-0}"
@@ -35,13 +35,13 @@ Usage: scripts/verify_rocm_docker_e2e.sh [options]
 
 Options:
   --image TAG                        ROCm worker image tag
-                                     (default: betelgeuze-hip-ils:v0.12.0-beta)
+                                     (default: betelgeuze-hip-ils:v0.13.0-beta)
   --evidence-out PATH                Evidence JSON output path
                                      (default: /tmp/step10_wave10B/w2_rocm_docker_e2e.json)
   --host-port PORT                   Host localhost port mapped to container 8000
-  --expected-image-release-label L   Expected image label release (default: v0.12.0-beta)
+  --expected-image-release-label L   Expected image label release (default: v0.13.0-beta)
   --expected-health-release-label L  Expected /api/v1/health release_label
-                                     (default: v0.12.0-beta; pass v0.12.0-beta locally
+                                     (default: v0.13.0-beta; pass v0.13.0-beta locally
                                      until coordinator syncs shared code version)
   --skip-gpu-slot-gate               Do not require slot1_done/slot2_done markers
   --keep-container                   Keep the container on exit for debugging

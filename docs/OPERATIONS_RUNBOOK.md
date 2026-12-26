@@ -208,16 +208,16 @@ Symptom: batch/job appears stuck, API reports SQLite lock/busy errors, or
   and never silently falls back to CPU.
 - Verify runtime contains no torch and the R4 status probe is recorded:
   ```bash
-  docker run --rm --entrypoint python betelgeuze-hip-ils:v0.12.0-beta -c \
+  docker run --rm --entrypoint python betelgeuze-hip-ils:v0.13.0-beta -c \
     "import sys, importlib.util; print('zero_torch', importlib.util.find_spec('torch') is None); import betelgeuze_engine_v2_native as n; print('native_loaded', hasattr(n, 'polish_basins_batch_parallel'))"
   ```
 - Run the bounded E2E verifier only when the GPU slot gate files exist and
   never concurrently with another GPU job:
   ```bash
   bash scripts/verify_rocm_docker_e2e.sh \
-    --image betelgeuze-hip-ils:v0.12.0-beta \
-    --expected-image-release-label v0.12.0-beta \
-    --expected-health-release-label v0.12.0-beta \
+    --image betelgeuze-hip-ils:v0.13.0-beta \
+    --expected-image-release-label v0.13.0-beta \
+    --expected-health-release-label v0.13.0-beta \
     --evidence-out /tmp/step10_wave10C/rocm_e2e.json
   ```
   For a branch whose shared version file still reports a different health
@@ -232,13 +232,13 @@ Symptom: batch/job appears stuck, API reports SQLite lock/busy errors, or
 ## 7. Docker images, release labels, and E2E
 
 - `Dockerfile.product`: CPU-slim zero-torch image (`micf-api:v<label>`),
-  default `ARG RELEASE_LABEL=v0.12.0-beta`; doctor asserts the image's
+  default `ARG RELEASE_LABEL=v0.13.0-beta`; doctor asserts the image's
   `release_label` equals the build arg and R4 presence check prints
   `r4_rescorer_present=<bool>` honestly.
 - `Dockerfile.rocm`: ROCm/HIP image (`betelgeuze-hip-ils:v<label>`), default
-  `ARG RELEASE_LABEL=v0.12.0-beta`; same graceful R4 smoke check.
+  `ARG RELEASE_LABEL=v0.13.0-beta`; same graceful R4 smoke check.
 - Scripts `scripts/verify_product_docker_e2e.sh` and
-  `scripts/verify_rocm_docker_e2e.sh` default to `v0.12.0-beta` labels. Use
+  `scripts/verify_rocm_docker_e2e.sh` default to `v0.13.0-beta` labels. Use
   `--release-label`, `--expected-release-label`, and
   `--expected-health-release-label` overrides only when a branch's shared
   version constant intentionally differs; record observed vs expected labels.
@@ -254,7 +254,7 @@ outputs into the repository):
 ```bash
 scripts/audit_supply_chain.sh \
   --out-dir /tmp/step10_wave10C/supply_chain_audit \
-  --image micf-api:v0.12.0-beta
+  --image micf-api:v0.13.0-beta
 ```
 
 Outputs are five explicitly separated artifacts per target (local source
