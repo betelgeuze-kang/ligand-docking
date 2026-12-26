@@ -1569,7 +1569,40 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = facade.doctor()
             features = _runtime_feature_capabilities()
             result["packaging"] = packaging_manifest()
-            result["runtime_capabilities"] = runtime_capabilities(features)
+            runtime_caps = runtime_capabilities(features)
+            result["runtime_capabilities"] = runtime_caps
+            native_cap = runtime_caps.get("rust_native_cpu", {})
+            native_status = str(native_cap.get("status") or "unavailable")
+            native_detail = str(native_cap.get("detail") or "")
+            if native_cap.get("available") is True:
+                native_check_status = "pass"
+                native_check_detail = (
+                    native_cap.get("backend")
+                    or native_cap.get("version")
+                    or "available"
+                )
+            elif native_status == "error":
+                native_check_status = "fail"
+                native_check_detail = (
+                    native_detail or "installed native module failed to load"
+                )
+            else:
+                native_check_status = "warn"
+                native_check_detail = (
+                    native_detail or "optional native wheel not installed"
+                )
+            checks = list(result.get("checks") or [])
+            checks.append(
+                {
+                    "check": "native_rust_cpu_preload",
+                    "status": native_check_status,
+                    "detail": str(native_check_detail),
+                }
+            )
+            result["checks"] = checks
+            result["healthy"] = all(
+                item.get("status") != "fail" for item in checks
+            )
             result["features"] = features
             result["maturity"] = dict(FEATURE_MATURITY)
             result.update(_runtime_feature_booleans(features))

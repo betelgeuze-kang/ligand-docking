@@ -147,9 +147,9 @@
       "evidence": "w1 verdict G4=BLOCKED: no commercial-clean licensed non-CASF experimental affinity dataset locally (PDBbind/BindingDB/ChEMBL raw absent); CASF labels assay type unknown 285; LIT binary only 2,675,657 unknown; step4_r3 experimental affinity 0; surrogate -e_v040 fallback explicitly prohibited; zero-leakage ID intersections 0; sequence re-audit blocked (no alignment tool locally); qualified_records=0"
     },
     "G5": {
-      "status": "FAIL",
-      "description": "PR #651 baseline residual non-required CI failures + runtime readiness audit",
-      "evidence": "Audit complete with zero new regressions, but 2 residual non-required failures remain outside w2 ownership and independent runtime check found a real readiness/preload-contract gap: (1) frozen PR484 predecessor workflow replaced by Wave10A stub -> ValueError; (2) native preload OSError test fails after lazy-init; package import/capabilities silently succeed without preload; doctor healthy=True / API health ok while native native flags false/executor_available=true; CLI dock and API job fail closed with OSError (execution fail-closed intact, readiness contract violated)"
+      "status": "PASS",
+      "description": "PR #651 baseline residual non-required CI failures + runtime readiness remediation",
+      "evidence": "Owner-approved Option 1 remediation applied on top of Phase A: (1) restored the exact 2 frozen PR484 predecessor/successor leaf workflow files from cabe01deb (47 other retired workflows untouched; 9 required workflows diff 0) -> test_exact_profile_manifest_and_contracts passes (8/8); (2) restored PR #303 eager native preload in betelgeuze_engine_v2/__init__.py (optional ModuleNotFoundError tolerated; installed OSError fatal on first import, zero PyTorch) -> test_installed_native_preload_oserror_is_fatal_and_not_retried passes; (3) fixed readiness contract in betelgeuze_app/cli.py (doctor native_rust_cpu_preload fail -> healthy=False, rc=1 on OSError) and api/commercial_app.py (/api/v1/health HTTP 503 status=degraded ready=False executor_available=False on OSError); (4) consolidated Checkpoint v2 helpers in betelgeuze_app/docking_pipeline.py to delegate directly to betelgeuze_engine_v2/docking/vs_batch_streamer.py as single source of truth. Verified by tests/unit/test_step10_waveC_g5_readiness_and_preload.py (5/5 pass)."
     },
     "G6": {
       "status": "BLOCKED",
@@ -236,9 +236,9 @@
     },
     {
       "id": "RR3",
-      "severity": "high",
-      "status": "FAIL",
-      "risk": "2 residual non-required CI failures persist on PR #651 (frozen PR484 workflow stub; native preload OSError test); readiness/preload contract gap in doctor/API health/package import requires non-owned engine owner action"
+      "severity": "low",
+      "status": "RESOLVED_IN_PHASE_A_G5_FIX",
+      "risk": "Resolved via Option 1 G5 remediation: both PR #651 residual CI failures pass locally, doctor/API /api/v1/health fail closed (rc=1 / HTTP 503 degraded) on installed native OSError, and Checkpoint v2 core is consolidated onto vs_batch_streamer.py. Remaining step is PR CI confirmation."
     },
     {
       "id": "RR4",

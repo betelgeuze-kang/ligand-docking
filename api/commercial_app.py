@@ -6716,15 +6716,24 @@ def create_app(
         return FileResponse(VIEWER_DIR / "index.html", media_type="text/html")
 
     @app.get("/api/v1/health")
-    def health(request: Request) -> dict[str, Any]:
+    def health(request: Request) -> JSONResponse:
         config = request.app.state.commercial_config
-        executor_available = bool(config["executor_injected"])
+        executor_injected = bool(config["executor_injected"])
+        executor_available = executor_injected
         if not executor_available:
             executor_available = importlib.util.find_spec("betelgeuze_app.docking_pipeline") is not None
+        native_cap = _native_rust_cpu_capability()
+        native_preload_error = native_cap.get("status") == "error"
+        if native_preload_error and not executor_injected:
+            executor_available = False
+        ready = bool(executor_available) and not (
+            native_preload_error and not executor_injected
+        )
         features = _runtime_feature_capabilities()
         smiles_prep_enabled = _smiles_prep_available()
-        return {
-            "status": "ok",
+        payload = {
+            "status": "ok" if ready else "degraded",
+            "ready": ready,
             "api_version": API_VERSION,
             "version": _package_version(),
             "release_label": RELEASE_LABEL,
@@ -6740,9 +6749,15 @@ def create_app(
             "rescorer": "r35",
             "engine": os.environ.get("BETELGEUZE_ENGINE", "betelgeuze_engine_v2"),
             "backend": os.environ.get("BETELGEUZE_DOCKING_BACKEND", "engine_v2"),
-            "executor": "injected" if config["executor_injected"] else "betelgeuze_app.docking_pipeline",
+            "executor": "injected" if executor_injected else "betelgeuze_app.docking_pipeline",
             "executor_available": executor_available,
-            "native_rust_cpu": _native_rust_cpu_available(),
+            "native_rust_cpu": bool(native_cap.get("available")),
+            "native_rust_cpu_status": str(native_cap.get("status") or "unavailable"),
+            "native_rust_cpu_error": (
+                str(native_cap.get("detail") or "")
+                if native_preload_error
+                else None
+            ),
             "rdkit_available": _rdkit_available(),
             "viewer_ready": _viewer_ready(),
             "smiles_prep": smiles_prep_enabled,
@@ -6756,6 +6771,7 @@ def create_app(
             "hip_ils": _feature_available(features, "hip_ils"),
             "features": features,
         }
+        return JSONResponse(status_code=200 if ready else 503, content=payload)
 
     @app.get("/metrics", include_in_schema=False)
     def metrics() -> PlainTextResponse:

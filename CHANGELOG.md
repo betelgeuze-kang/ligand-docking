@@ -38,13 +38,19 @@ scientific claim from a package version.
   generalization = BLOCKED/NOT_RUN** (Sealed-R4-Drug reclassified
   `historical_holdout_reassessment`; no Sealed-R5/untouched locked cohort);
   Phase B 4-axis Pose/Affinity/VS criteria formalized.
-- **CI baseline:** PR #651 `complete-engine-v2-suite` 2 residual failures
-  recorded (frozen PR484 workflow replaced by Wave10A stub; native preload
-  OSError test vs lazy-init refactor). Independent runtime check: execution
-  fails closed on OSError, but package preload/doctor/API health readiness
-  does not reflect native OSError -> non-owned engine owner action. Wave10B
-  15 CI actions separated (2 active fixes, 9 jobs/5 workflows retired, 4
-  jobs/3 hybrid PR-trust workflows).
+- **CI baseline & G5 remediation (PASS):** resolved both PR #651
+  `complete-engine-v2-suite` residual failures by restoring the exact 2 frozen
+  PR484 predecessor/successor leaf workflow files from `cabe01deb` (47 other
+  retired workflows and all 9 required workflows untouched) and restoring the
+  PR #303 eager native preload in `betelgeuze_engine_v2/__init__.py` (optional
+  absent wheel tolerated, installed `OSError` fatal on first import, Zero-Torch
+  preserved). Hardened readiness probes so installed native `OSError` fails
+  closed in `betelgeuze doctor --json` (`healthy=False`, exit 1) and
+  `/api/v1/health` (HTTP 503 `status="degraded"`, `ready=False`,
+  `executor_available=False`), and consolidated Checkpoint v2 helpers in
+  `betelgeuze_app/docking_pipeline.py` onto `vs_batch_streamer.py` as single
+  source of truth. Wave10B 15 CI actions remain separated (2 active fixes, 9
+  jobs/5 workflows retired, 4 jobs/3 hybrid PR-trust workflows).
 - **Docs/supply chain:** `docs/QUICKSTART.md`, `docs/OPERATIONS_RUNBOOK.md`,
   `docs/ROCM_SUPPORT_MATRIX.md`; `scripts/audit_supply_chain.sh` produces 5
   separated artifacts (SBOM, license, vulnerability `NOT_RUN` no scanner/

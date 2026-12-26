@@ -26,10 +26,13 @@ tables/numbers untouched; all claim flags False.**
   affinity dataset; surrogate fallback prohibited); **G6 = BLOCKED / NOT_RUN**
   (Sealed-R4-Drug = `historical_holdout_reassessment`, no untouched Sealed-R5);
   zero-leakage ID overlaps 0; concrete split policy + Phase B 4-axis criteria.
-- CI baseline PR #651: 2 non-required failures recorded (frozen PR484 workflow
-  stub mismatch; native preload OSError vs lazy-init); independent runtime
-  check shows execution fail-closed but doctor/API health readiness gap needs
-  non-owned engine owner action.
+- CI baseline & G5 remediation: both PR #651 `complete-engine-v2-suite`
+  residual failures fixed (restored exact 2 frozen PR484 leaf workflows from
+  `cabe01deb`; restored PR #303 eager native preload in
+  `betelgeuze_engine_v2/__init__.py` with Zero-Torch preserved), readiness
+  contract hardened (`doctor` rc=1/`healthy=False` and `/api/v1/health` HTTP
+  503 `degraded`/`ready=False` on installed native `OSError`), and Checkpoint
+  v2 core consolidated onto `vs_batch_streamer.py` as single source of truth.
 - Docs: QUICKSTART, OPERATIONS_RUNBOOK, ROCM_SUPPORT_MATRIX; supply-chain audit
   script emits 5 artifacts (vulnerability scan NOT_RUN offline/no scanner).
 
@@ -549,7 +552,7 @@ figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
 | API 5,000 / recovery | 5,001 rejected 422/0 jobs, 5,000 unchanged; R1/R2/R3/R5/R6 pass, SQLite ok/WAL [0,0,0]; **R4 long GPU stress NOT_RUN (Phase B)** |
 | Native/ROCm | cargo 37 pass; default-off 0.0; R4 parity `8.88e-16`/`3.55e-15`; actual `warpSize=32`, 6 kernels wavefront 32 (not assumed 64); ROCm 6.0.2/gfx1030 |
 | Data qualification G4 / eval G6 | **G4 BLOCKED** (no commercial-clean non-CASF experimental affinity data; surrogate fallback prohibited); **G6 BLOCKED/NOT_RUN** (Sealed-R4-Drug historical reassessment; no untouched Sealed-R5) |
-| CI baseline | PR#651 2 residual non-required failures recorded; preload readiness gap requires non-owned engine owner fix; no new regressions |
+| CI baseline & G5 fix | Both PR #651 residual failures fixed (`test_exact_profile_manifest_and_contracts` 8/8, `test_installed_native_preload_oserror_is_fatal_and_not_retried` pass); `doctor` rc=1/`healthy=False` and `/api/v1/health` HTTP 503 on native `OSError`; Checkpoint v2 consolidated onto `vs_batch_streamer.py` |
 | Docs/supply chain | QUICKSTART/OPERATIONS_RUNBOOK/ROCM_SUPPORT_MATRIX; 5 separated audit artifacts (vuln scan NOT_RUN offline/no scanner) |
 
 - Phase A stop; all claim flags `False`; no training/weight edits/sealed eval.

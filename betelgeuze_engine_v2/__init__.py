@@ -7,6 +7,23 @@ requested.
 
 from __future__ import annotations
 
+# A HIP-qualified or compiled native wheel must bind its reviewed runtime
+# before any legacy Python surface imports PyTorch. CPU-only or absent native
+# wheels stay optional here, while an installed wheel that fails with OSError
+# (or a missing transitive dependency) fails fatally on first import and is
+# never retried.
+import importlib as _native_importlib
+
+try:
+    _native_importlib.import_module("betelgeuze_engine_v2_native")
+except ModuleNotFoundError as _native_import_error:
+    if _native_import_error.name != "betelgeuze_engine_v2_native":
+        raise
+    del _native_import_error
+del _native_importlib
+
+# Preload intentionally runs before the package exports below.
+# ruff: noqa: E402
 import importlib as _importlib
 
 import sys as _sys

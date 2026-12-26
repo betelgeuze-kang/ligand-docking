@@ -37,6 +37,12 @@ _VALID_CHECKPOINT_ERROR_CODES = frozenset(
         "checkpoint_duplicate_batch",
     }
 )
+CHECKPOINT_ERROR_CODES = (
+    "checkpoint_version_mismatch",
+    "checkpoint_signature_mismatch",
+    "checkpoint_corrupted",
+    "checkpoint_duplicate_batch",
+)
 HEADER_REQUIRED_FIELDS = (
     "type",
     "schema_id",
@@ -637,9 +643,77 @@ def _compact_case_result(
     }
 
 
+def validate_checkpoint_header_v2(header: Any) -> dict[str, Any]:
+    if not isinstance(header, Mapping):
+        raise _cp_error("checkpoint_corrupted", "checkpoint header must be a mapping")
+    fmt = header.get("checkpoint_format_version")
+    schema = header.get("schema_id")
+    if fmt != CHECKPOINT_FORMAT_VERSION or schema != CHECKPOINT_SCHEMA_ID:
+        raise _cp_error(
+            "checkpoint_version_mismatch",
+            f"unsupported checkpoint schema_id={schema!r} checkpoint_format_version={fmt!r}; expected {CHECKPOINT_SCHEMA_ID} / {CHECKPOINT_FORMAT_VERSION}",
+        )
+    if header.get("type") != "header":
+        raise _cp_error("checkpoint_signature_mismatch", "header type must be 'header'")
+    missing = [f for f in HEADER_REQUIRED_FIELDS if f not in header]
+    if missing:
+        raise _cp_error(
+            "checkpoint_signature_mismatch",
+            f"header missing required fields: {missing}",
+        )
+    for field in (
+        "receptor_sha256",
+        "ligand_manifest_sha256",
+        "pocket_sha256",
+        "signature_sha256",
+    ):
+        if not isinstance(header.get(field), str) or not _HEX64_RE.match(header[field]):
+            raise _cp_error(
+                "checkpoint_signature_mismatch",
+                f"header field {field} must be lowercase 64-hex",
+            )
+    if (
+        not isinstance(header.get("engine_build_sha256"), str)
+        or not header["engine_build_sha256"]
+    ):
+        raise _cp_error(
+            "checkpoint_signature_mismatch",
+            "header field engine_build_sha256 must be a non-empty string",
+        )
+    if header.get("rescorer_weights_sha256") is not None and (
+        not isinstance(header["rescorer_weights_sha256"], str)
+        or not _HEX64_RE.match(header["rescorer_weights_sha256"])
+    ):
+        raise _cp_error(
+            "checkpoint_signature_mismatch", "header rescorer_weights_sha256 invalid"
+        )
+    if header.get("feature_schema_version") is not None and (
+        not isinstance(header["feature_schema_version"], str)
+        or not header["feature_schema_version"]
+    ):
+        raise _cp_error(
+            "checkpoint_signature_mismatch",
+            "header feature_schema_version must be non-empty str or null",
+        )
+    if not isinstance(header.get("store_top_pose_coords"), bool):
+        raise _cp_error(
+            "checkpoint_signature_mismatch", "header store_top_pose_coords must be bool"
+        )
+    sig = header.get("signature")
+    if not isinstance(sig, Mapping):
+        raise _cp_error(
+            "checkpoint_signature_mismatch", "header signature must be a mapping"
+        )
+    if _sha256_text(_canonical_json(dict(sig))) != header["signature_sha256"]:
+        raise _cp_error(
+            "checkpoint_signature_mismatch", "header signature_sha256 mismatch"
+        )
+    return dict(header)
+
+
 def _parse_checkpoint_lines(path: Path):
     raw = path.read_bytes()
-    if not raw:
+    if not raw or not raw.strip():
         raise _cp_error("checkpoint_corrupted", "checkpoint file is empty")
     parts = raw.split(b"\n")
     trailing_fragment = False
@@ -657,7 +731,7 @@ def _parse_checkpoint_lines(path: Path):
     header = None
     batches: dict[int, dict[str, Any]] = {}
     for line_no, raw_line in enumerate(complete, start=1):
-        if raw_line == b"":
+        if raw_line.strip() == b"":
             raise _cp_error("checkpoint_corrupted", f"empty complete line {line_no}")
         try:
             obj = json.loads(raw_line.decode("utf-8"))
@@ -717,67 +791,7 @@ def _parse_checkpoint_lines(path: Path):
             "checkpoint_version_mismatch",
             "missing header line / checkpoint_format_version",
         )
-    fmt = header.get("checkpoint_format_version")
-    schema = header.get("schema_id")
-    if fmt != CHECKPOINT_FORMAT_VERSION or schema != CHECKPOINT_SCHEMA_ID:
-        raise _cp_error(
-            "checkpoint_version_mismatch",
-            f"unsupported checkpoint schema_id={schema!r} checkpoint_format_version={fmt!r}; expected {CHECKPOINT_SCHEMA_ID} / {CHECKPOINT_FORMAT_VERSION}",
-        )
-    if header.get("type") != "header":
-        raise _cp_error("checkpoint_signature_mismatch", "header type must be 'header'")
-    missing = [f for f in HEADER_REQUIRED_FIELDS if f not in header]
-    if missing:
-        raise _cp_error(
-            "checkpoint_signature_mismatch",
-            f"header missing required fields: {missing}",
-        )
-    for field in (
-        "receptor_sha256",
-        "ligand_manifest_sha256",
-        "pocket_sha256",
-        "signature_sha256",
-    ):
-        if not isinstance(header.get(field), str) or not _HEX64_RE.match(header[field]):
-            raise _cp_error(
-                "checkpoint_signature_mismatch",
-                f"header field {field} must be lowercase 64-hex",
-            )
-    if (
-        not isinstance(header.get("engine_build_sha256"), str)
-        or not header["engine_build_sha256"]
-    ):
-        raise _cp_error(
-            "checkpoint_signature_mismatch",
-            "header field engine_build_sha256 must be a non-empty string",
-        )
-    if header.get("rescorer_weights_sha256") is not None and (
-        not isinstance(header["rescorer_weights_sha256"], str)
-        or not _HEX64_RE.match(header["rescorer_weights_sha256"])
-    ):
-        raise _cp_error(
-            "checkpoint_signature_mismatch", "header rescorer_weights_sha256 invalid"
-        )
-    if header.get("feature_schema_version") is not None and not isinstance(
-        header["feature_schema_version"], str
-    ):
-        raise _cp_error(
-            "checkpoint_signature_mismatch",
-            "header feature_schema_version must be str or null",
-        )
-    if not isinstance(header.get("store_top_pose_coords"), bool):
-        raise _cp_error(
-            "checkpoint_signature_mismatch", "header store_top_pose_coords must be bool"
-        )
-    sig = header.get("signature")
-    if not isinstance(sig, Mapping):
-        raise _cp_error(
-            "checkpoint_signature_mismatch", "header signature must be a mapping"
-        )
-    if _sha256_text(_canonical_json(dict(sig))) != header["signature_sha256"]:
-        raise _cp_error(
-            "checkpoint_signature_mismatch", "header signature_sha256 mismatch"
-        )
+    header = validate_checkpoint_header_v2(header)
     for bi, batch in batches.items():
         for rec in batch["results"]:
             if not isinstance(rec, Mapping):
@@ -1379,18 +1393,35 @@ def run_streaming_vs(cases, **kwargs):
     return stream_vs_batch(cases, **kwargs)
 
 
+canonical_json_text = _canonical_json
+sha256_text = _sha256_text
+sha256_file = _sha256_file
+parse_checkpoint_v2 = _parse_checkpoint_lines
+rewrite_checkpoint_v2 = _rewrite_checkpoint
+validate_pose_record = _validate_pose_record
+
+
 __all__ = [
+    "CHECKPOINT_ERROR_CODES",
     "CHECKPOINT_FORMAT_VERSION",
     "CHECKPOINT_SCHEMA_ID",
+    "HEADER_REQUIRED_FIELDS",
     "STREAMER_SCHEMA_ID",
     "DEFAULT_VRAM_CAP_GIB",
     "DEFAULT_MAX_WORKGROUPS_PER_WAVE",
     "CheckpointError",
     "RescorerR4Error",
     "VramCapExceeded",
+    "canonical_json_text",
+    "sha256_text",
+    "sha256_file",
     "compute_engine_build_sha256",
     "canonical_pocket_sha256",
     "ligand_manifest_sha256",
+    "validate_checkpoint_header_v2",
+    "parse_checkpoint_v2",
+    "rewrite_checkpoint_v2",
+    "validate_pose_record",
     "stream_vs_batch",
     "run_streaming_vs",
 ]
