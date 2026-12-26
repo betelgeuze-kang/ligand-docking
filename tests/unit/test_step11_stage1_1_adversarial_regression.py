@@ -3914,6 +3914,8 @@ def test_pr653_round7_p2_prior_ligand_rdkit_provenance_and_span_reaudit_no_doubl
     upstream = g4p._pre_lit_upstream_paths()
     assert "prior_ligand_rdkit.json" in upstream
     assert "target_sequences.json" in upstream
+    assert "candidate_endpoints.json" in upstream
+    assert "prior_sequences.fasta" in upstream
 
     # P2 #2: One-group fixture with gap-inflated legacy hit (alnlen=85, span=70 of 100)
     # and span-rebuilt leakage_final.json where group_flags={"G1": []} (already clean).

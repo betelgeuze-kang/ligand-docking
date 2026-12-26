@@ -3179,10 +3179,12 @@ def _pre_lit_upstream_paths() -> dict[str, Path]:
     m8_stage_dir = MMSEQS_DIR / "g4_vs_prior_align_e10"
     return {
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
+        "candidate_endpoints.json": CACHE / "candidate_endpoints.json",
         "target_sequences.json": CACHE / "target_sequences.json",
         "candidate_binding_sites.json": CACHE / "candidate_binding_sites.json",
         "prior_cohorts.json": PRIOR_COHORTS_CACHE,
         "prior_ligand_rdkit.json": CACHE / "prior_ligand_rdkit.json",
+        "prior_sequences.fasta": PRIOR_FASTA,
         "g4_vs_prior_align_e10/search.m8": m8_stage_dir / "search.m8",
         "g4_vs_prior_align_e10/meta.json": m8_stage_dir / "meta.json",
     }
