@@ -12,6 +12,7 @@ import asyncio
 from collections import OrderedDict
 import importlib.util
 import importlib.machinery
+import csv
 import hashlib
 import hmac
 import inspect
@@ -716,6 +717,18 @@ class _DockingOptionsBase(BaseModel):
             "default derives it from batch_id."
         ),
     )
+    store_top_pose_coords: bool = Field(
+        default=False,
+        validation_alias=AliasChoices(
+            "store_top_pose_coords", "vs_store_top_pose_coords"
+        ),
+        description=(
+            "Opt-in checkpoint v2 flag (default false): when true, bundled "
+            "top-pose coordinates are persisted in checkpoint results and "
+            "validated on resume; unsupported/missing coordinates fail "
+            "closed as checkpoint_corrupted."
+        ),
+    )
 
     @field_validator(
         "top_k",
@@ -741,6 +754,7 @@ class _DockingOptionsBase(BaseModel):
         "clean_rcsb_receptor",
         "vs_streaming",
         "vs_resume",
+        "store_top_pose_coords",
         mode="before",
     )
     @classmethod
@@ -2874,6 +2888,10 @@ def _normalize_options(options: Mapping[str, Any] | None) -> dict[str, Any]:
         r"[A-Za-z0-9_-]{1,128}", vs_checkpoint_key
     ):
         normalized["vs_checkpoint_key"] = vs_checkpoint_key
+    if "store_top_pose_coords" in options:
+        normalized["store_top_pose_coords"] = bool(
+            options.get("store_top_pose_coords") is True
+        )
     for name in ("guided_seeds", "post_relax", "hip_batch"):
         value = options.get(name)
         if isinstance(value, bool):
@@ -3502,6 +3520,9 @@ def _run_direct_hip_ils_batch_task(
                     "checkpoint_path": checkpoint_path,
                     "vs_batch_size": int(options.get("vs_batch_size", 64)),
                     "vs_resume": bool(options.get("vs_resume", True)),
+                    "vs_store_top_pose_coords": bool(
+                        options.get("store_top_pose_coords", False)
+                    ),
                     "vs_hits_csv_path": artifact_dir / VS_HITS_CSV_FILENAME,
                     "enrichment_ready_path": (
                         artifact_dir / ENRICHMENT_READY_JSON_FILENAME
@@ -3606,7 +3627,8 @@ def _run_direct_hip_ils_batch_task(
         error_message = (
             f"{type(exc).__name__}: {exc}"[:1000]
         )
-        error_code = getattr(exc, "error_code", None) or (
+        checkpoint_code = _vs_checkpoint_exception_code(exc)
+        error_code = getattr(exc, "error_code", None) or checkpoint_code or (
             "rescorer_unavailable"
             if "rescorer_unavailable" in error_message.lower()
             else
@@ -3631,6 +3653,28 @@ def _run_direct_hip_ils_batch_task(
             except Exception:
                 pass
             _record_batch_job_terminal(runtime, batch_id, job_id)
+        if bool(options.get("vs_streaming")):
+            try:
+                updated_metadata = dict(metadata)
+                updated_metadata["vs_streaming"] = {
+                    "enabled": True,
+                    "status": "failed",
+                    "completed": False,
+                    "checkpoint_path": str(
+                        _vs_stream_checkpoint_path(
+                            runtime, batch_id, options
+                        )
+                    ),
+                    "error": error_message,
+                    "error_code": error_code,
+                    "claim_safe": False,
+                    "calibrated": False,
+                    "scientifically_validated": False,
+                }
+                _write_batch_metadata(runtime, updated_metadata)
+            except Exception:
+                pass
+            _checkpoint_job_store_wal(runtime.store)
 
 
 def _handle_for(runtime: _Runtime, job_id: str) -> _JobHandle:
@@ -3807,6 +3851,480 @@ def _resume_incomplete_cpu_vs_streaming_batches(runtime: _Runtime) -> None:
             )
 
 
+def _resume_incomplete_direct_vs_streaming_batches(
+    runtime: _Runtime,
+) -> None:
+    """Resume interrupted direct HIP ILS streaming batches from checkpoint."""
+
+    batches_dir = runtime.work_dir / BATCH_DIR_NAME
+    if not batches_dir.is_dir():
+        return
+    try:
+        entries = sorted(batches_dir.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if (
+            entry.is_symlink()
+            or not entry.is_file()
+            or not entry.name.endswith(".json")
+        ):
+            continue
+        batch_id = entry.name[: -len(".json")]
+        if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+            continue
+        try:
+            metadata = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(metadata, dict):
+            continue
+        if metadata.get("vs_streaming_requested") is not True:
+            continue
+        if metadata.get("hip_ils_batch_direct") is not True:
+            continue
+        vs_info = metadata.get("vs_streaming")
+        vs_status = (
+            str(vs_info.get("status") or "").lower()
+            if isinstance(vs_info, Mapping)
+            else ""
+        )
+        if (
+            vs_status in {"completed", "succeeded", "failed"}
+            or (isinstance(vs_info, Mapping) and vs_info.get("completed") is True)
+        ):
+            continue
+        raw_specs = metadata.get("vs_job_specs")
+        if not isinstance(raw_specs, list) or not raw_specs:
+            continue
+        job_specs = [
+            dict(item)
+            for item in raw_specs
+            if isinstance(item, Mapping)
+            and isinstance(item.get("job_id"), str)
+            and isinstance(item.get("out_dir"), str)
+            and isinstance(item.get("receptor_path"), str)
+            and isinstance(item.get("ligand_path"), str)
+        ]
+        if not job_specs:
+            continue
+        has_active_child = False
+        for spec in job_specs:
+            jid = str(spec["job_id"])
+            rec = runtime.store.get_job(jid) or {}
+            status = str(rec.get("status") or "")
+            if status in STORE_TERMINAL_STATUSES:
+                continue
+            has_active_child = True
+            if status != "running":
+                try:
+                    runtime.store.update_job(jid, status="running")
+                except Exception:
+                    pass
+        if not has_active_child:
+            continue
+        options = (
+            dict(metadata.get("options"))
+            if isinstance(metadata.get("options"), Mapping)
+            else {}
+        )
+        options["vs_resume"] = True
+        parsed_pocket = (
+            dict(metadata.get("vs_pocket"))
+            if isinstance(metadata.get("vs_pocket"), Mapping)
+            else None
+        )
+        try:
+            runtime.job_pool.submit(
+                _run_direct_hip_ils_batch_task,
+                runtime,
+                batch_id,
+                dict(metadata),
+                job_specs,
+                options,
+                parsed_pocket,
+            )
+        except Exception:
+            _run_direct_hip_ils_batch_task(
+                runtime,
+                batch_id,
+                dict(metadata),
+                job_specs,
+                options,
+                parsed_pocket,
+            )
+
+
+def _write_vs_mismatch_failure_summary(
+    job_dir: Path,
+    job_id: str,
+    error_message: str,
+) -> None:
+    try:
+        job_dir.mkdir(parents=True, exist_ok=True)
+        summary = {
+            "run_id": f"mismatch-{job_id[:12]}",
+            "status": "failed",
+            "claim_safe": False,
+            "error": error_message[:1000],
+            "error_code": "vs_streaming_artifact_mismatch",
+            "ranking": [],
+            "counts": {},
+            "outputs": {"summary": "summary.json"},
+        }
+        _write_json_atomic(job_dir / "summary.json", summary)
+        receipt = {
+            "run_id": summary["run_id"],
+            "status": "failed",
+            "inputs_sha256": {},
+            "outputs": {"summary": "summary.json"},
+            "elapsed_sec": 0.0,
+            "error": error_message[:1000],
+            "error_code": "vs_streaming_artifact_mismatch",
+        }
+        _write_json_atomic(job_dir / "receipt.json", receipt)
+    except Exception:
+        pass
+
+
+def _vs_streaming_disk_mismatch_reason(
+    runtime: _Runtime,
+    metadata: Mapping[str, Any],
+) -> str | None:
+    if metadata.get("vs_streaming_requested") is not True:
+        return None
+    job_ids = [
+        str(job_id)
+        for job_id in metadata.get("job_ids", [])
+        if isinstance(job_id, str)
+    ]
+    if not job_ids:
+        return None
+    vs_info = metadata.get("vs_streaming")
+    vs_status = (
+        str(vs_info.get("status") or "").lower()
+        if isinstance(vs_info, Mapping)
+        else ""
+    )
+    completed_claim = (
+        vs_status in {"completed", "succeeded"}
+        or (
+            isinstance(vs_info, Mapping)
+            and vs_info.get("completed") is True
+        )
+    )
+    completed_jobs: list[str] = []
+    for job_id in job_ids:
+        record = runtime.store.get_job(job_id) or {}
+        status = str(record.get("status") or "")
+        if status in {"completed", "succeeded"}:
+            completed_jobs.append(job_id)
+            job_dir = _job_dir(runtime, job_id)
+            summary_path = job_dir / "summary.json"
+            if not summary_path.is_file():
+                return (
+                    "vs_streaming_artifact_mismatch: SQLite job "
+                    f"{job_id} marked {status} but summary.json is missing"
+                )
+            try:
+                summary = json.loads(
+                    summary_path.read_text(encoding="utf-8")
+                )
+            except (OSError, json.JSONDecodeError):
+                return (
+                    "vs_streaming_artifact_mismatch: SQLite job "
+                    f"{job_id} summary.json unreadable"
+                )
+            if not isinstance(summary, Mapping):
+                return (
+                    "vs_streaming_artifact_mismatch: SQLite job "
+                    f"{job_id} summary.json is not an object"
+                )
+            summary_status = str(summary.get("status") or "").lower()
+            if summary_status not in {
+                "ok",
+                "succeeded",
+                "completed",
+            }:
+                return (
+                    "vs_streaming_artifact_mismatch: SQLite job "
+                    f"{job_id} marked {status} but disk summary status "
+                    f"is {summary_status!r}"
+                )
+    if not completed_claim and not completed_jobs:
+        return None
+    batch_id = str(metadata.get("batch_id") or "")
+    artifact_dir = _batch_artifact_dir(runtime, batch_id)
+    csv_path = artifact_dir / VS_HITS_CSV_FILENAME
+    json_path = artifact_dir / ENRICHMENT_READY_JSON_FILENAME
+    if not csv_path.is_file():
+        return (
+            "vs_streaming_artifact_mismatch: batch artifact "
+            "vs_hits.csv missing"
+        )
+    if not json_path.is_file():
+        return (
+            "vs_streaming_artifact_mismatch: batch artifact "
+            "enrichment_ready.json missing"
+        )
+    try:
+        enrichment = json.loads(json_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return (
+            "vs_streaming_artifact_mismatch: enrichment_ready.json "
+            "unreadable"
+        )
+    if not isinstance(enrichment, Mapping):
+        return (
+            "vs_streaming_artifact_mismatch: enrichment_ready.json "
+            "is not an object"
+        )
+    if enrichment.get("claim_safe") is not False:
+        return (
+            "vs_streaming_artifact_mismatch: enrichment_ready "
+            "claim_safe must be false"
+        )
+    counts = enrichment.get("counts")
+    if not isinstance(counts, Mapping):
+        return (
+            "vs_streaming_artifact_mismatch: enrichment_ready counts "
+            "missing"
+        )
+    if completed_claim:
+        if enrichment.get("completed") is not True:
+            return (
+                "vs_streaming_artifact_mismatch: metadata claims "
+                "completed but enrichment_ready is not completed"
+            )
+        if int(counts.get("n_cases", -1)) != len(job_ids):
+            return (
+                "vs_streaming_artifact_mismatch: enrichment_ready "
+                "n_cases mismatch"
+            )
+        if int(counts.get("n_completed", -1)) != len(job_ids):
+            return (
+                "vs_streaming_artifact_mismatch: enrichment_ready "
+                "n_completed mismatch"
+            )
+        if int(counts.get("hits_count", -1)) != int(
+            enrichment.get("hits_count", -2)
+        ):
+            return (
+                "vs_streaming_artifact_mismatch: enrichment_ready "
+                "hits_count mismatch"
+            )
+    try:
+        csv_rows = list(
+            csv.DictReader(
+                csv_path.read_text(encoding="utf-8").splitlines()
+            )
+        )
+    except (OSError, csv.Error):
+        return (
+            "vs_streaming_artifact_mismatch: vs_hits.csv unreadable"
+        )
+    if completed_claim and len(csv_rows) != int(
+        enrichment.get("hits_count", -1)
+    ):
+        return (
+            "vs_streaming_artifact_mismatch: vs_hits.csv row count "
+            "does not match enrichment_ready hits_count"
+        )
+    for row in csv_rows:
+        if str(row.get("claim_safe", "")).lower() != "false":
+            return (
+                "vs_streaming_artifact_mismatch: vs_hits.csv row "
+                "claim_safe must be false"
+            )
+        if str(row.get("case_id", "")) not in set(job_ids):
+            return (
+                "vs_streaming_artifact_mismatch: vs_hits.csv case_id "
+                "not bound to batch job_ids"
+            )
+    checkpoint_path = metadata.get("vs_checkpoint_path") or (
+        vs_info.get("checkpoint_path")
+        if isinstance(vs_info, Mapping)
+        else None
+    )
+    if completed_claim:
+        if not isinstance(checkpoint_path, str) or not Path(
+            checkpoint_path
+        ).is_file():
+            return (
+                "vs_streaming_artifact_mismatch: checkpoint file missing"
+            )
+        checkpoint_file = Path(checkpoint_path)
+        extra = (
+            vs_info.get("extra")
+            if isinstance(vs_info, Mapping)
+            else None
+        )
+        cpu_batch = (
+            isinstance(extra, Mapping)
+            and extra.get("cpu_chunked") is True
+        )
+        checkpoint_header_schema: str | None = None
+        try:
+            first_line = checkpoint_file.read_text(
+                encoding="utf-8"
+            ).splitlines()[0]
+            header_payload = json.loads(first_line)
+            if isinstance(header_payload, Mapping):
+                schema_raw = header_payload.get("schema_id")
+                if isinstance(schema_raw, str):
+                    checkpoint_header_schema = schema_raw
+        except (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            IndexError,
+        ):
+            if cpu_batch:
+                return (
+                    "vs_streaming_artifact_mismatch: checkpoint "
+                    "header unreadable"
+                )
+        if cpu_batch or checkpoint_header_schema == (
+            "betelgeuze.vs_streaming_checkpoint/2.0.0"
+        ):
+            expected_checkpoint_sha = (
+                vs_info.get("checkpoint_sha256")
+                if isinstance(vs_info, Mapping)
+                else None
+            )
+            if isinstance(
+                expected_checkpoint_sha, str
+            ) and expected_checkpoint_sha:
+                actual_checkpoint_sha = hashlib.sha256(
+                    checkpoint_file.read_bytes()
+                ).hexdigest()
+                if actual_checkpoint_sha != expected_checkpoint_sha:
+                    return (
+                        "vs_streaming_artifact_mismatch: checkpoint file "
+                        "sha256 does not match metadata"
+                    )
+            try:
+                from betelgeuze_app import (
+                    docking_pipeline as pipeline_module,
+                )
+
+                loaded = pipeline_module.vs_load_checkpoint_v2(
+                    checkpoint_file
+                )
+                loaded_batches = loaded.get("batches") or {}
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                return (
+                    "vs_streaming_artifact_mismatch: checkpoint "
+                    f"validation failed: {exc}"
+                )
+            result_case_ids = {
+                str(result.get("case_id"))
+                for batch in loaded_batches.values()
+                if isinstance(batch, Mapping)
+                for result in batch.get("results", [])
+                if isinstance(result, Mapping)
+            }
+            for job_id in job_ids:
+                record = runtime.store.get_job(job_id) or {}
+                if str(record.get("status") or "") in {
+                    "completed",
+                    "succeeded",
+                } and job_id not in result_case_ids:
+                    return (
+                        "vs_streaming_artifact_mismatch: checkpoint missing "
+                        f"completed job result for {job_id}"
+                    )
+    return None
+
+
+def _validate_vs_streaming_batch_disk_state(runtime: _Runtime) -> None:
+    """Fail closed when terminal SQLite status disagrees with disk artifacts."""
+
+    batches_dir = runtime.work_dir / BATCH_DIR_NAME
+    if not batches_dir.is_dir():
+        return
+    try:
+        entries = sorted(batches_dir.iterdir())
+    except OSError:
+        return
+    mutated = False
+    for entry in entries:
+        if (
+            entry.is_symlink()
+            or not entry.is_file()
+            or not entry.name.endswith(".json")
+        ):
+            continue
+        batch_id = entry.name[: -len(".json")]
+        if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+            continue
+        try:
+            metadata = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(metadata, dict):
+            continue
+        try:
+            reason = _vs_streaming_disk_mismatch_reason(
+                runtime, metadata
+            )
+        except Exception as exc:  # noqa: BLE001 - fail closed
+            reason = (
+                f"vs_streaming_artifact_mismatch: validation error: {exc}"
+            )
+        if reason is None:
+            continue
+        mutated = True
+        for job_id in metadata.get("job_ids", []):
+            if not isinstance(job_id, str):
+                continue
+            record = runtime.store.get_job(job_id) or {}
+            if str(record.get("status") or "") not in {
+                "completed",
+                "succeeded",
+            }:
+                continue
+            job_dir = _job_dir(runtime, job_id)
+            try:
+                _write_vs_mismatch_failure_summary(
+                    job_dir, job_id, reason
+                )
+                runtime.store.update_job(
+                    job_id,
+                    status="failed",
+                    error=reason[:1000],
+                    result_file="summary.json",
+                )
+                _record_docking_job("failed")
+            except Exception:
+                pass
+        try:
+            updated = dict(metadata)
+            vs_info = (
+                dict(metadata.get("vs_streaming"))
+                if isinstance(metadata.get("vs_streaming"), Mapping)
+                else {"enabled": True}
+            )
+            vs_info.update(
+                {
+                    "enabled": True,
+                    "status": "failed",
+                    "completed": False,
+                    "error": reason[:1000],
+                    "error_code": "vs_streaming_artifact_mismatch",
+                    "claim_safe": False,
+                    "calibrated": False,
+                    "scientifically_validated": False,
+                }
+            )
+            updated["vs_streaming"] = vs_info
+            _write_batch_metadata(runtime, updated)
+        except Exception:
+            pass
+    if mutated:
+        _checkpoint_job_store_wal(runtime.store)
+
+
 def _ensure_runtime_started(runtime: _Runtime) -> None:
     """Recover stale running jobs once and start scheduling queued work."""
 
@@ -3821,7 +4339,9 @@ def _ensure_runtime_started(runtime: _Runtime) -> None:
         for record in recovered:
             if _public_status(record.get("status")) == "failed":
                 _record_docking_job("failed")
+        _resume_incomplete_direct_vs_streaming_batches(runtime)
         _resume_incomplete_cpu_vs_streaming_batches(runtime)
+        _validate_vs_streaming_batch_disk_state(runtime)
     _schedule_jobs(runtime)
 
 
@@ -4461,6 +4981,7 @@ def _submission_options(payload: Any) -> dict[str, Any]:
             "vs_batch_size",
             "vs_resume",
             "vs_checkpoint_key",
+            "store_top_pose_coords",
         )
     )
     vs_streaming = bool(getattr(payload, "vs_streaming", False))
@@ -4482,6 +5003,13 @@ def _submission_options(payload: Any) -> dict[str, Any]:
         checkpoint_key = getattr(payload, "vs_checkpoint_key", None)
         if checkpoint_key is not None:
             options["vs_checkpoint_key"] = str(checkpoint_key)
+        if (
+            bool(getattr(payload, "store_top_pose_coords", False))
+            or "store_top_pose_coords" in explicit_fields
+        ):
+            options["store_top_pose_coords"] = bool(
+                getattr(payload, "store_top_pose_coords", False)
+            )
     return options
 
 
@@ -4673,59 +5201,119 @@ def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
                 pass
 
 
-def _vs_cpu_checkpoint_signature(
+def _vs_checkpoint_exception_code(exc: BaseException) -> str | None:
+    from betelgeuze_app import docking_pipeline as pipeline_module
+
+    return pipeline_module.vs_checkpoint_error_code(exc)
+
+
+def _vs_cpu_checkpoint_expected_header(
     job_specs: Sequence[Mapping[str, Any]],
     options: Mapping[str, Any],
-) -> tuple[dict[str, Any], str]:
-    signature = {
-        "schema": "betelgeuze.api_vs_streaming_cpu_checkpoint/1.0.0",
-        "case_ids": [str(spec["job_id"]) for spec in job_specs],
+    parsed_pocket: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    from betelgeuze_app import docking_pipeline as pipeline_module
+
+    if not job_specs:
+        raise ValueError("CPU streaming checkpoint requires job specs")
+    receptor_path = Path(str(job_specs[0]["receptor_path"]))
+    if not receptor_path.is_file():
+        raise ValueError("CPU streaming receptor input missing")
+    ligand_pairs: list[tuple[str, str]] = []
+    for spec in job_specs:
+        job_id = str(spec["job_id"])
+        ligand_path = Path(str(spec["ligand_path"]))
+        if not ligand_path.is_file():
+            raise ValueError(
+                f"CPU streaming ligand input missing for {job_id}"
+            )
+        ligand_pairs.append(
+            (job_id, pipeline_module.vs_sha256_file(ligand_path))
+        )
+    rescorer_model = (
+        "r4"
+        if (
+            options.get("rescorer") == "r4"
+            or options.get("rescorer_model") == "r4"
+        )
+        else None
+    )
+    (
+        rescorer_weights_sha256,
+        feature_schema_version,
+        _weights_path,
+    ) = pipeline_module.vs_rescorer_checkpoint_identity(rescorer_model)
+    settings = {
+        "cpu_chunked": True,
         "vs_batch_size": int(options.get("vs_batch_size", 64)),
+        "top_percent": float(options.get("top_percent", 10.0)),
         "top_k": int(options.get("top_k", 5)),
         "refine": bool(options.get("refine", True)),
         "max_conformers": int(options.get("max_conformers", 8)),
-        "top_percent": float(options.get("top_percent", 10.0)),
+        "rescorer": str(options.get("rescorer") or "r35"),
+        "rescorer_model": str(options.get("rescorer_model") or "r35"),
+        "scorer_version": str(options.get("scorer_version") or "v2"),
+        "search_engine": str(options.get("search_engine") or "ils"),
+        "grid_precision": str(options.get("grid_precision") or "f64"),
+        "prepare_ph": float(options.get("prepare_ph", 7.4)),
+        "protonation_policy": str(
+            options.get("protonation_policy", "off")
+        ),
+        "enumerate_stereoisomers": bool(
+            options.get("enumerate_stereoisomers", False)
+        ),
+        "max_stereoisomers": int(options.get("max_stereoisomers", 8)),
+        "clean_rcsb_receptor": bool(
+            options.get("clean_rcsb_receptor", False)
+        ),
+        "receptor_cleaning": str(
+            options.get("receptor_cleaning") or "strict"
+        ),
+        "store_top_pose_coords": bool(
+            options.get("store_top_pose_coords", False)
+        ),
     }
-    encoded = json.dumps(
-        signature, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+    pocket_payload = (
+        dict(parsed_pocket)
+        if isinstance(parsed_pocket, Mapping)
+        else {}
     )
-    return signature, hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    return pipeline_module.vs_build_checkpoint_header(
+        case_ids=[str(spec["job_id"]) for spec in job_specs],
+        settings=settings,
+        receptor_sha256=pipeline_module.vs_sha256_file(receptor_path),
+        ligand_manifest_sha256=pipeline_module.vs_ligand_manifest_sha256(
+            ligand_pairs
+        ),
+        pocket_sha256=pipeline_module.vs_canonical_pocket_sha256(
+            pocket_payload
+        ),
+        engine_build_sha256=pipeline_module.vs_compute_engine_build_sha256(),
+        rescorer_weights_sha256=rescorer_weights_sha256,
+        feature_schema_version=feature_schema_version,
+        store_top_pose_coords=bool(
+            options.get("store_top_pose_coords", False)
+        ),
+    )
 
 
-def _load_vs_cpu_checkpoint(
-    path: Path,
-) -> tuple[dict[str, Any] | None, dict[int, dict[str, Any]], int]:
-    if not path.is_file():
-        return None, {}, 0
-    header: dict[str, Any] | None = None
-    batches: dict[int, dict[str, Any]] = {}
-    invalid = 0
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeDecodeError):
-        return None, {}, 1
-    for line_no, line in enumerate(lines, start=1):
-        text = line.strip()
-        if not text:
-            continue
-        try:
-            payload = json.loads(text)
-        except json.JSONDecodeError:
-            invalid += 1
-            continue
-        if not isinstance(payload, Mapping):
-            invalid += 1
-            continue
-        if line_no == 1 and payload.get("type") == "header":
-            header = dict(payload)
-        elif (
-            payload.get("type") == "batch"
-            and isinstance(payload.get("batch_index"), int)
-        ):
-            batches[int(payload["batch_index"])] = dict(payload)
-        else:
-            invalid += 1
-    return header, batches, invalid
+def _preflight_vs_streaming_checkpoint(
+    runtime: "_Runtime",
+    batch_id: str,
+    options: Mapping[str, Any],
+) -> None:
+    checkpoint_path = _vs_stream_checkpoint_path(runtime, batch_id, options)
+    if not checkpoint_path.is_file():
+        return
+    from betelgeuze_app import docking_pipeline as pipeline_module
+    from betelgeuze_app.docking_pipeline import VsCheckpointContractError
+
+    pipeline_module.vs_load_checkpoint_v2(checkpoint_path)
+    raise VsCheckpointContractError(
+        "checkpoint_signature_mismatch",
+        "checkpoint path already exists for a new batch submission; "
+        "refusing duplicate/re-submitted UUID/key checkpoint collision",
+    )
 
 
 def _append_vs_cpu_checkpoint_line(path: Path, payload: Mapping[str, Any]) -> None:
@@ -4816,6 +5404,8 @@ def _run_vs_streaming_cpu_batch_task(
     """Chunked CPU batch execution with durable JSONL checkpoint/resume."""
 
     try:
+        from betelgeuze_app import docking_pipeline as pipeline_module
+
         top_percent = float(options.get("top_percent", 10.0))
         if not math.isfinite(top_percent) or not (0.0 < top_percent <= 100.0):
             raise ValueError("top_percent must be a finite number in (0, 100]")
@@ -4823,41 +5413,35 @@ def _run_vs_streaming_cpu_batch_task(
         if not (1 <= batch_size <= 256):
             raise ValueError("vs_batch_size must be in [1, 256]")
         resume = bool(options.get("vs_resume", True))
+        store_top_pose_coords = bool(
+            options.get("store_top_pose_coords", False)
+        )
         checkpoint_path = _vs_stream_checkpoint_path(
             runtime, batch_id, options
         )
         artifact_dir = _batch_artifact_dir(runtime, batch_id)
         artifact_dir.mkdir(parents=True, exist_ok=True)
-        signature, signature_sha = _vs_cpu_checkpoint_signature(
-            job_specs, options
+        expected_header = _vs_cpu_checkpoint_expected_header(
+            job_specs, options, parsed_pocket
         )
-        header, completed_batches, invalid_lines = _load_vs_cpu_checkpoint(
-            checkpoint_path
-        )
+        signature_sha = expected_header["signature_sha256"]
+        completed_batches: dict[int, dict[str, Any]] = {}
+        trailing_incomplete = False
         if checkpoint_path.is_file():
             if not resume:
                 checkpoint_path.unlink()
-                header, completed_batches, invalid_lines = None, {}, 0
-            elif (
-                header is None
-                or header.get("signature_sha256") != signature_sha
-            ):
-                raise ValueError(
-                    "checkpoint signature mismatch; refusing resume with "
-                    "different cases/settings"
+            else:
+                loaded = pipeline_module.vs_load_checkpoint_v2(
+                    checkpoint_path,
+                    expected_header=expected_header,
+                )
+                completed_batches = loaded["batches"]
+                trailing_incomplete = bool(
+                    loaded.get("trailing_incomplete")
                 )
         if not checkpoint_path.is_file():
-            _append_vs_cpu_checkpoint_line(
-                checkpoint_path,
-                {
-                    "type": "header",
-                    "schema": signature["schema"],
-                    "signature": signature,
-                    "signature_sha256": signature_sha,
-                    "claim_safe": False,
-                    "calibrated": False,
-                    "scientifically_validated": False,
-                },
+            pipeline_module.vs_rewrite_checkpoint_v2(
+                checkpoint_path, expected_header, {}
             )
         chunks = [
             job_specs[start : start + batch_size]
@@ -5068,7 +5652,11 @@ def _run_vs_streaming_cpu_batch_task(
                             "summary.json",
                         )
                     )
-                compact = _compact_record_from_summary(job_id, summary)
+                compact = _compact_record_from_summary(
+                    job_id,
+                    summary,
+                    store_top_pose_coords=store_top_pose_coords,
+                )
                 if failure is not None:
                     compact["status"] = "failed"
                     compact["error"] = failure[:1000]
@@ -5077,11 +5665,21 @@ def _run_vs_streaming_cpu_batch_task(
                 )
                 chunk_results.append(compact)
                 compact_by_job[job_id] = compact
+            if store_top_pose_coords:
+                pipeline_module._vs_validate_checkpoint_top_pose_coords(
+                    chunk_results
+                )
             entry = {
                 "type": "batch",
                 "batch_index": batch_index,
                 "job_ids": chunk_ids,
+                "case_ids": chunk_ids,
                 "results": chunk_results,
+                "result_sha256": pipeline_module.vs_sha256_text(
+                    pipeline_module.vs_canonical_json_text(
+                        chunk_results
+                    )
+                ),
                 "claim_safe": False,
             }
             _append_vs_cpu_checkpoint_line(checkpoint_path, entry)
@@ -5130,8 +5728,29 @@ def _run_vs_streaming_cpu_batch_task(
             results_sha256=results_sha256,
             extra_metadata={
                 "signature_sha256": signature_sha,
+                "checkpoint_schema_id": expected_header["schema_id"],
+                "checkpoint_format_version": expected_header[
+                    "checkpoint_format_version"
+                ],
+                "receptor_sha256": expected_header["receptor_sha256"],
+                "ligand_manifest_sha256": expected_header[
+                    "ligand_manifest_sha256"
+                ],
+                "pocket_sha256": expected_header["pocket_sha256"],
+                "engine_build_sha256": expected_header[
+                    "engine_build_sha256"
+                ],
+                "rescorer_weights_sha256": expected_header[
+                    "rescorer_weights_sha256"
+                ],
+                "feature_schema_version": expected_header[
+                    "feature_schema_version"
+                ],
+                "store_top_pose_coords": store_top_pose_coords,
                 "cpu_chunked": True,
-                "invalid_checkpoint_lines": invalid_lines,
+                "trailing_incomplete_lines_rewritten": 1
+                if trailing_incomplete
+                else 0,
             },
         )
         updated_metadata = dict(metadata)
@@ -5170,7 +5789,10 @@ def _run_vs_streaming_cpu_batch_task(
             _checkpoint_job_store_wal(runtime.store)
             return
         error_message = _sanitize_error(exc)
-        error_code = (
+        checkpoint_code = _vs_checkpoint_exception_code(exc)
+        error_code = checkpoint_code or getattr(
+            exc, "error_code", None
+        ) or (
             "vs_streaming_checkpoint_mismatch"
             if "signature mismatch" in error_message.lower()
             else "vs_streaming_failed"
@@ -5528,6 +6150,8 @@ def _vs_stream_checkpoint_path(
 def _compact_record_from_summary(
     job_id: str,
     summary: Mapping[str, Any],
+    *,
+    store_top_pose_coords: bool = False,
 ) -> dict[str, Any]:
     ranking = summary.get("ranking")
     top_k: list[dict[str, Any]] = []
@@ -5564,6 +6188,30 @@ def _compact_record_from_summary(
             ):
                 if r4_name in entry:
                     compact[r4_name] = entry[r4_name]
+            if store_top_pose_coords:
+                raw_coords = entry.get(
+                    "coordinates", entry.get("pose_coordinates")
+                )
+                if isinstance(raw_coords, (list, tuple)):
+                    import numpy as np
+
+                    try:
+                        coords = np.asarray(
+                            raw_coords, dtype=np.float64
+                        )
+                        if coords.ndim == 3 and coords.shape[0] == 1:
+                            coords = coords[0]
+                        if (
+                            coords.ndim == 2
+                            and coords.shape[1] == 3
+                            and coords.shape[0] > 0
+                            and bool(np.isfinite(coords).all())
+                        ):
+                            compact["coordinates"] = np.asarray(
+                                np.float32(coords), dtype=np.float64
+                            ).tolist()
+                    except (TypeError, ValueError):
+                        pass
             top_k.append(compact)
     status = str(summary.get("status") or "")
     record = {
@@ -5882,6 +6530,7 @@ def _batch_response(
 
 
 def _list_batches(runtime: _Runtime) -> list[dict[str, Any]]:
+    _validate_vs_streaming_batch_disk_state(runtime)
     batches_dir = runtime.work_dir / BATCH_DIR_NAME
     if not batches_dir.is_dir():
         return []
@@ -6318,6 +6967,25 @@ def create_app(
                 for ligand_bytes, preparation, isomer_entries in prepared_ligands
             ]
         batch_id = uuid.uuid4().hex
+        if options.get("vs_streaming") is True:
+            try:
+                _preflight_vs_streaming_checkpoint(
+                    runtime, batch_id, options
+                )
+            except Exception as exc:  # noqa: BLE001 - fail closed preflight
+                checkpoint_code = _vs_checkpoint_exception_code(exc)
+                code = (
+                    checkpoint_code
+                    or getattr(exc, "error_code", None)
+                    or "vs_streaming_checkpoint_invalid"
+                )
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "detail": str(exc)[:1000],
+                        "error_code": str(code),
+                    },
+                )
         created_job_ids: list[str] = []
         created_job_dirs: list[Path] = []
         direct_hip_ils_batch = _direct_hip_ils_batch_selected(runtime, options)
@@ -6450,12 +7118,11 @@ def create_app(
                 artifact_dir.mkdir(parents=True, exist_ok=True)
                 metadata["vs_checkpoint_path"] = str(checkpoint_path)
                 metadata["vs_artifact_dir"] = str(artifact_dir)
-                if cpu_vs_streaming:
-                    metadata["vs_job_specs"] = [
-                        dict(spec) for spec in direct_job_specs
-                    ]
-                    if isinstance(parsed_pocket, Mapping):
-                        metadata["vs_pocket"] = dict(parsed_pocket)
+                metadata["vs_job_specs"] = [
+                    dict(spec) for spec in direct_job_specs
+                ]
+                if isinstance(parsed_pocket, Mapping):
+                    metadata["vs_pocket"] = dict(parsed_pocket)
                 metadata["vs_streaming"] = {
                     "enabled": True,
                     "status": "pending",
