@@ -38,6 +38,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 import threading
 import time
@@ -819,15 +820,31 @@ def _vs_require_sha256(value: Any, *, field: str) -> str:
 
 
 def vs_canonical_pocket_sha256(pocket: Any) -> str:
-    """Return canonical pocket hash via the single-source streamer helper."""
+    """Return canonical pocket hash via the single-source streamer helper.
 
+    Explicit 3D pockets delegate directly to ``vs_batch_streamer.canonical_pocket_sha256``.
+    When a CPU streaming batch omits ``pocket`` (``None`` or empty mapping so the
+    executor derives an automatic pocket from ligand coordinates), return a
+    deterministic auto-pocket sentinel hash instead of raising.
+    """
+
+    if pocket is None:
+        return _vs_streamer.sha256_text(
+            _vs_canonical_json_text({"mode": "auto", "center": [], "size": []})
+        )
     if isinstance(pocket, Mapping):
+        raw_center = pocket.get("center", pocket.get("pocket_center"))
+        raw_size = pocket.get("size", pocket.get("pocket_size"))
+        if raw_center is None and raw_size is None:
+            return _vs_streamer.sha256_text(
+                _vs_canonical_json_text({"mode": "auto", "center": [], "size": []})
+            )
         normalized = {
-            "center": list(pocket.get("center", pocket.get("pocket_center", []))),
-            "size": list(pocket.get("size", pocket.get("pocket_size", []))),
+            "center": list(raw_center) if isinstance(raw_center, (list, tuple)) else [],
+            "size": list(raw_size) if isinstance(raw_size, (list, tuple)) else [],
         }
         return _vs_streamer.canonical_pocket_sha256(normalized)
-    return _vs_streamer.canonical_pocket_sha256({"center": [], "size": []})
+    raise ValueError("pocket must be a mapping with center and size or None")
 
 
 def vs_ligand_manifest_sha256(entries: Sequence[Any]) -> str:
@@ -1033,28 +1050,47 @@ def vs_validate_checkpoint_header(
         validated["engine_build_sha256"], field="engine_build_sha256"
     )
     case_ids = validated.get("case_ids")
-    if (
-        not isinstance(case_ids, (list, tuple))
-        or not case_ids
-        or not all(isinstance(item, str) and item for item in case_ids)
-        or len(set(case_ids)) != len(case_ids)
-    ):
-        raise _vs_contract_error(
-            "checkpoint_corrupted",
-            "checkpoint header case_ids must be unique non-empty strings",
+    if case_ids is not None:
+        if (
+            not isinstance(case_ids, (list, tuple))
+            or not case_ids
+            or not all(isinstance(item, str) and item for item in case_ids)
+            or len(set(case_ids)) != len(case_ids)
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint header case_ids must be unique non-empty strings",
+            )
+        if validated.get("case_ids_sha256") != vs_sha256_text(
+            _vs_canonical_json_text([str(item) for item in case_ids])
+        ):
+            raise _vs_contract_error(
+                "checkpoint_signature_mismatch",
+                "header case_ids_sha256 mismatch",
+            )
+    else:
+        sig_case_ids_sha = (
+            validated["signature"].get("case_ids_sha256")
+            if isinstance(validated.get("signature"), Mapping)
+            else None
         )
-    if validated.get("case_ids_sha256") != vs_sha256_text(
-        _vs_canonical_json_text([str(item) for item in case_ids])
-    ):
-        raise _vs_contract_error(
-            "checkpoint_signature_mismatch",
-            "header case_ids_sha256 mismatch",
-        )
+        try:
+            _vs_require_sha256(
+                sig_case_ids_sha, field="signature.case_ids_sha256"
+            )
+        except VsCheckpointContractError as exc:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint header missing case_ids and valid signature.case_ids_sha256",
+            ) from exc
     if expected_header is not None:
         expected = vs_validate_checkpoint_header(
             expected_header, expected_header=None
         )
-        for field in (*VS_CHECKPOINT_REQUIRED_HEADER_FIELDS, "case_ids"):
+        fields_to_compare: tuple[str, ...] = VS_CHECKPOINT_REQUIRED_HEADER_FIELDS
+        if "case_ids" in expected or "case_ids" in validated:
+            fields_to_compare = (*fields_to_compare, "case_ids")
+        for field in fields_to_compare:
             if validated.get(field) != expected.get(field):
                 raise _vs_contract_error(
                     "checkpoint_signature_mismatch",
@@ -1128,7 +1164,10 @@ def vs_load_checkpoint_v2(
                 "checkpoint_corrupted",
                 f"checkpoint batch {batch_index} case_ids mismatch",
             )
-        if expected_header is not None:
+        if (
+            expected_header is not None
+            and isinstance(expected_header.get("case_ids"), (list, tuple))
+        ):
             expected_cases = set(
                 str(item) for item in expected_header["case_ids"]
             )
@@ -8678,19 +8717,31 @@ def run_hip_ils_docking_batch_pipeline(
         )
         raw_manifest_sha256: str | None = None
         if raw_dir is not None and raw_dir.exists():
-            try:
-                raw_results, raw_manifest_sha256 = vs_load_raw_sidecars(
-                    raw_dir, checkpoint_path=checkpoint_path
-                )
-            except Exception as exc:  # noqa: BLE001 - fail closed raw mismatch
-                code = (
-                    vs_checkpoint_error_code(exc)
-                    or "checkpoint_corrupted"
-                )
-                raise DockingPipelineError(
-                    f"{code}: raw sidecar integrity failure: {exc}",
-                    error_code=code,
-                ) from exc
+            if not vs_resume:
+                try:
+                    if raw_dir.is_dir():
+                        shutil.rmtree(raw_dir)
+                    else:
+                        raw_dir.unlink()
+                except OSError as exc:
+                    raise DockingPipelineError(
+                        f"checkpoint_corrupted: unable to reset raw sidecars for non-resumed run: {exc}",
+                        error_code="checkpoint_corrupted",
+                    ) from exc
+            else:
+                try:
+                    raw_results, raw_manifest_sha256 = vs_load_raw_sidecars(
+                        raw_dir, checkpoint_path=checkpoint_path
+                    )
+                except Exception as exc:  # noqa: BLE001 - fail closed raw mismatch
+                    code = (
+                        vs_checkpoint_error_code(exc)
+                        or "checkpoint_corrupted"
+                    )
+                    raise DockingPipelineError(
+                        f"{code}: raw sidecar integrity failure: {exc}",
+                        error_code=code,
+                    ) from exc
         ligand_manifest_pairs: list[tuple[str, str]] = []
         for record_index in prepared_indices:
             record = records[record_index]

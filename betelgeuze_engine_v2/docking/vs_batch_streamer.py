@@ -475,6 +475,8 @@ def _compact_pose(
             compact_terms[str(key)] = float(val)
     coords = pose.get("coordinates")
     total_score = float(pose.get("total_score", 0.0))
+    if store_top_pose_coords:
+        compact_terms.setdefault("total_score", total_score)
     compact = {
         "total_score": total_score,
         "b0": total_score,
