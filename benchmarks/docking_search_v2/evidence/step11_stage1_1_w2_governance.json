@@ -1,0 +1,539 @@
+{
+  "schema": "betelgeuze.step11_stage1_1_w2_governance/1.0.0",
+  "stage": "STEP11_STAGE1_1_REMEDIATION_ONLY",
+  "worker": "w2-api-ops",
+  "branch": "w2/step11-stage1-1-governance",
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+  "base_sha": "5c5f2cd2886a65daba54ff5ed491f090d33a4410",
+  "base_commit": "5c5f2cd2886a65daba54ff5ed491f090d33a4410",
+  "day0_commit": "e60d50720085af3383709285f4a5e9303fa88fa1",
+  "worker_commit_sha": "175fd8e8fe51babe6e34ef3322cabfb7c136403a",
+  "evidence_commit_note": "Evidence JSON/MD committed separately after the code+tests commit; worker_commit_sha is the exact code+tests commit SHA.",
+  "generated_at_utc": "2026-12-26T06:12:48Z",
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "claim_safe": false,
+  "calibrated": false,
+  "scientifically_validated": false,
+  "scientific_validity_green": false,
+  "product_qualified": false,
+  "frozen_contract": {
+    "schema": "betelgeuze.step11_stage1_1_contract/1.0.0",
+    "json_path": "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+    "md_path": "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md",
+    "json_sha256": "431a62647869a6e2cbf4bc4cc883c37106296cd14e437047a122246fdd56ef3a",
+    "md_sha256": "673487cf92fa7f24ade18935266aeacf2efa3f4322d40ec974be40138719f7b0",
+    "read_only": true,
+    "unchanged_vs_day0": true,
+    "shared_core": {
+      "path": "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+      "sha256": "0495ca7c795fe3f94f89b41eeaf88215553d97b30c93a23ebebeb1b29d707212",
+      "matches_contract_recorded_sha256": true,
+      "unchanged_vs_day0": true,
+      "zero_torch_pure_stdlib": true
+    }
+  },
+  "files_owned": {
+    "modified": [
+      "benchmarks/docking_search_v2/step11_data_governance.py",
+      "tests/unit/test_step11_stage1_w2_governance.py"
+    ],
+    "created": [
+      "tests/unit/test_step11_stage1_1_adversarial_regression.py",
+      "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json",
+      "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.md"
+    ],
+    "code_commit_files": [
+      "benchmarks/docking_search_v2/step11_data_governance.py",
+      "tests/unit/test_step11_stage1_w2_governance.py",
+      "tests/unit/test_step11_stage1_1_adversarial_regression.py"
+    ],
+    "exclusive_ownership_respected": true,
+    "file_sha256_at_code_commit": {
+      "benchmarks/docking_search_v2/step11_data_governance.py": "4cde8bcda262657fc5aa26874f474eaac7ac8725464b724b828cd53f4b057d05",
+      "tests/unit/test_step11_stage1_w2_governance.py": "baf6642d38ac999c1e9fc401d99195190fc0b7f510301f1bdcf12c0114303db6",
+      "tests/unit/test_step11_stage1_1_adversarial_regression.py": "4126d4d80e50e691f3627f5efee0789499bd1594781bc291ff0cde28087b889c"
+    }
+  },
+  "governance_functions": {
+    "module": "benchmarks/docking_search_v2/step11_data_governance.py",
+    "imports_shared_core": "step11_sequence_alignment_core (package-relative, sys.path absolute, or file-path fallback)",
+    "pure_stdlib": true,
+    "zero_torch": true,
+    "zero_rdkit": true,
+    "exported_in___all__": [
+      "verify_unified_split_independence",
+      "evaluate_g4_promotion_gate",
+      "evaluate_g6_evidence_integrity"
+    ],
+    "verify_unified_split_independence": {
+      "signature": "verify_unified_split_independence(records, *, sequence_edges, site_edges, ligand_tanimoto_edges, min_tanimoto=0.85) -> dict",
+      "min_tanimoto_validation": "finite numeric in [0,1], bool/str/NaN/inf/out-of-range raises GovernanceError(ValueError); default 0.85 from core.MORGAN_TANIMOTO_MIN",
+      "records_required_fields": {
+        "group_id": "non-empty str",
+        "split": "one of train/dev/calibration/independent_eval",
+        "verified_pdb_ids": "list[str] (may be empty; missing/invalid -> record_schema_violation)",
+        "ligand_inchikey": "non-empty str",
+        "target_sequence_hashes": "list[str] (fallback target_seq_sha256 str; missing/invalid -> record_schema_violation)"
+      },
+      "records_optional_fields": {
+        "tier": "str context in violation details",
+        "assay_type": "str context in violation details",
+        "ligand_canonical_smiles": "str; exact overlap checked when present; absent/blank counted in records_without_canonical_smiles without violation",
+        "binding_site_sequence_hashes": "list[str]; optional site nodes"
+      },
+      "checks_global_across_all_tiers_and_assays": [
+        "pdb_id_overlap: one violation per overlapping PDB ID per unordered split pair; PDB IDs normalized strip/lowercase",
+        "ligand_exact_inchikey_overlap: one violation per exact InChIKey per unordered split pair",
+        "ligand_exact_canonical_smiles_overlap: one violation per present exact canonical SMILES per unordered split pair",
+        "ligand_ecfp4_tanimoto_overlap: supplied edges with tanimoto >= min_tanimoto crossing splits; endpoints resolve by group_id or ligand_inchikey",
+        "sequence_component_overlap: core.build_connected_components over records unioned by shared target_sequence_hashes + sequence_edges; split-spanning components yield one violation per split pair present; catches cross-tier/cross-assay cluster movement",
+        "binding_site_overlap: core.build_connected_components over records unioned by shared binding_site_sequence_hashes + site_edges; split-spanning components yield one violation per split pair present",
+        "group_id_split_conflict: same group_id assigned to different splits",
+        "record_schema_violation: malformed/non-mapping records or missing/invalid required fields fail closed",
+        "unresolved_edge_violation: malformed/non-iterable edges, unresolved endpoints, or missing/invalid tanimoto fail closed"
+      ],
+      "edge_resolution": {
+        "sequence_edges": "pairs or {source,target} mappings; nodes resolve via group_id or target sequence hash",
+        "site_edges": "pairs or {source,target} mappings; nodes resolve via group_id, target sequence hash, or binding_site_sequence_hash",
+        "ligand_tanimoto_edges": "mappings {source,target,tanimoto} or tuples (a,b,tanimoto); nodes resolve via group_id or ligand_inchikey",
+        "invalid_form_handling": "never raises for malformed records/edges; emits fail-closed violations"
+      },
+      "returns": {
+        "pass": "bool; True iff violations list is empty",
+        "violations": "deterministically sorted list of dicts with type, split_a, split_b (canonical SPLIT_NAMES order), details (group_ids/group_ids_by_split/PDB/IK/SMILES/component/edge/tier/assay context)",
+        "counts_by_type": [
+          "records_checked",
+          "splits_present",
+          "split_pairs_checked",
+          "pdb_id_overlap",
+          "ligand_exact_inchikey_overlap",
+          "ligand_exact_canonical_smiles_overlap",
+          "ligand_ecfp4_tanimoto_overlap",
+          "sequence_component_overlap",
+          "binding_site_overlap",
+          "group_id_split_conflict",
+          "record_schema_violation",
+          "unresolved_edge_violation",
+          "records_without_canonical_smiles",
+          "violations_total"
+        ],
+        "split_pairs": "list of all unordered split pairs present, canonical SPLIT_NAMES order",
+        "claim_flags": "all five flags False"
+      }
+    },
+    "evaluate_g4_promotion_gate": {
+      "signature": "evaluate_g4_promotion_gate(*, license_result, mmseqs_attestation, leakage_audit_result, unified_split_audit, binding_site_coverage_status, tier_a_eval_counts, min_eval_n=200) -> dict",
+      "dynamic_conditions": [
+        "license_result Mapping and cleared is True",
+        "license_result rejected_leaked strict int (not bool) == 0",
+        "mmseqs_attestation Mapping and ok is True",
+        "leakage_audit_result Mapping and executed is True",
+        "leakage_audit_result retained_violations strict int (not bool) == 0",
+        "unified_split_audit Mapping and pass is True",
+        "unified_split_audit violations is a list of length 0",
+        "binding_site_coverage_status == 'VERIFIED_3D_COMPLETE' exactly",
+        "tier_a_eval_counts non-empty Mapping str -> strict int >= 0 with max >= min_eval_n; min_eval_n strict int >= 0"
+      ],
+      "checks_keys": [
+        "license_cleared",
+        "license_rejected_leaked_zero",
+        "mmseqs_attestation_ok",
+        "leakage_audit_executed",
+        "retained_leakage_zero",
+        "unified_split_audit_pass",
+        "unified_split_violations_zero",
+        "binding_site_coverage_verified_3d_complete",
+        "tier_a_eval_min_n_met"
+      ],
+      "failed_check_codes": [
+        "license_not_cleared",
+        "license_rejected_leaked_nonzero",
+        "mmseqs_attestation_not_ok",
+        "leakage_audit_not_executed",
+        "retained_leakage_nonzero",
+        "unified_split_audit_not_pass",
+        "unified_split_violations_present",
+        "binding_site_coverage_not_verified_3d_complete",
+        "tier_a_eval_min_n_not_met"
+      ],
+      "return_keys": [
+        "gate",
+        "verdict",
+        "G4_TIER_A_STRICT",
+        "G4_TIER_A_STRICT_PASS",
+        "passed",
+        "failed_checks",
+        "blocking_reasons",
+        "checks",
+        "binding_site_coverage_status",
+        "tier_a_eval_counts",
+        "max_tier_a_eval_count",
+        "min_eval_n",
+        "unified_split_violations_count",
+        "claim_flags"
+      ],
+      "gate_name": "G4_TIER_A_STRICT",
+      "verdict_dynamic": "PASS iff all nine dynamic checks are True else BLOCKED; no hardcoded True in verdict logic",
+      "fail_closed": "missing/malformed/wrong-type inputs produce check False, failed code, BLOCKED without raising for missing mapping keys"
+    },
+    "evaluate_g6_evidence_integrity": {
+      "signature": "evaluate_g6_evidence_integrity(evidence) -> dict",
+      "required_top_level_fields": [
+        "status",
+        "vault",
+        "runs",
+        "claim_flags"
+      ],
+      "required_run_keys": [
+        "docking_runs_executed",
+        "model_inferences_executed",
+        "rmsd_evaluations_executed"
+      ],
+      "required_claim_flag_keys": [
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified"
+      ],
+      "fail_closed_rules": [
+        "non-mapping evidence => all four required top-level fields missing, status BLOCKED",
+        "missing/None top-level fields listed sorted in missing_fields, status BLOCKED",
+        "missing runs key => runs[key] == 'UNKNOWN' string (not 0), key in missing_runs_keys, runs_verified False, status BLOCKED",
+        "present run value must be strict int (not bool) == 0; non-int/bool normalized to 'UNKNOWN'; nonzero int preserved in runs; runs_verified False, status BLOCKED",
+        "claim_flags must be Mapping containing all five keys each strict bool False; empty/partial/True/non-bool => claim_flags_all_false False with missing/invalid key lists, status BLOCKED",
+        "locked_v1_exists derived fail-closed bool from top-level else vault; missing/non-bool => False and issue recorded",
+        "status BLOCKED unless integrity_ok AND evidence.status != 'BLOCKED' AND locked_v1_exists is True; Stage 1 outputs always BLOCKED",
+        "lock_state = non-empty evidence.lock_state string else LOCK1_NOT_SEALED_BLOCKED when locked_v1_exists False else UNKNOWN"
+      ],
+      "return_keys": [
+        "ok",
+        "integrity_ok",
+        "status",
+        "blocked",
+        "lock_state",
+        "missing_fields",
+        "runs",
+        "missing_runs_keys",
+        "runs_verified",
+        "claim_flags",
+        "claim_flags_all_false",
+        "claim_flags_missing_keys",
+        "claim_flags_invalid_keys",
+        "locked_v1_exists",
+        "issues",
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified"
+      ]
+    }
+  },
+  "adversarial_regression": {
+    "file": "tests/unit/test_step11_stage1_1_adversarial_regression.py",
+    "mapping": {
+      "P0-01a": {
+        "description": "Same ligand InChIKey CSFKTRORRCGDRY-XLIONFOSSA-N (3UFU/4CX3) in train and independent_eval fails with ligand_exact_inchikey_overlap (and canonical SMILES overlap) and blocks G4 gate",
+        "tests": [
+          "test_p0_01a_same_ligand_inchikey_across_splits_blocks_g4"
+        ]
+      },
+      "P0-01b": {
+        "description": "Cross-tier/cross-assay sequence cluster movement caught via shared sequence hash and explicit sequence edges (group_id/hash endpoints)",
+        "tests": [
+          "test_p0_01b_cross_tier_assay_shared_sequence_hash_fails",
+          "test_p0_01b_cross_tier_assay_explicit_sequence_edge_fails"
+        ]
+      },
+      "P0-01c": {
+        "description": "ECFP4 Tanimoto >=0.85 across splits fails; below threshold allowed; same-split >=0.85 allowed; invalid thresholds/edges fail closed; G4 gate blocks",
+        "tests": [
+          "test_p0_01c_ecfp4_tanimoto_threshold_across_splits",
+          "test_p0_01c_invalid_min_tanimoto_fails_closed",
+          "test_p0_01c_invalid_or_unresolved_tanimoto_edge_fails_closed",
+          "test_p0_01c_end_to_end_g4_gate_rejects_tanimoto_overlap"
+        ]
+      },
+      "P0-01d": {
+        "description": "Original 71-record v1 manifest reproduces historical 3h0a PDB overlap, 3 exact InChIKey overlaps, 3 sequence component overlaps; real cached ECFP4 fingerprints add cross-split Tanimoto overlaps; synthetic binding-site overlap fails closed; v2 manifest conditional check requires PASS with zero violations",
+        "tests": [
+          "test_p0_01d_v1_manifest_detects_historical_violations",
+          "test_p0_01d_v1_real_cross_split_ecfp4_edges_detected",
+          "test_p0_01d_synthetic_binding_site_overlap_across_splits",
+          "test_p0_01d_v2_manifest_passes_with_zero_violations"
+        ]
+      },
+      "P0-02": {
+        "description": "G4 promotion gate passes on fully passing inputs and dynamically blocks on every single toggle (license/rejected, mmseqs, leakage executed/retained, unified audit pass/violations, binding site status, tier counts min N, bool masquerades, malformed/None inputs)",
+        "tests": [
+          "test_p0_02_g4_gate_dynamic_pass_sanity",
+          "test_p0_02_g4_gate_single_toggle_blocks",
+          "test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising"
+        ]
+      },
+      "P0-03": {
+        "description": "Gap-inflated qlen=100/alnlen=85/span=75 rejected by span predicate while legacy alnlen diagnostic True; 7-column missing-span hits fail closed; invalid spans raise AlignmentSpanError",
+        "tests": [
+          "test_p0_03_gap_inflated_alignment_rejected_by_span_predicate",
+          "test_p0_03_missing_spans_fail_closed",
+          "test_p0_03_invalid_spans_raise_alignment_span_error"
+        ]
+      },
+      "P1-01": {
+        "description": "G4/G6 modules conditionally asserted to re-export exact shared core function objects and produce identical coverage/cluster outputs on identical raw 12-col span-bearing m8 lines",
+        "tests": [
+          "test_p1_01_g4_module_reexports_core_symbols",
+          "test_p1_01_g6_builder_reexports_core_symbols",
+          "test_p1_01_g6_pipeline_reexports_core_symbols",
+          "test_p1_01_g4_and_g6_identical_coverage_cluster_outputs"
+        ]
+      },
+      "P1-03": {
+        "description": "G6 summarize_g6_counts_from_raw recomputes structural/posebusters counts, n_query_candidates, self_cluster_count, largest_cluster dynamically from two different synthetic raw input sets (no hardcoded 58/603/772/837)",
+        "tests": [
+          "test_p1_03_g6_counts_recompute_dynamically_from_raw_inputs"
+        ]
+      },
+      "P1-04": {
+        "description": "G6 integrity evaluator fail-closed rules for missing runs (UNKNOWN not 0), claim flags empty/partial/invalid, missing top-level fields, run bool/nonzero handling, lock_state derivation, real Stage 1 W3 evidence, and conditional updated W3 builder equivalence",
+        "tests": [
+          "test_p1_04_g6_missing_runs_reports_unknown_not_zero",
+          "test_p1_04_g6_claim_flags_fail_closed",
+          "test_p1_04_g6_missing_top_level_fields_and_non_mapping",
+          "test_p1_04_g6_run_values_strict_int_zero_only",
+          "test_p1_04_g6_real_stage1_w3_evidence",
+          "test_p1_04_g6_sealed_only_when_integrity_status_and_lock_all_true",
+          "test_p1_04_g6_builder_summarize_blocked_status_agrees"
+        ]
+      },
+      "pure_stdlib_zero_torch_zero_rdkit": {
+        "description": "Subprocess import of core+governance with sys.modules torch=None and rdkit=None succeeds; AST import whitelist check restricts both modules to stdlib plus core",
+        "tests": [
+          "test_governance_and_core_pure_stdlib_zero_torch_zero_rdkit"
+        ]
+      }
+    },
+    "conditional_skips_premerge_only": [
+      {
+        "test": "test_p0_01d_v2_manifest_passes_with_zero_violations",
+        "reason": "v2 unified splits manifest absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_01_g4_module_reexports_core_symbols",
+        "reason": "G4 module is old/absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_01_g6_builder_reexports_core_symbols",
+        "reason": "G6 builder is old/absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_01_g6_pipeline_reexports_core_symbols",
+        "reason": "G6 pipeline module absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_01_g4_and_g6_identical_coverage_cluster_outputs",
+        "reason": "updated G4/G6 modules absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_03_g6_counts_recompute_dynamically_from_raw_inputs",
+        "reason": "updated G6 pipeline module absent on pre-merge branch",
+        "runs_on_merged_main": true
+      },
+      {
+        "test": "test_p1_04_g6_builder_summarize_blocked_status_agrees",
+        "reason": "updated G6 builder absent on pre-merge branch",
+        "runs_on_merged_main": true
+      }
+    ]
+  },
+  "governance_test_extensions": {
+    "file": "tests/unit/test_step11_stage1_w2_governance.py",
+    "existing_stage1_tests_preserved": 60,
+    "new_stage1_1_tests": [
+      "test_stage1_1_functions_exported_with_frozen_signatures",
+      "test_stage1_1_verify_disjoint_records_contract_shape_and_determinism",
+      "test_stage1_1_verify_schema_fail_closed_and_optional_fields",
+      "test_stage1_1_verify_exact_overlaps_across_tiers_and_assays",
+      "test_stage1_1_verify_components_conflicts_and_edge_resolution",
+      "test_stage1_1_verify_binding_site_and_tanimoto_endpoints",
+      "test_stage1_1_verify_all_split_pairs_are_checked_globally",
+      "test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed",
+      "test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules",
+      "test_stage1_1_governance_and_core_import_without_torch_or_rdkit"
+    ]
+  },
+  "tests": {
+    "worktree_commands": [
+      "python3 -m pytest -q tests/unit/test_step11_stage1_w2_governance.py tests/unit/test_step11_stage1_1_adversarial_regression.py",
+      "python3 -m pytest -q tests/unit/test_step11_stage1_w2_governance.py",
+      "python3 -m pytest -q tests/unit/test_step11_stage1_1_adversarial_regression.py",
+      "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
+      "python3 -m ruff check benchmarks/docking_search_v2/step11_data_governance.py tests/unit/test_step11_stage1_w2_governance.py tests/unit/test_step11_stage1_1_adversarial_regression.py",
+      "git diff --check"
+    ],
+    "worktree_results": {
+      "test_step11_stage1_w2_governance.py": {
+        "passed": 70,
+        "failed": 0,
+        "skipped": 0
+      },
+      "test_step11_stage1_1_adversarial_regression.py": {
+        "passed": 102,
+        "failed": 0,
+        "skipped": 7
+      },
+      "combined_targeted": {
+        "passed": 172,
+        "failed": 0,
+        "skipped": 7
+      },
+      "all_step11_stage1_unit_tests": {
+        "passed": 185,
+        "failed": 0,
+        "skipped": 8
+      },
+      "ruff": "All checks passed",
+      "git_diff_check": "clean"
+    },
+    "full_pytest_note": "python3 -m pytest -q was invoked in the worktree; collection was interrupted by 73 pre-existing missing-module collection errors (e.g. betelgeuze_ai_md, betelgeuze_cameo, run_refinement) unrelated to w2 owned files, matching the baseline worktree environment. All Step 11 Stage 1/1.1 unit tests pass.",
+    "historical_v1_manifest_observed": {
+      "records_checked": 71,
+      "splits_present": 4,
+      "split_pairs_checked": 6,
+      "pdb_id_overlap": 1,
+      "pdb_overlap_id": "3h0a",
+      "ligand_exact_inchikey_overlap": 3,
+      "ligand_inchikey_overlaps": [
+        "CSFKTRORRCGDRY-XLIONFOSSA-N",
+        "ZWYPXJQSZOXLSP-NQIIRXRSSA-N",
+        "YNZFFALZMRAPHQ-SYYKKAFVSA-N"
+      ],
+      "sequence_component_overlap": 3,
+      "sequence_component_hashes": [
+        "3e8a7a60df2fda686b05a3c5456a1a69380f20b250c2eb6291acee7fbe504822",
+        "bc389b758c19f1d32f942839e8c94698ba1429dad6237bc90f8198b164cff6d2",
+        "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995"
+      ],
+      "records_without_canonical_smiles": 71,
+      "real_cached_ecfp4_cross_split_edges_ge_0_85": 4,
+      "violations_total": 7,
+      "verdict_pass": false
+    },
+    "real_w3_evidence_check": {
+      "evidence_file": "benchmarks/docking_search_v2/evidence/step11_stage1_w3_g6_sealed_r5_lock1.json",
+      "runs": {
+        "docking_runs_executed": 0,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0
+      },
+      "claim_flags_all_false": true,
+      "integrity_ok": true,
+      "status": "BLOCKED",
+      "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+      "locked_v1_exists": false
+    }
+  },
+  "zero_torch_rdkit_verification": {
+    "governance_module_pure_stdlib": true,
+    "core_module_pure_stdlib": true,
+    "allowed_top_level_imports_governance": [
+      "__future__",
+      "hashlib",
+      "json",
+      "math",
+      "re",
+      "stat",
+      "itertools",
+      "pathlib",
+      "typing",
+      "sys",
+      "importlib",
+      "step11_sequence_alignment_core"
+    ],
+    "allowed_top_level_imports_core": [
+      "__future__",
+      "hashlib",
+      "math",
+      "pathlib",
+      "typing"
+    ],
+    "probe": "subprocess with sys.modules['torch']=None and sys.modules['rdkit']=None imports core + governance, exercises all three governance functions, and AST-verifies import whitelists; sys.modules torch/rdkit remain None",
+    "tests": [
+      "test_module_imports_without_torch_and_exports_claim_flags",
+      "test_governance_and_core_pure_stdlib_zero_torch_zero_rdkit",
+      "test_stage1_1_governance_and_core_import_without_torch_or_rdkit"
+    ]
+  },
+  "prohibited_edit_and_repo_hygiene_proof": {
+    "git_diff_day0_to_worker_code_commit": {
+      "command": "git diff --name-only e60d50720085af3383709285f4a5e9303fa88fa1..175fd8e8fe51babe6e34ef3322cabfb7c136403a",
+      "files": [
+        "benchmarks/docking_search_v2/step11_data_governance.py",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py",
+        "tests/unit/test_step11_stage1_w2_governance.py"
+      ],
+      "all_files_owned_by_w2": true
+    },
+    "git_diff_base_to_worker_code_commit": {
+      "command": "git diff --name-only 5c5f2cd2886a65daba54ff5ed491f090d33a4410..175fd8e8fe51babe6e34ef3322cabfb7c136403a",
+      "files": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md",
+        "benchmarks/docking_search_v2/step11_data_governance.py",
+        "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py",
+        "tests/unit/test_step11_stage1_w2_governance.py"
+      ],
+      "note": "Contract and shared core files are frozen Day-0 coordinator files included in day0_commit e60d507; they are byte-identical to day0. Only w2 owned 3 code/test files were added by w2 at the code commit."
+    },
+    "prohibited_paths_diff": "",
+    "prohibited_paths_checked": [
+      "rescorer_r4_pose_vs.py",
+      "rescorer_r4_pose_vs.json",
+      "rust_engine_v2",
+      "native",
+      ".github/workflows",
+      "betelgeuze_product/version.py",
+      "benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_splits_manifest.json",
+      "benchmarks/docking_search_v2/evidence/step11_stage1_w3_g6_sealed_r5_lock1.json"
+    ],
+    "frozen_contract_core_unchanged_vs_day0": true,
+    "original_stage1_manifest_untouched": true,
+    "original_stage1_w3_evidence_untouched": true,
+    "version_remains": "v0.13.0-beta",
+    "locked_v1_exists": false,
+    "no_raw_data_or_binaries_in_git": true,
+    "no_new_downloads": true,
+    "network_calls": 0,
+    "gpu_jobs_executed": 0,
+    "training_runs_executed": 0,
+    "sealed_r5_docking_runs_executed": 0,
+    "sealed_r5_model_inferences_executed": 0,
+    "sealed_r5_rmsd_evaluations_executed": 0,
+    "push_pr_tag": false,
+    "stage_2_started": false
+  },
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-6.5.0-26-generic-x86_64-with-glibc2.35",
+    "tests_temp_fixtures_only": true,
+    "raw_sequences_or_structure_blobs_in_repo": false
+  },
+  "honest_gaps_and_caveats": [
+    "Pre-merge worktree lacks the updated W1/W3 files (step11_stage1_1_w1_g4_unified_splits_v2.json, updated step11_g4_bindingdb_pipeline.py, updated step11_g6_sealed_r5_builder.py, new step11_g6_sealed_r5_pipeline.py); 7 integration tests conditionally skip here and must run non-skipped on merged main.",
+    "Full repository pytest collection fails on 73 pre-existing missing-module errors unrelated to w2 (e.g. betelgeuze_ai_md, betelgeuze_cameo, run_refinement); all Step 11 Stage 1/1.1 unit tests pass.",
+    "No GPU/training/docking/inference/RMSD/sealing runs; no network/downloads; all claim flags remain False; no push/PR/tag/Stage 2."
+  ]
+}
