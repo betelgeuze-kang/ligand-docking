@@ -3427,6 +3427,66 @@ def _run_simple_easysearch(
     }
 
 
+def _rescue_search_artifacts_valid(
+    cache_root: str | Path,
+    out_dir: str | Path,
+) -> bool:
+    """Validate rescue MMseqs2 TSVs & metadata against live query/reference hashes."""
+    cache_root = Path(cache_root)
+    out_dir = Path(out_dir)
+    meta_path = out_dir / "rescue_alignment_artifacts.json"
+    required_tsvs = (
+        "mm_rescue_full.tsv",
+        "mm_rescue_full_short.tsv",
+        "mm_rescue_site.tsv",
+        "mm_rescue_site_short.tsv",
+    )
+    if not meta_path.is_file() or not all(
+        (out_dir / fname).is_file() for fname in required_tsvs
+    ):
+        return False
+    try:
+        meta = _read_json(meta_path)
+    except Exception:
+        return False
+    if not isinstance(meta, Mapping):
+        return False
+    full_fasta = out_dir / "rescue_query_full.fasta"
+    site_fasta = out_dir / "rescue_query_site.fasta"
+    if not full_fasta.is_file() or not site_fasta.is_file():
+        return False
+    expected_query_hashes = {
+        "rescue_query_full.fasta": sha256_file(full_fasta),
+        "rescue_query_site.fasta": sha256_file(site_fasta),
+    }
+    if meta.get("query_fasta_sha256") != expected_query_hashes:
+        return False
+    expected_ref_hashes = {
+        "ref_full.fasta": sha256_file(cache_root / "ref_full.fasta"),
+        "ref_site.fasta": sha256_file(cache_root / "ref_site.fasta"),
+        "query_full.fasta": sha256_file(cache_root / "query_full.fasta"),
+        "ref_full_map.json": sha256_file(cache_root / "ref_full_map.json"),
+        "ref_site_map.json": sha256_file(cache_root / "ref_site_map.json"),
+    }
+    if meta.get("raw_reference_sha256_before") != expected_ref_hashes:
+        return False
+    searches = meta.get("searches")
+    if isinstance(searches, Mapping):
+        if any(
+            isinstance(info, Mapping) and info.get("skipped_empty_query_fasta") is True
+            for info in searches.values()
+        ):
+            return False
+    recorded_tsv_hashes = meta.get("output_tsv_sha256")
+    if isinstance(recorded_tsv_hashes, Mapping):
+        current_tsv_hashes = {
+            fname: sha256_file(out_dir / fname) for fname in required_tsvs
+        }
+        if recorded_tsv_hashes != current_tsv_hashes:
+            return False
+    return True
+
+
 def run_rescue_leakage_searches(
     cache_root: str | Path,
     out_dir: str | Path,
@@ -3533,6 +3593,15 @@ def run_rescue_leakage_searches(
         "query_fasta_sha256": {
             "rescue_query_full.fasta": sha256_file(full_fasta),
             "rescue_query_site.fasta": sha256_file(site_fasta),
+        },
+        "output_tsv_sha256": {
+            fname: sha256_file(out_dir / fname)
+            for fname in (
+                "mm_rescue_full.tsv",
+                "mm_rescue_full_short.tsv",
+                "mm_rescue_site.tsv",
+                "mm_rescue_site_short.tsv",
+            )
         },
         "raw_reference_sha256_before": ref_hashes_before,
         "raw_reference_sha256_after": ref_hashes_after,
@@ -7274,14 +7343,8 @@ def build_g6_expansion_feasibility(
             rescue_lit_scan["output_path"] = str(lit_path)
             rescue_lit_scan["output_sha256"] = sha256_file(lit_path)
     if rescue_leakage is None:
-        required_rescue_tsvs = (
-            out_dir / "mm_rescue_full.tsv",
-            out_dir / "mm_rescue_full_short.tsv",
-            out_dir / "mm_rescue_site.tsv",
-            out_dir / "mm_rescue_site_short.tsv",
-        )
-        if rescue_query["entries"] and not all(
-            tsv.is_file() for tsv in required_rescue_tsvs
+        if rescue_query["entries"] and not _rescue_search_artifacts_valid(
+            cache_root, out_dir
         ):
             run_rescue_leakage_searches(cache_root, out_dir, action_log=log)
         rescue_leakage = analyze_rescue_leakage(

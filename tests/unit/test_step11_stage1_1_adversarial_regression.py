@@ -3157,3 +3157,43 @@ def test_pr653_round2_p2_empty_rescue_cohort_and_search_invocation(tmp_path: Pat
     assert res["n_rescue_pb_pass_candidates"] == 0
     assert res["empty_rescue_cohort"] is True
     assert all(m["pre_lit_clean_count"] == 0 for m in res["modes"].values())
+
+    # Round-2 Codex P2: _rescue_search_artifacts_valid rejects stale/mismatched FASTA or empty-skipped metadata.
+    for fname in (
+        "ref_full.fasta",
+        "ref_site.fasta",
+        "query_full.fasta",
+    ):
+        (cache_root / fname).write_text(">r\nACDEFGHIKLMNPQRSTVWY\n", encoding="utf-8")
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nACDEFGHIKLMNPQRSTVWY\n", encoding="utf-8")
+    (out_dir / "rescue_query_site.fasta").write_text(">q0\nACDEF\n", encoding="utf-8")
+    tsvs = (
+        "mm_rescue_full.tsv",
+        "mm_rescue_full_short.tsv",
+        "mm_rescue_site.tsv",
+        "mm_rescue_site_short.tsv",
+    )
+    for tsv in tsvs:
+        (out_dir / tsv).write_text("", encoding="utf-8")
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
+    valid_meta = {
+        "query_fasta_sha256": {
+            "rescue_query_full.fasta": g6p.sha256_file(out_dir / "rescue_query_full.fasta"),
+            "rescue_query_site.fasta": g6p.sha256_file(out_dir / "rescue_query_site.fasta"),
+        },
+        "raw_reference_sha256_before": {
+            "ref_full.fasta": g6p.sha256_file(cache_root / "ref_full.fasta"),
+            "ref_site.fasta": g6p.sha256_file(cache_root / "ref_site.fasta"),
+            "query_full.fasta": g6p.sha256_file(cache_root / "query_full.fasta"),
+            "ref_full_map.json": g6p.sha256_file(cache_root / "ref_full_map.json"),
+            "ref_site_map.json": g6p.sha256_file(cache_root / "ref_site_map.json"),
+        },
+        "output_tsv_sha256": {tsv: g6p.sha256_file(out_dir / tsv) for tsv in tsvs},
+        "searches": {"rescue_full_local": {"returncode": 0}},
+    }
+    meta_file = out_dir / "rescue_alignment_artifacts.json"
+    meta_file.write_text(json.dumps(valid_meta), encoding="utf-8")
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is True
+    # Rewriting query FASTA must invalidate reuse!
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nWWWWWWWWWWWWWWWWWWWW\n", encoding="utf-8")
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
