@@ -2818,7 +2818,11 @@ def run_rr7_audit_stage(*, force: bool = False) -> dict[str, Any]:
     return out
 
 
-G4_CONTACT_CACHE_PROTOCOL = "betelgeuze.g4_binding_sites/v2_pdb_comp_id_chain"
+G4_CONTACT_CACHE_PROTOCOL = (
+    "betelgeuze.g4_binding_sites/v3_pdb_comp_id_chain_mmcif_rcsb_bound"
+)
+G4_CONTACT_RCSB_CACHE_SUBDIR = "rcsb_full_candidate"
+G4_CONTACT_RCSB_BATCH_SIZE = 100
 G4_PRE_LIT_CACHE_PROTOCOL = (
     "betelgeuze.g4_pre_lit_leakage/v2_qaln_taln_complex_attributed"
 )
@@ -2860,31 +2864,197 @@ def _derived_cache_valid(
     return True
 
 
+def _is_sha256_hex(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(ch in "0123456789abcdef" for ch in value)
+    )
+
+
+def _contact_sites_expected_verified_pdbs(dd: Mapping[str, Any]) -> list[str]:
+    groups = dd.get("groups")
+    if not isinstance(groups, Sequence) or isinstance(groups, (str, bytes)):
+        return []
+    pdbs: set[str] = set()
+    for g in groups:
+        if not isinstance(g, Mapping):
+            continue
+        hits = g.get("verified_hits")
+        if not isinstance(hits, Sequence) or isinstance(hits, (str, bytes)):
+            continue
+        for h in hits:
+            if isinstance(h, Mapping) and h.get("pdb_id"):
+                pdbs.add(str(h["pdb_id"]))
+    return sorted(pdbs)
+
+
+def _rcsb_chunk_cache_paths(
+    pdb_ids: Sequence[str],
+    *,
+    cache_subdir: str = G4_CONTACT_RCSB_CACHE_SUBDIR,
+    batch_size: int = G4_CONTACT_RCSB_BATCH_SIZE,
+) -> dict[str, Path]:
+    ids = sorted({normalize_pdb_id(x) for x in pdb_ids if x})
+    cdir = CACHE / cache_subdir
+    out: dict[str, Path] = {}
+    for i in range(0, len(ids), batch_size):
+        chunk = ids[i : i + batch_size]
+        key = sha256_text(",".join(chunk))[:20]
+        rel = f"{cache_subdir}/chunk_{key}.json"
+        out[rel] = cdir / f"chunk_{key}.json"
+    return out
+
+
+def _canonical_rcsb_polymer_metadata_digest(
+    entries: Mapping[str, Any],
+    verified_pdbs: Sequence[str],
+) -> str:
+    payload: dict[str, Any] = {}
+    for pid in sorted(verified_pdbs):
+        ent = entries.get(pid)
+        if not isinstance(ent, Mapping):
+            payload[pid] = None
+            continue
+        pe_rows = []
+        for pe in ent.get("polymer_entities") or []:
+            if not isinstance(pe, Mapping):
+                continue
+            pe_rows.append(
+                {
+                    "entity_id": str(pe.get("entity_id") or ""),
+                    "auth_asym_ids": sorted(
+                        str(asym) for asym in (pe.get("auth_asym_ids") or [])
+                    ),
+                    "sequence": normalize_sequence(pe.get("sequence") or ""),
+                }
+            )
+        pe_rows.sort(key=lambda r: (r["entity_id"], r["auth_asym_ids"], r["sequence"]))
+        payload[pid] = pe_rows
+    return sha256_text(json.dumps(payload, sort_keys=True, separators=(",", ":")))
+
+
+def _contact_sites_cache_is_current() -> bool:
+    """Validate candidate_binding_sites.json against protocol, upstream JSONs, live mmCIF SHA-256s, and RCSB metadata chunks."""
+    bs_path = CACHE / "candidate_binding_sites.json"
+    if not _derived_cache_valid(
+        bs_path, G4_CONTACT_CACHE_PROTOCOL, _contact_sites_upstream_paths()
+    ):
+        return False
+    try:
+        cached = load_json(bs_path)
+        dd = load_json(CACHE / "candidate_deduped.json")
+    except Exception:
+        return False
+    if not isinstance(cached, Mapping) or not isinstance(dd, Mapping):
+        return False
+    prov = cached.get("cache_provenance")
+    if not isinstance(prov, Mapping):
+        return False
+    if prov.get("rcsb_query_sha256") != sha256_text(RCSB_FULL_QUERY):
+        return False
+    if not _is_sha256_hex(prov.get("rcsb_entries_canonical_sha256")):
+        return False
+    expected_pdbs = _contact_sites_expected_verified_pdbs(dd)
+    if prov.get("verified_pdb_ids") != expected_pdbs:
+        return False
+    recorded_mmcif = prov.get("mmcif_sha256")
+    if not isinstance(recorded_mmcif, Mapping):
+        return False
+    if set(recorded_mmcif.keys()) != set(expected_pdbs):
+        return False
+    for pid in expected_pdbs:
+        rec_sha = recorded_mmcif[pid]
+        if rec_sha is not None and not _is_sha256_hex(rec_sha):
+            return False
+        cif_path = STRUCT / f"{pid}.cif"
+        live_sha = sha256_file(cif_path) if cif_path.is_file() else None
+        if live_sha != rec_sha:
+            return False
+    # Every PDB referenced by any extracted contact set must have a live, verified mmCIF digest.
+    csets_by_seq = cached.get("contact_sets_by_target_seq")
+    if not isinstance(csets_by_seq, Mapping):
+        return False
+    for csets in csets_by_seq.values():
+        if not isinstance(csets, Sequence) or isinstance(csets, (str, bytes)):
+            return False
+        for cs in csets:
+            if not isinstance(cs, Mapping):
+                return False
+            ref_pdbs: set[str] = set()
+            for raw_pid in cs.get("pdb_ids") or []:
+                if raw_pid:
+                    ref_pdbs.add(str(raw_pid))
+            for sc in cs.get("source_complexes") or []:
+                if isinstance(sc, Mapping) and sc.get("pdb_id"):
+                    ref_pdbs.add(str(sc["pdb_id"]))
+            for ref_pid in ref_pdbs:
+                if ref_pid not in recorded_mmcif or not _is_sha256_hex(
+                    recorded_mmcif[ref_pid]
+                ):
+                    return False
+    expected_chunks = _rcsb_chunk_cache_paths(expected_pdbs)
+    recorded_chunks = prov.get("rcsb_metadata_chunk_sha256")
+    if not isinstance(recorded_chunks, Mapping):
+        return False
+    if set(recorded_chunks.keys()) != set(expected_chunks.keys()):
+        return False
+    live_entries: dict[str, Any] = {}
+    for rel, cp in expected_chunks.items():
+        rec_sha = recorded_chunks[rel]
+        if not _is_sha256_hex(rec_sha):
+            return False
+        if not cp.is_file():
+            return False
+        if sha256_file(cp) != rec_sha:
+            return False
+        try:
+            chunk_payload = load_json(cp)
+        except Exception:
+            return False
+        if not isinstance(chunk_payload, Mapping):
+            return False
+        cmap = chunk_payload.get("entries")
+        if isinstance(cmap, Mapping):
+            live_entries.update(cmap)
+    live_canonical_digest = _canonical_rcsb_polymer_metadata_digest(
+        live_entries, expected_pdbs
+    )
+    if prov.get("rcsb_entries_canonical_sha256") != live_canonical_digest:
+        return False
+    return True
+
+
 def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
     import gemmi
 
     cache_path = CACHE / "candidate_binding_sites.json"
-    upstream = {
-        "candidate_deduped.json": CACHE / "candidate_deduped.json",
-        "target_sequences.json": CACHE / "target_sequences.json",
-    }
-    if not force and _derived_cache_valid(
-        cache_path, G4_CONTACT_CACHE_PROTOCOL, upstream
-    ):
+    upstream = _contact_sites_upstream_paths()
+    if not force and _contact_sites_cache_is_current():
         return load_json(cache_path)
     dd = load_json(CACHE / "candidate_deduped.json")
     seqs_map = load_json(CACHE / "target_sequences.json")
-    verified_pdbs = sorted(
-        {h["pdb_id"] for g in dd["groups"] for h in g["verified_hits"]}
-    )
+    verified_pdbs = _contact_sites_expected_verified_pdbs(dd)
     full = fetch_entries_graphql(
         verified_pdbs,
-        cache_subdir="rcsb_full_candidate",
+        cache_subdir=G4_CONTACT_RCSB_CACHE_SUBDIR,
         query=RCSB_FULL_QUERY,
         with_sequences=True,
-        batch_size=100,
+        batch_size=G4_CONTACT_RCSB_BATCH_SIZE,
     )
     entries = full["entries"]
+    mmcif_sha256: dict[str, str | None] = {}
+    for pid in verified_pdbs:
+        cif_path = STRUCT / f"{pid}.cif"
+        mmcif_sha256[pid] = sha256_file(cif_path) if cif_path.is_file() else None
+    rcsb_chunk_paths = _rcsb_chunk_cache_paths(verified_pdbs)
+    rcsb_metadata_chunk_sha256: dict[str, str | None] = {
+        rel: (sha256_file(cp) if cp.is_file() else None)
+        for rel, cp in rcsb_chunk_paths.items()
+    }
+    rcsb_entries_canonical_sha256 = _canonical_rcsb_polymer_metadata_digest(
+        entries, verified_pdbs
+    )
     by_seq: dict[str, list[dict[str, Any]]] = defaultdict(list)
     struct_cache: dict[str, Any] = {}
     cif_cache: dict[tuple[str, str], Any] = {}
@@ -3070,6 +3240,15 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
             "upstream_sha256": {
                 key: sha256_file(path) for key, path in upstream.items() if path.is_file()
             },
+            "verified_pdb_ids": verified_pdbs,
+            "mmcif_present_count": sum(1 for v in mmcif_sha256.values() if v is not None),
+            "mmcif_missing_pdb_ids": [pid for pid, v in mmcif_sha256.items() if v is None],
+            "mmcif_sha256": mmcif_sha256,
+            "rcsb_cache_subdir": G4_CONTACT_RCSB_CACHE_SUBDIR,
+            "rcsb_batch_size": G4_CONTACT_RCSB_BATCH_SIZE,
+            "rcsb_query_sha256": sha256_text(RCSB_FULL_QUERY),
+            "rcsb_metadata_chunk_sha256": rcsb_metadata_chunk_sha256,
+            "rcsb_entries_canonical_sha256": rcsb_entries_canonical_sha256,
         },
     }
     write_json_atomic(cache_path, out)
@@ -3202,11 +3381,8 @@ def _pre_lit_upstream_paths() -> dict[str, Path]:
 
 def _pre_lit_cache_is_current() -> bool:
     """Return True iff both candidate_binding_sites and candidate_leakage_pre_lit match current protocols."""
-    bs_path = CACHE / "candidate_binding_sites.json"
     pre_path = CACHE / "candidate_leakage_pre_lit.json"
-    if not _derived_cache_valid(
-        bs_path, G4_CONTACT_CACHE_PROTOCOL, _contact_sites_upstream_paths()
-    ):
+    if not _contact_sites_cache_is_current():
         return False
     if not _derived_cache_valid(
         pre_path, G4_PRE_LIT_CACHE_PROTOCOL, _pre_lit_upstream_paths()
@@ -3222,11 +3398,7 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
     upstream = _pre_lit_upstream_paths()
     if not force and _pre_lit_cache_is_current():
         return load_json(cache_path)
-    if force or not _derived_cache_valid(
-        CACHE / "candidate_binding_sites.json",
-        G4_CONTACT_CACHE_PROTOCOL,
-        _contact_sites_upstream_paths(),
-    ):
+    if force or not _contact_sites_cache_is_current():
         bs = _extract_candidate_binding_sites(force=True)
     else:
         bs = load_json(CACHE / "candidate_binding_sites.json")

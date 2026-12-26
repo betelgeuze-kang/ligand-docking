@@ -4052,3 +4052,191 @@ def test_pr653_round9_p2_self_align_cohort_digest_and_prior_fp_completeness(
     audit = g4p.audit_prior_leakage_flags()
     assert audit["executed"] is False
     assert "prior_ligand_fingerprint_coverage_incomplete" in audit["failures"]
+
+
+def test_p1_01_binding_site_cache_tracks_mmcif_and_rcsb_metadata_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P1-01 adversarial regression: modifying or deleting source mmCIF or RCSB metadata invalidates binding-site and downstream leakage caches."""
+    import gemmi
+
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "cache"
+    struct_dir = tmp_path / "structures"
+    cache_dir.mkdir()
+    struct_dir.mkdir()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "STRUCT", struct_dir)
+
+    pid = "1tst"
+    comp_id = "LIG"
+    tseq_hash = "seq_hash_p1_01"
+    entity_seq = "AA"
+
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {
+                        "group_id": "G1",
+                        "ligand_inchikey": "IK1",
+                        "target_sequence_hashes": [tseq_hash],
+                        "verified_pdb_ids": [pid],
+                        "verified_hits": [{"pdb_id": pid, "comp_id": comp_id}],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "target_sequences.json").write_text(
+        json.dumps({tseq_hash: entity_seq}),
+        encoding="utf-8",
+    )
+
+    chunk_paths = g4p._rcsb_chunk_cache_paths([pid])
+    assert len(chunk_paths) == 1
+    chunk_rel, chunk_file = next(iter(chunk_paths.items()))
+    chunk_file.parent.mkdir(parents=True, exist_ok=True)
+
+    def _write_rcsb_chunk(seq_str: str) -> None:
+        chunk_file.write_text(
+            json.dumps(
+                {
+                    "requested_ids": [pid],
+                    "returned_count": 1,
+                    "entries": {
+                        pid: {
+                            "rcsb_id": pid.upper(),
+                            "polymer_entities": [
+                                {
+                                    "entity_id": "1",
+                                    "auth_asym_ids": ["A"],
+                                    "sequence": seq_str,
+                                }
+                            ],
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    def _write_synthetic_mmcif(lig_x: float) -> Path:
+        st = gemmi.Structure()
+        st.name = pid.upper()
+        model = gemmi.Model("1")
+        chain_a = gemmi.Chain("A")
+        for seq_idx, x_coord in ((1, 0.0), (2, 20.0)):
+            res = gemmi.Residue()
+            res.name = "ALA"
+            res.seqid = gemmi.SeqId(str(seq_idx))
+            res.label_seq = seq_idx
+            atom = gemmi.Atom()
+            atom.name = "CA"
+            atom.element = gemmi.Element("C")
+            atom.pos = gemmi.Position(x_coord, 0.0, 0.0)
+            res.add_atom(atom)
+            chain_a.add_residue(res)
+        lig = gemmi.Residue()
+        lig.name = comp_id
+        lig.seqid = gemmi.SeqId("101")
+        lig_atom = gemmi.Atom()
+        lig_atom.name = "C1"
+        lig_atom.element = gemmi.Element("C")
+        lig_atom.pos = gemmi.Position(lig_x, 0.0, 0.0)
+        lig.add_atom(lig_atom)
+        chain_a.add_residue(lig)
+        model.add_chain(chain_a)
+        st.add_model(model)
+        cif_path = struct_dir / f"{pid}.cif"
+        st.make_mmcif_document().write_file(str(cif_path))
+        return cif_path
+
+    _write_rcsb_chunk(entity_seq)
+    cif_path = _write_synthetic_mmcif(lig_x=2.0)
+
+    # 1. Initial extraction succeeds and records mmCIF + RCSB provenance.
+    bs1 = g4p._extract_candidate_binding_sites()
+    assert bs1["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    prov1 = bs1["cache_provenance"]
+    assert prov1["protocol"] == g4p.G4_CONTACT_CACHE_PROTOCOL
+    assert prov1["verified_pdb_ids"] == [pid]
+    assert prov1["mmcif_sha256"][pid] == g4p.sha256_file(cif_path)
+    assert prov1["rcsb_metadata_chunk_sha256"][chunk_rel] == g4p.sha256_file(chunk_file)
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 2. Unchanged structure reuses cache without re-reading mmCIF.
+    def _fail_read_structure(*_args, **_kwargs):
+        raise AssertionError("gemmi.read_structure should not run on cache hit")
+
+    monkeypatch.setattr(gemmi, "read_structure", _fail_read_structure)
+    bs_hit = g4p._extract_candidate_binding_sites()
+    assert bs_hit["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    monkeypatch.undo()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "STRUCT", struct_dir)
+
+    # 3. Modifying the source mmCIF invalidates contact & downstream caches and recomputes contacts.
+    _write_synthetic_mmcif(lig_x=19.0)
+    assert g4p._contact_sites_cache_is_current() is False
+    assert g4p._pre_lit_cache_is_current() is False
+    assert g4p._final_leakage_cache_is_current() is False
+    bs2 = g4p._extract_candidate_binding_sites()
+    assert bs2["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [1]
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 4. Modifying or deleting RCSB metadata chunk invalidates contact cache.
+    _write_rcsb_chunk("GG")
+    assert g4p._contact_sites_cache_is_current() is False
+    _write_rcsb_chunk(entity_seq)
+    assert g4p._contact_sites_cache_is_current() is True
+    chunk_file.unlink()
+    assert g4p._contact_sites_cache_is_current() is False
+    _write_rcsb_chunk(entity_seq)
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 5. Deleting the source mmCIF invalidates cache; re-extraction clears stale contacts (UNKNOWN downstream).
+    cif_path.unlink()
+    assert g4p._contact_sites_cache_is_current() is False
+    assert g4p._pre_lit_cache_is_current() is False
+    bs3 = g4p._extract_candidate_binding_sites()
+    assert bs3["contact_sets_by_target_seq"] == {}
+    assert bs3["summary"]["missing_cif_or_metadata"] == 1
+    assert bs3["cache_provenance"]["mmcif_sha256"][pid] is None
+    assert bs3["cache_provenance"]["mmcif_missing_pdb_ids"] == [pid]
+    assert g4p._contact_sites_cache_is_current() is True
+
+    # 6. Forged cache claiming mmcif_sha256=None while smuggling contact sets for that PDB fails closed.
+    bs_path = cache_dir / "candidate_binding_sites.json"
+    forged = json.loads(bs_path.read_text(encoding="utf-8"))
+    forged["contact_sets_by_target_seq"] = {
+        tseq_hash: [
+            {
+                "pdb_ids": [pid],
+                "comp_ids": [comp_id],
+                "chains": ["A"],
+                "group_ids": ["G1"],
+                "source_complexes": [
+                    {"pdb_id": pid, "comp_id": comp_id, "chain": "A", "group_id": "G1"}
+                ],
+                "contact_positions": [1],
+                "contact_residue_count": 1,
+                "target_seq_length": 2,
+            }
+        ]
+    }
+    bs_path.write_text(json.dumps(forged), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is False
+
+    # 7. Restoring the deleted mmCIF invalidates the missing-file cache so contacts are re-extracted.
+    bs_path.write_text(json.dumps(bs3), encoding="utf-8")
+    assert g4p._contact_sites_cache_is_current() is True
+    _write_synthetic_mmcif(lig_x=2.0)
+    assert g4p._contact_sites_cache_is_current() is False
+    bs4 = g4p._extract_candidate_binding_sites()
+    assert bs4["contact_sets_by_target_seq"][tseq_hash][0]["contact_positions"] == [0]
+    assert g4p._contact_sites_cache_is_current() is True
