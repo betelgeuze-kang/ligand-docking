@@ -56,10 +56,14 @@ __all__ = [
     "EXPECTED_MMSEQS_RELEASE",
     "EXPECTED_MMSEQS_VERSION",
     "EXPECTED_VAULT_LOCK_STATE",
+    "G4_ALLOWED_ASSAY_KEYS",
+    "G4_OFFICIAL_MIN_EVAL_N",
+    "G6_ALLOWED_EVIDENCE_STATUSES",
     "REJECTED_SOURCE_LICENSES",
     "REQUIRED_VAULT_RUN_COUNTERS",
     "GovernanceError",
     "detect_vault_tampering",
+    "diagnose_g4_gate_sensitivity",
     "evaluate_g4_promotion_gate",
     "evaluate_g6_evidence_integrity",
     "normalize_assay_type",
@@ -70,6 +74,10 @@ __all__ = [
     "verify_mmseqs2_attestation",
     "verify_sealed_r5_vault_lock1",
 ]
+
+G4_ALLOWED_ASSAY_KEYS: frozenset[str] = frozenset({"Kd", "Ki"})
+G4_OFFICIAL_MIN_EVAL_N: int = 200
+G6_ALLOWED_EVIDENCE_STATUSES: frozenset[str] = frozenset({"SEALED", "BLOCKED"})
 
 CLAIM_FLAGS: dict[str, bool] = {
     "claim_safe": False,
@@ -1580,6 +1588,7 @@ _SPLIT_INDEX = {name: idx for idx, name in enumerate(_core.SPLIT_NAMES)}
 
 _UNIFIED_SPLIT_COUNT_KEYS = (
     "records_checked",
+    "unique_groups_checked",
     "splits_present",
     "split_pairs_checked",
     "pdb_id_overlap",
@@ -1589,6 +1598,9 @@ _UNIFIED_SPLIT_COUNT_KEYS = (
     "sequence_component_overlap",
     "binding_site_overlap",
     "group_id_split_conflict",
+    "duplicate_group_id",
+    "empty_records_prohibited",
+    "expected_group_id_mismatch",
     "record_schema_violation",
     "unresolved_edge_violation",
     "records_without_canonical_smiles",
@@ -1860,15 +1872,19 @@ def verify_unified_split_independence(
     site_edges: Any,
     ligand_tanimoto_edges: Any,
     min_tanimoto: Any = _core.MORGAN_TANIMOTO_MIN,
+    expected_group_ids: Any = None,
 ) -> dict[str, Any]:
-    """Verify global split independence over every split pair.
+    """Verify global split independence and dataset integrity over every split pair.
 
-    Checks PDB ID, exact InChIKey, exact canonical SMILES, supplied ECFP4
-    Tanimoto edges, sequence components (shared hashes plus sequence edges),
-    binding-site components (shared site hashes plus site edges), group_id
-    split conflicts, record schema validity, and unresolved edges. All checks
-    run globally across every tier and assay; every uninspectable input fails
-    closed as a violation. Deterministic output.
+    Enforces:
+    - non-empty records (empty dataset promotion prohibited),
+    - exact 1-to-1 correspondence between rows and unique group_ids (duplicates
+      within or across splits fail closed),
+    - optional exact match against ``expected_group_ids`` (missing or extra
+      group_ids fail closed),
+    - zero PDB ID, exact InChIKey, exact canonical SMILES, ECFP4 Tanimoto,
+      sequence-component, and binding-site overlaps across every split pair,
+    - unique-group count recomputation for splits and Tier-A independent_eval.
     """
 
     if isinstance(min_tanimoto, bool) or not isinstance(
@@ -1927,8 +1943,25 @@ def verify_unified_split_independence(
         raw_records = []
 
     records_checked = len(raw_records)
+    if records_checked == 0 and not violations:
+        violations.append(
+            _make_violation(
+                "empty_records_prohibited",
+                None,
+                None,
+                {
+                    "reason": "empty_records_dataset_cannot_pass",
+                    "records_checked": 0,
+                    "group_ids": [],
+                    "group_ids_by_split": {},
+                    "tiers": [],
+                    "assay_types": [],
+                },
+            )
+        )
     records_without_canonical_smiles = 0
     groups: dict[str, dict[str, Any]] = {}
+    group_occurrence_indices: dict[str, list[int]] = {}
     pdb_map: dict[str, dict[str, set[str]]] = {}
     ik_map: dict[str, dict[str, set[str]]] = {}
     smiles_map: dict[str, dict[str, set[str]]] = {}
@@ -2105,6 +2138,10 @@ def verify_unified_split_independence(
                 )
             )
 
+        if group_id is not None:
+            group_occurrence_indices.setdefault(group_id, []).append(
+                record_index
+            )
         if group_id is None or split is None:
             continue
         info = _ensure_group(group_id)
@@ -2660,9 +2697,113 @@ def verify_unified_split_independence(
             )
         )
 
+    for group_id, occ_indices in sorted(group_occurrence_indices.items()):
+        if len(occ_indices) > 1:
+            info = groups.get(group_id)
+            occ_splits = (
+                sorted(info["splits"], key=_split_sort_key)
+                if info is not None
+                else []
+            )
+            violations.append(
+                _make_violation(
+                    "duplicate_group_id",
+                    occ_splits[0] if occ_splits else None,
+                    occ_splits[-1] if occ_splits else None,
+                    {
+                        "group_id": group_id,
+                        "occurrence_count": len(occ_indices),
+                        "record_indices": list(occ_indices),
+                        "splits": occ_splits,
+                        "group_ids": [group_id],
+                        "group_ids_by_split": {
+                            sp: [group_id] for sp in occ_splits
+                        },
+                        "tiers": sorted(info["tiers"]) if info else [],
+                        "assay_types": sorted(info["assays"]) if info else [],
+                    },
+                )
+            )
+
+    if expected_group_ids is not None:
+        if isinstance(expected_group_ids, (str, bytes, Mapping)):
+            expected_set: set[str] | None = None
+        else:
+            try:
+                expected_list = list(expected_group_ids)
+                if all(isinstance(x, str) and x.strip() for x in expected_list):
+                    expected_set = {x.strip() for x in expected_list}
+                else:
+                    expected_set = None
+            except TypeError:
+                expected_set = None
+        if expected_set is None:
+            violations.append(
+                _make_violation(
+                    "expected_group_id_mismatch",
+                    None,
+                    None,
+                    {
+                        "reason": "expected_group_ids_invalid",
+                        "missing_group_ids": [],
+                        "extra_group_ids": [],
+                        "group_ids": [],
+                        "group_ids_by_split": {},
+                        "tiers": [],
+                        "assay_types": [],
+                    },
+                )
+            )
+        else:
+            observed_set = set(groups.keys())
+            missing_ids = sorted(expected_set - observed_set)
+            extra_ids = sorted(observed_set - expected_set)
+            if missing_ids or extra_ids:
+                violations.append(
+                    _make_violation(
+                        "expected_group_id_mismatch",
+                        None,
+                        None,
+                        {
+                            "reason": "group_id_universe_mismatch",
+                            "expected_count": len(expected_set),
+                            "observed_count": len(observed_set),
+                            "missing_group_ids": missing_ids,
+                            "extra_group_ids": extra_ids,
+                            "group_ids": sorted(set(missing_ids) | set(extra_ids)),
+                            "group_ids_by_split": {},
+                            "tiers": [],
+                            "assay_types": [],
+                        },
+                    )
+                )
+
+    unique_counts_by_split: dict[str, int] = {
+        sp: 0 for sp in _core.SPLIT_NAMES
+    }
+    unique_tier_a_eval_group_ids: dict[str, set[str]] = {"Kd": set(), "Ki": set()}
+    for gid, info in groups.items():
+        if len(info["splits"]) == 1:
+            sp = next(iter(info["splits"]))
+            if sp in unique_counts_by_split:
+                unique_counts_by_split[sp] += 1
+            if (
+                sp == "independent_eval"
+                and info["tiers"] == {"Tier-A_Strict"}
+                and len(info["assays"]) == 1
+            ):
+                assay_val = next(iter(info["assays"]))
+                if assay_val in unique_tier_a_eval_group_ids:
+                    unique_tier_a_eval_group_ids[assay_val].add(gid)
+    unique_tier_a_eval_counts = {
+        assay: len(gids)
+        for assay, gids in unique_tier_a_eval_group_ids.items()
+    }
+
     violations.sort(key=_violation_sort_key)
     counts_by_type = {key: 0 for key in _UNIFIED_SPLIT_COUNT_KEYS}
     counts_by_type["records_checked"] = records_checked
+    counts_by_type["unique_groups_checked"] = len(groups)
     counts_by_type["splits_present"] = len(present_splits)
     counts_by_type["split_pairs_checked"] = len(split_pairs)
     counts_by_type["records_without_canonical_smiles"] = (
@@ -2678,6 +2819,12 @@ def verify_unified_split_independence(
         "violations": violations,
         "counts_by_type": counts_by_type,
         "split_pairs": split_pairs,
+        "unique_group_count": len(groups),
+        "records_match_unique_groups": bool(
+            records_checked > 0 and records_checked == len(groups)
+        ),
+        "unique_counts_by_split": unique_counts_by_split,
+        "unique_tier_a_eval_counts": unique_tier_a_eval_counts,
         "claim_flags": dict(CLAIM_FLAGS),
     }
 
@@ -2696,6 +2843,12 @@ _G4_FAILED_CHECK_CODES = (
     (
         "binding_site_coverage_verified_3d_complete",
         "binding_site_coverage_not_verified_3d_complete",
+    ),
+    ("tier_a_eval_assays_valid", "tier_a_eval_assays_invalid"),
+    ("min_eval_n_official_valid", "min_eval_n_below_official_floor"),
+    (
+        "tier_a_eval_unique_groups_consistent",
+        "tier_a_eval_unique_groups_inconsistent",
     ),
     ("tier_a_eval_min_n_met", "tier_a_eval_min_n_not_met"),
 )
@@ -2721,10 +2874,53 @@ _G4_BLOCKING_REASONS = {
     "binding_site_coverage_not_verified_3d_complete": (
         "binding_site_coverage_status is not VERIFIED_3D_COMPLETE"
     ),
+    "tier_a_eval_assays_invalid": (
+        "tier_a_eval_counts must be a non-empty mapping with keys strictly in {'Kd', 'Ki'} and non-negative int values"
+    ),
+    "min_eval_n_below_official_floor": (
+        f"official promotion path requires strict int min_eval_n >= {G4_OFFICIAL_MIN_EVAL_N}"
+    ),
+    "tier_a_eval_unique_groups_inconsistent": (
+        "tier_a_eval_counts does not match recomputed unique group_id counts"
+    ),
     "tier_a_eval_min_n_not_met": (
-        "tier_a_eval_counts is invalid/empty or max count < min_eval_n"
+        f"max valid Kd/Ki Tier-A independent_eval count < required min_eval_n (official floor {G4_OFFICIAL_MIN_EVAL_N})"
     ),
 }
+
+
+def _recompute_unique_tier_a_eval_counts(
+    records: Any,
+) -> tuple[dict[str, int] | None, bool]:
+    """Recompute unique group_id counts for Tier-A Strict independent_eval Kd/Ki."""
+    if records is None or isinstance(records, (str, bytes, Mapping)):
+        return None, False
+    try:
+        seq = list(records)
+    except TypeError:
+        return None, False
+    if not seq:
+        return None, False
+    seen_group_ids: set[str] = set()
+    counts: dict[str, int] = {"Kd": 0, "Ki": 0}
+    for row in seq:
+        if not isinstance(row, Mapping):
+            return None, False
+        gid = row.get("group_id")
+        if not isinstance(gid, str) or not gid.strip():
+            return None, False
+        gid = gid.strip()
+        if gid in seen_group_ids:
+            return None, False
+        seen_group_ids.add(gid)
+        if (
+            row.get("split") == "independent_eval"
+            and row.get("tier") == "Tier-A_Strict"
+        ):
+            assay = row.get("assay_type")
+            if assay in G4_ALLOWED_ASSAY_KEYS:
+                counts[str(assay)] += 1
+    return counts, True
 
 
 def evaluate_g4_promotion_gate(
@@ -2735,13 +2931,20 @@ def evaluate_g4_promotion_gate(
     unified_split_audit: Any,
     binding_site_coverage_status: Any,
     tier_a_eval_counts: Any,
-    min_eval_n: Any = 200,
+    min_eval_n: Any = G4_OFFICIAL_MIN_EVAL_N,
+    records: Any = None,
 ) -> dict[str, Any]:
-    """Dynamic fail-closed G4 Tier-A strict promotion gate.
+    """Dynamic fail-closed G4 Tier-A strict official promotion gate.
 
-    Every condition is evaluated dynamically from the supplied inputs; missing
-    or malformed values never raise and simply produce check=False and a
-    BLOCKED verdict.
+    Every condition is evaluated dynamically from the supplied inputs:
+    - Allowed assay keys are strictly restricted to ``{'Kd', 'Ki'}``
+      (``IC50``, ``EC50``, and arbitrary keys fail closed).
+    - Official promotion floor enforces ``min_eval_n >= 200`` (values below
+      200 fail closed; use ``diagnose_g4_gate_sensitivity`` for non-official
+      threshold sensitivity experiments).
+    - When ``records`` or ``unified_split_audit['unique_tier_a_eval_counts']``
+      is present, ``tier_a_eval_counts`` is cross-checked against unique
+      ``group_id`` counts.
     """
 
     checks: dict[str, bool] = {}
@@ -2801,34 +3004,91 @@ def evaluate_g4_promotion_gate(
             counts_copy = {}
     else:
         counts_copy = {}
+
     min_eval_n_valid = bool(
-        _is_strict_int(min_eval_n) and min_eval_n >= 0
+        _is_strict_int(min_eval_n) and int(min_eval_n) >= G4_OFFICIAL_MIN_EVAL_N
     )
-    if _is_strict_int(min_eval_n):
-        min_eval_n_out = int(min_eval_n)
-    else:
-        min_eval_n_out = 200
-    valid_numeric_values = [
-        value
-        for value in counts_copy.values()
-        if _is_strict_int(value) and value >= 0
-    ]
-    max_tier_a_eval_count: int | None = (
-        max(valid_numeric_values) if valid_numeric_values else None
+    min_eval_n_out = (
+        int(min_eval_n) if _is_strict_int(min_eval_n) else G4_OFFICIAL_MIN_EVAL_N
     )
     counts_all_valid = bool(
         counts_copy
-        and all(isinstance(key, str) for key in counts_copy)
+        and all(
+            isinstance(key, str) and key in G4_ALLOWED_ASSAY_KEYS
+            for key in counts_copy
+        )
         and all(
             _is_strict_int(value) and value >= 0
             for value in counts_copy.values()
         )
     )
+    valid_kd_ki_values = [
+        int(value)
+        for key, value in counts_copy.items()
+        if isinstance(key, str)
+        and key in G4_ALLOWED_ASSAY_KEYS
+        and _is_strict_int(value)
+        and value >= 0
+    ]
+    max_tier_a_eval_count: int | None = (
+        max(valid_kd_ki_values)
+        if counts_all_valid and valid_kd_ki_values
+        else None
+    )
+    checks["tier_a_eval_assays_valid"] = counts_all_valid
+    checks["min_eval_n_official_valid"] = min_eval_n_valid
+
+    # Cross-check against unique group_ids when records or audit unique counts exist.
+    unique_consistent = True
+    recomputed_unique_counts: dict[str, int] | None = None
+    if records is not None:
+        recomputed_unique_counts, rec_ok = _recompute_unique_tier_a_eval_counts(
+            records
+        )
+        if not rec_ok or recomputed_unique_counts is None or not counts_all_valid:
+            unique_consistent = False
+        else:
+            for key, val in counts_copy.items():
+                if recomputed_unique_counts.get(key) != val:
+                    unique_consistent = False
+            for assay_key in G4_ALLOWED_ASSAY_KEYS:
+                if (
+                    assay_key not in counts_copy
+                    and recomputed_unique_counts.get(assay_key, 0) != 0
+                ):
+                    unique_consistent = False
+    elif unified_is_mapping:
+        audit_unique = _safe_mapping_get(
+            unified_split_audit, "unique_tier_a_eval_counts"
+        )
+        if audit_unique is not None:
+            if not isinstance(audit_unique, Mapping) or not counts_all_valid:
+                unique_consistent = False
+            else:
+                recomputed_unique_counts = {
+                    k: int(v)
+                    for k, v in audit_unique.items()
+                    if isinstance(k, str)
+                    and k in G4_ALLOWED_ASSAY_KEYS
+                    and _is_strict_int(v)
+                    and v >= 0
+                }
+                for key, val in counts_copy.items():
+                    if recomputed_unique_counts.get(key) != val:
+                        unique_consistent = False
+        audit_match_flag = _safe_mapping_get(
+            unified_split_audit, "records_match_unique_groups"
+        )
+        if audit_match_flag is not None and audit_match_flag is not True:
+            unique_consistent = False
+
+    checks["tier_a_eval_unique_groups_consistent"] = bool(unique_consistent)
     checks["tier_a_eval_min_n_met"] = bool(
         counts_all_valid
         and min_eval_n_valid
+        and unique_consistent
         and max_tier_a_eval_count is not None
-        and max_tier_a_eval_count >= int(min_eval_n)
+        and max_tier_a_eval_count >= max(G4_OFFICIAL_MIN_EVAL_N, int(min_eval_n))
     )
 
     ordered_checks = {
@@ -2856,20 +3116,79 @@ def evaluate_g4_promotion_gate(
         "checks": ordered_checks,
         "binding_site_coverage_status": binding_site_coverage_status,
         "tier_a_eval_counts": counts_copy,
+        "recomputed_unique_tier_a_eval_counts": recomputed_unique_counts,
         "max_tier_a_eval_count": max_tier_a_eval_count,
         "min_eval_n": min_eval_n_out,
+        "official_min_eval_n_floor": G4_OFFICIAL_MIN_EVAL_N,
+        "allowed_assay_keys": sorted(G4_ALLOWED_ASSAY_KEYS),
         "unified_split_violations_count": unified_split_violations_count,
         "claim_flags": dict(CLAIM_FLAGS),
     }
 
 
-def evaluate_g6_evidence_integrity(evidence: Any) -> dict[str, Any]:
-    """Fail-closed G6 evidence integrity evaluator.
+def diagnose_g4_gate_sensitivity(
+    *,
+    license_result: Any,
+    mmseqs_attestation: Any,
+    leakage_audit_result: Any,
+    unified_split_audit: Any,
+    binding_site_coverage_status: Any,
+    tier_a_eval_counts: Any,
+    diagnostic_min_eval_n: int,
+    records: Any = None,
+) -> dict[str, Any]:
+    """Diagnostic-only threshold sensitivity helper (NEVER authorizes official G4 PASS)."""
+    official = evaluate_g4_promotion_gate(
+        license_result=license_result,
+        mmseqs_attestation=mmseqs_attestation,
+        leakage_audit_result=leakage_audit_result,
+        unified_split_audit=unified_split_audit,
+        binding_site_coverage_status=binding_site_coverage_status,
+        tier_a_eval_counts=tier_a_eval_counts,
+        min_eval_n=G4_OFFICIAL_MIN_EVAL_N,
+        records=records,
+    )
+    diag_floor_valid = bool(
+        _is_strict_int(diagnostic_min_eval_n) and diagnostic_min_eval_n >= 1
+    )
+    max_count = official.get("max_tier_a_eval_count")
+    would_meet_diagnostic_floor = bool(
+        diag_floor_valid
+        and official["checks"]["tier_a_eval_assays_valid"]
+        and official["checks"]["tier_a_eval_unique_groups_consistent"]
+        and max_count is not None
+        and max_count >= int(diagnostic_min_eval_n)
+    )
+    return {
+        "diagnostic_only": True,
+        "official_promotion_authorized": False,
+        "official_verdict": official["verdict"],
+        "official_failed_checks": list(official["failed_checks"]),
+        "diagnostic_min_eval_n": diagnostic_min_eval_n,
+        "diagnostic_floor_valid": diag_floor_valid,
+        "would_meet_diagnostic_floor": would_meet_diagnostic_floor,
+        "max_tier_a_eval_count": max_count,
+        "claim_flags": dict(CLAIM_FLAGS),
+    }
 
-    Missing runs keys are reported as string ``"UNKNOWN"`` (never silently 0),
-    claim flags must be a complete mapping of strict bool False, and status
-    stays BLOCKED unless integrity is intact, evidence status is not BLOCKED,
-    and locked_v1_exists is explicitly True.
+
+def evaluate_g6_evidence_integrity(
+    evidence: Any,
+    *,
+    vault_verification: Any = None,
+) -> dict[str, Any]:
+    """Single canonical fail-closed G6 evidence integrity evaluator.
+
+    Rules:
+    - Allowed ``status`` values are explicitly ``{'SEALED', 'BLOCKED'}``;
+      ``UNKNOWN``, ``FAIL``, empty string, or any unrecognized value forces
+      ``BLOCKED``.
+    - Missing ``runs`` keys are reported as ``"UNKNOWN"`` (never silently 0).
+    - ``claim_flags`` must contain all 5 required keys as strict bool ``False``.
+    - Conflicting top-level vs ``vault.locked_v1_exists`` flags force ``BLOCKED``.
+    - ``status == 'SEALED'`` requires explicit ``lock_state == 'LOCK1_UNTOUCHED'``,
+      ``locked_v1_exists is True``, valid 64-hex ``sealed_r5_manifest_sha256``,
+      and explicit physical vault/manifest verification ``ok is True``.
     """
 
     required_top_fields = ("status", "vault", "runs", "claim_flags")
@@ -2935,7 +3254,7 @@ def evaluate_g6_evidence_integrity(evidence: Any) -> dict[str, Any]:
             issues.append(f"missing_run_key:{key}")
             continue
         value = runs_mapping.get(key)
-        if not _is_strict_int(value):
+        if not _is_strict_int(value) or value < 0:
             runs_output[key] = "UNKNOWN"
             runs_verified = False
             issues.append(f"invalid_run_value:{key}")
@@ -2988,60 +3307,127 @@ def evaluate_g6_evidence_integrity(evidence: Any) -> dict[str, Any]:
     vault_mapping = (
         vault_value if isinstance(vault_value, Mapping) else None
     )
-    locked_v1_exists = False
-    if is_mapping and "locked_v1_exists" in evidence:
-        raw_locked = evidence.get("locked_v1_exists")
-        if isinstance(raw_locked, bool):
-            locked_v1_exists = raw_locked
-        else:
-            issues.append("locked_v1_exists_invalid")
-    elif vault_mapping is not None and "locked_v1_exists" in vault_mapping:
-        raw_locked = vault_mapping.get("locked_v1_exists")
-        if isinstance(raw_locked, bool):
-            locked_v1_exists = raw_locked
-        else:
-            issues.append("locked_v1_exists_invalid")
-    else:
-        issues.append("locked_v1_exists_missing")
 
-    raw_lock_state = (
-        evidence.get("lock_state") if is_mapping else None
-    )
-    if isinstance(raw_lock_state, str) and raw_lock_state.strip():
-        lock_state = raw_lock_state
+    # Check BOTH top-level locked_v1_exists and vault.locked_v1_exists for conflicts.
+    locked_candidates: list[Any] = []
+    if is_mapping and "locked_v1_exists" in evidence:
+        locked_candidates.append(evidence.get("locked_v1_exists"))
+    if vault_mapping is not None and "locked_v1_exists" in vault_mapping:
+        locked_candidates.append(vault_mapping.get("locked_v1_exists"))
+
+    locked_valid = True
+    locked_v1_exists = False
+    if not locked_candidates:
+        locked_valid = False
+        issues.append("locked_v1_exists_missing")
+    elif any(type(val) is not bool for val in locked_candidates):
+        locked_valid = False
+        issues.append("locked_v1_exists_invalid")
+    elif len(set(locked_candidates)) > 1:
+        locked_valid = False
+        issues.append("locked_v1_exists_conflict")
+    else:
+        locked_v1_exists = bool(locked_candidates[0])
+
+    # Check top-level and vault lock_state for conflicts.
+    lock_state_candidates: list[str] = []
+    if is_mapping and isinstance(evidence.get("lock_state"), str) and evidence["lock_state"].strip():
+        lock_state_candidates.append(evidence["lock_state"].strip())
+    if (
+        vault_mapping is not None
+        and isinstance(vault_mapping.get("lock_state"), str)
+        and vault_mapping["lock_state"].strip()
+    ):
+        lock_state_candidates.append(vault_mapping["lock_state"].strip())
+
+    lock_state_conflict = len(set(lock_state_candidates)) > 1
+    if lock_state_conflict:
+        issues.append("lock_state_conflict")
+        lock_state = lock_state_candidates[0]
+    elif lock_state_candidates:
+        lock_state = lock_state_candidates[0]
     elif locked_v1_exists is False:
         lock_state = "LOCK1_NOT_SEALED_BLOCKED"
     else:
         lock_state = "UNKNOWN"
 
+    evidence_status_raw = (
+        evidence.get("status") if is_mapping else None
+    )
+    observed_status = (
+        evidence_status_raw.strip()
+        if isinstance(evidence_status_raw, str)
+        else ""
+    )
+    status_allowed = observed_status in G6_ALLOWED_EVIDENCE_STATUSES
+    if "status" not in missing_fields and not status_allowed:
+        issues.append("status_unrecognized_or_invalid")
+
+    if locked_valid and locked_v1_exists is True and lock_state != EXPECTED_VAULT_LOCK_STATE:
+        issues.append("vault_lock_state_conflict")
+    if observed_status == "SEALED" and lock_state != EXPECTED_VAULT_LOCK_STATE:
+        issues.append("status_lock_state_conflict")
+    if observed_status == "SEALED" and (not locked_valid or locked_v1_exists is not True):
+        issues.append("status_vault_existence_conflict")
+
+    # Manifest SHA-256 and physical vault verification required for SEALED.
+    raw_manifest_sha = None
+    if is_mapping and isinstance(evidence.get("sealed_r5_manifest_sha256"), str):
+        raw_manifest_sha = evidence.get("sealed_r5_manifest_sha256")
+    elif vault_mapping is not None and isinstance(
+        vault_mapping.get("sealed_r5_manifest_sha256"), str
+    ):
+        raw_manifest_sha = vault_mapping.get("sealed_r5_manifest_sha256")
+    manifest_sha_valid = bool(
+        isinstance(raw_manifest_sha, str)
+        and re.fullmatch(r"[0-9a-f]{64}", raw_manifest_sha.strip().lower()) is not None
+    )
+
+    if vault_verification is not None:
+        vault_verified_ok = bool(
+            isinstance(vault_verification, Mapping)
+            and vault_verification.get("ok") is True
+        )
+    elif is_mapping and isinstance(evidence.get("vault_verification"), Mapping):
+        vault_verified_ok = bool(evidence["vault_verification"].get("ok") is True)
+    elif is_mapping and isinstance(evidence.get("vault_verified"), bool):
+        vault_verified_ok = bool(evidence["vault_verified"] is True)
+    else:
+        vault_verified_ok = False
+
+    if observed_status == "SEALED" and not manifest_sha_valid:
+        issues.append("sealed_manifest_sha256_missing_or_invalid")
+    if observed_status == "SEALED" and not vault_verified_ok:
+        issues.append("physical_vault_verification_missing_or_failed")
+
     integrity_ok = bool(
         is_mapping
         and not missing_fields
         and not field_type_issues
+        and not issues
+        and status_allowed
+        and locked_valid
         and runs_verified
         and claim_flags_all_false
         and not missing_runs_keys
         and not claim_flags_missing_keys
         and not claim_flags_invalid_keys
     )
-    evidence_status = (
-        evidence.get("status") if is_mapping else None
+    can_seal = bool(
+        integrity_ok
+        and observed_status == "SEALED"
+        and locked_v1_exists is True
+        and lock_state == EXPECTED_VAULT_LOCK_STATE
+        and manifest_sha_valid
+        and vault_verified_ok
     )
-    status = (
-        "SEALED"
-        if (
-            integrity_ok
-            and isinstance(evidence_status, str)
-            and evidence_status != "BLOCKED"
-            and locked_v1_exists is True
-        )
-        else "BLOCKED"
-    )
+    status = "SEALED" if can_seal else "BLOCKED"
     blocked = bool(status == "BLOCKED")
     return {
         "ok": bool(integrity_ok),
         "integrity_ok": bool(integrity_ok),
         "status": status,
+        "observed_status": observed_status or None,
         "blocked": blocked,
         "lock_state": lock_state,
         "missing_fields": sorted(missing_fields),
@@ -3053,6 +3439,8 @@ def evaluate_g6_evidence_integrity(evidence: Any) -> dict[str, Any]:
         "claim_flags_missing_keys": sorted(claim_flags_missing_keys),
         "claim_flags_invalid_keys": sorted(claim_flags_invalid_keys),
         "locked_v1_exists": bool(locked_v1_exists),
+        "sealed_manifest_sha256_valid": bool(manifest_sha_valid),
+        "vault_verified": bool(vault_verified_ok),
         "issues": sorted(set(issues)),
         **CLAIM_FLAGS,
     }

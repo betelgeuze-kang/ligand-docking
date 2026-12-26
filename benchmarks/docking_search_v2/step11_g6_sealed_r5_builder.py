@@ -293,191 +293,24 @@ def vault_permission_contract_ok(path: Path) -> bool:
     return True
 
 
-def summarize_blocked_status(evidence: Any) -> dict[str, Any]:
-    """Fail-closed zero-run / zero-leakage blocking summary for G6 evidence.
+def summarize_blocked_status(
+    evidence: Any,
+    *,
+    vault_verification: Any = None,
+) -> dict[str, Any]:
+    """Fail-closed G6 evidence summary delegated to single canonical governance.
 
-    Mirrors the frozen governance semantics
-    (``evaluate_g6_evidence_integrity``): missing top-level fields, missing run
-    counters (``UNKNOWN`` not ``0``), invalid/non-zero run counters, empty or
-    partial claim flags, any ``True``/non-bool claim flag, and missing/invalid
-    ``locked_v1_exists`` all fail closed to ``status=BLOCKED``.
+    Directly calls ``step11_data_governance.evaluate_g6_evidence_integrity`` so
+    builder and governance never diverge on ``UNKNOWN`` / ``FAIL`` / empty
+    status, conflicting ``vault.locked_v1_exists`` flags, ``status`` vs
+    ``lock_state`` mismatches, or missing physical vault verification.
     """
 
-    mapping = evidence if isinstance(evidence, Mapping) else {}
-    issues: list[str] = []
+    from benchmarks.docking_search_v2 import step11_data_governance as _gov
 
-    required_top = ("status", "vault", "runs", "claim_flags")
-    if not isinstance(evidence, Mapping):
-        missing_fields = sorted(required_top)
-        issues.append("evidence_not_mapping")
-    else:
-        missing_fields = sorted(
-            field for field in required_top
-            if field not in mapping or mapping.get(field) is None
-        )
-        if missing_fields:
-            issues.append("missing_required_fields")
-
-    # ---- Runs: missing key -> "UNKNOWN" (string, never 0) ---------------
-    runs_obs = mapping.get("runs")
-    runs_out: dict[str, Any] = {}
-    missing_runs_keys: list[str] = []
-    runs_valid = True
-    if not isinstance(runs_obs, Mapping):
-        missing_runs_keys = sorted(REQUIRED_RUN_KEYS)
-        runs_out = {key: "UNKNOWN" for key in REQUIRED_RUN_KEYS}
-        runs_valid = False
-        if "runs" not in missing_fields:
-            issues.append("runs_not_mapping")
-    else:
-        for key in REQUIRED_RUN_KEYS:
-            if key not in runs_obs:
-                missing_runs_keys.append(key)
-                runs_out[key] = "UNKNOWN"
-                runs_valid = False
-                issues.append(f"missing_run_key:{key}")
-                continue
-            value = runs_obs[key]
-            if isinstance(value, bool) or type(value) is not int:
-                runs_out[key] = "UNKNOWN"
-                runs_valid = False
-                issues.append(f"invalid_run_value:{key}")
-            elif value < 0:
-                runs_out[key] = "UNKNOWN"
-                runs_valid = False
-                issues.append(f"negative_run_value:{key}")
-            else:
-                runs_out[key] = int(value)
-                if value != 0:
-                    runs_valid = False
-                    issues.append(f"nonzero_run_value:{key}")
-        missing_runs_keys.sort()
-    runs_verified = bool(
-        isinstance(runs_obs, Mapping)
-        and runs_valid
-        and not missing_runs_keys
-        and all(
-            type(runs_out.get(key)) is int and runs_out.get(key) == 0
-            for key in REQUIRED_RUN_KEYS
-        )
+    return _gov.evaluate_g6_evidence_integrity(
+        evidence, vault_verification=vault_verification
     )
-
-    # ---- Claim flags: all five required keys must be strict bool False ----
-    claim_obs = mapping.get("claim_flags")
-    claim_flags_out: dict[str, Any] = (
-        dict(claim_obs) if isinstance(claim_obs, Mapping) else {}
-    )
-    missing_claim_keys: list[str] = []
-    invalid_claim_keys: list[str] = []
-    if not isinstance(claim_obs, Mapping):
-        missing_claim_keys = sorted(REQUIRED_CLAIM_FLAG_KEYS)
-        if "claim_flags" not in missing_fields:
-            issues.append("claim_flags_not_mapping")
-    else:
-        for key in REQUIRED_CLAIM_FLAG_KEYS:
-            if key not in claim_obs:
-                missing_claim_keys.append(key)
-        for key, value in claim_obs.items():
-            if key not in REQUIRED_CLAIM_FLAG_KEYS:
-                if not (type(value) is bool and value is False):
-                    invalid_claim_keys.append(str(key))
-            elif not (type(value) is bool and value is False):
-                invalid_claim_keys.append(str(key))
-        missing_claim_keys.sort()
-        invalid_claim_keys.sort()
-        if missing_claim_keys:
-            issues.append("missing_claim_flags")
-        if invalid_claim_keys:
-            issues.append("invalid_claim_flags")
-    claim_flags_all_false = bool(
-        isinstance(claim_obs, Mapping)
-        and not missing_claim_keys
-        and not invalid_claim_keys
-        and all(
-            type(claim_obs.get(key)) is bool and claim_obs.get(key) is False
-            for key in REQUIRED_CLAIM_FLAG_KEYS
-        )
-    )
-
-    # ---- Vault / locked_v1_exists fail-closed -----------------------------
-    vault_obs = mapping.get("vault")
-    vault_is_mapping = isinstance(vault_obs, Mapping)
-    if not vault_is_mapping and "vault" not in missing_fields:
-        issues.append("vault_not_mapping")
-    locked_candidates: list[Any] = []
-    if isinstance(evidence, Mapping) and "locked_v1_exists" in mapping:
-        locked_candidates.append(mapping.get("locked_v1_exists"))
-    if vault_is_mapping and "locked_v1_exists" in vault_obs:
-        locked_candidates.append(vault_obs.get("locked_v1_exists"))
-    locked_valid = True
-    if not vault_is_mapping:
-        locked_v1_exists = False
-        locked_valid = False
-    elif not locked_candidates:
-        locked_v1_exists = False
-        locked_valid = False
-        issues.append("locked_v1_exists_missing")
-    elif any(type(value) is not bool for value in locked_candidates):
-        locked_v1_exists = False
-        locked_valid = False
-        issues.append("locked_v1_exists_not_bool")
-    elif len(set(locked_candidates)) > 1:
-        locked_v1_exists = False
-        locked_valid = False
-        issues.append("locked_v1_exists_conflict")
-    else:
-        locked_v1_exists = bool(locked_candidates[0])
-
-    # ---- Status / integrity ------------------------------------------------
-    raw_status = mapping.get("status")
-    if "status" not in missing_fields and (
-        not isinstance(raw_status, str) or not raw_status.strip()
-    ):
-        issues.append("status_invalid")
-    observed_status = raw_status.strip() if isinstance(raw_status, str) else ""
-
-    integrity_ok = bool(
-        not missing_fields
-        and not issues
-        and runs_verified
-        and claim_flags_all_false
-        and locked_valid
-        and isinstance(observed_status, str)
-        and bool(observed_status)
-    )
-    if integrity_ok and observed_status == "SEALED" and locked_v1_exists is True:
-        status = "SEALED"
-    else:
-        status = "BLOCKED"
-
-    lock_state_raw = mapping.get("lock_state")
-    if isinstance(lock_state_raw, str) and lock_state_raw.strip():
-        lock_state = lock_state_raw.strip()
-    elif locked_v1_exists is False:
-        lock_state = "LOCK1_NOT_SEALED_BLOCKED"
-    else:
-        lock_state = "UNKNOWN"
-
-    return {
-        "status": status,
-        "blocked": bool(status == "BLOCKED"),
-        "runs": runs_out,
-        "missing_runs_keys": sorted(missing_runs_keys),
-        "runs_verified": runs_verified,
-        "claim_flags": claim_flags_out,
-        "claim_flags_all_false": claim_flags_all_false,
-        "claim_flags_missing_keys": sorted(missing_claim_keys),
-        "claim_flags_invalid_keys": sorted(invalid_claim_keys),
-        "missing_fields": sorted(missing_fields),
-        "locked_v1_exists": locked_v1_exists,
-        "lock_state": lock_state,
-        "integrity_ok": integrity_ok,
-        "claim_safe": False,
-        "calibrated": False,
-        "scientifically_validated": False,
-        "scientific_validity_green": False,
-        "product_qualified": False,
-    }
 
 
 __all__ = [

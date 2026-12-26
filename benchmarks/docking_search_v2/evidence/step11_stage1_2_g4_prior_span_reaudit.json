@@ -1,0 +1,27 @@
+{
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "clean_denominator_invariant_71": true,
+  "clean_group_count_legacy": 71,
+  "clean_group_count_span": 71,
+  "groups_becoming_clean_under_span": [],
+  "groups_flagged_full_chain_legacy": 218,
+  "groups_flagged_full_chain_span": 218,
+  "groups_only_legacy_full_chain": [],
+  "groups_total": 328,
+  "hit_delta_span_minus_legacy": -14,
+  "legacy_alnlen_full_chain_hits": 531,
+  "legacy_full_chain_query_sequences": 70,
+  "m8_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/search.m8",
+  "m8_sha256": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a",
+  "query_sequences_dropped_under_span": [],
+  "schema_id": "betelgeuze.step11_stage1_2_g4_prior_span_reaudit/1.0.0",
+  "span_full_chain_hits": 517,
+  "span_full_chain_query_sequences": 70,
+  "total_hits": 3369
+}

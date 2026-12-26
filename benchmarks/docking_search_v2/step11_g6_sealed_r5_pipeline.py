@@ -1756,27 +1756,109 @@ def _jaccard_sets(a: set[Any], b: set[Any]) -> float:
     return len(a & b) / float(len(union))
 
 
-def classify_lini_record(
-    record: Mapping[str, Any], *, contact_jaccard_min: float = LIGAND_INSTANCE_CONTACT_JACCARD_MIN
-) -> dict[str, Any]:
-    """Deterministic disjoint subtype assignment for one parsed record.
+METAL_ION_CCDS: frozenset[str] = frozenset(
+    {
+        "ZN", "MG", "CA", "FE", "FE2", "MN", "CU", "CU1", "CO", "3CO", "NI",
+        "NA", "K", "LI", "CS", "RB", "BA", "SR", "CD", "HG", "PT", "AU", "AG",
+        "AL", "GA", "IN", "TL", "PB", "LA", "CE", "GD", "EU", "YB", "Y", "W",
+        "MO", "V", "CR", "RU", "RH", "PD", "IR", "OS", "SM", "TB", "HO", "ER",
+        "LU", "PR", "ND", "DY", "BE", "ZN2", "MN3", "CU3", "FE3",
+    }
+)
+SOLVENT_BUFFER_SALT_CCDS: frozenset[str] = frozenset(
+    {
+        "SO4", "PO4", "CL", "BR", "IOD", "F", "ACT", "ACY", "EDO", "GOL",
+        "PEG", "PGE", "PG4", "1PE", "P6G", "MPD", "DMS", "DMSO", "FMT", "CIT",
+        "TRS", "MES", "EPE", "HEP", "BOG", "BGC", "NAG", "MAN", "GAL", "FUC",
+        "SIA", "IMD", "BME", "DTT", "NO3", "CO3", "SCN", "AZI", "CAC", "MLI",
+        "TLA", "TAR", "OXL", "SUC", "FUM", "IPA", "EOH", "MOH", "ACN", "ACE",
+        "NH4", "UNX", "UNL", "P33", "P4G", "PE4", "PE5", "PE8", "2PE", "C8E",
+        "LDA", "LMT", "OLA", "PLM", "STE", "MYR", "HEX", "OCT", "DEC", "PG0",
+        "PG5", "PG6", "12P", "PGO", "BU1", "BTB", "NHE", "POP", "PI", "2PO",
+        "PYR", "MLT", "FLC", "MPO", "TBU", "DIO", "BCT", "BF4", "PF6", "BO3",
+        "SO3", "S2O", "HPO", "H2S", "O2", "CO2", "XE", "KR", "AR", "SE", "MSE",
+        "TFA", "TFM", "URE", "GAI", "GDM", "TAM", "HEZ", "CXS", "NH3", "OH",
+        "PER", "H2O", "HOH", "WAT", "DOD",
+    }
+)
+COFACTOR_NUCLEOTIDE_CCDS: frozenset[str] = frozenset(
+    {
+        "ATP", "ADP", "AMP", "ANP", "ACP", "GTP", "GDP", "GMP", "GNP", "GCP",
+        "CTP", "CDP", "CMP", "UTP", "UDP", "UMP", "NAD", "NADH", "NAI", "NAP",
+        "NDP", "FAD", "FMN", "HEM", "HEC", "HEA", "HEB", "COA", "ACO", "SAM",
+        "SAH", "PLP", "PMP", "TPP", "TDP", "THM", "BTN", "F43", "B12", "MGD",
+        "F42", "PQQ", "UQ1", "UQ2", "SF4", "FES", "F3S", "F4S", "CLF", "OEC",
+        "GSH", "GSSG", "BH4", "H4B", "THF", "FHF", "MTE", "STU", "TTP", "TMP",
+        "DAT", "DGT", "DCT", "APR", "NAJ", "NDO", "PAD",
+    }
+)
 
-    Priority:
-    1. other_or_unparseable: parse error/no chosen residue/found mismatch.
-    2. multi_ligand_heterogeneous_nonpolymer: any distinct non-water
-       nonpolymer CCD present besides the chosen CCD (includes ions/solvents
-       and other ligands); documented conservative definition.
-    3. symmetric_homomultimer: >=2 chosen copies, exactly one copy per
-       ligand-bearing chain, all ligand-bearing chains share an identical
-       non-empty entity polymer sequence, and all pairs of ligand-contact
-       residue signatures (label_seq, residue_name) within <=5.0 A have
-       Jaccard >= ``contact_jaccard_min``.
-    4. same_chain_or_asymmetric_pockets: everything else with >1 copy.
+
+def classify_other_nonpoly_ccds(
+    other_nonpoly: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Decompose co-occurring non-water nonpolymer CCDs into orthogonal categories."""
+
+    ccds = sorted(
+        str(k).strip().upper()
+        for k in (other_nonpoly or {}).keys()
+        if str(k).strip()
+    )
+    metals = [c for c in ccds if c in METAL_ION_CCDS]
+    cofactors = [
+        c
+        for c in ccds
+        if c not in METAL_ION_CCDS and c in COFACTOR_NUCLEOTIDE_CCDS
+    ]
+    solvents = [
+        c
+        for c in ccds
+        if c not in METAL_ION_CCDS
+        and c not in COFACTOR_NUCLEOTIDE_CCDS
+        and c in SOLVENT_BUFFER_SALT_CCDS
+    ]
+    other_unclassified = [
+        c
+        for c in ccds
+        if c not in METAL_ION_CCDS
+        and c not in COFACTOR_NUCLEOTIDE_CCDS
+        and c not in SOLVENT_BUFFER_SALT_CCDS
+    ]
+    return {
+        "all_other_nonpoly_ccds": ccds,
+        "has_other_nonpoly": bool(ccds),
+        "has_metal_ion": bool(metals),
+        "has_solvent_or_buffer": bool(solvents),
+        "has_cofactor_or_nucleotide": bool(cofactors),
+        "has_other_unclassified_nonpoly": bool(other_unclassified),
+        "metal_ion_ccds": metals,
+        "solvent_or_buffer_ccds": solvents,
+        "cofactor_or_nucleotide_ccds": cofactors,
+        "other_unclassified_nonpoly_ccds": other_unclassified,
+    }
+
+
+def classify_lini_record(
+    record: Mapping[str, Any],
+    *,
+    contact_jaccard_min: float = LIGAND_INSTANCE_CONTACT_JACCARD_MIN,
+) -> dict[str, Any]:
+    """Classify one ``ligand_instance_not_one`` record with orthogonal attributes.
+
+    ALWAYS evaluates symmetry geometry (``multiple_chosen_instances``,
+    ``one_copy_per_chain``, ``identical_entity_sequence``,
+    ``pairwise_contact_jaccard_min``, ``contact_signature_symmetric``,
+    ``meets_symmetric_homomultimer_geometry``) independently of co-occurring
+    nonpolymers, and decomposes ``other_nonpoly`` into orthogonal categories
+    (metal ions, solvents/buffers, cofactors/nucleotides, other). Preserves
+    ``legacy_priority_subtype`` / ``subtype`` for backward comparison.
     """
     out = dict(record)
     if record.get("error"):
         out["subtype"] = "other_or_unparseable"
+        out["legacy_priority_subtype"] = "other_or_unparseable"
         out["subtype_reason"] = "parse_or_read_error"
+        out["meets_symmetric_homomultimer_geometry"] = False
         return out
     chosen = list(record.get("chosen") or [])
     expected_found = record.get("found")
@@ -1790,17 +1872,21 @@ def classify_lini_record(
         )
     ):
         out["subtype"] = "other_or_unparseable"
+        out["legacy_priority_subtype"] = "other_or_unparseable"
         out["subtype_reason"] = "no_chosen_residue_or_found_mismatch"
+        out["meets_symmetric_homomultimer_geometry"] = False
         return out
+
     other_nonpoly = record.get("other_nonpoly") or {}
-    if other_nonpoly:
-        out["subtype"] = "multi_ligand_heterogeneous_nonpolymer"
-        out["subtype_reason"] = "other_distinct_nonwater_nonpolymer_ccd_present"
-        out["other_nonpoly_distinct_count"] = len(other_nonpoly)
-        return out
+    nonpoly_attrs = classify_other_nonpoly_ccds(other_nonpoly)
+
     chains = [str(c["chain"]) for c in chosen]
     counts_by_chain = collections.Counter(chains)
-    one_per_chain = bool(len(counts_by_chain) == len(chosen) and all(v == 1 for v in counts_by_chain.values()))
+    multiple_chosen = bool(len(chosen) >= 2)
+    one_per_chain = bool(
+        len(counts_by_chain) == len(chosen)
+        and all(v == 1 for v in counts_by_chain.values())
+    )
     seq_hashes = {
         str(c.get("chain_sequence_sha256", "")) for c in chosen
     }
@@ -1815,30 +1901,223 @@ def classify_lini_record(
         min_jaccard = min(pairwise)
     else:
         min_jaccard = 1.0
+    contact_symmetric = bool(
+        multiple_chosen and min_jaccard >= contact_jaccard_min
+    )
+    meets_symmetric = bool(
+        multiple_chosen
+        and one_per_chain
+        and same_entity_sequence
+        and contact_symmetric
+    )
+
+    out["multiple_chosen_instances"] = multiple_chosen
     out["one_copy_per_chain"] = one_per_chain
     out["identical_entity_sequence"] = same_entity_sequence
     out["pairwise_contact_jaccard_min"] = min_jaccard
+    out["contact_signature_symmetric"] = contact_symmetric
+    out["meets_symmetric_homomultimer_geometry"] = meets_symmetric
     out["ligand_bearing_chains"] = sorted(set(chains))
-    if (
-        len(chosen) >= 2
-        and one_per_chain
-        and same_entity_sequence
-        and min_jaccard >= contact_jaccard_min
-    ):
-        out["subtype"] = "symmetric_homomultimer"
-        out["subtype_reason"] = (
+    out["other_nonpoly_distinct_count"] = len(other_nonpoly)
+    out["other_nonpoly_categories"] = nonpoly_attrs
+    out["orthogonal_attributes"] = {
+        "multiple_chosen_instances": multiple_chosen,
+        "one_copy_per_chain": one_per_chain,
+        "identical_entity_sequence": same_entity_sequence,
+        "contact_signature_symmetric": contact_symmetric,
+        "meets_symmetric_homomultimer_geometry": meets_symmetric,
+        "has_other_nonpoly": nonpoly_attrs["has_other_nonpoly"],
+        "has_metal_ion": nonpoly_attrs["has_metal_ion"],
+        "has_solvent_or_buffer": nonpoly_attrs["has_solvent_or_buffer"],
+        "has_cofactor_or_nucleotide": nonpoly_attrs["has_cofactor_or_nucleotide"],
+        "has_other_unclassified_nonpoly": nonpoly_attrs[
+            "has_other_unclassified_nonpoly"
+        ],
+    }
+
+    if other_nonpoly:
+        legacy_subtype = "multi_ligand_heterogeneous_nonpolymer"
+        legacy_reason = "other_distinct_nonwater_nonpolymer_ccd_present"
+    elif meets_symmetric:
+        legacy_subtype = "symmetric_homomultimer"
+        legacy_reason = (
             "multiple_copies_distinct_identical_sequence_chains_one_per_chain_"
             "equivalent_contact_signature"
         )
     else:
-        out["subtype"] = "same_chain_or_asymmetric_pockets"
+        legacy_subtype = "same_chain_or_asymmetric_pockets"
         if len(counts_by_chain) < len(chosen):
-            out["subtype_reason"] = "multiple_copies_on_same_chain_or_non_one_per_chain"
+            legacy_reason = "multiple_copies_on_same_chain_or_non_one_per_chain"
         elif not same_entity_sequence:
-            out["subtype_reason"] = "non_identical_entity_sequences_across_chains"
+            legacy_reason = "non_identical_entity_sequences_across_chains"
         else:
-            out["subtype_reason"] = "non_equivalent_contact_signatures"
+            legacy_reason = "non_equivalent_contact_signatures"
+
+    out["legacy_priority_subtype"] = legacy_subtype
+    out["subtype"] = legacy_subtype
+    out["subtype_reason"] = legacy_reason
     return out
+
+
+def reclassify_ligand_instance_not_one_orthogonal(
+    lini_cache_path: str | Path,
+    *,
+    candidates_dir: str | Path | None = None,
+    contact_jaccard_min: float = LIGAND_INSTANCE_CONTACT_JACCARD_MIN,
+    nonpoly_proximity_cutoff_a: float = 5.0,
+) -> dict[str, Any]:
+    """Re-classify all cached ``ligand_instance_not_one`` entries orthogonally."""
+    cache_path = Path(lini_cache_path)
+    raw = json.loads(cache_path.read_text(encoding="utf-8"))
+    raw_entries = list(raw.get("entries") or [])
+    reclassified = [
+        classify_lini_record(entry, contact_jaccard_min=contact_jaccard_min)
+        for entry in raw_entries
+    ]
+    by_legacy_and_sym: dict[str, dict[str, int]] = {}
+    attr_counts: collections.Counter[str] = collections.Counter()
+    sym_with_other_entries: list[dict[str, Any]] = []
+    sym_no_other_entries: list[dict[str, Any]] = []
+    for entry in reclassified:
+        leg = str(entry.get("legacy_priority_subtype", "other_or_unparseable"))
+        sym = bool(entry.get("meets_symmetric_homomultimer_geometry"))
+        bucket = by_legacy_and_sym.setdefault(
+            leg, {"symmetric": 0, "non_symmetric": 0}
+        )
+        bucket["symmetric" if sym else "non_symmetric"] += 1
+        oa = entry.get("orthogonal_attributes") or {}
+        for k, v in oa.items():
+            if v is True:
+                attr_counts[k] += 1
+        if sym:
+            if oa.get("has_other_nonpoly"):
+                sym_with_other_entries.append(entry)
+            else:
+                sym_no_other_entries.append(entry)
+
+    proximity_summary: dict[str, Any] = {
+        "computed": False,
+        "cutoff_angstrom": float(nonpoly_proximity_cutoff_a),
+        "entries_checked": 0,
+    }
+    if candidates_dir is not None and Path(candidates_dir).is_dir():
+        import gemmi
+
+        cand_root = Path(candidates_dir)
+        cutoff2 = float(nonpoly_proximity_cutoff_a) ** 2
+        prox_counts: collections.Counter[str] = collections.Counter()
+        checked = 0
+        missing_cif = 0
+        for entry in sym_with_other_entries:
+            pdb_id = str(entry.get("pdb_id", "")).upper()
+            ccd = str(entry.get("ccd", "")).strip().upper()
+            cif_path = cand_root / f"{pdb_id}.cif.gz"
+            if not cif_path.is_file():
+                cif_path = cand_root / f"{pdb_id}.cif"
+            if not cif_path.is_file():
+                missing_cif += 1
+                continue
+            checked += 1
+            st = gemmi.read_structure(str(cif_path))
+            model = st[0]
+            chosen_xyz: list[tuple[float, float, float]] = []
+            other_res: list[tuple[str, list[tuple[float, float, float]]]] = []
+            for ch in model:
+                for res in ch:
+                    if res.entity_type != gemmi.EntityType.NonPolymer:
+                        continue
+                    rname = res.name.strip().upper()
+                    if rname in ("HOH", "WAT", "DOD", "H2O"):
+                        continue
+                    pts = [
+                        (atom.pos.x, atom.pos.y, atom.pos.z)
+                        for atom in res
+                        if not atom.is_hydrogen()
+                    ]
+                    if not pts:
+                        continue
+                    if rname == ccd:
+                        chosen_xyz.extend(pts)
+                    else:
+                        other_res.append((rname, pts))
+            near_ccds: set[str] = set()
+            for rname, pts in other_res:
+                is_near = False
+                for ox, oy, oz in pts:
+                    for lx, ly, lz in chosen_xyz:
+                        dx = ox - lx
+                        dy = oy - ly
+                        dz = oz - lz
+                        if dx * dx + dy * dy + dz * dz <= cutoff2:
+                            is_near = True
+                            break
+                    if is_near:
+                        break
+                if is_near:
+                    near_ccds.add(rname)
+            near_cats = classify_other_nonpoly_ccds({c: 1 for c in near_ccds})
+            if near_ccds:
+                prox_counts["any_other_nonpoly_within_5A"] += 1
+            else:
+                prox_counts["no_other_nonpoly_within_5A"] += 1
+            if near_cats["has_metal_ion"]:
+                prox_counts["metal_within_5A"] += 1
+            if near_cats["has_cofactor_or_nucleotide"]:
+                prox_counts["cofactor_within_5A"] += 1
+            if near_cats["has_solvent_or_buffer"]:
+                prox_counts["solvent_or_buffer_within_5A"] += 1
+            if near_cats["has_other_unclassified_nonpoly"]:
+                prox_counts["other_unclassified_within_5A"] += 1
+        proximity_summary = {
+            "computed": True,
+            "cutoff_angstrom": float(nonpoly_proximity_cutoff_a),
+            "entries_checked": checked,
+            "missing_cif_count": missing_cif,
+            "counts": dict(sorted(prox_counts.items())),
+        }
+
+    additional_cat_counts: collections.Counter[str] = collections.Counter()
+    for entry in sym_with_other_entries:
+        oa = entry["orthogonal_attributes"]
+        if oa["has_metal_ion"]:
+            additional_cat_counts["has_metal_ion"] += 1
+        if oa["has_solvent_or_buffer"]:
+            additional_cat_counts["has_solvent_or_buffer"] += 1
+        if oa["has_cofactor_or_nucleotide"]:
+            additional_cat_counts["has_cofactor_or_nucleotide"] += 1
+        if oa["has_other_unclassified_nonpoly"]:
+            additional_cat_counts["has_other_unclassified_nonpoly"] += 1
+        if (
+            oa["has_solvent_or_buffer"]
+            and not oa["has_metal_ion"]
+            and not oa["has_cofactor_or_nucleotide"]
+            and not oa["has_other_unclassified_nonpoly"]
+        ):
+            additional_cat_counts["solvent_or_buffer_only"] += 1
+
+    total_sym = len(sym_no_other_entries) + len(sym_with_other_entries)
+    return {
+        "schema_id": "betelgeuze.step11_stage1_2_g6_orthogonal_lini_audit/1.0.0",
+        "source_cache": str(cache_path),
+        "total_entries": len(reclassified),
+        "legacy_vs_orthogonal_matrix": by_legacy_and_sym,
+        "symmetric_without_other_nonpoly_count": len(sym_no_other_entries),
+        "symmetric_with_other_nonpoly_count": len(sym_with_other_entries),
+        "total_symmetric_homomultimer_geometry_count": total_sym,
+        "non_symmetric_count": len(reclassified) - total_sym,
+        "orthogonal_attribute_counts": dict(sorted(attr_counts.items())),
+        "additional_symmetric_nonpoly_category_counts": dict(
+            sorted(additional_cat_counts.items())
+        ),
+        "additional_symmetric_3d_proximity_to_ligand": proximity_summary,
+        "additional_symmetric_evaluation_status": {
+            "posebusters_check_status": "UNKNOWN_SEPARATE_SCOPE",
+            "leakage_check_status": "UNKNOWN_SEPARATE_SCOPE",
+            "sealed_r5_150_achievability": "UNKNOWN",
+            "applied_to_stage1": False,
+        },
+        "claim_flags": dict(ALL_CLAIM_FLAGS_FALSE),
+    }
 
 
 def classify_ligand_instance_not_one_mmcif(

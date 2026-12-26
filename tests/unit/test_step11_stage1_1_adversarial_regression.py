@@ -75,6 +75,9 @@ G4_CHECK_NAMES = {
     "unified_split_audit_pass",
     "unified_split_violations_zero",
     "binding_site_coverage_verified_3d_complete",
+    "tier_a_eval_assays_valid",
+    "min_eval_n_official_valid",
+    "tier_a_eval_unique_groups_consistent",
     "tier_a_eval_min_n_met",
 }
 G4_FAILED_CODES = {
@@ -86,6 +89,9 @@ G4_FAILED_CODES = {
     "unified_split_audit_not_pass",
     "unified_split_violations_present",
     "binding_site_coverage_not_verified_3d_complete",
+    "tier_a_eval_assays_invalid",
+    "min_eval_n_below_official_floor",
+    "tier_a_eval_unique_groups_inconsistent",
     "tier_a_eval_min_n_not_met",
 }
 VIOLATION_COUNT_KEYS = (
@@ -1163,7 +1169,9 @@ def test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising() -> None:
     )
     assert result["verdict"] == "BLOCKED"
     assert result["G4_TIER_A_STRICT_PASS"] is False
-    assert set(result["failed_checks"]) == G4_FAILED_CODES
+    assert set(result["failed_checks"]) == (
+        G4_FAILED_CODES - {"tier_a_eval_unique_groups_inconsistent"}
+    )
     assert result["failed_checks"] == [
         "license_not_cleared",
         "license_rejected_leaked_nonzero",
@@ -1173,6 +1181,8 @@ def test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising() -> None:
         "unified_split_audit_not_pass",
         "unified_split_violations_present",
         "binding_site_coverage_not_verified_3d_complete",
+        "tier_a_eval_assays_invalid",
+        "min_eval_n_below_official_floor",
         "tier_a_eval_min_n_not_met",
     ]
     assert result["tier_a_eval_counts"] == {}
@@ -1829,7 +1839,7 @@ def test_p1_04_g6_missing_top_level_fields_and_non_mapping() -> None:
     ("run_value", "expected_runs_value", "expected_issue"),
     [
         (1, 1, "nonzero_run_value:docking_runs_executed"),
-        (-1, -1, "nonzero_run_value:docking_runs_executed"),
+        (-1, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
         (False, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
         (True, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
         ("0", "UNKNOWN", "invalid_run_value:docking_runs_executed"),
@@ -1886,31 +1896,51 @@ def test_p1_04_g6_real_stage1_w3_evidence() -> None:
 
 
 def test_p1_04_g6_sealed_only_when_integrity_status_and_lock_all_true() -> None:
-    evidence = _base_g6_evidence()
-    evidence["status"] = "SEALED"
-    evidence["locked_v1_exists"] = True
-    result = governance.evaluate_g6_evidence_integrity(evidence)
+    # Conflicting top-level locked_v1_exists=True vs vault.locked_v1_exists=False
+    # and missing lock_state/manifest/vault verification MUST fail closed (P0-02).
+    conflicting = _base_g6_evidence()
+    conflicting["status"] = "SEALED"
+    conflicting["locked_v1_exists"] = True
+    conflict_res = governance.evaluate_g6_evidence_integrity(conflicting)
+    assert conflict_res["integrity_ok"] is False
+    assert conflict_res["status"] == "BLOCKED"
+    assert conflict_res["blocked"] is True
+    assert "locked_v1_exists_conflict" in conflict_res["issues"]
+
+    # Fully verified SEALED + LOCK1_UNTOUCHED + 64-hex SHA + vault_verification.ok=True -> SEALED.
+    verified_sealed = _base_g6_evidence()
+    verified_sealed["status"] = "SEALED"
+    verified_sealed["lock_state"] = "LOCK1_UNTOUCHED"
+    verified_sealed["vault"] = {
+        "locked_v1_exists": True,
+        "sealed_r5_manifest_sha256": "b" * 64,
+    }
+    result = governance.evaluate_g6_evidence_integrity(
+        verified_sealed, vault_verification={"ok": True}
+    )
     assert result["integrity_ok"] is True
     assert result["status"] == "SEALED"
     assert result["blocked"] is False
     assert result["locked_v1_exists"] is True
-    assert result["lock_state"] == "UNKNOWN"
+    assert result["lock_state"] == "LOCK1_UNTOUCHED"
+    assert result["vault_verified"] is True
 
     blocked_evidence = _base_g6_evidence()
-    blocked_evidence["locked_v1_exists"] = True
+    blocked_evidence["vault"] = {"locked_v1_exists": True}
     blocked_result = governance.evaluate_g6_evidence_integrity(
         blocked_evidence
     )
-    assert blocked_result["integrity_ok"] is True
     assert blocked_result["status"] == "BLOCKED"
     assert blocked_result["blocked"] is True
 
+    # Without lock_state=LOCK1_UNTOUCHED and vault verification, SEALED fails closed.
     vault_derived = _base_g6_evidence()
     vault_derived["status"] = "SEALED"
     vault_derived["vault"] = {"locked_v1_exists": True}
     vault_result = governance.evaluate_g6_evidence_integrity(vault_derived)
     assert vault_result["locked_v1_exists"] is True
-    assert vault_result["status"] == "SEALED"
+    assert vault_result["status"] == "BLOCKED"
+    assert vault_result["blocked"] is True
 
     missing_lock = _base_g6_evidence()
     missing_lock["status"] = "SEALED"
@@ -2040,11 +2070,21 @@ audit = gov.verify_unified_split_independence(
     ligand_tanimoto_edges=[],
 )
 assert audit["pass"] is True
-gate = gov.evaluate_g4_promotion_gate(
+gate_mismatch = gov.evaluate_g4_promotion_gate(
     license_result={"cleared": True, "rejected_leaked": 0},
     mmseqs_attestation={"ok": True},
     leakage_audit_result={"executed": True, "retained_violations": 0},
     unified_split_audit=audit,
+    binding_site_coverage_status="VERIFIED_3D_COMPLETE",
+    tier_a_eval_counts={"Kd": 250, "Ki": 250},
+)
+assert gate_mismatch["G4_TIER_A_STRICT"] == "BLOCKED"
+assert "tier_a_eval_unique_groups_inconsistent" in gate_mismatch["failed_checks"]
+gate = gov.evaluate_g4_promotion_gate(
+    license_result={"cleared": True, "rejected_leaked": 0},
+    mmseqs_attestation={"ok": True},
+    leakage_audit_result={"executed": True, "retained_violations": 0},
+    unified_split_audit={"pass": True, "violations": []},
     binding_site_coverage_status="VERIFIED_3D_COMPLETE",
     tier_a_eval_counts={"Kd": 250, "Ki": 250},
 )
@@ -2134,3 +2174,264 @@ def test_p0_01c_end_to_end_g4_gate_rejects_tanimoto_overlap() -> None:
     gate = governance.evaluate_g4_promotion_gate(**gate_inputs)
     assert gate["verdict"] == "BLOCKED"
     assert gate["G4_TIER_A_STRICT_PASS"] is False
+
+
+# ---------------------------------------------------------------------------
+# Stage 1.2 Adversarial Re-Review Counterexample Suite (P0-01..P0-04, P1-01..P1-02)
+# ---------------------------------------------------------------------------
+
+
+def test_stage1_2_p0_01_g4_rejects_ic50_ec50_and_zero_min_eval_n() -> None:
+    """P0-01: IC50/EC50/arbitrary assays and min_eval_n < 200 MUST fail closed."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    base = _base_g4_inputs()
+
+    # Counterexample 1: IC50=200 must be BLOCKED (both governance and pipeline).
+    for bad_counts in (
+        {"IC50": 200},
+        {"EC50": 250},
+        {"Kd": 250, "IC50": 10},
+        {"arbitrary": 500},
+    ):
+        inp = {**base, "tier_a_eval_counts": bad_counts}
+        gov_res = governance.evaluate_g4_promotion_gate(**inp)
+        pip_res = g4p.evaluate_g4_gate(**inp)
+        assert gov_res["verdict"] == "BLOCKED", bad_counts
+        assert "tier_a_eval_assays_invalid" in gov_res["failed_checks"]
+        assert pip_res == gov_res
+
+    # Counterexample 2: Kd=0/Ki=0 with min_eval_n=0 must be BLOCKED.
+    for low_floor in (0, 1, 50, 199):
+        inp = {
+            **base,
+            "tier_a_eval_counts": {"Kd": 0, "Ki": 0},
+            "min_eval_n": low_floor,
+        }
+        gov_res = governance.evaluate_g4_promotion_gate(**inp)
+        pip_res = g4p.evaluate_g4_gate(**inp)
+        assert gov_res["verdict"] == "BLOCKED", low_floor
+        assert "min_eval_n_below_official_floor" in gov_res["failed_checks"]
+        assert pip_res == gov_res
+
+    # Counterexample 3: Kd=200/Ki=0 with floor=200 + consistent unique records -> PASS;
+    # mismatched records -> BLOCKED.
+    synthetic_200 = [
+        _record(
+            f"G_{i:03d}",
+            "independent_eval",
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        )
+        for i in range(200)
+    ]
+    good_res = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": synthetic_200,
+        }
+    )
+    assert good_res["verdict"] == "PASS"
+    assert good_res["recomputed_unique_tier_a_eval_counts"] == {"Kd": 200, "Ki": 0}
+
+    inflated_res = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "tier_a_eval_counts": {"Kd": 201, "Ki": 0},
+            "min_eval_n": 200,
+            "records": synthetic_200,
+        }
+    )
+    assert inflated_res["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in inflated_res["failed_checks"]
+
+    # Diagnostic sensitivity helper is explicitly non-official.
+    diag_base = {k: v for k, v in base.items() if k != "min_eval_n"}
+    diag = governance.diagnose_g4_gate_sensitivity(
+        **{
+            **diag_base,
+            "tier_a_eval_counts": {"Kd": 50, "Ki": 10},
+            "diagnostic_min_eval_n": 50,
+        }
+    )
+    assert diag["diagnostic_only"] is True
+    assert diag["official_promotion_authorized"] is False
+    assert diag["official_verdict"] == "BLOCKED"
+    assert diag["would_meet_diagnostic_floor"] is True
+
+
+def test_stage1_2_p0_02_g6_unknown_fail_and_conflicting_vault_always_blocked() -> None:
+    """P0-02: UNKNOWN/FAIL/empty/conflicting lock_state or vault -> BLOCKED in BOTH functions."""
+    g6b = _import_updated_module(G6_BUILDER_PATH, "step11_g6_sealed_r5_builder")
+    base = _base_g6_evidence()
+
+    counterexamples = [
+        {
+            **base,
+            "status": "UNKNOWN",
+            "vault": {"locked_v1_exists": True},
+            "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+        },
+        {
+            **base,
+            "status": "FAIL",
+            "locked_v1_exists": True,
+            "vault": {"locked_v1_exists": False},
+        },
+        {
+            **base,
+            "status": "",
+            "locked_v1_exists": True,
+            "vault": {"locked_v1_exists": False},
+        },
+        {
+            **base,
+            "status": "SEALED",
+            "vault": {"locked_v1_exists": True},
+            "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+        },
+        {
+            **base,
+            "status": "SEALED",
+            "lock_state": "LOCK1_UNTOUCHED",
+            "vault": {"locked_v1_exists": True},
+            # missing manifest sha256 and physical vault verification
+        },
+    ]
+    for ev in counterexamples:
+        gov_res = governance.evaluate_g6_evidence_integrity(ev)
+        bld_res = g6b.summarize_blocked_status(ev)
+        assert gov_res["status"] == "BLOCKED", ev
+        assert gov_res["blocked"] is True
+        assert bld_res == gov_res
+
+    # Positive control: SEALED only when ALL integrity + lock_state + 64-hex SHA + vault_verification hold.
+    valid_sealed = {
+        **base,
+        "status": "SEALED",
+        "lock_state": "LOCK1_UNTOUCHED",
+        "vault": {
+            "locked_v1_exists": True,
+            "sealed_r5_manifest_sha256": "c" * 64,
+        },
+    }
+    gov_ok = governance.evaluate_g6_evidence_integrity(
+        valid_sealed, vault_verification={"ok": True}
+    )
+    bld_ok = g6b.summarize_blocked_status(
+        valid_sealed, vault_verification={"ok": True}
+    )
+    assert gov_ok["status"] == "SEALED"
+    assert gov_ok["blocked"] is False
+    assert gov_ok == bld_ok
+
+
+def test_stage1_2_p0_03_split_validator_rejects_duplicates_and_empty_records() -> None:
+    """P0-03: Duplicated 142 rows and empty 0 rows MUST FAIL."""
+    v2_manifest_path = (
+        ROOT
+        / "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json"
+    )
+    v2_manifest = json.loads(v2_manifest_path.read_text(encoding="utf-8"))
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    inputs = g4p.build_unified_split_governance_inputs_v2(v2_manifest)
+
+    # P0-04 direct **inputs splat must work with zero TypeError!
+    clean = governance.verify_unified_split_independence(**inputs)
+    assert clean["pass"] is True
+    assert clean["violations"] == []
+    assert clean["unique_group_count"] == 71
+    assert clean["records_match_unique_groups"] is True
+
+    # Duplicated 71 * 2 = 142 rows MUST fail with duplicate_group_id == 71.
+    dup_inputs = {**inputs, "records": list(inputs["records"]) + list(inputs["records"])}
+    dup = governance.verify_unified_split_independence(**dup_inputs)
+    assert dup["pass"] is False
+    assert dup["counts_by_type"]["duplicate_group_id"] == 71
+    assert dup["records_match_unique_groups"] is False
+
+    # Empty 0 rows + 0 edges MUST fail with empty_records_prohibited == 1.
+    empty = governance.verify_unified_split_independence(
+        [],
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert empty["pass"] is False
+    assert empty["counts_by_type"]["empty_records_prohibited"] == 1
+
+    # Missing/extra expected_group_ids MUST fail closed.
+    missing_exp = governance.verify_unified_split_independence(
+        **inputs,
+        expected_group_ids={r["group_id"] for r in inputs["records"]} | {"EXTRA_GROUP"},
+    )
+    assert missing_exp["pass"] is False
+    assert missing_exp["counts_by_type"]["expected_group_id_mismatch"] == 1
+
+
+def test_stage1_2_p1_01_and_p1_02_live_audit_evidence_and_orthogonal_lini() -> None:
+    """P1-01 & P1-02: Verify G4 span re-audit invariance and G6 orthogonal LINI classification."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    # Unit test: symmetric homodimer WITH co-occurring ZN + EDO must STILL report symmetric geometry!
+    sample_rec = {
+        "pdb_id": "9ZZZ",
+        "ccd": "LIG",
+        "found": 2,
+        "n_chosen": 2,
+        "chosen": [
+            {
+                "chain": "A",
+                "chain_sequence_sha256": "seq_hash_same",
+                "contact_signature": ["ASP:10", "HIS:20", "TRP:30"],
+            },
+            {
+                "chain": "B",
+                "chain_sequence_sha256": "seq_hash_same",
+                "contact_signature": ["ASP:10", "HIS:20", "TRP:30"],
+            },
+        ],
+        "other_nonpoly": {"ZN": 2, "EDO": 4},
+    }
+    classified = g6p.classify_lini_record(sample_rec)
+    assert classified["meets_symmetric_homomultimer_geometry"] is True
+    assert classified["legacy_priority_subtype"] == "multi_ligand_heterogeneous_nonpolymer"
+    assert classified["other_nonpoly_categories"]["has_metal_ion"] is True
+    assert classified["other_nonpoly_categories"]["has_solvent_or_buffer"] is True
+    assert classified["orthogonal_attributes"]["meets_symmetric_homomultimer_geometry"] is True
+
+    # Evidence checks (generated by live Stage 1.2 audits).
+    span_ev_path = (
+        ROOT
+        / "benchmarks/docking_search_v2/evidence/step11_stage1_2_g4_prior_span_reaudit.json"
+    )
+    span_ev = json.loads(span_ev_path.read_text(encoding="utf-8"))
+    assert span_ev["legacy_alnlen_full_chain_hits"] == 531
+    assert span_ev["span_full_chain_hits"] == 517
+    assert span_ev["hit_delta_span_minus_legacy"] == -14
+    assert span_ev["clean_denominator_invariant_71"] is True
+    assert all(v is False for v in span_ev["claim_flags"].values())
+
+    orth_ev_path = (
+        ROOT
+        / "benchmarks/docking_search_v2/evidence/step11_stage1_2_g6_orthogonal_lini_audit.json"
+    )
+    orth_ev = json.loads(orth_ev_path.read_text(encoding="utf-8"))
+    assert orth_ev["total_entries"] == 1012
+    assert orth_ev["symmetric_without_other_nonpoly_count"] == 128
+    assert orth_ev["symmetric_with_other_nonpoly_count"] == 529
+    assert orth_ev["total_symmetric_homomultimer_geometry_count"] == 657
+    assert orth_ev["non_symmetric_count"] == 355
+    assert orth_ev["additional_symmetric_evaluation_status"]["posebusters_check_status"] == "UNKNOWN_SEPARATE_SCOPE"
+    assert orth_ev["additional_symmetric_evaluation_status"]["leakage_check_status"] == "UNKNOWN_SEPARATE_SCOPE"
+    assert orth_ev["additional_symmetric_evaluation_status"]["sealed_r5_150_achievability"] == "UNKNOWN"
+    assert all(v is False for v in orth_ev["claim_flags"].values())

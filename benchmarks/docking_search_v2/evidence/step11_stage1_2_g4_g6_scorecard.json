@@ -1,0 +1,133 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_2_g4_g6_scorecard/1.0.0",
+  "stage": "STEP11_STAGE1_2_ADVERSARIAL_REMEDIATION",
+  "base_commit": "253719836",
+  "origin_main_commit": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "version_unchanged": "v0.13.0-beta",
+  "supersedes_clauses_in": [
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_g4_g6_scorecard.json"
+  ],
+  "contract_superseding_addendum": {
+    "p0_01_g4_official_promotion_gate": {
+      "allowed_assay_keys": ["Kd", "Ki"],
+      "rejected_assays": ["IC50", "EC50", "arbitrary_strings"],
+      "official_min_eval_n_floor": 200,
+      "diagnostic_sensitivity_helper": "step11_data_governance.diagnose_g4_gate_sensitivity (official_promotion_authorized=False always)",
+      "unique_group_cross_check": true,
+      "resolves_stage1_vs_stage1_1_contradiction": true
+    },
+    "p0_02_g6_evidence_integrity": {
+      "allowed_statuses": ["SEALED", "BLOCKED"],
+      "unrecognized_or_empty_status_verdict": "BLOCKED",
+      "top_level_vs_vault_locked_v1_conflict_verdict": "BLOCKED",
+      "status_vs_lock_state_conflict_verdict": "BLOCKED",
+      "sealed_requires": [
+        "status == 'SEALED'",
+        "lock_state == 'LOCK1_UNTOUCHED'",
+        "locked_v1_exists is True (consistent across top-level and vault)",
+        "valid 64-hex sealed_r5_manifest_sha256",
+        "explicit physical vault_verification.ok is True",
+        "runs all strict int == 0",
+        "claim_flags all 5 strict bool False"
+      ],
+      "single_canonical_implementation": "step11_data_governance.evaluate_g6_evidence_integrity (step11_g6_sealed_r5_builder.summarize_blocked_status delegates directly)"
+    },
+    "p0_03_unified_split_validator": {
+      "rejects_empty_records": true,
+      "rejects_duplicate_group_ids_even_within_same_split": true,
+      "supports_expected_group_ids_completeness_check": true,
+      "returns_unique_group_count_and_recomputed_tier_a_eval_counts": true
+    },
+    "p0_04_single_canonical_wiring": {
+      "g4_gate_canonical": "step11_data_governance.evaluate_g4_promotion_gate (step11_g4_bindingdb_pipeline.evaluate_g4_gate delegates directly)",
+      "g4_split_audit_canonical": "step11_data_governance.verify_unified_split_independence (step11_g4_bindingdb_pipeline.audit_unified_splits_v2 delegates directly)",
+      "g4_input_adapter_direct_splat": "verify_unified_split_independence(**build_unified_split_governance_inputs_v2(manifest)) succeeds with zero TypeError",
+      "g6_integrity_canonical": "step11_data_governance.evaluate_g6_evidence_integrity (step11_g6_sealed_r5_builder.summarize_blocked_status delegates directly)"
+    }
+  },
+  "verdicts": {
+    "GOVERNANCE_FAIL_CLOSED": "PASS",
+    "G4_PROMOTION_GATE_LOGIC": "PASS",
+    "G4_SPLIT_VALIDATOR_INTEGRITY": "PASS",
+    "G6_EVIDENCE_INTEGRITY_LOGIC": "PASS",
+    "G4_G6_CANONICAL_WIRING": "PASS",
+    "G4_PRIOR_SPAN_COVERAGE_UNIFICATION": "PASS",
+    "G4_TIER_A_STRICT": "BLOCKED",
+    "G6_SEALED_R5_LOCK1": "BLOCKED",
+    "G6_EXPANSION_FEASIBILITY": "PARTIAL_529_SYMMETRIC_UNAUDITED",
+    "CACHE_REPLAY": "PASS",
+    "END_TO_END_REPRODUCIBILITY": "NOT_VERIFIED",
+    "RR7_HISTORICAL_AUDIT": "FAIL_UNRESOLVED_ROOT_CAUSE",
+    "STAGE2_TRAINING_AUTHORIZED": false
+  },
+  "empirical_audits": {
+    "p1_01_g4_vs_prior_span_reaudit": {
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage1_2_g4_prior_span_reaudit.json",
+      "m8_sha256": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a",
+      "total_hits": 3369,
+      "legacy_alnlen_full_chain_hits": 531,
+      "span_full_chain_hits": 517,
+      "hit_delta": -14,
+      "legacy_flagged_query_sequences": 70,
+      "span_flagged_query_sequences": 70,
+      "groups_total": 328,
+      "groups_flagged_full_chain_legacy": 218,
+      "groups_flagged_full_chain_span": 218,
+      "groups_becoming_clean_under_span": [],
+      "clean_group_count_legacy": 71,
+      "clean_group_count_span": 71,
+      "clean_denominator_invariant_71": true
+    },
+    "p1_02_g6_orthogonal_lini_audit": {
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage1_2_g6_orthogonal_lini_audit.json",
+      "total_entries": 1012,
+      "symmetric_without_other_nonpoly_count": 128,
+      "symmetric_with_other_nonpoly_count": 529,
+      "total_symmetric_homomultimer_geometry_count": 657,
+      "non_symmetric_count": 355,
+      "additional_529_nonpoly_breakdown": {
+        "has_solvent_or_buffer": 426,
+        "has_metal_ion": 289,
+        "has_cofactor_or_nucleotide": 154,
+        "solvent_or_buffer_only": 152,
+        "has_other_unclassified_nonpoly": 93
+      },
+      "additional_529_3d_proximity_within_5A": {
+        "entries_checked": 529,
+        "missing_cif_count": 0,
+        "no_other_nonpoly_within_5A": 229,
+        "any_other_nonpoly_within_5A": 300,
+        "solvent_or_buffer_within_5A": 152,
+        "cofactor_within_5A": 109,
+        "metal_within_5A": 90,
+        "other_unclassified_within_5A": 27
+      },
+      "posebusters_check_status_for_529": "UNKNOWN_SEPARATE_SCOPE",
+      "leakage_check_status_for_529": "UNKNOWN_SEPARATE_SCOPE",
+      "sealed_r5_150_achievability": "UNKNOWN"
+    },
+    "p1_03_reproducibility_distinction": {
+      "CACHE_REPLAY": "PASS (verified deterministic replay over cached structural_filter_results.json / pb_results2.json / prefilter_passing2.json / candidates_selection_2800.json)",
+      "END_TO_END_REPRODUCIBILITY": "NOT_VERIFIED (fresh from-scratch mmCIF/PB/MMseqs2 rebuild from raw RCSB downloads was not re-executed in Stage 1.1/1.2)"
+    }
+  },
+  "hard_prohibitions_verified": {
+    "gpu_jobs_executed": 0,
+    "r4_1_training_executed": 0,
+    "sealed_r5_docking_or_rmsd_executed": 0,
+    "locked_v1_exists": false,
+    "stage1_v1_manifest_untouched": true,
+    "protected_paths_zero_diff": true,
+    "zero_torch_verified": true,
+    "remote_push_pr_tag_executed": false
+  },
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  }
+}

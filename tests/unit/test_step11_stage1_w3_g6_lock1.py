@@ -373,8 +373,8 @@ def test_builder_summarize_blocked_status_fail_closed():
     assert res["locked_v1_exists"] is False
     assert res["status"] == "BLOCKED"
 
-    # Valid SEALED-style evidence with locked_v1_exists true stays dynamic.
-    ev = {
+    # Unverified SEALED-style evidence (wrong lock_state / missing manifest SHA / no physical vault verification) fails closed (P0-02).
+    unverified_ev = {
         "status": "SEALED",
         "vault": {"locked_v1_exists": True},
         "locked_v1_exists": True,
@@ -382,10 +382,25 @@ def test_builder_summarize_blocked_status_fail_closed():
         "runs": copy.deepcopy(valid["runs"]),
         "claim_flags": _required_claim_flags_false(),
     }
-    res = b.summarize_blocked_status(ev)
+    res_unverified = b.summarize_blocked_status(unverified_ev)
+    assert res_unverified["status"] == "BLOCKED" and res_unverified["blocked"] is True
+
+    # Valid SEALED-style evidence stays dynamic ONLY with LOCK1_UNTOUCHED + 64-hex SHA + physical vault verification.
+    ev = {
+        "status": "SEALED",
+        "vault": {
+            "locked_v1_exists": True,
+            "sealed_r5_manifest_sha256": "d" * 64,
+        },
+        "locked_v1_exists": True,
+        "lock_state": "LOCK1_UNTOUCHED",
+        "runs": copy.deepcopy(valid["runs"]),
+        "claim_flags": _required_claim_flags_false(),
+    }
+    res = b.summarize_blocked_status(ev, vault_verification={"ok": True})
     assert res["status"] == "SEALED" and res["blocked"] is False
     assert res["locked_v1_exists"] is True
-    assert res["lock_state"] == "LOCK1_SEALED"
+    assert res["lock_state"] == "LOCK1_UNTOUCHED"
 
 
 def test_pipeline_summarize_g6_counts_from_raw_is_dynamic():

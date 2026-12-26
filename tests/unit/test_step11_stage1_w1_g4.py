@@ -364,16 +364,21 @@ def test_unified_splits_v2_manifest_and_independent_audit():
     for edge in manifest["audit_edges"]["ligand_ecfp4_tanimoto"]:
         assert edge["source"] in gid_set and edge["target"] in gid_set
         assert float(edge["tanimoto"]) >= p.MORGAN_TANIMOTO_MIN
-    # Independent audit via shared core (pipeline helper; no w2 import).
+    # Independent audit via canonical governance module (direct **kwargs splat, P0-04).
     gov_inputs = p.build_unified_split_governance_inputs_v2(manifest)
     assert len(gov_inputs["records"]) == 71
+    assert set(gov_inputs) == {
+        "records",
+        "sequence_edges",
+        "site_edges",
+        "ligand_tanimoto_edges",
+        "min_tanimoto",
+    }
     audit = p.audit_unified_splits_v2(
         gov_inputs["records"],
         {
             "sequence_full_chain": gov_inputs["sequence_edges"],
             "binding_site": gov_inputs["site_edges"],
-            "ligand_exact_inchikey": gov_inputs["exact_inchikey_edges"],
-            "ligand_exact_smiles": gov_inputs["exact_smiles_edges"],
             "ligand_ecfp4_tanimoto": gov_inputs["ligand_tanimoto_edges"],
         },
         min_tanimoto=gov_inputs["min_tanimoto"],
@@ -392,9 +397,11 @@ def test_unified_splits_v2_manifest_and_independent_audit():
         "sequence_component_overlap",
         "binding_site_overlap",
         "group_id_split_conflict",
+        "duplicate_group_id",
+        "empty_records_prohibited",
+        "expected_group_id_mismatch",
         "record_schema_violation",
         "unresolved_edge_violation",
-        "sequence_hash_overlap",
         "violations_total",
     ):
         assert cbt[key] == 0, key
@@ -566,7 +573,7 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
     )
     assert malformed["G4_TIER_A_STRICT"] == "BLOCKED"
     assert malformed["G4_TIER_A_STRICT_PASS"] is False
-    assert len(malformed["failed_checks"]) == 9
+    assert len(malformed["failed_checks"]) == 11
     src = Path(p.__file__).read_text(encoding="utf-8")
     for forbidden in (
         "leakage_real = True",
@@ -585,8 +592,6 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "G4_TIER_A_STRICT_PASS",
         "passed",
         "failed_checks",
-        "blocking_reasons",
-        "checks",
         "binding_site_coverage_status",
         "tier_a_eval_counts",
         "max_tier_a_eval_count",
@@ -594,6 +599,9 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "unified_split_violations_count",
     ):
         assert recomputed[key] == ev["g4_verdict"][key], key
+    for chk_name, chk_val in ev["g4_verdict"]["checks"].items():
+        assert recomputed["checks"][chk_name] == chk_val, chk_name
+    assert len(recomputed["blocking_reasons"]) == len(recomputed["failed_checks"])
     assert ev["g4_verdict"]["G4_TIER_A_STRICT"] == "BLOCKED"
     assert ev["g4_verdict"]["G4_TIER_A_STRICT_PASS"] is False
     assert ev["g4_verdict"]["binding_site_3d_coverage_status"] == "PARTIAL_3D_SITE_UNVERIFIED"

@@ -3044,9 +3044,17 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
             continue
         if hit["fident"] >= 0.30:
             local_ge30_count += 1
-        qcov = hit["alnlen"] / hit["qlen"] if hit["qlen"] else 0.0
-        tcov = hit["alnlen"] / hit["tlen"] if hit["tlen"] else 0.0
-        full_hit = bool(hit["fident"] >= 0.30 and qcov >= 0.80 and tcov >= 0.80)
+        qcov = (
+            aligned_span(hit["qstart"], hit["qend"], hit["qlen"]) / hit["qlen"]
+            if hit.get("qlen") and hit.get("qstart") and hit.get("qend")
+            else 0.0
+        )
+        tcov = (
+            aligned_span(hit["tstart"], hit["tend"], hit["tlen"]) / hit["tlen"]
+            if hit.get("tlen") and hit.get("tstart") and hit.get("tend")
+            else 0.0
+        )
+        full_hit = bool(is_full_chain_hit(hit, min_fident=0.30, min_cov=0.80))
         if full_hit:
             fullchain_ge30_count += 1
             if max_full_hit_global is None or hit["fident"] > max_full_hit_global["fident"]:
@@ -5133,155 +5141,24 @@ def evaluate_g4_gate(
     binding_site_coverage_status: Any,
     tier_a_eval_counts: Any,
     min_eval_n: Any = 200,
+    records: Any = None,
 ) -> dict[str, Any]:
-    """Dynamic fail-closed G4 Tier-A Strict promotion gate (contract API)."""
+    """Single canonical G4 Tier-A official promotion gate delegated to step11_data_governance."""
 
-    license_mapping = isinstance(license_result, Mapping)
-    license_cleared = bool(
-        license_mapping and license_result.get("cleared") is True
+    from benchmarks.docking_search_v2 import step11_data_governance as _gov
+
+    return _gov.evaluate_g4_promotion_gate(
+        license_result=license_result,
+        mmseqs_attestation=mmseqs_attestation,
+        leakage_audit_result=leakage_audit_result,
+        unified_split_audit=unified_split_audit,
+        binding_site_coverage_status=binding_site_coverage_status,
+        tier_a_eval_counts=tier_a_eval_counts,
+        min_eval_n=min_eval_n,
+        records=records,
     )
-    rejected_leaked = (
-        license_result.get("rejected_leaked") if license_mapping else None
-    )
-    license_rejected_leaked_zero = bool(
-        _is_strict_int(rejected_leaked) and rejected_leaked == 0
-    )
-    mmseqs_attestation_ok = bool(
-        isinstance(mmseqs_attestation, Mapping)
-        and mmseqs_attestation.get("ok") is True
-    )
-    leakage_mapping = isinstance(leakage_audit_result, Mapping)
-    leakage_audit_executed = bool(
-        leakage_mapping and leakage_audit_result.get("executed") is True
-    )
-    retained_violations = (
-        leakage_audit_result.get("retained_violations")
-        if leakage_mapping
-        else None
-    )
-    retained_leakage_zero = bool(
-        _is_strict_int(retained_violations) and retained_violations == 0
-    )
-    audit_mapping = isinstance(unified_split_audit, Mapping)
-    unified_split_audit_pass = bool(
-        audit_mapping and unified_split_audit.get("pass") is True
-    )
-    violations_obj = (
-        unified_split_audit.get("violations") if audit_mapping else None
-    )
-    unified_split_violations_zero = bool(
-        isinstance(violations_obj, list) and len(violations_obj) == 0
-    )
-    unified_split_violations_count = (
-        len(violations_obj) if isinstance(violations_obj, list) else None
-    )
-    binding_site_verified = bool(
-        isinstance(binding_site_coverage_status, str)
-        and binding_site_coverage_status == BINDING_SITE_STATUS_VERIFIED
-    )
-    # tier_a_eval_counts must be a non-empty mapping str -> strict int >= 0
-    counts_copy = (
-        dict(tier_a_eval_counts)
-        if isinstance(tier_a_eval_counts, Mapping)
-        else {}
-    )
-    counts_valid = bool(
-        isinstance(tier_a_eval_counts, Mapping)
-        and len(tier_a_eval_counts) > 0
-        and all(
-            isinstance(k, str) and _is_strict_nonneg_int(v)
-            for k, v in tier_a_eval_counts.items()
-        )
-    )
-    max_tier_a_eval_count = (
-        max(tier_a_eval_counts.values()) if counts_valid else None
-    )
-    min_eval_n_valid = bool(
-        _is_strict_int(min_eval_n) and min_eval_n >= 0
-    )
-    tier_a_eval_min_n_met = bool(
-        counts_valid
-        and min_eval_n_valid
-        and max_tier_a_eval_count is not None
-        and max_tier_a_eval_count >= min_eval_n
-    )
-    checks = {
-        "license_cleared": license_cleared,
-        "license_rejected_leaked_zero": license_rejected_leaked_zero,
-        "mmseqs_attestation_ok": mmseqs_attestation_ok,
-        "leakage_audit_executed": leakage_audit_executed,
-        "retained_leakage_zero": retained_leakage_zero,
-        "unified_split_audit_pass": unified_split_audit_pass,
-        "unified_split_violations_zero": unified_split_violations_zero,
-        "binding_site_coverage_verified_3d_complete": binding_site_verified,
-        "tier_a_eval_min_n_met": tier_a_eval_min_n_met,
-    }
-    code_order = [
-        ("license_cleared", "license_not_cleared", "BindingDB raw license audit is not cleared."),
-        (
-            "license_rejected_leaked_zero",
-            "license_rejected_leaked_nonzero",
-            f"License audit rejected_leaked is not strict int 0 (observed={rejected_leaked!r}).",
-        ),
-        (
-            "mmseqs_attestation_ok",
-            "mmseqs_attestation_not_ok",
-            "MMseqs2 receipt/binary/stage attestation is not ok (fail-closed).",
-        ),
-        (
-            "leakage_audit_executed",
-            "leakage_audit_not_executed",
-            "Real MMseqs2/prior leakage audit is not marked executed (fail-closed).",
-        ),
-        (
-            "retained_leakage_zero",
-            "retained_leakage_nonzero",
-            f"Retained leakage violations are not strict int 0 (observed={retained_violations!r}).",
-        ),
-        (
-            "unified_split_audit_pass",
-            "unified_split_audit_not_pass",
-            "Unified v2 cross-split audit pass is not True.",
-        ),
-        (
-            "unified_split_violations_zero",
-            "unified_split_violations_present",
-            f"Unified v2 cross-split audit has violations (count={unified_split_violations_count!r}).",
-        ),
-        (
-            "binding_site_coverage_verified_3d_complete",
-            "binding_site_coverage_not_verified_3d_complete",
-            f"Binding-site 3D coverage status is {binding_site_coverage_status!r}, not '{BINDING_SITE_STATUS_VERIFIED}'.",
-        ),
-        (
-            "tier_a_eval_min_n_met",
-            "tier_a_eval_min_n_not_met",
-            f"Tier-A independent_eval counts {counts_copy!r} do not satisfy max >= {min_eval_n!r} (max={max_tier_a_eval_count!r}).",
-        ),
-    ]
-    failed_checks = [code for key, code, _ in code_order if not checks[key]]
-    blocking_reasons = [reason for key, _, reason in code_order if not checks[key]]
-    passed = bool(all(checks.values()))
-    verdict_text = "PASS" if passed else "BLOCKED"
-    return {
-        "gate": "G4_TIER_A_STRICT",
-        "verdict": verdict_text,
-        "G4_TIER_A_STRICT": verdict_text,
-        "G4_TIER_A_STRICT_PASS": passed,
-        "passed": passed,
-        "failed_checks": failed_checks,
-        "blocking_reasons": blocking_reasons,
-        "checks": checks,
-        "binding_site_coverage_status": binding_site_coverage_status,
-        "tier_a_eval_counts": counts_copy,
-        "max_tier_a_eval_count": max_tier_a_eval_count,
-        "min_eval_n": min_eval_n,
-        "unified_split_violations_count": unified_split_violations_count,
-        "claim_flags": dict(ALL_CLAIM_FLAGS),
-    }
 
 
-# Contract-compatible alias (same function object semantics, no w2 import).
 evaluate_g4_promotion_gate = evaluate_g4_gate
 
 
@@ -5882,605 +5759,54 @@ def audit_unified_splits_v2(
     audit_edges: Mapping[str, Any],
     *,
     min_tanimoto: float = MORGAN_TANIMOTO_MIN,
+    expected_group_ids: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Independent post-assignment cross-split audit over all records/tiers."""
+    """Single canonical post-assignment cross-split audit delegated to step11_data_governance."""
 
-    if isinstance(min_tanimoto, bool) or not isinstance(min_tanimoto, (int, float)):
-        raise ValueError("min_tanimoto must be a numeric value")
-    if not math.isfinite(float(min_tanimoto)) or not (0.0 <= float(min_tanimoto) <= 1.0):
-        raise ValueError("min_tanimoto must be finite in [0, 1]")
+    from benchmarks.docking_search_v2 import step11_data_governance as _gov
+
     if not isinstance(audit_edges, Mapping):
         raise ValueError("audit_edges must be a mapping")
-    violations: list[dict[str, Any]] = []
-    violation_counters: Counter[str] = Counter()
-    split_rank = {name: i for i, name in enumerate(SPLIT_NAMES)}
-    valid_records: list[dict[str, Any]] = []
-    group_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    schema_violations = 0
-    records_without_smiles = 0
-
-    def canonical_splits_pair(a: str, b: str) -> tuple[str, str]:
-        return (a, b) if split_rank.get(a, 999) <= split_rank.get(b, 999) else (b, a)
-
-    def add_violation(vtype: str, split_a: str | None, split_b: str | None, details: Mapping[str, Any]) -> None:
-        sa, sb = (split_a, split_b)
-        if sa is not None and sb is not None and sa != sb:
-            sa, sb = canonical_splits_pair(sa, sb)
-        violations.append(
-            {
-                "type": vtype,
-                "split_a": sa,
-                "split_b": sb,
-                "details": dict(details),
-            }
+    try:
+        result = _gov.verify_unified_split_independence(
+            records,
+            sequence_edges=audit_edges.get("sequence_full_chain", []),
+            site_edges=audit_edges.get("binding_site", []),
+            ligand_tanimoto_edges=audit_edges.get("ligand_ecfp4_tanimoto", []),
+            min_tanimoto=min_tanimoto,
+            expected_group_ids=expected_group_ids,
         )
-        violation_counters[vtype] += 1
-
-    for idx, raw_rec in enumerate(records):
-        if not isinstance(raw_rec, Mapping):
-            schema_violations += 1
-            add_violation(
-                "record_schema_violation",
-                None,
-                None,
-                {"index": idx, "reason": "record_not_mapping"},
-            )
-            continue
-        group_id = raw_rec.get("group_id")
-        split = raw_rec.get("split")
-        verified_pdbs = raw_rec.get("verified_pdb_ids")
-        ik = raw_rec.get("ligand_inchikey")
-        target_hashes_raw = raw_rec.get("target_sequence_hashes")
-        target_seq_sha = raw_rec.get("target_seq_sha256")
-        reasons: list[str] = []
-        if not isinstance(group_id, str) or not group_id:
-            reasons.append("group_id_missing_or_invalid")
-        if not isinstance(split, str) or split not in SPLIT_NAMES:
-            reasons.append("split_missing_or_invalid")
-        if not isinstance(verified_pdbs, list) or not all(
-            isinstance(p, str) for p in verified_pdbs
-        ):
-            reasons.append("verified_pdb_ids_missing_or_invalid")
-        if not isinstance(ik, str) or not ik:
-            reasons.append("ligand_inchikey_missing_or_invalid")
-        target_hashes: list[str] = []
-        if isinstance(target_hashes_raw, list) and all(
-            isinstance(h, str) for h in target_hashes_raw
-        ):
-            target_hashes = list(target_hashes_raw)
-        elif isinstance(target_seq_sha, str) and target_seq_sha:
-            target_hashes = [target_seq_sha]
-        else:
-            reasons.append("target_sequence_hashes_missing_or_invalid")
-        if reasons:
-            schema_violations += 1
-            add_violation(
-                "record_schema_violation",
-                split if isinstance(split, str) else None,
-                split if isinstance(split, str) else None,
-                {"record_index": idx, "group_id": str(group_id or ""), "reasons": reasons},
-            )
-            if not isinstance(verified_pdbs, list) or not isinstance(target_hashes_raw, list):
-                continue
-        canonical_smiles = raw_rec.get("ligand_canonical_smiles")
-        if not isinstance(canonical_smiles, str) or not canonical_smiles.strip():
-            records_without_smiles += 1
-            canonical_smiles = ""
-        else:
-            canonical_smiles = canonical_smiles.strip()
-        site_hashes = raw_rec.get("binding_site_sequence_hashes")
-        site_hashes_list = (
-            [str(h) for h in site_hashes]
-            if isinstance(site_hashes, list)
-            else []
-        )
-        norm = {
-            "group_id": str(group_id or ""),
-            "split": str(split or ""),
-            "tier": raw_rec.get("tier"),
-            "assay_type": raw_rec.get("assay_type"),
-            "verified_pdb_ids": [str(p) for p in verified_pdbs] if isinstance(verified_pdbs, list) else [],
-            "ligand_inchikey": str(ik or ""),
-            "ligand_canonical_smiles": canonical_smiles,
-            "target_sequence_hashes": target_hashes,
-            "binding_site_sequence_hashes": site_hashes_list,
-        }
-        valid_records.append(norm)
-        if norm["group_id"]:
-            group_records[norm["group_id"]].append(norm)
-    present_splits = [
-        name for name in SPLIT_NAMES if any(r["split"] == name for r in valid_records)
-    ]
-    split_pairs = [
-        list(pair)
-        for pair in itertools.combinations(present_splits, 2)
-        if pair[0] != pair[1]
-    ]
-    # Normalize split order in pairs using SPLIT_NAMES rank.
-    split_pairs = [
-        list(canonical_splits_pair(pair[0], pair[1])) for pair in split_pairs
-    ]
-    # group_id split conflicts
-    group_id_conflicts = 0
-    for gid, recs in sorted(group_records.items()):
-        splits = sorted({r["split"] for r in recs if r["split"] in SPLIT_NAMES}, key=lambda s: split_rank[s])
-        if len(splits) > 1:
-            group_id_conflicts += 1
-            for a, b in itertools.combinations(splits, 2):
-                add_violation(
-                    "group_id_split_conflict",
-                    a,
-                    b,
-                    {"group_id": gid, "splits": splits, "record_count": len(recs)},
-                )
-    valid_group_ids = {r["group_id"] for r in valid_records if r["group_id"]}
-    # PDB ID overlap
-    pdb_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for r in valid_records:
-        if r["split"] not in SPLIT_NAMES:
-            continue
-        for pdb_id in r["verified_pdb_ids"]:
-            pdb_index[pdb_id][r["split"]].add(r["group_id"])
-    for pdb_id, split_map in sorted(pdb_index.items()):
-        if len(split_map) > 1:
-            for a, b in itertools.combinations(
-                sorted(split_map, key=lambda s: split_rank[s]), 2
-            ):
-                add_violation(
-                    "pdb_id_overlap",
-                    a,
-                    b,
-                    {
-                        "pdb_id": pdb_id,
-                        "group_ids": sorted(split_map[a] | split_map[b]),
-                        "group_ids_split_a": sorted(split_map[a]),
-                        "group_ids_split_b": sorted(split_map[b]),
-                    },
-                )
-    # Exact InChIKey overlap
-    ik_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for r in valid_records:
-        if r["split"] not in SPLIT_NAMES or not r["ligand_inchikey"]:
-            continue
-        ik_index[r["ligand_inchikey"]][r["split"]].add(r["group_id"])
-    for ik, split_map in sorted(ik_index.items()):
-        if len(split_map) > 1:
-            for a, b in itertools.combinations(
-                sorted(split_map, key=lambda s: split_rank[s]), 2
-            ):
-                add_violation(
-                    "ligand_exact_inchikey_overlap",
-                    a,
-                    b,
-                    {
-                        "ligand_inchikey": ik,
-                        "group_ids": sorted(split_map[a] | split_map[b]),
-                    },
-                )
-    # Exact canonical SMILES overlap
-    smiles_index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    for r in valid_records:
-        if r["split"] not in SPLIT_NAMES or not r["ligand_canonical_smiles"]:
-            continue
-        smiles_index[r["ligand_canonical_smiles"]][r["split"]].add(r["group_id"])
-    for smi, split_map in sorted(smiles_index.items()):
-        if len(split_map) > 1:
-            for a, b in itertools.combinations(
-                sorted(split_map, key=lambda s: split_rank[s]), 2
-            ):
-                add_violation(
-                    "ligand_exact_canonical_smiles_overlap",
-                    a,
-                    b,
-                    {
-                        "ligand_canonical_smiles": smi,
-                        "group_ids": sorted(split_map[a] | split_map[b]),
-                    },
-                )
-    # ECFP4 Tanimoto >= threshold overlap
-    tanimoto_edges = audit_edges.get("ligand_ecfp4_tanimoto", [])
-    tanimoto_edges_checked = 0
-    if not isinstance(tanimoto_edges, (list, tuple)):
-        add_violation(
-            "unresolved_edge_violation",
-            None,
-            None,
-            {"edge_group": "ligand_ecfp4_tanimoto", "reason": "edge_collection_not_list"},
-        )
-        tanimoto_edges = []
-    ik_to_groups: dict[str, set[str]] = defaultdict(set)
-    for r in valid_records:
-        if r["ligand_inchikey"]:
-            ik_to_groups[r["ligand_inchikey"]].add(r["group_id"])
-    for edge in tanimoto_edges:
-        tanimoto_edges_checked += 1
-        if not isinstance(edge, Mapping):
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {"edge_group": "ligand_ecfp4_tanimoto", "reason": "edge_not_mapping"},
-            )
-            continue
-        src = edge.get("source", edge.get("a"))
-        dst = edge.get("target", edge.get("b"))
-        raw_t = edge.get("tanimoto")
-        if (
-            src is None
-            or dst is None
-            or isinstance(raw_t, bool)
-            or not isinstance(raw_t, (int, float))
-            or not math.isfinite(float(raw_t))
-            or not (0.0 <= float(raw_t) <= 1.0)
-        ):
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {
-                    "edge_group": "ligand_ecfp4_tanimoto",
-                    "source": str(src),
-                    "target": str(dst),
-                    "reason": "invalid_or_missing_tanimoto_or_endpoint",
-                },
-            )
-            continue
-        t = float(raw_t)
-        if t < float(min_tanimoto):
-            continue
-        src_ids = {str(src)} if str(src) in valid_group_ids else set(ik_to_groups.get(str(src), set()))
-        dst_ids = {str(dst)} if str(dst) in valid_group_ids else set(ik_to_groups.get(str(dst), set()))
-        if not src_ids or not dst_ids:
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {
-                    "edge_group": "ligand_ecfp4_tanimoto",
-                    "source": str(src),
-                    "target": str(dst),
-                    "reason": "unresolved_endpoint",
-                },
-            )
-            continue
-        endpoint_records = [
-            r for r in valid_records
-            if r["group_id"] in (src_ids | dst_ids) and r["split"] in SPLIT_NAMES
-        ]
-        splits_union = sorted({r["split"] for r in endpoint_records}, key=lambda s: split_rank[s])
-        if len(splits_union) > 1:
-            for a, b in itertools.combinations(splits_union, 2):
-                groups_a = sorted(
-                    {r["group_id"] for r in endpoint_records if r["split"] == a}
-                )
-                groups_b = sorted(
-                    {r["group_id"] for r in endpoint_records if r["split"] == b}
-                )
-                if not groups_a or not groups_b:
-                    continue
-                add_violation(
-                    "ligand_ecfp4_tanimoto_overlap",
-                    a,
-                    b,
-                    {
-                        "source": str(src),
-                        "target": str(dst),
-                        "tanimoto": round(t, 6),
-                        "group_ids_split_a": groups_a,
-                        "group_ids_split_b": groups_b,
-                    },
-                )
-    # Sequence components over records unioned by shared target_sequence_hashes
-    # plus sequence_edges, using shared core.build_connected_components.
-    sequence_nodes: set[str] = set(valid_group_ids)
-    target_hash_to_groups: dict[str, set[str]] = defaultdict(set)
-    for r in valid_records:
-        if not r["group_id"]:
-            continue
-        for h in r["target_sequence_hashes"]:
-            target_hash_to_groups[h].add(r["group_id"])
-            sequence_nodes.add(h)
-    sequence_edges = audit_edges.get("sequence_full_chain", [])
-    sequence_edges_checked = 0
-    sequence_edge_simple_pairs: list[tuple[str, str]] = []
-    for r in valid_records:
-        if not r["group_id"]:
-            continue
-        for h in r["target_sequence_hashes"]:
-            sequence_edge_simple_pairs.append((r["group_id"], h))
-    if not isinstance(sequence_edges, (list, tuple)):
-        add_violation(
-            "unresolved_edge_violation",
-            None,
-            None,
-            {"edge_group": "sequence_full_chain", "reason": "edge_collection_not_list"},
-        )
-        sequence_edges = []
-    for edge in sequence_edges:
-        sequence_edges_checked += 1
-        src, dst = _normalize_audit_edge_pair(edge)
-        if src is None or dst is None:
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {"edge_group": "sequence_full_chain", "reason": "malformed_edge"},
-            )
-            continue
-        if (
-            src not in sequence_nodes
-            and src not in target_hash_to_groups
-            and src not in valid_group_ids
-        ) or (
-            dst not in sequence_nodes
-            and dst not in target_hash_to_groups
-            and dst not in valid_group_ids
-        ):
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {
-                    "edge_group": "sequence_full_chain",
-                    "source": src,
-                    "target": dst,
-                    "reason": "unresolved_endpoint",
-                },
-            )
-            continue
-        sequence_nodes.add(src)
-        sequence_nodes.add(dst)
-        sequence_edge_simple_pairs.append((src, dst))
-    sequence_components = build_connected_components(
-        sorted(sequence_nodes), sequence_edge_simple_pairs
+    except _gov.GovernanceError as exc:
+        raise ValueError(str(exc)) from exc
+    counts = result["counts_by_type"]
+    present_splits = sorted(
+        {
+            r.get("split")
+            for r in (records if isinstance(records, Sequence) and not isinstance(records, (str, bytes)) else [])
+            if isinstance(r, Mapping) and r.get("split") in SPLIT_NAMES
+        },
+        key=lambda s: SPLIT_NAMES.index(s),
     )
-    sequence_hash_cross_split = 0
-    for h, gids in sorted(target_hash_to_groups.items()):
-        splits_h = sorted(
-            {
-                r["split"]
-                for r in valid_records
-                if r["group_id"] in gids and r["split"] in SPLIT_NAMES
-            },
-            key=lambda s: split_rank[s],
-        )
-        if len(splits_h) > 1:
-            sequence_hash_cross_split += 1
-    for comp_id, members in sorted(sequence_components["components_by_id"].items()):
-        member_group_ids = sorted(m for m in members if m in valid_group_ids)
-        if not member_group_ids:
-            continue
-        splits_comp = sorted(
-            {
-                r["split"]
-                for r in valid_records
-                if r["group_id"] in set(member_group_ids) and r["split"] in SPLIT_NAMES
-            },
-            key=lambda s: split_rank[s],
-        )
-        if len(splits_comp) > 1:
-            for a, b in itertools.combinations(splits_comp, 2):
-                groups_a = sorted(
-                    {
-                        r["group_id"]
-                        for r in valid_records
-                        if r["group_id"] in set(member_group_ids) and r["split"] == a
-                    }
-                )
-                groups_b = sorted(
-                    {
-                        r["group_id"]
-                        for r in valid_records
-                        if r["group_id"] in set(member_group_ids) and r["split"] == b
-                    }
-                )
-                if not groups_a or not groups_b:
-                    continue
-                add_violation(
-                    "sequence_component_overlap",
-                    a,
-                    b,
-                    {
-                        "component_id": comp_id,
-                        "group_ids_split_a": groups_a,
-                        "group_ids_split_b": groups_b,
-                        "member_node_count": len(members),
-                    },
-                )
-    # Binding-site components over records unioned by binding_site hashes plus
-    # site_edges, resolved to group IDs.
-    site_nodes = set(valid_group_ids)
-    site_hash_to_groups: dict[str, set[str]] = defaultdict(set)
-    for r in valid_records:
-        if not r["group_id"]:
-            continue
-        for h in r["binding_site_sequence_hashes"]:
-            site_hash_to_groups[h].add(r["group_id"])
-            site_nodes.add(h)
-    site_edges = audit_edges.get("binding_site", [])
-    site_edges_checked = 0
-    site_simple_edges: list[tuple[str, str]] = []
-    for r in valid_records:
-        if not r["group_id"]:
-            continue
-        for h in r["binding_site_sequence_hashes"]:
-            site_simple_edges.append((r["group_id"], h))
-    if not isinstance(site_edges, (list, tuple)):
-        add_violation(
-            "unresolved_edge_violation",
-            None,
-            None,
-            {"edge_group": "binding_site", "reason": "edge_collection_not_list"},
-        )
-        site_edges = []
-    for edge in site_edges:
-        site_edges_checked += 1
-        src, dst = _normalize_audit_edge_pair(edge)
-        if src is None or dst is None:
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {"edge_group": "binding_site", "reason": "malformed_edge"},
-            )
-            continue
-
-        def resolve_site_node(node: str) -> list[str] | None:
-            if node in valid_group_ids:
-                return [node]
-            if node in target_hash_to_groups:
-                return sorted(target_hash_to_groups[node])
-            if node in site_hash_to_groups:
-                return sorted(site_hash_to_groups[node])
-            return None
-
-        src_resolved = resolve_site_node(src)
-        dst_resolved = resolve_site_node(dst)
-        if not src_resolved or not dst_resolved:
-            add_violation(
-                "unresolved_edge_violation",
-                None,
-                None,
-                {
-                    "edge_group": "binding_site",
-                    "source": src,
-                    "target": dst,
-                    "reason": "unresolved_endpoint",
-                },
-            )
-            continue
-        for gs in src_resolved:
-            for gd in dst_resolved:
-                site_nodes.add(gs)
-                site_nodes.add(gd)
-                site_simple_edges.append((gs, gd))
-    # Also union records sharing optional binding_site_sequence_hashes.
-    for h, gids in sorted(site_hash_to_groups.items()):
-        sorted_gids = sorted(gids)
-        for gid in sorted_gids[1:]:
-            site_simple_edges.append((sorted_gids[0], gid))
-    site_components = build_connected_components(sorted(site_nodes), site_simple_edges)
-    for comp_id, members in sorted(site_components["components_by_id"].items()):
-        member_group_ids = sorted(m for m in members if m in valid_group_ids)
-        if not member_group_ids:
-            continue
-        splits_comp = sorted(
-            {
-                r["split"]
-                for r in valid_records
-                if r["group_id"] in set(member_group_ids) and r["split"] in SPLIT_NAMES
-            },
-            key=lambda s: split_rank[s],
-        )
-        if len(splits_comp) > 1:
-            for a, b in itertools.combinations(splits_comp, 2):
-                groups_a = sorted(
-                    {
-                        r["group_id"]
-                        for r in valid_records
-                        if r["group_id"] in set(member_group_ids) and r["split"] == a
-                    }
-                )
-                groups_b = sorted(
-                    {
-                        r["group_id"]
-                        for r in valid_records
-                        if r["group_id"] in set(member_group_ids) and r["split"] == b
-                    }
-                )
-                if not groups_a or not groups_b:
-                    continue
-                add_violation(
-                    "binding_site_overlap",
-                    a,
-                    b,
-                    {
-                        "component_id": comp_id,
-                        "group_ids_split_a": groups_a,
-                        "group_ids_split_b": groups_b,
-                        "member_node_count": len(members),
-                    },
-                )
-    # Deterministic sort of violations.
-    violations = sorted(
-        violations,
-        key=lambda v: (
-            str(v.get("type")),
-            str(v.get("split_a")),
-            str(v.get("split_b")),
-            json.dumps(v.get("details", {}), sort_keys=True, default=str),
-        ),
-    )
-    counts_by_type = {
-        "records_checked": len(valid_records),
-        "splits_present": len(present_splits),
-        "split_pairs_checked": len(split_pairs),
-        "pdb_id_overlap": violation_counters["pdb_id_overlap"],
-        "ligand_exact_inchikey_overlap": violation_counters[
-            "ligand_exact_inchikey_overlap"
-        ],
-        "ligand_exact_canonical_smiles_overlap": violation_counters[
+    out = dict(result)
+    out["splits_present"] = present_splits
+    out["checks"] = {
+        "pdb_id_overlap": counts["pdb_id_overlap"],
+        "ligand_exact_inchikey_overlap": counts["ligand_exact_inchikey_overlap"],
+        "ligand_exact_canonical_smiles_overlap": counts[
             "ligand_exact_canonical_smiles_overlap"
         ],
-        "ligand_ecfp4_tanimoto_overlap": violation_counters[
-            "ligand_ecfp4_tanimoto_overlap"
-        ],
-        "sequence_component_overlap": violation_counters[
-            "sequence_component_overlap"
-        ],
-        "binding_site_overlap": violation_counters["binding_site_overlap"],
-        "group_id_split_conflict": violation_counters["group_id_split_conflict"],
-        "record_schema_violation": violation_counters["record_schema_violation"],
-        "unresolved_edge_violation": violation_counters[
-            "unresolved_edge_violation"
-        ],
-        "records_without_canonical_smiles": records_without_smiles,
-        "violations_total": len(violations),
-        "sequence_hash_overlap": sequence_hash_cross_split,
-        "pdb_ids_checked": len(pdb_index),
-        "inchikeys_checked": len(ik_index),
-        "canonical_smiles_checked": len(smiles_index),
-        "tanimoto_edges_checked": tanimoto_edges_checked,
-        "sequence_edges_checked": sequence_edges_checked,
-        "binding_site_edges_checked": site_edges_checked,
-        "sequence_components_checked": sequence_components["component_count"],
-        "binding_site_components_checked": site_components["component_count"],
+        "ligand_ecfp4_tanimoto_overlap": counts["ligand_ecfp4_tanimoto_overlap"],
+        "sequence_component_overlap": counts["sequence_component_overlap"],
+        "binding_site_overlap": counts["binding_site_overlap"],
+        "group_id_split_conflict": counts["group_id_split_conflict"],
+        "duplicate_group_id": counts["duplicate_group_id"],
+        "empty_records_prohibited": counts["empty_records_prohibited"],
+        "expected_group_id_mismatch": counts["expected_group_id_mismatch"],
+        "record_schema_violation": counts["record_schema_violation"],
+        "unresolved_edge_violation": counts["unresolved_edge_violation"],
+        "sequence_hash_overlap": counts["sequence_component_overlap"],
     }
-    return {
-        "pass": bool(len(violations) == 0),
-        "violations": violations,
-        "counts_by_type": counts_by_type,
-        "split_pairs": split_pairs,
-        "splits_present": present_splits,
-        "claim_flags": dict(ALL_CLAIM_FLAGS),
-        "checks": {
-            "pdb_id_overlap": counts_by_type["pdb_id_overlap"],
-            "ligand_exact_inchikey_overlap": counts_by_type[
-                "ligand_exact_inchikey_overlap"
-            ],
-            "ligand_exact_canonical_smiles_overlap": counts_by_type[
-                "ligand_exact_canonical_smiles_overlap"
-            ],
-            "ligand_ecfp4_tanimoto_overlap": counts_by_type[
-                "ligand_ecfp4_tanimoto_overlap"
-            ],
-            "sequence_component_overlap": counts_by_type[
-                "sequence_component_overlap"
-            ],
-            "binding_site_overlap": counts_by_type["binding_site_overlap"],
-            "group_id_split_conflict": counts_by_type[
-                "group_id_split_conflict"
-            ],
-            "record_schema_violation": counts_by_type[
-                "record_schema_violation"
-            ],
-            "unresolved_edge_violation": counts_by_type[
-                "unresolved_edge_violation"
-            ],
-            "sequence_hash_overlap": counts_by_type["sequence_hash_overlap"],
-        },
-    }
-
+    return out
 
 def build_unified_splits_v2(
     worker_sha: str = "",
@@ -6955,10 +6281,128 @@ def run_unified_splits_stage_v2(
     return build_unified_splits_v2(worker_sha, write_manifest=True)
 
 
+def reaudit_g4_vs_prior_span_coverage(
+    m8_path: str | Path | None = None,
+    leakage_final_path: str | Path | None = None,
+    dedup_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Re-audit G4 candidate vs prior full-chain hits under unified span coverage.
+
+    Compares legacy gap-inflated ``alnlen/len`` vs canonical span coverage
+    ``aligned_span/len`` on the raw ``g4_vs_prior_align_e10/search.m8`` file
+    and measures exact group-level impact across all 328 deduplicated groups.
+    """
+
+    m8 = (
+        Path(m8_path)
+        if m8_path is not None
+        else MMSEQS_DIR / "g4_vs_prior_align_e10" / "search.m8"
+    )
+    leak_file = (
+        Path(leakage_final_path)
+        if leakage_final_path is not None
+        else PERSIST / "cache" / "leakage_final.json"
+    )
+    dedup_file = (
+        Path(dedup_path)
+        if dedup_path is not None
+        else PERSIST / "cache" / "candidate_deduped.json"
+    )
+    parsed = parse_mmseqs_file(m8)
+    hits = parsed["hits"] if isinstance(parsed, Mapping) else list(parsed)
+    legacy_hits = [
+        h
+        for h in hits
+        if is_legacy_alnlen_full_chain_hit(h, min_fident=0.30, min_cov=0.80)
+    ]
+    span_hits = [
+        h
+        for h in hits
+        if is_full_chain_hit(h, min_fident=0.30, min_cov=0.80)
+    ]
+
+    def _norm_q(val: str) -> str:
+        return val[len("cseq_") :] if val.startswith("cseq_") else val
+
+    legacy_qseqs = {_norm_q(str(h["query"])) for h in legacy_hits}
+    span_qseqs = {_norm_q(str(h["query"])) for h in span_hits}
+    qseqs_only_legacy = sorted(legacy_qseqs - span_qseqs)
+
+    groups_total = 0
+    groups_legacy_full = 0
+    groups_span_full = 0
+    groups_only_legacy_full: list[str] = []
+    groups_becoming_clean: list[str] = []
+    clean_count_legacy = 0
+    clean_count_span = 0
+    if dedup_file.is_file() and leak_file.is_file():
+        dedup = load_json(dedup_file)
+        leak = load_json(leak_file)
+        raw_groups = dedup.get("groups", [])
+        group_list = (
+            list(raw_groups.values())
+            if isinstance(raw_groups, Mapping)
+            else list(raw_groups)
+        )
+        group_flags = leak.get("group_flags", {})
+        groups_total = len(group_list)
+        clean_count_legacy = int(leak.get("final_clean_group_count", 0))
+        for g in group_list:
+            gid = str(g["group_id"])
+            seqs = set(
+                g.get("target_sequence_hashes")
+                or (
+                    [g["target_seq_sha256"]]
+                    if g.get("target_seq_sha256")
+                    else []
+                )
+            )
+            in_leg = bool(seqs & legacy_qseqs)
+            in_span = bool(seqs & span_qseqs)
+            if in_leg:
+                groups_legacy_full += 1
+            if in_span:
+                groups_span_full += 1
+            if in_leg and not in_span:
+                groups_only_legacy_full.append(gid)
+                entry = group_flags.get(gid, {})
+                reasons = list(entry.get("flag_reasons") or [])
+                if not [r for r in reasons if r != "full_chain_identity_ge_0.30"]:
+                    groups_becoming_clean.append(gid)
+        clean_count_span = clean_count_legacy + len(groups_becoming_clean)
+
+    return {
+        "schema_id": "betelgeuze.step11_stage1_2_g4_prior_span_reaudit/1.0.0",
+        "m8_path": str(m8),
+        "m8_sha256": sha256_file(m8),
+        "total_hits": len(hits),
+        "legacy_alnlen_full_chain_hits": len(legacy_hits),
+        "span_full_chain_hits": len(span_hits),
+        "hit_delta_span_minus_legacy": len(span_hits) - len(legacy_hits),
+        "legacy_full_chain_query_sequences": len(legacy_qseqs),
+        "span_full_chain_query_sequences": len(span_qseqs),
+        "query_sequences_dropped_under_span": qseqs_only_legacy,
+        "groups_total": groups_total,
+        "groups_flagged_full_chain_legacy": groups_legacy_full,
+        "groups_flagged_full_chain_span": groups_span_full,
+        "groups_only_legacy_full_chain": sorted(groups_only_legacy_full),
+        "groups_becoming_clean_under_span": sorted(groups_becoming_clean),
+        "clean_group_count_legacy": clean_count_legacy,
+        "clean_group_count_span": clean_count_span,
+        "clean_denominator_invariant_71": bool(
+            groups_total == 328
+            and clean_count_legacy == 71
+            and clean_count_span == 71
+            and not groups_becoming_clean
+        ),
+        "claim_flags": dict(ALL_CLAIM_FLAGS),
+    }
+
+
 def build_unified_split_governance_inputs_v2(
     manifest: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Extract exact inputs for w2 verify_unified_split_independence."""
+    """Extract exact kwargs accepted directly by verify_unified_split_independence(**inputs)."""
 
     audit_edges = manifest.get("audit_edges", {})
     if not isinstance(audit_edges, Mapping):
@@ -6970,17 +6414,7 @@ def build_unified_split_governance_inputs_v2(
         "ligand_tanimoto_edges": list(
             audit_edges.get("ligand_ecfp4_tanimoto", [])
         ),
-        "exact_inchikey_edges": list(
-            audit_edges.get("ligand_exact_inchikey", [])
-        ),
-        "exact_smiles_edges": list(
-            audit_edges.get("ligand_exact_smiles", [])
-        ),
         "min_tanimoto": MORGAN_TANIMOTO_MIN,
-        "binding_site_3d_coverage_status": manifest.get(
-            "binding_site_3d_coverage_status"
-        ),
-        "unified_split_audit": manifest.get("unified_split_audit"),
     }
 
 
@@ -8865,12 +8299,20 @@ def build_stage1_1_evidence(
             "violations": unified_audit["violations"],
             "counts_by_type": unified_audit["counts_by_type"],
             "split_pairs": unified_audit["split_pairs"],
+            "unique_group_count": unified_audit.get("unique_group_count"),
+            "records_match_unique_groups": unified_audit.get(
+                "records_match_unique_groups"
+            ),
+            "unique_tier_a_eval_counts": unified_audit.get(
+                "unique_tier_a_eval_counts"
+            ),
         },
         "binding_site_coverage_status": coverage["status"],
         "tier_a_eval_counts": tier_a_eval_counts,
         "min_eval_n": 200,
+        "records": list(manifest.get("splits", [])),
     }
-    gate = evaluate_g4_gate(**gate_inputs)
+    gate = evaluate_g4_promotion_gate(**gate_inputs)
     g4_verdict = dict(gate)
     g4_verdict.update(
         {

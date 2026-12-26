@@ -936,6 +936,7 @@ def test_stage1_1_functions_exported_with_frozen_signatures() -> None:
         "site_edges",
         "ligand_tanimoto_edges",
         "min_tanimoto",
+        "expected_group_ids",
     ]
     assert verify_sig.parameters["records"].kind is (
         inspect.Parameter.POSITIONAL_OR_KEYWORD
@@ -951,6 +952,7 @@ def test_stage1_1_functions_exported_with_frozen_signatures() -> None:
     assert (
         verify_sig.parameters["min_tanimoto"].default == 0.85
     )
+    assert verify_sig.parameters["expected_group_ids"].default is None
 
     gate_sig = inspect.signature(governance.evaluate_g4_promotion_gate)
     assert list(gate_sig.parameters) == [
@@ -961,16 +963,20 @@ def test_stage1_1_functions_exported_with_frozen_signatures() -> None:
         "binding_site_coverage_status",
         "tier_a_eval_counts",
         "min_eval_n",
+        "records",
     ]
     for param in gate_sig.parameters.values():
         assert param.kind is inspect.Parameter.KEYWORD_ONLY
         if param.name == "min_eval_n":
             assert param.default == 200
+        elif param.name == "records":
+            assert param.default is None
         else:
             assert param.default is inspect.Parameter.empty
 
     g6_sig = inspect.signature(governance.evaluate_g6_evidence_integrity)
-    assert list(g6_sig.parameters) == ["evidence"]
+    assert list(g6_sig.parameters) == ["evidence", "vault_verification"]
+    assert g6_sig.parameters["vault_verification"].default is None
 
 
 def test_stage1_1_verify_disjoint_records_contract_shape_and_determinism() -> None:
@@ -1002,9 +1008,18 @@ def test_stage1_1_verify_disjoint_records_contract_shape_and_determinism() -> No
         "violations",
         "counts_by_type",
         "split_pairs",
+        "unique_group_count",
+        "records_match_unique_groups",
+        "unique_counts_by_split",
+        "unique_tier_a_eval_counts",
         "claim_flags",
     }
-    assert set(first["counts_by_type"]) == set(required_counts)
+    assert set(required_counts) <= set(first["counts_by_type"])
+    assert {
+        "duplicate_group_id",
+        "empty_records_prohibited",
+        "expected_group_id_mismatch",
+    } <= set(first["counts_by_type"])
     assert first["pass"] is True
     assert first["violations"] == []
     assert first["split_pairs"] == [["train", "independent_eval"]]
@@ -1429,11 +1444,26 @@ def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
     ]["return"]
     inputs = _stage1_1_base_g4()
     passed = governance.evaluate_g4_promotion_gate(**inputs)
-    assert set(passed) == set(gate_spec) - {"failed_check_codes"}
+    assert (set(gate_spec) - {"failed_check_codes"}) <= set(passed)
+    assert {
+        "recomputed_unique_tier_a_eval_counts",
+        "allowed_assay_keys",
+        "official_min_eval_n_floor",
+    } <= set(passed)
     assert passed["verdict"] == "PASS"
     assert passed["G4_TIER_A_STRICT_PASS"] is True
     assert passed["passed"] is True
-    assert set(passed["checks"]) == set(gate_spec["checks"])
+    expected_checks = set(gate_spec["checks"]) | {
+        "tier_a_eval_assays_valid",
+        "min_eval_n_official_valid",
+        "tier_a_eval_unique_groups_consistent",
+    }
+    expected_failed_codes = set(gate_spec["failed_check_codes"]) | {
+        "tier_a_eval_assays_invalid",
+        "min_eval_n_below_official_floor",
+        "tier_a_eval_unique_groups_inconsistent",
+    }
+    assert set(passed["checks"]) == expected_checks
     assert passed["failed_checks"] == []
     assert passed["claim_flags"] == governance.CLAIM_FLAGS
     assert passed["tier_a_eval_counts"] == inputs["tier_a_eval_counts"]
@@ -1460,10 +1490,12 @@ def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
         {"binding_site_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED"},
         {"binding_site_coverage_status": "UNKNOWN"},
         {"tier_a_eval_counts": {"Kd": 199, "Ki": 199}},
+        {"tier_a_eval_counts": {"IC50": 250}},
         {"tier_a_eval_counts": {}},
         {"tier_a_eval_counts": {"Kd": True, "Ki": 250}},
         {"min_eval_n": True},
         {"min_eval_n": -1},
+        {"min_eval_n": 0},
     ]
     for update in failing_variants:
         variant = dict(inputs)
@@ -1474,13 +1506,11 @@ def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
         assert result["G4_TIER_A_STRICT_PASS"] is False
         assert result["passed"] is False
         assert result["failed_checks"]
-        assert set(result["failed_checks"]) <= set(
-            gate_spec["failed_check_codes"]
-        )
+        assert set(result["failed_checks"]) <= expected_failed_codes
         assert len(result["blocking_reasons"]) == len(
             result["failed_checks"]
         )
-        assert set(result["checks"]) == set(gate_spec["checks"])
+        assert set(result["checks"]) == expected_checks
         assert result["claim_flags"] == governance.CLAIM_FLAGS
 
     malformed = governance.evaluate_g4_promotion_gate(
@@ -1493,8 +1523,8 @@ def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
         min_eval_n=None,
     )
     assert malformed["verdict"] == "BLOCKED"
-    assert set(malformed["failed_checks"]) == set(
-        gate_spec["failed_check_codes"]
+    assert set(malformed["failed_checks"]) == (
+        expected_failed_codes - {"tier_a_eval_unique_groups_inconsistent"}
     )
     assert malformed["tier_a_eval_counts"] == {}
     assert malformed["max_tier_a_eval_count"] is None
@@ -1506,7 +1536,11 @@ def test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules() -> None:
     g6_spec = contract["governance_functions"][
         "evaluate_g6_evidence_integrity"
     ]["return"]
-    expected_keys = set(g6_spec)
+    expected_keys = set(g6_spec) | {
+        "observed_status",
+        "sealed_manifest_sha256_valid",
+        "vault_verified",
+    }
     evidence = _stage1_1_base_g6()
     result = governance.evaluate_g6_evidence_integrity(evidence)
     assert set(result) == expected_keys
@@ -1604,12 +1638,29 @@ def test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules() -> None:
     assert non_mapping["integrity_ok"] is False
     assert set(non_mapping) == expected_keys
 
-    sealed = governance.evaluate_g6_evidence_integrity(
+    # Without lock_state=LOCK1_UNTOUCHED, manifest SHA, and physical vault verification -> BLOCKED (P0-02).
+    unverified_sealed = governance.evaluate_g6_evidence_integrity(
         {
             **evidence,
             "status": "SEALED",
             "vault": {"locked_v1_exists": True},
         }
+    )
+    assert unverified_sealed["status"] == "BLOCKED"
+    assert unverified_sealed["blocked"] is True
+
+    # Only fully verified SEALED + LOCK1_UNTOUCHED + 64-hex SHA + vault_verification.ok=True -> SEALED.
+    sealed = governance.evaluate_g6_evidence_integrity(
+        {
+            **evidence,
+            "status": "SEALED",
+            "lock_state": "LOCK1_UNTOUCHED",
+            "vault": {
+                "locked_v1_exists": True,
+                "sealed_r5_manifest_sha256": "a" * 64,
+            },
+        },
+        vault_verification={"ok": True},
     )
     assert sealed["locked_v1_exists"] is True
     assert sealed["status"] == "SEALED"
