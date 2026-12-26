@@ -1,0 +1,681 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_1_g4_g6_scorecard/1.0.0",
+  "stage": "STEP11_STAGE1_1_REMEDIATION_ONLY",
+  "decision": "HARD_STOP_STAGE_1_1_COMPLETE__G4_BLOCKED__G6_BLOCKED",
+  "base_commit": "5c5f2cd2886a65daba54ff5ed491f090d33a4410",
+  "day0_contract_commits": {
+    "day0_core_and_contract": "7e196e0b5978c697c232028c7f8fdfb931713c33",
+    "day0_addendum_test_hooks": "e60d50720085af3383709285f4a5e9303fa88fa1"
+  },
+  "coordinator_contract_files": [
+    "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md"
+  ],
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "stage2_training_authorized": false,
+  "hard_boundaries_verified": {
+    "stage1_1_remediation_only": true,
+    "stage2_entered": false,
+    "training_or_r41_runs": 0,
+    "model_weight_updates": 0,
+    "docking_runs_on_sealed_r5": 0,
+    "rescoring_or_inference_on_sealed_r5": 0,
+    "rmsd_evaluations_on_sealed_r5": 0,
+    "sealed_r5_vault_sealed": false,
+    "locked_v1_exists": false,
+    "surrogate_e_v040_fallback_used": false,
+    "protocol_or_threshold_weakening": false,
+    "version_bump": false,
+    "version_remains": "v0.13.0-beta",
+    "gpu_jobs": 0,
+    "torch_imported": false,
+    "zero_torch_runtime": true,
+    "push_pr_tag": false,
+    "remote_operations": 0,
+    "raw_data_or_binaries_in_git": false,
+    "old_stage1_manifest_unchanged": true,
+    "old_stage1_manifest_sha256": "bcc12c23c836ab4ef35de197969048504c12ee8a9e59b291e66298b4dfd0aa25",
+    "protected_paths_diff_lines": 0,
+    "workflow_diff_lines": 0,
+    "rescorer_r4_diff_lines": 0,
+    "rust_engine_v2_diff_lines": 0,
+    "native_diff_lines": 0,
+    "frozen_physics_diff_lines": 0,
+    "version_file_diff_lines": 0,
+    "ruff_errors": 0,
+    "git_diff_check_clean": true,
+    "repository_hygiene_pass": true,
+    "workers_alive_after_stage_1_1": true,
+    "resources_within_caps": true,
+    "disk_free_gib": 120
+  },
+  "worker_provenance": {
+    "w1_io_physics": {
+      "branch": "w1/step11-stage1-1-g4",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1",
+      "code_commit": "6571bc9d4a50cb72af168fe82676b5ac68b37f4b",
+      "initial_remediation_commit": "1c5d5c3f4165c4059483f13809f1c494c66bbcfa",
+      "evidence_commit": "6f26f52ea94831b22eaad415fe3b8bfe52624016",
+      "merge_commit": "8bb8f34c023b0d046578c651ebb9704504695040",
+      "files": [
+        "benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.md",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.md",
+        "tests/unit/test_step11_stage1_w1_g4.py"
+      ],
+      "tests_passed": 17,
+      "tests_skipped": 0
+    },
+    "w2_api_ops": {
+      "branch": "w2/step11-stage1-1-governance",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+      "code_commit": "175fd8e8fe51babe6e34ef3322cabfb7c136403a",
+      "evidence_commit": "aaae4e9cd44ebfa5a46b243a607ec9b3ac81f92d",
+      "merge_commit": "f8906b98c3c85e1a9a5578b0e2470dbc26a59a32",
+      "files": [
+        "benchmarks/docking_search_v2/step11_data_governance.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.md",
+        "tests/unit/test_step11_stage1_w2_governance.py",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py"
+      ],
+      "tests_passed": 70,
+      "adversarial_tests_passed": 109,
+      "tests_skipped_after_merge": 0
+    },
+    "w3_viewer_native": {
+      "branch": "w3/step11-stage1-1-g6",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+      "code_commit": "4cd04bf8b66a0afb26530d90a6a6c50b6974634f",
+      "evidence_commit": "5ce59a7538d2ec22f9f278714065f9113f6f2278",
+      "merge_commit": "d7d431df68bd4a7d6b84cedad949de87a86367f2",
+      "files": [
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py",
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.md",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.md",
+        "tests/unit/test_step11_stage1_w3_g6_lock1.py"
+      ],
+      "tests_passed": 10,
+      "tests_skipped": 1,
+      "tests_skipped_reason": "old Stage-1 locked_v1 absent as expected for BLOCKED"
+    }
+  },
+  "scorecard": {
+    "MMSEQS2_PROVISIONED": {
+      "status": "PASS",
+      "summary": "MMseqs2 15-6f452 binary and tarball present at persistent tool dir; binary SHA-256 190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7 matches receipt; all 4 required G4/RR7 stages verified returncode 0, non-empty commands, output files exist with matching SHA-256; G4 raw audit newly performed CPU-only self-align v2 among 33 clean sequences (output sha b6dca6ab3c8a17ef1521e1cc1297b2894f1daa056ecf7b4c53cd975acbe9a45a).",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json"
+      ]
+    },
+    "G4_LICENSE_AND_PROVENANCE": {
+      "status": "CONDITIONAL_PASS",
+      "summary": "Raw license audit executed dynamically from the BindingDB archive (18,273,207 B, sha256 46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669): 93,709 rows; 93,023 direct BindingDB raw label 'Curated from the literature by BindingDB' accepted (CC BY 4.0); 686 rejected (ChEMBL 426, Taylor Research Group UCSD 260); 0 non-whitelisted accepted rows; 0 non-whitelisted retained endpoint/clean-group references; RCSB PDB CC0 1.0. CONDITIONAL because the raw label differs from the literal whitelist token (documented fail-closed mapping) and no independent legal review was performed.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json"
+      ]
+    },
+    "G4_RETAINED_ZERO_LEAKAGE": {
+      "status": "PARTIAL_3D_SITE_UNVERIFIED__UNIFIED_V2_SPLIT_CLEAN",
+      "unified_v2_split_clean": true,
+      "unified_v2_cross_split_violations": 0,
+      "retained_prior_flags_zero": true,
+      "prior_side_3d_site_verified": false,
+      "binding_site_3d_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED",
+      "certified_zero_leakage": false,
+      "summary": "Retained new-G4 unified v2 split is cross-split leakage-free: 71 clean groups, 19 unified components, 0 violations across all 6 split pairs for PDB ID, exact InChIKey, canonical SMILES, ECFP4 >=0.85, sequence components, binding-site components, group_id conflicts, schema, unresolved edges; all 71 prior-side clean groups have empty leakage flags (257 flagged removed). BUT prior-side 3D binding-site contact references remain unverified/absent: candidate contact sets cover 116/123 target sequences (7 missing fail-closed), prior 3D contact reference sets 0/5,084 extracted (prior cohorts used full-chain sequence fallback), so binding_site_3d_coverage_status=PARTIAL_3D_SITE_UNVERIFIED and certified full 3D binding-site zero leakage is NOT claimed.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json"
+      ]
+    },
+    "G4_SPLIT_INDEPENDENCE": {
+      "status": "PASS_V2_UNIFIED__V1_PRESERVED_FAIL",
+      "v2_unified_split_status": "PASS",
+      "v1_original_preserved_status": "FAIL",
+      "v2_unified_components": 19,
+      "v2_modal_components": 20,
+      "v2_clean_groups": 71,
+      "v2_component_indivisible": true,
+      "v2_group_counts_by_split": {
+        "train": 42,
+        "dev": 12,
+        "calibration": 5,
+        "independent_eval": 12
+      },
+      "v2_component_counts_by_split": {
+        "train": 8,
+        "dev": 3,
+        "calibration": 2,
+        "independent_eval": 6
+      },
+      "v2_typed_edge_counts": {
+        "sequence_full_chain": 243,
+        "binding_site": 49,
+        "ligand_exact_inchikey": 15,
+        "ligand_exact_smiles": 15,
+        "ligand_ecfp4_tanimoto": 15
+      },
+      "v2_transparent_extra_constraint": "4 shared-verified-PDB-ID constraint edges beyond the 5 frozen typed modalities (1j3i/1j3k/3h0a/7wv9; merged 1 modal component pair) applied via shared core.build_connected_components and documented in component_graph_audit.",
+      "same_split_proof_pairs": {
+        "3UFU_4CX3": {
+          "groups": [
+            "G4GROUP:0549d78a8b7636459d07",
+            "G4GROUP:035a9aceee864c4a03f0"
+          ],
+          "ligand_inchikey": "CSFKTRORRCGDRY-XLIONFOSSA-N",
+          "same_split": "train"
+        },
+        "3UFV_4CX4": {
+          "groups": [
+            "G4GROUP:1affa0b250490b03cf1d",
+            "G4GROUP:cd5646237c27830ba29c"
+          ],
+          "ligand_inchikey": "ZWYPXJQSZOXLSP-NQIIRXRSSA-N",
+          "same_split": "train"
+        }
+      },
+      "v1_historical_violations_detected_by_governance": {
+        "raw_v1_records_plus_real_graph_edges": {
+          "pass": false,
+          "violations_total": 12,
+          "counts_by_type": {
+            "pdb_id_overlap": 1,
+            "ligand_exact_inchikey_overlap": 3,
+            "sequence_component_overlap": 3,
+            "binding_site_overlap": 1,
+            "ligand_ecfp4_tanimoto_overlap": 4
+          }
+        },
+        "v1_enriched_canonical_smiles_plus_real_edges": {
+          "pass": false,
+          "violations_total": 15,
+          "extra_canonical_smiles_overlap": 3
+        },
+        "raw_v1_records_empty_edges": {
+          "pass": false,
+          "violations_total": 7,
+          "counts_by_type": {
+            "pdb_id_overlap": 1,
+            "ligand_exact_inchikey_overlap": 3,
+            "sequence_component_overlap": 3
+          }
+        },
+        "historical_pdb_overlap": "3h0a",
+        "historical_ligand_overlaps": [
+          "CSFKTRORRCGDRY-XLIONFOSSA-N",
+          "ZWYPXJQSZOXLSP-NQIIRXRSSA-N",
+          "YNZFFALZMRAPHQ-SYYKKAFVSA-N"
+        ]
+      },
+      "v2_governance_pass": true,
+      "v2_governance_violations": 0,
+      "v2_governance_checked_split_pairs": 6,
+      "v2_governance_counts_by_type_all_zero": true,
+      "old_v1_manifest_preserved_sha256": "bcc12c23c836ab4ef35de197969048504c12ee8a9e59b291e66298b4dfd0aa25",
+      "summary": "Single unified multi-modal split assignment over all 71 clean groups (both tiers, both Kd/Ki) sliced for reporting only; independent post-assignment audit and W2 governance verifier both PASS with 0 violations across every split pair/tier/assay. Original Stage 1 v1 manifest preserved untouched and still FAILS when checked by the new verifier, proving the checker catches the real historical P0-01 defects.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py"
+      ]
+    },
+    "G4_LEAKAGE_AUDIT": {
+      "status": "FAIL",
+      "summary": "Real MMseqs2 15-6f452 + RDKit + PDB/RR7 audit executed; retained new-G4 v2 split has zero cross-split leakage and all 71 retained clean groups have zero prior-cohort flags; however RR7 cross-cohort audit of existing R3.5 train vs eval finds real span-based full-chain >=0.30 pairs (597; legacy alnlen 611), identical sequence-hash pairs (31), and gap-inflated pairs (63), with large 3D chain-role/prior-side 3D unknown scope. Overall leakage audit remains FAIL / not certifiable.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json"
+      ]
+    },
+    "RR7": {
+      "status": "FAIL_INCOMPLETE",
+      "rr7_verdict": "FAIL",
+      "rr7_audit_complete": false,
+      "raw_m8_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8",
+      "raw_m8_sha256": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+      "raw_m8_unchanged": true,
+      "total_hits": 73041,
+      "local_fident_ge_0_30_hits": 54559,
+      "span_full_chain_hits_ge_0_30_cov_0_80": 597,
+      "legacy_alnlen_full_chain_hits": 611,
+      "legacy_minus_span_difference": 14,
+      "identical_sequence_hash_pairs": 31,
+      "gap_inflated_alnlen_gt_len": {
+        "definition": "alnlen > qlen or alnlen > tlen",
+        "total_hits": 274,
+        "fident_ge_0_30": 70,
+        "legacy_full": 63,
+        "span_full": 63
+      },
+      "max_fident_observed": 1.0,
+      "train_sequences": 2853,
+      "eval_sequences": 632,
+      "span_pairs_by_eval_cohort": {
+        "CASF-2016-285": 72,
+        "PoseBusters-120": 176,
+        "PB-Unseen-100": 151,
+        "Sealed-R3-180": 47,
+        "Sealed-R4-Drug-120": 146,
+        "LIT-PCBA-10": 9
+      },
+      "chain_role_separation": {
+        "local_3d_sources": "459 G4 candidate CIFs (458 classified; 5UPJ unclassified) + 300 Sealed-R3/R4 local cases (179+120 classified); train R3.5 0 local 3D files",
+        "prior_sequences_roles": {
+          "actual_ligand_contacting_target_chain": 252,
+          "non_contact_or_auxiliary_co_complex_chain": 14,
+          "unknown_no_3d_local": 3188,
+          "mixed_role_sequences": 69
+        },
+        "span_597_pair_role_matrix": {
+          "both_unknown": 390,
+          "pairs_with_any_unknown": 581,
+          "both_actual_contacting": 16,
+          "pairs_at_least_one_side_actual_contacting": 207,
+          "pairs_both_non_contact_or_auxiliary": 0,
+          "pairs_with_any_mixed_role_sequence": 42
+        },
+        "legacy_611_pair_role_matrix": {
+          "both_unknown": 402,
+          "pairs_with_any_unknown": 595,
+          "both_actual_contacting": 16,
+          "pairs_at_least_one_side_actual_contacting": 209,
+          "pairs_both_non_contact_or_auxiliary": 0,
+          "pairs_with_any_mixed_role_sequence": 43
+        }
+      },
+      "ligand_level_rr7_audit": {
+        "train_nonempty_inchikeys": 4341,
+        "eval_union_inchikeys": 1058,
+        "exact_inchikey_overlap_pairs": 170,
+        "exact_canonical_smiles_overlap_pairs": 170,
+        "missing_descriptors": 0,
+        "ecfp4_tanimoto_ge_0_85_pairs": 453,
+        "ecfp4_same_inchikey_pairs": 170,
+        "ecfp4_nonidentical_inchikey_pairs": 283,
+        "ecfp4_max_tanimoto": 1.0,
+        "per_cohort_exact_ik_overlap": {
+          "CASF-2016-285": 59,
+          "PoseBusters-120": 83,
+          "PB-Unseen-100": 79,
+          "Sealed-R3-180": 43,
+          "Sealed-R4-Drug-120": 41,
+          "LIT-PCBA-10": 9
+        },
+        "scope_caveat": "Cohort ligand sets include all RCSB nonpolymer chem_comp descriptors (common solvents/buffers/ions/metabolites/cofactors), so overlaps are not all active drug-like ligand leakage; LIT-PCBA full 1,565,523-row library NOT re-scanned in RR7 (UNKNOWN).",
+        "lit_full_library_rescanned": false
+      },
+      "funnel_2616_to_577_diagnostic": {
+        "candidate_endpoint_records": 2627,
+        "ligand_matched_records": 2616,
+        "no_ligand_match_records": 11,
+        "sequence_verified_records": 577,
+        "no_verifying_sequence_match_records": 2039,
+        "verified_sequence_match_occurrences": 1184,
+        "ligand_matched_pdb_occurrences_sequence_mismatch": 64671,
+        "exact_mismatch_occurrence_categories": {
+          "not_exact_not_containment_both_ge_20aa": 64397,
+          "pdb_polymer_entities_all_lt_20aa": 274
+        },
+        "approximate_200_record_sample": {
+          "approximate_not_exact": true,
+          "near_ge_0_9_5mer_containment": 34,
+          "related_0_6_0_9_5mer_containment": 10,
+          "weak_related_0_3_0_6_5mer_containment": 6,
+          "unrelated_lt_0_3_5mer_containment": 150
+        },
+        "interpretation": "Strict sequence verification drops 2039 records; approximate sample indicates false-rejection risk from construct/isoform/numbering/mutation/entity-choice mismatches (34/200 near >=0.9 5-mer containment), sample-based estimate not exact all-record rate."
+      },
+      "does_not_claim": [
+        "does NOT claim all 597 span or 611 legacy full-chain pairs are confirmed ligand-binding target-chain leaks",
+        "does NOT claim prior locked audit max 0.299401 was arithmetically wrong without matching population/definition",
+        "does NOT claim R3.5 is invalidated",
+        "does NOT claim binding-site 3D coverage is complete",
+        "does NOT claim LIT-PCBA full ligand library was re-scanned in RR7"
+      ],
+      "summary": "RR7 re-aggregated from unchanged raw search.m8 via shared core: span full-chain 597 vs legacy alnlen 611, identical 31, gap-inflated 63, max fident 1.0; chain roles mostly UNKNOWN_NO_3D_LOCAL (581/597 pairs include unknown; 16 both actual contacting; 0 both non-contact); ligand-level exact InChIKey/SMILES 170 each and ECFP4>=0.85 453 pairs (mostly RCSB nonpolymer descriptors, common-ligand caveat); verdict honestly FAIL/INCOMPLETE with exact unknowns; R3.5 not declared invalidated.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.md"
+      ]
+    },
+    "G4_TIER_A_STRICT": {
+      "status": "BLOCKED",
+      "G4_TIER_A_STRICT_PASS": false,
+      "failed_checks": [
+        "binding_site_coverage_not_verified_3d_complete",
+        "tier_a_eval_min_n_not_met"
+      ],
+      "blocking_reasons": [
+        "Binding-site 3D coverage status is 'PARTIAL_3D_SITE_UNVERIFIED', not 'VERIFIED_3D_COMPLETE'.",
+        "Tier-A independent_eval counts {'Kd': 1, 'Ki': 4} do not satisfy max >= 200 (max=4)."
+      ],
+      "checks": {
+        "license_cleared": true,
+        "license_rejected_leaked_zero": true,
+        "mmseqs_attestation_ok": true,
+        "leakage_audit_executed": true,
+        "retained_leakage_zero": true,
+        "unified_split_audit_pass": true,
+        "unified_split_violations_zero": true,
+        "binding_site_coverage_verified_3d_complete": false,
+        "tier_a_eval_min_n_met": false
+      },
+      "tier_a_independent_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      },
+      "max_tier_a_eval_count": 4,
+      "min_eval_n": 200,
+      "binding_site_3d_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED",
+      "summary": "Dynamic fail-closed gate on real W1 outputs returns BLOCKED (no hardcoded booleans): license cleared + MMseqs2 attestation ok + real leakage audit executed + retained prior/v2 leakage zero + unified v2 splits clean, but binding-site 3D coverage is PARTIAL_3D_SITE_UNVERIFIED and Tier-A eval N max 4 < 200. No surrogate fallback.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json"
+      ]
+    },
+    "G4_TIER_B_RELAXED": {
+      "status": "DIAGNOSTIC_ONLY",
+      "promoted_to_G4_PASS": false,
+      "independent_eval_counts": {
+        "Kd": 1,
+        "Ki": 6
+      },
+      "inclusive_superset_counts": {
+        "Kd": {
+          "clean_groups_all_condition_tiers": 15,
+          "tier_a_strict_count": 5,
+          "tier_b_relaxed_conditions_count": 10
+        },
+        "Ki": {
+          "clean_groups_all_condition_tiers": 56,
+          "tier_a_strict_count": 33,
+          "tier_b_relaxed_conditions_count": 23
+        }
+      },
+      "summary": "Tier-B Relaxed-Conditions diagnostic only, never promoted to Tier-A Strict G4 PASS without separate owner approval.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json"
+      ]
+    },
+    "G6_SEALED_R5_LOCK1": {
+      "status": "BLOCKED",
+      "block_reason": "FEWER_THAN_HARD_MIN_100_CLEAN_CANDIDATES_AFTER_ALL_FROZEN_FILTERS_NO_WEAKENING",
+      "clean_counts_after_LIT": {
+        "mmseqs2_default_fident_strict_after_LIT": 47,
+        "mmseqs2_seq_id_mode_shorter_after_LIT": 89,
+        "global_pairwise_verified_after_LIT": 82
+      },
+      "hard_min_required": 100,
+      "target_n": 150,
+      "best_mode_clean_count": 89,
+      "binding_site_3d_verification_status": "PARTIAL_3D_SITE_UNVERIFIED",
+      "binding_site_true_crystal_3d_site_refs": 308,
+      "binding_site_full_chain_fallback_refs_unknown": 4775,
+      "vault": {
+        "path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault",
+        "locked_v1_exists": false,
+        "sealed_r5_manifest_sha256": null,
+        "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+        "vault_size_bytes": 742821827,
+        "candidate_files_cached": 2947
+      },
+      "runs": {
+        "docking_runs_executed": 0,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0
+      },
+      "zero_hardcoded_outcomes": true,
+      "stage1_artifact_discrepancy_note": "Dynamically reproducing the old Stage-1 count 47 matches the Stage-1 artifact mode (short-mode base rejections + default mm_full rejection + LIT: pre-LIT 56 -> 47); the literal strict mm_site.tsv base variant gives pre-LIT 55 -> post-LIT 46, reported transparently rather than forcing 47. All 78/80 old-evidence compared fields match; mismatches are old candidate_inventory_manifest.sha256 recorded value vs actual on-disk file hash and RDKit version string formatting only.",
+      "summary": "G6 candidate audit and evidence fully regenerated in 10.52s from git-tracked pipeline + cached raw data: funnel 14,146 entries -> 3,166 prefilter -> 2,800 downloaded/audited -> 837 structural pass -> 772 PoseBusters 0.3.1 crystal self-check pass -> frozen-protocol clean counts 47/89/82, all < hard min 100. Binding-site reference coverage honestly split: 308 true crystal 3D site refs (VERIFIED_3D_CRYSTAL_COORDS) vs 4,775 full-chain fallback refs status UNKNOWN -> PARTIAL_3D_SITE_UNVERIFIED. Lock-1 NOT sealed: locked_v1 absent, lock_state=LOCK1_NOT_SEALED_BLOCKED, sealed manifest null, zero runs.",
+      "expansion_feasibility_summary": {
+        "status": "HYPOTHESIS_SENSITIVITY_ONLY_NOT_APPLIED_TO_STAGE1",
+        "ligand_instance_not_one_subtypes": {
+          "symmetric_homomultimer": 128,
+          "same_chain_or_asymmetric_pockets": 61,
+          "multi_ligand_heterogeneous_nonpolymer": 823,
+          "other_or_unparseable": 0
+        },
+        "symmetric_homomultimer_rescue_hypothesis": {
+          "n_candidates": 128,
+          "structural_pass": 88,
+          "posebusters_pass": 83,
+          "post_LIT_clean_default": 0,
+          "post_LIT_clean_short": 2,
+          "post_LIT_clean_global": 1,
+          "union_totals_default_short_global": [
+            47,
+            91,
+            83
+          ],
+          "still_below_hard_min_100": true
+        },
+        "remaining_366_undownloaded_metadata_only": "Exact metadata stats + audited-rate estimates only; no downloads; 287 metadata-clean candidates, 20 PDB overlap with all prior/G4, 73 exact ligand / 75 Tanimoto>=0.85 overlap; not audited.",
+        "g4_exclusion_scope_contract_change_sensitivity_NOT_APPLIED": {
+          "full_raw_17075_pool": "frozen counts 47/89/82, net gain 0",
+          "verified_455_pdb_scope": "net gain +11/+26/+40 -> 58/115/122",
+          "clean_71_group_scope": "net gain +11/+27/+32 -> 58/116/114"
+        }
+      },
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.json"
+      ]
+    },
+    "G6_CLUSTER_DIVERSITY": {
+      "status": "SENSITIVITY_REPORTED_NOT_APPLIED_TO_STAGE1",
+      "table": [
+        {
+          "definition": "A_local_fident_ge_0.30_unconstrained_coverage",
+          "cluster_count": 58,
+          "largest_cluster": 603,
+          "edges": 7165
+        },
+        {
+          "definition": "B_unified_full_chain_span_coverage_ge_0.80_fident_ge_0.30",
+          "cluster_count": 225,
+          "largest_cluster": 68,
+          "edges": 4240
+        },
+        {
+          "definition": "B_legacy_alnlen_ratio_diagnostic_only",
+          "cluster_count": 223,
+          "largest_cluster": 68,
+          "edges": 4266,
+          "note": "diagnostic only; gap-inflated alnlen predicate; never drives canonical splits/clusters"
+        }
+      ],
+      "unified_span_rejection_vs_local": {
+        "span_full_chain_rejected_queries": 581,
+        "local_fident_rejected_queries": 702,
+        "legacy_alnlen_rejected_queries": 586,
+        "post_LIT_clean_unified_span_sensitivity": {
+          "short_mode_base": 120,
+          "default_strict_base": 118,
+          "note": "CONTRACT_CHANGE_SENSITIVITY_NOT_APPLIED_TO_STAGE1; would meet hard-min 100 only if protocol changed"
+        }
+      },
+      "note": "Local fident>=0.30 unconstrained clustering chains candidates via short-domain/local hits (largest 603; not evidence of a single series deposition or single full-chain homolog). Unified span-coverage clustering splits into 225 clusters max 68 (legacy alnlen diagnostic 223/68). Applied Stage-1 Lock-1 protocol remains frozen local/global modes (clean 47/89/82) and stays BLOCKED.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.json"
+      ]
+    },
+    "GOVERNANCE_FAIL_CLOSED": {
+      "status": "PASS",
+      "summary": "All P0-02/P1-04 hardcoded verdict booleans removed: G4 verdict computed dynamically from raw license audit, real MMseqs2 receipt/meta/output SHA checks, prior/v2 leakage flags, and binding-site coverage status; evaluate_g4_promotion_gate dynamic 9-check fail-closed gate matches W1 evidence 100% (real output BLOCKED with exact failed_checks); evaluate_g6_evidence_integrity and G6 builder summarize_blocked_status fail closed (missing runs key => 'UNKNOWN' + BLOCKED; empty/partial/True/non-bool claim_flags => claim_flags_all_false=False + BLOCKED; missing top-level fields => missing_fields + BLOCKED); pure stdlib core/governance zero-Torch/zero-RDKit; 109 adversarial regression tests pass (P0-01a/b/c/d, P0-02, P0-03, P1-01, P1-03, P1-04), 0 skipped on merged main.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py"
+      ]
+    },
+    "END_TO_END_REPRODUCIBILITY": {
+      "status": "PASS",
+      "summary": "All 4 out-of-git G6 scripts (pb_filter.py, analyze_leakage2.py, global_verify.py, build_evidence.py) consolidated into version-controlled step11_g6_sealed_r5_pipeline.py with script_to_function_map; all outcome counts/clusters/overlaps/verdicts computed dynamically from raw cached inputs using shared core for span coverage and components. Live merged-main regeneration of build_g6_evidence completed in 10.52s, reproduced clean counts 47/89/82 and cluster sensitivity 58/603 vs 225/68, kept raw input hashes unchanged, created no locked_v1, executed zero docking/inference/RMSD. G4 unified v2 splits rebuilt from cached raw MMseqs2/contact/ligand data with old v1 manifest untouched; no network/downloads/sealing.",
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_g4_g6_scorecard.json"
+      ]
+    },
+    "STAGE2_TRAINING_AUTHORIZED": {
+      "status": false,
+      "authorized": false,
+      "summary": "Explicit owner approval required; Stage 1.1 hard stop; G4 and G6 remain BLOCKED; no training/R4.1/GPU/Sealed-R5 evaluation."
+    }
+  },
+  "coordinator_cross_verification": {
+    "merged_main_tests": {
+      "command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
+      "passed": 206,
+      "failed": 0,
+      "skipped": 1,
+      "skipped_reason": "old Stage-1 locked_v1 absence skip (expected for BLOCKED)",
+      "adversarial_regression_only": {
+        "passed": 109,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "live_verify_unified_split_independence": {
+      "old_v1_raw_records_real_edges": {
+        "pass": false,
+        "violations": 12,
+        "counts_by_type": {
+          "pdb_id_overlap": 1,
+          "ligand_exact_inchikey_overlap": 3,
+          "sequence_component_overlap": 3,
+          "binding_site_overlap": 1,
+          "ligand_ecfp4_tanimoto_overlap": 4
+        }
+      },
+      "old_v1_enriched_canonical_smiles_real_edges": {
+        "pass": false,
+        "violations": 15,
+        "counts_by_type": {
+          "pdb_id_overlap": 1,
+          "ligand_exact_inchikey_overlap": 3,
+          "ligand_exact_canonical_smiles_overlap": 3,
+          "sequence_component_overlap": 3,
+          "binding_site_overlap": 1,
+          "ligand_ecfp4_tanimoto_overlap": 4
+        }
+      },
+      "new_v2_manifest_real_edges": {
+        "pass": true,
+        "violations": 0,
+        "counts_by_type_all_zero": true,
+        "split_pairs_checked": 6,
+        "records_checked": 71,
+        "records_without_canonical_smiles": 0
+      }
+    },
+    "live_evaluate_g4_promotion_gate": {
+      "verdict": "BLOCKED",
+      "G4_TIER_A_STRICT_PASS": false,
+      "failed_checks": [
+        "binding_site_coverage_not_verified_3d_complete",
+        "tier_a_eval_min_n_not_met"
+      ],
+      "tier_a_eval_counts": {
+        "Kd": 1,
+        "Ki": 4
+      },
+      "binding_site_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED"
+    },
+    "live_evaluate_g6_evidence_integrity": {
+      "status": "BLOCKED",
+      "blocked": true,
+      "integrity_ok": true,
+      "runs": {
+        "docking_runs_executed": 0,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0
+      },
+      "claim_flags_all_false": true,
+      "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+      "locked_v1_exists": false
+    },
+    "live_builder_summarize_blocked_status_equivalent": true,
+    "live_g6_pipeline_regeneration": {
+      "elapsed_sec": 10.52,
+      "raw_inputs_unchanged": true,
+      "clean_counts_match_regenerated": true,
+      "status": "BLOCKED",
+      "lock_state": "LOCK1_NOT_SEALED_BLOCKED",
+      "locked_v1_exists": false,
+      "runs_all_zero": true,
+      "claim_flags_all_false": true
+    },
+    "core_reexports_identical_function_objects": [
+      "step11_g4_bindingdb_pipeline",
+      "step11_g6_sealed_r5_builder",
+      "step11_g6_sealed_r5_pipeline"
+    ],
+    "static_checks": {
+      "ruff_changed_python_files": "All checks passed (0 errors)",
+      "git_diff_check_origin_main_to_head": "clean",
+      "repository_hygiene": "pass (changed_count=35, tracked_count=8876)",
+      "protected_workflow_r4_rust_native_physics_version_diff": 0,
+      "version": "v0.13.0-beta",
+      "zero_torch_probe": "PASS (core, governance, G4 pipeline, G6 builder, G6 pipeline import with torch=None; no import torch)",
+      "old_stage1_manifest_sha256_unchanged": "bcc12c23c836ab4ef35de197969048504c12ee8a9e59b291e66298b4dfd0aa25",
+      "old_stage1_evidence_untouched": true,
+      "locked_v1_absent": true
+    }
+  },
+  "persistent_data": {
+    "g4_persistent_root": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/",
+    "g4_persistent_size": "447M",
+    "g4_new_versioned_derived_outputs": [
+      "cache/unified_splits_v2_result.json",
+      "cache/rr7_stage1_1_audit_result.json",
+      "cache/funnel_sequence_mismatch_diagnostic_v2.json",
+      "cache/license_raw_audit_v2.json",
+      "mmseqs/g4_clean_seq_self_align_v2/"
+    ],
+    "g6_vault_root": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/",
+    "g6_vault_size": "715M",
+    "g6_derived_work_dir": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/step11_stage1_1/",
+    "g6_locked_v1_exists": false,
+    "mmseqs_tool_dir": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/",
+    "handoff_files": [
+      "/tmp/step11_stage1/mmseqs_ready.json",
+      "/tmp/step11_stage1/g4_exclusion_pool.json"
+    ],
+    "raw_binaries_or_data_in_git": false,
+    "disk_free_gib": 120,
+    "gpu_jobs": 0,
+    "resources_caps": {
+      "cpu_total_cap_threads": 16,
+      "ram_cap_gib": 20,
+      "disk_free_min_gib": 25,
+      "within_caps": true
+    }
+  },
+  "residual_risks": [
+    "G4 Tier-A Strict remains BLOCKED: binding-site 3D coverage PARTIAL_3D_SITE_UNVERIFIED (candidate contacts 116/123; prior-side 3D contact refs 0/5084) and Tier-A independent_eval N max 4 < 200 (Kd 1, Ki 4). No surrogate fallback / no threshold weakening.",
+    "G4 RR7 remains FAIL_INCOMPLETE: real span full-chain pairs 597 (legacy 611), identical 31, gap-inflated 63; chain-role 3D verification limited to local structures (581/597 pairs include UNKNOWN_NO_3D_LOCAL; 16 both actual contacting; 0 both non-contact); ligand-level overlaps 170 exact IK/SMILES and 453 ECFP4>=0.85 pairs include common RCSB nonpolymer components and LIT full library was not re-scanned; prior locked 0.299401 population/definition unreconciled; R3.5 not invalidated. Owner review required.",
+    "G4 v2 unified split merges 1 modal component pair via 4 shared-verified-PDB-ID constraint edges beyond the 5 frozen typed modalities (1j3i/1j3k/3h0a/7wv9); transparently documented, 0 cross-split PDB overlap. Original v1 manifest preserved and fails historical audit.",
+    "G4 funnel 2616->577 diagnostic: strict sequence verification drops 2039 records; approximate 200-record sample shows 34/200 near >=0.9 5-mer containment (false-rejection risk from isoform/construct/numbering/mutation/entity choice); sample-based not exact all-record rate.",
+    "G6 Sealed-R5 Lock-1 remains BLOCKED under frozen protocol: clean counts 47/89/82 < hard min 100; binding-site status PARTIAL_3D_SITE_UNVERIFIED (308 true crystal 3D refs vs 4775 full-chain fallback UNKNOWN); locked_v1 absent, sealed manifest null, 0 runs. Expansion hypotheses (symmetric homomultimer rescue union 47/91/83 <100; unified span sensitivity post-LIT 120/118; G4 verified-455 scope net gains +11/+26/+40; 366 undownloaded metadata estimate) are contract-change sensitivities NOT applied; require explicit owner protocol approval before rerun.",
+    "G6 Stage-1 artifact discrepancy transparently documented: old clean count 47 reproduced by Stage-1 artifact mode (short-mode base + default mm_full + LIT, pre-LIT 56->47), while literal strict mm_site base gives 55->46; old candidate_inventory_manifest.sha256 recorded b6d35a... differs from actual on-disk compact manifest hash b5d654... (mtime unchanged); RDKit version string formatting differs only.",
+    "G4 license provenance CONDITIONAL_PASS: raw BindingDB direct-curation label 'Curated from the literature by BindingDB' is mapped fail-closed to canonical BindingDB CC BY 4.0; no independent legal review.",
+    "All claim flags remain False; Stage 2 training/evaluation NOT authorized; no push/PR/tag; all 3 workers remain alive for future turns."
+  ]
+}
