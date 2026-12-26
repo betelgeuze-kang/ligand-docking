@@ -2,12 +2,13 @@
 
 - **Status:** `DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL`
 - **Lock-1:** **NOT sealed**; `locked_v1/` **does not exist** (`locked_v1_exists = false`); `vault_sealed = false`; `sealed_r5_manifest_sha256 = null`.
-- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, W3 branch `feat/step11-s2-w3-p4-corpus-audit-and-doc`).
+- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, integrated branch `feat/step11-stage2-sealed-r5-protocol-v2` combining W1 + W2 + W3).
+- **Canonical Contract Digest:** `protocol_sha256 = cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` (`benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json`, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`).
 - **Historical v1 record (preserved 100% untouched):** `docs/protocols/SEALED_R5_PREREGISTRATION.md` (SHA-256 `6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195`, 8,275 bytes). This v2 draft does **not** modify v1 or any Stage 1.4/1.5 evidence/cache; v1 remains the frozen historical record of the `BLOCKED_HARD_MIN_NOT_MET` result.
 - **Claim flags (all `False`):** `claim_safe = false`, `calibrated = false`, `scientifically_validated = false`, `scientific_validity_green = false`, `product_qualified = false`.
 - **Governance status:** `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`, `STAGE2_TRAINING_AUTHORIZED = false`.
-- **Zero-run / non-sealing guard:** no Sealed-R5 docking, rescoring, model training, model inference, RMSD evaluation, GPU job, network call, mmCIF download, Torch import, or vault seal was performed to draft this protocol. W3's read-only P4/P5 residual-leakage audit used pinned local MMseqs2 `15-6f452` (`sha256 190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7`, `<= 2` threads) and local RDKit caches only; see `benchmarks/docking_search_v2/evidence/step11_stage2_w3_p4_corpus_audit.json` / `.md`.
-- **Approval gate:** this document is a proposal, not a seal. Owner approval plus injection of the W1 and W2 sync blocks below is required before any Lock-1 build or training action.
+- **Zero-run / non-sealing guard:** no Sealed-R5 docking, rescoring, model training, model inference, RMSD evaluation, GPU job, mmCIF download, Torch import, or vault seal was performed to draft this protocol. W1 fetched RCSB Search API v2 + GraphQL metadata-only (2023/2022/2021, 0 mmCIF downloads) and ran local MMseqs2 `15-6f452` (`<= 2` threads); W2 ran pure-stdlib contract/SAP verification; W3 ran read-only local MMseqs2 `15-6f452` (`<= 2` threads) + RDKit P4/P5 residual-leakage audit.
+- **Approval gate:** this document is a proposal, not a seal. W1 and W2 sync blocks are now injected and SHA-256-verified; explicit **owner policy decision & approval** is required before any Lock-1 build or training action because W1 proved that no temporal window through `2021-01-01T00:00:00Z` reaches `>= 150` projected realized clusters under governing `strict_current_g4_scope` Span B without weakening filters.
 
 ---
 
@@ -75,7 +76,7 @@ Every v1 invariant below is carried into v2 **100% identical** (or stricter wher
 | 2 | Experimental method | `exptl.method == "X-RAY DIFFRACTION"` | Identical | identical |
 | 3 | Resolution | `rcsb_entry_info.resolution_combined <= 2.5` Å | Identical | identical |
 | 4 | Non-polymer presence | `rcsb_entry_info.nonpolymer_entity_count >= 1` | Identical | identical |
-| 5 | Temporal cutoff | `rcsb_accession_info.initial_release_date >= 2025-01-01T00:00:00Z` | Multi-year window `initial_release_date >= selected_cutoff` (see §4; selected cutoff `[TBD_SYNC_FROM_W1]`) | **only temporal relaxation** |
+| 5 | Temporal cutoff | `rcsb_accession_info.initial_release_date >= 2025-01-01T00:00:00Z` | Multi-year window `initial_release_date >= selected_cutoff` (see §4; W1 earliest >=100+margin median cutoff `2021-01-01T00:00:00Z`; owner decision required for >=150) | **only temporal relaxation** |
 | 6 | R-free | `R_free <= 0.28`; missing/unparseable R_free fails closed | Identical | identical |
 | 7 | Ligand identity | CCD non-polymer entity, RDKit-valid, single fragment | Identical | identical |
 | 8 | Ligand size/rotors | Heavy atoms 10–60; MW 150–750 Da; rotatable bonds 0–15 | Identical | identical |
@@ -108,25 +109,35 @@ Protocol v2 replaces the single-year v1 cutoff with a **pre-registered multi-yea
 - If no evaluated cutoff projects >=150 clean independent binding-chain clusters under strict scope, **Lock-1 remains BLOCKED**; Protocol v2 does not authorize a weakened fallback.
 - Feasibility projections are metadata/sequence-level upper bounds only; the actual count is determined only by the full Lock-1 pipeline (prefilter → download → crystallography → PoseBusters 0.3.1 → zero-leakage → attribution → one-per-cluster selection). Hard minimum 100 is necessary but **not sufficient**: the preregistered target is >=150; failure to reach the target is reported honestly as BLOCKED rather than lowering the target.
 
-### 4.2 W1 feasibility sync block (coordinator integration required)
+### 4.2 W1 multi-year feasibility evidence (SYNCED)
 
-<!-- BEGIN TBD_SYNC_FROM_W1 -->
-> **[TBD_SYNC_FROM_W1: multi-year 2022-2025 cluster feasibility table and selected cutoff]**
->
-> Coordinator must inject W1's exact, SHA-256-bound multi-year feasibility table here before owner approval / Lock-1 build:
->
-> | Metric (strict_current_g4_scope unless noted) | 2022 | 2023 | 2024 (recomputed anchor: 65 novel prefilter-passing clusters / 759 novel total) | 2025 (v1 anchor: 14,146 entries / 3,166 prefilter / 66 Span B / 68 union) | Cumulative 2022–2025 selected window |
-> |---|---|---:|---:|---:|---:|---:|
-> | RCSB entries matching query | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | 6,426 (recorded anchor) | 14,146 (recorded anchor) | `[TBD_SYNC_FROM_W1]` |
-> | Prefilter-passing entries / ligands | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | 1,513 / 1,540 (recorded anchor) | 3,166 / 3,333 (recorded anchor) | `[TBD_SYNC_FROM_W1]` |
-> | Unique new sequences vs prior universe | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | 3,375 new / 3,958 total | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` |
-> | Novel independent span clusters (total) | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | 759 (recorded anchor) | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` |
-> | Novel clusters with prefilter-passing entries (upper bound) | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | 65 (recorded anchor) | 66 Span B / 68 union (audited anchors) | `[TBD_SYNC_FROM_W1]` |
-> | Verified_g4_scope sensitivity (NOT governing) | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` | `[TBD_SYNC_FROM_W1]` |
-> | **Selected cutoff** | — | — | — | — | **`[TBD_SYNC_FROM_W1: selected_cutoff]`** |
->
-> W1 must also provide: query JSON SHA-256, per-year metadata cache SHA-256, MMseqs2 `15-6f452` binary SHA-256, search command/flags, cluster graph construction rule (Span B full-chain + attribution), and explicit statement of whether each year's `strict_current_g4_scope` count can reach >=150 without weakening any filter. Until this block is injected and owner-approved, `selected_cutoff = TBD` and Lock-1 cannot be built or sealed.
-<!-- END TBD_SYNC_FROM_W1 -->
+<!-- BEGIN SYNCED_FROM_W1 -->
+Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_w1_protocol_v2_feasibility.json` (SHA-256 `2628862c1322e964cf0a4a5d7a13da10194df9cec8168d697fd6a2f1102c9836`, 270,378 B) and `.md` (SHA-256 `304f3559a92e3e1b094fd74148aa5e18ac2aa79e3a75b9ceeed802d2648b860b`), using pinned MMseqs2 `15-6f452` (binary SHA-256 `190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7`, 2 threads; query FASTA `f8744ea5d9ddedbd776126f9bc0a10eb36a6e3bbb6afe59f7f8efb233add5204`, 3,182 seqs; target FASTA `139cdf3b1a2ac1f4136535183ef84b65af2a8052e1b1c559a61210cb2b812e75`, 5,982 seqs; 195,554 rows; 0 mmCIF downloads).
+
+- **Per-year RCSB metadata fetched (provenance-bound):**
+  - 2025 (frozen cache verified): 14,146 entries → 3,166 prefilter-passing entries (3,333 ligands).
+  - 2024 (frozen cache verified): 6,426 entries → 1,513 prefilter-passing entries (1,540 ligands).
+  - 2023 (fetched, query SHA-256 `d916d1725ae782a83a7c8f83bf26a18ad76a89ac895fea42482449450e21cda4`): 6,817 entries → 1,513 prefilter-passing entries (1,548 ligands).
+  - 2022 (fetched, query SHA-256 `830a603023edc01b1cfaa359eba57464b71ac8b9ce02857cec4404c734c15032`): 6,938 entries → 1,628 prefilter-passing entries (1,702 ligands).
+  - 2021 (fallback extension fetched, query SHA-256 `6d91bba42f45664728b1fe2b02e5ee4c18f09a64e29dfa61b2a63fedb6dae905`): 6,284 entries → 1,303 prefilter-passing entries (1,336 ligands).
+- **Unaudited 327 / 366 post-2025 entries:** under governing `strict_current_g4_scope` Span B, **0 novel independent clusters** beyond audited baseline `772 ∪ 313 ∪ 39` + prior/G4 references (verified sensitivity: **1** novel cluster).
+
+#### Cumulative novel prefilter-passing independent clusters & projected realized yields (`sum(1 - (1 - p_entry)^k)`)
+
+| Cumulative window | Cutoff (`initial_release_date >=`) | Governing `strict_current_g4_scope` Span B novel entries / clusters | Strict Span B projected realized (cons. / median / opt.) | Strict Span A clusters | Strict Local clusters | Sensitivity `verified_g4_scope` Span B novel entries / clusters | Verified Span B projected realized (cons. / median / opt.) |
+|---|---|---:|---|---:|---:|---:|---|
+| `2025_only` | `2025-01-01T00:00:00Z` | 541 / **141** | 52.79 / 58.28 / 62.55 | 110 | 36 | 619 / 156 | 61.57 / 67.79 / 71.28 |
+| `2024_2025` | `2024-01-01T00:00:00Z` | 733 / **197** | 71.57 / 79.32 / 85.38 | 156 | 57 | 831 / 215 | 82.75 / 91.46 / 96.35 |
+| `2023_2025` | `2023-01-01T00:00:00Z` | 873 / **240** | 86.81 / 96.34 / 103.77 | 194 | 64 | 994 / 264 | 101.33 / 112.15 / 118.22 |
+| `2022_2025` | `2022-01-01T00:00:00Z` | 976 / **279** | 98.75 / 109.79 / 118.41 | 225 | 73 | 1,122 / 316 | 117.72 / 130.65 / 137.92 |
+| `2021_2025` | `2021-01-01T00:00:00Z` | 1,079 / **311** | **110.94 / 123.29 / 132.91** | 249 | 77 | 1,249 / 353 | **132.75 / 147.27 / 155.41** |
+
+- **Empirical attrition model:** strict Span B `p_entry = 0.1899 / 0.2214 / 0.2473` (conservative / empirical-median / optimistic), calibrated from Stage-1.1 structural `837/2800 = 29.89%`, Stage-1.4 structural `10/39 = 25.64%`, PoseBusters 0.3.1 `772/837 = 92.23%`, and residual site/LIT survival `167/208 = 80.29%` (`187/226 = 82.74%` verified).
+- **W1 Verdict (`PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; 2021_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY`):**
+  - **No evaluated temporal cutoff through `2021-01-01T00:00:00Z` projects `>= 150` realized independent clusters under governing `strict_current_g4_scope` Span B** (maximum optimistic projection `132.91 < 150`).
+  - `2021-01-01T00:00:00Z` is the earliest cutoff that clears **`HARD_MIN_N = 100` in all scenarios** (`110.94–132.91`) and `>= 120` (>20% margin) in the empirical-median (`123.29`) and optimistic (`132.91`) scenarios.
+  - Reaching `>= 150` without weakening structural/leakage thresholds requires an explicit **owner policy decision** among: (a) extending temporal cutoff earlier than 2021 under strict zero-leakage (`<30%` seq / `<40%` site / `<0.85` ECFP4 / 0 PDB overlap), (b) adopting `2021-01-01T00:00:00Z` with a formally pre-registered hard-min `>= 100` / target `120+` strict-scope cohort (accepting `11.5–13.5%p` exact McNemar MDE), or (c) pre-registering a non-weakening contract clarification on `verified_g4_scope` (where `2021–2025` projects `132.75–155.41`) and/or deterministic homomeric symmetric-copy primary-chain extraction (still `occupancy=1.0`, non-covalent, PB 0.3.1 100%). Lock-1 remains **BLOCKED** pending owner selection.
+<!-- END SYNCED_FROM_W1 -->
 
 ---
 
@@ -180,11 +191,13 @@ P2-01 found 42 multi-cluster evaluation PDBs whose deterministic SHA-256 lexicog
 
 ### 6.2 Deterministic attribution and tie-break
 
-- If coordinates, ligand heavy atoms, chain IDs, or a contacting chain's sequence are missing/unresolvable, or if `C` is empty, the attribution is **`UNKNOWN`** and the candidate is **fail-closed excluded** from Lock-1 clean manifest (never silently assigned or defaulted to a chain).
-- For each chain `c in C`, compute:
-  1. `contact_residue_count(c)` = number of distinct polymer residues in `c` with any non-hydrogen heavy atom `<= 5.0 Å` from any ligand heavy atom;
-  2. `contact_atom_pair_count(c)` = number of `(chain heavy atom, ligand heavy atom)` pairs with distance `<= 5.0 Å`.
-- **Tie-break order (strict, deterministic, outcome-blind):** (i) maximize `contact_residue_count`; (ii) maximize `contact_atom_pair_count`; (iii) lexicographically smallest `auth_asym_id` (chain ID); (iv) lexicographically smallest `label_asym_id`; (v) lexicographically smallest chain sequence SHA-256. The selected chain `c*` uniquely determines the candidate's attribution.
+- If coordinates, ligand heavy atoms, chain IDs, or any contacting chain's `cluster_id` / `seq_sha256` are missing/unresolvable, or if `C` is empty, the attribution is **`UNKNOWN_BINDING_CHAIN_CLUSTER`** (`UNKNOWN`) and the candidate is **fail-closed excluded** from Lock-1 clean manifest (never silently assigned or defaulted to a lexicographic all-chain hash).
+- Contacting chains belonging to the **same** sequence cluster (e.g., homodimers) are first aggregated at the cluster level (`sum(contact_residue_count)`, `sum(contact_atom_count)`, `min(min_heavy_atom_distance_angstrom)`). If all contacting chains map to a single unique cluster, `attribution_mode = SINGLE_BINDING_CLUSTER`.
+- If contacting chains span **>1** distinct clusters (`is_multi_cluster_interface = true`, `attribution_mode = MULTI_CLUSTER_INTERFACE_PRIMARY_CONTACT`), the primary analysis cluster is chosen by the deterministic biophysical tie-break order implemented in `step11_sealed_r5_protocol_v2_contract.py::assign_binding_chain_cluster()`:
+  1. highest total `contact_residue_count` within `<= 5.0 Å`;
+  2. highest total `contact_atom_count` within `<= 5.0 Å`;
+  3. lowest `min_heavy_atom_distance_angstrom`;
+  4. lexicographically smallest `(cluster_id, min_seq_sha256, min_auth_asym_id)` ONLY as final deterministic tie-breaker.
 - The candidate is attributed to the independent sequence cluster (connected component) containing `c*`'s full-chain sequence in the Span B full-chain graph (`fident >= 0.30` AND span coverage `>= 0.80` on both sides, undirected connected components over all candidate + prior/reference sequences; deterministic component ID `sha256` of sorted member hashes). A component containing any sequence from the protected prior/G4 reference universe is **reference-linked**, not an independent novel cluster, and does not count toward N=150.
 - If multiple clean Lock-1 candidates attribute to the same independent binding-chain cluster, pick exactly one representative for the primary analysis by outcome-blind deterministic order: `(resolution_combined ascending, R_free ascending, pdb_id lexicographically ascending)`. No outcome-dependent choice; all other complexes in the same cluster are excluded from the primary one-per-cluster analysis (case-level sensitivity may be reported separately as exploratory).
 
@@ -211,28 +224,39 @@ P2-01 found 42 multi-cluster evaluation PDBs whose deterministic SHA-256 lexicog
 
 ### 7.2 Secondary family and multiplicity
 
-- Secondary endpoints are analyzed only as a pre-declared **secondary family**, never substituted for the primary endpoint, and multiplicity-controlled with **Holm-Bonferroni step-down** at `alpha = 0.05` across the declared family `m = 4`:
-  1. Top-3 `PB-Valid & RMSD <= 2.0 Å`;
-  2. Top-5 `PB-Valid & RMSD <= 2.0 Å`;
-  3. Top-1 `PB-Valid` (pose validity rate);
-  4. Top-1 `RMSD <= 2.0 Å` (without PB gate).
-- Each secondary uses the same exact two-sided McNemar pairing against frozen smina; Holm-Bonferroni adjusted p-values are computed in deterministic sorted order (ties broken lexicographically by endpoint ID). Any additional exploratory stratum (e.g., `BB_OVERLAP_NOT_DETECTED` vs `BB_OVERLAP`, affinity/ranking) is a **distinct exploratory family** with its own explicit `m` and multiplicity statement, never pooled into the primary or secondary claim. Affinity/ranking claims, if any, may use only assay-type-separated Kd or Ki (never pooled, no surrogate fallback), remain exploratory, and all claim flags remain `False` unless separately qualified.
+- Secondary endpoints are analyzed only as a pre-declared **secondary family**, never substituted for the primary endpoint, and multiplicity-controlled with **Holm-Bonferroni step-down** at `family_wise_alpha = 0.05` across the declared `m = 5` secondary family frozen in `step11_sealed_r5_protocol_v2_contract.py`:
+  1. `top3_pb_valid_rmsd_le_2A` (Top-3 `PB-Valid & RMSD <= 2.0 Å`);
+  2. `cluster_macro_top1_rate` (cluster-macro equal-weighted Top-1 rate);
+  3. `paired_cluster_bootstrap_95ci` (paired cluster bootstrap 95% CI);
+  4. `single_cluster_pocket_only_sensitivity` (excluding multi-cluster interfaces);
+  5. `ligand_flexibility_and_mw_strata` (pre-declared ligand flexibility and MW strata).
+- Additional descriptive diagnostics (`Top-5 PB-Valid & RMSD <= 2.0 Å`, `Top-1 PB-Valid` alone, `Top-1 RMSD <= 2.0 Å` alone) are reported as non-claim descriptive breakdowns alongside the secondary family. Each hypothesis test uses exact two-sided McNemar pairing against frozen `smina --cpu 4`; Holm-Bonferroni adjusted p-values are computed in deterministic sorted order (ties broken lexicographically by endpoint ID). Any additional exploratory stratum (e.g., `BB_OVERLAP_NOT_DETECTED` vs `BB_OVERLAP`, affinity/ranking) is a **distinct exploratory family** with its own explicit `m` and multiplicity statement, never pooled into the primary or secondary claim. Affinity/ranking claims, if any, may use only assay-type-separated Kd or Ki (never pooled, no surrogate fallback), remain exploratory, and all claim flags remain `False` unless separately qualified.
 - No alpha spending, no optional stopping, no interim peeking on Sealed-R5; the evaluation is single-shot.
 
-### 7.3 W2 power/MDE and protocol hash sync block (coordinator integration required)
+### 7.3 W2 protocol digest and exact McNemar power/MDE table (SYNCED)
 
-<!-- BEGIN TBD_SYNC_FROM_W2 -->
-> **[TBD_SYNC_FROM_W2: protocol_sha256 and McNemar power/MDE table]**
->
-> Coordinator must inject W2's exact, canonical `protocol_sha256` and precomputed McNemar power / minimum-detectable-effect (MDE) table here before owner approval:
->
-> - `protocol_sha256 = [TBD_SYNC_FROM_W2]` (SHA-256 of canonical frozen Protocol v2 JSON payload; recorded verbatim in the Lock-1 manifest and signed unlock receipt; any change invalidates preregistration).
-> - `mcnemar_power_mde_table`: exact two-sided McNemar power/MDE table at `alpha = 0.05`, power `0.80` and `0.90`, across candidate `N = K` analysis-unit sizes (1 complex per independent binding-chain cluster) and prespecified discordant-pair rate scenarios, reporting minimum detectable success-rate difference (`delta_pp`) and minimum discordant counts `(b, c)`.
-> - `design_assumptions`: paired binary outcomes on the Lock-1 one-complex-per-cluster set; no multiplicity adjustment on primary; Holm-Bonferroni `m=4` secondary family; all failures counted as failures.
-> - `W2_power_table_sha256 = [TBD_SYNC_FROM_W2]`.
->
-> Until W2 injects these values, `protocol_sha256` is absent and Lock-1 cannot be sealed or frozen.
-<!-- END TBD_SYNC_FROM_W2 -->
+<!-- BEGIN SYNCED_FROM_W2 -->
+Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json` (file SHA-256 `1135f53bdb98eb3791a7163d1aa5f4da3cbdc5e72ac46759285ce15595f0e780`, 22,099 B, `valid = true`, `digest_verified = true`):
+
+- **`protocol_sha256`:** `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7`
+- **`W2_power_table_sha256`:** `0961b822a42553f0671a9cc79c0e3bfe3066dd280a6964e891e1f9655b600ce4`
+- **Design assumptions:** exact two-sided McNemar binomial test on `N = K` independent binding-chain clusters (1 complex per cluster), `alpha = 0.05`, target power `0.80`, discordant pair count `m = round(N * discordance_rate)`, no multiplicity penalty on the single primary endpoint, Holm-Bonferroni FWER `0.05` on the `m = 5` secondary family, all pipeline/PB failures counted as 0.
+
+| N (independent clusters) | Discordance rate `d` | Discordant clusters `m` | Exact 80%-power MDE (`delta_pp`) | Normal-approx 80%-power MDE (`delta_pp`) |
+|---:|---:|---:|---:|---:|
+| 100 | 0.15 | 15 | 10.28%p | 10.85%p |
+| 100 | 0.20 | 20 | 11.95%p | 12.53%p |
+| 100 | 0.25 | 25 | 13.48%p | 14.01%p |
+| 100 | 0.30 | 30 | 14.94%p | 15.34%p |
+| **150** | 0.15 | 22 | 9.53%p | 8.96%p |
+| **150** | 0.20 | 30 | 9.96%p | 10.23%p |
+| **150** | **0.25** | **38** | **11.55%p** | **11.36%p** |
+| **150** | 0.30 | 45 | 12.71%p | 12.53%p |
+| 180 | 0.15 | 27 | 8.62%p | 8.09%p |
+| 180 | 0.20 | 36 | 9.65%p | 9.34%p |
+| 180 | 0.25 | 45 | 10.59%p | 10.44%p |
+| 180 | 0.30 | 54 | 11.49%p | 11.44%p |
+<!-- END SYNCED_FROM_W2 -->
 
 ---
 
@@ -299,14 +323,15 @@ Per-cohort residual ligand overlap on P4 survivors (train PDB counts; exact SMIL
 
 ---
 
-## 10. Open Sync Items (Blocking Approval)
+## 10. Sync & Approval Gate Tracker
 
-| Sync item | Owner | Status |
+| Gate / sync item | Owner | Status |
 |---|---|---|
-| `[TBD_SYNC_FROM_W1: multi-year 2022-2025 cluster feasibility table and selected cutoff]` | W1 | **PENDING** |
-| `[TBD_SYNC_FROM_W2: protocol_sha256 and McNemar power/MDE table]` | W2 | **PENDING** |
-| Owner approval of Protocol v2 draft | Owner | **PENDING** |
+| W1 multi-year 2021–2025 feasibility table & unaudited 327/366 audit | W1 | **SYNCED** (`2628862c...`) |
+| W2 canonical `protocol_sha256` & exact McNemar power/MDE table | W2 | **SYNCED** (`cf8b1e26...`) |
+| W3 P4/P5 residual-leakage & 15 unknown-role pair audit | W3 | **SYNCED** (`82d81e83...`) |
+| Owner policy decision on `>= 150` gap (pre-2021 cutoff vs `2021` `>=100` target vs `verified_g4_scope` / homomer rule) & Protocol v2 sign-off | Owner | **PENDING** |
 | Sealed-R5 Lock-1 build & freeze | Authorized Stage-2 execution (not started) | **BLOCKED / NOT RUN** |
-| Cross-leakage gate vs training corpus | Post-Lock-1 gate (not started) | **BLOCKED / NOT RUN** |
+| Cross-leakage gate vs clean training corpus (`P4`/`P5b`) | Post-Lock-1 gate (not started) | **BLOCKED / NOT RUN** |
 | R4.1 clean training | Not authorized (`STAGE2_TRAINING_AUTHORIZED=false`) | **BLOCKED / NOT RUN** |
 | Lock-2 single-shot evaluation | Not authorized / `locked_v1/` absent | **BLOCKED / NOT RUN** |

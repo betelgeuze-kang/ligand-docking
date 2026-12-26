@@ -202,15 +202,21 @@ def test_contract_governance_and_status(contract: dict) -> None:
 
 def test_contract_temporal_window_policy(contract: dict) -> None:
     policy = contract["temporal_window_policy"]
-    assert policy["window_start_utc"] == "2023-01-01T00:00:00Z"
+    assert policy["window_start_utc"] == "2021-01-01T00:00:00Z"
     assert policy["window_end_utc"] is None
-    assert policy["provisional_pending_w1_feasibility_sync"] is True
+    assert policy["provisional_pending_w1_feasibility_sync"] is False
     assert policy["allowed_candidate_windows"] == [
         "2025-01-01",
         "2024-01-01",
         "2023-01-01",
         "2022-01-01",
+        "2021-01-01",
     ]
+    w1_sync = policy["w1_feasibility_sync"]
+    assert w1_sync["w1_evidence_json_sha256"] == protocol.W1_EVIDENCE_JSON_SHA256
+    assert w1_sync["target_150_met_strict_scope_through_2021"] is False
+    assert w1_sync["hard_min_100_met_strict_scope_2021_all_scenarios"] is True
+    assert w1_sync["owner_decision_required_for_target_150"] is True
     rationale = policy["rationale"]
     assert "2025-01-01" in rationale
     assert "66 + 65 = 131 < 150" in rationale
@@ -712,8 +718,8 @@ EXTRA_INVARIANT_TAMPERS = [
             "temporal_window_policy",
             "provisional_pending_w1_feasibility_sync",
         ),
-        False,
-        id="window_provisional_false",
+        True,
+        id="window_provisional_true_unsynced",
     ),
     pytest.param(
         ("temporal_window_policy", "rationale"),
@@ -1679,7 +1685,7 @@ def test_committed_evidence_json_is_valid_and_small() -> None:
     assert payload["G6_STATUS"] == "BLOCKED"
     assert payload["STAGE2_TRAINING_AUTHORIZED"] is False
     assert payload["temporal_window_policy"]["window_start_utc"] == (
-        "2023-01-01T00:00:00Z"
+        "2021-01-01T00:00:00Z"
     )
 
 
@@ -1690,7 +1696,7 @@ def test_cli_main_writes_atomic_valid_json(tmp_path: Path) -> None:
             "--output",
             str(output),
             "--window-start-utc",
-            "2023-01-01T00:00:00Z",
+            "2021-01-01T00:00:00Z",
         ]
     )
     assert rc == 0
@@ -1698,7 +1704,7 @@ def test_cli_main_writes_atomic_valid_json(tmp_path: Path) -> None:
     payload = json.loads(output.read_text(encoding="utf-8"))
     protocol.assert_valid_protocol_v2_contract(payload)
     assert payload["temporal_window_policy"]["window_start_utc"] == (
-        "2023-01-01T00:00:00Z"
+        "2021-01-01T00:00:00Z"
     )
     # Atomic writer leaves no temporary file behind.
     leftovers = list(tmp_path.glob(".*tmp*"))

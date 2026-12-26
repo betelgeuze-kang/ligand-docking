@@ -76,19 +76,31 @@ EVIDENCE_JSON = (
 # Temporal window policy
 # ---------------------------------------------------------------------------
 
-DEFAULT_WINDOW_START_UTC = "2023-01-01T00:00:00Z"
+DEFAULT_WINDOW_START_UTC = "2021-01-01T00:00:00Z"
 WINDOW_END_UTC = None
 ALLOWED_CANDIDATE_WINDOWS: list[str] = [
     "2025-01-01",
     "2024-01-01",
     "2023-01-01",
     "2022-01-01",
+    "2021-01-01",
 ]
 RCSB_RELEASE_DATE_FIELD = "rcsb_accession_info.initial_release_date"
 POST_2025_MAX_INDEPENDENT_CLUSTERS = 66
 POST_2024_MAX_NOVEL_PREFILTER_CLUSTERS = 65
 POST_2025_PLUS_2024_UPPER_BOUND = 131
 TEMPORAL_SHORTFALL_VS_TARGET = 19
+W1_EVIDENCE_JSON_PATH = (
+    "benchmarks/docking_search_v2/evidence/"
+    "step11_stage2_w1_protocol_v2_feasibility.json"
+)
+W1_EVIDENCE_JSON_SHA256 = (
+    "2628862c1322e964cf0a4a5d7a13da10194df9cec8168d697fd6a2f1102c9836"
+)
+W1_FEASIBILITY_VERDICT = (
+    "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; "
+    "2021_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY"
+)
 TEMPORAL_RATIONALE = (
     "Protocol v1's frozen temporal cutoff (initial_release_date >= "
     "2025-01-01T00:00:00Z) yields at most 66 independent span clusters under "
@@ -99,9 +111,15 @@ TEMPORAL_RATIONALE = (
     "sensitivity (actual structure-level yield is not asserted). Therefore "
     "2025 + 2024 alone has upper bound 66 + 65 = 131 < 150 target independent "
     "clusters (shortfall 19), which mathematically cannot satisfy N >= 150 "
-    "even under 100% net pass rate. The provisional default window start is "
-    "therefore extended to 2023-01-01T00:00:00Z, pending W1 feasibility sync "
-    "and explicit owner approval; the window is open-ended after the start."
+    "even under 100% net pass rate. W1 multi-year RCSB metadata+sequence "
+    "feasibility audit (2021-2025) further proves that no cutoff through "
+    "2021-01-01T00:00:00Z projects >= 150 realized clusters under governing "
+    "strict_current_g4_scope Span B (2021-2025 projected realized: "
+    "110.94 conservative / 123.29 empirical-median / 132.91 optimistic; "
+    "verified_g4_scope sensitivity: 132.75 / 147.27 / 155.41), though "
+    "2021-01-01T00:00:00Z clears the >= 100 hard minimum in all scenarios "
+    "and >= 120 in median/optimistic. Owner policy decision and approval "
+    "are required before any Lock-1 build."
 )
 
 # ---------------------------------------------------------------------------
@@ -1072,13 +1090,34 @@ def build_protocol_v2_contract(
         "temporal_window_policy": {
             "window_start_utc": window,
             "window_end_utc": WINDOW_END_UTC,
-            "provisional_pending_w1_feasibility_sync": True,
+            "provisional_pending_w1_feasibility_sync": False,
             "allowed_candidate_windows": list(ALLOWED_CANDIDATE_WINDOWS),
             "rcsb_release_date_field": RCSB_RELEASE_DATE_FIELD,
             "provisional_default_window_start_utc": (
                 DEFAULT_WINDOW_START_UTC
             ),
             "rationale": TEMPORAL_RATIONALE,
+            "w1_feasibility_sync": {
+                "w1_evidence_json_path": W1_EVIDENCE_JSON_PATH,
+                "w1_evidence_json_sha256": W1_EVIDENCE_JSON_SHA256,
+                "w1_verdict": W1_FEASIBILITY_VERDICT,
+                "earliest_cutoff_evaluated": "2021-01-01T00:00:00Z",
+                "unaudited_327_2025_novel_clusters_strict_span_b": 0,
+                "strict_span_b_2021_2025_novel_prefilter_clusters": 311,
+                "strict_span_b_2021_2025_projected_realized_clusters": {
+                    "conservative": 110.9389,
+                    "empirical_median": 123.2852,
+                    "optimistic": 132.907,
+                },
+                "verified_span_b_2021_2025_projected_realized_clusters": {
+                    "conservative": 132.7498,
+                    "empirical_median": 147.2718,
+                    "optimistic": 155.4146,
+                },
+                "target_150_met_strict_scope_through_2021": False,
+                "hard_min_100_met_strict_scope_2021_all_scenarios": True,
+                "owner_decision_required_for_target_150": True,
+            },
             "window_feasibility_bounds": {
                 "post_2025_max_independent_clusters": (
                     POST_2025_MAX_INDEPENDENT_CLUSTERS
@@ -1095,9 +1134,10 @@ def build_protocol_v2_contract(
                 "shortfall_vs_target": TEMPORAL_SHORTFALL_VS_TARGET,
                 "conclusion": (
                     "66 + 65 = 131 < 150: 2025 plus 2024 alone cannot "
-                    "satisfy N >= 150 independent clusters; provisional "
-                    "2023-01-01 window start requires W1 feasibility sync "
-                    "and owner approval."
+                    "satisfy N >= 150 independent clusters; W1 2021-2025 "
+                    "feasibility audit confirms 2021-01-01 clears >= 100 "
+                    "hard-min (110.94-132.91 strict Span B) but still does "
+                    "not project >= 150 under strict_current_g4_scope."
                 ),
             },
         },
@@ -1456,8 +1496,39 @@ def _validate_temporal_policy(
         section,
         section_name,
         "provisional_pending_w1_feasibility_sync",
-        True,
+        False,
     )
+    w1_sync = _require_section(errors, section, "w1_feasibility_sync")
+    if w1_sync is not None:
+        w1_prefix = f"{section_name}.w1_feasibility_sync"
+        _expect_exact(
+            errors,
+            w1_sync,
+            w1_prefix,
+            "w1_evidence_json_path",
+            W1_EVIDENCE_JSON_PATH,
+        )
+        _expect_exact(
+            errors,
+            w1_sync,
+            w1_prefix,
+            "w1_evidence_json_sha256",
+            W1_EVIDENCE_JSON_SHA256,
+        )
+        _expect_exact(
+            errors,
+            w1_sync,
+            w1_prefix,
+            "target_150_met_strict_scope_through_2021",
+            False,
+        )
+        _expect_exact(
+            errors,
+            w1_sync,
+            w1_prefix,
+            "owner_decision_required_for_target_150",
+            True,
+        )
     _expect_exact(
         errors,
         section,

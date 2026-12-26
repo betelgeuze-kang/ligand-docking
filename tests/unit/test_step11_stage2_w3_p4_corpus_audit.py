@@ -886,8 +886,10 @@ def test_protocol_v2_structural_validation():
         "131 < 150",
         "133 < 150",
         "2022–2025",
-        "[TBD_SYNC_FROM_W1: multi-year 2022-2025 cluster feasibility table and selected cutoff]",
-        "[TBD_SYNC_FROM_W2: protocol_sha256 and McNemar power/MDE table]",
+        "2021_2025",
+        "2021-01-01T00:00:00Z",
+        "123.29",
+        "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7",
         "strict_current_g4_scope",
         "verified_g4_scope",
         "Span B",
@@ -942,11 +944,35 @@ def test_protocol_v2_structural_validation():
         "## 9. Lock-2 Single-Shot Unlock",
     ):
         assert heading in text
-    # TBD blocks are fenced with sync markers.
-    assert "<!-- BEGIN TBD_SYNC_FROM_W1 -->" in text
-    assert "<!-- END TBD_SYNC_FROM_W1 -->" in text
-    assert "<!-- BEGIN TBD_SYNC_FROM_W2 -->" in text
-    assert "<!-- END TBD_SYNC_FROM_W2 -->" in text
+    # Synced W1/W2 blocks are present and zero TBD_SYNC placeholders remain.
+    assert "<!-- BEGIN SYNCED_FROM_W1 -->" in text
+    assert "<!-- END SYNCED_FROM_W1 -->" in text
+    assert "<!-- BEGIN SYNCED_FROM_W2 -->" in text
+    assert "<!-- END SYNCED_FROM_W2 -->" in text
+    assert "TBD_SYNC_FROM_W1" not in text
+    assert "TBD_SYNC_FROM_W2" not in text
+    # Cross-file digest consistency with committed W1 & W2 evidence JSONs.
+    w2_contract = json.loads(
+        (
+            ROOT
+            / "benchmarks/docking_search_v2/evidence/"
+            "step11_stage2_sealed_r5_protocol_v2_contract.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert w2_contract["protocol_sha256"] in text
+    w1_json_path = (
+        ROOT
+        / "benchmarks/docking_search_v2/evidence/"
+        "step11_stage2_w1_protocol_v2_feasibility.json"
+    )
+    w1_sha = hashlib.sha256(w1_json_path.read_bytes()).hexdigest()
+    assert w1_sha in text
+    assert (
+        w2_contract["temporal_window_policy"]["w1_feasibility_sync"][
+            "w1_evidence_json_sha256"
+        ]
+        == w1_sha
+    )
     # 15 unknown-role pairs / P4/P5 table present in embedded boundary section.
     assert "15 unknown-chain-role RR7 pairs" in text
     assert "P5a_LIGAND_OVERLAP_VS_5_EVAL" in text

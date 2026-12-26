@@ -1,0 +1,160 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_protocol_v2_summary/1.0.0",
+  "stage": "STEP11_STAGE2_0_PROTOCOL_V2_DESIGN_AND_FEASIBILITY",
+  "base_commit": "c4e2d263c9d88db1d0509fb85e7424ba37f46f72",
+  "branch": "feat/step11-stage2-sealed-r5-protocol-v2",
+  "generated_at_utc": "2026-12-26T18:43:47Z",
+  "status": "DRAFT_PROPOSAL_SYNCED_PENDING_OWNER_POLICY_DECISION",
+  "G4_STATUS": "BLOCKED",
+  "G6_STATUS": "BLOCKED",
+  "STAGE2_TRAINING_AUTHORIZED": false,
+  "locked_v1_exists": false,
+  "vault_sealed": false,
+  "docking_runs_executed": 0,
+  "model_inferences_executed": 0,
+  "rmsd_evaluations_executed": 0,
+  "training_runs_executed": 0,
+  "mmcif_downloads_executed": 0,
+  "gpu_jobs_executed": 0,
+  "zero_torch_verified": true,
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "artifacts_provenance": {
+    "w1_feasibility_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w1_protocol_v2_feasibility.json",
+      "bytes": 270378,
+      "sha256": "2628862c1322e964cf0a4a5d7a13da10194df9cec8168d697fd6a2f1102c9836"
+    },
+    "w2_contract_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json",
+      "bytes": 22099,
+      "sha256": "1135f53bdb98eb3791a7163d1aa5f4da3cbdc5e72ac46759285ce15595f0e780",
+      "protocol_sha256": "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7"
+    },
+    "w3_p4_audit_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w3_p4_corpus_audit.json",
+      "bytes": 166619,
+      "sha256": "82d81e83345039fead055e79fc5f87e8185f21462026a3fe8186a2a73f9236be"
+    },
+    "v1_preregistration_md_untouched": {
+      "path": "docs/protocols/SEALED_R5_PREREGISTRATION.md",
+      "bytes": 8275,
+      "sha256": "6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195"
+    },
+    "v2_preregistration_md_synced": {
+      "path": "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
+      "bytes": 45374,
+      "sha256": "9b917be5e479f73ad0f7ab2314b2ffc2f128a85333d826b6ea15d785df080877"
+    }
+  },
+  "w1_multiyear_feasibility_summary": {
+    "verdict": "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; 2021_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY",
+    "unaudited_327_2025_novel_clusters_strict_span_b": 0,
+    "unaudited_327_2025_novel_clusters_verified_span_b": 1,
+    "strict_span_b_projected_realized": {
+      "2025_only": {
+        "conservative": 52.794,
+        "empirical_median": 58.2806,
+        "optimistic": 62.5499
+      },
+      "2024_2025": {
+        "conservative": 71.5668,
+        "empirical_median": 79.3221,
+        "optimistic": 85.3813
+      },
+      "2023_2025": {
+        "conservative": 86.8146,
+        "empirical_median": 96.3411,
+        "optimistic": 103.77
+      },
+      "2022_2025": {
+        "conservative": 98.7454,
+        "empirical_median": 109.7874,
+        "optimistic": 118.4079
+      },
+      "2021_2025": {
+        "conservative": 110.9389,
+        "empirical_median": 123.2852,
+        "optimistic": 132.907
+      }
+    },
+    "verified_span_b_projected_realized": {
+      "2025_only": {
+        "conservative": 61.5679,
+        "empirical_median": 67.7947,
+        "optimistic": 71.278
+      },
+      "2024_2025": {
+        "conservative": 82.7526,
+        "empirical_median": 91.4634,
+        "optimistic": 96.3524
+      },
+      "2023_2025": {
+        "conservative": 101.3349,
+        "empirical_median": 112.1542,
+        "optimistic": 118.216
+      },
+      "2022_2025": {
+        "conservative": 117.716,
+        "empirical_median": 130.6529,
+        "optimistic": 137.9169
+      },
+      "2021_2025": {
+        "conservative": 132.7498,
+        "empirical_median": 147.2718,
+        "optimistic": 155.4146
+      }
+    },
+    "target_150_met_strict_scope_through_2021": false,
+    "hard_min_100_met_strict_scope_2021_all_scenarios": true
+  },
+  "w2_protocol_v2_contract_summary": {
+    "protocol_sha256": "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7",
+    "primary_endpoint": "1_complex_per_independent_binding_chain_cluster_top1_pb_valid_rmsd_le_2A",
+    "primary_endpoint_count": 1,
+    "secondary_endpoint_count": 5,
+    "secondary_mtc": "holm_bonferroni",
+    "cluster_attribution_policy": "binding_chain_anchored_5A_heavy_atom",
+    "mde_80pct_discordance_0_25_pp": {
+      "N100": 13.484074,
+      "N150": 11.548372,
+      "N180": 10.594877
+    }
+  },
+  "w3_p4_corpus_audit_summary": {
+    "p4_zero_leakage_certified": false,
+    "unknown_chain_role_pairs": 15,
+    "unknown_role_train_pdbs_surviving_p4": 0,
+    "p4_survivors": 3744,
+    "p5a_survivors": 3493,
+    "p5b_survivors": 3413,
+    "p5c_survivors": 2062,
+    "p4_residual_ligand_ecfp4_ge_0_85_pdbs": 251,
+    "p4_residual_high_domain_0_50_50_pdbs": 87
+  },
+  "owner_decision_options_before_lock1": [
+    {
+      "option_id": "A_EXTEND_PRE_2021_STRICT",
+      "description": "Extend temporal cutoff earlier than 2021-01-01 (e.g., 2018-2025) under governing strict_current_g4_scope and zero-weakening filters until projected realized clusters >= 150.",
+      "preserves_non_weakened_filters": true,
+      "preserves_strict_g4_scope": true
+    },
+    {
+      "option_id": "B_ADOPT_2021_HARD_MIN_100_TARGET_120",
+      "description": "Approve 2021-01-01T00:00:00Z under strict_current_g4_scope targeting N >= 120 (hard min 100, projected 110.9-132.9 realized clusters; exact McNemar 80% MDE ~11.5-13.5%p).",
+      "preserves_non_weakened_filters": true,
+      "preserves_strict_g4_scope": true
+    },
+    {
+      "option_id": "C_CLARIFY_VERIFIED_G4_OR_HOMOMER_RULE",
+      "description": "Explicitly authorize verified_g4_scope (2021-2025 projected 132.8-155.4) and/or deterministic homomeric symmetric-copy primary-chain extraction (keeping occupancy=1.0, non-covalent, PB 0.3.1 100%, zero-leakage unchanged) in a signed Protocol v2.1 amendment.",
+      "preserves_non_weakened_filters": true,
+      "preserves_strict_g4_scope": false
+    }
+  ]
+}
