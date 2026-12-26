@@ -1605,6 +1605,24 @@ def _rcsb_chunk_cache_provenance_valid(
     return requested_ids == list(expected_requested_ids)
 
 
+def _is_v2_provenance_rcsb_chunk(payload: Any) -> bool:
+    """Identify a top-level v2 provenance-bound RCSB GraphQL chunk."""
+    if not isinstance(payload, Mapping):
+        return False
+    prov = payload.get("cache_provenance")
+    if not isinstance(prov, Mapping):
+        return False
+    if prov.get("schema_version") != RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION:
+        return False
+    if not _is_sha256_hex(prov.get("query_sha256")):
+        return False
+    if not isinstance(prov.get("with_sequences"), bool):
+        return False
+    if not isinstance(prov.get("requested_ids"), list):
+        return False
+    return True
+
+
 def fetch_entries_graphql(
     pdb_ids: Sequence[str],
     *,
@@ -6066,16 +6084,58 @@ evaluate_g4_promotion_gate = evaluate_g4_gate
 # ---------------------------------------------------------------------------
 
 
-def _load_rcsb_chunks(cache_subdir: Path) -> dict[str, Any]:
+def _load_rcsb_chunks(
+    cache_subdir: Path, *, require_provenance: bool = False
+) -> dict[str, Any]:
+    """Merge RCSB chunks without allowing legacy JSON to overwrite v2 chunks.
+
+    If any v2 provenance-bound chunk exists in the directory, only v2 chunks
+    are merged and every other (legacy/unprovenanced) JSON file is ignored so
+    lexicographically later legacy filenames cannot clobber newer entries.
+    Legacy chunks are read as a fallback only when the directory contains no
+    v2 chunks at all and ``require_provenance`` is False (frozen Stage 1
+    caches predate v2 provenance).
+    """
+
     entries: dict[str, Any] = {}
     files = sorted(cache_subdir.glob("*.json")) if cache_subdir.is_dir() else []
+    parsed: list[tuple[Path, Any]] = []
+    v2_files: list[Path] = []
+    legacy_files: list[Path] = []
     for path in files:
-        payload = load_json(path)
+        try:
+            payload = load_json(path)
+        except Exception:
+            payload = None
+        parsed.append((path, payload))
+        if _is_v2_provenance_rcsb_chunk(payload):
+            v2_files.append(path)
+        else:
+            legacy_files.append(path)
+    if v2_files:
+        selected = set(v2_files)
+        ignored_legacy = len(legacy_files)
+        used_legacy_fallback = False
+    elif require_provenance:
+        selected = set()
+        ignored_legacy = len(legacy_files)
+        used_legacy_fallback = False
+    else:
+        selected = set(legacy_files)
+        ignored_legacy = 0
+        used_legacy_fallback = bool(legacy_files)
+    for path, payload in parsed:
+        if path not in selected:
+            continue
         if isinstance(payload, Mapping) and isinstance(payload.get("entries"), Mapping):
             entries.update(payload["entries"])
     return {
         "entries": entries,
         "file_count": len(files),
+        "v2_chunk_file_count": len(v2_files),
+        "legacy_chunk_file_count": len(legacy_files),
+        "ignored_legacy_chunk_files": ignored_legacy,
+        "used_legacy_fallback": used_legacy_fallback,
         "tree": _tree_digest(cache_subdir, "*.json"),
     }
 
@@ -8187,11 +8247,9 @@ def build_funnel_sequence_mismatch_diagnostic(
     vm = load_json(CACHE / "candidate_verified_metadata.json") or {}
     vm_records = vm.get("records", {}) if isinstance(vm, Mapping) else {}
     vm_summary = vm.get("summary", {}) if isinstance(vm, Mapping) else {}
-    entries: dict[str, Any] = {}
-    for fp in sorted((CACHE / "rcsb_full_candidate").glob("*.json")):
-        payload = load_json(fp) or {}
-        if isinstance(payload, Mapping) and isinstance(payload.get("entries"), Mapping):
-            entries.update(payload["entries"])
+    entries: dict[str, Any] = _load_rcsb_chunks(CACHE / "rcsb_full_candidate")[
+        "entries"
+    ]
     verified_ids: set[str] = set()
     exact_any_ids: set[str] = set()
     containment_only_ids: set[str] = set()

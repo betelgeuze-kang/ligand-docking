@@ -381,3 +381,200 @@ def test_stage1_4_evidence_schema_qaln_71_to_18_and_funnel():
         if info.get("exists") and Path(info["path"]).is_file():
             assert info["sha256"] == m.sha256_file(Path(info["path"]))
             assert info["bytes"] == Path(info["path"]).stat().st_size
+
+
+def test_pr654_t1_frozen_rcsb_cache_prefers_v2_over_trailing_legacy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PR #654 Thread 1: legacy frozen chunks must not overwrite v2 chunks."""
+    frozen_root = tmp_path / "frozen_cache"
+    full_dir = frozen_root / "rcsb_full_candidate"
+    full_dir.mkdir(parents=True)
+    v2_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}},
+        "cache_provenance": {
+            "schema_version": m.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+            "query_sha256": "b" * 64,
+            "with_sequences": True,
+            "requested_ids": ["1abc"],
+        },
+    }
+    legacy_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "legacy"}},
+    }
+    assert m._is_v2_provenance_rcsb_chunk(v2_payload) is True
+    assert m._is_v2_provenance_rcsb_chunk(legacy_payload) is False
+    for mutation in (
+        {"schema_version": "betelgeuze.rcsb_graphql_chunk/v1_legacy"},
+        {"query_sha256": "not-a-sha"},
+        {"query_sha256": "B" * 64},
+        {"with_sequences": 1},
+        {"requested_ids": "1abc"},
+    ):
+        bad = json.loads(json.dumps(v2_payload))
+        bad["cache_provenance"].update(mutation)
+        assert m._is_v2_provenance_rcsb_chunk(bad) is False, mutation
+
+    (full_dir / "chunk_00000000000000000001.json").write_text(
+        json.dumps(v2_payload), encoding="utf-8"
+    )
+    (full_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    monkeypatch.setattr(m, "FROZEN_CACHE", frozen_root)
+    entries, file_count, tree_sha = m._load_frozen_rcsb_cache(
+        "rcsb_full_candidate"
+    )
+    assert entries == {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}}
+    assert file_count == 2
+    assert len(tree_sha) == 64
+
+    # All-legacy frozen cache keeps legacy fallback for compatibility.
+    legacy_dir = frozen_root / "rsrc_light_candidate"
+    legacy_dir.mkdir()
+    (legacy_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    legacy_entries, legacy_count, _ = m._load_frozen_rcsb_cache(
+        "rsrc_light_candidate"
+    )
+    assert legacy_entries == legacy_payload["entries"]
+    assert legacy_count == 1
+
+
+def test_pr654_t2_run_mmseqs_qaln_search_binds_cache_to_fasta_and_params(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PR #654 Thread 2: stale MMseqs2 outputs are discarded and rerun."""
+    stage_dir = tmp_path / "mmseqs_stage"
+    fake_bin = tmp_path / "mmseqs_fake"
+    fake_bin.write_text("#!/bin/false\n", encoding="utf-8")
+    monkeypatch.setattr(m, "MMSEQS_BIN", fake_bin)
+    run_calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object):
+        run_calls.append(list(cmd))
+        out_path = Path(cmd[4])
+        out_path.write_text(
+            f"hit-batch-{len(run_calls)}\n", encoding="utf-8"
+        )
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(m.subprocess, "run", fake_run)
+
+    query = {"q1": "AAAA", "q2": "CCCC"}
+    targets = {"t1": "AAAA"}
+    base_kwargs = {
+        "stage_name": "pr654_stage",
+        "min_seq_id": 0.0,
+        "evalue": 10.0,
+        "max_seqs": 200,
+        "with_alignment": True,
+    }
+    expected_format = (
+        "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,"
+        "evalue,bits,qaln,taln"
+    )
+
+    first = m.run_mmseqs_qaln_search(
+        stage_dir, query, targets, **base_kwargs
+    )
+    assert len(run_calls) == 1
+    meta = first["meta"]
+    assert meta["query_fasta_sha256"] == m.sha256_text(
+        m._render_mmseqs_fasta(query, "cseq")
+    )
+    assert meta["target_fasta_sha256"] == m.sha256_text(
+        m._render_mmseqs_fasta(targets, "pseq")
+    )
+    assert meta["min_seq_id"] == 0.0
+    assert meta["evalue"] == 10.0
+    assert meta["max_seqs"] == 200
+    assert meta["with_alignment"] is True
+    assert meta["format_output"] == expected_format
+    assert meta["output_sha256"] == m.sha256_file(stage_dir / "search.m8")
+
+    # Identical inputs/params reuse the verified cache.
+    second = m.run_mmseqs_qaln_search(
+        stage_dir, query, targets, **base_kwargs
+    )
+    assert len(run_calls) == 1
+    assert second["output_sha256"] == first["output_sha256"]
+
+    # (a) target_seqs change invalidates the cache.
+    expanded_targets = {**targets, "t2": "GGGG"}
+    third = m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **base_kwargs
+    )
+    assert len(run_calls) == 2
+    assert third["meta"]["target_count"] == 2
+    assert (
+        third["meta"]["target_fasta_sha256"]
+        != first["meta"]["target_fasta_sha256"]
+    )
+    assert ">pseq_t2" in (stage_dir / "target.fasta").read_text(
+        encoding="utf-8"
+    )
+
+    # (b) evalue or min_seq_id change invalidates the cache.
+    evalue_kwargs = {**base_kwargs, "evalue": 1e-5}
+    fourth = m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **evalue_kwargs
+    )
+    assert len(run_calls) == 3
+    assert fourth["meta"]["evalue"] == 1e-5
+    m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **evalue_kwargs
+    )
+    assert len(run_calls) == 3
+    minid_kwargs = {**evalue_kwargs, "min_seq_id": 0.5}
+    fifth = m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **minid_kwargs
+    )
+    assert len(run_calls) == 4
+    assert fifth["meta"]["min_seq_id"] == 0.5
+
+    # (c) Missing meta parameters/hashes force fail-closed rerun + repair.
+    meta_path = stage_dir / "meta.json"
+    required_meta_keys = (
+        "query_fasta_sha256",
+        "target_fasta_sha256",
+        "min_seq_id",
+        "evalue",
+        "max_seqs",
+        "with_alignment",
+        "format_output",
+        "output_sha256",
+    )
+    for missing_key in required_meta_keys:
+        current_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        corrupted = dict(current_meta)
+        corrupted.pop(missing_key)
+        meta_path.write_text(json.dumps(corrupted), encoding="utf-8")
+        runs_before = len(run_calls)
+        repaired = m.run_mmseqs_qaln_search(
+            stage_dir, query, expanded_targets, **minid_kwargs
+        )
+        assert len(run_calls) == runs_before + 1, missing_key
+        for key in required_meta_keys:
+            assert key in repaired["meta"], (missing_key, key)
+
+    # Stale FASTA / output bytes on disk also force a rerun.
+    (stage_dir / "target.fasta").write_text(
+        ">pseq_t1\nXXXX\n", encoding="utf-8"
+    )
+    runs_before = len(run_calls)
+    m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **minid_kwargs
+    )
+    assert len(run_calls) == runs_before + 1
+    (stage_dir / "search.m8").write_text("tampered\n", encoding="utf-8")
+    runs_before = len(run_calls)
+    m.run_mmseqs_qaln_search(
+        stage_dir, query, expanded_targets, **minid_kwargs
+    )
+    assert len(run_calls) == runs_before + 1

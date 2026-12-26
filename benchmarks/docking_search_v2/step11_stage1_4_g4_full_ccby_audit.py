@@ -135,6 +135,9 @@ RCSB_FULL_QUERY = """query($ids:[String!]!){ entries(entry_ids:$ids){
 } }"""
 RCSB_GRAPHQL_URL = "https://data.rcsb.org/graphql"
 RCSB_CIF_URL_TEMPLATE = "https://files.rcsb.org/download/{pdb_id}.cif"
+RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION = (
+    "betelgeuze.rcsb_graphql_chunk/v2_query_seq_schema_bound"
+)
 
 DIRECT_RAW_LABEL = "Curated from the literature by BindingDB"
 SNAPSHOT_UTC = "2026-12-26T00:00:00Z"
@@ -444,18 +447,59 @@ def _normalize_rcsb_entry(
     return out
 
 
+def _is_v2_provenance_rcsb_chunk(payload: Any) -> bool:
+    """Identify a top-level v2 provenance-bound RCSB GraphQL chunk."""
+    if not isinstance(payload, Mapping):
+        return False
+    prov = payload.get("cache_provenance")
+    if not isinstance(prov, Mapping):
+        return False
+    if prov.get("schema_version") != RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION:
+        return False
+    query_sha = prov.get("query_sha256")
+    if not (
+        isinstance(query_sha, str)
+        and re.fullmatch(r"[0-9a-f]{64}", query_sha)
+    ):
+        return False
+    if not isinstance(prov.get("with_sequences"), bool):
+        return False
+    if not isinstance(prov.get("requested_ids"), list):
+        return False
+    return True
+
+
 def _load_frozen_rcsb_cache(
     subdir: str,
 ) -> tuple[dict[str, Any], int, str]:
     entries: dict[str, Any] = {}
-    paths = sorted((FROZEN_CACHE / subdir).glob("*.json"))
+    directory = FROZEN_CACHE / subdir
+    paths = sorted(directory.glob("*.json"))
+    parsed: list[tuple[Path, Any]] = []
+    v2_paths: list[Path] = []
+    legacy_paths: list[Path] = []
     for path in paths:
-        payload = load_json(path) or {}
+        try:
+            payload = load_json(path)
+        except Exception:
+            payload = None
+        parsed.append((path, payload))
+        if _is_v2_provenance_rcsb_chunk(payload):
+            v2_paths.append(path)
+        else:
+            legacy_paths.append(path)
+    # If any v2 provenance-bound chunk exists, merge only v2 chunks so
+    # lexicographically later legacy chunk filenames cannot overwrite newer
+    # entries. Legacy fallback is preserved only for all-legacy frozen caches.
+    selected = set(v2_paths) if v2_paths else set(legacy_paths)
+    for path, payload in parsed:
+        if path not in selected:
+            continue
         if isinstance(payload, Mapping) and isinstance(
             payload.get("entries"), Mapping
         ):
             entries.update(payload["entries"])
-    return entries, len(paths), tree_digest(FROZEN_CACHE / subdir)["tree_sha256"]
+    return entries, len(paths), tree_digest(directory)["tree_sha256"]
 
 
 def _query_rcsb_missing(
@@ -1954,6 +1998,32 @@ def _load_contact_sets_full(confirmed, candidates, target_sequences) -> dict[str
     }
 
 
+def _render_mmseqs_fasta(idmap: Mapping[str, str], prefix: str) -> str:
+    lines = []
+    for sid in sorted(idmap):
+        seq = normalize_sequence(idmap[sid])
+        lines.append(f">{prefix}_{sid}")
+        for i in range(0, len(seq), 80):
+            lines.append(seq[i : i + 80])
+    return "\n".join(lines) + "\n"
+
+
+def _mmseqs_float_param_matches(value: Any, expected: float) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and float(value) == expected
+    )
+
+
+def _mmseqs_int_param_matches(value: Any, expected: int) -> bool:
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and value == expected
+    )
+
+
 def run_mmseqs_qaln_search(
     stage_dir: Path,
     query_seqs: Mapping[str, str],
@@ -1974,27 +2044,78 @@ def run_mmseqs_qaln_search(
     out = stage_dir / "search.m8"
     meta_path = stage_dir / "meta.json"
 
-    def write_fa(path: Path, idmap: Mapping[str, str], prefix: str) -> None:
-        lines = []
-        for sid in sorted(idmap):
-            seq = normalize_sequence(idmap[sid])
-            lines.append(f">{prefix}_{sid}")
-            for i in range(0, len(seq), 80):
-                lines.append(seq[i : i + 80])
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    expected_min_seq_id = float(min_seq_id)
+    expected_evalue = float(evalue)
+    expected_max_seqs = int(max_seqs)
+    expected_with_alignment = bool(with_alignment)
+    format_output = (
+        "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
+        + (",qaln,taln" if expected_with_alignment else "")
+    )
+    query_fasta_text = _render_mmseqs_fasta(query_seqs, "cseq")
+    target_fasta_text = _render_mmseqs_fasta(target_seqs, "pseq")
+    expected_query_sha = sha256_text(query_fasta_text)
+    expected_target_sha = sha256_text(target_fasta_text)
 
-    if not (qf.is_file() and tf.is_file() and out.is_file() and meta_path.is_file()):
-        if out.exists() and not meta_path.is_file():
-            raise RuntimeError(f"output exists without meta in {stage_dir}")
-        write_fa(qf, query_seqs, "cseq")
-        write_fa(tf, target_seqs, "pseq")
+    def _cache_is_reusable() -> bool:
+        if not (
+            qf.is_file()
+            and tf.is_file()
+            and out.is_file()
+            and meta_path.is_file()
+        ):
+            return False
+        try:
+            meta = load_json(meta_path)
+        except Exception:
+            return False
+        if not isinstance(meta, Mapping):
+            return False
+        if meta.get("query_fasta_sha256") != expected_query_sha:
+            return False
+        if meta.get("target_fasta_sha256") != expected_target_sha:
+            return False
+        if not _mmseqs_float_param_matches(
+            meta.get("min_seq_id"), expected_min_seq_id
+        ):
+            return False
+        if not _mmseqs_float_param_matches(meta.get("evalue"), expected_evalue):
+            return False
+        if not _mmseqs_int_param_matches(
+            meta.get("max_seqs"), expected_max_seqs
+        ):
+            return False
+        if meta.get("with_alignment") is not expected_with_alignment:
+            return False
+        if meta.get("format_output") != format_output:
+            return False
+        recorded_output_sha = meta.get("output_sha256")
+        if not isinstance(recorded_output_sha, str) or re.fullmatch(
+            r"[0-9a-f]{64}", recorded_output_sha
+        ) is None:
+            return False
+        try:
+            if sha256_file(qf) != expected_query_sha:
+                return False
+            if sha256_file(tf) != expected_target_sha:
+                return False
+            if sha256_file(out) != recorded_output_sha:
+                return False
+        except OSError:
+            return False
+        return True
+
+    if not _cache_is_reusable():
+        # Fail-closed: discard stale/partial cache artifacts and rerun
+        # MMseqs2 from canonical FASTAs bound to the requested parameters.
+        for stale in (qf, tf, out, meta_path):
+            if stale.exists():
+                stale.unlink()
+        qf.write_text(query_fasta_text, encoding="utf-8")
+        tf.write_text(target_fasta_text, encoding="utf-8")
         tmp = stage_dir / "tmp"
         if tmp.exists():
             shutil.rmtree(tmp, ignore_errors=True)
-        fields = (
-            "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
-            + (",qaln,taln" if with_alignment else "")
-        )
         cmd = [
             str(MMSEQS_BIN),
             "easy-search",
@@ -2003,21 +2124,21 @@ def run_mmseqs_qaln_search(
             str(out),
             str(tmp),
             "--min-seq-id",
-            f"{min_seq_id:g}",
+            f"{expected_min_seq_id:g}",
             "-c",
             "0.0",
             "--cov-mode",
             "0",
             "-e",
-            f"{evalue:g}",
+            f"{expected_evalue:g}",
             "-s",
             "7.5",
             "--max-seqs",
-            str(max_seqs),
+            str(expected_max_seqs),
             "--threads",
             str(threads),
             "--format-output",
-            fields,
+            format_output,
         ]
         t0 = time.time()
         proc = subprocess.run(
@@ -2044,8 +2165,15 @@ def run_mmseqs_qaln_search(
             "command": cmd,
             "returncode": proc.returncode,
             "wall_sec": wall,
-            "with_alignment": with_alignment,
-            "format_output": fields,
+            "min_seq_id": expected_min_seq_id,
+            "evalue": expected_evalue,
+            "max_seqs": expected_max_seqs,
+            "with_alignment": expected_with_alignment,
+            "format_output": format_output,
+            "query_fasta_path": str(qf),
+            "query_fasta_sha256": expected_query_sha,
+            "target_fasta_path": str(tf),
+            "target_fasta_sha256": expected_target_sha,
             "query_count": len(query_seqs),
             "target_count": len(target_seqs),
             "output_path": str(out),

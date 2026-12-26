@@ -4645,3 +4645,137 @@ def test_p1_07_rcsb_chunk_cache_query_seq_schema_provenance_and_force(
         == g4p.sha256_file(changed_file)
     )
     assert g4p._contact_sites_cache_is_current() is True
+
+
+def test_pr654_t1_rcsb_chunk_loader_prefers_v2_over_trailing_legacy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PR #654 Thread 1: legacy chunks must not overwrite v2 provenance chunks."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    query_sha = "a" * 64
+    v2_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}},
+        "cache_provenance": {
+            "schema_version": g4p.RCSB_CHUNK_NORMALIZATION_SCHEMA_VERSION,
+            "query_sha256": query_sha,
+            "with_sequences": True,
+            "requested_ids": ["1abc"],
+        },
+    }
+    legacy_payload = {
+        "requested_ids": ["1abc"],
+        "returned_count": 1,
+        "entries": {"1abc": {"rcsb_id": "1ABC", "marker": "legacy"}},
+    }
+    assert g4p._is_v2_provenance_rcsb_chunk(v2_payload) is True
+    assert g4p._is_v2_provenance_rcsb_chunk(legacy_payload) is False
+    for mutation in (
+        {"schema_version": "betelgeuze.rcsb_graphql_chunk/v1_legacy"},
+        {"query_sha256": "not-a-sha"},
+        {"query_sha256": "A" * 64},
+        {"with_sequences": "yes"},
+        {"requested_ids": "1abc"},
+    ):
+        bad = json.loads(json.dumps(v2_payload))
+        bad["cache_provenance"].update(mutation)
+        assert g4p._is_v2_provenance_rcsb_chunk(bad) is False, mutation
+
+    cache_dir = tmp_path / "rcsb_full_candidate"
+    cache_dir.mkdir()
+    (cache_dir / "chunk_00000000000000000001.json").write_text(
+        json.dumps(v2_payload), encoding="utf-8"
+    )
+    (cache_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    loaded = g4p._load_rcsb_chunks(cache_dir)
+    assert loaded["entries"] == {"1abc": {"rcsb_id": "1ABC", "marker": "v2"}}
+    assert loaded["file_count"] == 2
+    assert loaded["v2_chunk_file_count"] == 1
+    assert loaded["legacy_chunk_file_count"] == 1
+    assert loaded["ignored_legacy_chunk_files"] == 1
+    assert loaded["used_legacy_fallback"] is False
+
+    # Legacy-only frozen caches keep fallback; require_provenance disables it.
+    legacy_dir = tmp_path / "legacy_only"
+    legacy_dir.mkdir()
+    (legacy_dir / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+    legacy_loaded = g4p._load_rcsb_chunks(legacy_dir)
+    assert legacy_loaded["entries"] == legacy_payload["entries"]
+    assert legacy_loaded["ignored_legacy_chunk_files"] == 0
+    assert legacy_loaded["used_legacy_fallback"] is True
+    required_loaded = g4p._load_rcsb_chunks(legacy_dir, require_provenance=True)
+    assert required_loaded["entries"] == {}
+    assert required_loaded["ignored_legacy_chunk_files"] == 1
+    assert required_loaded["used_legacy_fallback"] is False
+
+    # The directory-scan funnel diagnostic must also prefer v2 entries.
+    cache_root = tmp_path / "funnel_cache"
+    funnel_chunks = cache_root / "rcsb_full_candidate"
+    funnel_chunks.mkdir(parents=True)
+    seq = "A" * 20
+    stale_seq = "C" * 20
+    (cache_root / "candidate_endpoints.json").write_text(
+        json.dumps(
+            {
+                "records": [
+                    {
+                        "record_id": "R1",
+                        "target_sequence_hashes": ["h1"],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_root / "target_sequences.json").write_text(
+        json.dumps({"h1": seq}), encoding="utf-8"
+    )
+    (cache_root / "candidate_ligand_matches.json").write_text(
+        json.dumps(
+            {
+                "matches": {"R1": [{"pdb_id": "1abc"}]},
+                "match_summary": {
+                    "records_with_ligand_match": 1,
+                    "records_without_ligand_match": 0,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_root / "candidate_verified_metadata.json").write_text(
+        json.dumps({"records": {}, "summary": {}}), encoding="utf-8"
+    )
+    v2_funnel = json.loads(json.dumps(v2_payload))
+    v2_funnel["entries"] = {
+        "1abc": {
+            "rcsb_id": "1ABC",
+            "polymer_entities": [{"sequence": seq}],
+        }
+    }
+    legacy_funnel = json.loads(json.dumps(legacy_payload))
+    legacy_funnel["entries"] = {
+        "1abc": {
+            "rcsb_id": "1ABC",
+            "polymer_entities": [{"sequence": stale_seq}],
+        }
+    }
+    (funnel_chunks / "chunk_00000000000000000001.json").write_text(
+        json.dumps(v2_funnel), encoding="utf-8"
+    )
+    (funnel_chunks / "chunk_zzzzzzzzzzzzzzzzzzzz.json").write_text(
+        json.dumps(legacy_funnel), encoding="utf-8"
+    )
+    monkeypatch.setattr(g4p, "CACHE", cache_root)
+    diag = g4p.build_funnel_sequence_mismatch_diagnostic(sample_size=10)
+    assert diag["exact_counts"]["records_verified_after_sequence_check"] == 1
+    assert (
+        diag["exact_counts"]["records_with_no_verifying_sequence_match"] == 0
+    )
