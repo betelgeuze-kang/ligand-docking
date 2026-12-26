@@ -2879,13 +2879,23 @@ def test_pr653_codex_p1_3_gapped_qaln_taln_contact_identity_and_mmseqs_flag() ->
     }
     assert math.isclose(g4p._alignment_contact_identity(hit_gapped, [1, 2, 3]), 1.0)
 
-    # Unequal-length ungapped strings must fail closed (0.0).
+    # Unequal-length ungapped strings or mismatched alnlen must fail closed (ValueError, NEVER 0.0!).
     hit_mismatched_len = {
         "qstart": 1,
         "qseq": "ACDEF",
         "tseq": "ACDEFGH",
     }
-    assert g4p._alignment_contact_identity(hit_mismatched_len, [0, 1]) == 0.0
+    with pytest.raises(ValueError, match="mismatched_alignment_lengths"):
+        g4p._alignment_contact_identity(hit_mismatched_len, [0, 1])
+
+    hit_mismatched_alnlen = {
+        "qstart": 1,
+        "alnlen": 10,
+        "qaln": "ACDEF",
+        "taln": "ACDEF",
+    }
+    with pytest.raises(ValueError, match="alignment_length_mismatch_vs_alnlen"):
+        g4p._alignment_contact_identity(hit_mismatched_alnlen, [0, 1])
 
 
 def test_pr653_codex_p2_1_binding_site_cache_keyed_by_pdb_and_comp_id() -> None:
@@ -2988,3 +2998,162 @@ def test_pr653_codex_p1_2_build_g6_evidence_verifies_physical_vault_before_seale
     assert "verify_sealed_r5_vault_lock1(" in src
     assert "evaluate_g6_evidence_integrity(" in src
     assert '"read_only_lock_created": bool(physical_vault_verified)' in src
+
+
+def test_pr653_round2_p0_prior_binding_site_unique_pdb_coverage() -> None:
+    """Round 2 P0: Two reference rows on PDB A and zero on PDB B MUST NOT certify VERIFIED_3D_COMPLETE."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    res_incomplete = g4p.derive_binding_site_3d_coverage_status(
+        candidate_target_sequence_count=10,
+        candidate_sequences_with_contact_sets=10,
+        clean_target_sequence_count=5,
+        clean_sequences_with_contact_sets=5,
+        prior_pdb_count=2,
+        prior_pdbs_with_local_3d_receptor_and_ligand=2,
+        prior_3d_contact_reference_sets_extracted=2,
+        prior_3d_contact_extraction_executed=True,
+        prior_required_pdb_ids=["1aaa", "2bbb"],
+        prior_covered_pdb_ids=["1aaa"],
+        prior_duplicate_ref_row_count=1,
+    )
+    assert res_incomplete["status"] == "PARTIAL_3D_SITE_UNVERIFIED"
+    assert res_incomplete["conditions"]["prior_3d_contact_coverage_complete"] is False
+    assert res_incomplete["counts"]["prior_unique_pdbs_with_3d_contact_refs"] == 1
+    assert res_incomplete["counts"]["prior_missing_3d_contact_pdb_count"] == 1
+    assert res_incomplete["counts"]["prior_missing_3d_contact_pdb_ids_sample"] == ["2bbb"]
+
+    res_complete = g4p.derive_binding_site_3d_coverage_status(
+        candidate_target_sequence_count=10,
+        candidate_sequences_with_contact_sets=10,
+        clean_target_sequence_count=5,
+        clean_sequences_with_contact_sets=5,
+        prior_pdb_count=2,
+        prior_pdbs_with_local_3d_receptor_and_ligand=2,
+        prior_3d_contact_reference_sets_extracted=3,
+        prior_3d_contact_extraction_executed=True,
+        prior_required_pdb_ids=["1aaa", "2bbb"],
+        prior_covered_pdb_ids=["1aaa", "2bbb"],
+        prior_duplicate_ref_row_count=1,
+    )
+    assert res_complete["status"] == "VERIFIED_3D_COMPLETE"
+    assert res_complete["conditions"]["prior_3d_contact_coverage_complete"] is True
+    assert res_complete["counts"]["prior_missing_3d_contact_pdb_count"] == 0
+
+
+def test_pr653_round2_p1_legacy_qseq_cache_not_reused_and_verified_scope_uses_original_hashes(
+    tmp_path: Path,
+) -> None:
+    """Round 2 P1: Legacy qseq,tseq cache is rejected; verified G4 scope retains original BindingDB hashes."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    g4_src = Path(g4p.__file__).read_text(encoding="utf-8")
+    assert "prev_fmt == expected_fields" in g4_src
+    assert "invalid_gapped_alignment_format" in g4_src
+
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    # Fixture: confirmed PDB has truncated observed mmCIF sequence hash,
+    # while original BindingDB target hash is in candidate_deduped / pool.
+    g4_cache = tmp_path / "g4_cache"
+    g4_cache.mkdir()
+    pool_path = tmp_path / "g4_pool.json"
+    pool_path.write_text(
+        json.dumps(
+            {
+                "pdb_ids": ["1abc"],
+                "ligand_inchikeys": ["IK1"],
+                "ligand_smiles_by_inchikey": {"IK1": "CCO"},
+                "chain_sequence_sha256s": ["orig_hash_bindingdb"],
+                "chain_sequence_count": 1,
+                "qualified_verified_pdb_ids": ["1abc"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (g4_cache / "candidate_deduped.json").write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {
+                        "group_id": "G1",
+                        "record_ids": ["R1"],
+                        "verified_pdb_ids": ["1abc"],
+                        "target_sequence_hashes": ["orig_hash_bindingdb"],
+                        "ligand_inchikey": "IK1",
+                        "ligand_canonical_smiles": "CCO",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (g4_cache / "leakage_final.json").write_text(
+        json.dumps({"final_clean_group_ids": ["G1"]}), encoding="utf-8"
+    )
+    (g4_cache / "candidate_mmcif_confirmed.json").write_text(
+        json.dumps(
+            {
+                "confirmed_pdb_ids": ["1abc"],
+                "confirmed_record_count": 1,
+                "records": {"R1": [{"pdb_id": "1abc", "comp_inchikey": "IK1"}]},
+                "per_pdb_results": {
+                    "1abc": {
+                        "cif_chain_polymer_sequences": {
+                            "A": {"sha256": "truncated_observed_cif_hash"}
+                        }
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "prior_cohorts.json").write_text(
+        json.dumps({"cohorts": {"G4-BindingDB-pool": {"pdb_ids_lower": ["1abc"]}}}),
+        encoding="utf-8",
+    )
+    fasta_path = tmp_path / "g4.fasta"
+    fasta_path.write_text(">orig_hash_bindingdb\nACDEFGHIKLMNPQRSTVWY\n", encoding="utf-8")
+    catalog = g6p.load_g4_scope_catalog(
+        tmp_path,
+        g4_pool_path=pool_path,
+        g4_cache_dir=g4_cache,
+        g4_fasta_path=fasta_path,
+    )
+    ver_hashes = catalog["scopes"]["verified_455_pdb_ids"]["seq_hashes"]
+    assert "orig_hash_bindingdb" in ver_hashes
+    assert "truncated_observed_cif_hash" in ver_hashes
+
+
+def test_pr653_round2_p2_empty_rescue_cohort_and_search_invocation(tmp_path: Path) -> None:
+    """Round 2 P2: analyze_rescue_leakage handles empty cohort cleanly and expansion build invokes run_rescue_leakage_searches."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    src = Path(g6p.__file__).read_text(encoding="utf-8")
+    assert "run_rescue_leakage_searches(cache_root, out_dir, action_log=log)" in src
+
+    cache_root = tmp_path / "work"
+    out_dir = tmp_path / "out"
+    cache_root.mkdir()
+    out_dir.mkdir()
+    (cache_root / "ref_full_map.json").write_text("[]", encoding="utf-8")
+    (cache_root / "ref_site_map.json").write_text("[]", encoding="utf-8")
+    (cache_root / "prior_cohorts.json").write_text(
+        json.dumps({"unique_pdb_ids": [], "cohorts": {}}), encoding="utf-8"
+    )
+    (cache_root / "ref_ligands.json").write_text(
+        json.dumps({"canonical_smiles": [], "inchikeys": []}), encoding="utf-8"
+    )
+    # No mm_rescue_*.tsv files exist at all -> empty cohort must NOT raise FileNotFoundError!
+    res = g6p.analyze_rescue_leakage(cache_root, out_dir, [])
+    assert res["n_rescue_pb_pass_candidates"] == 0
+    assert res["empty_rescue_cohort"] is True
+    assert all(m["pre_lit_clean_count"] == 0 for m in res["modes"].values())

@@ -37,7 +37,8 @@ Historical frozen files `step11_stage1_1_contract.{json,md}` remain byte-identic
 - Replaced legacy `alnlen / len` at `step11_g4_bindingdb_pipeline.py` with canonical `aligned_span / len` (`is_full_chain_hit`).
 - Evidence: [step11_stage1_2_g4_prior_span_reaudit.json](file:///home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_2_g4_prior_span_reaudit.json) (`search.m8` SHA-256 `cf87c9d5...508a`, 3,369 hits):
   - Legacy `alnlen` full-chain hits: **`531`** → Unified `span` full-chain hits: **`517`** (`Δ = -14`, exact match to adversarial audit).
-  - Flagged query sequences: **`70` → `70`** (`0` dropped); flagged groups: **`218` → `218`** across all `328` deduplicated groups; clean denominator: **`71` → `71`** (**`clean_denominator_invariant_71 = true`**).
+  - Flagged query sequences: **`70` → `70`** (`0` dropped); flagged groups: **`218` → `218`** across all `328` deduplicated groups; clean denominator under legacy `qseq,tseq` binding-site cache: **`71` → `71`** (`clean_denominator_invariant_71 = true`).
+  - **Critical PR #653 `qaln,taln` gapped-alignment recheck**: Running MMseqs2 `15-6f452` with corrected gapped `qaln,taln` (`3,369` hits, 100% `len(qaln) == len(taln) == alnlen`) revealed that **53 of the historical 71 clean groups** have `binding_site_identity >= 0.40` against prior cohorts (leaving **`18` clean groups**). Historical Stage 1/1.1 manifests are preserved untouched for provenance; legacy `qseq,tseq` caches are now strictly rejected (fail-closed) by `run_mmseqs_search` and `_alignment_contact_identity`, and `G4_TIER_A_STRICT` remains **`BLOCKED`**.
 
 ### `P1-02` & `P1-03` — G6 Orthogonal `ligand_instance_not_one` Reclassification (1,012 Entries + 3D `<= 5.0 Å` Proximity)
 - Removed early `if other_nonpoly: return out` shortcut in `classify_lini_record` and decomposed co-occurring nonpolymers orthogonally across all 1,012 cached entries and their cached mmCIFs (`missing_cif_count = 0`).

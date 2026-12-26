@@ -87,7 +87,15 @@
       "groups_becoming_clean_under_span": [],
       "clean_group_count_legacy": 71,
       "clean_group_count_span": 71,
-      "clean_denominator_invariant_71": true
+      "clean_denominator_invariant_71": true,
+      "pr653_qaln_taln_binding_site_recheck": {
+        "qaln_total_hits": 3369,
+        "all_hits_len_qaln_eq_taln_eq_alnlen": true,
+        "binding_site_ge_0_40_groups_total": 296,
+        "legacy_71_clean_newly_flagged_under_qaln_taln": 53,
+        "clean_groups_remaining_under_qaln_taln": 18,
+        "note": "Legacy qseq,tseq ungapped cache misaligned contact positions; under corrected gapped qaln,taln alignments, 53 of the historical 71 clean groups have binding_site_identity >= 0.40 against prior cohorts (leaving 18 clean groups). Historical Stage 1/1.1 manifests remain preserved untouched for provenance; G4_TIER_A_STRICT remains BLOCKED."
+      }
     },
     "p1_02_g6_orthogonal_lini_audit": {
       "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage1_2_g6_orthogonal_lini_audit.json",

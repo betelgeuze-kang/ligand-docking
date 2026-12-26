@@ -3449,36 +3449,72 @@ def run_rescue_leakage_searches(
         "ref_full_map.json": sha256_file(cache_root / "ref_full_map.json"),
         "ref_site_map.json": sha256_file(cache_root / "ref_site_map.json"),
     }
+    full_has_seqs = bool(
+        full_fasta.is_file()
+        and any(
+            line.startswith(">")
+            for line in full_fasta.read_text(encoding="utf-8").splitlines()
+        )
+    )
+    site_has_seqs = bool(
+        site_fasta.is_file()
+        and any(
+            line.startswith(">")
+            for line in site_fasta.read_text(encoding="utf-8").splitlines()
+        )
+    )
+    if not full_has_seqs:
+        for fname in ("mm_rescue_full.tsv", "mm_rescue_full_short.tsv"):
+            (out_dir / fname).write_text("", encoding="utf-8")
+    if not site_has_seqs:
+        for fname in ("mm_rescue_site.tsv", "mm_rescue_site_short.tsv"):
+            (out_dir / fname).write_text("", encoding="utf-8")
     searches = {
-        "rescue_full_local": _run_simple_easysearch(
-            full_fasta,
-            ref_full,
-            out_dir / "mm_rescue_full.tsv",
-            out_dir / "mm_rescue_full_tmp",
-            threads=threads,
+        "rescue_full_local": (
+            _run_simple_easysearch(
+                full_fasta,
+                ref_full,
+                out_dir / "mm_rescue_full.tsv",
+                out_dir / "mm_rescue_full_tmp",
+                threads=threads,
+            )
+            if full_has_seqs
+            else {"skipped_empty_query_fasta": True, "returncode": 0}
         ),
-        "rescue_full_short": _run_simple_easysearch(
-            full_fasta,
-            ref_full,
-            out_dir / "mm_rescue_full_short.tsv",
-            out_dir / "mm_rescue_full_short_tmp",
-            extra_flags=("--seq-id-mode", "1"),
-            threads=threads,
+        "rescue_full_short": (
+            _run_simple_easysearch(
+                full_fasta,
+                ref_full,
+                out_dir / "mm_rescue_full_short.tsv",
+                out_dir / "mm_rescue_full_short_tmp",
+                extra_flags=("--seq-id-mode", "1"),
+                threads=threads,
+            )
+            if full_has_seqs
+            else {"skipped_empty_query_fasta": True, "returncode": 0}
         ),
-        "rescue_site_local": _run_simple_easysearch(
-            site_fasta,
-            ref_site,
-            out_dir / "mm_rescue_site.tsv",
-            out_dir / "mm_rescue_site_tmp",
-            threads=threads,
+        "rescue_site_local": (
+            _run_simple_easysearch(
+                site_fasta,
+                ref_site,
+                out_dir / "mm_rescue_site.tsv",
+                out_dir / "mm_rescue_site_tmp",
+                threads=threads,
+            )
+            if site_has_seqs
+            else {"skipped_empty_query_fasta": True, "returncode": 0}
         ),
-        "rescue_site_short": _run_simple_easysearch(
-            site_fasta,
-            ref_site,
-            out_dir / "mm_rescue_site_short.tsv",
-            out_dir / "mm_rescue_site_short_tmp",
-            extra_flags=("--seq-id-mode", "1"),
-            threads=threads,
+        "rescue_site_short": (
+            _run_simple_easysearch(
+                site_fasta,
+                ref_site,
+                out_dir / "mm_rescue_site_short.tsv",
+                out_dir / "mm_rescue_site_short_tmp",
+                extra_flags=("--seq-id-mode", "1"),
+                threads=threads,
+            )
+            if site_has_seqs
+            else {"skipped_empty_query_fasta": True, "returncode": 0}
         ),
     }
     ref_hashes_after = {
@@ -3734,6 +3770,43 @@ def analyze_rescue_leakage(
             str(pid).lower() for pid in (cohort.get("pdb_ids_lower") or [])
         )
     n_total = len(rescue_records)
+    if n_total == 0:
+        empty_mode = {
+            "definition": "empty_rescue_cohort",
+            "candidate_count": 0,
+            "base_rejected_count": 0,
+            "full_chain_rejected_count": 0,
+            "pre_lit_clean_count": 0,
+            "pre_lit_clean_pdb_ids": [],
+            "lit_bad_overlap_pre_clean_count": 0 if lit_scan_result is not None else None,
+            "post_lit_clean_count": 0 if lit_scan_result is not None else None,
+            "post_lit_clean_pdb_ids": [] if lit_scan_result is not None else None,
+            "post_lit_clean_indices": [] if lit_scan_result is not None else None,
+            "pre_lit_clean_indices": [],
+        }
+        return {
+            "n_rescue_pb_pass_candidates": 0,
+            "empty_rescue_cohort": True,
+            "lit_status": "COMPLETED" if lit_scan_result is not None else "UNKNOWN_NOT_RUN",
+            "component_counts": {
+                "pdb_id_overlap": 0,
+                "exact_ligand_overlap": 0,
+                "tanimoto_ge_0.85": 0,
+                "binding_site_default": 0,
+                "binding_site_short": 0,
+                "full_chain_local": 0,
+                "full_chain_short": 0,
+                "full_chain_global_pairwise": 0,
+                "lit_pcba_bad": 0 if lit_scan_result is not None else None,
+            },
+            "modes": {
+                "default_fident_strict_stage1_artifact": dict(empty_mode),
+                "default_fident_strict_mm_site_literal": dict(empty_mode),
+                "seq_id_mode_short": dict(empty_mode),
+                "global_pairwise_verified": dict(empty_mode),
+            },
+            "claim_flags": dict(ALL_CLAIM_FLAGS_FALSE),
+        }
     pdb_hits = {
         j
         for j, record in enumerate(rescue_records)
@@ -4095,7 +4168,7 @@ def load_g4_scope_catalog(
                     verified_inchikeys.add(ik)
             if hit.get("comp_inchikey"):
                 verified_inchikeys.add(str(hit["comp_inchikey"]))
-    verified_seq_hashes: set[str] = set()
+    observed_cif_seq_hashes: set[str] = set()
     for pdb_id, info in (mmcif_confirmed.get("per_pdb_results") or {}).items():
         if str(pdb_id).lower() not in verified_pdb_ids:
             continue
@@ -4104,13 +4177,44 @@ def load_g4_scope_catalog(
         ).values():
             sha = chain_info.get("sha256")
             if sha:
-                verified_seq_hashes.add(str(sha))
+                observed_cif_seq_hashes.add(str(sha))
+    # Map confirmed PDBs / records back to their ORIGINAL BindingDB target
+    # sequence hashes (matching the G4 exclusion FASTA) so unresolved residues
+    # or construct-boundary truncations in observed mmCIF coordinates never
+    # drop a verified target from the narrowed exclusion scope.
+    original_target_seq_hashes: set[str] = set()
+    confirmed_record_ids = {
+        str(rid) for rid in (mmcif_confirmed.get("records") or {}).keys()
+    }
+    for group in candidate_deduped.get("groups", []):
+        grp_pdbs = {
+            str(pid).lower() for pid in (group.get("verified_pdb_ids") or [])
+        }
+        grp_rids = {str(rid) for rid in (group.get("record_ids") or [])}
+        if (grp_pdbs & verified_pdb_ids) or (grp_rids & confirmed_record_ids):
+            for sha in group.get("target_sequence_hashes") or []:
+                if sha:
+                    original_target_seq_hashes.add(str(sha))
+            if group.get("target_seq_sha256"):
+                original_target_seq_hashes.add(str(group["target_seq_sha256"]))
+    endpoints_path = g4_cache_dir / "candidate_endpoints.json"
+    if endpoints_path.is_file():
+        endpoints_data = _read_json(endpoints_path)
+        for rec in endpoints_data.get("records", []):
+            rid = str(rec.get("record_id", ""))
+            rec_pdbs = {str(p).lower() for p in (rec.get("pdb_ids") or [])}
+            if rid in confirmed_record_ids or (rec_pdbs & verified_pdb_ids):
+                for sha in rec.get("target_sequence_hashes") or []:
+                    if sha:
+                        original_target_seq_hashes.add(str(sha))
+    verified_seq_hashes = original_target_seq_hashes | observed_cif_seq_hashes
     verified_scope = {
         "scope_id": "verified_455_pdb_ids",
         "definition": (
             "mmCIF-confirmed verified PDB-ID subset (candidate_mmcif_confirmed "
-            "455 confirmed PDBs; ligands and polymer sequence hashes restricted "
-            "to confirmed PDBs)"
+            "confirmed PDBs; ligands restricted to confirmed PDBs and sequence "
+            "hashes unioning original BindingDB target sequences with observed "
+            "mmCIF polymer chains)"
         ),
         "pdb_ids": verified_pdb_ids,
         "canonical_smiles": verified_canonical_smiles,
@@ -4125,6 +4229,8 @@ def load_g4_scope_catalog(
             "confirmed_record_count": mmcif_confirmed.get(
                 "confirmed_record_count"
             ),
+            "original_target_seq_hash_count": len(original_target_seq_hashes),
+            "observed_cif_chain_seq_hash_count": len(observed_cif_seq_hashes),
             "derived_seq_hash_count": len(verified_seq_hashes),
         },
     }
@@ -7168,6 +7274,16 @@ def build_g6_expansion_feasibility(
             rescue_lit_scan["output_path"] = str(lit_path)
             rescue_lit_scan["output_sha256"] = sha256_file(lit_path)
     if rescue_leakage is None:
+        required_rescue_tsvs = (
+            out_dir / "mm_rescue_full.tsv",
+            out_dir / "mm_rescue_full_short.tsv",
+            out_dir / "mm_rescue_site.tsv",
+            out_dir / "mm_rescue_site_short.tsv",
+        )
+        if rescue_query["entries"] and not all(
+            tsv.is_file() for tsv in required_rescue_tsvs
+        ):
+            run_rescue_leakage_searches(cache_root, out_dir, action_log=log)
         rescue_leakage = analyze_rescue_leakage(
             cache_root,
             out_dir,

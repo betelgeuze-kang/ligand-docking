@@ -2530,13 +2530,38 @@ def run_mmseqs_search(
     meta_path = stage_dir / "meta.json"
     _write_fasta(qfa, query_seqs)
     _write_fasta(tfa, target_seqs)
-    if force or not out.is_file():
+    qfa_sha = sha256_file(qfa)
+    tfa_sha = sha256_file(tfa)
+    expected_fields = (
+        "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
+        + (",qaln,taln" if with_alignment else "")
+    )
+    can_reuse = False
+    if not force and out.is_file() and meta_path.is_file():
+        prev_meta = load_json(meta_path)
+        if isinstance(prev_meta, Mapping):
+            prev_cmd = prev_meta.get("command") or []
+            prev_fmt = prev_meta.get("format_output")
+            if not isinstance(prev_fmt, str) and isinstance(prev_cmd, list):
+                for idx_c, tok in enumerate(prev_cmd[:-1]):
+                    if tok == "--format-output":
+                        prev_fmt = str(prev_cmd[idx_c + 1])
+                        break
+            prev_out_sha = prev_meta.get("output_sha256")
+            prev_qfa_sha = prev_meta.get("query_fasta_sha256")
+            prev_tfa_sha = prev_meta.get("target_fasta_sha256")
+            can_reuse = bool(
+                prev_meta.get("with_alignment") is bool(with_alignment)
+                and prev_fmt == expected_fields
+                and isinstance(prev_out_sha, str)
+                and prev_out_sha == sha256_file(out)
+                and (prev_qfa_sha is None or prev_qfa_sha == qfa_sha)
+                and (prev_tfa_sha is None or prev_tfa_sha == tfa_sha)
+            )
+    if not can_reuse:
         tmpdir = stage_dir / "tmp"
         shutil.rmtree(tmpdir, ignore_errors=True)
-        fields = (
-            "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
-            + (",qaln,taln" if with_alignment else "")
-        )
+        fields = expected_fields
         cmd = [
             str(MMSEQS_BIN),
             "easy-search",
@@ -2592,6 +2617,9 @@ def run_mmseqs_search(
             "evalue": evalue,
             "max_seqs": max_seqs,
             "with_alignment": with_alignment,
+            "format_output": fields,
+            "query_fasta_sha256": qfa_sha,
+            "target_fasta_sha256": tfa_sha,
             "extra_args": list(extra_args),
             "output_path": str(out),
             "output_bytes": out.stat().st_size,
@@ -2629,11 +2657,23 @@ def run_mmseqs_search(
                 "evalue": float(parts[10]),
                 "bits": float(parts[11]),
             }
-            if with_alignment and len(parts) >= 14:
-                hit["qaln"] = parts[12]
-                hit["taln"] = parts[13]
-                hit["qseq"] = parts[12]
-                hit["tseq"] = parts[13]
+            if with_alignment:
+                if len(parts) < 14:
+                    raise ValueError(
+                        f"malformed MMseqs2 gapped-alignment m8 line (<14 cols): {line[:200]}"
+                    )
+                qaln_str = parts[12]
+                taln_str = parts[13]
+                if len(qaln_str) != len(taln_str) or len(qaln_str) != hit["alnlen"]:
+                    raise ValueError(
+                        "invalid_gapped_alignment_format: "
+                        f"len(qaln)={len(qaln_str)}, len(taln)={len(taln_str)}, "
+                        f"alnlen={hit['alnlen']} (legacy ungapped qseq,tseq cache is rejected)"
+                    )
+                hit["qaln"] = qaln_str
+                hit["taln"] = taln_str
+                hit["qseq"] = qaln_str
+                hit["tseq"] = taln_str
             hits.append(hit)
     return {"meta": meta, "hits": hits, "out_path": out, "query_fasta": qfa, "target_fasta": tfa}
 
@@ -2967,8 +3007,19 @@ def _alignment_contact_identity(hit: Mapping[str, Any], contact_positions: Seque
         return 0.0
     qaln = str(hit.get("qaln") if hit.get("qaln") is not None else hit.get("qseq", ""))
     taln = str(hit.get("taln") if hit.get("taln") is not None else hit.get("tseq", ""))
-    if not qaln or not taln or len(qaln) != len(taln):
-        return 0.0
+    if not qaln or not taln:
+        raise ValueError("missing_alignment_strings_for_contact_identity")
+    if len(qaln) != len(taln):
+        raise ValueError(
+            f"mismatched_alignment_lengths: len(qaln)={len(qaln)} != len(taln)={len(taln)}"
+        )
+    raw_alnlen = hit.get("alnlen")
+    if raw_alnlen is not None and not isinstance(raw_alnlen, bool):
+        expected_alnlen = int(raw_alnlen)
+        if len(qaln) != expected_alnlen:
+            raise ValueError(
+                f"alignment_length_mismatch_vs_alnlen: len(qaln)={len(qaln)} != alnlen={expected_alnlen}"
+            )
     cset = set(int(x) for x in contact_positions)
     qpos = int(hit["qstart"]) - 1
     matches = 0
@@ -4815,21 +4866,33 @@ def derive_binding_site_3d_coverage_status(
     prior_3d_contact_reference_sets_extracted: Any,
     prior_3d_contact_extraction_executed: Any,
     candidate_missing_target_sequences: Sequence[str] | None = None,
+    prior_required_pdb_ids: Sequence[str] | None = None,
+    prior_covered_pdb_ids: Sequence[str] | None = None,
+    prior_duplicate_ref_row_count: int = 0,
 ) -> dict[str, Any]:
-    """Derive binding-site 3D coverage status dynamically (fail-closed)."""
+    """Derive binding-site 3D coverage status dynamically (fail-closed).
+
+    Prior-side completeness MUST be certified by unique covered required prior
+    PDB IDs (never by raw reference-set row count alone, which can be inflated
+    by multiple chains/ligands on a single PDB while leaving other PDBs at 0).
+    """
 
     def _valid_counts(*values: Any) -> bool:
         return all(_is_strict_nonneg_int(v) for v in values)
 
-    valid = _valid_counts(
-        candidate_target_sequence_count,
-        candidate_sequences_with_contact_sets,
-        clean_target_sequence_count,
-        clean_sequences_with_contact_sets,
-        prior_pdb_count,
-        prior_pdbs_with_local_3d_receptor_and_ligand,
-        prior_3d_contact_reference_sets_extracted,
-    ) and isinstance(prior_3d_contact_extraction_executed, bool)
+    valid = (
+        _valid_counts(
+            candidate_target_sequence_count,
+            candidate_sequences_with_contact_sets,
+            clean_target_sequence_count,
+            clean_sequences_with_contact_sets,
+            prior_pdb_count,
+            prior_pdbs_with_local_3d_receptor_and_ligand,
+            prior_3d_contact_reference_sets_extracted,
+            prior_duplicate_ref_row_count,
+        )
+        and isinstance(prior_3d_contact_extraction_executed, bool)
+    )
     reasons: list[str] = []
     if not valid:
         reasons.append("invalid_or_malformed_coverage_inputs")
@@ -4851,6 +4914,9 @@ def derive_binding_site_3d_coverage_status(
                 "prior_pdb_count": prior_pdb_count,
                 "prior_pdbs_with_local_3d_receptor_and_ligand": prior_pdbs_with_local_3d_receptor_and_ligand,
                 "prior_3d_contact_reference_sets_extracted": prior_3d_contact_reference_sets_extracted,
+                "prior_unique_pdbs_with_3d_contact_refs": None,
+                "prior_missing_3d_contact_pdb_count": None,
+                "prior_duplicate_ref_row_count": prior_duplicate_ref_row_count,
                 "prior_3d_contact_extraction_executed": prior_3d_contact_extraction_executed,
             },
         }
@@ -4862,10 +4928,57 @@ def derive_binding_site_3d_coverage_status(
         clean_target_sequence_count > 0
         and clean_sequences_with_contact_sets == clean_target_sequence_count
     )
-    prior_complete = bool(
-        prior_3d_contact_extraction_executed is True
-        and prior_pdb_count > 0
-        and prior_3d_contact_reference_sets_extracted >= prior_pdb_count
+    prior_missing_pdbs: list[str] = []
+    if prior_required_pdb_ids is not None:
+        req_set = {
+            str(p).strip().lower()
+            for p in prior_required_pdb_ids
+            if isinstance(p, str) and p.strip()
+        }
+        cov_raw = (
+            {
+                str(p).strip().lower()
+                for p in prior_covered_pdb_ids
+                if isinstance(p, str) and p.strip()
+            }
+            if prior_covered_pdb_ids is not None
+            else set()
+        )
+        cov_in_req = cov_raw & req_set
+        prior_missing_pdbs = sorted(req_set - cov_in_req)
+        prior_unique_covered_count = len(cov_in_req)
+        effective_prior_pdb_count = max(int(prior_pdb_count), len(req_set))
+        prior_complete = bool(
+            prior_3d_contact_extraction_executed is True
+            and len(req_set) > 0
+            and effective_prior_pdb_count == len(req_set)
+            and len(prior_missing_pdbs) == 0
+        )
+    elif prior_covered_pdb_ids is not None:
+        cov_set = {
+            str(p).strip().lower()
+            for p in prior_covered_pdb_ids
+            if isinstance(p, str) and p.strip()
+        }
+        prior_unique_covered_count = len(cov_set)
+        effective_prior_pdb_count = int(prior_pdb_count)
+        prior_complete = bool(
+            prior_3d_contact_extraction_executed is True
+            and effective_prior_pdb_count > 0
+            and prior_unique_covered_count >= effective_prior_pdb_count
+        )
+    else:
+        prior_unique_covered_count = int(prior_3d_contact_reference_sets_extracted)
+        effective_prior_pdb_count = int(prior_pdb_count)
+        prior_complete = bool(
+            prior_3d_contact_extraction_executed is True
+            and effective_prior_pdb_count > 0
+            and prior_3d_contact_reference_sets_extracted >= effective_prior_pdb_count
+        )
+    prior_missing_count = (
+        len(prior_missing_pdbs)
+        if prior_required_pdb_ids is not None
+        else max(0, effective_prior_pdb_count - prior_unique_covered_count)
     )
     if not candidate_complete:
         missing_n = int(candidate_target_sequence_count - candidate_sequences_with_contact_sets)
@@ -4878,9 +4991,9 @@ def derive_binding_site_3d_coverage_status(
         )
     if not prior_3d_contact_extraction_executed:
         reasons.append("prior_3d_contact_extraction_not_executed")
-    if prior_3d_contact_reference_sets_extracted < prior_pdb_count:
+    if prior_missing_count > 0 or not prior_complete:
         reasons.append(
-            f"prior_3d_contact_reference_sets_incomplete:{prior_3d_contact_reference_sets_extracted}/{prior_pdb_count}"
+            f"prior_3d_contact_unique_pdb_coverage_incomplete:{prior_unique_covered_count}/{effective_prior_pdb_count} (missing {prior_missing_count})"
         )
     if candidate_complete and clean_complete and prior_complete:
         status = BINDING_SITE_STATUS_VERIFIED
@@ -4910,9 +5023,13 @@ def derive_binding_site_3d_coverage_status(
             "candidate_missing_target_sequences": missing_list,
             "clean_target_sequence_count": clean_target_sequence_count,
             "clean_sequences_with_contact_sets": clean_sequences_with_contact_sets,
-            "prior_pdb_count": prior_pdb_count,
+            "prior_pdb_count": effective_prior_pdb_count,
             "prior_pdbs_with_local_3d_receptor_and_ligand": prior_pdbs_with_local_3d_receptor_and_ligand,
             "prior_3d_contact_reference_sets_extracted": prior_3d_contact_reference_sets_extracted,
+            "prior_unique_pdbs_with_3d_contact_refs": prior_unique_covered_count,
+            "prior_missing_3d_contact_pdb_count": prior_missing_count,
+            "prior_missing_3d_contact_pdb_ids_sample": prior_missing_pdbs[:25],
+            "prior_duplicate_ref_row_count": int(prior_duplicate_ref_row_count),
             "prior_3d_contact_extraction_executed": prior_3d_contact_extraction_executed,
         },
     }
@@ -4992,11 +5109,49 @@ def assess_binding_site_3d_coverage() -> dict[str, Any]:
                     scratch_prior_ids.add(pid)
         scratch_counts[f"{prefix}_local_receptor_and_ligand_present"] = present
     prior_local_ids = sorted(cif_prior_ids | scratch_prior_ids)
+    required_prior_pdb_set: set[str] = {
+        str(pid).strip().lower()
+        for pid in prior_pdb_ids
+        if isinstance(pid, str) and pid.strip()
+    }
+    if isinstance(prior, Mapping):
+        for pid in prior.get("union_pdb_ids") or []:
+            if isinstance(pid, str) and pid.strip():
+                required_prior_pdb_set.add(pid.strip().lower())
+        for cohort_info in (prior.get("cohorts") or {}).values():
+            if isinstance(cohort_info, Mapping):
+                for pid in cohort_info.get("pdb_ids") or cohort_info.get("pdb_ids_lower") or []:
+                    if isinstance(pid, str) and pid.strip():
+                        required_prior_pdb_set.add(pid.strip().lower())
     prior_refs_artifact = load_json(PRIOR_3D_BINDING_SITE_REFS_CACHE)
+    prior_covered_pdb_set: set[str] = set()
+    prior_valid_ref_rows = 0
     if isinstance(prior_refs_artifact, Mapping):
         ref_sets = prior_refs_artifact.get("reference_sets", [])
         if isinstance(ref_sets, list):
             prior_ref_sets_extracted = len(ref_sets)
+            for item in ref_sets:
+                if not isinstance(item, Mapping):
+                    continue
+                raw_pid = item.get("pdb_id")
+                if not isinstance(raw_pid, str) or not raw_pid.strip():
+                    continue
+                pid_norm = raw_pid.strip().lower()
+                # Require non-empty contact residue/position evidence on the reference row.
+                contacts_val = (
+                    item.get("contact_positions")
+                    or item.get("contact_residues")
+                    or item.get("contacts")
+                )
+                has_contacts = bool(
+                    isinstance(contacts_val, (list, tuple, set))
+                    and len(contacts_val) > 0
+                )
+                if not has_contacts:
+                    continue
+                if not required_prior_pdb_set or pid_norm in required_prior_pdb_set:
+                    prior_valid_ref_rows += 1
+                    prior_covered_pdb_set.add(pid_norm)
         else:
             prior_ref_sets_extracted = 0
         prior_extraction_executed = bool(
@@ -5006,16 +5161,24 @@ def assess_binding_site_3d_coverage() -> dict[str, Any]:
     else:
         prior_ref_sets_extracted = 0
         prior_extraction_executed = False
+    prior_duplicate_ref_rows = max(
+        0, prior_valid_ref_rows - len(prior_covered_pdb_set)
+    )
     derived = derive_binding_site_3d_coverage_status(
         candidate_target_sequence_count=len(all_target_hashes),
         candidate_sequences_with_contact_sets=candidate_with,
         clean_target_sequence_count=len(clean_target_hashes),
         clean_sequences_with_contact_sets=clean_with,
-        prior_pdb_count=prior_pdb_count,
+        prior_pdb_count=max(prior_pdb_count, len(required_prior_pdb_set)),
         prior_pdbs_with_local_3d_receptor_and_ligand=len(prior_local_ids),
         prior_3d_contact_reference_sets_extracted=prior_ref_sets_extracted,
         prior_3d_contact_extraction_executed=prior_extraction_executed,
         candidate_missing_target_sequences=missing_candidate,
+        prior_required_pdb_ids=sorted(required_prior_pdb_set)
+        if required_prior_pdb_set
+        else None,
+        prior_covered_pdb_ids=sorted(prior_covered_pdb_set),
+        prior_duplicate_ref_row_count=prior_duplicate_ref_rows,
     )
     derived["counts"].update(
         {
