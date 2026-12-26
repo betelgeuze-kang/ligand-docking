@@ -2,7 +2,7 @@
   "schema_id": "betelgeuze.step10_waveC_w3_checkpoint_native/1.0.0",
   "phase": "Phase A only (no training, no sealed eval, no 5k/10k GPU stress, no claim promotion)",
   "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
-  "worker_commit_sha": "06d6ee4bbd4a444cdd4fe829086d15c4694a28c0",
+  "worker_commit_sha": "e9da3e4fb86482c62736f756697aa5e24cfdc332",
   "evidence_commit_note": "Evidence committed separately after worker code commit; worker_commit_sha is the exact committed code SHA used for verification.",
   "generated_at_utc": "2026-12-26T01:43:00Z",
   "claim_safe": false,
@@ -66,7 +66,8 @@
     "header_fields": "type, schema_id, checkpoint_format_version, receptor_sha256, ligand_manifest_sha256, pocket_sha256, engine_build_sha256, rescorer_weights_sha256, feature_schema_version, store_top_pose_coords, signature, signature_sha256",
     "error_model": "CheckpointError(ValueError) with <error_code>: prefix; codes version/signature/corrupted/duplicate_batch; final incomplete newline-less fragment only recoverable; mid-file/malformed complete line corrupt; result_sha256 verified; top coords finite f32-rounded validated when store_top_pose_coords=True",
     "r4_direct_native": "rescorer_r4_weights_path calls betelgeuze_engine_v2_native.score_r4_pose_vs_batch directly, Zero-Torch; weights sha/feature schema in header; missing/bad weights fail closed; compact pose includes rescorer_r4 fields",
-    "async_overlap": "default False; auto-disabled when batch_size<128 or effective_batch_size<128; header/signature record requested and effective; synthetic 256-case test confirms effective True and bit-identical output vs sequential"
+    "async_overlap": "default False; auto-disabled when batch_size<128 or effective_batch_size<128; header/signature record requested and effective; synthetic 256-case test confirms effective True and bit-identical output vs sequential",
+    "engine_build_identity_note": "explicit engine_build_sha256 accepts any non-empty string for controlled builds/tests; default compute_engine_build_sha256 returns 64-hex SHA-256 over canonical ordered array of native/HIP .so hashes"
   },
   "native_regression": {
     "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",

@@ -1,6 +1,6 @@
 # Step 10 Wave 10C Phase A — Checkpoint v2, R4 Direct Native, ROCm Support Matrix
 
-- **base_sha**: `cb5696f42f94fa0f7bfac2c88fac033a999ac710`; **worker_commit_sha**: `06d6ee4bbd4a444cdd4fe829086d15c4694a28c0` (evidence committed separately).
+- **base_sha**: `cb5696f42f94fa0f7bfac2c88fac033a999ac710`; **worker_commit_sha**: `e9da3e4fb86482c62736f756697aa5e24cfdc332` (evidence committed separately).
 - claim_safe / calibrated / scientifically_validated / scientific_validity_green / product_qualified: `False / False / False / False / False`.
 
 ## Resource budget (recorded before GPU runs)
