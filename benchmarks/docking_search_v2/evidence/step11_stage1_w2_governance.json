@@ -1,0 +1,293 @@
+{
+  "base_commit": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "base_sha": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "branch": "w2/step11-stage1-governance",
+  "calibrated": false,
+  "claim_safe": false,
+  "environment": {
+    "gpu_jobs_executed": 0,
+    "mmseqs2_real_clustering_runs": 0,
+    "module_imports": "pure stdlib only (hashlib, json, re, stat, pathlib, typing); optional RDKit not required/imported",
+    "platform": "Linux-6.5.0-26-generic-x86_64-with-glibc2.35",
+    "push_pr_tag": false,
+    "python": "3.10.12",
+    "raw_data_or_binaries_in_git": false,
+    "sealed_r5_docking_runs_executed": 0,
+    "sealed_r5_model_inferences_executed": 0,
+    "sealed_r5_rmsd_evaluations_executed": 0,
+    "stage_2_started": false,
+    "training_runs_executed": 0,
+    "version_bump": false,
+    "weight_edits": 0,
+    "zero_torch_import_verified": true,
+    "zero_torch_probe": "subprocess sys.modules[\"torch\"]=None; module import OK; torch remains None; rdkit not imported"
+  },
+  "exclusive_ownership_check": {
+    "frozen_physics_modified": false,
+    "modified_existing_files": [],
+    "only_new_owned_files_created": true,
+    "protected_paths_modified": false,
+    "rescorer_weights_modified": false,
+    "rust_native_modified": false,
+    "version_changed": false,
+    "version_remains": "v0.13.0-beta",
+    "workflows_modified": false
+  },
+  "files_created": [
+    "benchmarks/docking_search_v2/step11_data_governance.py",
+    "docs/THIRD_PARTY_DATA_LICENSES.md",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_w2_governance.json",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_w2_governance.md",
+    "tests/unit/test_step11_stage1_w2_governance.py"
+  ],
+  "frozen_contract": {
+    "commit": "93bece17f",
+    "md_path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_g4_g6_contract.md",
+    "path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_g4_g6_contract.json",
+    "read_only": true,
+    "schema": "betelgeuze.step11_stage1_g4_g6_contract/1.0.0",
+    "status": "DAY0_FROZEN"
+  },
+  "generated_at_utc": "2026-12-26T04:10:27+00:00",
+  "governance_module": {
+    "artifact_compatibility_note": "Functions accept flexible receipt/manifest field aliases and nested lock/runs containers so real w1/w3 handoff artifacts can be verified after merge; all behavior exercised with temp fixtures in Stage 1.",
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "error_model": "GovernanceError(ValueError) with .error_code, .error_codes, .details, .to_dict(); all failures fail-closed with claim flags False",
+    "kd_ki_separation": {
+      "allowed_assay_types": [
+        "Kd",
+        "Ki"
+      ],
+      "normalization": "K_d/kd -> Kd; K_i/ki -> Ki; IC50/EC50/unknown rejected",
+      "pooled_error_code": "kd_ki_pooled",
+      "prohibited_assay_error_code": "prohibited_assay_type",
+      "supports": "flat record lists and named datasets/aggregates/groups; separate Kd/Ki datasets allowed, pooled in one dataset/aggregate rejected"
+    },
+    "license_whitelist": {
+      "allowed": {
+        "BindingDB_direct/BindingDB (direct)": {
+          "attribution_required": true,
+          "commercial_use": true,
+          "excluded_imported_rows": [
+            "ChEMBL"
+          ],
+          "license": "CC BY 4.0"
+        },
+        "RCSB_PDB/RCSB_PDB_CC0": {
+          "attribution_required": false,
+          "commercial_use": true,
+          "license": "CC0 1.0"
+        }
+      },
+      "rejected": {
+        "BioLiP": {
+          "error_code": "license_sharealike_or_noncommercial",
+          "restriction": "NC"
+        },
+        "BioLiP2": {
+          "error_code": "license_sharealike_or_noncommercial",
+          "restriction": "NC"
+        },
+        "ChEMBL / ChEMBL-imported": {
+          "error_code": "license_sharealike_or_noncommercial",
+          "license": "CC BY-SA 3.0"
+        },
+        "HiQBind": {
+          "error_code": "license_sharealike_or_noncommercial",
+          "restriction": "BioLiP NC upstream"
+        },
+        "PDBbind": {
+          "error_code": "license_sharealike_or_noncommercial",
+          "restriction": "NC"
+        },
+        "PDSP": {
+          "error_code": "license_not_whitelisted"
+        },
+        "PubChem": {
+          "error_code": "license_not_whitelisted"
+        },
+        "blank/unknown": {
+          "error_code": "license_not_whitelisted"
+        }
+      }
+    },
+    "mmseqs2_attestation": {
+      "checks": [
+        "schema present and identifies mmseqs ready/attestation",
+        "binary path present and exists",
+        "recorded binary SHA-256 valid 64-hex and equals actual file SHA-256",
+        "version contains/equals 15-6f452"
+      ],
+      "default_receipt_path": "/tmp/step11_stage1/mmseqs_ready.json",
+      "error_codes": [
+        "mmseqs_attestation_missing",
+        "mmseqs_attestation_corrupted",
+        "mmseqs_attestation_schema_invalid",
+        "mmseqs_binary_missing",
+        "mmseqs_binary_sha256_mismatch",
+        "mmseqs_version_mismatch"
+      ],
+      "expected_release": "15-6f452",
+      "expected_version": "15-6f452"
+    },
+    "path": "benchmarks/docking_search_v2/step11_data_governance.py",
+    "public_functions": [
+      "validate_source_license",
+      "normalize_assay_type",
+      "validate_kd_ki_separation",
+      "validate_no_surrogate_affinity",
+      "verify_mmseqs2_attestation",
+      "verify_sealed_r5_vault_lock1",
+      "detect_vault_tampering"
+    ],
+    "sealed_r5_vault_lock1": {
+      "detect_tampering_finding_codes": [
+        "tampered_byte",
+        "writable_file",
+        "extra_file",
+        "missing_file",
+        "symlink_file",
+        "not_regular_file",
+        "vault_dir_missing",
+        "vault_manifest_missing",
+        "vault_manifest_invalid"
+      ],
+      "detect_vault_tampering_return_shape": "dict with ok, tampered, status, fail_closed, finding_count, findings, issues, error_codes, manifest/vault paths, claim flags False",
+      "expected_lock_state": "LOCK1_UNTOUCHED",
+      "file_checks": [
+        "every locked file exists",
+        "SHA-256 matches manifest",
+        "mode & 0o222 == 0 (no write bits)",
+        "no symlink",
+        "no extra/unlisted files"
+      ],
+      "manifest_state_error_codes": [
+        "vault_lock_state_missing",
+        "vault_lock_state_invalid",
+        "vault_run_counter_missing",
+        "vault_run_counter_invalid",
+        "vault_runs_nonzero"
+      ],
+      "required_zero_counters": [
+        "docking_runs_executed",
+        "model_inferences_executed",
+        "rmsd_evaluations_executed"
+      ]
+    },
+    "surrogate_ban": {
+      "error_code": "surrogate_affinity_prohibited",
+      "policy_prohibition_metadata_allowed": "explicit ban/prohibition/policy notes with false/False/prohibited values are allowed; surrogate labels/fields or docking-energy labels fail closed",
+      "prohibited_tokens": [
+        "-e_v040",
+        "e_v040",
+        "v040",
+        "docking_energy",
+        "docking energy",
+        "docking score",
+        "surrogate affinity/energy/label/score/docking/target"
+      ]
+    }
+  },
+  "honest_gaps_and_limitations": [
+    "Stage 1 only: no model training/R4.1 weight edits, no Rust/native/frozen physics/rescorer edits, no .github/workflows edits, no version bump (v0.13.0-beta), no push/PR/tag, no Stage 2.",
+    "CPU-only, GPU jobs=0; no Sealed-R5 docking/rescoring/inference/RMSD runs (0); only manifest/vault metadata and read-only tamper-detection code is implemented (crystal self-check belongs to w3/owner).",
+    "Real w1/w3 MMseqs2 handoff receipt /tmp/step11_stage1/mmseqs_ready.json appeared in parallel and was verified read-only after adding structural compatibility; tests themselves use temp fixtures and do not depend on /tmp. Real Sealed-R5 Lock-1 vault manifest/directory was not present while w2 worked, so vault functions are tested on temp fixtures and accept flexible field aliases for post-merge w3 artifact verification.",
+    "MMseqs2 real clustering was not executed by w2 (0 runs); only the attestation verifier is implemented/tested with a synthetic temp binary/receipt and the read-only real handoff receipt.",
+    "No raw data/binaries committed; tests use tmp_path only; license document is a governance boundary, not legal advice.",
+    "Evidence commit is separate from worker commit (worker commit 2e654057991abeb7ec1d02a0cb7ae71eca4603e5; final evidence commit reported in handoff)."
+  ],
+  "license_document": {
+    "path": "docs/THIRD_PARTY_DATA_LICENSES.md",
+    "sections": {
+      "BindingDB direct CC BY 4.0 attribution + ChEMBL-imported rows excluded/quarantined": true,
+      "MMseqs2 15-6f452 GPL-3.0 standalone subprocess CLI, not linked into runtime and not distributed in product/Docker images": true,
+      "RCSB PDB CC0 1.0 Public Domain Dedication": true,
+      "explicit quarantine table: ChEMBL CC BY-SA 3.0, HiQBind BioLiP NC upstream, PDBbind v2020 NC, BioLiP2 NC, PubChem/PDSP/unknown": true
+    }
+  },
+  "product_qualified": false,
+  "real_handoff_artifact_check": {
+    "mmseqs2_ready_receipt": {
+      "binary_exists": true,
+      "binary_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+      "binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+      "binary_sha256_matches": true,
+      "note": "w3 generated this receipt in parallel during Stage 1; verifier accepts this real handoff shape while tests remain temp-fixture based (no /tmp dependency); receipt untouched.",
+      "observed_after_initial_implementation": true,
+      "path": "/tmp/step11_stage1/mmseqs_ready.json",
+      "read_only_check": true,
+      "release": "15-6f452",
+      "schema_interpretation": "structural handoff fields status=ready and release=15-6f452 (no literal schema key in w3 receipt)",
+      "verified": true,
+      "version_revision": "6f45232ac8daca14e354ae320a4359056ec524c2"
+    },
+    "sealed_r5_vault_manifest": {
+      "note": "Vault Lock-1 directory/manifest not yet frozen while w2 worked; verify_sealed_r5_vault_lock1/detect_vault_tampering tested with temp fixtures and support list/mapping/nested manifest aliases for post-merge w3 artifact verification.",
+      "path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1/",
+      "present_during_w2_work": false,
+      "verified": false
+    }
+  },
+  "resource_budget": {
+    "disk_root_free_gib_floor": 25,
+    "estimate_before_run": {
+      "cpu_threads_cap": 2,
+      "disk_growth_cap_gib": 0.05,
+      "estimated_cpu_threads_used": 1,
+      "estimated_disk_growth_gib": 0.01,
+      "estimated_ram_gib": 0.5,
+      "estimated_wall_seconds": 30,
+      "gpu_jobs": 0,
+      "ram_cap_gib": 4.0,
+      "root_free_gib_floor": 25,
+      "root_free_gib_observed": 120,
+      "zero_torch": true
+    },
+    "estimate_before_run_file": "/tmp/step11_stage1/w2_budget_estimate.json",
+    "observed": {
+      "gpu_jobs": 0,
+      "root_free_gib_observed": 120,
+      "tests_cpu_percent": 100,
+      "tests_max_rss_kb": 48036,
+      "tests_max_rss_mib": 46.91,
+      "tests_result": "60 passed in 0.48s",
+      "tests_wall_clock": "0:00.64"
+    },
+    "within_budget": true
+  },
+  "schema": "betelgeuze.step11_stage1_w2_governance/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "stage": "STAGE_1_ONLY",
+  "tests": {
+    "command": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step11_stage1_w2_governance.py",
+    "coverage": [
+      "zero-torch module import probe + claim flags",
+      "license whitelist positive BindingDB_direct/BindingDB/RCSB_PDB/RCSB_PDB_CC0 and aliases",
+      "all rejected sources: ChEMBL, ChEMBL-imported, BindingDB_ChEMBL_imported, BioLiP, BioLiP2, HiQBind, PDBbind, PubChem, PDSP, blank, whitespace, unknown, arbitrary, non-string",
+      "Kd/Ki normalization and separated pools (records + separate datasets/groups)",
+      "Kd/Ki pooled rejection flat/list/key-count mapping/dataset nested; IC50/EC50/unknown/missing/empty/malformed rejection",
+      "surrogate ban positive clean manifest with policy-ban metadata; negative -e_v040/e_v040/v040/docking_energy/docking score/surrogate true/surrogate field/nested/string/numeric/affinity-label-with-prohibited-word",
+      "MMseqs2 attestation positive top-level and nested binary objects; missing/corrupt/schema/binary/sha/version negatives",
+      "Sealed-R5 Lock-1 positive read-only files list and mapping/nested lock state; tampered byte/writable/extra/missing/symlink detection; verify and detect fail-closed",
+      "lock state invalid/missing; each run counter nonzero/missing/invalid; manifest missing/corrupt/non-mapping/no files/traversal/bad hash/missing vault",
+      "license document attribution/quarantine/MMseqs standalone tokens",
+      "real w1/w3 mmseqs_ready handoff shape compatibility fixture (status=ready + release=15-6f452 without literal schema key); bad release fails closed"
+    ],
+    "git_diff_check": "clean",
+    "hygiene": "run after evidence commit",
+    "log": "/tmp/step11_stage1/w2_tests.log",
+    "path": "tests/unit/test_step11_stage1_w2_governance.py",
+    "result": "60 passed in 0.48s",
+    "ruff_check": "benchmarks/docking_search_v2/step11_data_governance.py tests/unit/test_step11_stage1_w2_governance.py: All checks passed"
+  },
+  "worker_commit_sha": "2e654057991abeb7ec1d02a0cb7ae71eca4603e5",
+  "worker_sha": "2e654057991abeb7ec1d02a0cb7ae71eca4603e5",
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2"
+}
