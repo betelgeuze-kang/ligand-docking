@@ -122,3 +122,8 @@
 4. G4: corrected qaln/taln cut 71→18 clean; BindingDB All direct subset +65 rows vs Stage 1 Articles, same 328 dedup groups; Tier-A Strict Ki 3 / independent_eval Ki 2; binding-site 3D `PARTIAL_3D_SITE_UNVERIFIED`; Stage 1.3 wording correction recorded.
 5. G6: post-2025 cluster-first best 51 clusters (deficit 99), best clean 125 vs Day-0 target 150; 1,597 non-prefilter novel clusters unsampled/0 eligible ligands; 2024 metadata-only sensitivity 1,852 novel/197 novel prefilter clusters requires owner-approved Protocol v2 + full audit.
 6. Local-only integration branch not merged to `main`; no push/PR/tag; 3 resident workers alive.
+
+## PR #654 Addendum (Thread 4 & Thread 5 P1 Recomputation)
+
+- **Thread 4 [P1] (2024 query FASTA bug fixed):** After populating all 3,958 2024 query sequences (`0` empty; previously `3,375` empty), recomputed 2024 Protocol v2 sensitivity yields **`759` novel independent 2024 clusters** (superseding buggy `1,852`) and **`65` novel clusters with prefilter-passing 2024 entries** (`106` entries; superseding buggy `197` / `445`).
+- **Thread 5 [P1] (RR7 train/eval cohort scoping fixed):** Filtering query observations to training structures and target observations to evaluation structures yields **`570` B-B pairs** (unchanged), **`517` max-dir contact ≥0.40** (was `519`), **`459` strict-bidir ≥0.40** (was `460`), and **`18` ligand same/similar pairs** (`18` exact InChIKey / `18` exact SMILES / `18` ECFP4 ≥0.85; superseding buggy `54`/`52`).

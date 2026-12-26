@@ -529,9 +529,9 @@
     ]
   },
   "branch": "w1/step11-stage1-5-r35-raw-map",
-  "build_elapsed_sec": 3.644,
+  "build_elapsed_sec": 3.237,
   "canonical_dataset": {
-    "bytes": 4052410,
+    "bytes": 4051594,
     "case_count": 900,
     "claim_flags": {
       "calibrated": false,
@@ -552,7 +552,7 @@
     "note": "persistent cache only; referenced by path+SHA-256; not committed to git",
     "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/canonical_r35_rr7_cases.json",
     "raw_per_case_blobs_in_git": false,
-    "sha256": "601faae8a5265ac8df66033cc14e501fa1a4618b9e70872146f97e0914d4804f"
+    "sha256": "3aacd27129819ea58f6c0634223ef0e193b8b7964da38d7be1cf3996402fc4f7"
   },
   "claim_flags": {
     "calibrated": false,
@@ -888,14 +888,14 @@
           "n_scoring_ids": 285,
           "n_scoring_ok": 283,
           "note": "summary only; no full N=285 per-case raw prediction rows",
-          "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveB_r4_pose_vs_report.json",
+          "path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step10_waveB_r4_pose_vs_report.json",
           "sha256": "6c4374a6bdb285b5ad9ed144531206c46bebd23080ceaf6dc257552985d03e0f"
         },
         "waveA_25_case_raw": {
           "bytes": 176530,
           "n_raw_cases": 25,
           "note": "partial raw artifact only (25/285 CASF-2016 cases); full N=285 raw per-case predictions missing; do not treat as full cohort",
-          "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveA_vs_casf2016_baseline.json",
+          "path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step10_waveA_vs_casf2016_baseline.json",
           "pdb_ids": [
             "1gpk",
             "1nvq",
@@ -1016,19 +1016,19 @@
         },
         {
           "exists": true,
-          "file_count": 7967,
+          "file_count": 7975,
           "kind": "directory",
           "path": "/home/betelgeuze/.betelgeuze/benchmarks",
           "role": "searched recursively for casf2016 raw prediction files; only casf2016_rcsb structures/manifest found",
-          "total_bytes": 2566638380
+          "total_bytes": 2603724706
         },
         {
           "exists": true,
-          "file_count": 27833,
+          "file_count": 28116,
           "kind": "directory",
           "path": "/tmp",
           "role": "searched for step10_waveA/step10_waveB raw dirs; only step11_stage1_5 present",
-          "total_bytes": 1171981112
+          "total_bytes": 1768385835
         },
         {
           "exists": false,
@@ -1437,11 +1437,11 @@
         },
         {
           "exists": true,
-          "file_count": 27833,
+          "file_count": 28116,
           "kind": "directory",
           "path": "/tmp",
           "role": "searched for lit_pcba raw prediction dirs; only step11_stage1_5 present",
-          "total_bytes": 1171981112
+          "total_bytes": 1768385835
         },
         {
           "exists": false,
@@ -1944,14 +1944,14 @@
       "vault_pdb_ids_sha256": "fe8ea4e1063a6c80f4e3bf0108542ecfbc2e9389044d26fd0e38ef46ffd16398"
     }
   },
-  "generated_at_utc": "2026-12-26T11:46:00Z",
+  "generated_at_utc": "2026-12-26T17:10:25Z",
   "input_provenance": {
     "benchmark_card": {
-      "bytes": 55316,
+      "bytes": 62048,
       "exists": true,
-      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/BENCHMARK_CARD.md",
+      "path": "/home/betelgeuze/분자동역학/BENCHMARK_CARD.md",
       "role": "BENCHMARK_CARD.md sealed tables (read-only)",
-      "sha256": "f004b32228c01bd7b4d3c95f2ce6bf49706ba0cdcafb652c3663615984c55a69"
+      "sha256": "b242ce73294ff8c17c3ac0c614233be82a86fd4cf80b294ffc59e92e8b7b5744"
     },
     "cache_prior_cohorts": {
       "bytes": 913240,
@@ -1982,18 +1982,18 @@
       "sha256": "bf23cca4f0ee23aeb238b0530066954ab653256f0b63e45ce7da1bd88d4b0cd5"
     },
     "w2_detail": {
-      "bytes": 36128115,
+      "bytes": 16185488,
       "exists": true,
       "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
       "role": "Stage 1.4 w2 RR7 detail cache (read-only)",
-      "sha256": "c5916f3c8a68274c35c02f3a80a3b6ce77374e5bd763338ac48b5c13cd86d63a"
+      "sha256": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671"
     },
     "w2_evidence": {
-      "bytes": 1721232,
+      "bytes": 1717306,
       "exists": true,
-      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+      "path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
       "role": "Stage 1.4 w2 RR7 evidence (read-only)",
-      "sha256": "99a62d1133bdb3824335142988fe1498f75969e7f399f2d24e56ebb88091af9d"
+      "sha256": "37c8749d937527ddc839cc7a328af846c1c5692453914735a30d5a2afaca81a7"
     }
   },
   "kind": "step11_stage1_5_w1_r35_raw_map",
@@ -2014,25 +2014,25 @@
     "eval_union_pdb_ids_sha256": "d56afa47c348ca606f619e50428a4a23b8de4925dd4b734a5f0d6949cf8001bf",
     "expected_pair_counts_verified": {
       "binding_binding_pairs": 570,
-      "ligand_ecfp4_ge_0_85_pairs": 54,
-      "ligand_exact_canonical_smiles_pairs": 52,
-      "ligand_exact_inchikey_pairs": 52,
-      "ligand_same_or_similar_pairs": 54,
-      "max_dir_contact_identity_ge_0_40_pairs": 519,
+      "ligand_ecfp4_ge_0_85_pairs": 18,
+      "ligand_exact_canonical_smiles_pairs": 18,
+      "ligand_exact_inchikey_pairs": 18,
+      "ligand_same_or_similar_pairs": 18,
+      "max_dir_contact_identity_ge_0_40_pairs": 517,
       "non_bb_non_unknown_pairs": 12,
       "span_pairs_total": 597,
-      "strict_bidir_contact_identity_ge_0_40_pairs": 460,
+      "strict_bidir_contact_identity_ge_0_40_pairs": 459,
       "unknown_side_pairs": 15
     },
     "mapping_method": "Eval PDB membership from vault prior_cohorts pdb_ids_lower; eval sequence hashes from cache prior_cohorts sequence_hashes; sequence hash -> eval PDB occurrences from cached prior RCSB metadata polymer_entities (normalized sequence SHA-256); span pair target_seq_sha256 mapped to eval PDBs exactly as Stage 1.4 w2; matched_train_pdb_ids from train cohort metadata query_seq_sha256 occurrences plus day0 query_best_pair query_pdb_id; join key normalized lowercase 4-char PDB ID + case ID.",
     "matched_train_pdb_ids_summary": {
       "empty_count": 609,
       "max": 19,
-      "mean": 1.2356,
+      "mean": 1.2245,
       "min": 0,
       "nonempty_count": 206,
       "note": "deterministic sorted train PDB ID list per eval PDB; full lists in canonical dataset",
-      "per_pdb_hash_sha256": "1f3e81b6bd78d65ccff710fea1c56467e7269d59ad87af1106147040092353a3"
+      "per_pdb_hash_sha256": "a35b92821042ef8e29d9d7084bffc14f39fca37f206c0a96556674ec23ffd9a7"
     },
     "non_bb_only_overlap_pdbs": [
       "6b73",
@@ -2045,12 +2045,12 @@
         "bb_overlap_pdbs": 196
       },
       "ligand_similar_vs_site_maxdir": {
-        "ligand_similar_pdbs": 42,
+        "ligand_similar_pdbs": 13,
         "ligand_similar_without_maxdir_pdbs": 0
       },
       "maxdir_vs_bidir": {
-        "bidir_pdbs": 167,
-        "maxdir_pdbs": 187,
+        "bidir_pdbs": 166,
+        "maxdir_pdbs": 186,
         "maxdir_true_bidir_false_pdbs": 20
       },
       "non_bb_only_overlap_treated_as_clean_vs_overlap": {
@@ -2077,18 +2077,18 @@
     },
     "pair_counts": {
       "binding_binding_pairs": 570,
-      "ligand_ecfp4_ge_0_85_pairs": 54,
-      "ligand_exact_canonical_smiles_pairs": 52,
-      "ligand_exact_inchikey_pairs": 52,
-      "ligand_same_or_similar_noncofactor_pairs": 53,
-      "ligand_same_or_similar_pairs": 54,
-      "max_dir_contact_identity_ge_0_40_pairs": 519,
+      "ligand_ecfp4_ge_0_85_pairs": 18,
+      "ligand_exact_canonical_smiles_pairs": 18,
+      "ligand_exact_inchikey_pairs": 18,
+      "ligand_same_or_similar_noncofactor_pairs": 17,
+      "ligand_same_or_similar_pairs": 18,
+      "max_dir_contact_identity_ge_0_40_pairs": 517,
       "non_bb_non_unknown_pairs": 12,
       "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 2,
       "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__LIGAND_BINDING_CHAIN": 2,
       "non_bb_role_LIGAND_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 8,
       "span_pairs_total": 597,
-      "strict_bidir_contact_identity_ge_0_40_pairs": 460,
+      "strict_bidir_contact_identity_ge_0_40_pairs": 459,
       "unknown_side_pairs": 15
     },
     "per_cohort": {
@@ -2128,7 +2128,7 @@
         "N": 10,
         "has_any_span_pair": 3,
         "has_bb_overlap": 2,
-        "has_ligand_similar": 1,
+        "has_ligand_similar": 0,
         "has_non_bb_only_overlap": 1,
         "has_non_bb_pair": 1,
         "has_site_ge_040_bidir": 2,
@@ -2144,7 +2144,7 @@
         "N": 120,
         "has_any_span_pair": 54,
         "has_bb_overlap": 52,
-        "has_ligand_similar": 20,
+        "has_ligand_similar": 8,
         "has_non_bb_only_overlap": 1,
         "has_non_bb_pair": 6,
         "has_site_ge_040_bidir": 49,
@@ -2160,10 +2160,10 @@
         "N": 100,
         "has_any_span_pair": 44,
         "has_bb_overlap": 43,
-        "has_ligand_similar": 13,
+        "has_ligand_similar": 5,
         "has_non_bb_only_overlap": 0,
         "has_non_bb_pair": 2,
-        "has_site_ge_040_bidir": 39,
+        "has_site_ge_040_bidir": 38,
         "has_site_ge_040_maxdir": 42,
         "has_unknown_pair": 1,
         "strata_counts": {
@@ -2180,7 +2180,7 @@
         "has_non_bb_only_overlap": 0,
         "has_non_bb_pair": 0,
         "has_site_ge_040_bidir": 10,
-        "has_site_ge_040_maxdir": 15,
+        "has_site_ge_040_maxdir": 14,
         "has_unknown_pair": 0,
         "strata_counts": {
           "BB_CLEAN": 164,
@@ -2192,7 +2192,7 @@
         "N": 120,
         "has_any_span_pair": 43,
         "has_bb_overlap": 43,
-        "has_ligand_similar": 8,
+        "has_ligand_similar": 0,
         "has_non_bb_only_overlap": 0,
         "has_non_bb_pair": 1,
         "has_site_ge_040_bidir": 38,
@@ -2213,18 +2213,18 @@
       "vault_prior_cohorts_path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/prior_cohorts.json",
       "vault_prior_cohorts_sha256": "bf23cca4f0ee23aeb238b0530066954ab653256f0b63e45ce7da1bd88d4b0cd5",
       "w2_detail_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
-      "w2_detail_sha256": "c5916f3c8a68274c35c02f3a80a3b6ce77374e5bd763338ac48b5c13cd86d63a",
-      "w2_evidence_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
-      "w2_evidence_sha256": "99a62d1133bdb3824335142988fe1498f75969e7f399f2d24e56ebb88091af9d"
+      "w2_detail_sha256": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671",
+      "w2_evidence_path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+      "w2_evidence_sha256": "37c8749d937527ddc839cc7a328af846c1c5692453914735a30d5a2afaca81a7"
     },
     "union_counts": {
       "has_any_span_pair": 206,
       "has_bb_overlap": 196,
-      "has_ligand_similar": 42,
+      "has_ligand_similar": 13,
       "has_non_bb_only_overlap": 2,
       "has_non_bb_pair": 16,
-      "has_site_ge_040_bidir": 167,
-      "has_site_ge_040_maxdir": 187,
+      "has_site_ge_040_bidir": 166,
+      "has_site_ge_040_maxdir": 186,
       "has_unknown_pair": 13
     },
     "union_strata_counts": {
@@ -2398,9 +2398,9 @@
         },
         "LIT-PCBA:d_binding_binding_ligand_same_or_similar": {
           "exact_set_match": true,
-          "ours_count": 1,
+          "ours_count": 0,
           "ours_only": [],
-          "w2_count": 1,
+          "w2_count": 0,
           "w2_only": []
         },
         "PB-120:a_any_span_full_chain_overlap": {
@@ -2426,9 +2426,9 @@
         },
         "PB-120:d_binding_binding_ligand_same_or_similar": {
           "exact_set_match": true,
-          "ours_count": 20,
+          "ours_count": 8,
           "ours_only": [],
-          "w2_count": 20,
+          "w2_count": 8,
           "w2_only": []
         },
         "PB-Unseen-100:a_any_span_full_chain_overlap": {
@@ -2454,9 +2454,9 @@
         },
         "PB-Unseen-100:d_binding_binding_ligand_same_or_similar": {
           "exact_set_match": true,
-          "ours_count": 13,
+          "ours_count": 5,
           "ours_only": [],
-          "w2_count": 13,
+          "w2_count": 5,
           "w2_only": []
         },
         "Sealed-R3:a_any_span_full_chain_overlap": {
@@ -2475,9 +2475,9 @@
         },
         "Sealed-R3:c_binding_binding_contact_identity_ge_0_40": {
           "exact_set_match": true,
-          "ours_count": 15,
+          "ours_count": 14,
           "ours_only": [],
-          "w2_count": 15,
+          "w2_count": 14,
           "w2_only": []
         },
         "Sealed-R3:d_binding_binding_ligand_same_or_similar": {
@@ -2510,9 +2510,9 @@
         },
         "Sealed-R4-Drug:d_binding_binding_ligand_same_or_similar": {
           "exact_set_match": true,
-          "ours_count": 8,
+          "ours_count": 0,
           "ours_only": [],
-          "w2_count": 8,
+          "w2_count": 0,
           "w2_only": []
         }
       }
@@ -2521,7 +2521,7 @@
   "schema_id": "betelgeuze.step11_stage1_5_w1_r35_raw_map/1.0.0",
   "stage": "STEP11_STAGE1_5_RESEARCH_DISCOVERY",
   "version": "v0.13.0-beta",
-  "worker_commit_sha": "0a7ee28a91901ee387a52a7e00f6a2e17794f95c",
+  "worker_commit_sha": "e6d44b85adb871ddce729aead3006b5f09f909c2",
   "zero_actions_and_prohibitions": {
     "G4_status": "BLOCKED",
     "G6_status": "BLOCKED",

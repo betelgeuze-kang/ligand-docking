@@ -381,16 +381,16 @@ def test_stage1_4_counts_and_mapping_verification() -> None:
     assert counts == {
         "span_pairs_total": 597,
         "binding_binding_pairs": 570,
-        "maxdir_ge_040_pairs": 519,
-        "bidir_ge_040_pairs": 460,
-        "ligand_similar_pairs": 54,
+        "maxdir_ge_040_pairs": 517,
+        "bidir_ge_040_pairs": 459,
+        "ligand_similar_pairs": 18,
         "unknown_side_pairs": 15,
         "failed_or_unclassified_pdbs": 17,
     }
     assert mapping["verification"]["counts_match"] is True
     assert (
         mapping["verification"]["ligand_similar_pdb_pool_count"]
-        == 42
+        == 13
     )
 
 
@@ -451,16 +451,16 @@ def test_evidence_schema_partition_headlines_did_and_missing_raw() -> None:
     assert v4["counts"] == {
         "span_pairs_total": 597,
         "binding_binding_pairs": 570,
-        "maxdir_ge_040_pairs": 519,
-        "bidir_ge_040_pairs": 460,
-        "ligand_similar_pairs": 54,
+        "maxdir_ge_040_pairs": 517,
+        "bidir_ge_040_pairs": 459,
+        "ligand_similar_pairs": 18,
         "unknown_side_pairs": 15,
         "failed_or_unclassified_pdbs": 17,
     }
     assert v4["all_categories_match_stage1_4_detail"] is True
     assert v4["partition_assertions_all_passed"] is True
-    assert v4["ligand_similar_pdb_pool_count"] == 42
-    assert v4["ligand_similar_pair_pool_count"] == 54
+    assert v4["ligand_similar_pdb_pool_count"] == 13
+    assert v4["ligand_similar_pair_pool_count"] == 18
     cross = v4["eval_815_partition_crosscheck"]
     assert cross["matches_coordinator_target"] is True
     assert cross["total_unique_eval_pdbs"] == 815

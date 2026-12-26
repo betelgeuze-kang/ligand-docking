@@ -1,6 +1,6 @@
 # Step 11 Stage 1.5 — W1 Exhaustive Raw R3.5 & smina Per-Case Prediction Inventory + Exact RR7 Overlap Join
 
-- **Schema/stage/version**: `betelgeuze.step11_stage1_5_w1_r35_raw_map/1.0.0` / `STEP11_STAGE1_5_RESEARCH_DISCOVERY` / `v0.13.0-beta`; base `2b09102eb7584894a54944a5f566873284a1dcc7`; branch `w1/step11-stage1-5-r35-raw-map`; worker code commit `0a7ee28a91901ee387a52a7e00f6a2e17794f95c`
+- **Schema/stage/version**: `betelgeuze.step11_stage1_5_w1_r35_raw_map/1.0.0` / `STEP11_STAGE1_5_RESEARCH_DISCOVERY` / `v0.13.0-beta`; base `2b09102eb7584894a54944a5f566873284a1dcc7`; branch `w1/step11-stage1-5-r35-raw-map`; worker code commit `e6d44b85adb871ddce729aead3006b5f09f909c2`
 - **Claim flags**: all `False` `{"calibrated": false, "claim_safe": false, "product_qualified": false, "scientific_validity_green": false, "scientifically_validated": false}`
 - **Zero actions**: GPU `0`, new docking `0`, training `0`, Sealed-R5 vault/eval `0`, locked_v1 exists `False`, Torch imported `False`, G4/G6 `BLOCKED`, STAGE2_TRAINING_AUTHORIZED `False`
 
@@ -180,30 +180,30 @@
 
 ## 3. Exact RR7 overlap join (Stage 1.4 w2)
 
-- Reference w2 evidence SHA `99a62d1133bdb3824335142988fe1498f75969e7f399f2d24e56ebb88091af9d`; detail cache SHA `c5916f3c8a68274c35c02f3a80a3b6ce77374e5bd763338ac48b5c13cd86d63a`; eval union `815` PDBs; unresolved mapping `0`
-- Pair counts: `{"binding_binding_pairs": 570, "ligand_ecfp4_ge_0_85_pairs": 54, "ligand_exact_canonical_smiles_pairs": 52, "ligand_exact_inchikey_pairs": 52, "ligand_same_or_similar_noncofactor_pairs": 53, "ligand_same_or_similar_pairs": 54, "max_dir_contact_identity_ge_0_40_pairs": 519, "non_bb_non_unknown_pairs": 12, "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 2, "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__LIGAND_BINDING_CHAIN": 2, "non_bb_role_LIGAND_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 8, "span_pairs_total": 597, "strict_bidir_contact_identity_ge_0_40_pairs": 460, "unknown_side_pairs": 15}`
-- Union flag counts: `{"has_any_span_pair": 206, "has_bb_overlap": 196, "has_ligand_similar": 42, "has_non_bb_only_overlap": 2, "has_non_bb_pair": 16, "has_site_ge_040_bidir": 167, "has_site_ge_040_maxdir": 187, "has_unknown_pair": 13}`; strata `{"BB_CLEAN": 611, "BB_OVERLAP": 191, "UNKNOWN_SEPARATE": 13}`; BB_CLEAN with non-BB-only overlap `2`
+- Reference w2 evidence SHA `37c8749d937527ddc839cc7a328af846c1c5692453914735a30d5a2afaca81a7`; detail cache SHA `dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671`; eval union `815` PDBs; unresolved mapping `0`
+- Pair counts: `{"binding_binding_pairs": 570, "ligand_ecfp4_ge_0_85_pairs": 18, "ligand_exact_canonical_smiles_pairs": 18, "ligand_exact_inchikey_pairs": 18, "ligand_same_or_similar_noncofactor_pairs": 17, "ligand_same_or_similar_pairs": 18, "max_dir_contact_identity_ge_0_40_pairs": 517, "non_bb_non_unknown_pairs": 12, "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 2, "non_bb_role_AUXILIARY_NON_BINDING_CHAIN__LIGAND_BINDING_CHAIN": 2, "non_bb_role_LIGAND_BINDING_CHAIN__AUXILIARY_NON_BINDING_CHAIN": 8, "span_pairs_total": 597, "strict_bidir_contact_identity_ge_0_40_pairs": 459, "unknown_side_pairs": 15}`
+- Union flag counts: `{"has_any_span_pair": 206, "has_bb_overlap": 196, "has_ligand_similar": 13, "has_non_bb_only_overlap": 2, "has_non_bb_pair": 16, "has_site_ge_040_bidir": 166, "has_site_ge_040_maxdir": 186, "has_unknown_pair": 13}`; strata `{"BB_CLEAN": 611, "BB_OVERLAP": 191, "UNKNOWN_SEPARATE": 13}`; BB_CLEAN with non-BB-only overlap `2`
 - Unknown-side pairs: `15`; failed/unclassified PDBs total `17`; eval PDBs with unknown pair `13`; with B-B overlap `5`; without B-B `8`
-- Matched train PDB IDs summary: `{"empty_count": 609, "max": 19, "mean": 1.2356, "min": 0, "nonempty_count": 206, "note": "deterministic sorted train PDB ID list per eval PDB; full lists in canonical dataset", "per_pdb_hash_sha256": "1f3e81b6bd78d65ccff710fea1c56467e7269d59ad87af1106147040092353a3"}`
+- Matched train PDB IDs summary: `{"empty_count": 609, "max": 19, "mean": 1.2245, "min": 0, "nonempty_count": 206, "note": "deterministic sorted train PDB ID list per eval PDB; full lists in canonical dataset", "per_pdb_hash_sha256": "a35b92821042ef8e29d9d7084bffc14f39fca37f206c0a96556674ec23ffd9a7"}`
 - W2 exact per-cohort array verification all match: `True`
 
 | Cohort | N | any span | B-B overlap | non-BB-only | unknown | maxdir>=0.40 | bidir>=0.40 | ligand similar | UNKNOWN_SEPARATE | BB_OVERLAP | BB_CLEAN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | CASF-85 | 85 | 16 | 15 | 0 | 1 | 12 | 11 | 0 | 1 | 15 | 69 |
 | CASF-2016 | 285 | 46 | 40 | 0 | 6 | 35 | 29 | 0 | 6 | 40 | 239 |
-| PB-120 | 120 | 54 | 52 | 1 | 5 | 52 | 49 | 20 | 5 | 48 | 67 |
-| PB-Unseen-100 | 100 | 44 | 43 | 0 | 1 | 42 | 39 | 13 | 1 | 43 | 56 |
-| Sealed-R3 | 180 | 16 | 16 | 0 | 0 | 15 | 10 | 0 | 0 | 16 | 164 |
-| Sealed-R4-Drug | 120 | 43 | 43 | 0 | 1 | 41 | 38 | 8 | 1 | 42 | 77 |
-| LIT-PCBA | 10 | 3 | 2 | 1 | 0 | 2 | 2 | 1 | 0 | 2 | 8 |
+| PB-120 | 120 | 54 | 52 | 1 | 5 | 52 | 49 | 8 | 5 | 48 | 67 |
+| PB-Unseen-100 | 100 | 44 | 43 | 0 | 1 | 42 | 38 | 5 | 1 | 43 | 56 |
+| Sealed-R3 | 180 | 16 | 16 | 0 | 0 | 14 | 10 | 0 | 0 | 16 | 164 |
+| Sealed-R4-Drug | 120 | 43 | 43 | 0 | 1 | 41 | 38 | 0 | 1 | 42 | 77 |
+| LIT-PCBA | 10 | 3 | 2 | 1 | 0 | 2 | 2 | 0 | 0 | 2 | 8 |
 
 ### Overlapping-flag sensitivities
 
-- `{"any_span_vs_bb_overlap": {"any_span_pdbs": 206, "any_span_without_bb_pdbs": 10, "bb_overlap_pdbs": 196}, "ligand_similar_vs_site_maxdir": {"ligand_similar_pdbs": 42, "ligand_similar_without_maxdir_pdbs": 0}, "maxdir_vs_bidir": {"bidir_pdbs": 167, "maxdir_pdbs": 187, "maxdir_true_bidir_false_pdbs": 20}, "non_bb_only_overlap_treated_as_clean_vs_overlap": {"count": 2, "if_treated_as_overlap_BB_CLEAN_count": 609, "if_treated_as_overlap_BB_OVERLAP_count": 193, "pdbs": ["6b73", "7n4n"]}, "unknown_not_separated_clean_contamination_count": 8, "unknown_not_separated_clean_contamination_pdbs": ["1a30", "1o0h", "1u1b", "1w4o", "3d6q", "3dxg", "7ed2", "7vq9"], "unknown_with_bb_overlap_count": 5}`
+- `{"any_span_vs_bb_overlap": {"any_span_pdbs": 206, "any_span_without_bb_pdbs": 10, "bb_overlap_pdbs": 196}, "ligand_similar_vs_site_maxdir": {"ligand_similar_pdbs": 13, "ligand_similar_without_maxdir_pdbs": 0}, "maxdir_vs_bidir": {"bidir_pdbs": 166, "maxdir_pdbs": 186, "maxdir_true_bidir_false_pdbs": 20}, "non_bb_only_overlap_treated_as_clean_vs_overlap": {"count": 2, "if_treated_as_overlap_BB_CLEAN_count": 609, "if_treated_as_overlap_BB_OVERLAP_count": 193, "pdbs": ["6b73", "7n4n"]}, "unknown_not_separated_clean_contamination_count": 8, "unknown_not_separated_clean_contamination_pdbs": ["1a30", "1o0h", "1u1b", "1w4o", "3d6q", "3dxg", "7ed2", "7vq9"], "unknown_with_bb_overlap_count": 5}`
 
 ## 4. Canonical joined dataset (persistent cache only)
 
-- Path `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/canonical_r35_rr7_cases.json`; SHA-256 `601faae8a5265ac8df66033cc14e501fa1a4618b9e70872146f97e0914d4804f`; bytes `4052410`; cases `900`; cohort counts `{"CASF-2016": 285, "CASF-85": 85, "LIT-PCBA": 10, "PB-120": 120, "PB-Unseen-100": 100, "Sealed-R3": 180, "Sealed-R4-Drug": 120}`; claim_flags all False; no raw per-case blobs in git
+- Path `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/canonical_r35_rr7_cases.json`; SHA-256 `3aacd27129819ea58f6c0634223ef0e193b8b7964da38d7be1cf3996402fc4f7`; bytes `4051594`; cases `900`; cohort counts `{"CASF-2016": 285, "CASF-85": 85, "LIT-PCBA": 10, "PB-120": 120, "PB-Unseen-100": 100, "Sealed-R3": 180, "Sealed-R4-Drug": 120}`; claim_flags all False; no raw per-case blobs in git
 
 ## 5. Limitations / unknowns
 

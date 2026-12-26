@@ -82,9 +82,9 @@ def test_purge_monotonicity_pure_and_evidence():
     good = {
         "P1_EXACT_PDB": 4269,
         "P2_BB_OVERLAP": 3758,
-        "P3_BB_SITE_LIGAND_MAXDIR": 3782,
+        "P3_BB_SITE_LIGAND_MAXDIR": 3784,
         "P3_BB_SITE_LIGAND_STRICTBIDIR": 3812,
-        "P3_LIGAND_SIMILAR_ONLY": 4143,
+        "P3_LIGAND_SIMILAR_ONLY": 4230,
         "P4_FULL_POLYMER_597": 3744,
     }
     check = module.purge_monotonicity_check(good)
@@ -324,23 +324,23 @@ def test_part_a_purge_metrics_attribution_ligands_and_viability():
     assert a["eval_cohorts"]["exact_train_eval_overlap_count"] == 0
     assert a["pair_sets"] == {
         "binding_binding_pairs": 570,
-        "maxdir_site_ge_0_40_pairs": 519,
-        "strict_bidir_site_ge_0_40_pairs": 460,
-        "ligand_similar_pairs": 54,
-        "maxdir_or_ligand_pairs": 519,
-        "strict_bidir_or_ligand_pairs": 460,
-        "ligand_similar_inside_maxdir": 54,
-        "ligand_similar_inside_strict_bidir": 54,
-        "ligand_similar_unique_train_sequence_hashes": 52,
-        "ligand_similar_train_pdbs_sequence_hash_mapping": 126,
-        "ligand_similar_train_pdbs_best_pair_direct": 51,
+        "maxdir_site_ge_0_40_pairs": 517,
+        "strict_bidir_site_ge_0_40_pairs": 459,
+        "ligand_similar_pairs": 18,
+        "maxdir_or_ligand_pairs": 517,
+        "strict_bidir_or_ligand_pairs": 459,
+        "ligand_similar_inside_maxdir": 18,
+        "ligand_similar_inside_strict_bidir": 18,
+        "ligand_similar_unique_train_sequence_hashes": 19,
+        "ligand_similar_train_pdbs_sequence_hash_mapping": 39,
+        "ligand_similar_train_pdbs_best_pair_direct": 18,
     }
     expected = {
         "P1_EXACT_PDB": (0, 4269, 2932, 1603, 2751, 1560, 2188),
         "P2_BB_OVERLAP": (511, 3758, 2629, 1516, 2357, 1310, 2012),
-        "P3_BB_SITE_LIGAND_MAXDIR": (487, 3782, 2645, 1517, 2369, 1318, 2022),
+        "P3_BB_SITE_LIGAND_MAXDIR": (485, 3784, 2646, 1518, 2370, 1319, 2024),
         "P3_BB_SITE_LIGAND_STRICTBIDIR": (457, 3812, 2671, 1524, 2389, 1329, 2037),
-        "P3_LIGAND_SIMILAR_ONLY": (126, 4143, 2878, 1586, 2656, 1506, 2135),
+        "P3_LIGAND_SIMILAR_ONLY": (39, 4230, 2911, 1597, 2731, 1550, 2180),
         "P4_FULL_POLYMER_597": (525, 3744, 2615, 1509, 2356, 1310, 2005),
     }
     for name, (rm, surv, seq, clusters, ik, scaffolds, mclusters) in expected.items():
@@ -601,10 +601,10 @@ def test_part_b_unified_clusters_scopes_and_verdict():
     ] == 55
     assert verdict[
         "protocol_v2_temporal_sensitivity_reference"
-    ]["novel_2024_clusters"] == 1852
+    ]["novel_2024_clusters"] == 759
     assert verdict[
         "protocol_v2_temporal_sensitivity_reference"
-    ]["novel_2024_clusters_with_prefilter_passing_entries"] == 197
+    ]["novel_2024_clusters_with_prefilter_passing_entries"] == 65
     assert verdict[
         "protocol_v2_temporal_sensitivity_reference"
     ]["applied_to_stage1"] is False
@@ -737,21 +737,21 @@ def test_p1_06_g6_count_separation_scope_and_required_rates():
     assert scope["structural_audit_is_complete"] is False
     assert "not a proof of complete structural coverage" in scope["note"]
     ref = v["protocol_v2_temporal_sensitivity_reference"]
-    assert ref["metadata_sequence_candidate_count_2024"] == 197
+    assert ref["metadata_sequence_candidate_count_2024"] == 65
     assert ref["required_new_clusters_for_150"] == {
         "span_sensitivity_A_120": 86,
         "span_sensitivity_B_118": 84,
         "union_all_evaluated_policies": 82,
     }
     assert ref["required_net_pass_rate_fraction"] == {
-        "span_sensitivity_A_120": "86/197",
-        "span_sensitivity_B_118": "84/197",
-        "union_all_evaluated_policies": "82/197",
+        "span_sensitivity_A_120": "86/65",
+        "span_sensitivity_B_118": "84/65",
+        "union_all_evaluated_policies": "82/65",
     }
     assert ref["required_net_pass_rate_percent"] == {
-        "span_sensitivity_A_120": 43.65,
-        "span_sensitivity_B_118": 42.64,
-        "union_all_evaluated_policies": 41.62,
+        "span_sensitivity_A_120": 132.31,
+        "span_sensitivity_B_118": 129.23,
+        "union_all_evaluated_policies": 126.15,
     }
     assert ref["actual_150_achievement_unverified"] is True
     assert "metadata/sequence-level candidates only" in ref["note"]
@@ -759,7 +759,7 @@ def test_p1_06_g6_count_separation_scope_and_required_rates():
     assert sep["required_net_pass_rate_percent"] == (
         ref["required_net_pass_rate_percent"]
     )
-    assert sep["metadata_sequence_candidate_count_2024"] == 197
+    assert sep["metadata_sequence_candidate_count_2024"] == 65
     assert sep["actual_150_achievement_unverified"] is True
     md = EVIDENCE_MD.read_text(encoding="utf-8")
     source = MODULE_PATH.read_text(encoding="utf-8")
@@ -779,7 +779,7 @@ def test_p1_06_g6_count_separation_scope_and_required_rates():
     assert "단일 방식 최대 독립 클러스터 66개(Span B)" in md
     assert "조사된 5개 방식 합집합 68개" in md
     assert "공식 Sealed-R5 봉인 0건" in md
-    assert "43.65" in md and "42.64" in md and "41.62" in md
+    assert "132.31" in md and "129.23" in md and "126.15" in md
     assert "metadata/sequence-level candidates only" in " ".join(
         ev["limitations_and_unknowns"]
     )

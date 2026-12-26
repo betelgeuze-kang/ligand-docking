@@ -19,7 +19,7 @@
 
 - **Canonical per-case dataset (persistent cache only, NOT in git):** `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/canonical_r35_rr7_cases.json` — SHA-256 `601faae8a5265ac8df66033cc14e501fa1a4618b9e70872146f97e0914d4804f`, 4,052,410 B, 900 rows; all 5 claim flags false.
 - **Paired raw predictions available (5 cohorts):** CASF-85 (85), PB-120 (120), PB-Unseen-100 (100), Sealed-R3 (180; A=41/B=52/C=87), Sealed-R4-Drug (120). **Missing raw:** CASF-2016 (N=285, `RAW_PREDICTIONS_MISSING`) and LIT-PCBA per-ligand predictions (`RAW_PREDICTIONS_MISSING`) — no fabrication/interpolation/new docking.
-- **Exact RR7 join (Stage 1.4 w2):** `597` span pairs = `570` B-B + `12` known non-B-B + `15` unknown-chain-role pairs (`17` failed/unclassified structures); `519` max-dir≥0.40, `460` strict-bidir≥0.40, `54` ligand-similar. **815 unique eval PDBs partition = 13 `UNKNOWN_SEPARATE` + 191 `BB_OVERLAP` + 611 `BB_OVERLAP_NOT_DETECTED`** (legacy JSON alias `BB_CLEAN`; 611 = 2 non-BB-only `6b73,7n4n` + 609 no-known-span). 5 PDBs have both B-B and unknown-side pair (`6ysp,7cl8,7kb1,7nlv,9jkz`) and remain `UNKNOWN_SEPARATE` under primary priority (sensitivity `BB_OVERLAP_INCLUDING_UNKNOWN_COOCCURRENCE = 196/815 = 24.05%`).
+- **Exact RR7 join (Stage 1.4 w2):** `597` span pairs = `570` B-B + `12` known non-B-B + `15` unknown-chain-role pairs (`17` failed/unclassified structures); `517` max-dir≥0.40, `459` strict-bidir≥0.40, `18` cohort-scoped ligand-similar (`13` eval PDBs; train–train/eval–eval self-matches removed in PR #654 Thread 5). **815 unique eval PDBs partition = 13 `UNKNOWN_SEPARATE` + 191 `BB_OVERLAP` + 611 `BB_OVERLAP_NOT_DETECTED`** (legacy JSON alias `BB_CLEAN`; 611 = 2 non-BB-only `6b73,7n4n` + 609 no-known-span). 5 PDBs have both B-B and unknown-side pair (`6ysp,7cl8,7kb1,7nlv,9jkz`) and remain `UNKNOWN_SEPARATE` under primary priority (sensitivity `BB_OVERLAP_INCLUDING_UNKNOWN_COOCCURRENCE = 196/815 = 24.05%`).
 
 ## 2. Overlap-Stratified Performance Re-Aggregation, Multiplicity & Target-Cluster Metrics (w2)
 
@@ -110,7 +110,7 @@ SITE_CLEAN_BIDIR is a **distinct exploratory test family** from the BB 5-cohort 
   - **Union of all 5 evaluated policies:** **`68` independent span clusters** / `52` local (`173` clean candidates; deficit `82` / `98` vs 150) — NOT a single official protocol count
   - **Official `Sealed-R5` sealed count:** **`0`** (`G6_STATUS = BLOCKED`)
 - **Authoritative verdict:** `PROTOCOL_V1_AUDITED_POOL_AND_EVALUATED_POLICIES_BELOW_150_REQUIRES_PROTOCOL_V2_OR_NEW_SOURCE` — currently audited structure pool and evaluated policies fall short of 150 (`327` of `366` undownloaded candidates remain unaudited at structure level; total post-2025 exhaustion is NOT claimed).
-- **2024 Protocol v2 sensitivity (metadata/sequence-only, NOT applied):** `197` prefilter-passing novel clusters require net pass rates of `43.65%` (Span A: 86/197), `42.64%` (Span B: 84/197), or `41.62%` (union: 82/197); actual 150 attainment remains unverified.
+- **2024 Protocol v2 sensitivity (metadata/sequence-only, NOT applied):** `65` prefilter-passing novel clusters (`759` total novel 2024 clusters, corrected from buggy 197/1,852 after PR #654 Thread 4 query-FASTA fix) require net pass rates of `132.31%` (Span A: 86/65), `129.23%` (Span B: 84/65), or `126.15%` (union: 82/65) — **2024 expansion alone mathematically cannot reach 150** under the current prefilter/G4 scope.
 
 ## 5. Verification & Guards (P2-02 version separation)
 
@@ -119,6 +119,6 @@ Verification records are separated by branch; historical research-branch values 
 | Verification record | Branch | Main basis | Pytest | Notes |
 |---|---|---|---|---|
 | **Historical Stage 1.5 research branch** | `research/step11-stage1-5-r35-overlap` | `main_at_time = f4b84b921b06f3055a52f00f2e69fcf03e220ed2` | 270 passed, 1 skipped (`tests/unit/test_step11_stage1_*.py`, historical) | `repository_hygiene_changed_count = 81`; preserved unchanged |
-| **Current P1 remediation / official correction branch** | `feat/step11-stage1-5-official-correction` | `main_commit = a7ca2550fa0938923e6612948308ce2a64affb82` | 302 passed, 1 skipped (`tests/unit/test_step11_stage1_*.py`; Stage 1.5-only 34 passed; repository hygiene 46 changed PASS) | `ruff` 0 errors; Zero-Torch PASS; `locked_v1_absent=true`; `all_claim_flags_false=true` |
+| **Current P1 remediation / official correction branch** | `feat/step11-stage1-5-official-correction` | `main_commit = a7ca2550fa0938923e6612948308ce2a64affb82` | 312 passed, 1 skipped (`tests/unit/test_step11_stage1_*.py`; Stage 1.5-only 34 passed; repository hygiene 46 changed PASS) | `ruff` 0 errors; Zero-Torch PASS; `locked_v1_absent=true`; `all_claim_flags_false=true` |
 
 - Zero-Torch probe, `ruff check`, `git diff --check`, all 5 `claim_flags=false`, `locked_v1/` absent, all Stage 1.5 evidence JSONs `< 2 MiB` (`w2` JSON 2,038,712 B sha256 `3382e595e5c03a79a00e5b9934aaa2e4157d850119ecb915e8188df1a302fc9f`; `w2` MD 80,044 B sha256 `a5bc037da80febb77ee8577f0a33c13275135f8459a2869f74655c2e23c83bd9`; `w3` 373,057 B; `w1` 85,397 B; summary JSON 151,296 B).

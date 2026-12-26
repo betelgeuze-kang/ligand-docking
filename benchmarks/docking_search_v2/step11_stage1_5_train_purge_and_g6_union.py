@@ -1467,9 +1467,9 @@ def build_part_a_analysis(
             "unique_span_pdbs_total": 731,
             "span_pairs_total": 597,
             "binding_binding_pairs_total": 570,
-            "maxdir_site_ge_0_40_pairs_total": 519,
-            "strict_bidir_site_ge_0_40_pairs_total": 460,
-            "ligand_similar_pairs_total": 54,
+            "maxdir_site_ge_0_40_pairs_total": 517,
+            "strict_bidir_site_ge_0_40_pairs_total": 459,
+            "ligand_similar_pairs_total": 18,
         },
     }
     rr7_given_counts["matches_expected"] = all(
@@ -3995,7 +3995,13 @@ def assemble_stage1_5_evidence(
                 "channels and explicit training authorization; no training or model "
                 "inference was run."
             ),
-            "RR7 54 ligand-similar pairs map to 126 train PDBs via shared sequence hashes and 51 train PDBs directly via best-pair IDs; the prompt-mentioned 42-PDB count was not reproduced by available mappings and is not fabricated; ligand pairs are a subset of both maxdir 519 and strict-bidir 460 site pairs so P3 maxdir/strict counts are unchanged.",
+            (
+                f"RR7 {part_a['rr7_given_counts_verification']['ligand_similar_pairs_total']} cohort-scoped ligand-similar pairs map to "
+                f"{part_a['policy_metrics']['P3_LIGAND_SIMILAR_ONLY']['removed_complex_count']} train PDBs via shared sequence hashes "
+                "(train-train/eval-eval self-comparisons excluded in Stage 1.4 RR7 fix); ligand pairs are a subset of both "
+                f"maxdir {part_a['rr7_given_counts_verification']['maxdir_site_ge_0_40_pairs_total']} and "
+                f"strict-bidir {part_a['rr7_given_counts_verification']['strict_bidir_site_ge_0_40_pairs_total']} site pairs."
+            ),
             "Stage 1.3 actual evidence filename is step11_stage1_3_w3_g6_313_feasibility.json; user-mentioned step11_stage1_3_w3_g6_priority313_audit.json does not exist. Stage 1.3 evidence verified byte-identical via git show research/step11-stage1-3-discovery.",
             "Fresh unified strict leakage reproduces frozen union clean IDs exactly for default/seq/spanA/spanB; global_pairwise fresh strict has 120 vs frozen union 121 because one additional globally-aligned target (R1371 for 9O26) is captured consistently; no rule weakened.",
             "verified_g4_scope is a hypothetical contract-change sensitivity (narrowing G4 pool to verified 455 PDBs / 71 clean groups) and is NOT applied; strict_current_g4_scope governs. Even verified scope remains below 150 clean clusters.",

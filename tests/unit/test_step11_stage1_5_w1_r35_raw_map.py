@@ -281,12 +281,12 @@ def test_rr7_exact_counts_and_join_invariants():
     assert pc["binding_binding_pairs"] == 570
     assert pc["unknown_side_pairs"] == 15
     assert pc["non_bb_non_unknown_pairs"] == 12
-    assert pc["max_dir_contact_identity_ge_0_40_pairs"] == 519
-    assert pc["strict_bidir_contact_identity_ge_0_40_pairs"] == 460
-    assert pc["ligand_same_or_similar_pairs"] == 54
-    assert pc["ligand_exact_inchikey_pairs"] == 52
-    assert pc["ligand_exact_canonical_smiles_pairs"] == 52
-    assert pc["ligand_ecfp4_ge_0_85_pairs"] == 54
+    assert pc["max_dir_contact_identity_ge_0_40_pairs"] == 517
+    assert pc["strict_bidir_contact_identity_ge_0_40_pairs"] == 459
+    assert pc["ligand_same_or_similar_pairs"] == 18
+    assert pc["ligand_exact_inchikey_pairs"] == 18
+    assert pc["ligand_exact_canonical_smiles_pairs"] == 18
+    assert pc["ligand_ecfp4_ge_0_85_pairs"] == 18
     assert rr7["eval_union_pdb_count"] == 815
     assert rr7["unresolved_mapping_count"] == 0
     assert rr7["w2_exact_array_verification"]["all_exact_match"] is True
@@ -303,9 +303,9 @@ def test_rr7_exact_counts_and_join_invariants():
         assert rr7["per_cohort"][label]["has_bb_overlap"] == exp
     assert rr7["union_counts"]["has_bb_overlap"] == 196
     assert rr7["union_counts"]["has_any_span_pair"] == 206
-    assert rr7["union_counts"]["has_site_ge_040_maxdir"] == 187
-    assert rr7["union_counts"]["has_site_ge_040_bidir"] == 167
-    assert rr7["union_counts"]["has_ligand_similar"] == 42
+    assert rr7["union_counts"]["has_site_ge_040_maxdir"] == 186
+    assert rr7["union_counts"]["has_site_ge_040_bidir"] == 166
+    assert rr7["union_counts"]["has_ligand_similar"] == 13
     assert rr7["union_counts"]["has_unknown_pair"] == 13
     assert rr7["union_counts"]["has_non_bb_only_overlap"] == 2
     assert rr7["bb_clean_with_non_bb_only_overlap_count"] == 2
@@ -376,7 +376,7 @@ def test_evidence_schema_claim_flags_and_canonical_integrity():
     assert "RAW_PREDICTIONS_MISSING" in md
     assert "UNKNOWN_SEPARATE" in md
     assert "BENCHMARK_CARD" in md
-    assert "570" in md and "519" in md and "460" in md and "54" in md
+    assert "570" in md and "517" in md and "459" in md and "18" in md
     assert ev["limitations_and_unknowns"]
 
 

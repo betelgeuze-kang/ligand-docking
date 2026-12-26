@@ -3,8 +3,8 @@
   "stage": "STEP11_STAGE1_5_R35_OVERLAP_AND_PURGE_AUDIT",
   "base_commit": "2b09102eb7584894a54944a5f566873284a1dcc7",
   "branch": "w3/step11-stage1-5-train-purge-g6-union",
-  "worker_code_commit_sha": "b1fb9c6b0d94f26663a40ae3f38dda4284f4996e",
-  "generated_at_utc": "2026-12-26T15:25:08Z",
+  "worker_code_commit_sha": "e6d44b85adb871ddce729aead3006b5f09f909c2",
+  "generated_at_utc": "2026-12-26T17:12:14Z",
   "version": "v0.13.0-beta",
   "label": "RESEARCH_DISCOVERY_ONLY_NOT_APPLIED",
   "applied_to_stage1": false,
@@ -141,10 +141,10 @@
       "mapping_method": "prior_rcsb_metadata sequences sha256(uppercase) -> ref_full_map R3.5-train-4269 sequence hashes; verified set equality"
     },
     "rr7_input": {
-      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
-      "sha256": "99a62d1133bdb3824335142988fe1498f75969e7f399f2d24e56ebb88091af9d",
+      "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+      "sha256": "37c8749d937527ddc839cc7a328af846c1c5692453914735a30d5a2afaca81a7",
       "detail_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
-      "detail_sha256": "c5916f3c8a68274c35c02f3a80a3b6ce77374e5bd763338ac48b5c13cd86d63a",
+      "detail_sha256": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671",
       "verdict_from_evidence": "R3.5_ZERO_FULL_CHAIN_LEAKAGE_CLAIM_NOT_CERTIFIED"
     },
     "rr7_pair_mapping": {
@@ -189,16 +189,16 @@
       "span_pdbs_eval": 206,
       "span_pairs_total": 597,
       "binding_binding_pairs_total": 570,
-      "maxdir_site_ge_0_40_pairs_total": 519,
-      "strict_bidir_site_ge_0_40_pairs_total": 460,
-      "ligand_similar_pairs_total": 54,
+      "maxdir_site_ge_0_40_pairs_total": 517,
+      "strict_bidir_site_ge_0_40_pairs_total": 459,
+      "ligand_similar_pairs_total": 18,
       "expected": {
         "unique_span_pdbs_total": 731,
         "span_pairs_total": 597,
         "binding_binding_pairs_total": 570,
-        "maxdir_site_ge_0_40_pairs_total": 519,
-        "strict_bidir_site_ge_0_40_pairs_total": 460,
-        "ligand_similar_pairs_total": 54
+        "maxdir_site_ge_0_40_pairs_total": 517,
+        "strict_bidir_site_ge_0_40_pairs_total": 459,
+        "ligand_similar_pairs_total": 18
       },
       "matches_expected": true
     },
@@ -321,14 +321,14 @@
         "target_hash_pair_counts_observed": {
           "span_pairs": 176,
           "binding_binding_pairs": 164,
-          "site_maxdir_pairs": 155,
-          "ligand_similar_pairs": 28
+          "site_maxdir_pairs": 154,
+          "ligand_similar_pairs": 13
         },
         "rr7_evidence_pair_counts": {
           "span_pairs": 176,
           "binding_binding_pairs": 164,
-          "site_maxdir_pairs": 155,
-          "ligand_similar_pairs": 28
+          "site_maxdir_pairs": 154,
+          "ligand_similar_pairs": 13
         },
         "matches_rr7_evidence": true,
         "target_sequence_hashes": {
@@ -497,25 +497,13 @@
             "ebcdf8c770d0fd47b7a236cbd2e0869f309e17dfdb6bac5deedaf84d355db2f7"
           ],
           "ligand_similar": [
-            "17684ef8ed9582b1aad81bb33a2cecbe3d21031365dc007726680ba05869a483",
             "18e34d4612edb6e6f45eb13eb89b4c18e8d9e085c2c5422e90205eed564ce925",
-            "18fa99c9ab61331ac01552013f2d5a4dfb16cc4bc62610b7fb0c7a512862c841",
-            "1ff5bd2215f5b6c8c1ce33ed638169fa5e73989c744beda4a7b871da3f5d3208",
             "36d5dfc929e579e0bf5191a67b9c393b0e342c639afa5194e122e78c4968f206",
             "40d79fc91268d2be06002c417758fa89e2cd4428738cff92fe87b59a43ba6f91",
-            "4f0c729feeb48359181ab8aff14e4aae346f23597e7567e08cbeef9103768c7b",
-            "51226fdb5d248a6296fdd7d91cccaad81671eac9032ac9e7bfdbec8ddd8b0e4e",
             "62ad63d1c5fe1519254d1adda46e2fb95a00acf60760c3d3ba8ef0d20b368d2b",
-            "70cfe0a2151a71e7da372adea91cf8896a37e8fdf3e62d1a226dc1b504744d72",
-            "77d00fd81ecdb54d01d957bed3b7ef840a44f840ad366900240f7076c2f17d6e",
-            "79891b0bd5a24cb5000a06e86ec891534632c9e53a8ed3746cab26d33f5a4ab3",
-            "7aa266e30f684adf31861a353b8345f76c5eed1644d667c1bdf617317c45fc01",
             "8f8e6a7af41a93c203a28e51e513fa30c39abe57b203315056e01b9e968713f8",
             "98f58fb9e914dedfa823aa43e6f8ca1b1efb28e20867243b14131f63d2f3cf9a",
             "9c9936f120c68c5f62f620996a51956815b03e78180ef6624273c929092ce923",
-            "a460cb9a32176dcbcc72d727ed96b268c335d7a3ce4e8a823e108af27430baa8",
-            "b98315010bb98de3eefbae35179d82e539d77202d456ee4736fe160c238b5bdd",
-            "df5345f76812280e7f2928374c56729a7bddfbca7de608d92d6bf233c5723b41",
             "e3781c16dfa6dc4a1a947a203329aebf1ba469683052a06105f06246f056e499"
           ]
         }
@@ -526,13 +514,13 @@
           "span_pairs": 151,
           "binding_binding_pairs": 148,
           "site_maxdir_pairs": 135,
-          "ligand_similar_pairs": 15
+          "ligand_similar_pairs": 5
         },
         "rr7_evidence_pair_counts": {
           "span_pairs": 151,
           "binding_binding_pairs": 148,
           "site_maxdir_pairs": 135,
-          "ligand_similar_pairs": 15
+          "ligand_similar_pairs": 5
         },
         "matches_rr7_evidence": true,
         "target_sequence_hashes": {
@@ -679,19 +667,10 @@
           ],
           "ligand_similar": [
             "0f70b77cd5a747446da731c6c4fb5beba85ce24d736fd5f4857ff9898cbe8e22",
-            "1c582a5827bee5051e82382267230805523efbac8eda650a8875d8e611af137b",
-            "1dc495ebfcc9f1c20c34b2b3259b6998cadbd0a073fb9f5357295ef480b10d0c",
-            "34c357eb4451f9068ce28a1c1c1b6b4817db8abe461fed28f746f11656dff17b",
-            "3c8b9430fb1c11122bb966c192a70628917f61c8acf4949811db819eb4e7c07a",
             "5ca8c346e25c3aedf6940c85f8962693bce36676e32474eb8a9fee5b5991758c",
             "6d506e587837c10e69b481e00e5de64b2e4117779c5a93dfde3f63780ede7f2c",
-            "732c3b531e51ebf935eebce24fa5df9ddc3aac805ff59721b36b7a2b68b97dc1",
             "b1306578c436a3afc644520ddcee38dc813825011b86ba116b236d71c848e5f2",
-            "b3120d78a2f87c042cffea854e9dbfc30890837d8b9dab8e2c20efb0c5665831",
-            "c6d83a8d67d41a926151884c0d885ca9b61e64d85be693a4d28a352dafe31353",
-            "d6daddd74d40051200620414fe39cd577271a2dd3e7bf9c5b99fc69704907bb9",
-            "e2a2fd07b82eb074daf4cd6e1a2aa7d5ef6ce3558424803de27bb83d89370040",
-            "e62785597e604e95fbd6813c1a13caf53d9fe9ae584767a2a5c416306177e846"
+            "c6d83a8d67d41a926151884c0d885ca9b61e64d85be693a4d28a352dafe31353"
           ]
         }
       },
@@ -701,13 +680,13 @@
           "span_pairs": 146,
           "binding_binding_pairs": 145,
           "site_maxdir_pairs": 131,
-          "ligand_similar_pairs": 10
+          "ligand_similar_pairs": 0
         },
         "rr7_evidence_pair_counts": {
           "span_pairs": 146,
           "binding_binding_pairs": 145,
           "site_maxdir_pairs": 131,
-          "ligand_similar_pairs": 10
+          "ligand_similar_pairs": 0
         },
         "matches_rr7_evidence": true,
         "target_sequence_hashes": {
@@ -833,15 +812,7 @@
             "f377c6b70e90566e83d1236d338803e4e7c7636302f308236bb189f0705cf969",
             "f4294956ddf303f71df0b826b3cf0ccabd72b32efc9f569378f504161afeb0a4"
           ],
-          "ligand_similar": [
-            "4a3a63db6a703b530fa3569ea81ff658b28c610c637e0cba2f5e60ff68feb0d4",
-            "4cb3ba29021d166e2565f870add780fe845cbee4988581fffbe67a2a851d8050",
-            "7393859a1153e49f89b26a3123bfe7975ab33199ab6be6f61bb43a1adf026728",
-            "79a03a0e2f42fb9765cc6944b6cce9c111153eff18b614ace64923a44bc48a28",
-            "86217ef4b2c7c8b14fd3725b0b7e2cd9f6ba43da5c5b17b6df8ead10447209b7",
-            "8a220f99bed8e2073f86b40136da32e6da74be2cc1c27f9054bfc776d60da7a6",
-            "98c5eeb7fda6cb7d2c8fb4104107e8a0fff458942b4b915e61d41aedd72025eb"
-          ]
+          "ligand_similar": []
         }
       },
       "CASF-2016": {
@@ -1008,13 +979,13 @@
         "target_hash_pair_counts_observed": {
           "span_pairs": 47,
           "binding_binding_pairs": 47,
-          "site_maxdir_pairs": 37,
+          "site_maxdir_pairs": 36,
           "ligand_similar_pairs": 0
         },
         "rr7_evidence_pair_counts": {
           "span_pairs": 47,
           "binding_binding_pairs": 47,
-          "site_maxdir_pairs": 37,
+          "site_maxdir_pairs": 36,
           "ligand_similar_pairs": 0
         },
         "matches_rr7_evidence": true,
@@ -1069,7 +1040,6 @@
             "ccba6e40667713ff4788a5ed3088f8a1b9eedfa0fc5bc697fba8fd892335aef0",
             "d77d79ce0fad2e365db36d7bbcb59f07d8c0b2df92d746f8f5358b74b1232894",
             "da6bc5eea79c40007116c30887b6c6e6495e083315638b2221fcb07b7cd3a3d4",
-            "dca1f4d8d2c376e0220b988c820cab0e569ed077e63d354c7d5258762dae60ff",
             "fe22d91e18cd544a85d7c768cd864172200252df906b774d890dc103224f7c8d"
           ],
           "ligand_similar": []
@@ -1081,13 +1051,13 @@
           "span_pairs": 9,
           "binding_binding_pairs": 4,
           "site_maxdir_pairs": 4,
-          "ligand_similar_pairs": 1
+          "ligand_similar_pairs": 0
         },
         "rr7_evidence_pair_counts": {
           "span_pairs": 9,
           "binding_binding_pairs": 4,
           "site_maxdir_pairs": 4,
-          "ligand_similar_pairs": 1
+          "ligand_similar_pairs": 0
         },
         "matches_rr7_evidence": true,
         "target_sequence_hashes": {
@@ -1104,24 +1074,22 @@
             "3c9f947ef3feaaa2449186db4940d766979acb893b251ef711691ee5355d0367",
             "de9f93373c7a22b99699ccaa54e0525a0a5f2bfcc7f774f55377740fa14b3a3a"
           ],
-          "ligand_similar": [
-            "de9f93373c7a22b99699ccaa54e0525a0a5f2bfcc7f774f55377740fa14b3a3a"
-          ]
+          "ligand_similar": []
         }
       }
     },
     "pair_sets": {
       "binding_binding_pairs": 570,
-      "maxdir_site_ge_0_40_pairs": 519,
-      "strict_bidir_site_ge_0_40_pairs": 460,
-      "ligand_similar_pairs": 54,
-      "maxdir_or_ligand_pairs": 519,
-      "strict_bidir_or_ligand_pairs": 460,
-      "ligand_similar_inside_maxdir": 54,
-      "ligand_similar_inside_strict_bidir": 54,
-      "ligand_similar_unique_train_sequence_hashes": 52,
-      "ligand_similar_train_pdbs_sequence_hash_mapping": 126,
-      "ligand_similar_train_pdbs_best_pair_direct": 51
+      "maxdir_site_ge_0_40_pairs": 517,
+      "strict_bidir_site_ge_0_40_pairs": 459,
+      "ligand_similar_pairs": 18,
+      "maxdir_or_ligand_pairs": 517,
+      "strict_bidir_or_ligand_pairs": 459,
+      "ligand_similar_inside_maxdir": 18,
+      "ligand_similar_inside_strict_bidir": 18,
+      "ligand_similar_unique_train_sequence_hashes": 19,
+      "ligand_similar_train_pdbs_sequence_hash_mapping": 39,
+      "ligand_similar_train_pdbs_best_pair_direct": 18
     },
     "baseline": {
       "complex_count": 4269,
@@ -2825,40 +2793,40 @@
         "surviving_pdb_ids_sha256": "82cbbe8b86aea3ca87ef7b2f663165c088eaf010b7d1015f798dcb4bc417f8b3"
       },
       "P3_BB_SITE_LIGAND_MAXDIR": {
-        "removed_complex_count": 487,
-        "surviving_complex_count": 3782,
-        "percent_retained": 88.5922,
-        "unique_surviving_pdbs": 3782,
+        "removed_complex_count": 485,
+        "surviving_complex_count": 3784,
+        "percent_retained": 88.639,
+        "unique_surviving_pdbs": 3784,
         "surviving_split_counts": {
           "cluster_val": 427,
-          "train": 3355
+          "train": 3357
         },
-        "surviving_binding_chain_sequence_hashes": 2645,
+        "surviving_binding_chain_sequence_hashes": 2646,
         "sequence_hash_coverage_note": "all 4269 train PDBs have metadata sequence hashes (2932 unique baseline hashes); policy sequence counts use surviving hashes",
         "mmseqs2_span_cluster_stats": {
-          "sequence_count": 2645,
-          "cluster_count": 1517,
+          "sequence_count": 2646,
+          "cluster_count": 1518,
           "largest_cluster_size": 50,
-          "mean_cluster_size": 1.7435728411338167,
-          "singleton_cluster_count": 1069
+          "mean_cluster_size": 1.743083003952569,
+          "singleton_cluster_count": 1070
         },
-        "manifest_cluster_id_count": 2022,
-        "unique_ligands_inchikey": 2369,
-        "unique_ligands_canonical_smiles": 2416,
-        "unique_murcko_scaffolds": 1318,
-        "unique_murcko_scaffolds_including_empty_class": 1319,
+        "manifest_cluster_id_count": 2024,
+        "unique_ligands_inchikey": 2370,
+        "unique_ligands_canonical_smiles": 2417,
+        "unique_murcko_scaffolds": 1319,
+        "unique_murcko_scaffolds_including_empty_class": 1320,
         "ligand_metadata_coverage": {
-          "surviving_complexes": 3782,
-          "canonical_smiles_available": 3782,
-          "inchikey_available": 3782,
-          "murcko_scaffold_available": 3782,
-          "murcko_nonempty_scaffold_count": 3020,
-          "murcko_empty_acyclic_scaffold_count": 762,
+          "surviving_complexes": 3784,
+          "canonical_smiles_available": 3784,
+          "inchikey_available": 3784,
+          "murcko_scaffold_available": 3784,
+          "murcko_nonempty_scaffold_count": 3021,
+          "murcko_empty_acyclic_scaffold_count": 763,
           "murcko_scaffold_failure_count": 0,
           "canonicalization_failures": 0
         },
-        "removed_pdb_ids_sha256": "b8e0098854e4fafe6e3a996621759c474f79ab15efca241f6286277a80094c8b",
-        "surviving_pdb_ids_sha256": "49755e0bae033b07429011aa5f11f5a96218130bbdb0bf353b5d024c8bcdb7c4"
+        "removed_pdb_ids_sha256": "5cf9deaa228e5fd0cc2ca728616df6f999b45763870a556ad364086cb888182b",
+        "surviving_pdb_ids_sha256": "7daa13ab7676c3e6a546db2a820c2a92d35ee042d5d2b4c9308b05f5c7cbba8a"
       },
       "P3_BB_SITE_LIGAND_STRICTBIDIR": {
         "removed_complex_count": 457,
@@ -2897,40 +2865,40 @@
         "surviving_pdb_ids_sha256": "b0fdfcfb1de896b62e385845602fda260284b0913f941f9cd0abdfa3737efcfa"
       },
       "P3_LIGAND_SIMILAR_ONLY": {
-        "removed_complex_count": 126,
-        "surviving_complex_count": 4143,
-        "percent_retained": 97.0485,
-        "unique_surviving_pdbs": 4143,
+        "removed_complex_count": 39,
+        "surviving_complex_count": 4230,
+        "percent_retained": 99.0864,
+        "unique_surviving_pdbs": 4230,
         "surviving_split_counts": {
-          "cluster_val": 501,
-          "train": 3642
+          "cluster_val": 525,
+          "train": 3705
         },
-        "surviving_binding_chain_sequence_hashes": 2878,
+        "surviving_binding_chain_sequence_hashes": 2911,
         "sequence_hash_coverage_note": "all 4269 train PDBs have metadata sequence hashes (2932 unique baseline hashes); policy sequence counts use surviving hashes",
         "mmseqs2_span_cluster_stats": {
-          "sequence_count": 2878,
-          "cluster_count": 1586,
+          "sequence_count": 2911,
+          "cluster_count": 1597,
           "largest_cluster_size": 50,
-          "mean_cluster_size": 1.814627994955864,
-          "singleton_cluster_count": 1099
+          "mean_cluster_size": 1.822792736380714,
+          "singleton_cluster_count": 1105
         },
-        "manifest_cluster_id_count": 2135,
-        "unique_ligands_inchikey": 2656,
-        "unique_ligands_canonical_smiles": 2708,
-        "unique_murcko_scaffolds": 1506,
-        "unique_murcko_scaffolds_including_empty_class": 1507,
+        "manifest_cluster_id_count": 2180,
+        "unique_ligands_inchikey": 2731,
+        "unique_ligands_canonical_smiles": 2783,
+        "unique_murcko_scaffolds": 1550,
+        "unique_murcko_scaffolds_including_empty_class": 1551,
         "ligand_metadata_coverage": {
-          "surviving_complexes": 4143,
-          "canonical_smiles_available": 4143,
-          "inchikey_available": 4143,
-          "murcko_scaffold_available": 4143,
-          "murcko_nonempty_scaffold_count": 3372,
+          "surviving_complexes": 4230,
+          "canonical_smiles_available": 4230,
+          "inchikey_available": 4230,
+          "murcko_scaffold_available": 4230,
+          "murcko_nonempty_scaffold_count": 3459,
           "murcko_empty_acyclic_scaffold_count": 771,
           "murcko_scaffold_failure_count": 0,
           "canonicalization_failures": 0
         },
-        "removed_pdb_ids_sha256": "ed156fd19ee4af28eb26c6454d3f0a42bf82259c53524e6e8788003e34ecd065",
-        "surviving_pdb_ids_sha256": "bfdcf394718e363b9f6693d9554fc3edffe540d1ed39abf91f71ea8d38ba793a"
+        "removed_pdb_ids_sha256": "c3c5bcd63b5592d98df345a1f59035772f4ed3ae7f7b60bbdad2e10d2fe887a2",
+        "surviving_pdb_ids_sha256": "1d42d6939ef94a93264eaf1efb0ee2684d15292a8247e4b8a344c1da093a0521"
       },
       "P4_FULL_POLYMER_597": {
         "removed_complex_count": 525,
@@ -2973,9 +2941,9 @@
       "survivor_counts": {
         "P1_EXACT_PDB": 4269,
         "P2_BB_OVERLAP": 3758,
-        "P3_BB_SITE_LIGAND_MAXDIR": 3782,
+        "P3_BB_SITE_LIGAND_MAXDIR": 3784,
         "P3_BB_SITE_LIGAND_STRICTBIDIR": 3812,
-        "P3_LIGAND_SIMILAR_ONLY": 4143,
+        "P3_LIGAND_SIMILAR_ONLY": 4230,
         "P4_FULL_POLYMER_597": 3744
       },
       "P4_le_P2_le_P1_le_4269": true,
@@ -2983,10 +2951,10 @@
       "all_monotonicity_checks_pass": true,
       "inequalities": [
         "P4(3744) <= P2(3758) <= P1(4269) <= 4269",
-        "P4(3744) <= P3_maxdir(3782) <= 4269",
+        "P4(3744) <= P3_maxdir(3784) <= 4269",
         "P4(3744) <= P3_strict(3812) <= 4269",
-        "P4(3744) <= P3_ligand(4143) <= 4269",
-        "P2(3758) <= P3_maxdir(3782) <= P3_strict(3812) <= P3_ligand(4143)"
+        "P4(3744) <= P3_ligand(4230) <= 4269",
+        "P2(3758) <= P3_maxdir(3784) <= P3_strict(3812) <= P3_ligand(4230)"
       ]
     },
     "per_cohort_purge_attribution": {
@@ -3142,10 +3110,10 @@
             "eval_cohort": "PB-120",
             "prior_cohort_cache_name": "PoseBusters-120",
             "cohort_eval_pdb_count": 120,
-            "policy_trigger_pair_count_with_cohort_target_hashes": 155,
-            "train_complexes_lost_attributed_nonexclusive": 274,
-            "train_complexes_lost_attributed_exclusive": 222,
-            "involved_train_pdb_ids_sha256": "789668508e5a95733dabf604c8c4bbcfe0257af423c839eed89f517f248535f2"
+            "policy_trigger_pair_count_with_cohort_target_hashes": 154,
+            "train_complexes_lost_attributed_nonexclusive": 272,
+            "train_complexes_lost_attributed_exclusive": 220,
+            "involved_train_pdb_ids_sha256": "af27f4e214e3689fbbfe3d6207053a30c04563557d84ebac6b25539d4eb09277"
           },
           {
             "eval_cohort": "PB-Unseen-100",
@@ -3187,10 +3155,10 @@
             "eval_cohort": "Sealed-R3",
             "prior_cohort_cache_name": "Sealed-R3-180",
             "cohort_eval_pdb_count": 180,
-            "policy_trigger_pair_count_with_cohort_target_hashes": 37,
-            "train_complexes_lost_attributed_nonexclusive": 31,
+            "policy_trigger_pair_count_with_cohort_target_hashes": 36,
+            "train_complexes_lost_attributed_nonexclusive": 30,
             "train_complexes_lost_attributed_exclusive": 15,
-            "involved_train_pdb_ids_sha256": "b8224b7d77f73158105d2e33e553548a5f64ab62590339953d46909828826347"
+            "involved_train_pdb_ids_sha256": "888663ca7032942d392dd27e601d58a3cd39617722627b813d7c2f74136da006"
           },
           {
             "eval_cohort": "LIT-PCBA",
@@ -3202,9 +3170,9 @@
             "involved_train_pdb_ids_sha256": "c5d5d27b8692b3f55ca4327fce876ccbc188a887e6882b1d47a09d4fcdc0159b"
           }
         ],
-        "sum_nonexclusive_cohort_attributions": 616,
-        "unique_train_pdbs_attributed_to_any_cohort": 487,
-        "policy_removed_unique_train_pdbs": 487,
+        "sum_nonexclusive_cohort_attributions": 613,
+        "unique_train_pdbs_attributed_to_any_cohort": 485,
+        "policy_removed_unique_train_pdbs": 485,
         "unattributed_train_pdbs": [],
         "train_pdbs_attributed_to_multiple_cohorts": 81,
         "overlap_handling_note": "Per-cohort counts are non-exclusive and may double-count a train complex whose overlapping pairs match multiple eval cohorts; exclusive counts and multi-cohort count make the overlap explicit. Policy removed sets and unattributed count are exact."
@@ -3224,7 +3192,7 @@
             "eval_cohort": "PB-Unseen-100",
             "prior_cohort_cache_name": "PB-Unseen-100",
             "cohort_eval_pdb_count": 100,
-            "policy_trigger_pair_count_with_cohort_target_hashes": 119,
+            "policy_trigger_pair_count_with_cohort_target_hashes": 118,
             "train_complexes_lost_attributed_nonexclusive": 139,
             "train_complexes_lost_attributed_exclusive": 88,
             "involved_train_pdb_ids_sha256": "a1de04af2df61afc7a068ecffdeca7b1e32498b6bbecd9d1b68ed8f2e660d5d9"
@@ -3404,10 +3372,10 @@
           "4"
         ],
         "returncode": 0,
-        "elapsed_sec": 9.342,
+        "elapsed_sec": 9.202,
         "rows": 44281,
         "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/part_a_r35_train_self_span.tsv",
-        "output_sha256": "8edf7311dc4130c7f461b0ffc123ff4ed7f73b111d1287e7c13e4546e69714de",
+        "output_sha256": "012ff807d3d94fb06249fbca0c37c447dbd5d66e1e8c0e4e91d3b8238dff2d7a",
         "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/part_a_r35_train_2932.fasta",
         "query_fasta_sha256": "fe30790208ad705448dd1f123e961dbd086903bef16f254827e882c9749890be",
         "target_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/part_a_r35_train_2932.fasta",
@@ -3430,11 +3398,11 @@
       "Ligand scaffolds are RDKit Murcko scaffolds from manifest smiles; all 4269 manifest smiles parsed successfully ({'parse': 0, 'inchikey': 0, 'murcko': 0, 'empty_acyclic_murcko_scaffold_count': 783}) and no ligand metadata was fabricated.",
       "No model training, retraining, docking, inference, GPU or Sealed-R5 vault operation occurred; viability is a corpus-adequacy assessment only, not a training authorization."
     ],
-    "persistent_cache_sha256": "a4fa59eb1f7164a7ecd2e3395df77138ac9b6a2f5751667ef78438f60b29df29"
+    "persistent_cache_sha256": "11ed8d244e45a650d885d93937f4887848d5e964381f6e23b5cf94bb6a573087"
   },
   "part_b_g6_unified_union": {
     "reconciliation_stage1_3_vs_stage1_4": {
-      "actual_stage1_3_evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
+      "actual_stage1_3_evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
       "actual_stage1_3_evidence_filename": "step11_stage1_3_w3_g6_313_feasibility.json",
       "user_mentioned_filename": "step11_stage1_3_w3_g6_priority313_audit.json",
       "user_mentioned_filename_exists": false,
@@ -3445,8 +3413,8 @@
         "git_show_sha256": "614465e005908362776eb5ea8f08119d9d611f3206735a90f4348965760a1817",
         "matches_worktree_file": true
       },
-      "stage1_4_evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
-      "stage1_4_evidence_sha256": "9ad308d9db9b0dbbce3d65f8912044015fb4cc87d9109b84abb0288a4fd1be04",
+      "stage1_4_evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+      "stage1_4_evidence_sha256": "ac19b830974d33e403624d8f5927fbf8876c2ec05aa2fe2f4e33de2f3162c64a",
       "span_b_baseline_clusters": 47,
       "stage1_3": {
         "priority_313_pdb_count": 313,
@@ -5634,10 +5602,10 @@
             "4"
           ],
           "returncode": 0,
-          "elapsed_sec": 4.613,
+          "elapsed_sec": 4.58,
           "rows": 33107,
           "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_self_span.tsv",
-          "output_sha256": "46b4071e5a8f4fc8b69004697d96a145bf1e8df6f06967e72a8e7f5e532fd283",
+          "output_sha256": "e812d968073b34d1f204b1e854f44f8927eddd1e58e0e9147e60cbf6968dbd2e",
           "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full.fasta",
           "query_fasta_sha256": "eaaceadb7012e4beccbe45a69cd15bb9a2c3e4d05b122bff825c415be920cae5",
           "target_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full.fasta",
@@ -5675,10 +5643,10 @@
             "4"
           ],
           "returncode": 0,
-          "elapsed_sec": 6.951,
+          "elapsed_sec": 6.953,
           "rows": 61160,
           "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full_local.tsv",
-          "output_sha256": "977fac7d6caaf95038b83ede506851bfd04df44dc0ad969003180a5cff4b1858",
+          "output_sha256": "3ea3a277177ded7da584bb08bd24935315433502a114988739cc690b9712309d",
           "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full.fasta",
           "query_fasta_sha256": "eaaceadb7012e4beccbe45a69cd15bb9a2c3e4d05b122bff825c415be920cae5",
           "target_fasta": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_full.fasta",
@@ -5718,10 +5686,10 @@
             "4"
           ],
           "returncode": 0,
-          "elapsed_sec": 6.952,
+          "elapsed_sec": 6.88,
           "rows": 18703,
           "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full_short.tsv",
-          "output_sha256": "8df6ad7d298f12b530aa59706f4f3cad146667465f1a95618a5e1a999dece72e",
+          "output_sha256": "4b3e035d114a630c279d619b145f23a13b5ce2b2674a40dd51a485eb63d48f14",
           "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_full.fasta",
           "query_fasta_sha256": "eaaceadb7012e4beccbe45a69cd15bb9a2c3e4d05b122bff825c415be920cae5",
           "target_fasta": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_full.fasta",
@@ -5759,10 +5727,10 @@
             "4"
           ],
           "returncode": 0,
-          "elapsed_sec": 1.012,
+          "elapsed_sec": 1.028,
           "rows": 1638,
           "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_site_local_gapped.tsv",
-          "output_sha256": "f0d08cd63b711bb6f395eeb9e28aa78cd44b180be287b59fa54595052d879059",
+          "output_sha256": "1c38fdf26f1a5716e2b9fffbc7d6ab0188bab4ca31506183919a425386777b96",
           "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_site.fasta",
           "query_fasta_sha256": "0c9bf5214bf8bd59f168b586773951b664dbbfdb971b8dd526f6c8504539970d",
           "target_fasta": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_site.fasta",
@@ -5802,10 +5770,10 @@
             "4"
           ],
           "returncode": 0,
-          "elapsed_sec": 1.014,
+          "elapsed_sec": 1.013,
           "rows": 1604,
           "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_site_short.tsv",
-          "output_sha256": "9df8194b906f607203127221317daef7d032fd404ca3b0d8606ad296ef8a092e",
+          "output_sha256": "16e456113a3e5f2c3b229bae2197acc9bbbc5c3a6a127de7b746cb308643d894",
           "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/work/unified_site.fasta",
           "query_fasta_sha256": "0c9bf5214bf8bd59f168b586773951b664dbbfdb971b8dd526f6c8504539970d",
           "target_fasta": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_site.fasta",
@@ -12312,31 +12280,31 @@
         "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY",
         "applied_to_stage1": false,
         "metadata_and_sequence_only": true,
-        "source": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+        "source": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
         "entries_2024": 6426,
-        "novel_2024_clusters": 1852,
-        "novel_2024_clusters_with_prefilter_passing_entries": 197,
-        "metadata_sequence_candidate_count_2024": 197,
+        "novel_2024_clusters": 759,
+        "novel_2024_clusters_with_prefilter_passing_entries": 65,
+        "metadata_sequence_candidate_count_2024": 65,
         "required_new_clusters_for_150": {
           "span_sensitivity_A_120": 86,
           "span_sensitivity_B_118": 84,
           "union_all_evaluated_policies": 82
         },
         "required_net_pass_rate_fraction": {
-          "span_sensitivity_A_120": "86/197",
-          "span_sensitivity_B_118": "84/197",
-          "union_all_evaluated_policies": "82/197"
+          "span_sensitivity_A_120": "86/65",
+          "span_sensitivity_B_118": "84/65",
+          "union_all_evaluated_policies": "82/65"
         },
         "required_net_pass_rate_percent": {
-          "span_sensitivity_A_120": 43.65,
-          "span_sensitivity_B_118": 42.64,
-          "union_all_evaluated_policies": 41.62
+          "span_sensitivity_A_120": 132.31,
+          "span_sensitivity_B_118": 129.23,
+          "union_all_evaluated_policies": 126.15
         },
         "actual_150_achievement_unverified": true,
-        "note": "Reference only; metadata+sequence sensitivity, zero 2024 mmCIF/PB/leakage assertions; not applied to frozen Stage 1. The 197 candidates are metadata/sequence-level candidates only, so actual achievement of 150 clean independent clusters remains unverified."
+        "note": "Reference only; metadata+sequence sensitivity, zero 2024 mmCIF/PB/leakage assertions; not applied to frozen Stage 1. The 65 candidates are metadata/sequence-level candidates only, so actual achievement of 150 clean independent clusters remains unverified."
       },
       "nonprefilter_10980_reference": {
-        "source": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+        "source": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
         "novel_clusters_all_undownloaded": 1629,
         "novel_clusters_with_prefilter_366": 32,
         "nonprefilter_10980_eligible_passing_ligand_count": 0,
@@ -12350,28 +12318,28 @@
       "metadata_and_sequence_only": true,
       "entries_2024": 6426,
       "prefilter_passing_entries_2024": 1513,
-      "novel_2024_clusters": 1852,
-      "novel_2024_clusters_with_prefilter_passing_entries": 197,
-      "metadata_sequence_candidate_count_2024": 197,
+      "novel_2024_clusters": 759,
+      "novel_2024_clusters_with_prefilter_passing_entries": 65,
+      "metadata_sequence_candidate_count_2024": 65,
       "required_new_clusters_for_150": {
         "span_sensitivity_A_120": 86,
         "span_sensitivity_B_118": 84,
         "union_all_evaluated_policies": 82
       },
       "required_net_pass_rate_fraction": {
-        "span_sensitivity_A_120": "86/197",
-        "span_sensitivity_B_118": "84/197",
-        "union_all_evaluated_policies": "82/197"
+        "span_sensitivity_A_120": "86/65",
+        "span_sensitivity_B_118": "84/65",
+        "union_all_evaluated_policies": "82/65"
       },
       "required_net_pass_rate_percent": {
-        "span_sensitivity_A_120": 43.65,
-        "span_sensitivity_B_118": 42.64,
-        "union_all_evaluated_policies": 41.62
+        "span_sensitivity_A_120": 132.31,
+        "span_sensitivity_B_118": 129.23,
+        "union_all_evaluated_policies": 126.15
       },
       "actual_150_achievement_unverified": true,
       "mmcif_downloads": 0,
       "posebusters_or_leakage_asserted": false,
-      "note": "Reference sensitivity only; not applied; frozen 2025 cutoff unchanged. The 197 candidates are metadata/sequence-level candidates only; actual achievement of 150 clean independent clusters remains unverified."
+      "note": "Reference sensitivity only; not applied; frozen 2025 cutoff unchanged. The 65 candidates are metadata/sequence-level candidates only; actual achievement of 150 clean independent clusters remains unverified."
     },
     "limitations": [
       "Leakage fresh searches use one consistent MMseqs2 15-6f452 call per query class; strict clean sets match frozen union clean IDs exactly for 4/5 baseline modes; global_pairwise_82 fresh strict has 120 vs existing frozen union 121 because a previously missed globally-aligned target R1371 for 9O26 is captured by the consistent search (fident 0.296 in local search, global identity 0.302 >= 0.30). No rule was weakened; fresh result is stricter.",
@@ -12380,9 +12348,9 @@
       "verified_g4_scope is a hypothetical scope narrowing sensitivity, NOT applied; strict_current_g4_scope is governing. Non-G4 prior cohorts remain excluded in both scopes.",
       "LIT-PCBA scans were reused from frozen per-pool raw caches (all 1,565,523 rows, no new scan).",
       "The below-150 verdict applies only to the currently audited structure pool and evaluated selection policies: single-policy maximum 66 independent span clusters (Span B), union across 5 evaluated policies 68 (173 candidates; local 52), official Sealed-R5 locked complexes 0. Only 39 of 366 undownloaded-366 candidate structures were structurally audited, leaving 327 candidates without structural-level audit; complete structural coverage of all post-2025 structures is not asserted.",
-      "The 2024 temporal sensitivity provides 197 metadata/sequence-level candidates only. Required net pass rates to reach 150 from the currently audited strict span clusters are: Span A 86/197 = 43.65%, Span B 84/197 = 42.64%, union 82/197 = 41.62%. Actual achievement of 150 clean independent clusters remains unverified."
+      "The 2024 temporal sensitivity provides 65 metadata/sequence-level candidates only. Required net pass rates to reach 150 from the currently audited strict span clusters are: Span A 86/65 = 132.31%, Span B 84/65 = 129.23%, union 82/65 = 126.15%. Actual achievement of 150 clean independent clusters remains unverified."
     ],
-    "persistent_cache_sha256": "5af5933422b9494b199d6573fefaa22950c46fc8029dccd87124e7d6badae38b"
+    "persistent_cache_sha256": "3751d9f71f1b141e0d1dec845fb1dae694e71aa7f762ac68075c931db1cfc7d8"
   },
   "input_provenance": {
     "read_only": true,
@@ -12406,11 +12374,11 @@
       "lit_scan_results.json": "b9ca1c74828cec6f45f988de8ba4a44907adf417196e37a41a4ddd17779d5dbc",
       "downloaded_rep_queries.json": "9f07cf219b909786dd54149e8c06d12cbbea82c5a65b8ff09e4d9470e69091b2",
       "rep_lit_scan_results.json": "6814dd5fd90d51cf636860a468e9590928216033e5d762076dde8bbf3ba9ca7a",
-      "rr7_evidence.json": "99a62d1133bdb3824335142988fe1498f75969e7f399f2d24e56ebb88091af9d",
-      "rr7_detail.json": "c5916f3c8a68274c35c02f3a80a3b6ce77374e5bd763338ac48b5c13cd86d63a",
+      "rr7_evidence.json": "37c8749d937527ddc839cc7a328af846c1c5692453914735a30d5a2afaca81a7",
+      "rr7_detail.json": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671",
       "stage1_1_evidence.json": "957bb798c0614bf30d94644983e3ec19484a57d76568133bf9016c5f0b48bfc4",
       "stage1_3_evidence.json": "614465e005908362776eb5ea8f08119d9d611f3206735a90f4348965760a1817",
-      "stage1_4_evidence.json": "9ad308d9db9b0dbbce3d65f8912044015fb4cc87d9109b84abb0288a4fd1be04",
+      "stage1_4_evidence.json": "ac19b830974d33e403624d8f5927fbf8876c2ec05aa2fe2f4e33de2f3162c64a",
       "g4_target_sequences.fasta": "cc18dfcddd49380090084dc04955461bcc58ae3b760c3ed5484a6333e7c28790",
       "g4_candidate_mmcif_confirmed.json": "2dc42eff451bdc2f5194530b54761a55db7a58f13446262bfc83b7acdce807a2",
       "g4_candidate_deduped.json": "9fd67a861d5a5a2e4dff5d8512e05a1014d5b5cdec5ce1a92af2e276582ac448",
@@ -12435,11 +12403,11 @@
       "lit_scan_results.json": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/lit_scan_results.json",
       "downloaded_rep_queries.json": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/g6_diversity/analysis/downloaded_rep_queries.json",
       "rep_lit_scan_results.json": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/g6_diversity/analysis/rep_lit_scan_results.json",
-      "rr7_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
+      "rr7_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w2_rr7_full_3d_audit.json",
       "rr7_detail.json": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
-      "stage1_1_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
-      "stage1_3_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
-      "stage1_4_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
+      "stage1_1_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+      "stage1_3_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
+      "stage1_4_evidence.json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_4_w3_g6_diversity_audit.json",
       "g4_target_sequences.fasta": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/g4_target_sequences.fasta",
       "g4_candidate_mmcif_confirmed.json": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_mmcif_confirmed.json",
       "g4_candidate_deduped.json": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/candidate_deduped.json",
@@ -12463,18 +12431,18 @@
     },
     "inputs_unchanged_read_only": true,
     "persistent_cache_sha256": {
-      "part_a_r35_purge_analysis.json": "a4fa59eb1f7164a7ecd2e3395df77138ac9b6a2f5751667ef78438f60b29df29",
+      "part_a_r35_purge_analysis.json": "11ed8d244e45a650d885d93937f4887848d5e964381f6e23b5cf94bb6a573087",
       "part_b_g4_scopes.json": "955d48ec8a5157033fb5fa9001235a2e9eefd569887938659b1bdbe0b4ad948a",
       "part_b_g4_scope_sets.json": "56518e823b975c0fbad6cb5de73f7aa4a436829f5295c7da8c57aac29658dd3a",
       "part_b_unified_pool.json": "4d49ee93d6028eb0481413a318201d7b89ff1938e4a2cfff555aeb61c5b18bca",
-      "part_b_searches.json": "f24bad6a49119f31d98308774b3e025fbeb005fbc32f30395a9a83665552fe93",
-      "part_b_unified_analysis.json": "5af5933422b9494b199d6573fefaa22950c46fc8029dccd87124e7d6badae38b",
-      "unified_self_span.tsv": "46b4071e5a8f4fc8b69004697d96a145bf1e8df6f06967e72a8e7f5e532fd283",
-      "unified_full_local.tsv": "977fac7d6caaf95038b83ede506851bfd04df44dc0ad969003180a5cff4b1858",
-      "unified_full_short.tsv": "8df6ad7d298f12b530aa59706f4f3cad146667465f1a95618a5e1a999dece72e",
-      "unified_site_local_gapped.tsv": "f0d08cd63b711bb6f395eeb9e28aa78cd44b180be287b59fa54595052d879059",
-      "unified_site_short.tsv": "9df8194b906f607203127221317daef7d032fd404ca3b0d8606ad296ef8a092e",
-      "part_a_r35_train_self_span.tsv": "8edf7311dc4130c7f461b0ffc123ff4ed7f73b111d1287e7c13e4546e69714de"
+      "part_b_searches.json": "8ebcfc2523985550df502e76f647575a50303552a57e453350dee459e057d907",
+      "part_b_unified_analysis.json": "3751d9f71f1b141e0d1dec845fb1dae694e71aa7f762ac68075c931db1cfc7d8",
+      "unified_self_span.tsv": "e812d968073b34d1f204b1e854f44f8927eddd1e58e0e9147e60cbf6968dbd2e",
+      "unified_full_local.tsv": "3ea3a277177ded7da584bb08bd24935315433502a114988739cc690b9712309d",
+      "unified_full_short.tsv": "4b3e035d114a630c279d619b145f23a13b5ce2b2674a40dd51a485eb63d48f14",
+      "unified_site_local_gapped.tsv": "1c38fdf26f1a5716e2b9fffbc7d6ab0188bab4ca31506183919a425386777b96",
+      "unified_site_short.tsv": "16e456113a3e5f2c3b229bae2197acc9bbbc5c3a6a127de7b746cb308643d894",
+      "part_a_r35_train_self_span.tsv": "012ff807d3d94fb06249fbca0c37c447dbd5d66e1e8c0e4e91d3b8238dff2d7a"
     }
   },
   "environment": {
@@ -12494,19 +12462,19 @@
     "cpu_threads_cap": 5,
     "mmseqs_threads_used": 4,
     "ram_note": "single CPU node; peak memory kept low; no GPU",
-    "disk_free_gib": 124.47,
-    "persistent_stage15_bytes": 54302345,
+    "disk_free_gib": 124.08,
+    "persistent_stage15_bytes": 59878822,
     "within_caps": true
   },
   "limitations_and_unknowns": [
     "All 4,269 R3.5 train sequences are mapped from cached prior_rcsb_metadata polymer chains (2,932 unique hashes); these are all polymer chains per PDB, not exclusively the ligand-contacting binding chain; observation-level chain roles exist for 723 RR7 structures.",
-    "P4 strictest purge removes 525 train PDBs (all 597 span-verified pairs = 570 B-B + 12 known non-B-B + 15 unknown-chain-role; 15 chain-role-unknown pairs; 17 failed/unclassified structures) and leaves 3744 complexes; P1 exact PDB overlap is 0; P2 removes 511; P3 maxdir removes 487 and strict-bidir removes 457. Training-data sequence-hash mapping is complete and separate from the chain-role observation gap: 525/525 span train PDBs mapped, 0 unmapped train sequence hashes. P4 remains conditional on resolving non-span leak channels and explicit training authorization; no training or model inference was run.",
-    "RR7 54 ligand-similar pairs map to 126 train PDBs via shared sequence hashes and 51 train PDBs directly via best-pair IDs; the prompt-mentioned 42-PDB count was not reproduced by available mappings and is not fabricated; ligand pairs are a subset of both maxdir 519 and strict-bidir 460 site pairs so P3 maxdir/strict counts are unchanged.",
+    "P4 strictest purge removes 525 train PDBs (all 597 span-verified pairs = 570 B-B + 12 known non-B-B + 15 unknown-chain-role; 15 chain-role-unknown pairs; 17 failed/unclassified structures) and leaves 3744 complexes; P1 exact PDB overlap is 0; P2 removes 511; P3 maxdir removes 485 and strict-bidir removes 457. Training-data sequence-hash mapping is complete and separate from the chain-role observation gap: 525/525 span train PDBs mapped, 0 unmapped train sequence hashes. P4 remains conditional on resolving non-span leak channels and explicit training authorization; no training or model inference was run.",
+    "RR7 18 cohort-scoped ligand-similar pairs map to 39 train PDBs via shared sequence hashes (train-train/eval-eval self-comparisons excluded in Stage 1.4 RR7 fix); ligand pairs are a subset of both maxdir 517 and strict-bidir 459 site pairs.",
     "Stage 1.3 actual evidence filename is step11_stage1_3_w3_g6_313_feasibility.json; user-mentioned step11_stage1_3_w3_g6_priority313_audit.json does not exist. Stage 1.3 evidence verified byte-identical via git show research/step11-stage1-3-discovery.",
     "Fresh unified strict leakage reproduces frozen union clean IDs exactly for default/seq/spanA/spanB; global_pairwise fresh strict has 120 vs frozen union 121 because one additional globally-aligned target (R1371 for 9O26) is captured consistently; no rule weakened.",
     "verified_g4_scope is a hypothetical contract-change sensitivity (narrowing G4 pool to verified 455 PDBs / 71 clean groups) and is NOT applied; strict_current_g4_scope governs. Even verified scope remains below 150 clean clusters.",
     "Local clustering sensitivity uses fresh unified self MMseqs2 span-bearing output; Stage 1.3 legacy local hybrid counts differ slightly; canonical span clustering reproduces Stage 1.3/1.4 counts exactly.",
-    "2024 temporal sensitivity is metadata+sequence only (1852 novel 2024 clusters / 197 novel prefilter-passing 2024 candidates from Stage 1.4) and is not applied. Required net pass rates to reach 150 from the audited strict span clusters are Span A 86/197 = 43.65%, Span B 84/197 = 42.64%, union 82/197 = 41.62%. The 197 candidates are metadata/sequence-level candidates only, so actual achievement of 150 remains unverified; full 2024 mmCIF/PB/leakage audit remains unexecuted.",
+    "2024 temporal sensitivity is metadata+sequence only (759 novel 2024 clusters / 65 novel prefilter-passing 2024 candidates from Stage 1.4) and is not applied. Required net pass rates to reach 150 from the audited strict span clusters are Span A 86/65 = 132.31%, Span B 84/65 = 129.23%, union 82/65 = 126.15%. The 65 candidates are metadata/sequence-level candidates only, so actual achievement of 150 remains unverified; full 2024 mmCIF/PB/leakage audit remains unexecuted.",
     "Binding-site default uses gapped qaln/taln sequence identity validated on 1,638 site rows (0 length failures, 0.40 threshold classification flips vs MMseqs fident); no prior 3D contact-position maps exist for all G6 references, so RR7-style contact-level gapped metric is not claimed beyond sequence-level gapped identity.",
     "Unfiltered PB-pass span clusters = 286 (local 79) but include prior-leakage-rejected candidates; they are not clean and cannot be counted against the 150 clean independent-cluster target. Strict current G4 scope gives single-policy maximum 66 independent span clusters (Span B), union across the 5 evaluated selection policies 68 (173 clean candidates; local 52), and official Sealed-R5 locked complexes = 0. Audited-pool scope: only 39 of 366 undownloaded-366 candidate structures were structurally audited, leaving 327 candidates without structural-level audit. The below-150 result applies to the currently audited structure pool and evaluated selection policies; complete structural coverage of all post-2025 structures is not asserted, and Protocol v2 temporal relaxation or a new authorized source/protocol is required to pursue 150.",
     "locked_v1/ remains absent; G4/G6 remain BLOCKED; stage2_training_authorized=false; all five claim flags false; version v0.13.0-beta; no push/PR/tag."

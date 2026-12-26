@@ -1,7 +1,7 @@
 # Step 11 Stage 1.5 — R3.5-train-4269 Purge Viability + Unified G6 Cluster Audit
 
 - **schema:** `betelgeuze.step11_stage1_5_w3_train_purge_g6_union/1.0.0`; **stage:** `STEP11_STAGE1_5_R35_OVERLAP_AND_PURGE_AUDIT`
-- **base_commit:** `2b09102eb7584894a54944a5f566873284a1dcc7`; **branch:** `w3/step11-stage1-5-train-purge-g6-union`; **worker_code_commit_sha:** `b1fb9c6b0d94f26663a40ae3f38dda4284f4996e`
+- **base_commit:** `2b09102eb7584894a54944a5f566873284a1dcc7`; **branch:** `w3/step11-stage1-5-train-purge-g6-union`; **worker_code_commit_sha:** `e6d44b85adb871ddce729aead3006b5f09f909c2`
 - **version:** `v0.13.0-beta`; **label:** `RESEARCH_DISCOVERY_ONLY_NOT_APPLIED`
 - `applied_to_stage1=false`; `applied_to_stage1_evidence=false`; `locked_v1_exists=false`; `vault_sealed=false`; `stage2_training_authorized=false`; `G4_STATUS=BLOCKED`; `G6_STATUS=BLOCKED`
 - `docking_runs_executed=0`; `model_inferences_executed=0`; `rmsd_evaluations_executed=0`; zero-run verified: **True**; GPU jobs 0; Torch imported false
@@ -12,8 +12,8 @@
 - manifest: 4269 cases, 4269 unique PDB IDs, sha256 `e746a783d1057752640fb6170bc0355f19bf23495dc55c9a41cd83ff2b301219`; sequence mapping: 4269/4269 covered, 2932 unique hashes, missing 0
 - RR7 pair mapping: 597 pairs = 570 B-B + 12 known non-B-B + 15 unknown-chain-role (partition invariant True); failed/unclassified RR7 structures 17; separate training sequence-hash mapping: 525/525 span train PDBs mapped, unmapped train sequence hashes 0
 - eval cohort union: 815 PDBs; exact train∩eval overlap **0**
-- pair pools: B-B 570; maxdir site>=0.40 519; strict bidir 460; ligand similar 54 (train PDBs via sequence hash 126, best-pair direct 51)
-- monotonicity: `{"P1_EXACT_PDB": 4269, "P2_BB_OVERLAP": 3758, "P3_BB_SITE_LIGAND_MAXDIR": 3782, "P3_BB_SITE_LIGAND_STRICTBIDIR": 3812, "P3_LIGAND_SIMILAR_ONLY": 4143, "P4_FULL_POLYMER_597": 3744}`; P4<=P2<=P1<=4269 **True**; P3 nesting **True**
+- pair pools: B-B 570; maxdir site>=0.40 517; strict bidir 459; ligand similar 18 (train PDBs via sequence hash 39, best-pair direct 18)
+- monotonicity: `{"P1_EXACT_PDB": 4269, "P2_BB_OVERLAP": 3758, "P3_BB_SITE_LIGAND_MAXDIR": 3784, "P3_BB_SITE_LIGAND_STRICTBIDIR": 3812, "P3_LIGAND_SIMILAR_ONLY": 4230, "P4_FULL_POLYMER_597": 3744}`; P4<=P2<=P1<=4269 **True**; P3 nesting **True**
 
 ### Purge policy metrics
 
@@ -21,9 +21,9 @@
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `P1_EXACT_PDB` | 0 | 4269 | 100.00% | 2932 | 1603 | 2751 | 1560 | 2188 |
 | `P2_BB_OVERLAP` | 511 | 3758 | 88.03% | 2629 | 1516 | 2357 | 1310 | 2012 |
-| `P3_BB_SITE_LIGAND_MAXDIR` | 487 | 3782 | 88.59% | 2645 | 1517 | 2369 | 1318 | 2022 |
+| `P3_BB_SITE_LIGAND_MAXDIR` | 485 | 3784 | 88.64% | 2646 | 1518 | 2370 | 1319 | 2024 |
 | `P3_BB_SITE_LIGAND_STRICTBIDIR` | 457 | 3812 | 89.29% | 2671 | 1524 | 2389 | 1329 | 2037 |
-| `P3_LIGAND_SIMILAR_ONLY` | 126 | 4143 | 97.05% | 2878 | 1586 | 2656 | 1506 | 2135 |
+| `P3_LIGAND_SIMILAR_ONLY` | 39 | 4230 | 99.09% | 2911 | 1597 | 2731 | 1550 | 2180 |
 | `P4_FULL_POLYMER_597` | 525 | 3744 | 87.70% | 2615 | 1509 | 2356 | 1310 | 2005 |
 
 - baseline: 4269 complexes, 2932 hashes, 1603 MMseqs span clusters, 2751 InChIKeys, 1560 Murcko scaffolds; ligand parse/InChIKey/scaffold failures: `{"empty_acyclic_murcko_scaffold_count": 783, "inchikey": 0, "murcko": 0, "parse": 0}`
@@ -47,17 +47,17 @@
   - CASF-85: pairs 28, train lost attributed 16 (exclusive 0)
   - Sealed-R3: pairs 47, train lost attributed 44 (exclusive 20)
   - LIT-PCBA: pairs 4, train lost attributed 16 (exclusive 1)
-- `P3_BB_SITE_LIGAND_MAXDIR`: removed 487, attributed union 487, unattributed 0, multi-cohort 81, sum(non-exclusive) 616
-  - PB-120: pairs 155, train lost attributed 274 (exclusive 222)
+- `P3_BB_SITE_LIGAND_MAXDIR`: removed 485, attributed union 485, unattributed 0, multi-cohort 81, sum(non-exclusive) 613
+  - PB-120: pairs 154, train lost attributed 272 (exclusive 220)
   - PB-Unseen-100: pairs 135, train lost attributed 153 (exclusive 96)
   - Sealed-R4-Drug: pairs 131, train lost attributed 105 (exclusive 71)
   - CASF-2016: pairs 61, train lost attributed 22 (exclusive 1)
   - CASF-85: pairs 26, train lost attributed 15 (exclusive 0)
-  - Sealed-R3: pairs 37, train lost attributed 31 (exclusive 15)
+  - Sealed-R3: pairs 36, train lost attributed 30 (exclusive 15)
   - LIT-PCBA: pairs 4, train lost attributed 16 (exclusive 1)
 - `P3_BB_SITE_LIGAND_STRICTBIDIR`: removed 457, attributed union 457, unattributed 0, multi-cohort 76, sum(non-exclusive) 577
   - PB-120: pairs 148, train lost attributed 266 (exclusive 218)
-  - PB-Unseen-100: pairs 119, train lost attributed 139 (exclusive 88)
+  - PB-Unseen-100: pairs 118, train lost attributed 139 (exclusive 88)
   - Sealed-R4-Drug: pairs 120, train lost attributed 96 (exclusive 64)
   - CASF-2016: pairs 43, train lost attributed 22 (exclusive 1)
   - CASF-85: pairs 23, train lost attributed 15 (exclusive 0)
@@ -126,27 +126,27 @@
 - **G6 count separation:** single-policy maximum independent span clusters = **66** (Span B); union across the 5 evaluated selection policies = **68** (173 clean candidates; local union = 52); official Sealed-R5 locked complexes = **0**. The 68-cluster union is an evaluated-policy union, not a single official protocol count.
 - **G6 집계 구분:** 단일 방식 최대 독립 클러스터 66개(Span B), 조사된 5개 방식 합집합 68개, 공식 Sealed-R5 봉인 0건
 - **audited-pool scope:** Only 39 representative structures of the 366 undownloaded-366 candidate pool were downloaded and structurally audited; 327 candidate structures remain without structural-level audit. The below-150 verdict is limited to the currently audited structure pool and the five evaluated selection policies, not a proof of complete structural coverage of all post-2025 structures.
-- **2024 required net pass rates (metadata/sequence-only candidates, NOT applied):** fractions `{"span_sensitivity_A_120": "86/197", "span_sensitivity_B_118": "84/197", "union_all_evaluated_policies": "82/197"}`; percent `{"span_sensitivity_A_120": 43.65, "span_sensitivity_B_118": 42.64, "union_all_evaluated_policies": 41.62}`; the 197 candidates are metadata/sequence-level candidates only, so actual achievement of 150 clean independent clusters remains unverified.
+- **2024 required net pass rates (metadata/sequence-only candidates, NOT applied):** fractions `{"span_sensitivity_A_120": "86/65", "span_sensitivity_B_118": "84/65", "union_all_evaluated_policies": "82/65"}`; percent `{"span_sensitivity_A_120": 132.31, "span_sensitivity_B_118": 129.23, "union_all_evaluated_policies": 126.15}`; the 65 candidates are metadata/sequence-level candidates only, so actual achievement of 150 clean independent clusters remains unverified.
 - **verdict:** `PROTOCOL_V1_AUDITED_POOL_AND_EVALUATED_POLICIES_BELOW_150_REQUIRES_PROTOCOL_V2_OR_NEW_SOURCE` — Strict current G4 scope: the single-policy maximum is 66 independent span clusters (Span B), while the union across the 5 evaluated selection policies is 68 independent span clusters (173 clean candidates; local union 52; deficit 82); the union is an evaluated-policy union, not a single official protocol count. Official Sealed-R5 locked complexes = 0. Every single clean mode is also <150 (max local 51). Even the contract-change verified G4 sensitivity gives at most 74 span / 55 local clean clusters. The unfiltered PB-pass pool has 286 span clusters (local 79) but includes prior-leakage-rejected candidates and is NOT clean; it cannot be counted without weakening frozen leakage rules. Scope-limited below-150 result: the currently audited structure pool and evaluated selection policies remain below the 150 target; only 39 of 366 undownloaded-366 candidate structures were structurally audited, leaving 327 candidates without structural-level audit, so complete structural coverage of all post-2025 structures is not asserted.
-- 2024 temporal sensitivity (separate, NOT applied): `{"actual_150_achievement_unverified": true, "applied_to_stage1": false, "entries_2024": 6426, "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY", "metadata_and_sequence_only": true, "metadata_sequence_candidate_count_2024": 197, "mmcif_downloads": 0, "note": "Reference sensitivity only; not applied; frozen 2025 cutoff unchanged. The 197 candidates are metadata/sequence-level candidates only; actual achievement of 150 clean independent clusters remains unverified.", "novel_2024_clusters": 1852, "novel_2024_clusters_with_prefilter_passing_entries": 197, "posebusters_or_leakage_asserted": false, "prefilter_passing_entries_2024": 1513, "required_net_pass_rate_fraction": {"span_sensitivity_A_120": "86/197", "span_sensitivity_B_118": "84/197", "union_all_evaluated_policies": "82/197"}, "required_net_pass_rate_percent": {"span_sensitivity_A_120": 43.65, "span_sensitivity_B_118": 42.64, "union_all_evaluated_policies": 41.62}, "required_new_clusters_for_150": {"span_sensitivity_A_120": 86, "span_sensitivity_B_118": 84, "union_all_evaluated_policies": 82}}`
+- 2024 temporal sensitivity (separate, NOT applied): `{"actual_150_achievement_unverified": true, "applied_to_stage1": false, "entries_2024": 6426, "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY", "metadata_and_sequence_only": true, "metadata_sequence_candidate_count_2024": 65, "mmcif_downloads": 0, "note": "Reference sensitivity only; not applied; frozen 2025 cutoff unchanged. The 65 candidates are metadata/sequence-level candidates only; actual achievement of 150 clean independent clusters remains unverified.", "novel_2024_clusters": 759, "novel_2024_clusters_with_prefilter_passing_entries": 65, "posebusters_or_leakage_asserted": false, "prefilter_passing_entries_2024": 1513, "required_net_pass_rate_fraction": {"span_sensitivity_A_120": "86/65", "span_sensitivity_B_118": "84/65", "union_all_evaluated_policies": "82/65"}, "required_net_pass_rate_percent": {"span_sensitivity_A_120": 132.31, "span_sensitivity_B_118": 129.23, "union_all_evaluated_policies": 126.15}, "required_new_clusters_for_150": {"span_sensitivity_A_120": 86, "span_sensitivity_B_118": 84, "union_all_evaluated_policies": 82}}`
 
 ## Provenance / resources / limits
 
 - read-only inputs unchanged/recorded-hash checks: `{"stage1_1": {"all_checked_match": true, "checked_files": 11, "matched_files": 11, "mismatched_files": []}, "stage1_4": {"all_checked_match": true, "checked_files": 10, "matched_files": 10, "mismatched_files": []}}`; missing inputs: []
 - site gapped qaln/taln validation: `{"gapped_identity_definition": "exact identical non-gap columns in qaln/taln / alnlen (gapped alignment columns; qaln/taln length must equal MMseqs alnlen)", "max_abs_diff_mmseqs_fident_vs_gapped_identity": 0.0009523809523809268, "max_gapped_identity": 1.0, "min_gapped_identity": 0.2857142857142857, "parsed_rows": 1638, "qaln_taln_length_invariant_failures": 0, "rows_checked": 1638, "threshold_0.40_classification_flips": 0, "threshold_0.40_fident_positive_rows": 1593, "threshold_0.40_gapped_identity_positive_rows": 1593}`
 - environment: `{"gpu_jobs": 0, "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs", "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7", "mmseqs_release": "15-6f452", "network_downloads": 0, "python": "3.10", "python_full": "3.10.12", "rdkit": "2022.9.5", "stage2_training_authorized": false, "torch_imported": false, "zero_torch_runtime": true}`
-- resources: `{"cpu_threads_cap": 5, "disk_free_gib": 124.47, "mmseqs_threads_used": 4, "persistent_stage15_bytes": 54302345, "ram_note": "single CPU node; peak memory kept low; no GPU", "within_caps": true}`
+- resources: `{"cpu_threads_cap": 5, "disk_free_gib": 124.08, "mmseqs_threads_used": 4, "persistent_stage15_bytes": 59878822, "ram_note": "single CPU node; peak memory kept low; no GPU", "within_caps": true}`
 
 ### Limitations / unknowns
 
 - All 4,269 R3.5 train sequences are mapped from cached prior_rcsb_metadata polymer chains (2,932 unique hashes); these are all polymer chains per PDB, not exclusively the ligand-contacting binding chain; observation-level chain roles exist for 723 RR7 structures.
-- P4 strictest purge removes 525 train PDBs (all 597 span-verified pairs = 570 B-B + 12 known non-B-B + 15 unknown-chain-role; 15 chain-role-unknown pairs; 17 failed/unclassified structures) and leaves 3744 complexes; P1 exact PDB overlap is 0; P2 removes 511; P3 maxdir removes 487 and strict-bidir removes 457. Training-data sequence-hash mapping is complete and separate from the chain-role observation gap: 525/525 span train PDBs mapped, 0 unmapped train sequence hashes. P4 remains conditional on resolving non-span leak channels and explicit training authorization; no training or model inference was run.
-- RR7 54 ligand-similar pairs map to 126 train PDBs via shared sequence hashes and 51 train PDBs directly via best-pair IDs; the prompt-mentioned 42-PDB count was not reproduced by available mappings and is not fabricated; ligand pairs are a subset of both maxdir 519 and strict-bidir 460 site pairs so P3 maxdir/strict counts are unchanged.
+- P4 strictest purge removes 525 train PDBs (all 597 span-verified pairs = 570 B-B + 12 known non-B-B + 15 unknown-chain-role; 15 chain-role-unknown pairs; 17 failed/unclassified structures) and leaves 3744 complexes; P1 exact PDB overlap is 0; P2 removes 511; P3 maxdir removes 485 and strict-bidir removes 457. Training-data sequence-hash mapping is complete and separate from the chain-role observation gap: 525/525 span train PDBs mapped, 0 unmapped train sequence hashes. P4 remains conditional on resolving non-span leak channels and explicit training authorization; no training or model inference was run.
+- RR7 18 cohort-scoped ligand-similar pairs map to 39 train PDBs via shared sequence hashes (train-train/eval-eval self-comparisons excluded in Stage 1.4 RR7 fix); ligand pairs are a subset of both maxdir 517 and strict-bidir 459 site pairs.
 - Stage 1.3 actual evidence filename is step11_stage1_3_w3_g6_313_feasibility.json; user-mentioned step11_stage1_3_w3_g6_priority313_audit.json does not exist. Stage 1.3 evidence verified byte-identical via git show research/step11-stage1-3-discovery.
 - Fresh unified strict leakage reproduces frozen union clean IDs exactly for default/seq/spanA/spanB; global_pairwise fresh strict has 120 vs frozen union 121 because one additional globally-aligned target (R1371 for 9O26) is captured consistently; no rule weakened.
 - verified_g4_scope is a hypothetical contract-change sensitivity (narrowing G4 pool to verified 455 PDBs / 71 clean groups) and is NOT applied; strict_current_g4_scope governs. Even verified scope remains below 150 clean clusters.
 - Local clustering sensitivity uses fresh unified self MMseqs2 span-bearing output; Stage 1.3 legacy local hybrid counts differ slightly; canonical span clustering reproduces Stage 1.3/1.4 counts exactly.
-- 2024 temporal sensitivity is metadata+sequence only (1852 novel 2024 clusters / 197 novel prefilter-passing 2024 candidates from Stage 1.4) and is not applied. Required net pass rates to reach 150 from the audited strict span clusters are Span A 86/197 = 43.65%, Span B 84/197 = 42.64%, union 82/197 = 41.62%. The 197 candidates are metadata/sequence-level candidates only, so actual achievement of 150 remains unverified; full 2024 mmCIF/PB/leakage audit remains unexecuted.
+- 2024 temporal sensitivity is metadata+sequence only (759 novel 2024 clusters / 65 novel prefilter-passing 2024 candidates from Stage 1.4) and is not applied. Required net pass rates to reach 150 from the audited strict span clusters are Span A 86/65 = 132.31%, Span B 84/65 = 129.23%, union 82/65 = 126.15%. The 65 candidates are metadata/sequence-level candidates only, so actual achievement of 150 remains unverified; full 2024 mmCIF/PB/leakage audit remains unexecuted.
 - Binding-site default uses gapped qaln/taln sequence identity validated on 1,638 site rows (0 length failures, 0.40 threshold classification flips vs MMseqs fident); no prior 3D contact-position maps exist for all G6 references, so RR7-style contact-level gapped metric is not claimed beyond sequence-level gapped identity.
 - Unfiltered PB-pass span clusters = 286 (local 79) but include prior-leakage-rejected candidates; they are not clean and cannot be counted against the 150 clean independent-cluster target. Strict current G4 scope gives single-policy maximum 66 independent span clusters (Span B), union across the 5 evaluated selection policies 68 (173 clean candidates; local 52), and official Sealed-R5 locked complexes = 0. Audited-pool scope: only 39 of 366 undownloaded-366 candidate structures were structurally audited, leaving 327 candidates without structural-level audit. The below-150 result applies to the currently audited structure pool and evaluated selection policies; complete structural coverage of all post-2025 structures is not asserted, and Protocol v2 temporal relaxation or a new authorized source/protocol is required to pursue 150.
 - locked_v1/ remains absent; G4/G6 remain BLOCKED; stage2_training_authorized=false; all five claim flags false; version v0.13.0-beta; no push/PR/tag.

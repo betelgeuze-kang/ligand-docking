@@ -1931,12 +1931,12 @@ def _rr7_join_summary(
         "binding_binding_pairs": 570,
         "unknown_side_pairs": 15,
         "non_bb_non_unknown_pairs": 12,
-        "max_dir_contact_identity_ge_0_40_pairs": 519,
-        "strict_bidir_contact_identity_ge_0_40_pairs": 460,
-        "ligand_same_or_similar_pairs": 54,
-        "ligand_exact_inchikey_pairs": 52,
-        "ligand_exact_canonical_smiles_pairs": 52,
-        "ligand_ecfp4_ge_0_85_pairs": 54,
+        "max_dir_contact_identity_ge_0_40_pairs": 517,
+        "strict_bidir_contact_identity_ge_0_40_pairs": 459,
+        "ligand_same_or_similar_pairs": 18,
+        "ligand_exact_inchikey_pairs": 18,
+        "ligand_exact_canonical_smiles_pairs": 18,
+        "ligand_ecfp4_ge_0_85_pairs": 18,
     }
     for k, v in expected_pair_counts.items():
         if int(pair_counts.get(k, 0)) != v:

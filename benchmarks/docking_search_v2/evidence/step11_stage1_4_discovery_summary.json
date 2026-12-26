@@ -867,5 +867,33 @@
     "G6: post-2025 cluster-first realized best 51 independent clusters vs 150 (deficit 99; best clean candidates 125 vs Day-0 target 150 structures; 1,597 novel non-prefilter clusters unsampled/0 eligible ligands); 2024 temporal sensitivity metadata-only 1,852 novel clusters / 197 novel prefilter-passing clusters requires owner-approved Protocol v2 plus full audit; binding-site 3D status PARTIAL_3D_SITE_UNVERIFIED; locked_v1 absent.",
     "BindingDB full archive 594,896,669 bytes downloaded and stream-filtered to direct-only 55 MB JSONL; uncompressed 9.02 GB never fully extracted; restricted rows rejected/never derived; persistent cache under /home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/ ~1.4 GiB total, disk free 126 GiB.",
     "Local-only branch research/step11-stage1-4-discovery was created from Stage 1.3 branch 98ab9c4bd and not merged into main; main remains f4b84b921; no push/PR/tag; all three resident workers remain alive."
-  ]
+  ],
+  "pr654_thread4_and_thread5_recomputation_addendum": {
+    "thread4_2024_query_fasta_fix": {
+      "bug": "new 2024 y* sequences were written as empty strings in query_fasta before id_to_sequence was populated",
+      "novel_independent_2024_entry_clusters_corrected": 759,
+      "novel_clusters_with_2024_prefilter_passing_entries_corrected": 65,
+      "novel_2024_prefilter_passing_entries_corrected": 106,
+      "supersedes_buggy_counts": {
+        "novel_clusters": 1852,
+        "prefilter_passing_clusters": 197,
+        "prefilter_passing_entries": 445
+      }
+    },
+    "thread5_rr7_cohort_scoped_fix": {
+      "bug": "observations_by_sequence pooled train and eval structures without cohort filtering, producing self-cohort ligand matches",
+      "max_dir_contact_identity_ge_0_40_pairs_corrected": 517,
+      "strict_bidir_contact_identity_ge_0_40_pairs_corrected": 459,
+      "ligand_same_or_similar_pairs_corrected": 18,
+      "exact_inchikey_pairs_corrected": 18,
+      "exact_canonical_smiles_pairs_corrected": 18,
+      "ecfp4_ge_0_85_pairs_corrected": 18,
+      "supersedes_buggy_counts": {
+        "max_dir": 519,
+        "strict_bidir": 460,
+        "ligand_same_or_similar": 54,
+        "exact_ik": 52
+      }
+    }
+  }
 }

@@ -79,10 +79,10 @@ DETAIL_CACHE_JSON = WORK_ROOT / "w2_r35_stratification_detail.json"
 R35_CONFIG = "R3.5-MC-B0"
 EXPECTED_SPAN_PAIRS = 597
 EXPECTED_BB_PAIRS = 570
-EXPECTED_MAXDIR_GE_040_PAIRS = 519
-EXPECTED_BIDIR_GE_040_PAIRS = 460
-EXPECTED_LIGAND_SIMILAR_PAIRS = 54
-EXPECTED_LIGAND_SIMILAR_PDB_POOL = 42
+EXPECTED_MAXDIR_GE_040_PAIRS = 517
+EXPECTED_BIDIR_GE_040_PAIRS = 459
+EXPECTED_LIGAND_SIMILAR_PAIRS = 18
+EXPECTED_LIGAND_SIMILAR_PDB_POOL = 13
 EXPECTED_UNKNOWN_SIDE_PAIRS = 15
 EXPECTED_FAILED_OR_UNCLASSIFIED_PDBS = 17
 BOOTSTRAP_SEED = 20261226
@@ -1487,13 +1487,13 @@ def load_stage1_4_mapping(
     ]
     if day0_summary.get("binding_binding_pairs_total") != 570:
         raise ValueError("Stage 1.4 evidence B-B total mismatch")
-    if day0_summary.get("binding_binding_pairs_max_contact_identity_ge_0_40") != 519:
+    if day0_summary.get("binding_binding_pairs_max_contact_identity_ge_0_40") != 517:
         raise ValueError("Stage 1.4 evidence max-dir >=0.40 mismatch")
-    if day0_summary.get("binding_binding_pairs_exact_inchikey") != 52:
+    if day0_summary.get("binding_binding_pairs_exact_inchikey") != 18:
         raise ValueError("Stage 1.4 evidence exact IK mismatch")
-    if day0_summary.get("binding_binding_pairs_ecfp4_ge_0_85") != 54:
+    if day0_summary.get("binding_binding_pairs_ecfp4_ge_0_85") != 18:
         raise ValueError("Stage 1.4 evidence ECFP4 mismatch")
-    if day0_summary.get("binding_binding_pairs_ligand_same_or_similar") != 54:
+    if day0_summary.get("binding_binding_pairs_ligand_same_or_similar") != 18:
         raise ValueError("Stage 1.4 evidence ligand same/similar mismatch")
     # PDB -> target sequence hashes from observations + evidence unknown
     # target mapping (the only eval target with no observation is 1a30).
@@ -1566,7 +1566,7 @@ def load_stage1_4_mapping(
     )
     if len(ligand_pool_pdbs) != EXPECTED_LIGAND_SIMILAR_PDB_POOL:
         raise ValueError(
-            f"ligand-similar PDB pool {len(ligand_pool_pdbs)} != 42"
+            f"ligand-similar PDB pool {len(ligand_pool_pdbs)} != {EXPECTED_LIGAND_SIMILAR_PDB_POOL}"
         )
     pair_rows_by_key = {
         (r["query_seq_sha256"], r["target_seq_sha256"]): r
@@ -1721,9 +1721,9 @@ def load_stage1_4_mapping(
             "expected": {
                 "span_pairs_total": 597,
                 "binding_binding_pairs": 570,
-                "maxdir_ge_040_pairs": 519,
-                "bidir_ge_040_pairs": 460,
-                "ligand_similar_pairs": 54,
+                "maxdir_ge_040_pairs": 517,
+                "bidir_ge_040_pairs": 459,
+                "ligand_similar_pairs": 18,
                 "unknown_side_pairs": 15,
                 "failed_or_unclassified_pdbs": 17,
             },
@@ -1738,7 +1738,7 @@ def load_stage1_4_mapping(
                 maxdir_pool_pdbs
             ),
             "bidir_pdb_pool_note": (
-                "bidir 460 pair pool verified at pair level; case-level "
+                "bidir 459 pair pool verified at pair level (cohort-scoped); case-level "
                 "pool computed from mapped PDB flags"
             ),
             "unknown_eval_target_hash_to_pdbs": eval_unknown_map,
@@ -5016,22 +5016,21 @@ def build_stage1_5(
                     "UNKNOWN_SEPARATE highest priority; SITE_GE_040_MAXDIR = "
                     "not unknown and any B-B pair for PDB with "
                     "max(query_to_target,target_to_query) gapped contact "
-                    "identity >=0.40 (519-pair pool); SITE_CLEAN_MAXDIR = "
+                    "identity >=0.40 (517-pair cohort-scoped pool); SITE_CLEAN_MAXDIR = "
                     "not unknown and not >=0.40."
                 ),
                 "SITE_bidir": (
                     "UNKNOWN_SEPARATE highest priority; SITE_GE_040_BIDIR = "
                     "not unknown and any B-B pair for PDB with "
                     "min(query_to_target,target_to_query) >=0.40 "
-                    "(460-pair pool); SITE_CLEAN_BIDIR = not unknown and "
+                    "(459-pair cohort-scoped pool); SITE_CLEAN_BIDIR = not unknown and "
                     "not >=0.40."
                 ),
                 "LIGAND": (
                     "UNKNOWN_SEPARATE highest priority; LIGAND_SIMILAR = "
                     "not unknown and any B-B pair for PDB with exact "
-                    "InChIKey OR ECFP4 Tanimoto >=0.85 (54-pair pool; "
-                    "42-PDB pool pre-UNKNOWN priority; two PDBs with unknown "
-                    "pairs move to UNKNOWN_SEPARATE); LIGAND_CLEAN = not "
+                    "InChIKey OR ECFP4 Tanimoto >=0.85 (18-pair cohort-scoped pool; "
+                    "self-cohort train-train/eval-eval pairs excluded); LIGAND_CLEAN = not "
                     "unknown and not similar."
                 ),
             "ANY_KNOWN_OVERLAP_sensitivity": (
@@ -5190,8 +5189,8 @@ def build_stage1_5(
             "partition_assertions_all_passed": all_partition_ok,
             "partition_checks": partition_checks,
             "unknown_pair_note": (
-                "Stage 1.4 counts verified: 570 B-B pairs, 519 max-dir "
-                ">=0.40, 460 strict-bidir >=0.40, 54 ligand same/similar, "
+                "Stage 1.4 counts verified (cohort-scoped): 570 B-B pairs, 517 max-dir "
+                ">=0.40, 459 strict-bidir >=0.40, 18 ligand same/similar, "
                 "15 unknown-side pairs, 17 failed/unclassified PDBs; eval "
                 "cohort PDBs with >=1 unknown-side pair = "
                 f"{len(mapping_verification['eval_cohort_pdbs_with_unknown_pair'])}."
@@ -5256,7 +5255,12 @@ def build_stage1_5(
             "LIT-PCBA raw per-target/per-ligand score rows are not committed locally: RAW_PREDICTIONS_MISSING; only ESR1_ant N=4,980 aggregate metrics and bounded 5-target aggregate VS report exist; cannot stratify with/without the two B-B-overlapping targets (1fap, 4jpg) without fabricating rows.",
             "Stage 1.4 RR7 unknown-side pairs (15 pairs; 17 failed/unclassified PDBs; 13 of 815 unique eval PDBs have an unknown-side pair) are kept in UNKNOWN_SEPARATE with highest priority in every family and never merged into clean or overlap strata. Five eval PDBs (6ysp, 7cl8, 7kb1, 7nlv, 9jkz) have both a B-B pair and an unknown-side pair; they stay in UNKNOWN_SEPARATE in primary strata and are tested separately in BB_OVERLAP_INCLUDING_UNKNOWN_COOCCURRENCE sensitivity (196 overlap incl. unknown co-occurrence vs 191 primary BB_OVERLAP).",
             "BB_OVERLAP_NOT_DETECTED (결합 체인 중복 미검출군; legacy JSON alias key retained for backward compatibility in JSON only) includes non-BB-only overlaps (2 eval PDBs: 7n4n PB-120 and 6b73 LIT-PCBA; B-A/A-B/A-A known span pairs), leaving 609 with no known RR7 span overlap (not proven globally independent); exact non_bb_only counts/IDs, NON_BB_ONLY_OVERLAP_KNOWN and ANY_KNOWN_OVERLAP sensitivity are reported separately. This label certifies only that RR7 B-B span overlap was not detected; full protein-family, binding-site, chemical-scaffold and model-selection independence are NOT proven (stratum_scope_guarantees all four false).",
-            "LIGAND_SIMILAR has a 54-pair/42-PDB pre-priority pool; two PDBs with both ligand-similar B-B pairs and an unknown-side pair (PB-120 6ysp and Sealed-R4-Drug 9jkz) move to UNKNOWN_SEPARATE under the highest-priority rule; raw available known LIGAND_SIMILAR cases = 39 (PB-120 19 + PB-Unseen-100 13 + Sealed-R4-Drug 7), plus LIT 1fap raw missing.",
+            (
+                f"LIGAND_SIMILAR has a {mapping['verification']['ligand_similar_pair_pool_count']}-pair/"
+                f"{mapping['verification']['ligand_similar_pdb_pool_count']}-PDB pre-priority cohort-scoped pool "
+                "(train-train/eval-eval self-comparisons excluded); any PDB with an unknown-side pair remains in "
+                "UNKNOWN_SEPARATE under the highest-priority rule."
+            ),
             "best_pol_le_2A is absent for Sealed-R4-Drug raw rows and for all smina rows; fail-closed None + missing_count is reported and no imputation is performed.",
             "Bootstrap CIs are paired-case stratified percentiles (seed=20261226, B=10000); they quantify within-cohort/pool sampling variability only; smina is a negative-control baseline not trained on R3.5-train-4269, but target-difficulty confounding is addressed by the DiD rather than assumed absent.",
             "Pooled (DRUG_LIKE_SEALED_398 N=398, ALL4_SEALED_485 N=485) and multiplicity-corrected criteria: statistical superiority of Betelgeuze over smina is not demonstrated in any cohort (0 cohorts). Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters) shows +12.99pp nominal exact McNemar p=0.0213, but BB 5-cohort family Bonferroni=0.10635 and Holm=0.10635 (>0.05), so significance is not maintained; cluster macro +9.10pp 95% CI [-4.86, +23.06]pp and 1-representative-per-cluster p=0.6875 confirm a non-significant exploratory signal. SITE_CLEAN_BIDIR (+12.20pp, nominal p=0.0213) is a distinct exploratory family from the BB 5-cohort test set and its separate SITE 5-cohort Bonferroni/Holm adjusted p-values are also 0.10635 (>0.05); the two strata are not combined into a claim.",
@@ -5374,7 +5378,7 @@ def render_md(evidence: Mapping[str, Any]) -> str:
             f"max-dir >=0.40 `{counts['maxdir_ge_040_pairs']}`, strict-bidir >=0.40 `{counts['bidir_ge_040_pairs']}`, "
             f"ligand same/similar `{counts['ligand_similar_pairs']}`, unknown-side pairs `{counts['unknown_side_pairs']}`, "
             f"failed/unclassified PDBs `{counts['failed_or_unclassified_pdbs']}`.",
-            f"- Ligand-similar pool: 54 pairs / {vr['ligand_similar_pair_pool_count']} pair rows; "
+            f"- Ligand-similar pool: {counts['ligand_similar_pairs']} cohort-scoped pairs / {vr['ligand_similar_pair_pool_count']} pair rows; "
             f"{vr['ligand_similar_pdb_pool_count']} PDBs pre-UNKNOWN priority; "
             f"Stage 1.4 detail mapping match all categories=`{vr['all_categories_match_stage1_4_detail']}`; "
             f"eval-cohort PDBs with unknown pair=`{vr['eval_cohort_pdb_unknown_pair_count']}` "
