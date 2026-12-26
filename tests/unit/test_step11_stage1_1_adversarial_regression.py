@@ -3892,3 +3892,60 @@ def test_pr653_round6_p1_v2_qualification_validates_leakage_provenance_and_p2_re
         encoding="utf-8",
     )
     assert g6p._rescue_lit_scan_cache_valid(cached_lit, q_records) is False
+
+
+def test_pr653_round7_p2_prior_ligand_rdkit_provenance_and_span_reaudit_no_double_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 7 Codex P2: pre-LIT provenance tracks prior_ligand_rdkit.json; span re-audit never double-counts clean groups."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "cache"
+    mm_dir = tmp_path / "mmseqs"
+    m8_dir = mm_dir / "g4_vs_prior_align_e10"
+    m8_dir.mkdir(parents=True)
+    cache_dir.mkdir(parents=True)
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "MMSEQS_DIR", mm_dir)
+    monkeypatch.setattr(g4p, "PRIOR_COHORTS_CACHE", cache_dir / "prior_cohorts.json")
+
+    upstream = g4p._pre_lit_upstream_paths()
+    assert "prior_ligand_rdkit.json" in upstream
+    assert "target_sequences.json" in upstream
+
+    # P2 #2: One-group fixture with gap-inflated legacy hit (alnlen=85, span=70 of 100)
+    # and span-rebuilt leakage_final.json where group_flags={"G1": []} (already clean).
+    # Must report clean_group_count_legacy=0, clean_group_count_span=1 (NEVER 2!).
+    m8_path = tmp_path / "g4_prior.m8"
+    # query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits
+    m8_path.write_text(
+        "cseq_h1\tpseq_r1\t0.50\t85\t100\t100\t1\t70\t1\t70\t1e-10\t100\n",
+        encoding="utf-8",
+    )
+    dedup_path = tmp_path / "candidate_deduped.json"
+    dedup_path.write_text(
+        json.dumps({"groups": [{"group_id": "G1", "target_sequence_hashes": ["h1"]}]}),
+        encoding="utf-8",
+    )
+    leak_path = tmp_path / "leakage_final.json"
+    leak_path.write_text(
+        json.dumps(
+            {
+                "final_clean_group_count": 1,
+                "final_clean_group_ids": ["G1"],
+                "group_flags": {"G1": []},
+            }
+        ),
+        encoding="utf-8",
+    )
+    reaudit = g4p.reaudit_g4_vs_prior_span_coverage(
+        m8_path=m8_path,
+        dedup_path=dedup_path,
+        leakage_final_path=leak_path,
+    )
+    assert reaudit["groups_total"] == 1
+    assert reaudit["clean_group_count_legacy"] == 0
+    assert reaudit["clean_group_count_span"] == 1
+    assert reaudit["groups_becoming_clean_under_span"] == ["G1"]

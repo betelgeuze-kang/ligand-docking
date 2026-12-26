@@ -3179,8 +3179,10 @@ def _pre_lit_upstream_paths() -> dict[str, Path]:
     m8_stage_dir = MMSEQS_DIR / "g4_vs_prior_align_e10"
     return {
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
+        "target_sequences.json": CACHE / "target_sequences.json",
         "candidate_binding_sites.json": CACHE / "candidate_binding_sites.json",
         "prior_cohorts.json": PRIOR_COHORTS_CACHE,
+        "prior_ligand_rdkit.json": CACHE / "prior_ligand_rdkit.json",
         "g4_vs_prior_align_e10/search.m8": m8_stage_dir / "search.m8",
         "g4_vs_prior_align_e10/meta.json": m8_stage_dir / "meta.json",
     }
@@ -6913,7 +6915,8 @@ def reaudit_g4_vs_prior_span_coverage(
         )
         group_flags = leak.get("group_flags", {})
         groups_total = len(group_list)
-        clean_count_legacy = int(leak.get("final_clean_group_count", 0))
+        legacy_clean_ids: list[str] = []
+        span_clean_ids: list[str] = []
         for g in group_list:
             gid = str(g["group_id"])
             seqs = set(
@@ -6932,18 +6935,26 @@ def reaudit_g4_vs_prior_span_coverage(
                 groups_span_full += 1
             if in_leg and not in_span:
                 groups_only_legacy_full.append(gid)
-                entry = group_flags.get(gid)
-                if isinstance(entry, Mapping):
-                    reasons = list(entry.get("flag_reasons") or [])
-                elif isinstance(entry, (list, tuple, set)):
-                    reasons = list(entry)
-                else:
-                    reasons = []
-                if not [
-                    r for r in reasons if r != "full_chain_identity_ge_0.30"
-                ]:
-                    groups_becoming_clean.append(gid)
-        clean_count_span = clean_count_legacy + len(groups_becoming_clean)
+            entry = group_flags.get(gid)
+            if isinstance(entry, Mapping):
+                reasons = list(entry.get("flag_reasons") or [])
+            elif isinstance(entry, (list, tuple, set)):
+                reasons = list(entry)
+            else:
+                reasons = []
+            non_fc_reasons = [
+                r for r in reasons if r != "full_chain_identity_ge_0.30"
+            ]
+            is_clean_legacy = (not non_fc_reasons) and (not in_leg)
+            is_clean_span = (not non_fc_reasons) and (not in_span)
+            if is_clean_legacy:
+                legacy_clean_ids.append(gid)
+            if is_clean_span:
+                span_clean_ids.append(gid)
+            if is_clean_span and not is_clean_legacy:
+                groups_becoming_clean.append(gid)
+        clean_count_legacy = len(legacy_clean_ids)
+        clean_count_span = len(span_clean_ids)
 
     return {
         "schema_id": "betelgeuze.step11_stage1_2_g4_prior_span_reaudit/1.0.0",
