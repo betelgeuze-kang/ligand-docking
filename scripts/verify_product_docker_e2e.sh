@@ -8,8 +8,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.11.0-beta}"
-EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.11.0-beta}"
+PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}"
+EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.12.0-beta}"
+RELEASE_LABEL="${BETELGEUZE_RELEASE_LABEL:-v0.12.0-beta}"
 EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"
 NO_BUILD="${PRODUCT_DOCKER_E2E_NO_BUILD:-0}"
 CLEANUP_IMAGE="${PRODUCT_DOCKER_E2E_CLEANUP_IMAGE:-0}"
@@ -26,8 +27,12 @@ Usage: scripts/verify_product_docker_e2e.sh [options]
 
 Options:
   --no-build                       Reuse PRODUCT_IMAGE instead of a clean build.
-  --image TAG                      Image tag (default: micf-api:v0.11.0-beta).
-  --expected-release-label LABEL   Expected /api/v1/health release_label.
+  --image TAG                      Image tag (default: micf-api:v0.12.0-beta).
+  --release-label LABEL            Build-arg RELEASE_LABEL passed to Dockerfile.product
+                                   (default: v0.12.0-beta; use v0.12.0-beta locally
+                                   until shared code version is synced).
+  --expected-release-label LABEL   Expected /api/v1/health release_label
+                                   (default: v0.12.0-beta).
   --evidence-out PATH              Evidence JSON output path
                                    (default: /tmp/step8_p1_docker_e2e_evidence.json).
   --host-port PORT                 Host port mapped to container port 8000
@@ -37,7 +42,7 @@ Options:
   -h, --help                       Show this help.
 
 Environment:
-  PRODUCT_IMAGE, BETELGEUZE_EXPECTED_RELEASE_LABEL,
+  PRODUCT_IMAGE, BETELGEUZE_RELEASE_LABEL, BETELGEUZE_EXPECTED_RELEASE_LABEL,
   PRODUCT_DOCKER_E2E_EVIDENCE, PRODUCT_DOCKER_E2E_NO_BUILD,
   PRODUCT_DOCKER_E2E_CLEANUP_IMAGE, PRODUCT_DOCKER_E2E_KEEP_CONTAINER,
   HOST_PORT.
@@ -54,6 +59,12 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --image=*) PRODUCT_IMAGE="${1#*=}" ;;
+    --release-label)
+      [[ $# -ge 2 ]] || { echo "error: --release-label requires a value" >&2; exit 2; }
+      RELEASE_LABEL="$2"
+      shift
+      ;;
+    --release-label=*) RELEASE_LABEL="${1#*=}" ;;
     --expected-release-label)
       [[ $# -ge 2 ]] || { echo "error: --expected-release-label requires a value" >&2; exit 2; }
       EXPECTED_RELEASE_LABEL="$2"
@@ -116,8 +127,8 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ "$NO_BUILD" != "1" ]]; then
-  echo "[step8-p1] clean build: docker build --no-cache -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
-  (cd "$REPO_ROOT" && docker build --no-cache -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.11.0-beta}" .)
+  echo "[step8-p1] clean build: docker build --no-cache --build-arg RELEASE_LABEL=${RELEASE_LABEL} -f Dockerfile.product -t ${PRODUCT_IMAGE} ."
+  (cd "$REPO_ROOT" && docker build --no-cache --build-arg RELEASE_LABEL="${RELEASE_LABEL}" -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}" .)
   DID_BUILD=1
 else
   echo "[step8-p1] reusing image (--no-build): ${PRODUCT_IMAGE}"
@@ -637,6 +648,7 @@ PY
 echo "[step9-prod] verifying pip check and zero-torch inside ${PRODUCT_IMAGE}"
 docker run --rm "$PRODUCT_IMAGE" python -m pip check
 docker run --rm "$PRODUCT_IMAGE" python -c "import importlib.util; assert importlib.util.find_spec('torch') is None, 'torch must not be installed'"
+docker run --rm "$PRODUCT_IMAGE" python -c "import importlib, importlib.util, pathlib, sys, betelgeuze_engine_v2; root=pathlib.Path(betelgeuze_engine_v2.__file__).resolve().parent/'docking'; mod_file=root/'rescorer_r4_pose_vs.py'; weights=root/'rescorer_r4_pose_vs.json'; assert mod_file.is_file() == weights.is_file(), 'R4-PoseVS module/weights must be present together'; present=mod_file.is_file(); print('r4_rescorer_present=' + str(present).lower()); module=importlib.import_module('betelgeuze_engine_v2.docking.rescorer_r4_pose_vs') if present else None; ok=(not present) or (module is not None and callable(getattr(module,'load_r4_rescorer',None)) and (callable(getattr(module,'score_pose',None)) or callable(getattr(module.load_r4_rescorer(),'score_pose',None)))); sys.exit(0 if ok else 1)"
 
 if [[ -z "$PROD_HOST_PORT" ]]; then
   PROD_HOST_PORT="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"

@@ -1,0 +1,1940 @@
+{
+  "arms": {
+    "metal_off": {
+      "all_poses_pb_chem_valid": {
+        "n": 155,
+        "pct": 74.83870967741936,
+        "rate": 0.7483870967741936,
+        "success": 116
+      },
+      "bounded_metal_coord_term_cap_per_pose_observed": {
+        "max": 0.0,
+        "min": 0.0
+      },
+      "metal_coordination_term_top1_stats": {
+        "max": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 31,
+        "p95": 0.0,
+        "sum": 0.0
+      },
+      "metal_coordination_term_top1_sum": 0.0,
+      "metal_distance_top1": {
+        "in_1.8_2.6_count": 24,
+        "in_1.8_2.6_fraction": 0.7741935483870968,
+        "max": 11.019535099440166,
+        "mean": 2.8466917590492926,
+        "median": 2.384089874560305,
+        "min": 2.1936856921334607,
+        "n": 31,
+        "p95": 4.3788938114606255,
+        "sum": 88.24744453052806
+      },
+      "metal_polar_distance_top1": {
+        "max": 11.446934868965082,
+        "mean": 2.953876073816846,
+        "median": 2.384089874560305,
+        "min": 2.1936856921334607,
+        "n": 31,
+        "p95": 6.327763649627618,
+        "sum": 91.57015828832222
+      },
+      "metal_term_nonzero_cases": 0,
+      "n_ok": 31,
+      "new_term_keys_present_cases": 0,
+      "top1_pb_chem_valid": {
+        "n": 31,
+        "pct": 77.41935483870968,
+        "rate": 0.7741935483870968,
+        "success": 24
+      },
+      "top1_rmsd": {
+        "max": 9.172613880025267,
+        "mean": 3.768334448339713,
+        "median": 2.7995735795998185,
+        "min": 0.7636195081228142,
+        "n": 31,
+        "p95": 9.099452527715668,
+        "sum": 116.81836789853111
+      },
+      "top1_success": {
+        "n": 31,
+        "pct": 29.032258064516128,
+        "rate": 0.2903225806451613,
+        "success": 9
+      },
+      "top3_success": {
+        "n": 31,
+        "pct": 48.38709677419355,
+        "rate": 0.4838709677419355,
+        "success": 15
+      },
+      "top5_success": {
+        "n": 31,
+        "pct": 51.61290322580645,
+        "rate": 0.5161290322580645,
+        "success": 16
+      },
+      "torch_imported_cases": 0,
+      "wall_sec": {
+        "max": 4.667772460999913,
+        "mean": 1.9453245928062612,
+        "median": 1.83601153500058,
+        "min": 0.4844703139988269,
+        "n": 31,
+        "p95": 4.594321161999687,
+        "sum": 60.3050623769941
+      }
+    },
+    "metal_on_v2": {
+      "all_poses_pb_chem_valid": {
+        "n": 155,
+        "pct": 74.83870967741936,
+        "rate": 0.7483870967741936,
+        "success": 116
+      },
+      "bounded_metal_coord_term_cap_per_pose_observed": {
+        "max": 0.0,
+        "min": -2.5402408659380016
+      },
+      "metal_coordination_term_top1_stats": {
+        "max": 0.0,
+        "mean": -1.3643161719113563,
+        "median": -1.3327944801829545,
+        "min": -2.3594100398258804,
+        "n": 31,
+        "p95": -0.006039794870022189,
+        "sum": -42.29380132925204
+      },
+      "metal_coordination_term_top1_sum": -42.29380132925204,
+      "metal_distance_top1": {
+        "in_1.8_2.6_count": 29,
+        "in_1.8_2.6_fraction": 0.9354838709677419,
+        "max": 4.3788938114606255,
+        "mean": 2.4939822053390825,
+        "median": 2.473238561146176,
+        "min": 1.9519896555384735,
+        "n": 31,
+        "p95": 2.7881604202279306,
+        "sum": 77.31344836551155
+      },
+      "metal_polar_distance_top1": {
+        "max": 4.3788938114606255,
+        "mean": 2.4939822053390825,
+        "median": 2.473238561146176,
+        "min": 1.9519896555384735,
+        "n": 31,
+        "p95": 2.7881604202279306,
+        "sum": 77.31344836551155
+      },
+      "metal_term_nonzero_cases": 30,
+      "n_ok": 31,
+      "new_term_keys_present_cases": 31,
+      "top1_pb_chem_valid": {
+        "n": 31,
+        "pct": 74.19354838709677,
+        "rate": 0.7419354838709677,
+        "success": 23
+      },
+      "top1_rmsd": {
+        "max": 9.204507130660549,
+        "mean": 3.8088540995312314,
+        "median": 3.5137006223557448,
+        "min": 0.4318479107416176,
+        "n": 31,
+        "p95": 8.347963274787924,
+        "sum": 118.07447708546816
+      },
+      "top1_success": {
+        "n": 31,
+        "pct": 25.806451612903224,
+        "rate": 0.25806451612903225,
+        "success": 8
+      },
+      "top3_success": {
+        "n": 31,
+        "pct": 48.38709677419355,
+        "rate": 0.4838709677419355,
+        "success": 15
+      },
+      "top5_success": {
+        "n": 31,
+        "pct": 61.29032258064516,
+        "rate": 0.6129032258064516,
+        "success": 19
+      },
+      "torch_imported_cases": 0,
+      "wall_sec": {
+        "max": 6.41228929999852,
+        "mean": 2.0011726742903253,
+        "median": 1.869523000999834,
+        "min": 0.4741699410005822,
+        "n": 31,
+        "p95": 4.5883741910001845,
+        "sum": 62.03635290300008
+      }
+    }
+  },
+  "calibrated": false,
+  "case_summaries": [
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.286270434596062,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.161790916999962
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.286270434596062,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.1206087249993288
+        }
+      },
+      "case_id": "casf2016_3dx1",
+      "ligand_metal_min_distance_angstrom": 2.1489747321512214,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "3dx1",
+      "source": "casf2016_local",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 4.3788938114606255,
+          "min_polar_ligand_metal_distance_angstrom": 4.3788938114606255
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 4.3788938114606255,
+          "min_polar_ligand_metal_distance_angstrom": 4.3788938114606255
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.8192176242968066,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.6198592130003817
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -0.9727890747466694,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.4318479107416176,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.618769175000125
+        }
+      },
+      "case_id": "casf2016_3f3e",
+      "ligand_metal_min_distance_angstrom": 2.594651284998198,
+      "nearest_metal_element": "NA",
+      "pdb_id": "3f3e",
+      "source": "casf2016_local",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 2.6666924320345116,
+          "min_polar_ligand_metal_distance_angstrom": 2.6666924320345116
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.597428858160752,
+          "min_polar_ligand_metal_distance_angstrom": 2.597428858160752
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.460657422683472,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 0.8789289970009122
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3298221750144386,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.801865746678748,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.85211177400015
+        }
+      },
+      "case_id": "rcsb_cache_1A42",
+      "ligand_metal_min_distance_angstrom": 1.9779418596106402,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1A42",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3315287772857554,
+          "min_polar_ligand_metal_distance_angstrom": 2.3315287772857554
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4632827884701984,
+          "min_polar_ligand_metal_distance_angstrom": 2.4632827884701984
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 1.4546695281576987,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 0.529589832000056
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3185010618291835,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 1.4370376440613701,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 0.49100715200074774
+        }
+      },
+      "case_id": "rcsb_cache_1AZM",
+      "ligand_metal_min_distance_angstrom": 2.011781797313017,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1AZM",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4623808385042625,
+          "min_polar_ligand_metal_distance_angstrom": 2.4623808385042625
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4794178975590757,
+          "min_polar_ligand_metal_distance_angstrom": 2.4794178975590757
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 8.980639610778903,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 3.242627640998762
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3772519079528753,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 8.032201534834131,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 3.1879190300005575
+        }
+      },
+      "case_id": "rcsb_cache_1B3D",
+      "ligand_metal_min_distance_angstrom": 1.8822404203501744,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1B3D",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 4.187448250091679,
+          "min_polar_ligand_metal_distance_angstrom": 6.327763649627618
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4251241651610194,
+          "min_polar_ligand_metal_distance_angstrom": 2.4251241651610194
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.7636195081228142,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.3718733429996064
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.6420760859011299,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.02908764329988,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.359618763000981
+        }
+      },
+      "case_id": "rcsb_cache_1B8Y",
+      "ligand_metal_min_distance_angstrom": 2.0218743778978947,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1B8Y",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3228129458116875,
+          "min_polar_ligand_metal_distance_angstrom": 2.3228129458116875
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4774336032654043,
+          "min_polar_ligand_metal_distance_angstrom": 2.4774336032654043
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.264095179671181,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 4.667772460999913
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.7028508321692508,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.246820555692151,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 6.41228929999852
+        }
+      },
+      "case_id": "rcsb_cache_1BIW",
+      "ligand_metal_min_distance_angstrom": 1.9263133182325265,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BIW",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.239525481715265,
+          "min_polar_ligand_metal_distance_angstrom": 2.239525481715265
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.0655329668552715,
+          "min_polar_ligand_metal_distance_angstrom": 2.0655329668552715
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 5.677031082136087,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 2.021808718000102
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.2951417363540698,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 5.752208540062456,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.1218671220012766
+        }
+      },
+      "case_id": "rcsb_cache_1BN1",
+      "ligand_metal_min_distance_angstrom": 1.9113199627482576,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BN1",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.388840810061222,
+          "min_polar_ligand_metal_distance_angstrom": 2.388840810061222
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.49808338583363,
+          "min_polar_ligand_metal_distance_angstrom": 2.49808338583363
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 3.3234974722166704,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.9747215190000134
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3238153256316165,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.6665948647046145,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.869523000999834
+        }
+      },
+      "case_id": "rcsb_cache_1BN3",
+      "ligand_metal_min_distance_angstrom": 1.7898681515687136,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BN3",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.520934774567157,
+          "min_polar_ligand_metal_distance_angstrom": 2.520934774567157
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.473238561146176,
+          "min_polar_ligand_metal_distance_angstrom": 2.473238561146176
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.6840602294073952,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.303445073999683
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.31613517154309,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.6600914419647586,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.3425252590004675
+        }
+      },
+      "case_id": "rcsb_cache_1BN4",
+      "ligand_metal_min_distance_angstrom": 1.8917830213848534,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BN4",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.390660099697142,
+          "min_polar_ligand_metal_distance_angstrom": 2.390660099697142
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4817957811121234,
+          "min_polar_ligand_metal_distance_angstrom": 2.4817957811121234
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.395139606883795,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 1.83601153500058
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3327944801829545,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 2.7664706108998907,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": true,
+          "wall_sec": 1.9506795659999625
+        }
+      },
+      "case_id": "rcsb_cache_1BNN",
+      "ligand_metal_min_distance_angstrom": 1.8914851307900884,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BNN",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.222475447411344,
+          "min_polar_ligand_metal_distance_angstrom": 2.222475447411344
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3545908738275463,
+          "min_polar_ligand_metal_distance_angstrom": 2.3545908738275463
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.536488430900163,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.7981360439989658
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.5701655751925117,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.6792110689186854,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.8165208690006693
+        }
+      },
+      "case_id": "rcsb_cache_1BNQ",
+      "ligand_metal_min_distance_angstrom": 1.9412794749855053,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BNQ",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 3.0920714060112555,
+          "min_polar_ligand_metal_distance_angstrom": 3.0920714060112555
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.467730723548335,
+          "min_polar_ligand_metal_distance_angstrom": 2.467730723548335
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 4.471431413227183,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 1.9883273359992018
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.316482742608151,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.633374256173077,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": true,
+          "wall_sec": 1.9172316379990662
+        }
+      },
+      "case_id": "rcsb_cache_1BNT",
+      "ligand_metal_min_distance_angstrom": 1.9471114503284082,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BNT",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3514334646046526,
+          "min_polar_ligand_metal_distance_angstrom": 2.3514334646046526
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.48145736656838,
+          "min_polar_ligand_metal_distance_angstrom": 2.48145736656838
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 2.7995735795998185,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 2.2639303929991
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3327944801829545,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 2.8220424373014295,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.993657577000704
+        }
+      },
+      "case_id": "rcsb_cache_1BNU",
+      "ligand_metal_min_distance_angstrom": 2.0801908566283043,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BNU",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3014522971334634,
+          "min_polar_ligand_metal_distance_angstrom": 2.3014522971334634
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3939165411338643,
+          "min_polar_ligand_metal_distance_angstrom": 2.3939165411338643
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 0,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 4.192132788848239,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 2.2524726249994274
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3327944801829545,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 4.0338989983493665,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 3.309749014000772
+        }
+      },
+      "case_id": "rcsb_cache_1BNV",
+      "ligand_metal_min_distance_angstrom": 1.8969180266948804,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BNV",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.384089874560305,
+          "min_polar_ligand_metal_distance_angstrom": 2.384089874560305
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3057221958785097,
+          "min_polar_ligand_metal_distance_angstrom": 2.3057221958785097
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.539217601787094,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.0721808389989747
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3898977836165085,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 3.5137006223557448,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 0.9359550199988007
+        }
+      },
+      "case_id": "rcsb_cache_1BQO",
+      "ligand_metal_min_distance_angstrom": 1.8683310734449614,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BQO",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.326866109508553,
+          "min_polar_ligand_metal_distance_angstrom": 2.326866109508553
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 1.9519896555384735,
+          "min_polar_ligand_metal_distance_angstrom": 1.9519896555384735
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.777857469595112,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.6549726100001863
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3254441381249817,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.810714062061568,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.6388430199986033
+        }
+      },
+      "case_id": "rcsb_cache_1BZM",
+      "ligand_metal_min_distance_angstrom": 1.9888554497499318,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1BZM",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3356107099460894,
+          "min_polar_ligand_metal_distance_angstrom": 2.3356107099460894
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4709971304599656,
+          "min_polar_ligand_metal_distance_angstrom": 2.4709971304599656
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.4851792816784477,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.640473599998586
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -2.3594100398258804,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.7844148550284107,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.604825789001552
+        }
+      },
+      "case_id": "rcsb_cache_1C2D",
+      "ligand_metal_min_distance_angstrom": 2.375954545019748,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1C2D",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.55695338341118,
+          "min_polar_ligand_metal_distance_angstrom": 2.55695338341118
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.3237095745657905,
+          "min_polar_ligand_metal_distance_angstrom": 2.3237095745657905
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 7.949772082026413,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 4.594321161999687
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.6514483929313455,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 8.347963274787924,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 4.5883741910001845
+        }
+      },
+      "case_id": "rcsb_cache_1C3I",
+      "ligand_metal_min_distance_angstrom": 2.1472328704637538,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1C3I",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.568234752875797,
+          "min_polar_ligand_metal_distance_angstrom": 2.568234752875797
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.443764022948847,
+          "min_polar_ligand_metal_distance_angstrom": 2.443764022948847
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.6082824290285007,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 3.9169290110003203
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.655826602078782,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 2.1058871005004076,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 3.8339630600003147
+        }
+      },
+      "case_id": "rcsb_cache_1CAQ",
+      "ligand_metal_min_distance_angstrom": 1.9913475337067608,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1CAQ",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.329897129990854,
+          "min_polar_ligand_metal_distance_angstrom": 2.329897129990854
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.481477191033643,
+          "min_polar_ligand_metal_distance_angstrom": 2.481477191033643
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.076387572663321,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": true,
+          "wall_sec": 0.493674399000156
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3009864792276746,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.159236699273887,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.49528435100000934
+        }
+      },
+      "case_id": "rcsb_cache_1CZM",
+      "ligand_metal_min_distance_angstrom": 1.8636440110707833,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1CZM",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.5834617474741606,
+          "min_polar_ligand_metal_distance_angstrom": 2.5834617474741606
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4941445270846323,
+          "min_polar_ligand_metal_distance_angstrom": 2.4941445270846323
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 1.4332239166567822,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.4990874329996586
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.6785556531981007,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 1,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.9215869020583296,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.478458645999126
+        }
+      },
+      "case_id": "rcsb_cache_1D7X",
+      "ligand_metal_min_distance_angstrom": 1.705205559456102,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1D7X",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.2789800665719526,
+          "min_polar_ligand_metal_distance_angstrom": 2.2789800665719526
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.511931628833431,
+          "min_polar_ligand_metal_distance_angstrom": 2.511931628833431
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 9.172613880025267,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 3.8487998790005804
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.673391423775568,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 2,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 9.204507130660549,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 3.7300177029992483
+        }
+      },
+      "case_id": "rcsb_cache_1D8F",
+      "ligand_metal_min_distance_angstrom": 1.8452151636055862,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1D8F",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.296224419394526,
+          "min_polar_ligand_metal_distance_angstrom": 2.296224419394526
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.510354420862248,
+          "min_polar_ligand_metal_distance_angstrom": 2.510354420862248
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 3,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 0.8770727201640882,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.980147856998883
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.4638369407375798,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": false,
+          "top1_rmsd": 2.3957960889223306,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 2.9128532370014
+        }
+      },
+      "case_id": "rcsb_cache_1D8M",
+      "ligand_metal_min_distance_angstrom": 1.8306496114767539,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1D8M",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.2249121328586234,
+          "min_polar_ligand_metal_distance_angstrom": 2.2249121328586234
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.5806379613676604,
+          "min_polar_ligand_metal_distance_angstrom": 2.5806379613676604
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.0593095236601793,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.7768277619998116
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3852705700972543,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.0005550248206245,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.7417010859990114
+        }
+      },
+      "case_id": "rcsb_cache_1GKC",
+      "ligand_metal_min_distance_angstrom": 1.9790346131384373,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1GKC",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.2158356482472565,
+          "min_polar_ligand_metal_distance_angstrom": 2.2158356482472565
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.2265698110405556,
+          "min_polar_ligand_metal_distance_angstrom": 2.2265698110405556
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.0337399332801267,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.4844703139988269
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.547121532515592,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.90882186588639,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.4741699410005822
+        }
+      },
+      "case_id": "rcsb_cache_1GKD",
+      "ligand_metal_min_distance_angstrom": 2.1512361562599276,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1GKD",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.378923013847679,
+          "min_polar_ligand_metal_distance_angstrom": 2.378923013847679
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4976663912868777,
+          "min_polar_ligand_metal_distance_angstrom": 2.4976663912868777
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.593445500519932,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.3946030030001566
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.4903986847796373,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.513119671531773,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.391846552000061
+        }
+      },
+      "case_id": "rcsb_cache_1GW6",
+      "ligand_metal_min_distance_angstrom": 2.0711776843139287,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1GW6",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 2.8438691654775465,
+          "min_polar_ligand_metal_distance_angstrom": 2.8438691654775465
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.2974518926259564,
+          "min_polar_ligand_metal_distance_angstrom": 2.2974518926259564
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 6.761746530839949,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 1.5739076980007667
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -0.006039794870022189,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 5.696458984623629,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": true,
+          "wall_sec": 1.5391821859993797
+        }
+      },
+      "case_id": "rcsb_cache_1JK3",
+      "ligand_metal_min_distance_angstrom": 2.0791981627540945,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1JK3",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 3.396214556719808,
+          "min_polar_ligand_metal_distance_angstrom": 4.151213145453107
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 2.7881604202279306,
+          "min_polar_ligand_metal_distance_angstrom": 2.7881604202279306
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.692216192142033,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.9078358110000408
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.1959164208097297,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.529944889194994,
+          "top1_success": false,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 0.8697240669989696
+        }
+      },
+      "case_id": "rcsb_cache_1RMZ",
+      "ligand_metal_min_distance_angstrom": 2.0636123667006845,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1RMZ",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4570001916800903,
+          "min_polar_ligand_metal_distance_angstrom": 2.4570001916800903
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.5454451683751222,
+          "min_polar_ligand_metal_distance_angstrom": 2.5454451683751222
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 4,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 1.5503268252219031,
+          "top1_success": true,
+          "top3_success": true,
+          "top5_success": true,
+          "wall_sec": 4.578725655999733
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.6740472629885885,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 4.352381086264444,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 4.5227360440003395
+        }
+      },
+      "case_id": "rcsb_cache_1ROS",
+      "ligand_metal_min_distance_angstrom": 1.9101518264263748,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "1ROS",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.1936856921334607,
+          "min_polar_ligand_metal_distance_angstrom": 2.1936856921334607
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4245832337680797,
+          "min_polar_ligand_metal_distance_angstrom": 2.4245832337680797
+        }
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": null,
+          "new_term_keys_present": null,
+          "pb_chem_valid_pose_count": null,
+          "pb_chem_valid_pose_total": null,
+          "status": "failed",
+          "top1_pb_chem_valid": null,
+          "top1_rmsd": null,
+          "top1_success": null,
+          "top3_success": null,
+          "top5_success": null,
+          "wall_sec": 3.369469643001139
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": null,
+          "new_term_keys_present": null,
+          "pb_chem_valid_pose_count": null,
+          "pb_chem_valid_pose_total": null,
+          "status": "failed",
+          "top1_pb_chem_valid": null,
+          "top1_rmsd": null,
+          "top1_success": null,
+          "top3_success": null,
+          "top5_success": null,
+          "wall_sec": 3.337118458999612
+        }
+      },
+      "case_id": "rcsb_cache_2FOY",
+      "ligand_metal_min_distance_angstrom": 0.0,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "2FOY",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": null,
+        "metal_on_v2": null
+      }
+    },
+    {
+      "arms": {
+        "metal_off": {
+          "metal_coordination_term_sum_top1": 0.0,
+          "new_term_keys_present": false,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 9.099452527715668,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": false,
+          "wall_sec": 0.9768096950010658
+        },
+        "metal_on_v2": {
+          "metal_coordination_term_sum_top1": -1.3327944801829545,
+          "new_term_keys_present": true,
+          "pb_chem_valid_pose_count": 5,
+          "pb_chem_valid_pose_total": 5,
+          "status": "ok",
+          "top1_pb_chem_valid": true,
+          "top1_rmsd": 2.550365139218926,
+          "top1_success": false,
+          "top3_success": false,
+          "top5_success": true,
+          "wall_sec": 0.9143400449993351
+        }
+      },
+      "case_id": "rcsb_cache_2NMX",
+      "ligand_metal_min_distance_angstrom": 2.1946799311061276,
+      "nearest_metal_element": "ZN",
+      "pdb_id": "2NMX",
+      "source": "rcsb_cache",
+      "top1_metal_metrics": {
+        "metal_off": {
+          "in_1.8_2.6_angstrom": false,
+          "min_distance_angstrom": 11.019535099440166,
+          "min_polar_ligand_metal_distance_angstrom": 11.446934868965082
+        },
+        "metal_on_v2": {
+          "in_1.8_2.6_angstrom": true,
+          "min_distance_angstrom": 2.4209158155114383,
+          "min_polar_ligand_metal_distance_angstrom": 2.4209158155114383
+        }
+      }
+    }
+  ],
+  "claim_safe": false,
+  "cohort": {
+    "missing": [],
+    "n_cases": 32,
+    "original_population_stats": {
+      "selected_cases": 32,
+      "source_case_ids": [
+        "casf2016:3dx1",
+        "casf2016:3f3e",
+        "rcsb_cache:1A42",
+        "rcsb_cache:1AZM",
+        "rcsb_cache:1B3D",
+        "rcsb_cache:1B8Y",
+        "rcsb_cache:1BIW",
+        "rcsb_cache:1BN1",
+        "rcsb_cache:1BN3",
+        "rcsb_cache:1BN4",
+        "rcsb_cache:1BNN",
+        "rcsb_cache:1BNQ",
+        "rcsb_cache:1BNT",
+        "rcsb_cache:1BNU",
+        "rcsb_cache:1BNV",
+        "rcsb_cache:1BQO",
+        "rcsb_cache:1BZM",
+        "rcsb_cache:1C2D",
+        "rcsb_cache:1C3I",
+        "rcsb_cache:1CAQ",
+        "rcsb_cache:1CZM",
+        "rcsb_cache:1D7X",
+        "rcsb_cache:1D8F",
+        "rcsb_cache:1D8M",
+        "rcsb_cache:1GKC",
+        "rcsb_cache:1GKD",
+        "rcsb_cache:1GW6",
+        "rcsb_cache:1JK3",
+        "rcsb_cache:1RMZ",
+        "rcsb_cache:1ROS",
+        "rcsb_cache:2FOY",
+        "rcsb_cache:2NMX"
+      ]
+    },
+    "sha_mismatch": [],
+    "source_manifest": "/home/betelgeuze/.betelgeuze/benchmarks/metal30_cases/manifest.json",
+    "source_manifest_sha256": "a3d7abbf1b365328d6d92665f97e33120f4e5483a936466502a0603319175a1e",
+    "work_root": "/tmp/step10_waveB/metal_v2"
+  },
+  "coverage": {
+    "arm_failures": [
+      {
+        "arm": "metal_off",
+        "case_id": "rcsb_cache_2FOY",
+        "error": "ValidityDiagnosticError: unsupported_element: ligand atom 24 has unsupported element 'CU'"
+      },
+      {
+        "arm": "metal_on_v2",
+        "case_id": "rcsb_cache_2FOY",
+        "error": "ValidityDiagnosticError: unsupported_element: ligand atom 24 has unsupported element 'CU'"
+      }
+    ],
+    "completed_cases": 32,
+    "failed_cases": 0,
+    "failures": [],
+    "paired_cases": 31,
+    "pb_fail_reason_counts_by_arm": {
+      "metal_off": {
+        "internal_energy": 10,
+        "tetrahedral_chirality": 29
+      },
+      "metal_on_v2": {
+        "internal_energy": 9,
+        "tetrahedral_chirality": 30
+      }
+    },
+    "selected_cases": 32,
+    "unpaired_case_ids": [
+      "rcsb_cache_2FOY"
+    ]
+  },
+  "default_off_parity": {
+    "baseline_site": "/tmp/step9_waveC_w1_site_portable",
+    "bit_exact_gate_pass": true,
+    "calibrated": false,
+    "case_ids": [
+      "1gpk",
+      "1h23",
+      "3ag9"
+    ],
+    "claim_safe": false,
+    "early_metal_v2_site": "/tmp/step10_wave10B/w3_early_site",
+    "max_abs_delta_term": 0.0,
+    "max_abs_delta_total_score": 0.0,
+    "metal_coordination": false,
+    "product_qualified": false,
+    "rows": [
+      {
+        "abs_diff": 0.0,
+        "baseline_native": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/__init__.py",
+        "baseline_total_score": -8.254214264835873,
+        "early_native": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/__init__.py",
+        "early_v2_total_score": -8.254214264835873,
+        "max_abs_term_diff": 0.0,
+        "pdb_id": "1gpk",
+        "raw_pdb_sha256": "e4efd937f39279557144d91ea773da1b695c02611d6bc955e6ab6160ee575d08"
+      },
+      {
+        "abs_diff": 0.0,
+        "baseline_native": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/__init__.py",
+        "baseline_total_score": -16.071635932608576,
+        "early_native": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/__init__.py",
+        "early_v2_total_score": -16.071635932608576,
+        "max_abs_term_diff": 0.0,
+        "pdb_id": "1h23",
+        "raw_pdb_sha256": "e9b69c22c832d8da793e9880839b16532d498eb1b9435b72ecea8ff79e94eba7"
+      },
+      {
+        "abs_diff": 0.0,
+        "baseline_native": "/home/betelgeuze/.local/lib/python3.10/site-packages/betelgeuze_engine_v2_native/__init__.py",
+        "baseline_total_score": -13.041848022621064,
+        "early_native": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/__init__.py",
+        "early_v2_total_score": -13.041848022621064,
+        "max_abs_term_diff": 0.0,
+        "pdb_id": "3ag9",
+        "raw_pdb_sha256": "2a3ba55d690bb88897f2d665381fd2da61089935bca07f1a3ef635c3ca1cca55"
+      }
+    ],
+    "schema_id": "betelgeuze.step10_waveB_metal_default_off_parity/1.0.0",
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "default_off_parity_summary": {
+    "bit_exact_gate_pass": true,
+    "cases": [
+      "1gpk",
+      "1h23",
+      "3ag9"
+    ],
+    "max_abs_delta_term": 0.0,
+    "max_abs_delta_total_score": 0.0
+  },
+  "generated_at_utc": "2026-12-25T17:49:42Z",
+  "native_module_used": {
+    "expected_early_so_sha256": "b7d8ef30afc3ad77f45551842393922aa107e618f85f2e5a6521665de95eea3f",
+    "is_early_metal_v2_site": true,
+    "module_file": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/__init__.py",
+    "module_so": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+    "module_so_sha256": "b7d8ef30afc3ad77f45551842393922aa107e618f85f2e5a6521665de95eea3f"
+  },
+  "paired": {
+    "mcnemar": {
+      "discordant_first_only": 1,
+      "discordant_second_only": 2,
+      "method": "exact two-sided McNemar binomial test",
+      "n_paired": 31,
+      "p_value": 1.0
+    },
+    "metal_off_top1_success": {
+      "n": 31,
+      "pct": 29.032258064516128,
+      "rate": 0.2903225806451613,
+      "success": 9
+    },
+    "metal_on_v2_top1_success": {
+      "n": 31,
+      "pct": 25.806451612903224,
+      "rate": 0.25806451612903225,
+      "success": 8
+    },
+    "n_paired": 31,
+    "pb_chem_valid_top1_regression_case_ids": [
+      "rcsb_cache_1BNN",
+      "rcsb_cache_1CAQ",
+      "rcsb_cache_1D8M"
+    ],
+    "pb_chem_valid_top1_regressions": 3,
+    "pb_chem_valid_top1_zero_regressions_gate": false,
+    "top1_success_delta_count": -1,
+    "top1_success_delta_pp": -3.225806451612903,
+    "top1_success_improvements": 1,
+    "top1_success_regressions": 2
+  },
+  "product_qualified": false,
+  "protocol": {
+    "budget_note": "same as Wave 10A N=31 metal A/B: e4/p8/refine=False/top_k=5/thread=4, R2/R3 disabled (B0 scorer_v2 backbone); not sealed-comparable",
+    "gpu_note": "CPU-only A/B using w3 early AVX2 wheel; no GPU/ROCm command executed by w1 (slot1 marker not required for this CPU test and was absent at run start)",
+    "gpu_used": false,
+    "parallel_execution": {
+      "threads_per_worker": 4,
+      "workers": 1
+    },
+    "pipeline_config": {
+      "ils_exhaustiveness": 4,
+      "ils_grid_spacing": 0.3,
+      "ils_mc_steps": 0,
+      "ils_n_polish": 8,
+      "ils_thread_count": 4,
+      "refine": false,
+      "rescorer_r2_enabled": false,
+      "rescorer_r2_model": "default",
+      "rescorer_r3_model": null,
+      "scorer_version": "v2",
+      "search_engine": "ils",
+      "top_k": 5
+    },
+    "scorer_arms": {
+      "metal_off": {
+        "metal_coordination": false
+      },
+      "metal_on_v2": {
+        "metal_coordination": true
+      }
+    },
+    "success_definition": "PB Chem-Valid (PoseBusters 0.3.1 redock) AND symmetry-corrected heavy-atom RMSD <=2.0 A"
+  },
+  "recommendation": "KEEP OPT-IN (default-off); do NOT promote to default because PB Chem-Valid top-1 regression gate FAILED",
+  "schema_id": "betelgeuze.step10_waveB_metal_v2_ab/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "w3_artifacts": {
+    "base_commit": "db67ff2c979b920daea4d801d3e7d7ca28320667",
+    "early_native_wheel": {
+      "arch": "x86-64-v3",
+      "module_so": "/tmp/step10_wave10B/w3_early_site/betelgeuze_engine_v2_native/betelgeuze_engine_v2_native.cpython-310-x86_64-linux-gnu.so",
+      "module_so_sha256": "b7d8ef30afc3ad77f45551842393922aa107e618f85f2e5a6521665de95eea3f",
+      "path": "/tmp/step10_wave10B/w3_early_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+      "sha256": "179877837fb8a7f3aa57675a2c7c3bc353c05a5c204b0fdf47c22a9a663096fb",
+      "site": "/tmp/step10_wave10B/w3_early_site"
+    },
+    "hip_ils_provider_library": {
+      "ldd_note": "env -u LD_LIBRARY_PATH resolves /opt/rocm-6.0.2/lib/libamdhip64.so.6",
+      "path": "/tmp/step10_wave10B/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so",
+      "runpath": "/opt/rocm-6.0.2/lib:/opt/rocm-6.0.2/lib",
+      "sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1"
+    },
+    "metal_coordination_v2": {
+      "constants": {
+        "cap_per_metal_kcal": -2.0,
+        "cap_total_kcal": -3.0,
+        "cutoff_a": 2.8,
+        "depth_kcal": 1.8,
+        "directional_cos_penalty_range": [
+          0.0,
+          0.8
+        ],
+        "inner_wall_depth_kcal": 12.0,
+        "inner_wall_floor_a": 1.2,
+        "inner_wall_start_a": 1.75,
+        "opt_window_a": [
+          1.95,
+          2.45
+        ],
+        "runtime_neighbor_cutoff_a": 2.05
+      },
+      "enabled_path_status": "Rust direct scorer caps/directional implemented; finite-gradient/default-off tests being added now",
+      "formula": "window=w_up(1.75..1.95)*w_down(2.45..2.80); wall=12*w_up(1.75-r,0..0.55); raw_attr=-1.8*window*f_dir; per-metal sat=-2*tanh(-sum_attr/2); total sat=-3*tanh(-sum_metal_sat/3); total_metal_coord=sat_total+sum(wall); f_dir=prod_j(1-smoothstep_up(cos_theta_j,0,0.8)) for bonded heavy neighbors; f_dir=1 for isolated single-atom donor",
+      "neighbor_source": "optional NativeScorerV2Context keyword lig_heavy_neighbor_indices (list per ligand heavy index of full ligand atom indices); if omitted Rust uses deterministic coordinate fallback <=2.05 A among ligand heavy atoms",
+      "python_reference_note": "Python scorer_v2.py metal_coordination_pair_energy_and_deriv / python_reference_score_and_grad still old in base; w1 should mirror v2 for parity; affinity_grid.rs (not owned by w3) uses radial window/wall scalar pair only (no caps/directional) \u2014 direct exact scorer has caps/directional",
+      "status": "implemented in rust_engine_v2/src/scorer_v2.rs (early wheel includes it)"
+    },
+    "path": "/tmp/step10_wave10B/w3_artifacts.json",
+    "sha256": "eca5352a629b1721f20f82d522db2e6a9a69e25a3e5f431c1e1f1ce80cba6deb"
+  }
+}

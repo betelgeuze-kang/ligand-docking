@@ -44,6 +44,11 @@ CLAIM_BOUNDARY = (
     "send email, delete data, upload, or mutate external state."
 )
 
+# Docking rescorer model surface (see betelgeuze_app.cli / docking_cli):
+# r35 = flagship default R3.5-MC-B0; r4 = opt-in R4-PoseVS dual-output
+# (fail-closed HTTP 400 rescorer_unavailable when unavailable).
+DOCKING_RESCORER_MODELS = ("r35", "r4")
+
 # Optional lanes tracked by the CLI but not required for restricted local product delivery readiness.
 OPTIONAL_NON_BLOCKING_COMMANDS = frozenset(
     {
@@ -295,12 +300,10 @@ def build_all_status(*, root: str | Path = ROOT) -> dict[str, Any]:
         "license_decision_option_count": _int_value(operations_summary.get("license_decision_option_count")),
         "license_file_creation_review_ready": _bool_value(operations_summary.get("license_file_creation_review_ready")),
         "authorized_for_execution": _bool_value(operations_summary.get("authorized_for_execution")),
-        "bundle_assembled": _bool_value(operations_summary.get("bundle_assembled")),
         "bundle_validation_passed": _bool_value(operations_summary.get("bundle_validation_passed")),
         "delivery_ready_claim_allowed": _bool_value(operations_summary.get("delivery_ready_claim_allowed")),
         "pilot_delivery_ready": _bool_value(operations_summary.get("pilot_delivery_ready")),
         "restricted_delivery_complete": _bool_value(goal_completion_summary.get("restricted_delivery_complete")),
-        "goal_complete": _bool_value(goal_completion_summary.get("goal_complete")),
         "product_ai_optional_lane_ready": _bool_value(goal_completion_summary.get("product_ai_optional_lane_ready")),
         "statuses": statuses,
         "execution_enabled": False,

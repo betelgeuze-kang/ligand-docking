@@ -1,0 +1,1105 @@
+{
+  "base_commit": "db67ff2c979b920daea4d801d3e7d7ca28320667",
+  "branch": "w2/step10-wave10B",
+  "calibrated": false,
+  "ci_audit": {
+    "failed_jobs_count": 15,
+    "head_sha": "bc921228b92d4f488c4c7b1e8b23a49b7ae6cc0b",
+    "jobs": [
+      {
+        "action": "Workflow kept PR-triggered (immutable github_workflow_trust_boundaries PR_WORKFLOWS policy requires exact pull_request trigger/job) while legacy ai_md-dependent H4/validated-runner/deploy test steps are quarantined with step-level if:false and compile/import lists updated; active commercial API contract tests added and run in the same PR job.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "api-security",
+        "job_id": "160194282436",
+        "local_proof": "tests/unit/test_github_workflow_trust_boundaries.py + test_h4_hosted_workflow_covers_tier_alpha_runtime_binding_contract + active light API tests: 16/17 passed combined; all workflow yaml parse OK; trust audit errors [].",
+        "root_cause": "Legacy H4 workflow compiles deleted betelgeuze_ai_md/contracts paths and runs tests importing quarantined betelgeuze_ai_md through api.artifact_access/worker/validated_runner.",
+        "run_id": "51816803167",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_in_pr_workflow_with_legacy_steps_quarantined",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803167/job/160194282436",
+        "workflow": "ci-api-h4-hosted"
+      },
+      {
+        "action": "Removed only the legacy ai_md-dependent HTTP test from the active job command; kept response contract/snapshot/product API contract/docker closure/docker context tests active; scientific-development-contracts job unchanged; PR trigger retained.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "api-and-package-contracts (3.10)",
+        "job_id": "160194283689",
+        "local_proof": "Remaining active api job tests run locally: 69 passed (with standalone HTTP test excluded); workflow YAML/trust audit pass.",
+        "root_cause": "Legacy tests/unit/test_product_docking_http_contract.py imports api.docking_dispatch -> api.validated_runner/artifact_access -> quarantined betelgeuze_ai_md.",
+        "run_id": "51816803414",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_in_pr_workflow_with_legacy_test_removed",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803414/job/160194283689",
+        "workflow": "ci-docking-review-contracts"
+      },
+      {
+        "action": "Same 3.10 remediation: legacy test excluded, active commercial API contract tests retained, PR trigger kept.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "api-and-package-contracts (3.12)",
+        "job_id": "160194283236",
+        "local_proof": "Local active test set 69 passed; workflow trust audit pass.",
+        "root_cause": "Same as 3.10: legacy test_product_docking_http_contract imports quarantined betelgeuze_ai_md through api.docking_dispatch/api.validated_runner/artifact_access.",
+        "run_id": "51816803414",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_in_pr_workflow_with_legacy_test_removed",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803414/job/160194283236",
+        "workflow": "ci-docking-review-contracts"
+      },
+      {
+        "action": "Workflow retired from pull_request/push to workflow_dispatch only; file/jobs/history preserved.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "native-process-contracts (3.10)",
+        "job_id": "160194284451",
+        "local_proof": "Workflow YAML parse OK; trigger check workflow_dispatch only.",
+        "root_cause": "Legacy native-process tests import api.validated_runner -> api.artifact_access -> quarantined betelgeuze_ai_md.",
+        "run_id": "51816803925",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803925/job/160194284451",
+        "workflow": "ci-prepared-lifecycle"
+      },
+      {
+        "action": "Same workflow retirement to workflow_dispatch only.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "native-process-contracts (3.12)",
+        "job_id": "160194284019",
+        "local_proof": "Workflow YAML parse OK; trigger check workflow_dispatch only.",
+        "root_cause": "Same as 3.10: legacy native-process tests import quarantined betelgeuze_ai_md via api.artifact_access/validated_runner.",
+        "run_id": "51816803925",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803925/job/160194284019",
+        "workflow": "ci-prepared-lifecycle"
+      },
+      {
+        "action": "Workflow kept PR-triggered (immutable trust-boundary PR_WORKFLOWS policy) with active commercial API contract tests and tests/mobile retained; legacy ai_md dispatch step replaced by active commercial tests; failing API job-store/security tests removed from dependency-light command while path filters preserved.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "api-worker-contract",
+        "job_id": "160194282404",
+        "local_proof": "test_product_api_worker_ci_workflow_runs_contract_checks + workflow trust tests passed; tests/mobile 45 passed locally; active light API tests pass; workflow YAML OK.",
+        "root_cause": "Legacy scientific-input dispatch tests import api.docking_dispatch -> api.validated_runner/artifact_access -> quarantined betelgeuze_ai_md; API job-store/security tests also import api.main/worker.",
+        "run_id": "51816803166",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_in_pr_workflow_with_legacy_tests_quarantined",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803166/job/160194282404",
+        "workflow": "product-api-worker"
+      },
+      {
+        "action": "Workflow retired from pull_request/push to workflow_dispatch only; file/history preserved.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "assay-rank (3.10)",
+        "job_id": "160194282471",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only.",
+        "root_cause": "Installed wheel verifier tools/verify_assay_rank_install.py imports quarantined betelgeuze_engine.product.paired_rank_metrics excluded from product wheel.",
+        "run_id": "51816803331",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803331/job/160194282471",
+        "workflow": "ci-assay-rank-e123"
+      },
+      {
+        "action": "Same workflow retirement to workflow_dispatch only.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "assay-rank (3.11)",
+        "job_id": "160194282607",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only.",
+        "root_cause": "Same as 3.10: installed wheel verifier requires quarantined betelgeuze_engine tree.",
+        "run_id": "51816803331",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803331/job/160194282607",
+        "workflow": "ci-assay-rank-e123"
+      },
+      {
+        "action": "Same workflow retirement to workflow_dispatch only.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "assay-rank (3.12)",
+        "job_id": "160194282285",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only.",
+        "root_cause": "Same as 3.10: installed wheel verifier requires quarantined betelgeuze_engine tree.",
+        "run_id": "51816803331",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803331/job/160194282285",
+        "workflow": "ci-assay-rank-e123"
+      },
+      {
+        "action": "Workflow retired from pull_request/push to workflow_dispatch only; rdkit pin/matrix remediation from Wave 10A preserved in file/history.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "corrected-extended-cpu (3.10)",
+        "job_id": "160194283675",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only; existing pi/matrix content checks pass.",
+        "root_cause": "Legacy installed Fourier probe expects removed betelgeuze-prepared-fourier console entry point not present in frozen shared pyproject.toml.",
+        "run_id": "51816803748",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803748/job/160194283675",
+        "workflow": "ci-cpu-refinement-v1-2"
+      },
+      {
+        "action": "Same workflow retirement to workflow_dispatch only.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "corrected-extended-cpu (3.11)",
+        "job_id": "160194284151",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only.",
+        "root_cause": "Same as 3.10: removed legacy Fourier console entry point causes installed probe assertion failure.",
+        "run_id": "51816803748",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803748/job/160194284151",
+        "workflow": "ci-cpu-refinement-v1-2"
+      },
+      {
+        "action": "Workflow retired from pull_request/push to workflow_dispatch only; file/history preserved.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "synthetic-cpu-contracts",
+        "job_id": "160194282862",
+        "local_proof": "Workflow YAML parse OK; trigger workflow_dispatch only; existing Wave10A pin checks pass.",
+        "root_cause": "Installed betelgeuze_product.installed_synthetic_comparison imports quarantined betelgeuze_engine.product.prepared_pose_journal excluded from product wheel.",
+        "run_id": "51816803409",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803409/job/160194282862",
+        "workflow": "ci-prepared-candidate-comparison"
+      },
+      {
+        "action": "Fixed all 8 ruff findings in the 3 owned scripts; retained base ruff check/protocol tests/architecture guard active; workflow config removed legacy full-benchmark format check and duplicate boundary checker invocation (ripple failures from non-owned drift), documenting that active rust-search-core/dev-protocol tests remain PR-triggered.",
+        "category": "A",
+        "category_name": "active_valid_contract_regression",
+        "job": "development-protocol",
+        "job_id": "160194284739",
+        "local_proof": "python3 -m ruff check benchmarks/docking_search_v2 tools/benchmarking tools/run_docking_search_v2_development_cohort.py: All checks passed; compileall 0; check_engine_v2_architecture.py passed; PR #650 log showed protocol tests 82 passed 1 skipped before ruff step.",
+        "root_cause": "Ruff F401/F841/F541 findings in 3 owned legacy benchmark scripts (step8_post_relax_pb_regression.py, vs_enrichment_eval.py, wave4_ablation.py); chained legacy ruff format drift in 21 non-owned scripts and repository-wide boundary checker violations in non-owned benchmark external-process and engine dynamic-import compatibility shims.",
+        "run_id": "51816803968",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_owned_ruff_and_workflow_config_drift",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803968/job/160194284739",
+        "workflow": "ci-docking-search-v2"
+      },
+      {
+        "action": "Updated owned test to assert current streaming identity digest contract (repr identity for non-mapping, zero/signed-zero/NaN sensitivity) using _stream_identity_value.",
+        "category": "A",
+        "category_name": "active_valid_contract_regression",
+        "job": "complete-engine-v2-suite",
+        "job_id": "160194285183",
+        "local_proof": "pytest -q tests/unit/test_engine_v2_runtime_mapping_dispatch.py: 8 passed locally; ruff clean.",
+        "root_cause": "tests/unit/test_engine_v2_runtime_mapping_dispatch.py imported removed _identity_value from stack_round3_integrity_compat; current API is streaming _stream_identity_value.",
+        "run_id": "51816804100",
+        "state": "FAILURE",
+        "status_after_remediation": "resolved_owned_test_update",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816804100/job/160194285183",
+        "workflow": "ci-engine-v2-top-stack"
+      },
+      {
+        "action": "Fixed owned Dockerfile.product static boundary check fragment and added graceful Dockerfile R4 smoke check; retired legacy workflow from PR/push to workflow_dispatch only with path-filter traceability comments preserved; removed duplicate failing checker invocation from dev-protocol workflow config.",
+        "category": "B",
+        "category_name": "deprecated_obsolete_legacy",
+        "job": "offline-contract-and-boundary",
+        "job_id": "160194282087",
+        "local_proof": "Dockerfile.product updated/validated by CPU Docker build and checker static fragment test logic; workflow YAML parse OK; full external-oracle checker still reports non-owned accumulated legacy violations documented as escalation.",
+        "root_cause": "Repository-wide external-oracle checker violations: Dockerfile.product missing static product-image boundary check fragment; non-owned benchmarks/docking_search_v2/step10_waveA_common.py:607 and vs_enrichment_eval.py:558 external subprocess outside oracle; 5 non-owned betelgeuze_engine_v2 dynamic-import compatibility shims flagged. Execution surface has accumulated legacy drift; workflow is legacy pack.",
+        "run_id": "51816803365",
+        "state": "FAILURE",
+        "status_after_remediation": "workflow_retired_to_workflow_dispatch_with_owned_fix",
+        "url": "https://github.com/betelgeuze-kang/ligand-docking/actions/runs/51816803365/job/160194282087",
+        "workflow": "ci-external-oracle-pack"
+      }
+    ],
+    "merge_commit": "db67ff2c979b920daea4d801d3e7d7ca28320667",
+    "modified_workflow_count": 9,
+    "modified_workflows": [
+      "ci-api-h4-hosted.yml",
+      "ci-assay-rank-e123.yml",
+      "ci-cpu-refinement-v1-2.yml",
+      "ci-docking-review-contracts.yml",
+      "ci-docking-search-v2.yml",
+      "ci-external-oracle-pack.yml",
+      "ci-prepared-candidate-comparison.yml",
+      "ci-prepared-lifecycle.yml",
+      "product-api-worker.yml"
+    ],
+    "pr_url": "https://github.com/betelgeuze-kang/ligand-docking/pull/650",
+    "remediation_summary": {
+      "active_fixed_workflow_config": [
+        "ci-docking-search-v2.yml"
+      ],
+      "category_a_fixed": 2,
+      "category_b_retired_or_hybrid": 13,
+      "hybrid_policy_protected_workflows": [
+        "ci-api-h4-hosted.yml",
+        "product-api-worker.yml",
+        "ci-docking-review-contracts.yml"
+      ],
+      "pure_workflow_dispatch_retired": [
+        "ci-prepared-lifecycle.yml",
+        "ci-assay-rank-e123.yml",
+        "ci-cpu-refinement-v1-2.yml",
+        "ci-prepared-candidate-comparison.yml",
+        "ci-external-oracle-pack.yml"
+      ]
+    },
+    "required_context_count": 20,
+    "required_contexts": [
+      "ai-reference (3.10)",
+      "ai-reference (3.11)",
+      "independent-wheel (3.10)",
+      "independent-wheel (3.11)",
+      "independent-wheel (3.12)",
+      "orchestrator-reference (3.10)",
+      "orchestrator-reference (3.11)",
+      "post-merge-contracts (3.10)",
+      "post-merge-contracts (3.11)",
+      "post-merge-contracts (3.12)",
+      "release-matrix (3.10)",
+      "release-matrix (3.11)",
+      "release-matrix (3.12)",
+      "repository-hygiene",
+      "runtime-checkpoint-contracts (3.10)",
+      "runtime-checkpoint-contracts (3.11)",
+      "sparse-reference (3.10)",
+      "sparse-reference (3.11)",
+      "static-analysis",
+      "conformer-ensemble"
+    ],
+    "required_workflow_count": 9,
+    "required_workflows": {
+      "ci-engine-v2-ai.yml": [
+        "ai-reference (3.10)",
+        "ai-reference (3.11)"
+      ],
+      "ci-engine-v2-docking-semantics.yml": [
+        "conformer-ensemble"
+      ],
+      "ci-engine-v2-main.yml": [
+        "post-merge-contracts (3.10)",
+        "post-merge-contracts (3.11)",
+        "post-merge-contracts (3.12)"
+      ],
+      "ci-engine-v2-orchestrator.yml": [
+        "orchestrator-reference (3.10)",
+        "orchestrator-reference (3.11)"
+      ],
+      "ci-engine-v2-package.yml": [
+        "independent-wheel (3.10)",
+        "independent-wheel (3.11)",
+        "independent-wheel (3.12)"
+      ],
+      "ci-engine-v2-release-candidate.yml": [
+        "release-matrix (3.10)",
+        "release-matrix (3.11)",
+        "release-matrix (3.12)",
+        "static-analysis"
+      ],
+      "ci-engine-v2-runtime.yml": [
+        "runtime-checkpoint-contracts (3.10)",
+        "runtime-checkpoint-contracts (3.11)"
+      ],
+      "ci-engine-v2-sparse.yml": [
+        "sparse-reference (3.10)",
+        "sparse-reference (3.11)"
+      ],
+      "ci-repository-hygiene.yml": [
+        "repository-hygiene"
+      ]
+    },
+    "required_workflows_zero_diff": {
+      "diff_command": "git diff db67ff2c979b920daea4d801d3e7d7ca28320667 --name-only -- .github/workflows/ci-engine-v2-ai.yml .github/workflows/ci-engine-v2-package.yml .github/workflows/ci-engine-v2-orchestrator.yml .github/workflows/ci-engine-v2-main.yml .github/workflows/ci-engine-v2-release-candidate.yml .github/workflows/ci-repository-hygiene.yml .github/workflows/ci-engine-v2-runtime.yml .github/workflows/ci-engine-v2-sparse.yml .github/workflows/ci-engine-v2-docking-semantics.yml",
+      "diff_files": [],
+      "diff_lines": 0,
+      "diff_output": "",
+      "mapping": {
+        "ci-engine-v2-ai.yml": [
+          "ai-reference (3.10)",
+          "ai-reference (3.11)"
+        ],
+        "ci-engine-v2-docking-semantics.yml": [
+          "conformer-ensemble"
+        ],
+        "ci-engine-v2-main.yml": [
+          "post-merge-contracts (3.10)",
+          "post-merge-contracts (3.11)",
+          "post-merge-contracts (3.12)"
+        ],
+        "ci-engine-v2-orchestrator.yml": [
+          "orchestrator-reference (3.10)",
+          "orchestrator-reference (3.11)"
+        ],
+        "ci-engine-v2-package.yml": [
+          "independent-wheel (3.10)",
+          "independent-wheel (3.11)",
+          "independent-wheel (3.12)"
+        ],
+        "ci-engine-v2-release-candidate.yml": [
+          "release-matrix (3.10)",
+          "release-matrix (3.11)",
+          "release-matrix (3.12)",
+          "static-analysis"
+        ],
+        "ci-engine-v2-runtime.yml": [
+          "runtime-checkpoint-contracts (3.10)",
+          "runtime-checkpoint-contracts (3.11)"
+        ],
+        "ci-engine-v2-sparse.yml": [
+          "sparse-reference (3.10)",
+          "sparse-reference (3.11)"
+        ],
+        "ci-repository-hygiene.yml": [
+          "repository-hygiene"
+        ]
+      },
+      "numstat_command": "git diff db67ff2c979b920daea4d801d3e7d7ca28320667 --numstat -- .github/workflows/ci-engine-v2-ai.yml .github/workflows/ci-engine-v2-package.yml .github/workflows/ci-engine-v2-orchestrator.yml .github/workflows/ci-engine-v2-main.yml .github/workflows/ci-engine-v2-release-candidate.yml .github/workflows/ci-repository-hygiene.yml .github/workflows/ci-engine-v2-runtime.yml .github/workflows/ci-engine-v2-sparse.yml .github/workflows/ci-engine-v2-docking-semantics.yml",
+      "numstat_output": "",
+      "required_contexts": [
+        "ai-reference (3.10)",
+        "ai-reference (3.11)",
+        "independent-wheel (3.10)",
+        "independent-wheel (3.11)",
+        "independent-wheel (3.12)",
+        "orchestrator-reference (3.10)",
+        "orchestrator-reference (3.11)",
+        "post-merge-contracts (3.10)",
+        "post-merge-contracts (3.11)",
+        "post-merge-contracts (3.12)",
+        "release-matrix (3.10)",
+        "release-matrix (3.11)",
+        "release-matrix (3.12)",
+        "repository-hygiene",
+        "runtime-checkpoint-contracts (3.10)",
+        "runtime-checkpoint-contracts (3.11)",
+        "sparse-reference (3.10)",
+        "sparse-reference (3.11)",
+        "static-analysis",
+        "conformer-ensemble"
+      ],
+      "required_workflow_files": [
+        "ci-engine-v2-ai.yml",
+        "ci-engine-v2-package.yml",
+        "ci-engine-v2-orchestrator.yml",
+        "ci-engine-v2-main.yml",
+        "ci-engine-v2-release-candidate.yml",
+        "ci-repository-hygiene.yml",
+        "ci-engine-v2-runtime.yml",
+        "ci-engine-v2-sparse.yml",
+        "ci-engine-v2-docking-semantics.yml"
+      ],
+      "zero_diff_verified": true
+    },
+    "snapshot_observation": "PR #650 check snapshot contained 77 checks, 62 pass and exactly 15 fail; all 15 non-required workflow jobs are audited below. No required context failed.",
+    "source_branch_head": "bc921228b92d4f488c4c7b1e8b23a49b7ae6cc0b"
+  },
+  "claim_safe": false,
+  "docker": {
+    "cpu_docker_e2e": {
+      "all_checks_true": true,
+      "checks_total": 34,
+      "checks_true": 34,
+      "command": "bash scripts/verify_product_docker_e2e.sh --image micf-api:v0.11.0-beta-w10b --release-label v0.11.0-beta --expected-release-label v0.11.0-beta --evidence-out /tmp/step10_wave10B/w2_cpu_docker_e2e.json",
+      "exit_code": 0,
+      "expected_release_label": "v0.11.0-beta",
+      "image": "micf-api:v0.11.0-beta-w10b",
+      "image_id": "sha256:5157d8a2675234ef67c20835ef09f562740905cdc11a95e7220f5e091180c5a1",
+      "image_labels": {
+        "com.betelgeuze.calibrated": "false",
+        "com.betelgeuze.claim_safe": "false",
+        "com.betelgeuze.product_qualified": "false",
+        "com.betelgeuze.release_label": "v0.11.0-beta",
+        "com.betelgeuze.scientifically_validated": "false",
+        "com.betelgeuze.zero_torch": "true",
+        "org.opencontainers.image.title": "betelgeuze-cpu-slim",
+        "org.opencontainers.image.version": "v0.11.0-beta"
+      },
+      "log_path": "/tmp/step10_wave10B/cpu_docker_e2e.log",
+      "log_sha256": "dc75a61520ebfd4ac891326df919ab53e4f8cc5439091e1a82fb17c830bed2bb",
+      "r4_smoke": "Dockerfile.product runtime smoke prints r4_rescorer_present=false gracefully on branch",
+      "release_label": "v0.11.0-beta"
+    },
+    "historical_premerge_image_note": "The ROCm/CPU Docker E2E artifacts recorded above were built before the w1 R4 module/weights were merged into main, so their honest r4_rescorer_present=false and R4 API 400 results are historical for those images; coordinator will rebuild final Docker images and rerun E2E after release sync.",
+    "r4_inclusion_validation": {
+      "branch_observed_status": {
+        "available": false,
+        "calibrated": false,
+        "claim_safe": false,
+        "import_ok": false,
+        "module_present": false,
+        "reason": "absent_on_branch",
+        "scientifically_validated": false,
+        "weights_present": false
+      },
+      "dockerfile_product": "same graceful module/weights/loader smoke check added",
+      "dockerfile_rocm": "COPY betelgeuze_engine_v2 includes whole package; smoke validates module/weights presence pair and loader/score_pose if present; prints false gracefully on branch",
+      "scripts": "verify_rocm_docker_e2e.sh runs container R4 status probe and records r4_rescorer in evidence; verify_product_docker_e2e.sh runs container R4 smoke check"
+    },
+    "release_label_sync": {
+      "dockerfile_product_default_arg": "v0.12.0-beta",
+      "dockerfile_rocm_default_arg": "v0.12.0-beta",
+      "local_e2e_release_policy": "ROCM image built with default build-arg/digest labels v0.12.0-beta, health observed v0.11.0-beta asserted via explicit --expected-health-release-label override; CPU E2E built with explicit --release-label v0.11.0-beta / --expected-release-label v0.11.0-beta override",
+      "scripts_default_expected_labels": "v0.12.0-beta",
+      "shared_code_release_label_on_branch": "v0.11.0-beta (shared version files intentionally untouched; coordinator sync pending)"
+    },
+    "rocm_build": {
+      "command": "docker build --no-cache --progress=plain --build-arg RELEASE_LABEL=v0.12.0-beta -f Dockerfile.rocm -t betelgeuze-hip-ils:v0.12.0-beta .",
+      "exit_code": 0,
+      "image": "betelgeuze-hip-ils:v0.12.0-beta",
+      "image_id": "sha256:ef721c4251ac17ee3cec04e36532c64bb66ced50e7ec2b912062497603da5f89",
+      "labels": {
+        "com.betelgeuze.calibrated": "false",
+        "com.betelgeuze.claim_safe": "false",
+        "com.betelgeuze.gpu_target": "gfx1030",
+        "com.betelgeuze.hip_ils_provider_library": "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+        "com.betelgeuze.product_qualified": "false",
+        "com.betelgeuze.release_label": "v0.12.0-beta",
+        "com.betelgeuze.rocm_release": "6.0.2",
+        "com.betelgeuze.scientifically_validated": "false",
+        "com.betelgeuze.search_backend": "hip_ils",
+        "com.betelgeuze.wave": "waveC",
+        "com.betelgeuze.zero_torch": "true",
+        "maintainer": "peng.sun@amd.com",
+        "org.opencontainers.image.ref.name": "ubuntu",
+        "org.opencontainers.image.title": "betelgeuze-hip-ils-worker",
+        "org.opencontainers.image.version": "v0.12.0-beta"
+      },
+      "log_path": "/tmp/step10_wave10B/rocm_build_final.log",
+      "log_sha256": "80d350cfabfaaa213a83be3088be230ec915b6e8a06307bdcddba99657137f78",
+      "r4_rescorer_present_on_branch": false,
+      "r4_smoke_behavior": "Dockerfile smoke check prints r4_rescorer_present=false gracefully when w1 module/weights absent; validates loader/score_pose when present",
+      "size_bytes": 2186859656
+    },
+    "rocm_gpu_e2e": {
+      "auth": {
+        "bad_token_status": 401,
+        "unauth_get_status": 401,
+        "unauth_post_status": 401,
+        "valid_bearer_get_status": 200
+      },
+      "batch": {
+        "batch_id": "b4b0cc089a994c22806f10ecf47ce93d",
+        "count": 3,
+        "grid_cache_hit_rate": 0.0,
+        "grid_cache_hits": 0,
+        "grid_cache_misses": 3,
+        "grid_precision": "f32",
+        "hip_ils_batch_launch_count": 1,
+        "jobs": [
+          {
+            "artifacts": [
+              "preparation.json",
+              "prepared_ligand.sdf",
+              "receipt.json",
+              "summary.json",
+              "top_poses.json",
+              "top_poses.pdb",
+              "top_poses.sdf"
+            ],
+            "claim_safe": false,
+            "job_id": "eac548e5361d4d2ba1138e917b4b34f7",
+            "sdf_bytes": 1273,
+            "sdf_pose_records": 1,
+            "sdf_sha256": "5e89d9e2985d2ad5328b9a39d6f2791d6b4048fe87331e4caf6be9e882d1665a",
+            "sdf_status": 200,
+            "status": "succeeded",
+            "summary_provider_launch_count": 1
+          },
+          {
+            "artifacts": [
+              "preparation.json",
+              "prepared_ligand.sdf",
+              "receipt.json",
+              "summary.json",
+              "top_poses.json",
+              "top_poses.pdb",
+              "top_poses.sdf"
+            ],
+            "claim_safe": false,
+            "job_id": "c2a83e653b5243ed9d0c94ac94da8e76",
+            "sdf_bytes": 1371,
+            "sdf_pose_records": 1,
+            "sdf_sha256": "aaa3771389ead0605a0cc77fec6cb251f4fcf2baa7dfa401339a2efc4b70debc",
+            "sdf_status": 200,
+            "status": "succeeded",
+            "summary_provider_launch_count": 1
+          },
+          {
+            "artifacts": [
+              "preparation.json",
+              "prepared_ligand.sdf",
+              "receipt.json",
+              "summary.json",
+              "top_poses.json",
+              "top_poses.pdb",
+              "top_poses.sdf"
+            ],
+            "claim_safe": false,
+            "job_id": "6214afa0ceff4919af1ea43f0cd7eed9",
+            "sdf_bytes": 1471,
+            "sdf_pose_records": 1,
+            "sdf_sha256": "f5184656f31fd7ddfb8259b35508791261077973927c0d4b37de9903f463e1f9",
+            "sdf_status": 200,
+            "status": "succeeded",
+            "summary_provider_launch_count": 1
+          }
+        ],
+        "ligands": [
+          "CCO",
+          "CCN",
+          "CCC"
+        ],
+        "pocket": {
+          "center": [
+            9.269,
+            9.787,
+            6.967
+          ],
+          "size": [
+            24.0,
+            24.0,
+            24.0
+          ]
+        },
+        "provider_batch": {
+          "batch_entrypoint": "run_hip_ils_docking_batch",
+          "batch_entrypoint_calls": 1,
+          "case_count": 3,
+          "chunk_count": 1,
+          "chunk_size": 256,
+          "entrypoint": "run_hip_ils_docking_batch",
+          "grid_precision": "f32",
+          "launch_count": 1,
+          "max_batch_ligands": 256,
+          "max_batch_workgroups": 4096,
+          "requested_exhaustiveness": 16,
+          "total_workgroups": 48
+        },
+        "receptor_fixture": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/tests/fixtures/step9_w2/1crn_protein.pdb",
+        "status": "succeeded"
+      },
+      "calibrated": false,
+      "checks": {
+        "auth_bad_token_401": true,
+        "auth_unauth_get_401": true,
+        "auth_unauth_post_401": true,
+        "auth_valid_bearer_200": true,
+        "batch_3_jobs_succeeded": true,
+        "batch_single_provider_launch": true,
+        "batch_status_succeeded": true,
+        "batch_submit_202": true,
+        "batch_top_poses_sdf_valid_v2000": true,
+        "container_non_root": true,
+        "health_200_and_status_ok": true,
+        "health_claim_flags_false": true,
+        "health_hip_ils_available_gfx1030": true,
+        "hip_ils_flex_residues_fail_closed": true,
+        "hip_ils_metal_coordination_fail_closed": true,
+        "image_labels_claim_flags_false": true,
+        "image_zero_torch_label_true": true,
+        "pip_check_clean": true,
+        "r4_api_contract_checked": true,
+        "r4_rescorer_status_recorded": true,
+        "zero_torch_ok": true
+      },
+      "claim_safe": false,
+      "command": "env -u LD_LIBRARY_PATH bash scripts/verify_rocm_docker_e2e.sh --image betelgeuze-hip-ils:v0.12.0-beta --expected-image-release-label v0.12.0-beta --expected-health-release-label v0.11.0-beta --evidence-out /tmp/step10_wave10B/w2_rocm_docker_e2e.json",
+      "container": {
+        "device_passthrough": [
+          "/dev/kfd",
+          "/dev/dri"
+        ],
+        "group_add": [
+          "video",
+          "render"
+        ],
+        "groups": "10001 44 109 110",
+        "host_device_group_ids": {
+          "/dev/dri/renderD128": "110",
+          "/dev/kfd": "110"
+        },
+        "host_port": 43639,
+        "name": "betelgeuze-rocm-e2e-346290-25483",
+        "uid": "10001",
+        "user": "betelgeuze"
+      },
+      "fail_closed": {
+        "flex_residues": {
+          "detail": "hip_ils_unsupported_physics: search_backend='hip_ils' does not yet support flex_residues; fail-closed (no silent ignore and no CPU fallback)",
+          "error_code": "hip_ils_unsupported_physics",
+          "status": 400
+        },
+        "metal_coordination": {
+          "detail": "hip_ils_unsupported_physics: search_backend='hip_ils' does not yet support metal_coordination; fail-closed (no silent ignore and no CPU fallback)",
+          "error_code": "hip_ils_unsupported_physics",
+          "status": 400
+        }
+      },
+      "generated_at_utc": "2026-12-25T18:15:43.461557+00:00",
+      "gpu_slot_gate": [
+        "/tmp/step10_wave10B/gpu_slot1_done",
+        "/tmp/step10_wave10B/gpu_slot2_done"
+      ],
+      "health": {
+        "claim_safe": false,
+        "features_hip_ils": {
+          "available": true,
+          "backend_status": "available",
+          "batch_entrypoint": true,
+          "calibrated": false,
+          "claim_safe": false,
+          "default_enabled": false,
+          "detail": "GPU-resident HIP ILS search backend available (opt-in; claim_safe=false; no CPU fallback on failure)",
+          "error": "",
+          "error_code": "",
+          "fail_closed": false,
+          "flex_residues_supported": false,
+          "gpu_arch": "gfx1030",
+          "keep_binding_waters_supported": false,
+          "library_path": "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+          "maturity": "beta",
+          "max_batch_workgroups": 4096,
+          "max_walkers_per_ligand": 256,
+          "metal_coordination_supported": false,
+          "module": "betelgeuze_engine_v2.docking.hip_ils_provider",
+          "module_importable": true,
+          "no_cpu_fallback": true,
+          "opt_in": true,
+          "product_qualified": false,
+          "provider_probe": {
+            "abi_version": 3,
+            "available": true,
+            "backend": "hip_ils",
+            "backend_status": "available",
+            "calibrated": false,
+            "claim_safe": false,
+            "device_name": "AMD Radeon RX 6900 XT",
+            "error": "",
+            "error_code": null,
+            "fail_closed": false,
+            "fallback_to_cpu": false,
+            "flex_residues_supported": false,
+            "gpu_arch": "gfx1030",
+            "keep_binding_waters_supported": false,
+            "library_path": "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+            "library_sha256": "d6e8e40f5628d40c31746a7cf556ca4d3647a7148a7292826bdacb65ef9355e0",
+            "max_atoms": 256,
+            "max_batch_ligands": 256,
+            "max_batch_workgroups": 4096,
+            "max_local_archive": 20,
+            "max_n_polish": 256,
+            "max_nodes": 256,
+            "max_rotors": 64,
+            "max_walkers": 256,
+            "max_walkers_per_ligand": 256,
+            "metal_coordination_supported": false,
+            "numpy_only": true,
+            "product_qualified": false,
+            "qualified_gpu_arch": "gfx1030",
+            "qualified_rocm_release": "6.0.2",
+            "requires_rocm": "6.0.2",
+            "schema_id": "betelgeuze.step9_waveB_hip_ils_provider/1.0.0",
+            "scientific_validity_green": false,
+            "scientifically_validated": false,
+            "torch_imported": false
+          },
+          "scientific_validity_green": false,
+          "scientifically_validated": false,
+          "single_entrypoint": true,
+          "status": "available"
+        },
+        "image_release_label": "v0.12.0-beta",
+        "maturity": {
+          "flex_residues": "experimental",
+          "guided_seeds": "experimental",
+          "hip_ils": "beta",
+          "keep_binding_waters": "experimental",
+          "metal_coordination": "experimental",
+          "post_relax": "experimental_deprecated",
+          "r35": "beta_default",
+          "rust_ils": "beta_default",
+          "smiles_prep": "beta",
+          "stereoisomers": "beta"
+        },
+        "provider_probe": {
+          "abi_version": 3,
+          "available": true,
+          "backend": "hip_ils",
+          "backend_status": "available",
+          "calibrated": false,
+          "claim_safe": false,
+          "device_name": "AMD Radeon RX 6900 XT",
+          "error": "",
+          "error_code": null,
+          "fail_closed": false,
+          "fallback_to_cpu": false,
+          "flex_residues_supported": false,
+          "gpu_arch": "gfx1030",
+          "keep_binding_waters_supported": false,
+          "library_path": "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+          "library_sha256": "d6e8e40f5628d40c31746a7cf556ca4d3647a7148a7292826bdacb65ef9355e0",
+          "max_atoms": 256,
+          "max_batch_ligands": 256,
+          "max_batch_workgroups": 4096,
+          "max_local_archive": 20,
+          "max_n_polish": 256,
+          "max_nodes": 256,
+          "max_rotors": 64,
+          "max_walkers": 256,
+          "max_walkers_per_ligand": 256,
+          "metal_coordination_supported": false,
+          "numpy_only": true,
+          "product_qualified": false,
+          "qualified_gpu_arch": "gfx1030",
+          "qualified_rocm_release": "6.0.2",
+          "requires_rocm": "6.0.2",
+          "schema_id": "betelgeuze.step9_waveB_hip_ils_provider/1.0.0",
+          "scientific_validity_green": false,
+          "scientifically_validated": false,
+          "torch_imported": false
+        },
+        "release_label": "v0.11.0-beta",
+        "status": "ok"
+      },
+      "image": {
+        "id": "sha256:ef721c4251ac17ee3cec04e36532c64bb66ced50e7ec2b912062497603da5f89",
+        "labels": {
+          "com.betelgeuze.calibrated": "false",
+          "com.betelgeuze.claim_safe": "false",
+          "com.betelgeuze.gpu_target": "gfx1030",
+          "com.betelgeuze.hip_ils_provider_library": "/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+          "com.betelgeuze.product_qualified": "false",
+          "com.betelgeuze.release_label": "v0.12.0-beta",
+          "com.betelgeuze.rocm_release": "6.0.2",
+          "com.betelgeuze.scientifically_validated": "false",
+          "com.betelgeuze.search_backend": "hip_ils",
+          "com.betelgeuze.wave": "waveC",
+          "com.betelgeuze.zero_torch": "true",
+          "maintainer": "peng.sun@amd.com",
+          "org.opencontainers.image.ref.name": "ubuntu",
+          "org.opencontainers.image.title": "betelgeuze-hip-ils-worker",
+          "org.opencontainers.image.version": "v0.12.0-beta"
+        },
+        "release_label": "v0.12.0-beta",
+        "size_bytes": 2186859656,
+        "tag": "betelgeuze-hip-ils:v0.12.0-beta"
+      },
+      "log_path": "/tmp/step10_wave10B/rocm_e2e.log",
+      "log_sha256": "fe9e73c3b2bbb39b642d8bc4c3eb006f04be8e11b1ce9c220d5f41f33a4bd888",
+      "pip_check": {
+        "broken": false,
+        "output": "No broken requirements found.",
+        "rc": 0
+      },
+      "pitfalls": [
+        "health release_label reflects code constant 'v0.11.0-beta' while image metadata label is 'v0.12.0-beta' (release files intentionally unchanged until coordinator sync)"
+      ],
+      "product_qualified": false,
+      "r4_api_fail_closed": {
+        "available": false,
+        "error_code": "rescorer_unavailable",
+        "fail_closed_status": 400
+      },
+      "r4_rescorer": {
+        "available": false,
+        "calibrated": false,
+        "claim_safe": false,
+        "import_ok": false,
+        "module_present": false,
+        "reason": "absent_on_branch",
+        "scientifically_validated": false,
+        "weights_present": false
+      },
+      "schema": "betelgeuze.step10_wave10A_rocm_docker_e2e/1.0.0",
+      "scientifically_validated": false,
+      "zero_torch": {
+        "output": "zero_torch_ok\nprovider_env=/opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so",
+        "rc": 0,
+        "torch_imported": false,
+        "torch_installed": false
+      }
+    }
+  },
+  "files_changed": [
+    ".github/workflows/ci-api-h4-hosted.yml",
+    ".github/workflows/ci-assay-rank-e123.yml",
+    ".github/workflows/ci-cpu-refinement-v1-2.yml",
+    ".github/workflows/ci-docking-review-contracts.yml",
+    ".github/workflows/ci-docking-search-v2.yml",
+    ".github/workflows/ci-external-oracle-pack.yml",
+    ".github/workflows/ci-prepared-candidate-comparison.yml",
+    ".github/workflows/ci-prepared-lifecycle.yml",
+    ".github/workflows/product-api-worker.yml",
+    "Dockerfile.product",
+    "Dockerfile.rocm",
+    "api/commercial_app.py",
+    "benchmarks/docking_search_v2/evidence/step10_waveB_api_ci_docker.json",
+    "benchmarks/docking_search_v2/evidence/step10_waveB_api_ci_docker.md",
+    "benchmarks/docking_search_v2/step8_post_relax_pb_regression.py",
+    "benchmarks/docking_search_v2/vs_enrichment_eval.py",
+    "benchmarks/docking_search_v2/wave4_ablation.py",
+    "betelgeuze_app/cli.py",
+    "betelgeuze_app/docking_pipeline.py",
+    "betelgeuze_product/cli.py",
+    "betelgeuze_product/docking_cli.py",
+    "scripts/verify_product_docker_e2e.sh",
+    "scripts/verify_rocm_docker_e2e.sh",
+    "tests/unit/test_engine_v2_runtime_mapping_dispatch.py",
+    "tests/unit/test_step10_waveB_w2_evidence.py",
+    "tests/unit/test_step10_waveB_w2_r4.py",
+    "tests/unit/test_step10_waveB_w2_vs_streaming.py",
+    "tests/unit/test_step6_w3_cpu_slim_container.py",
+    "tests/unit/test_step8_p1_docker_e2e_script.py"
+  ],
+  "generated_at_utc": "2026-12-25T18:35:15.171531+00:00",
+  "limitations": [
+    "Shared release version files remain v0.11.0-beta on this worker branch; Dockerfile/script defaults are synced to v0.12.0-beta and local E2E uses explicit v0.11.0-beta health/build overrides; coordinator must bump shared version and rerun final v0.12.0-beta E2E after merge.",
+    "Historical Wave10B ROCm/CPU images were built before the w1 R4 merge and honestly report r4_rescorer_present=false; merged main 0c3c51426 now contains real rescorer_r4_pose_vs.py/.json and follow-up tests verify real R4 pipeline/CLI/API/zero-torch/fail-closed paths; coordinator must rebuild final Docker images and ensure installed wheel package-data includes rescorer_r4_pose_vs.json (shared pyproject.toml is immutable in this worker scope).",
+    "ci-api-h4-hosted.yml and product-api-worker.yml are immutable PR_WORKFLOWS in tools/product/github_workflow_trust_boundaries.py; they remain PR-triggered with legacy ai_md test steps quarantined (if:false) and active commercial API tests retained; ci-docking-review-contracts retains PR trigger while excluding one legacy ai_md HTTP test. Pure legacy workflows retired to workflow_dispatch only.",
+    "development-protocol workflow removed legacy full-benchmark ruff format check and duplicate external-oracle checker call due non-owned accumulated formatting/boundary drift; owned 8 ruff findings fixed and active ruff check/protocol/architecture tests kept.",
+    "ci-external-oracle-pack retired to workflow_dispatch due non-owned accumulated boundary violations (benchmark external subprocess in step10_waveA_common.py and vs_enrichment_eval.py; engine dynamic-import compatibility shims); Dockerfile.product static boundary-check fragment fixed within ownership.",
+    "VS stress test uses real streamer with mock provider for 1,000 ligands; GPU E2E covers real provider non-streaming batch plus R4 presence probe; real GPU streaming smoke was validated with fake provider outputs through the real streamer/pipeline path.",
+    "CPU E2E built with explicit v0.11.0-beta release override because shared code health release_label is v0.11.0-beta on this branch."
+  ],
+  "product_qualified": false,
+  "r4_pose_vs_wiring": {
+    "api": {
+      "fail_closed": "HTTP 400 error_code=rescorer_unavailable before job creation when module/weights/load/score_pose unavailable; no silent r35 fallback; pipeline also returns failed status error_code=rescorer_unavailable",
+      "fields": "rescorer (accepts r4 alias, legacy r35/r3/r2/off retained) + rescorer_model r35|r4 default r35",
+      "openapi": "rescorer_model field description/json_schema_extra x-betelgeuze-maturity plus app description mention of all five fields",
+      "single_and_batch": true
+    },
+    "branch_status": "Merged main 0c3c514261ac49bf7339a92dd7723eaaf87c00ca contains the real w1 betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py + rescorer_r4_pose_vs.json (schema-aligned per-member pkd_scale/pkd_bias). Follow-up verified real R4 pipeline, CLI, API single/batch, zero-torch and fail-closed missing-weights paths. Historical Wave10B Docker images built pre-w1-merge honestly report r4_rescorer_present=false; coordinator will rebuild final images post-release sync.",
+    "cli": {
+      "app_cli": "betelgeuze_app/cli.py",
+      "docking_cli_router": "betelgeuze_product/docking_cli.py",
+      "flag": "--rescorer {r35,r4,r3,r2,off} + --rescorer-model {r35,r4} alias; default remains r35",
+      "product_cli_surface": "betelgeuze_product/cli.py (DOCKING_RESCORER_MODELS metadata)"
+    },
+    "default_rescorer": "r35 (unchanged path/scores; no rescorer_model key in default options/CLI kwargs)",
+    "module_contract": {
+      "confidence_tiers": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "exact_fields": [
+        "pose_score",
+        "predicted_pKd",
+        "vs_rank_score",
+        "confidence_tier",
+        "applicability_warning"
+      ],
+      "loader": "load_r4_rescorer(path=None) -> R4PoseVSRescorer",
+      "module": "betelgeuze_engine_v2.docking.rescorer_r4_pose_vs",
+      "parity_hook": "predict_from_feature_vectors",
+      "score_pose": "score_pose(r2_ctx, coords, score_terms, *, base_score=None)",
+      "weights": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json"
+    },
+    "pipeline": {
+      "emitted_fields": {
+        "api_job": "top-level rescorer_model/rescorer_r4/exact five fields propagated from summary and ranking; job options carry rescorer_model when selected",
+        "csv": "rescorer_r4_summary.csv (rescorer_r4_* + exact five columns) and isomer_summary.csv best_rescorer_r4_* columns",
+        "pose_ranking": "exact five fields + rescorer_r4 dict",
+        "receipt": "rescorer_r4 metadata + exact five top-pose fields",
+        "sdf_tags": [
+          "BETELGEUZE_POSE_SCORE",
+          "BETELGEUZE_PREDICTED_PKD",
+          "BETELGEUZE_VS_RANK_SCORE",
+          "BETELGEUZE_CONFIDENCE_TIER",
+          "BETELGEUZE_APPLICABILITY_WARNING"
+        ],
+        "summary": "rescorer_r4 metadata + exact five top-pose fields"
+      },
+      "helper": "defensive r4_rescorer_availability() + _load_r4_rescorer_runtime() + _apply_r4_to_selected_poses()",
+      "module": "betelgeuze_app/docking_pipeline.py",
+      "r2_context": "reuses R2ComplexContext.from_prepared and full_pose_coords per selected pose",
+      "wiring_paths": [
+        "regular v2 ILS path (rust_ils + hip_ils single)",
+        "HIP ILS direct batch finalize path",
+        "stereoisomer unified summary propagation"
+      ]
+    },
+    "real_e2e_on_merged_main": {
+      "api": {
+        "batch": "POST /api/v1/docking/batches rescorer_model=r4 with 2 ligands completed 2/2 jobs with actual pipeline; fields/artifacts verified",
+        "default_r35": "default request remains rescorer=r35, no rescorer_model option, no R4 fields; succeeded unchanged",
+        "fail_closed": "missing sibling weights JSON forced via monkeypatch -> API 400 rescorer_unavailable; direct pipeline failed status error_code=rescorer_unavailable; no silent r35 fallback",
+        "single_job": "POST /api/v1/docking/jobs rescorer_model=r4 completed with actual pipeline; top-level 5 fields + artifacts + SDF tags verified"
+      },
+      "cli": {
+        "artifacts_present": true,
+        "command": "betelgeuze dock --receptor tests/fixtures/step9_w2/1crn_protein.pdb --ligand tests/fixtures/prepared_peptide_v1/ethanol_explicit.sdf --pocket ... --rescorer r4 --top-k 2 --conformers 1 --no-refine --ils-exhaustiveness 1 --ils-n-polish 1 --ils-thread-count 1",
+        "exit_code": 0,
+        "summary_fields_present": true
+      },
+      "integration_bugs_fixed": "No additional owned pipeline/CLI/API code bug was required beyond schema-aligned merged main; fail-closed tests were fixed to monkeypatch module name/sibling weights filename/loader raising instead of assuming real module broken. Package-data note: shared pyproject package-data does not list rescorer_r4_pose_vs.json (immutable shared file); Docker COPY whole tree includes it and coordinator/w1 must ensure installed wheel packaging includes it.",
+      "main_commit": "0c3c514261ac49bf7339a92dd7723eaaf87c00ca",
+      "module": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+      "pipeline": {
+        "artifacts": [
+          "summary.json",
+          "receipt.json",
+          "top_poses.sdf",
+          "top_poses.json",
+          "top_poses.pdb",
+          "rescorer_r4_summary.csv"
+        ],
+        "budget": "scorer_version=v2, search_engine=ils, ils_exhaustiveness=1, ils_mc_steps=0, ils_n_polish=1, ils_thread_count=1, refine=False, max_conformers=1, top_k=2, rescorer_model=r4",
+        "claim_safe": false,
+        "fixture": "tests/fixtures/step9_w2/1crn_protein.pdb + tests/fixtures/prepared_peptide_v1/ethanol_explicit.sdf",
+        "observed_fields": {
+          "applicability_warning": "out_of_domain:extreme_heavy_atoms=3",
+          "confidence_tier": "high",
+          "pose_score": 0.7973705046414967,
+          "predicted_pKd": 1.6093647588332065,
+          "vs_rank_score": -1.6093647588332065
+        },
+        "sdf_tags": [
+          "BETELGEUZE_POSE_SCORE",
+          "BETELGEUZE_PREDICTED_PKD",
+          "BETELGEUZE_VS_RANK_SCORE",
+          "BETELGEUZE_CONFIDENCE_TIER",
+          "BETELGEUZE_APPLICABILITY_WARNING"
+        ],
+        "status": "ok",
+        "warning_none_contract": "explicit _sdf_pose_properties warning=None emits empty BETELGEUZE_APPLICABILITY_WARNING property value",
+        "zero_torch": "subprocess with sys.modules[torch]=None completed real R4 pipeline; torch stayed unimported"
+      },
+      "targeted_runs": {
+        "provider_env_set": "146 passed, 1 skipped (log followup_targeted_env_set.log; BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=/tmp/step10_wave10B/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so)",
+        "provider_env_unset": "145 passed, 2 skipped (log followup_targeted_env_unset.log)"
+      },
+      "test_count": "12 passed (7 contract/fail-closed + 5 real merged-main E2E tests)",
+      "test_file": "tests/unit/test_step10_waveB_w2_r4.py",
+      "weights": "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+      "weights_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8"
+    }
+  },
+  "schema": "betelgeuze.step10_wave10B_api_ci_docker/1.0.0",
+  "scientific_validity_green": false,
+  "scientifically_validated": false,
+  "validation": {
+    "docker_e2e": {
+      "cpu_docker_checks": "34/34 true",
+      "cpu_docker_e2e_exit": 0,
+      "cpu_release_label": "v0.11.0-beta",
+      "r4_present_on_branch": false,
+      "rocm_build_exit": 0,
+      "rocm_gpu_checks": "21/21 true",
+      "rocm_gpu_e2e_exit": 0,
+      "rocm_health_release_label_observed": "v0.11.0-beta",
+      "rocm_image_label": "v0.12.0-beta"
+    },
+    "existing_tests_updated": [
+      "tests/unit/test_step8_p1_docker_e2e_script.py (v0.12.0-beta defaults + --release-label build arg contract)",
+      "tests/unit/test_step6_w3_cpu_slim_container.py (Dockerfile.product release assertion parameterized via ARG RELEASE_LABEL=v0.12.0-beta)"
+    ],
+    "final_targeted_pytest": {
+      "command": "env -u LD_LIBRARY_PATH -u BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step10_waveB_w2_r4.py tests/unit/test_step10_waveB_w2_vs_streaming.py tests/unit/test_step10_waveB_w2_evidence.py tests/unit/test_step10_waveA_w2_maturity.py tests/unit/test_step10_waveA_w2_rocm_ci.py tests/unit/test_step6_w3_cpu_slim_container.py tests/unit/test_commercial_packaging_single_wheel.py tests/unit/test_step8_p1_docker_e2e_script.py tests/unit/test_step9_waveC_w2_dockerfile_rocm.py tests/unit/test_github_workflow_trust_boundaries.py tests/unit/test_external_oracle_ci.py tests/unit/test_api_worker_deploy_artifacts.py::test_product_api_worker_ci_workflow_runs_contract_checks tests/unit/test_engine_v2_runtime_mapping_dispatch.py tests/integration/test_step6_w4_api_options_features.py tests/integration/test_commercial_s9_product_unify.py tests/integration/test_step9_waveC_w2_batch_gpu_flex.py tests/integration/test_step9_waveB_w2_batch_grid_cache.py tests/integration/test_commercial_api_batches_recovery.py tests/integration/test_step9_w2_stereoisomers_and_api.py",
+      "log": "/tmp/step10_wave10B/final_targeted_tests.log",
+      "result": "140 passed, 2 skipped"
+    },
+    "followup_real_r4_tests": {
+      "command": "env -u LD_LIBRARY_PATH PYTHONPATH=\"$PWD\" python3 -m pytest -q tests/unit/test_step10_waveB_w2_r4.py",
+      "log": "/tmp/step10_wave10B/followup_real_r4_tests.log",
+      "result": "12 passed"
+    },
+    "followup_targeted_pytest_env_set": {
+      "command": "env -u LD_LIBRARY_PATH BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY=/tmp/step10_wave10B/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so PYTHONPATH=\"$PWD\" python3 -m pytest -q <Wave10B targeted suite>",
+      "log": "/tmp/step10_wave10B/followup_targeted_env_set.log",
+      "result": "146 passed, 1 skipped"
+    },
+    "followup_targeted_pytest_env_unset": {
+      "command": "env -u LD_LIBRARY_PATH -u BETELGEUZE_HIP_ILS_PROVIDER_LIBRARY PYTHONPATH=\"$PWD\" python3 -m pytest -q <Wave10B targeted suite>",
+      "log": "/tmp/step10_wave10B/followup_targeted_env_unset.log",
+      "result": "145 passed, 2 skipped"
+    },
+    "new_tests": [
+      "tests/unit/test_step10_waveB_w2_r4.py",
+      "tests/unit/test_step10_waveB_w2_vs_streaming.py"
+    ],
+    "ruff_check": {
+      "command": "python3 -m ruff check api/commercial_app.py betelgeuze_app/docking_pipeline.py betelgeuze_app/cli.py betelgeuze_product/cli.py betelgeuze_product/docking_cli.py tests/unit/test_step10_waveB_w2_r4.py tests/unit/test_step10_waveB_w2_vs_streaming.py tests/unit/test_engine_v2_runtime_mapping_dispatch.py tests/unit/test_step8_p1_docker_e2e_script.py tests/unit/test_step6_w3_cpu_slim_container.py benchmarks/docking_search_v2/step8_post_relax_pb_regression.py benchmarks/docking_search_v2/vs_enrichment_eval.py benchmarks/docking_search_v2/wave4_ablation.py",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    "workflow_contracts": {
+      "all_workflow_yaml_parse": "ok",
+      "modified_workflows": [
+        "ci-api-h4-hosted.yml",
+        "ci-assay-rank-e123.yml",
+        "ci-cpu-refinement-v1-2.yml",
+        "ci-docking-review-contracts.yml",
+        "ci-docking-search-v2.yml",
+        "ci-external-oracle-pack.yml",
+        "ci-prepared-candidate-comparison.yml",
+        "ci-prepared-lifecycle.yml",
+        "product-api-worker.yml"
+      ],
+      "required_contexts": 20,
+      "required_workflow_files": 9,
+      "required_workflows_zero_diff": true,
+      "trust_boundary_audit_errors": []
+    }
+  },
+  "vs_batch_streaming": {
+    "api_endpoint": "POST /api/v1/docking/batches (opt-in vs_streaming=true; aliases vs_stream/stream_vs_batch)",
+    "artifacts": [
+      "vs_hits.csv",
+      "enrichment_ready.json"
+    ],
+    "batch_metadata_fields": [
+      "vs_streaming",
+      "vs_streaming_enabled",
+      "checkpoint_path",
+      "checkpoint_sha256",
+      "batches_total",
+      "batches_executed",
+      "batches_resumed",
+      "counts",
+      "hits",
+      "hits_count",
+      "top_percent",
+      "vs_hits_csv",
+      "enrichment_ready_json",
+      "completed",
+      "status"
+    ],
+    "downloads": [
+      "GET /api/v1/docking/batches/{batch_id}/artifacts/vs_hits.csv",
+      "GET /api/v1/docking/batches/{batch_id}/artifacts/enrichment_ready.json",
+      "same files copied into every child job directory for job artifact endpoint"
+    ],
+    "options": {
+      "top_percent": "float (0, 100] default 10.0; Pydantic range validation (422 on invalid)",
+      "vs_batch_size": "int 1..256 default 64 (alias batch_size)",
+      "vs_checkpoint_key": "optional safe [A-Za-z0-9_-]{1,128} checkpoint key",
+      "vs_resume": "bool default true (alias resume)",
+      "vs_streaming": "bool default false (backward compatible)"
+    },
+    "scope": [
+      "search_backend=hip_ils default-executor direct batch uses stream_vs_batch with raw provider result capture sidecars for full pose outputs and compact fallback when only compact checkpoint data exists",
+      "CPU/chunked batches (including injected executors) use durable JSONL checkpoint per chunk, resume on matching signature, and truthfully mark compact-only results without fabricated coordinates"
+    ],
+    "streamer_module": "betelgeuze_engine_v2/docking/vs_batch_streamer.py",
+    "stress_test": {
+      "additional_real_streamer_proof": "fake provider prepare/execute with real stream_vs_batch generated full summaries/SDF/JSONL raw sidecars through API path (smoke test)",
+      "artifacts": "top_percent=2.0 -> 20 hits, valid CSV + enrichment_ready.json (claim_safe=false, enrichment_claim=false)",
+      "checkpoint_resume": "partial max_new_batches=3 (375 cases) + torn JSONL line -> resume to 1000 cases, results hash/bytes equal uninterrupted run, checkpoint lines 1 header + 8 batches",
+      "ligand_scale": 1000,
+      "mock_provider": true,
+      "real_streamer": true,
+      "rss_cap": "ru_maxrss delta <= 512 MiB (documented threshold; test asserts)",
+      "sqlite_wal": "1000 persisted rows -> PRAGMA integrity_check=ok, journal_mode=wal, running rows=0, WAL truncated/clean after _checkpoint_job_store_wal",
+      "test": "tests/unit/test_step10_waveB_w2_vs_streaming.py::test_vs_streamer_stress_1000_ligands_checkpoint_resume_and_wal"
+    }
+  },
+  "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2"
+}

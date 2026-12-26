@@ -22,7 +22,7 @@
     <div class="top-left">
       <div class="logo-icon">⚛</div>
       <h1>MD Dynamics Viewer</h1>
-      <span class="version-badge">v0.11.0-beta · Public Beta</span>
+      <span class="version-badge">v0.12.0-beta · Public Beta</span>
     </div>
     <div class="top-right">
       <select id="bundleSurfaceSelect" class="top-select" title="surface-label별 bundle 전환">
@@ -168,8 +168,8 @@
 
       <!-- Commercial docking panel: driven by commercial_bridge.js -->
       <div class="panel-section" id="dockingPanel">
-        <h3 class="panel-title">도킹 (v0.11.0-beta · Public Beta · 로컬 API)</h3>
-        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.11.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
+        <h3 class="panel-title">도킹 (v0.12.0-beta · Public Beta · 로컬 API)</h3>
+        <div id="dockingHonestyBanner" class="status-banner muted">Betelgeuze v0.12.0-beta · Public Beta · claim_safe=False · research prototype; not a validated binding-affinity claim</div>
         <div id="dockingHealthBadge" class="status-banner muted">API 확인 중...</div>
         <div class="control-group">
           <label for="dockingApiToken">API Token (선택, Bearer)</label>
@@ -227,6 +227,9 @@
         <div id="dockingJobStatus" class="status-banner muted">대기 중</div>
         <div id="dockingSummary" class="docking-summary"></div>
         <div id="dockingPoseDetail" class="docking-pose-detail" aria-live="polite"></div>
+        <div id="r4AffinityDisplay" class="r4-affinity-display" aria-live="polite"></div>
+        <label class="docking-checkbox-label"><input type="checkbox" id="flexBeforeAfterToggle" checked/> Flex sidechain before/after</label>
+        <div id="flexBeforeAfterPanel" class="flex-before-after" aria-live="polite"></div>
         <div id="dockingScorePlot" class="docking-score-plot" style="display:none;height:180px;"></div>
         <div id="dockingArtifactList" class="docking-artifact-list" data-primary-sdf="top_poses.sdf" data-primary-sdf-label="SDF 다운로드 (결합차수·점수 포함)"></div>
         <div class="measure-tools docking-compare-tools">
@@ -271,6 +274,11 @@
                   <th scope="col">Charge</th>
                   <th scope="col">Stereoisomers</th>
                   <th scope="col">Top-1 score</th>
+                  <th scope="col">Pose score</th>
+                  <th scope="col">Predicted pKd</th>
+                  <th scope="col">VS rank score</th>
+                  <th scope="col">Confidence</th>
+                  <th scope="col">Applicability warning</th>
                   <th scope="col">Status</th>
                   <th scope="col">Job</th>
                 </tr>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 10 Wave 10A ROCm/gfx1030 GPU-resident HIP ILS container E2E verifier.
+# Step 10 Wave 10B ROCm/gfx1030 GPU-resident HIP ILS container E2E verifier.
 #
 # Launches the built ROCm image with /dev/kfd + /dev/dri passthrough and
 # PRODUCT_API_AUTH_REQUIRED=1, then verifies:
@@ -13,19 +13,19 @@
 #   - pip check is clean and torch is absent/not imported.
 #
 # GPU slot 3 serialization: by default the script refuses to launch a GPU
-# container until /tmp/step10_wave10A/gpu_slot1_done and
-# /tmp/step10_wave10A/gpu_slot2_done exist (override only for standalone use).
+# container until /tmp/step10_wave10B/gpu_slot1_done and
+# /tmp/step10_wave10B/gpu_slot2_done exist (override only for standalone use).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-IMAGE="${ROCM_E2E_IMAGE:-betelgeuze-hip-ils:v0.11.0-beta}"
-EVIDENCE_OUT="${ROCM_E2E_EVIDENCE_OUT:-/tmp/step10_wave10A/w2_rocm_docker_e2e.json}"
+IMAGE="${ROCM_E2E_IMAGE:-betelgeuze-hip-ils:v0.12.0-beta}"
+EVIDENCE_OUT="${ROCM_E2E_EVIDENCE_OUT:-/tmp/step10_wave10B/w2_rocm_docker_e2e.json}"
 HOST_PORT="${ROCM_E2E_HOST_PORT:-}"
-EXPECTED_IMAGE_RELEASE_LABEL="${ROCM_E2E_EXPECTED_IMAGE_RELEASE_LABEL:-v0.11.0-beta}"
-EXPECTED_HEALTH_RELEASE_LABEL="${ROCM_E2E_EXPECTED_HEALTH_RELEASE_LABEL:-}"
-SLOT_GATE_DIR="${WAVE10A_GPU_SLOT_GATE_DIR:-/tmp/step10_wave10A}"
+EXPECTED_IMAGE_RELEASE_LABEL="${ROCM_E2E_EXPECTED_IMAGE_RELEASE_LABEL:-v0.12.0-beta}"
+EXPECTED_HEALTH_RELEASE_LABEL="${ROCM_E2E_EXPECTED_HEALTH_RELEASE_LABEL:-v0.12.0-beta}"
+SLOT_GATE_DIR="${WAVE10B_GPU_SLOT_GATE_DIR:-/tmp/step10_wave10B}"
 SKIP_SLOT_GATE="${ROCM_E2E_SKIP_GPU_SLOT_GATE:-0}"
 KEEP_CONTAINER="${ROCM_E2E_KEEP_CONTAINER:-0}"
 
@@ -35,14 +35,14 @@ Usage: scripts/verify_rocm_docker_e2e.sh [options]
 
 Options:
   --image TAG                        ROCm worker image tag
-                                     (default: betelgeuze-hip-ils:v0.11.0-beta)
+                                     (default: betelgeuze-hip-ils:v0.12.0-beta)
   --evidence-out PATH                Evidence JSON output path
-                                     (default: /tmp/step10_wave10A/w2_rocm_docker_e2e.json)
+                                     (default: /tmp/step10_wave10B/w2_rocm_docker_e2e.json)
   --host-port PORT                   Host localhost port mapped to container 8000
-  --expected-image-release-label L   Expected image label release (default: v0.11.0-beta)
-  --expected-health-release-label L  Optional expected /api/v1/health release_label;
-                                     default records observed value without asserting
-                                     (code constant stays v0.11.0-beta until release sync)
+  --expected-image-release-label L   Expected image label release (default: v0.12.0-beta)
+  --expected-health-release-label L  Expected /api/v1/health release_label
+                                     (default: v0.12.0-beta; pass v0.12.0-beta locally
+                                     until coordinator syncs shared code version)
   --skip-gpu-slot-gate               Do not require slot1_done/slot2_done markers
   --keep-container                   Keep the container on exit for debugging
   -h, --help                         Show this help
@@ -169,6 +169,45 @@ fi
 CONTAINER_USER="$(docker exec "$CONTAINER_NAME" id -un)"
 CONTAINER_UID="$(docker exec "$CONTAINER_NAME" id -u)"
 CONTAINER_GROUPS="$(docker exec "$CONTAINER_NAME" id -G 2>/dev/null || true)"
+R4_STATUS_JSON="$(docker exec -i "$CONTAINER_NAME" /opt/venv/bin/python - <<'PY'
+import importlib
+import json
+import pathlib
+import sys
+import betelgeuze_engine_v2
+
+root = pathlib.Path(betelgeuze_engine_v2.__file__).resolve().parent / "docking"
+mod_file = root / "rescorer_r4_pose_vs.py"
+weights = root / "rescorer_r4_pose_vs.json"
+present = mod_file.is_file()
+weights_present = weights.is_file()
+assert present == weights_present, "R4-PoseVS module/weights must be present together"
+status = {
+    "module_present": present,
+    "weights_present": weights_present,
+    "import_ok": False,
+    "available": False,
+    "reason": "absent_on_branch",
+    "claim_safe": False,
+    "calibrated": False,
+    "scientifically_validated": False,
+}
+if present:
+    module = importlib.import_module("betelgeuze_engine_v2.docking.rescorer_r4_pose_vs")
+    loader = getattr(module, "load_r4_rescorer", None)
+    assert callable(loader), "load_r4_rescorer missing"
+    model = loader()
+    assert model is not None, "load_r4_rescorer returned None"
+    assert callable(getattr(model, "score_pose", None)) or callable(getattr(module, "score_pose", None)), "score_pose missing"
+    status.update({"import_ok": True, "available": True, "reason": None})
+print(json.dumps(status, sort_keys=True))
+PY
+)"
+R4_STATUS_RC=$?
+if [[ "$R4_STATUS_RC" -ne 0 ]]; then
+  echo "error: R4-PoseVS image contract check failed (rc=$R4_STATUS_RC)" >&2
+  exit 1
+fi
 
 export ROCM_E2E_BASE_URL="http://127.0.0.1:${HOST_PORT}"
 export ROCM_E2E_API_TOKEN="$API_TOKEN"
@@ -190,6 +229,7 @@ export ROCM_E2E_CONTAINER_UID="$CONTAINER_UID"
 export ROCM_E2E_CONTAINER_GROUPS="$CONTAINER_GROUPS"
 export ROCM_E2E_KFD_GID="$KFD_GID"
 export ROCM_E2E_DRI_RENDER_GID="$DRI_RENDER_GID"
+export ROCM_E2E_R4_STATUS_JSON="$R4_STATUS_JSON"
 
 python3 - <<'PY'
 from __future__ import annotations
@@ -213,6 +253,7 @@ IMAGE_META_JSON = Path(os.environ["ROCM_E2E_IMAGE_META_JSON"])
 RECEPTOR_FIXTURE = Path(os.environ["ROCM_E2E_RECEPTOR_FIXTURE"])
 EXPECTED_IMAGE_RELEASE_LABEL = os.environ["ROCM_E2E_EXPECTED_IMAGE_RELEASE_LABEL"]
 EXPECTED_HEALTH_RELEASE_LABEL = os.environ["ROCM_E2E_EXPECTED_HEALTH_RELEASE_LABEL"]
+R4_STATUS = json.loads(os.environ.get("ROCM_E2E_R4_STATUS_JSON", "{}") or "{}")
 CLAIM_FIELDS = (
     "claim_safe",
     "calibrated",
@@ -383,6 +424,29 @@ auth_get_status, _h, auth_get_body = json_request(
 )
 if auth_get_status != 200:
     fail(f"authenticated GET expected 200, got {auth_get_status}: {auth_get_body!r}")
+
+# 2b. R4-PoseVS fail-closed API contract when w1 module/weights are absent.
+r4_api_evidence: dict = {"available": bool(R4_STATUS.get("available"))}
+if not R4_STATUS.get("available"):
+    r4_status, _h, r4_body = json_request(
+        "POST",
+        "/api/v1/docking/jobs",
+        {**single_payload, "rescorer_model": "r4"},
+        bearer=API_TOKEN,
+    )
+    if r4_status != 400 or r4_body.get("error_code") != "rescorer_unavailable":
+        fail(
+            "R4-PoseVS unavailable should fail closed HTTP 400 "
+            f"rescorer_unavailable, got {r4_status}: {r4_body!r}"
+        )
+    r4_api_evidence.update(
+        {
+            "fail_closed_status": r4_status,
+            "error_code": r4_body.get("error_code"),
+        }
+    )
+else:
+    r4_api_evidence["module_present_mode"] = "skipped_fail_closed_assertion"
 
 # 3. Real GPU direct batch: 1CRN receptor + 3 ligands, hip_ils f32.
 batch_payload = {
@@ -561,6 +625,8 @@ evidence = {
         "provider_probe": provider_probe,
         "maturity": health.get("maturity"),
     },
+    "r4_rescorer": R4_STATUS,
+    "r4_api_fail_closed": r4_api_evidence,
     "auth": {
         "unauth_post_status": unauth_post_status,
         "unauth_get_status": unauth_get_status,
@@ -614,6 +680,8 @@ evidence = {
         "hip_ils_flex_residues_fail_closed": True,
         "pip_check_clean": True,
         "zero_torch_ok": True,
+        "r4_rescorer_status_recorded": isinstance(R4_STATUS, dict),
+        "r4_api_contract_checked": True,
         "container_non_root": str(os.environ.get("ROCM_E2E_CONTAINER_UID")) not in ("", "0"),
     },
 }

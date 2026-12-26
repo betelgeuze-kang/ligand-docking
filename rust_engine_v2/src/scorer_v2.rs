@@ -17,15 +17,22 @@ const REC_FLAG_METAL: u8 = 1 << 3;
 const REC_FLAG_BINDING_WATER: u8 = 1 << 4;
 const MAX_CSR_GRID_CELLS: usize = 4_000_000;
 
-// Uncalibrated opt-in metal-coordination chelation constants (Angstrom/kcal).
-const METAL_COORD_R0: f64 = 2.15;
-const METAL_COORD_SIGMA: f64 = 0.55;
-const METAL_COORD_WELL_DEPTH: f64 = 2.5;
-const METAL_COORD_REP_START: f64 = 1.95;
-const METAL_COORD_REP_FLOOR: f64 = 1.20;
-const METAL_COORD_REP_DEPTH: f64 = 12.0;
-const METAL_COORD_CUTOFF_ON: f64 = 4.0;
-const METAL_COORD_CUTOFF_OFF: f64 = 5.0;
+// Wave 10B metal_coordination v2 (opt-in, uncalibrated geometric diagnostic):
+// smooth C1 coordination window optimum 1.95-2.45 A, decay to 0 at 2.80 A,
+// steep repulsive inner wall below 1.75 A, directional acute-angle penalty,
+// per-metal attractive cap -2.0 kcal/mol and total complex floor -3.0 kcal/mol.
+const METAL_V2_DEPTH: f64 = 1.8;
+const METAL_V2_OPT_LO: f64 = 1.95;
+const METAL_V2_OPT_HI: f64 = 2.45;
+const METAL_V2_CUTOFF: f64 = 2.80;
+const METAL_V2_INNER: f64 = 1.75;
+const METAL_V2_WALL_FLOOR: f64 = 1.20;
+const METAL_V2_WALL_DEPTH: f64 = 12.0;
+const METAL_V2_CAP_PER_METAL: f64 = 2.0;
+const METAL_V2_CAP_TOTAL: f64 = 3.0;
+const METAL_V2_DIR_COS_START: f64 = 0.0;
+const METAL_V2_DIR_COS_END: f64 = 0.8;
+const METAL_V2_RUNTIME_NEIGHBOR_CUTOFF: f64 = 2.05;
 
 // Uncalibrated opt-in binding-water v2 two-scale constants (bridge <=0.5
 // kcal/mol per water; finite displacement <=3.0 kcal/mol per water).
@@ -85,39 +92,57 @@ fn smoothstep_up(x: f64, lo: f64, hi: f64) -> (f64, f64) {
 }
 
 #[inline]
-pub(crate) fn metal_coordination_pair_energy_and_deriv(r: f64) -> (f64, f64) {
-    if r >= METAL_COORD_CUTOFF_OFF {
-        return (0.0, 0.0);
-    }
-    let z = (r - METAL_COORD_R0) / METAL_COORD_SIGMA;
-    let gaussian = (-0.5 * z * z).exp();
-    let attraction = -METAL_COORD_WELL_DEPTH * gaussian;
-    let d_attraction = METAL_COORD_WELL_DEPTH * gaussian * z / METAL_COORD_SIGMA;
-    let mut repulsion = 0.0;
-    let mut d_repulsion = 0.0;
-    if r < METAL_COORD_REP_START {
-        let span = METAL_COORD_REP_START - METAL_COORD_REP_FLOOR;
-        let mut t = (METAL_COORD_REP_START - r) / span;
-        if t > 1.0 {
-            t = 1.0;
-        } else if t < 0.0 {
-            t = 0.0;
-        }
-        let val = t * t * (3.0 - 2.0 * t);
-        let dval = 6.0 * t * (1.0 - t);
-        repulsion = METAL_COORD_REP_DEPTH * val;
-        d_repulsion = METAL_COORD_REP_DEPTH * dval * (-1.0 / span);
-    }
-    let energy_raw = attraction + repulsion;
-    let derivative_raw = d_attraction + d_repulsion;
-    let (cutoff, d_cutoff) =
-        smoothstep_down(r, METAL_COORD_CUTOFF_ON, METAL_COORD_CUTOFF_OFF);
-    (
-        cutoff * energy_raw,
-        d_cutoff * energy_raw + cutoff * derivative_raw,
-    )
+pub(crate) fn metal_v2_window_and_wall(r: f64) -> (f64, f64, f64, f64) {
+    // Returns (window, d_window/dr, inner_wall_repulsion, d_wall/dr).
+    // C1 continuous at r=1.75 (window 0/wall 0), 1.95 (window 1), 2.45, 2.80, 1.20.
+    let (up, dup) = if r <= METAL_V2_INNER {
+        (0.0, 0.0)
+    } else if r >= METAL_V2_OPT_LO {
+        (1.0, 0.0)
+    } else {
+        smoothstep_up(r, METAL_V2_INNER, METAL_V2_OPT_LO)
+    };
+    let (down, ddown) = if r <= METAL_V2_OPT_HI {
+        (1.0, 0.0)
+    } else if r >= METAL_V2_CUTOFF {
+        (0.0, 0.0)
+    } else {
+        smoothstep_down(r, METAL_V2_OPT_HI, METAL_V2_CUTOFF)
+    };
+    let window = up * down;
+    let dwindow = dup * down + up * ddown;
+    let (wall, dwall_dr) = if r >= METAL_V2_INNER {
+        (0.0, 0.0)
+    } else {
+        let x = METAL_V2_INNER - r;
+        let span = METAL_V2_INNER - METAL_V2_WALL_FLOOR;
+        let (val, dval) = if x >= span {
+            (1.0, 0.0)
+        } else if x <= 0.0 {
+            (0.0, 0.0)
+        } else {
+            smoothstep_up(x, 0.0, span)
+        };
+        (
+            METAL_V2_WALL_DEPTH * val,
+            -METAL_V2_WALL_DEPTH * dval,
+        )
+    };
+    (window, dwindow, wall, dwall_dr)
 }
 
+#[inline]
+pub(crate) fn metal_coordination_pair_energy_and_deriv(r: f64) -> (f64, f64) {
+    // Radial single-contact v2 potential used by the approximate affinity grid
+    // (caps/directional geometry are enforced exactly in the direct scorer).
+    if r >= METAL_V2_CUTOFF {
+        return (0.0, 0.0);
+    }
+    let (window, dwindow, wall, dwall) = metal_v2_window_and_wall(r);
+    let energy = -METAL_V2_DEPTH * window + wall;
+    let deriv = -METAL_V2_DEPTH * dwindow + dwall;
+    (energy, deriv)
+}
 #[inline]
 pub(crate) fn water_bridge_contact_weight_and_deriv(r: f64) -> (f64, f64) {
     if r >= WATER_BRIDGE_CUTOFF_OFF {
@@ -859,6 +884,8 @@ pub struct NativeScorerV2Context {
     pub(crate) metal_coordination: bool,
     pub(crate) keep_binding_waters: bool,
     pub(crate) lig_heavy_metal_coordinating: Vec<bool>,
+    pub(crate) lig_heavy_neighbor_indices: Option<Vec<Vec<usize>>>,
+    pub(crate) rec_heavy_metal_indices: Vec<usize>,
     pub(crate) rec_heavy_binding_water: Vec<bool>,
 }
 
@@ -1005,6 +1032,249 @@ impl NativeScorerV2Context {
 
     /// Zero-allocation exact continuous scorer_v2 evaluation into an optional caller gradient buffer.
     /// When `grad` is `Some`, it is zeroed before accumulation.
+    fn metal_v2_runtime_neighbors(&self, lig_coords: &[[f64; 3]], hi: usize) -> Vec<usize> {
+        let li = self.lig_heavy_indices[hi];
+        let lp = lig_coords[li];
+        let cutoff_sq = METAL_V2_RUNTIME_NEIGHBOR_CUTOFF * METAL_V2_RUNTIME_NEIGHBOR_CUTOFF;
+        let mut out = Vec::new();
+        for hk in 0..self.lig_heavy_indices.len() {
+            if hk == hi {
+                continue;
+            }
+            let lk = self.lig_heavy_indices[hk];
+            let q = lig_coords[lk];
+            let dx = q[0] - lp[0];
+            let dy = q[1] - lp[1];
+            let dz = q[2] - lp[2];
+            if dx * dx + dy * dy + dz * dz <= cutoff_sq {
+                out.push(lk);
+            }
+        }
+        out
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn metal_v2_pair(
+        &self,
+        lig_coords: &[[f64; 3]],
+        donor_idx: usize,
+        metal_pos: [f64; 3],
+        neighbors: &[usize],
+        need_grad: bool,
+    ) -> (f64, f64, Vec<(usize, [f64; 3])>, Vec<(usize, [f64; 3])>) {
+        // Returns (raw attractive energy, repulsive inner wall, raw attractive gradient, wall gradient).
+        let dpos = lig_coords[donor_idx];
+        let ux = donor_idx; // placeholder to keep compiler happy about variable naming below
+        let _ = ux;
+        let rx = dpos[0] - metal_pos[0];
+        let ry = dpos[1] - metal_pos[1];
+        let rz = dpos[2] - metal_pos[2];
+        let r2 = rx * rx + ry * ry + rz * rz;
+        let r = r2.sqrt();
+        if r >= METAL_V2_CUTOFF {
+            return (0.0, 0.0, Vec::new(), Vec::new());
+        }
+        let (window, dwindow, wall, dwall_dr) = metal_v2_window_and_wall(r);
+        let inv_r = if r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
+        let dvec = [rx, ry, rz];
+        let dvec_unit = [rx * inv_r, ry * inv_r, rz * inv_r];
+
+        // Directional geometry: donor bonded heavy-neighbor vector(s) vs donor->metal.
+        // u = metal - donor; v_j = neighbor_j - donor; cos = normalized dot.
+        let u = [-rx, -ry, -rz];
+        let mut factors: Vec<f64> = Vec::with_capacity(neighbors.len());
+        let mut cos_data: Vec<(usize, f64, f64, [f64; 3], [f64; 3], [f64; 3])> = Vec::new();
+        if neighbors.is_empty() {
+            factors.push(1.0);
+        } else {
+            for &nb in neighbors {
+                if nb == donor_idx || nb >= lig_coords.len() {
+                    continue;
+                }
+                let npos = lig_coords[nb];
+                let vx = npos[0] - dpos[0];
+                let vy = npos[1] - dpos[1];
+                let vz = npos[2] - dpos[2];
+                let rv = (vx * vx + vy * vy + vz * vz).sqrt();
+                if rv <= R_SAFE_EPS || r <= R_SAFE_EPS {
+                    continue;
+                }
+                let du = [u[0] * inv_r, u[1] * inv_r, u[2] * inv_r];
+                let dv = [vx / rv, vy / rv, vz / rv];
+                let cos_raw = du[0] * dv[0] + du[1] * dv[1] + du[2] * dv[2];
+                let cos_t = cos_raw.clamp(-1.0, 1.0);
+                let (s_pen, ds_pen_dc) =
+                    smoothstep_up(cos_t, METAL_V2_DIR_COS_START, METAL_V2_DIR_COS_END);
+                let f_j = (1.0 - s_pen).max(0.0);
+                factors.push(f_j);
+                if need_grad {
+                    let dcos_du = [
+                        (dv[0] - cos_t * du[0]) * inv_r,
+                        (dv[1] - cos_t * du[1]) * inv_r,
+                        (dv[2] - cos_t * du[2]) * inv_r,
+                    ];
+                    let dcos_dv = [
+                        (du[0] - cos_t * dv[0]) / rv,
+                        (du[1] - cos_t * dv[1]) / rv,
+                        (du[2] - cos_t * dv[2]) / rv,
+                    ];
+                    cos_data.push((nb, cos_t, ds_pen_dc, dcos_du, dcos_dv, [0.0; 3]));
+                }
+            }
+            if factors.is_empty() {
+                factors.push(1.0);
+            }
+        }
+        let mut f_dir = 1.0;
+        for v in &factors {
+            f_dir *= *v;
+        }
+        let attr = -METAL_V2_DEPTH * window * f_dir;
+        let rep = wall;
+        let mut attr_grad: Vec<(usize, [f64; 3])> = Vec::new();
+        let mut rep_grad: Vec<(usize, [f64; 3])> = Vec::new();
+        if need_grad && r > R_SAFE_EPS {
+            // Radial attractive gradient wrt donor: d attr/dr * (donor-metal)/r
+            let dattr_dr = -METAL_V2_DEPTH * dwindow * f_dir;
+            attr_grad.push((
+                donor_idx,
+                [
+                    dattr_dr * dvec_unit[0],
+                    dattr_dr * dvec_unit[1],
+                    dattr_dr * dvec_unit[2],
+                ],
+            ));
+            // Directional derivative contributions to donor and heavy neighbors.
+            if !cos_data.is_empty() {
+                for j in 0..cos_data.len() {
+                    let (nb, _c, ds_pen_dc, dcos_du, dcos_dv, _) = cos_data[j];
+                    if ds_pen_dc == 0.0 {
+                        continue;
+                    }
+                    let mut prod_others = 1.0;
+                    for k in 0..factors.len() {
+                        if k != j {
+                            prod_others *= factors[k];
+                        }
+                    }
+                    // df_j/dc = -ds_pen_dc; dF/dc_j = df_j/dc * prod_others
+                    let d_attr_dc = -METAL_V2_DEPTH * window * (-ds_pen_dc * prod_others);
+                    // donor derivative = -(dcos_du + dcos_dv)
+                    let gd = [
+                        d_attr_dc * (-(dcos_du[0] + dcos_dv[0])),
+                        d_attr_dc * (-(dcos_du[1] + dcos_dv[1])),
+                        d_attr_dc * (-(dcos_du[2] + dcos_dv[2])),
+                    ];
+                    let gn = [
+                        d_attr_dc * dcos_dv[0],
+                        d_attr_dc * dcos_dv[1],
+                        d_attr_dc * dcos_dv[2],
+                    ];
+                    attr_grad.push((donor_idx, gd));
+                    attr_grad.push((nb, gn));
+                }
+            }
+            // Inner wall radial gradient (not saturated by attractive caps).
+            let dvec_grad = [
+                dwall_dr * dvec_unit[0],
+                dwall_dr * dvec_unit[1],
+                dwall_dr * dvec_unit[2],
+            ];
+            rep_grad.push((donor_idx, dvec_grad));
+        }
+        (attr, rep, attr_grad, rep_grad)
+    }
+
+    fn eval_metal_coordination_v2(
+        &self,
+        lig_coords: &[[f64; 3]],
+        mut grad: Option<&mut [[f64; 3]]>,
+        bd: &mut ScoreBreakdown,
+    ) {
+        let n_metals = self.rec_heavy_metal_indices.len();
+        if n_metals == 0 {
+            return;
+        }
+        let donor_his: Vec<usize> = (0..self.lig_heavy_indices.len())
+            .filter(|&hi| self.lig_heavy_metal_coordinating[hi])
+            .collect();
+        if donor_his.is_empty() {
+            return;
+        }
+        // Neighbor heavy atom lists per donor hi: stored exact topology when
+        // provided, else deterministic coordinate-distance fallback (<=2.05 A).
+        let neighbors_by_hi: Vec<Vec<usize>> = donor_his
+            .iter()
+            .map(|&hi| {
+                if let Some(ref stored) = self.lig_heavy_neighbor_indices {
+                    stored.get(hi).cloned().unwrap_or_default()
+                } else {
+                    self.metal_v2_runtime_neighbors(lig_coords, hi)
+                }
+            })
+            .collect();
+        let mut attr_per_metal = vec![0.0f64; n_metals];
+        let mut rep_per_metal = vec![0.0f64; n_metals];
+        for (mi, &mj) in self.rec_heavy_metal_indices.iter().enumerate() {
+            let mp = self.rec_heavy_coords[mj];
+            for (di, &hi) in donor_his.iter().enumerate() {
+                let li = self.lig_heavy_indices[hi];
+                let (attr, rep, _, _) = self.metal_v2_pair(
+                    lig_coords,
+                    li,
+                    mp,
+                    &neighbors_by_hi[di],
+                    false,
+                );
+                attr_per_metal[mi] += attr;
+                rep_per_metal[mi] += rep;
+            }
+        }
+        let cap_m = METAL_V2_CAP_PER_METAL;
+        let mut metal_scales = vec![1.0f64; n_metals];
+        let mut total_attr_raw = 0.0f64;
+        for mi in 0..n_metals {
+            let a = attr_per_metal[mi];
+            let z = -a / cap_m;
+            let th = z.tanh();
+            total_attr_raw += -cap_m * th;
+            metal_scales[mi] = (1.0 - th * th).max(0.0);
+        }
+        let cap_t = METAL_V2_CAP_TOTAL;
+        let zt = -total_attr_raw / cap_t;
+        let tht = zt.tanh();
+        let total_sat = -cap_t * tht;
+        let total_scale = (1.0 - tht * tht).max(0.0);
+        let rep_total: f64 = rep_per_metal.iter().sum();
+        bd.metal_coordination += total_sat + rep_total;
+        if let Some(g) = grad.as_deref_mut() {
+            for (mi, &mj) in self.rec_heavy_metal_indices.iter().enumerate() {
+                let mp = self.rec_heavy_coords[mj];
+                let pair_scale = total_scale * metal_scales[mi];
+                for (di, &hi) in donor_his.iter().enumerate() {
+                    let li = self.lig_heavy_indices[hi];
+                    let (_attr, _rep, attr_grad, rep_grad) = self.metal_v2_pair(
+                        lig_coords,
+                        li,
+                        mp,
+                        &neighbors_by_hi[di],
+                        true,
+                    );
+                    for (idx, vec) in attr_grad {
+                        g[idx][0] += vec[0] * pair_scale;
+                        g[idx][1] += vec[1] * pair_scale;
+                        g[idx][2] += vec[2] * pair_scale;
+                    }
+                    for (idx, vec) in rep_grad {
+                        g[idx][0] += vec[0];
+                        g[idx][1] += vec[1];
+                        g[idx][2] += vec[2];
+                    }
+                }
+            }
+        }
+    }
+
     pub(crate) fn eval_core_into(
         &self,
         lig_coords: &[[f64; 3]],
@@ -1082,7 +1352,7 @@ impl NativeScorerV2Context {
                             continue;
                         }
                         let r = r2.sqrt();
-                        let inv_r = if r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
+                        let inv_r = if compute_grad && r > R_SAFE_EPS { 1.0 / r } else { 0.0 };
                         let d = r - (lr + h_radii[idx]);
                         let (s, ds) = switch_and_deriv(r, r_on, r_cut);
                         let flags = h_flags[idx];
@@ -1092,9 +1362,6 @@ impl NativeScorerV2Context {
                         let rec_metal = (flags & REC_FLAG_METAL) != 0;
                         let rec_water = self.keep_binding_waters
                             && (flags & REC_FLAG_BINDING_WATER) != 0;
-                        let lig_coord = self.metal_coordination
-                            && self.lig_heavy_metal_coordinating[hi];
-
                         let is_hyd = l_hyd && rec_hyd;
                         let is_metal_hb =
                             l_acc && rec_metal && !self.metal_coordination;
@@ -1127,13 +1394,6 @@ impl NativeScorerV2Context {
                         bd.repulsion += s * erep;
                         bd.hydrophobic += s * ehyd;
                         bd.hbond += s * ehb_nd;
-                        let mut extra_deriv = 0.0f64;
-                        if lig_coord && rec_metal {
-                            let (e_metal, de_metal) =
-                                metal_coordination_pair_energy_and_deriv(r);
-                            bd.metal_coordination += e_metal;
-                            extra_deriv += de_metal;
-                        }
                         if is_hyd && d < 1.5 {
                             bd.hydrophobic_count += 1;
                         }
@@ -1145,10 +1405,7 @@ impl NativeScorerV2Context {
                         }
 
                         if compute_grad && inv_r > 0.0 {
-                            let mut d_tot_dr = ds * f_tot + s * df_dd;
-                            if extra_deriv != 0.0 {
-                                d_tot_dr += extra_deriv;
-                            }
+                            let d_tot_dr = ds * f_tot + s * df_dd;
                             let coeff = d_tot_dr * inv_r;
                             gli_x += coeff * ux;
                             gli_y += coeff * uy;
@@ -1469,6 +1726,11 @@ impl NativeScorerV2Context {
             }
         }
 
+        // 3c. Wave 10B metal_coordination v2 exact capped + directional direct evaluation
+        if self.metal_coordination && !self.rec_heavy_metal_indices.is_empty() {
+            self.eval_metal_coordination_v2(lig_coords, grad.as_deref_mut(), &mut bd);
+        }
+
         // 4. Zero-inside soft pocket box wall
         if self.w_box != 0.0 {
             let wb = self.w_box;
@@ -1547,6 +1809,7 @@ impl NativeScorerV2Context {
         rec_heavy_binding_water = None,
         flex_residues = None,
         rec_heavy_flexible_sidechain = None,
+        lig_heavy_neighbor_indices = None,
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -1592,6 +1855,7 @@ impl NativeScorerV2Context {
         rec_heavy_binding_water: Option<Vec<bool>>,
         flex_residues: Option<Vec<String>>,
         rec_heavy_flexible_sidechain: Option<Vec<bool>>,
+        lig_heavy_neighbor_indices: Option<Vec<Vec<usize>>>,
     ) -> PyResult<Self> {
         let n_lh = lig_heavy_indices.len();
         if lig_heavy_radii.len() != n_lh
@@ -1756,6 +2020,27 @@ impl NativeScorerV2Context {
             keep_binding_waters,
         );
 
+        if let Some(ref neighbors) = lig_heavy_neighbor_indices {
+            if neighbors.len() != n_lh {
+                return Err(PyValueError::new_err(
+                    "lig_heavy_neighbor_indices length mismatch",
+                ));
+            }
+            for list in neighbors {
+                for &idx in list {
+                    if idx >= n_lig_total {
+                        return Err(PyValueError::new_err(
+                            "lig_heavy_neighbor_indices index out of bounds",
+                        ));
+                    }
+                }
+            }
+        }
+        let rec_heavy_metal_indices: Vec<usize> = rec_heavy_metal
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, &is_metal)| if is_metal { Some(idx) } else { None })
+            .collect();
         Ok(Self {
             n_lig_total,
             lig_heavy_indices,
@@ -1800,6 +2085,8 @@ impl NativeScorerV2Context {
             metal_coordination,
             keep_binding_waters,
             lig_heavy_metal_coordinating: lig_coord_vec,
+            lig_heavy_neighbor_indices,
+            rec_heavy_metal_indices,
             rec_heavy_binding_water: rec_water_vec,
             rec_heavy_flexible_sidechain: rec_flex_vec,
             flex_residues: flex_residues_vec,

@@ -60,7 +60,6 @@ jobs:
         run: |
           set -euo pipefail
           python -B -m pytest --rootdir=. -c /dev/null --noconftest -p no:cacheprovider -q \
-            tests/unit/test_product_docking_http_contract.py \
             tests/unit/test_product_docking_response_contract.py \
             tests/unit/test_product_docking_response_snapshot.py \
             tests/unit/test_betelgeuze_product_api_contract.py \

@@ -178,7 +178,7 @@ def _dock_parser() -> argparse.ArgumentParser:
     parser = _StrictArgumentParser(
         prog="betelgeuze dock",
         description=(
-            f"Run the end-to-end v0.11.0-beta Public Beta docking pipeline "
+            f"Run the end-to-end v0.12.0-beta Public Beta docking pipeline "
             f"(claim_safe={CLAIM_SAFE}; default profile v2 + Rust ILS + R3.5-MC-B0)."
         ),
     )
@@ -278,9 +278,23 @@ def _dock_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--rescorer",
-        choices=("r35", "r3", "r2", "off"),
+        choices=("r35", "r4", "r3", "r2", "off"),
         default=None,
-        help="rescorer selection (r35=flagship R3.5-MC-B0, off=disable)",
+        help=(
+            "rescorer selection (r35=flagship R3.5-MC-B0 default; "
+            "r4=R4-PoseVS dual-output rescorer, fail-closed when unavailable; "
+            "off=disable)"
+        ),
+    )
+    parser.add_argument(
+        "--rescorer-model",
+        dest="rescorer_model",
+        choices=("r35", "r4"),
+        default=None,
+        help=(
+            "rescorer model alias (r35 default flagship R3.5-MC-B0; r4 "
+            "R4-PoseVS dual-output, fail-closed when unavailable)"
+        ),
     )
     parser.add_argument("--ils-exhaustiveness", type=_positive_int, default=None)
     parser.add_argument("--ils-n-polish", type=_positive_int, default=None)
@@ -1325,18 +1339,56 @@ def _run_dock(argv: list[str]) -> int:
         engine_kwargs["scorer_version"] = arguments.scorer_version
     if arguments.search_engine is not None:
         engine_kwargs["search_engine"] = arguments.search_engine
-    if arguments.rescorer is not None:
-        rescorer = arguments.rescorer
-        engine_kwargs["rescorer_r2_enabled"] = rescorer != "off"
-        engine_kwargs["rescorer_r2_model"] = (
-            None if rescorer == "off" else "default"
+    requested_rescorer_model = getattr(arguments, "rescorer_model", None)
+    requested_rescorer = arguments.rescorer
+    if (
+        requested_rescorer is not None
+        and requested_rescorer_model is not None
+        and requested_rescorer != requested_rescorer_model
+    ):
+        raise FacadeError(
+            "invalid_rescorer_model",
+            "rescorer and rescorer_model must agree when both are provided",
+            category="invalid_input",
         )
-        engine_kwargs["rescorer_r3_model"] = {
-            "r35": "r35",
-            "r3": "default",
-            "r2": None,
-            "off": None,
-        }[rescorer]
+    if requested_rescorer is None and requested_rescorer_model == "r4":
+        requested_rescorer = "r4"
+    if requested_rescorer is not None:
+        rescorer = requested_rescorer
+        if rescorer == "r4":
+            if not _supports_keyword(run_docking_pipeline, "rescorer_model"):
+                raise FacadeError(
+                    "rescorer_unavailable",
+                    "docking pipeline does not support rescorer_model='r4'; "
+                    "fail-closed; no silent r35 fallback",
+                    category="dependency_unavailable",
+                )
+            engine_kwargs["rescorer_model"] = "r4"
+            engine_kwargs["rescorer_r2_enabled"] = True
+            engine_kwargs["rescorer_r2_model"] = "default"
+            engine_kwargs["rescorer_r3_model"] = None
+        else:
+            engine_kwargs["rescorer_r2_enabled"] = rescorer != "off"
+            engine_kwargs["rescorer_r2_model"] = (
+                None if rescorer == "off" else "default"
+            )
+            engine_kwargs["rescorer_r3_model"] = {
+                "r35": "r35",
+                "r3": "default",
+                "r2": None,
+                "off": None,
+            }[rescorer]
+            if requested_rescorer_model == "r35":
+                engine_kwargs["rescorer_model"] = "r35"
+    elif requested_rescorer_model is not None:
+        if requested_rescorer_model == "r4":
+            raise FacadeError(
+                "rescorer_unavailable",
+                "R4-PoseVS requested but not enabled; fail closed",
+                category="dependency_unavailable",
+            )
+        if _supports_keyword(run_docking_pipeline, "rescorer_model"):
+            engine_kwargs["rescorer_model"] = requested_rescorer_model
     for name, value in (
         ("ils_exhaustiveness", arguments.ils_exhaustiveness),
         ("ils_n_polish", arguments.ils_n_polish),

@@ -4,6 +4,69 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.12.0-beta — Step10 Wave 10B (R4-PoseVS, metal v2, Flex PB fix, archive, speed/streaming, CI)
+
+- **R4-PoseVS opt-in dual head (default r35 unchanged):** pure-NumPy Zero-Torch
+  runtime + JSON schema `betelgeuze.rescorer_r4_pose_vs/1.0.0` (35D features,
+  3-member pose + 3-member VS/affinity ensemble, per-member
+  `pkd_scale`/`pkd_bias`, clash guard `[0.75,0.80]` wall). Exposes
+  `pose_score`, `predicted_pKd`, `vs_rank_score`, `confidence_tier`,
+  `applicability_warning` in JSON/CSV/SDF tags/OpenAPI/CLI/API single+batch;
+  fail-closed HTTP 400 `rescorer_unavailable` on missing weights. Real R4
+  pipeline/CLI/API/batch E2E passed (actual weights, Zero-Torch).
+  Training strictly on `step4_r3` train split (3,713 cases/107,683 poses) +
+  surrogate VS target; Sealed-R4/R5 never accessed; CASF-2016/LIT-PCBA
+  excluded from training.
+  - CASF-2016 scoring/ranking N=283/285: r/RMSE B0 `0.5059/1.8747`, R3.5
+    `0.5708/1.7845`, **R4 `0.5712/1.7838`**, smina `0.5293/1.8439`; rank
+    median Spearman 0.700 (59 groups).
+  - Pose gate local fast diagnostic: CASF-85 R4 `36/82` vs `34/82`; Source C
+    `23/87` vs `17/87`; Sealed-R3 nonC `48/93` vs `47/93`; Drug partial-175
+    R4 `84/175 (48.0%)` vs `81/175` — **>63.6% target NOT met**; PB top1
+    100% on 262 ok; PB-120/PB-Unseen 220/398 unscored gap; val top1 38.55%
+    vs 38.36% (flat).
+  - LIT-PCBA `ESR1_ant` full uncapped 4,980 (100/4,880, 4,979 scored):
+    R4_VS EF1 `2.988`, EF5 `1.400`, BEDROC `0.048`, ROC `0.609`, PR `0.030`;
+    paired smina N=200 prevalence .50 EF1 `2.000`, EF5 `1.600`, BEDROC
+    `0.877` vs R4_VS `2.000/1.200/0.786`; core-5 bounded subsets; 9 other
+    targets decoys unscored gap. Rust native parity real JSON max |Δ| 
+    `8.88e-16/3.55e-15`, tier/warning exact.
+- **Persistent archive/N25 diagnosis:** CASF-2016 285/285 receptors fetched
+  (136 MB); LIT-PCBA 10 targets materialized (0.180 GiB, <3 GiB cap, disk
+  >=25 GiB). N25: e4/p8 R3.5 11/25, e16/p32 14/25 vs smina 20/25; e16 7
+  search-pool + 4 ranking failures; dominant search/planner pool deficit.
+- **metal_coordination v2:** capped C1 window 1.95–2.45 Å/decay 2.80 Å/inner
+  wall 1.75 Å, directional donor geometry, per-metal −2.0/complex −3.0 caps;
+  default-off bit-exact `0.0`. N31 paired A/B: Top-1 9→8/31, Top-5 16→19,
+  PB 24→23 & all-pose 116/155 both, **3 PB regressions (gate FAIL)**; term
+  sum bounded -42.294 vs -162.36; keep opt-in experimental default off.
+- **Flex-in-ILS PB fix:** root cause missing ligand heavy internal repulsion
+  (1-4 pair 2.414 Å <0.75 vdw-sum 2.55); `FlexChemGuard` + adaptive MMFF
+  cleanup. 10 severe cases: **PB 10/10 top-1 & 50/50 poses achieved**,
+  geometry bond `1.71e-14 Å`/angle `1.42e-12°`/chirality `8.88e-16 Å³`,
+  Top-1 `0/10`, RMSD med `6.818` vs rigid `7.516`/wrapper `7.573`, wall
+  ~1.7 s. N=15 cohort: rigid Top1 2/15, Top3 3/15, RMSD med `4.573`, PB
+  15/15 & 75/75, 1.82 s; Flex Top1 2/15, Top3 5/15, RMSD `5.572`, PB
+  15/15 top1 & 70/75 poses, 1.02 s (honest no Top1 gain/median worse).
+  Default off bit-exact 0.0.
+- **ScorerV2/async overlap/speed:** `ScorerV2` opt default-off 0.0 diff;
+  async overlap bit-identical to sequential but slower (chunk25 GPU
+  underutilization). Clean reconstructed matrix: flagship N50
+  `34,083→5,733 ms` **5.94×**, N200 `117,949→18,422 ms` **6.40×**; fast N50
+  `7,520→3,632 ms` **2.07×**, N200 `25,351→5,830 ms` **4.35×**; async
+  4.16/4.35/1.13/1.10×; N200 phases grid 11.0 ms/search 12,945 ms/polish
+  5,438 ms; **>=10× target NOT reached**; dataset differs from Wave10A
+  reference (6.146/7.210/2.007/4.285×).
+- **VS streaming API/CI/Docker:** `/api/v1/docking/batches` opt-in
+  `vs_streaming`, `top_percent`, `vs_batch_size`, `vs_resume`; downloadable
+  `vs_hits.csv`/`enrichment_ready.json`; 1,000-ligand resume hash/bytes
+  identical, WAL clean, RSS <=512 MiB. PR #650 15 failed CI: 2 active fixes,
+  9 jobs/5 legacy workflows retired `workflow_dispatch`, 4 jobs/3
+  PR-trust workflows hybrid quarantined with active commercial API tests
+  retained; required 9 workflows/20 contexts diff 0. Dockerfiles/scripts
+  synced `v0.12.0-beta` with R4 inclusion; final post-sync Docker E2E
+  confirmed label parity and R4 present.
+
 ## v0.11.0-beta — Step10 Wave 10A (CASF-2016/LIT-PCBA audits, Flex-in-ILS rotamers, GPU streamer, ROCm E2E, CI/maturity)
 
 - **CASF-2016 local baseline (N=25/285 receptors available):** 285 affinity

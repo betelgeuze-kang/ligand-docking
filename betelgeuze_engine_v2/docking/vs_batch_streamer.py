@@ -239,6 +239,7 @@ def stream_vs_batch(
     output_jsonl: str | os.PathLike[str] | None = None,
     max_new_batches: int | None = None,
     store_top_k: int = 1,
+    async_overlap: bool = False,
 ) -> dict[str, Any]:
     """Run deterministic chunked GPU-ILS virtual screening with checkpoint/resume.
 
@@ -286,6 +287,7 @@ def stream_vs_batch(
         "thread_count": int(thread_count),
         "max_workgroups_per_wave": int(max_workgroups_per_wave),
         "store_top_k": int(store_top_k),
+        "async_overlap": bool(async_overlap),
     }
     signature_sha = _sha256_text(_canonical_json(signature_payload))
     header = {
@@ -325,6 +327,31 @@ def stream_vs_batch(
 
     results_by_index: dict[int, dict[str, Any]] = {}
     executed_this_call = 0
+    async_executor = None
+    async_pending = None
+    async_missing = []
+    if async_overlap:
+        from concurrent.futures import ThreadPoolExecutor
+        async_missing = [bi for bi in range(total_batches) if bi not in completed_batches]
+        if max_new_batches is not None:
+            async_missing = async_missing[: int(max_new_batches)]
+        async_executor = ThreadPoolExecutor(max_workers=1)
+        async_queue = list(async_missing)
+
+        def _search_batch(bi: int) -> tuple[int, Any, dict[str, Any]]:
+            s0, e0 = plan[bi]
+            prepared_local = provider.prepare_hip_ils_batch(
+                case_list[s0:e0],
+                exhaustiveness=int(exhaustiveness), mc_steps=int(mc_steps),
+                n_polish=int(n_polish), cluster_rmsd=float(cluster_rmsd),
+                master_seed=int(master_seed), thread_count=int(thread_count),
+                grid_spacing=float(grid_spacing), grid_margin=float(grid_margin),
+                grid_precision=str(grid_precision),
+            )
+            state_local = provider.search_prepared_hip_ils(
+                prepared_local, grid=None, use_grid_cache=False
+            )
+            return bi, prepared_local, state_local
     for batch_index in range(total_batches):
         start, end = plan[batch_index]
         if batch_index in completed_batches:
@@ -334,7 +361,99 @@ def stream_vs_batch(
             for rec in entry.get("results", []):
                 results_by_index[case_id_to_index[rec["case_id"]]] = rec
             continue
-        if max_new_batches is not None and executed_this_call >= int(max_new_batches):
+        if (not async_overlap) and max_new_batches is not None and executed_this_call >= int(max_new_batches):
+            continue
+        if async_overlap:
+            if not async_queue:
+                continue
+            bi_cur = async_queue.pop(0)
+            if bi_cur != batch_index:
+                # process out-of-order async queue entry only when its index arrives
+                # (queue holds missing batches in ascending order)
+                continue
+            if async_pending is None:
+                _bi0, prepared_cur, state_cur = _search_batch(batch_index)
+            else:
+                _bi0, prepared_cur, state_cur = async_pending
+                async_pending = None
+            probe = vram_probe_hook or _query_rocm_vram_gib
+            vram_before = probe()
+            if vram_before is not None and float(vram_before) > float(vram_cap_gib):
+                raise VramCapExceeded(
+                    f"VRAM before batch {batch_index} {vram_before:.3f} GiB > cap {vram_cap_gib:.3f} GiB"
+                )
+            next_pending = None
+            if async_queue:
+                next_pending = async_executor.submit(_search_batch, async_queue[0])
+            t0 = time.perf_counter()
+            provider_out = provider.finalize_prepared_hip_ils(prepared_cur, state_cur, polish=True)
+            elapsed = time.perf_counter() - t0
+            elapsed += float(state_cur.get("search_call_ms", 0.0)) / 1000.0
+            if next_pending is not None:
+                async_pending = next_pending.result()
+            vram_after = probe()
+            observed_peak = max(
+                [v for v in (vram_before, vram_after) if v is not None], default=None
+            )
+            if observed_peak is not None and float(observed_peak) > float(vram_cap_gib):
+                raise VramCapExceeded(
+                    f"VRAM peak after batch {batch_index} {observed_peak:.3f} GiB > cap {vram_cap_gib:.3f} GiB"
+                )
+            summary = provider_out.get("summary", {})
+            wave_wg = int(summary.get("total_workgroups", 0))
+            if wave_wg > int(max_workgroups_per_wave):
+                raise ValueError(
+                    f"provider wave workgroups {wave_wg} exceed cap {max_workgroups_per_wave}"
+                )
+            records = []
+            for local_i, case_id in enumerate(case_ids[start:end]):
+                rec = _compact_case_result(
+                    case_id,
+                    {"results": [provider_out["results"][local_i]], "summary": summary},
+                    store_top_k=int(store_top_k),
+                )
+                records.append(rec)
+                results_by_index[start + local_i] = rec
+                if result_callback is not None:
+                    result_callback(case_id, rec)
+            entry = {
+                "type": "batch",
+                "batch_index": batch_index,
+                "case_start": start,
+                "case_end": end,
+                "case_ids": case_ids[start:end],
+                "results": records,
+                "result_sha256": _sha256_text(_canonical_json(records)),
+                "execution_ms": float(elapsed * 1000.0),
+                "vram_before_gib": vram_before,
+                "vram_after_gib": vram_after,
+                "provider_summary": {
+                    "total_mc_evals": int(summary.get("total_mc_evals", 0)),
+                    "total_workgroups": wave_wg,
+                    "pack_factor": int(summary.get("pack_factor", 1)),
+                    "grid_build_ms": float(summary.get("grid_build_ms", 0.0)),
+                    "search_kernel_ms": float(summary.get("search_kernel_ms", 0.0)),
+                    "cpu_polish_ms": float(summary.get("total_cpu_polish_ms", 0.0)),
+                    "grid_bytes": int(summary.get("grid_bytes", 0)),
+                },
+                "async_overlapped": True,
+            }
+            completed_batches[batch_index] = entry
+            executed_this_call += 1
+            if checkpoint is not None:
+                _append_jsonl(checkpoint, entry)
+            if progress_callback is not None:
+                progress_callback(
+                    {
+                        "batch_index": batch_index,
+                        "total_batches": total_batches,
+                        "cases_done": end,
+                        "n_cases": len(case_list),
+                        "execution_ms": entry["execution_ms"],
+                        "wave_workgroups": wave_wg,
+                        "vram_after_gib": vram_after,
+                    }
+                )
             continue
         batch_cases = case_list[start:end]
         prepared = provider.prepare_hip_ils_batch(
@@ -422,6 +541,8 @@ def stream_vs_batch(
                     "vram_after_gib": vram_after,
                 }
             )
+    if async_executor is not None:
+        async_executor.shutdown(wait=True)
     ordered_results = [results_by_index[i] for i in sorted(results_by_index)]
     batch_entries = [completed_batches[i] for i in sorted(completed_batches)]
     execution_ms_total = float(sum(float(b.get("execution_ms", 0.0)) for b in batch_entries))

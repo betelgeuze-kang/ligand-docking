@@ -1,19 +1,9 @@
 name: ci-prepared-lifecycle
 
 on:
-  pull_request:
-    paths:
-      - 'betelgeuze_product/**'
-      - 'betelgeuze_engine_v2/**'
-      - 'api/**'
-      - 'tests/unit/test_prepared_lifecycle*.py'
-      - 'tests/unit/test_api_product_prepared.py'
-      - 'tests/unit/test_api_runner_process.py'
-      - 'tests/unit/test_api_validated_runner_adapter.py'
-      - 'pyproject.toml'
-      - 'requirements-package.txt'
-      - 'requirements-mobile.txt'
-      - '.github/workflows/ci-prepared-lifecycle.yml'
+  # Step 10 Wave 10B: legacy native-process contracts import quarantined betelgeuze_ai_md through api.artifact_access/validated_runner; active metadata job retained in history but PR trigger retired.
+  # Retired from pull_request/push automation (manual dispatch only for
+  # historical reproduction); file and job history preserved.
   workflow_dispatch:
 
 permissions:

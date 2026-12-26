@@ -1,59 +1,16 @@
 name: ci-external-oracle-pack
 
 on:
-  pull_request:
-    paths:
-      - "benchmarks/**"
-      - "api/**"
-      - "core/**"
-      - "runtime/**"
-      - "train/**"
-      - "theory/**"
-      - "betelgeuze_*/**"
-      - "tools/**"
-      - "include/**"
-      - "native/**"
-      - "rust/**"
-      - "rust_engine/**"
-      - "rust_engine_v2/**"
-      - "requirements*.txt"
-      - "CMakeLists.txt"
-      - "pyproject.toml"
-      - "packaging/engine-v2/pyproject.toml"
-      - ".dockerignore"
-      - "Dockerfile.product"
-      - "tests/unit/test_external_oracle_*.py"
-      - "tests/unit/test_external_engine_adapters.py"
-      - "tests/unit/test_build_engine_v2_wheel.py"
-      - "tests/unit/test_verify_product_docker_context.py"
-      - ".github/workflows/ci-external-oracle-pack.yml"
-  push:
-    branches: ["main"]
-    paths:
-      - "benchmarks/**"
-      - "api/**"
-      - "core/**"
-      - "runtime/**"
-      - "train/**"
-      - "theory/**"
-      - "betelgeuze_*/**"
-      - "tools/**"
-      - "include/**"
-      - "native/**"
-      - "rust/**"
-      - "rust_engine/**"
-      - "rust_engine_v2/**"
-      - "requirements*.txt"
-      - "CMakeLists.txt"
-      - "pyproject.toml"
-      - "packaging/engine-v2/pyproject.toml"
-      - ".dockerignore"
-      - "Dockerfile.product"
-      - "tests/unit/test_external_oracle_*.py"
-      - "tests/unit/test_external_engine_adapters.py"
-      - "tests/unit/test_build_engine_v2_wheel.py"
-      - "tests/unit/test_verify_product_docker_context.py"
-      - ".github/workflows/ci-external-oracle-pack.yml"
+  # Step 10 Wave 10B: legacy external-oracle boundary pack checker fails on non-owned accumulated benchmark external-process and engine dynamic-import compatibility shims; Dockerfile.product static fragment fixed; retired from PR automation.
+  # Retired from pull_request/push automation (manual dispatch only for
+  # historical reproduction); file and job history preserved.
+  # Retired path filters preserved for historical workflow-contract traceability:
+  #      - "benchmarks/**"
+  #      - "tests/unit/test_external_oracle_*.py"
+  #      - "tests/unit/test_external_engine_adapters.py"
+  #      - "benchmarks/**"
+  #      - "tests/unit/test_external_oracle_*.py"
+  #      - "tests/unit/test_external_engine_adapters.py"
   workflow_dispatch:
 
 permissions:

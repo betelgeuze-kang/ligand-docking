@@ -1370,15 +1370,100 @@ def _mmff_position_restrained_cleanup(
         if not np.isfinite(new_coords).all():
             return None, {"applied": False, "reason": "non_finite"}
         disp = np.linalg.norm(new_coords - coords, axis=1)
+        try:
+            mmff_energy = float(ff.CalcEnergy())
+        except Exception:
+            mmff_energy = None
         return new_coords, {
             "applied": True,
             "forcefield": "MMFF94" if has_mmff else "UFF",
             "position_force_constant": float(position_force_constant),
             "max_displacement_angstrom": float(np.max(disp)),
             "mean_displacement_angstrom": float(np.mean(disp)),
+            "internal_forcefield_energy": mmff_energy,
         }
     except Exception as exc:  # pragma: no cover - defensive fail-open metadata
         return None, {"applied": False, "reason": f"cleanup_exception:{type(exc).__name__}"}
+
+
+_VDW_RADII_APPROX = {
+    "H": 1.20, "D": 1.20, "C": 1.70, "N": 1.55, "O": 1.52, "F": 1.47,
+    "P": 1.80, "S": 1.80, "CL": 1.75, "BR": 1.85, "I": 1.98, "B": 1.92,
+}
+
+
+def _mmff_energy_at_coords(
+    coordinates: np.ndarray,
+    ligand: Any,
+    template_sdf: str | None = None,
+) -> float | None:
+    """Return ligand MMFF94/UFF internal energy for a coordinate set (None on failure)."""
+    coords = np.ascontiguousarray(coordinates, dtype=np.float64)
+    mol = None
+    if template_sdf is not None:
+        try:
+            from rdkit import Chem
+
+            mol = Chem.SDMolSupplier(str(template_sdf), removeHs=False, sanitize=True)[0]
+            if mol is not None and mol.GetNumAtoms() == coords.shape[0]:
+                conf = mol.GetConformer()
+                for idx in range(mol.GetNumAtoms()):
+                    conf.SetAtomPosition(
+                        idx, (float(coords[idx, 0]), float(coords[idx, 1]), float(coords[idx, 2]))
+                    )
+            else:
+                mol = None
+        except Exception:
+            mol = None
+    if mol is None:
+        mol = _build_rdkit_mol_from_system(ligand, coords)
+    if mol is None:
+        return None
+    try:
+        from rdkit.Chem import AllChem
+
+        if bool(AllChem.MMFFHasAllMoleculeParams(mol)):
+            props = AllChem.MMFFGetMoleculeProperties(mol)
+            ff = AllChem.MMFFGetMoleculeForceField(mol, props)
+        else:
+            ff = AllChem.UFFGetMoleculeForceField(mol)
+        if ff is None:
+            return None
+        ff.Initialize()
+        val = float(ff.CalcEnergy())
+        return val if math.isfinite(val) else None
+    except Exception:
+        return None
+
+
+def _ligand_protein_clearance(
+    lig_coords: np.ndarray,
+    ligand: Any,
+    receptor: Any,
+    receptor_coords: np.ndarray,
+) -> float:
+    """Minimum ligand-heavy/receptor-heavy vdw-normalized distance (PB clash proxy)."""
+    lcoords = np.asarray(lig_coords, dtype=np.float64)
+    rcoords = np.asarray(receptor_coords, dtype=np.float64)
+    l_idx = [i for i, a in enumerate(ligand.atoms) if str(a.element).strip().upper() not in ("H", "D")]
+    r_idx = [i for i, a in enumerate(receptor.atoms) if str(a.element).strip().upper() not in ("H", "D")]
+    if not l_idx or not r_idx:
+        return 1.0e9
+    lp = lcoords[np.asarray(l_idx, dtype=np.intp)]
+    rp = rcoords[np.asarray(r_idx, dtype=np.intp)]
+    lr = np.asarray(
+        [_VDW_RADII_APPROX.get(str(ligand.atoms[i].element).strip().upper(), 1.70) for i in l_idx],
+        dtype=np.float64,
+    )
+    rr = np.asarray(
+        [_VDW_RADII_APPROX.get(str(receptor.atoms[i].element).strip().upper(), 1.70) for i in r_idx],
+        dtype=np.float64,
+    )
+    # vectorized squared distances
+    d2 = np.sum((lp[:, None, :] - rp[None, :, :]) ** 2, axis=2)
+    d = np.sqrt(np.maximum(d2, 0.0))
+    ratio = d / (lr[:, None] + rr[None, :])
+    return float(np.min(ratio))
 
 def flex_ils_dock(
     receptor: Any,
@@ -1402,7 +1487,7 @@ def flex_ils_dock(
     ligand_seed_mc_steps: int = 30,
     ligand_seed_n_polish: int = 8,
     ligand_seed_thread_count: int = 4,
-    chemistry_cleanup: bool = True,
+    chemistry_cleanup: bool = False,
     chemistry_cleanup_position_force_constant: float = 10.0,
     chemistry_cleanup_max_iters: int = 200,
     chemistry_cleanup_template_sdf: str | None = None,
@@ -1571,15 +1656,61 @@ def flex_ils_dock(
         flex_coords = np.asarray(pose["flex_coordinates"], dtype=np.float64)
         cleanup_meta: dict[str, Any] = {"applied": False}
         if chemistry_cleanup:
-            cleaned, cleanup_meta = _mmff_position_restrained_cleanup(
-                coords_raw,
-                ligand,
-                template_sdf=chemistry_cleanup_template_sdf,
-                position_force_constant=float(chemistry_cleanup_position_force_constant),
-                max_iters=int(chemistry_cleanup_max_iters),
+            # Choose among raw + restrained-MMFF candidates deterministically:
+            # prefer candidates preserving protein clearance (>=0.78 vdw ratio)
+            # and select lowest ligand internal force-field energy.
+            full_for_clear = fixed_coords.copy()
+            if flex_atom_indices:
+                full_for_clear[np.asarray(flex_atom_indices, dtype=np.intp)] = flex_coords
+            raw_energy = _mmff_energy_at_coords(
+                coords_raw, ligand, template_sdf=chemistry_cleanup_template_sdf
             )
-            if cleaned is not None:
-                coords_raw = cleaned
+            candidates: list[tuple[float, int, np.ndarray, dict[str, Any]]] = []
+            raw_clear = _ligand_protein_clearance(coords_raw, ligand, receptor, full_for_clear)
+            candidates.append(
+                (
+                    float(raw_energy) if raw_energy is not None else 1.0e30,
+                    0,
+                    coords_raw,
+                    {"applied": False, "internal_forcefield_energy": raw_energy,
+                     "protein_clearance_vdw_ratio": raw_clear},
+                )
+            )
+            base_k = max(1.0e-3, float(chemistry_cleanup_position_force_constant))
+            for variant_idx, mult in enumerate((1.0, 2.0, 4.0, 8.0), start=1):
+                k_val = base_k * mult
+                cleaned, meta = _mmff_position_restrained_cleanup(
+                    np.asarray(pose["coordinates"], dtype=np.float64),
+                    ligand,
+                    template_sdf=chemistry_cleanup_template_sdf,
+                    position_force_constant=float(k_val),
+                    max_iters=int(chemistry_cleanup_max_iters),
+                )
+                if cleaned is None:
+                    continue
+                clear = _ligand_protein_clearance(cleaned, ligand, receptor, full_for_clear)
+                meta["protein_clearance_vdw_ratio"] = clear
+                energy_val = meta.get("internal_forcefield_energy")
+                candidates.append(
+                    (
+                        float(energy_val) if energy_val is not None else 1.0e30,
+                        variant_idx,
+                        cleaned,
+                        meta,
+                    )
+                )
+            clearance_floor = max(0.78, min(float(raw_clear) - 0.04, 0.90))
+            safe = [
+                c
+                for c in candidates
+                if c[3].get("protein_clearance_vdw_ratio", 0.0) >= clearance_floor
+            ]
+            pool = safe if safe else [candidates[0]]
+            pool.sort(key=lambda item: (item[0], item[1]))
+            _energy, _vidx, chosen_coords, cleanup_meta = pool[0]
+            if not np.array_equal(chosen_coords, coords_raw):
+                coords_raw = chosen_coords
+                pose["coordinates"] = coords_raw
                 bg_val, _bg_grad = background_context.score_and_grad(
                     np.ascontiguousarray(coords_raw, dtype=np.float64), False
                 )

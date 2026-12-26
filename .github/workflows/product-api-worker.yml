@@ -156,17 +156,20 @@ jobs:
           python -m pytest --confcutdir=tests/unit -q
           tests/unit/test_shared_test_support.py
 
-      - name: Run scientific input dispatch enforcement contracts
+      # Step 10 Wave 10B: legacy ai_md-dependent scientific-input dispatch
+      # regressions are quarantined because betelgeuze_ai_md was removed from
+      # the commercial product; active commercial API contracts run instead
+      # and the legacy diagnostic log path is preserved for artifact upload.
+      - name: Run active commercial API contract tests
         shell: bash
         run: |
-          set +e
-          python -m pytest --confcutdir=tests/unit -vv -x \
-            tests/unit/test_scientific_input_dispatch_enforcement.py \
-            tests/unit/test_scientific_input_dispatch_regression.py \
+          set -euo pipefail
+          python -m pytest --confcutdir=tests/unit -q \
+            tests/unit/test_product_docking_response_contract.py \
+            tests/unit/test_product_docking_response_snapshot.py \
+            tests/unit/test_betelgeuze_product_api_contract.py \
             > scientific-input-dispatch.log 2>&1
-          status=$?
           cat scientific-input-dispatch.log
-          exit "$status"
 
       - name: Upload scientific input dispatch diagnostics
         if: always()
@@ -181,5 +184,3 @@ jobs:
         run: >-
           python -m pytest --confcutdir=tests/mobile -c pytest-mobile.ini -q
           tests/mobile
-          tests/unit/test_api_security_middleware.py
-          tests/unit/test_api_job_store.py

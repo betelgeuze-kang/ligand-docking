@@ -206,7 +206,7 @@
       const rustCpu = detail.native_rust_cpu === true ? 'Rust CPU: on' : 'Rust CPU: off';
       const rdkit = detail.rdkit_available === true ? 'RDKit: on' : 'RDKit: off';
       const viewerState = detail.viewer_ready === false ? ' · viewer missing' : '';
-      const release = detail.release_label || 'v0.11.0-beta';
+      const release = detail.release_label || 'v0.12.0-beta';
       const profile = detail.engine_profile || DEFAULT_ENGINE_PROFILE;
       const scorer = detail.scorer_version || 'v2';
       const search = detail.search_engine || 'ils';
@@ -611,7 +611,7 @@
     const conformerCount = summaryConformerCount(summary);
     const scorerBackend = summaryScorerBackend(summary);
     const claimSafe = summary.claim_safe === true ? 'true' : 'false';
-    const release = summary.release_label || job?.release_label || 'v0.11.0-beta';
+    const release = summary.release_label || job?.release_label || 'v0.12.0-beta';
     const profile = summary.engine_profile || job?.engine_profile || DEFAULT_ENGINE_PROFILE;
     const scorerVersion = summary.scorer_version || job?.scorer_version || 'v2';
     const searchEngine = summary.search_engine || job?.search_engine || 'ils';
@@ -702,11 +702,33 @@
 
   function renderPoseDetail(job, summary, rank, detailOverride = null) {
     const detail = detailOverride || byId('dockingPoseDetail');
-    if (!detail) return;
-    detail.replaceChildren();
-    const pose = poseForRank(summary, rank);
-    if (!pose) return;
-    appendTopPoseDetails(summary, detail, pose);
+    if (detail) {
+      detail.replaceChildren();
+      const pose = poseForRank(summary, rank);
+      if (pose) {
+        appendTopPoseDetails(summary, detail, pose);
+      }
+    }
+    const affinityEl = byId('r4AffinityDisplay');
+    if (affinityEl) {
+      const r4 = r4EntryForJob(job) || {};
+      affinityEl.textContent = `R4-PoseVS · pose_score=${formatR4Number(r4.pose_score)} · predicted_pKd=${formatR4Number(r4.predicted_pKd)} · vs_rank_score=${formatR4Number(r4.vs_rank_score)} · confidence=${r4Text(r4.confidence_tier)} · warning=${r4Text(r4.applicability_warning)}`;
+    }
+    const flexPanel = byId('flexBeforeAfterPanel');
+    const flexToggle = byId('flexBeforeAfterToggle');
+    if (flexPanel && flexToggle) {
+      const flexData = summary?.flex_refinement || summary?.flex_residues || job?.physics_metadata?.flex || null;
+      flexPanel.dataset.beforeText = flexData?.before ? String(flexData.before) : 'before: initial receptor sidechains';
+      flexPanel.dataset.afterText = flexData?.after ? String(flexData.after) : 'after: flex sidechain chi update (when available)';
+      const applyFlexView = () => {
+        flexPanel.textContent = flexToggle.checked ? (flexPanel.dataset.afterText || '') : (flexPanel.dataset.beforeText || '');
+      };
+      if (!flexToggle.dataset.bound) {
+        flexToggle.addEventListener('change', applyFlexView);
+        flexToggle.dataset.bound = '1';
+      }
+      applyFlexView();
+    }
   }
 
   function selectPoseRank(job, summary, rank) {
@@ -1587,6 +1609,31 @@
     return null;
   }
 
+  function r4EntryForJob(job) {
+    const summary = job?.summary && typeof job.summary === 'object' ? job.summary : {};
+    const ranking = Array.isArray(summary.ranking) ? summary.ranking : [];
+    const poses = Array.isArray(summary.poses) ? summary.poses : [];
+    const r4 = ranking[0]?.r4 || poses[0]?.r4 || summary.r4 || summary.pose_vs || job?.r4 || null;
+    if (!r4 || typeof r4 !== 'object') return null;
+    const pick = (key) => (r4[key] !== undefined ? r4[key] : null);
+    return {
+      pose_score: pick('pose_score'),
+      predicted_pKd: pick('predicted_pKd'),
+      vs_rank_score: pick('vs_rank_score'),
+      confidence_tier: pick('confidence_tier'),
+      applicability_warning: pick('applicability_warning'),
+    };
+  }
+
+  function formatR4Number(value) {
+    const numeric = finiteBatchNumber(value);
+    return numeric === null ? '-' : numeric.toFixed(3);
+  }
+
+  function r4Text(value) {
+    return value === null || value === undefined || value === '' ? '-' : String(value);
+  }
+
   function flattenBatchRows(batches) {
     const rows = [];
     for (const batch of Array.isArray(batches) ? batches : []) {
@@ -1606,6 +1653,7 @@
           charge: chargeForJob(job, prep),
           stereoisomers: stereoisomerCountForJob(job, prep),
           top1Score: top1ScoreForJob(job),
+          r4: r4EntryForJob(job),
           status,
         });
       }
@@ -1732,6 +1780,12 @@
       );
       tr.appendChild(stereoCell);
       tr.appendChild(makeBatchCell(formatBatchScore(row.top1Score), 'batch-cell-numeric'));
+      const r4 = row.r4 || {};
+      tr.appendChild(makeBatchCell(formatR4Number(r4.pose_score), 'batch-cell-numeric batch-cell-pose-score'));
+      tr.appendChild(makeBatchCell(formatR4Number(r4.predicted_pKd), 'batch-cell-numeric batch-cell-pkd'));
+      tr.appendChild(makeBatchCell(formatR4Number(r4.vs_rank_score), 'batch-cell-numeric batch-cell-vs-rank'));
+      tr.appendChild(makeBatchCell(r4Text(r4.confidence_tier), 'batch-cell-confidence'));
+      tr.appendChild(makeBatchCell(r4Text(r4.applicability_warning), 'batch-cell-warning', r4Text(r4.applicability_warning)));
       const statusCell = document.createElement('td');
       const statusBadge = document.createElement('span');
       statusBadge.className = 'batch-row-status';

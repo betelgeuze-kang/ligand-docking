@@ -9,7 +9,7 @@
 # logic.
 #
 # Build (example):
-#   docker build --build-arg RELEASE_LABEL=v0.11.0-beta \
+#   docker build --build-arg RELEASE_LABEL=v0.12.0-beta \
 #     -f Dockerfile.rocm -t betelgeuze-hip-ils:rocm6.0.2-gfx1030 .
 #
 # Environment contract:
@@ -130,7 +130,7 @@ RUN test -x /opt/rocm/bin/hipcc \
 # ---------- API worker runtime stage ----------
 FROM rocm/dev-ubuntu-22.04:6.0.2 AS runtime
 
-ARG RELEASE_LABEL=v0.11.0-beta
+ARG RELEASE_LABEL=v0.12.0-beta
 ARG HIP_GPU_ARCH=gfx1030
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -197,7 +197,8 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install --no-cache-dir --no-deps /wheels/*.whl . \
     && rm -rf /wheels \
     && /opt/venv/bin/python -m pip check \
-    && /opt/venv/bin/python -c "import importlib.metadata as md, importlib.util, rdkit, betelgeuze_engine_v2_native as n; assert md.version('rdkit') == '2022.9.5'; assert rdkit.__version__ in {'2022.9.5', '2022.09.5'}; assert hasattr(n, 'polish_basins_batch_parallel'); assert hasattr(n, 'NativeScorerV2Context'); assert hasattr(n, 'NativeTorsionTree'); assert importlib.util.find_spec('torch') is None"
+    && /opt/venv/bin/python -c "import importlib.metadata as md, importlib.util, rdkit, betelgeuze_engine_v2_native as n; assert md.version('rdkit') == '2022.9.5'; assert rdkit.__version__ in {'2022.9.5', '2022.09.5'}; assert hasattr(n, 'polish_basins_batch_parallel'); assert hasattr(n, 'NativeScorerV2Context'); assert hasattr(n, 'NativeTorsionTree'); assert importlib.util.find_spec('torch') is None" \
+    && /opt/venv/bin/python -c "import importlib, importlib.util, pathlib, sys, betelgeuze_engine_v2; root=pathlib.Path(betelgeuze_engine_v2.__file__).resolve().parent/'docking'; mod_file=root/'rescorer_r4_pose_vs.py'; weights=root/'rescorer_r4_pose_vs.json'; assert mod_file.is_file() == weights.is_file(), 'R4-PoseVS module/weights must be present together'; present=mod_file.is_file(); print('r4_rescorer_present=' + str(present).lower()); module=importlib.import_module('betelgeuze_engine_v2.docking.rescorer_r4_pose_vs') if present else None; ok=(not present) or (module is not None and callable(getattr(module,'load_r4_rescorer',None)) and (callable(getattr(module,'score_pose',None)) or callable(getattr(module.load_r4_rescorer(),'score_pose',None)))); sys.exit(0 if ok else 1)"
 
 COPY --from=hip-builder /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so \
     /opt/betelgeuze/lib/libbetelgeuze_hip_ils_provider.so

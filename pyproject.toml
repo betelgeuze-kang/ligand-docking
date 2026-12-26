@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "betelgeuze-md-product"
-version = "0.11.0"
+version = "0.12.0"
 description = "Betelgeuze commercial product: single-package molecular modeling, preparation, docking, and reporting CLI."
 requires-python = ">=3.10"
 dynamic = ["dependencies"]
@@ -45,7 +45,7 @@ exclude = [
 ]
 
 [tool.setuptools.package-data]
-"betelgeuze_engine_v2.docking" = ["synthetic_d0_fixture_admission.json", "rescorer_r2_linear_v040.json", "rescorer_r3_pair_nn_ensemble.json", "rescorer_r35_mc_b0.json"]
+"betelgeuze_engine_v2.docking" = ["synthetic_d0_fixture_admission.json", "rescorer_r2_linear_v040.json", "rescorer_r3_pair_nn_ensemble.json", "rescorer_r35_mc_b0.json", "rescorer_r4_pose_vs.json"]
 config = ["product_capability_matrix.yaml"]
 viewer = ["index.html", "app.js", "style.css", "commercial_bridge.js", "vendor/**/*"]
 
