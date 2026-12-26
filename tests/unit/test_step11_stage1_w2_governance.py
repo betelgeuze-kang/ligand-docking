@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import hashlib
+import inspect
 import json
 import os
 import subprocess
@@ -826,3 +827,824 @@ def test_third_party_license_document_boundaries() -> None:
         assert token in lowered, token
     assert "not linked" in lowered or "not** imported, linked" in lowered
     assert "not distributed" in lowered or "not** distributed" in lowered
+
+
+# ---------------------------------------------------------------------------
+# Step 11 Stage 1.1 governance functions (frozen contract v1.0.0)
+# ---------------------------------------------------------------------------
+
+CONTRACT_PATH = (
+    ROOT
+    / "benchmarks"
+    / "docking_search_v2"
+    / "evidence"
+    / "step11_stage1_1_contract.json"
+)
+CLAIM_FLAG_KEYS = {
+    "claim_safe",
+    "calibrated",
+    "scientifically_validated",
+    "scientific_validity_green",
+    "product_qualified",
+}
+
+
+def _stage1_1_contract() -> dict:
+    return json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+
+
+def _gov_record(
+    group_id: str,
+    split: str,
+    *,
+    pdbs: list[str] | None = None,
+    inchikey: str | None = None,
+    smiles: str | None = "CCO",
+    seq_hashes: list[str] | None = None,
+    tier: str = "Tier-A_Strict",
+    assay_type: str = "Ki",
+) -> dict:
+    record = {
+        "group_id": group_id,
+        "split": split,
+        "verified_pdb_ids": (
+            [f"pdb_{group_id}"] if pdbs is None else pdbs
+        ),
+        "ligand_inchikey": (
+            f"IK_{group_id}" if inchikey is None else inchikey
+        ),
+        "target_sequence_hashes": (
+            [f"seq_{group_id}"] if seq_hashes is None else seq_hashes
+        ),
+        "tier": tier,
+        "assay_type": assay_type,
+    }
+    if smiles is not None:
+        record["ligand_canonical_smiles"] = smiles
+    return record
+
+
+def _stage1_1_base_g4() -> dict:
+    return {
+        "license_result": {"cleared": True, "rejected_leaked": 0},
+        "mmseqs_attestation": {"ok": True},
+        "leakage_audit_result": {
+            "executed": True,
+            "retained_violations": 0,
+        },
+        "unified_split_audit": {"pass": True, "violations": []},
+        "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
+        "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
+        "min_eval_n": 200,
+    }
+
+
+def _stage1_1_base_g6() -> dict:
+    return {
+        "status": "BLOCKED",
+        "vault": {"locked_v1_exists": False},
+        "runs": {
+            "docking_runs_executed": 0,
+            "model_inferences_executed": 0,
+            "rmsd_evaluations_executed": 0,
+        },
+        "claim_flags": {
+            "claim_safe": False,
+            "calibrated": False,
+            "scientifically_validated": False,
+            "scientific_validity_green": False,
+            "product_qualified": False,
+        },
+    }
+
+
+def test_stage1_1_functions_exported_with_frozen_signatures() -> None:
+    for name in (
+        "verify_unified_split_independence",
+        "evaluate_g4_promotion_gate",
+        "evaluate_g6_evidence_integrity",
+    ):
+        assert name in governance.__all__
+        assert callable(getattr(governance, name))
+
+    verify_sig = inspect.signature(
+        governance.verify_unified_split_independence
+    )
+    assert list(verify_sig.parameters) == [
+        "records",
+        "sequence_edges",
+        "site_edges",
+        "ligand_tanimoto_edges",
+        "min_tanimoto",
+    ]
+    assert verify_sig.parameters["records"].kind is (
+        inspect.Parameter.POSITIONAL_OR_KEYWORD
+    )
+    for name in (
+        "sequence_edges",
+        "site_edges",
+        "ligand_tanimoto_edges",
+    ):
+        param = verify_sig.parameters[name]
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        assert param.default is inspect.Parameter.empty
+    assert (
+        verify_sig.parameters["min_tanimoto"].default == 0.85
+    )
+
+    gate_sig = inspect.signature(governance.evaluate_g4_promotion_gate)
+    assert list(gate_sig.parameters) == [
+        "license_result",
+        "mmseqs_attestation",
+        "leakage_audit_result",
+        "unified_split_audit",
+        "binding_site_coverage_status",
+        "tier_a_eval_counts",
+        "min_eval_n",
+    ]
+    for param in gate_sig.parameters.values():
+        assert param.kind is inspect.Parameter.KEYWORD_ONLY
+        if param.name == "min_eval_n":
+            assert param.default == 200
+        else:
+            assert param.default is inspect.Parameter.empty
+
+    g6_sig = inspect.signature(governance.evaluate_g6_evidence_integrity)
+    assert list(g6_sig.parameters) == ["evidence"]
+
+
+def test_stage1_1_verify_disjoint_records_contract_shape_and_determinism() -> None:
+    contract = _stage1_1_contract()
+    required_counts = contract["governance_functions"][
+        "verify_unified_split_independence"
+    ]["return"]["counts_by_type"]["required_keys"]
+    records = [
+        _gov_record("TRAIN_1", "train", pdbs=["3ufu"]),
+        _gov_record(
+            "EVAL_1", "independent_eval", pdbs=["4cx3"], smiles="CCN"
+        ),
+    ]
+    first = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    second = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert first == second
+    assert set(first) == {
+        "pass",
+        "violations",
+        "counts_by_type",
+        "split_pairs",
+        "claim_flags",
+    }
+    assert set(first["counts_by_type"]) == set(required_counts)
+    assert first["pass"] is True
+    assert first["violations"] == []
+    assert first["split_pairs"] == [["train", "independent_eval"]]
+    counts = first["counts_by_type"]
+    assert counts["records_checked"] == 2
+    assert counts["splits_present"] == 2
+    assert counts["split_pairs_checked"] == 1
+    assert counts["records_without_canonical_smiles"] == 0
+    assert counts["violations_total"] == 0
+    for key in required_counts:
+        if key not in {
+            "records_checked",
+            "splits_present",
+            "split_pairs_checked",
+            "records_without_canonical_smiles",
+            "violations_total",
+        }:
+            assert counts[key] == 0
+    assert first["claim_flags"] == governance.CLAIM_FLAGS
+    assert set(first["claim_flags"]) == CLAIM_FLAG_KEYS
+    assert all(value is False for value in first["claim_flags"].values())
+
+
+def test_stage1_1_verify_schema_fail_closed_and_optional_fields() -> None:
+    valid = _gov_record("ONLY_TRAIN", "train")
+    empty_pdbs = _gov_record("EMPTY_PDBS", "train", pdbs=[])
+    result = governance.verify_unified_split_independence(
+        [valid, empty_pdbs],
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is True
+    assert result["counts_by_type"]["record_schema_violation"] == 0
+
+    fallback = {
+        "group_id": "FALLBACK_HASH",
+        "split": "train",
+        "verified_pdb_ids": [],
+        "ligand_inchikey": "IK_FALLBACK",
+        "target_seq_sha256": "abc123",
+    }
+    fallback_result = governance.verify_unified_split_independence(
+        [fallback],
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert fallback_result["pass"] is True
+    assert (
+        fallback_result["counts_by_type"][
+            "records_without_canonical_smiles"
+        ]
+        == 1
+    )
+
+    malformed_cases = [
+        [
+            {
+                "group_id": "X",
+                "split": "train",
+                "ligand_inchikey": "IK",
+                "target_sequence_hashes": ["h"],
+            }
+        ],
+        [
+            {
+                "group_id": "X",
+                "split": "unknown_split",
+                "verified_pdb_ids": [],
+                "ligand_inchikey": "IK",
+                "target_sequence_hashes": ["h"],
+            }
+        ],
+        [
+            {
+                "group_id": "X",
+                "split": "train",
+                "verified_pdb_ids": [],
+                "ligand_inchikey": "",
+                "target_sequence_hashes": ["h"],
+            }
+        ],
+        [
+            {
+                "group_id": "X",
+                "split": "train",
+                "verified_pdb_ids": [],
+                "ligand_inchikey": "IK",
+            }
+        ],
+        [
+            {
+                "group_id": " ",
+                "split": "train",
+                "verified_pdb_ids": [],
+                "ligand_inchikey": "IK",
+                "target_sequence_hashes": ["h"],
+            }
+        ],
+        ["not-a-mapping"],
+    ]
+    for records in malformed_cases:
+        malformed = governance.verify_unified_split_independence(
+            records,
+            sequence_edges=[],
+            site_edges=[],
+            ligand_tanimoto_edges=[],
+        )
+        assert malformed["pass"] is False
+        assert (
+            malformed["counts_by_type"]["record_schema_violation"] >= 1
+        )
+        assert malformed["violations"]
+        for violation in malformed["violations"]:
+            assert set(violation) >= {
+                "type",
+                "split_a",
+                "split_b",
+                "details",
+            }
+
+    for records in (None, "not-records", {"group_id": "X"}):
+        bad_container = governance.verify_unified_split_independence(
+            records,
+            sequence_edges=[],
+            site_edges=[],
+            ligand_tanimoto_edges=[],
+        )
+        assert bad_container["pass"] is False
+        assert (
+            bad_container["counts_by_type"]["record_schema_violation"]
+            == 1
+        )
+
+    for edges in (
+        {"sequence_edges": None},
+        {"sequence_edges": "bad"},
+        {"sequence_edges": [("UNRESOLVED", "ONLY_TRAIN")]},
+        {"site_edges": [{"source": "ONLY_TRAIN"}]},
+        {
+            "ligand_tanimoto_edges": [
+                {"source": "ONLY_TRAIN", "target": "UNRESOLVED"}
+            ]
+        },
+    ):
+        args = {
+            "sequence_edges": [],
+            "site_edges": [],
+            "ligand_tanimoto_edges": [],
+        }
+        args.update(edges)
+        bad_edges = governance.verify_unified_split_independence(
+            [valid], **args
+        )
+        assert bad_edges["pass"] is False
+        assert (
+            bad_edges["counts_by_type"]["unresolved_edge_violation"]
+            >= 1
+        )
+
+
+def test_stage1_1_verify_exact_overlaps_across_tiers_and_assays() -> None:
+    records = [
+        _gov_record(
+            "TRAIN_A",
+            "train",
+            pdbs=["3h0a"],
+            inchikey="IK_SHARED",
+            smiles="CC(=O)O",
+            tier="Tier-B_Relaxed-Conditions",
+            assay_type="Kd",
+        ),
+        _gov_record(
+            "EVAL_B",
+            "independent_eval",
+            pdbs=["3H0A"],
+            inchikey="IK_SHARED",
+            smiles="CC(=O)O",
+            tier="Tier-A_Strict",
+            assay_type="Ki",
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is False
+    counts = result["counts_by_type"]
+    assert counts["pdb_id_overlap"] == 1
+    assert counts["ligand_exact_inchikey_overlap"] == 1
+    assert counts["ligand_exact_canonical_smiles_overlap"] == 1
+    assert counts["records_without_canonical_smiles"] == 0
+    by_type = {
+        item["type"]: item for item in result["violations"]
+    }
+    for violation_type in (
+        "pdb_id_overlap",
+        "ligand_exact_inchikey_overlap",
+        "ligand_exact_canonical_smiles_overlap",
+    ):
+        violation = by_type[violation_type]
+        assert violation["split_a"] == "train"
+        assert violation["split_b"] == "independent_eval"
+        assert violation["details"]["group_ids"] == [
+            "EVAL_B",
+            "TRAIN_A",
+        ]
+        assert violation["details"]["tiers"] == [
+            "Tier-A_Strict",
+            "Tier-B_Relaxed-Conditions",
+        ]
+        assert violation["details"]["assay_types"] == ["Kd", "Ki"]
+    assert by_type["pdb_id_overlap"]["details"]["pdb_id"] == "3h0a"
+    assert (
+        by_type["ligand_exact_inchikey_overlap"]["details"][
+            "ligand_inchikey"
+        ]
+        == "IK_SHARED"
+    )
+
+
+def test_stage1_1_verify_components_conflicts_and_edge_resolution() -> None:
+    records = [
+        _gov_record(
+            "TRAIN_SEQ",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_T",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+        ),
+        _gov_record(
+            "EVAL_SEQ",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_E",
+            smiles="CCN",
+            seq_hashes=["seq_e"],
+        ),
+    ]
+    sequence_result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[{"source": "seq_t", "target": "seq_e"}],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert sequence_result["pass"] is False
+    assert (
+        sequence_result["counts_by_type"]["sequence_component_overlap"]
+        == 1
+    )
+    seq_violation = sequence_result["violations"][0]
+    assert seq_violation["split_a"] == "train"
+    assert seq_violation["split_b"] == "independent_eval"
+    assert seq_violation["details"]["sequence_edges"] == [
+        ["EVAL_SEQ", "TRAIN_SEQ"]
+    ]
+
+    conflict_records = [
+        _gov_record("DUP_GROUP", "train", pdbs=["3ufu"]),
+        _gov_record("DUP_GROUP", "independent_eval", pdbs=["4cx3"]),
+    ]
+    conflict = governance.verify_unified_split_independence(
+        conflict_records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert conflict["pass"] is False
+    assert conflict["counts_by_type"]["group_id_split_conflict"] == 1
+    conflict_violation = [
+        item
+        for item in conflict["violations"]
+        if item["type"] == "group_id_split_conflict"
+    ][0]
+    assert conflict_violation["split_a"] == "train"
+    assert conflict_violation["split_b"] == "independent_eval"
+    assert conflict_violation["details"]["group_id"] == "DUP_GROUP"
+    assert conflict_violation["details"]["splits"] == [
+        "train",
+        "independent_eval",
+    ]
+
+
+def test_stage1_1_verify_binding_site_and_tanimoto_endpoints() -> None:
+    records = [
+        _gov_record(
+            "TRAIN_S",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_T",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+        ),
+        _gov_record(
+            "EVAL_S",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_E",
+            smiles="CCN",
+            seq_hashes=["seq_e"],
+        ),
+    ]
+    records[0]["binding_site_sequence_hashes"] = ["site_t"]
+    records[1]["binding_site_sequence_hashes"] = ["site_e"]
+    site_result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[("site_t", "site_e")],
+        ligand_tanimoto_edges=[],
+    )
+    assert site_result["pass"] is False
+    assert site_result["counts_by_type"]["binding_site_overlap"] == 1
+
+    tanimoto_result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[("IK_T", "IK_E", 0.90)],
+    )
+    assert tanimoto_result["pass"] is False
+    assert (
+        tanimoto_result["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"]
+        == 1
+    )
+    violation = tanimoto_result["violations"][0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert violation["details"]["source"] == "IK_T"
+    assert violation["details"]["target"] == "IK_E"
+    assert violation["details"]["tanimoto"] == pytest.approx(0.90)
+
+    allowed = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[("IK_T", "IK_E", 0.84)],
+    )
+    assert allowed["pass"] is True
+    assert allowed["violations"] == []
+
+    for bad_threshold in (None, True, "0.85", -0.01, 1.01, float("nan")):
+        with pytest.raises((governance.GovernanceError, ValueError)):
+            governance.verify_unified_split_independence(
+                records,
+                sequence_edges=[],
+                site_edges=[],
+                ligand_tanimoto_edges=[],
+                min_tanimoto=bad_threshold,
+            )
+
+    bad_tanimoto = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "IK_T", "target": "IK_E"}
+        ],
+    )
+    assert bad_tanimoto["pass"] is False
+    assert (
+        bad_tanimoto["counts_by_type"]["unresolved_edge_violation"]
+        == 1
+    )
+
+
+def test_stage1_1_verify_all_split_pairs_are_checked_globally() -> None:
+    records = [
+        _gov_record("T_TRAIN", "train", pdbs=["1aaa"], smiles="CCO"),
+        _gov_record("T_DEV", "dev", pdbs=["2bbb"], smiles="CCN"),
+        _gov_record(
+            "T_CAL", "calibration", pdbs=["3ccc"], smiles="CCC"
+        ),
+        _gov_record(
+            "T_EVAL", "independent_eval", pdbs=["4ddd"], smiles="CCCl"
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is True
+    assert result["split_pairs"] == [
+        ["train", "dev"],
+        ["train", "calibration"],
+        ["train", "independent_eval"],
+        ["dev", "calibration"],
+        ["dev", "independent_eval"],
+        ["calibration", "independent_eval"],
+    ]
+    assert result["counts_by_type"]["split_pairs_checked"] == 6
+
+    records[3]["verified_pdb_ids"] = ["1AAA"]
+    records[2]["ligand_inchikey"] = records[0]["ligand_inchikey"]
+    violated = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert violated["pass"] is False
+    split_names = ("train", "dev", "calibration", "independent_eval")
+    for violation in violated["violations"]:
+        if (
+            violation["split_a"] in split_names
+            and violation["split_b"] in split_names
+        ):
+            assert split_names.index(violation["split_a"]) <= (
+                split_names.index(violation["split_b"])
+            )
+
+
+def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
+    contract = _stage1_1_contract()
+    gate_spec = contract["governance_functions"][
+        "evaluate_g4_promotion_gate"
+    ]["return"]
+    inputs = _stage1_1_base_g4()
+    passed = governance.evaluate_g4_promotion_gate(**inputs)
+    assert set(passed) == set(gate_spec) - {"failed_check_codes"}
+    assert passed["verdict"] == "PASS"
+    assert passed["G4_TIER_A_STRICT_PASS"] is True
+    assert passed["passed"] is True
+    assert set(passed["checks"]) == set(gate_spec["checks"])
+    assert passed["failed_checks"] == []
+    assert passed["claim_flags"] == governance.CLAIM_FLAGS
+    assert passed["tier_a_eval_counts"] == inputs["tier_a_eval_counts"]
+    assert passed["tier_a_eval_counts"] is not inputs["tier_a_eval_counts"]
+
+    failing_variants = [
+        {"license_result": {"cleared": False, "rejected_leaked": 0}},
+        {"license_result": {"cleared": True, "rejected_leaked": 1}},
+        {"mmseqs_attestation": {"ok": False}},
+        {"leakage_audit_result": {"executed": False}},
+        {
+            "leakage_audit_result": {
+                "executed": True,
+                "retained_violations": 1,
+            }
+        },
+        {"unified_split_audit": {"pass": False, "violations": []}},
+        {
+            "unified_split_audit": {
+                "pass": True,
+                "violations": [{"type": "x"}],
+            }
+        },
+        {"binding_site_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED"},
+        {"binding_site_coverage_status": "UNKNOWN"},
+        {"tier_a_eval_counts": {"Kd": 199, "Ki": 199}},
+        {"tier_a_eval_counts": {}},
+        {"tier_a_eval_counts": {"Kd": True, "Ki": 250}},
+        {"min_eval_n": True},
+        {"min_eval_n": -1},
+    ]
+    for update in failing_variants:
+        variant = dict(inputs)
+        variant.update(update)
+        result = governance.evaluate_g4_promotion_gate(**variant)
+        assert result["verdict"] == "BLOCKED"
+        assert result["G4_TIER_A_STRICT"] == "BLOCKED"
+        assert result["G4_TIER_A_STRICT_PASS"] is False
+        assert result["passed"] is False
+        assert result["failed_checks"]
+        assert set(result["failed_checks"]) <= set(
+            gate_spec["failed_check_codes"]
+        )
+        assert len(result["blocking_reasons"]) == len(
+            result["failed_checks"]
+        )
+        assert set(result["checks"]) == set(gate_spec["checks"])
+        assert result["claim_flags"] == governance.CLAIM_FLAGS
+
+    malformed = governance.evaluate_g4_promotion_gate(
+        license_result=None,
+        mmseqs_attestation=None,
+        leakage_audit_result=None,
+        unified_split_audit=None,
+        binding_site_coverage_status=None,
+        tier_a_eval_counts=None,
+        min_eval_n=None,
+    )
+    assert malformed["verdict"] == "BLOCKED"
+    assert set(malformed["failed_checks"]) == set(
+        gate_spec["failed_check_codes"]
+    )
+    assert malformed["tier_a_eval_counts"] == {}
+    assert malformed["max_tier_a_eval_count"] is None
+    assert malformed["unified_split_violations_count"] is None
+
+
+def test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules() -> None:
+    contract = _stage1_1_contract()
+    g6_spec = contract["governance_functions"][
+        "evaluate_g6_evidence_integrity"
+    ]["return"]
+    expected_keys = set(g6_spec)
+    evidence = _stage1_1_base_g6()
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert set(result) == expected_keys
+    assert result["ok"] is True
+    assert result["integrity_ok"] is True
+    assert result["status"] == "BLOCKED"
+    assert result["blocked"] is True
+    assert result["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
+    assert result["runs"] == evidence["runs"]
+    assert result["runs_verified"] is True
+    assert result["claim_flags"] == evidence["claim_flags"]
+    assert result["claim_flags_all_false"] is True
+    assert result["locked_v1_exists"] is False
+    for flag in CLAIM_FLAG_KEYS:
+        assert result[flag] is False
+
+    missing_runs = dict(evidence)
+    del missing_runs["runs"]
+    missing_result = governance.evaluate_g6_evidence_integrity(missing_runs)
+    assert missing_result["runs"] == {
+        "docking_runs_executed": "UNKNOWN",
+        "model_inferences_executed": "UNKNOWN",
+        "rmsd_evaluations_executed": "UNKNOWN",
+    }
+    assert missing_result["missing_runs_keys"] == [
+        "docking_runs_executed",
+        "model_inferences_executed",
+        "rmsd_evaluations_executed",
+    ]
+    assert missing_result["runs_verified"] is False
+    assert missing_result["status"] == "BLOCKED"
+    assert "runs" in missing_result["missing_fields"]
+
+    bad_bool_run = _stage1_1_base_g6()
+    bad_bool_run["runs"] = {
+        "docking_runs_executed": False,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0,
+    }
+    bool_result = governance.evaluate_g6_evidence_integrity(bad_bool_run)
+    assert bool_result["runs"]["docking_runs_executed"] == "UNKNOWN"
+    assert bool_result["runs_verified"] is False
+    assert bool_result["status"] == "BLOCKED"
+
+    nonzero_result = governance.evaluate_g6_evidence_integrity(
+        {
+            **evidence,
+            "runs": {
+                "docking_runs_executed": 1,
+                "model_inferences_executed": 0,
+                "rmsd_evaluations_executed": 0,
+            },
+        }
+    )
+    assert nonzero_result["runs"]["docking_runs_executed"] == 1
+    assert nonzero_result["runs_verified"] is False
+    assert nonzero_result["status"] == "BLOCKED"
+
+    empty_claim = governance.evaluate_g6_evidence_integrity(
+        {**evidence, "claim_flags": {}}
+    )
+    assert empty_claim["claim_flags_all_false"] is False
+    assert empty_claim["claim_flags_missing_keys"] == sorted(
+        CLAIM_FLAG_KEYS
+    )
+    assert empty_claim["status"] == "BLOCKED"
+
+    partial_claim = governance.evaluate_g6_evidence_integrity(
+        {
+            **evidence,
+            "claim_flags": {
+                "claim_safe": False,
+                "calibrated": True,
+                "scientifically_validated": 0,
+            },
+        }
+    )
+    assert partial_claim["claim_flags_all_false"] is False
+    assert partial_claim["claim_flags_invalid_keys"] == [
+        "calibrated",
+        "scientifically_validated",
+    ]
+    assert "product_qualified" in partial_claim[
+        "claim_flags_missing_keys"
+    ]
+
+    non_mapping = governance.evaluate_g6_evidence_integrity(None)
+    assert non_mapping["missing_fields"] == [
+        "claim_flags",
+        "runs",
+        "status",
+        "vault",
+    ]
+    assert non_mapping["status"] == "BLOCKED"
+    assert non_mapping["integrity_ok"] is False
+    assert set(non_mapping) == expected_keys
+
+    sealed = governance.evaluate_g6_evidence_integrity(
+        {
+            **evidence,
+            "status": "SEALED",
+            "vault": {"locked_v1_exists": True},
+        }
+    )
+    assert sealed["locked_v1_exists"] is True
+    assert sealed["status"] == "SEALED"
+    assert sealed["blocked"] is False
+
+
+def test_stage1_1_governance_and_core_import_without_torch_or_rdkit() -> None:
+    code = (
+        "import importlib.util, sys\n"
+        "sys.modules['torch'] = None\n"
+        "sys.modules['rdkit'] = None\n"
+        f"bench = {str(ROOT / 'benchmarks' / 'docking_search_v2')!r}\n"
+        "sys.path.insert(0, bench)\n"
+        "import step11_sequence_alignment_core as core\n"
+        "import step11_data_governance as gov\n"
+        "assert core.SCHEMA_ID == "
+        "'betelgeuze.step11_stage1_1_sequence_alignment_core/1.0.0'\n"
+        "assert sys.modules.get('torch') is None\n"
+        "assert sys.modules.get('rdkit') is None\n"
+        "assert callable(gov.verify_unified_split_independence)\n"
+        "assert callable(gov.evaluate_g4_promotion_gate)\n"
+        "assert callable(gov.evaluate_g6_evidence_integrity)\n"
+        "print('OK')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONPATH": str(ROOT),
+        },
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "OK"

@@ -1,0 +1,2136 @@
+"""Step 11 Stage 1.1 W2 adversarial regression suite (pure stdlib tests).
+
+Covers P0-01a/b/c/d, P0-02, P0-03, P1-01, P1-03, and P1-04 against the
+frozen Day-0 governance contract and shared sequence-alignment core.
+No raw data or binaries are written into the repository.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import importlib
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+BENCH_DIR = ROOT / "benchmarks" / "docking_search_v2"
+if str(BENCH_DIR) not in sys.path:
+    sys.path.insert(0, str(BENCH_DIR))
+
+import step11_data_governance as governance  # noqa: E402
+import step11_sequence_alignment_core as core  # noqa: E402
+
+EVIDENCE_DIR = BENCH_DIR / "evidence"
+V1_MANIFEST = EVIDENCE_DIR / "step11_stage1_w1_g4_splits_manifest.json"
+V2_MANIFEST = (
+    EVIDENCE_DIR / "step11_stage1_1_w1_g4_unified_splits_v2.json"
+)
+W3_EVIDENCE = EVIDENCE_DIR / "step11_stage1_w3_g6_sealed_r5_lock1.json"
+G4_MODULE_PATH = BENCH_DIR / "step11_g4_bindingdb_pipeline.py"
+G6_BUILDER_PATH = BENCH_DIR / "step11_g6_sealed_r5_builder.py"
+G6_PIPELINE_PATH = BENCH_DIR / "step11_g6_sealed_r5_pipeline.py"
+CANDIDATE_DEDUPED_PATH = Path(
+    os.environ.get(
+        "STEP11_G4_CANDIDATE_DEDUPED",
+        "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/"
+        "candidate_deduped.json",
+    )
+)
+
+REQUIRED_CLAIM_FLAGS = (
+    "claim_safe",
+    "calibrated",
+    "scientifically_validated",
+    "scientific_validity_green",
+    "product_qualified",
+)
+ALL_FALSE = {key: False for key in REQUIRED_CLAIM_FLAGS}
+REQUIRED_RUN_KEYS = (
+    "docking_runs_executed",
+    "model_inferences_executed",
+    "rmsd_evaluations_executed",
+)
+CORE_REEXPORT_SYMBOLS = (
+    "parse_mmseqs_file",
+    "parse_mmseqs_rows",
+    "aligned_span",
+    "span_coverage",
+    "is_full_chain_hit",
+    "is_local_hit",
+    "build_connected_components",
+    "build_multimodal_components",
+)
+G4_CHECK_NAMES = {
+    "license_cleared",
+    "license_rejected_leaked_zero",
+    "mmseqs_attestation_ok",
+    "leakage_audit_executed",
+    "retained_leakage_zero",
+    "unified_split_audit_pass",
+    "unified_split_violations_zero",
+    "binding_site_coverage_verified_3d_complete",
+    "tier_a_eval_min_n_met",
+}
+G4_FAILED_CODES = {
+    "license_not_cleared",
+    "license_rejected_leaked_nonzero",
+    "mmseqs_attestation_not_ok",
+    "leakage_audit_not_executed",
+    "retained_leakage_nonzero",
+    "unified_split_audit_not_pass",
+    "unified_split_violations_present",
+    "binding_site_coverage_not_verified_3d_complete",
+    "tier_a_eval_min_n_not_met",
+}
+VIOLATION_COUNT_KEYS = (
+    "pdb_id_overlap",
+    "ligand_exact_inchikey_overlap",
+    "ligand_exact_canonical_smiles_overlap",
+    "ligand_ecfp4_tanimoto_overlap",
+    "sequence_component_overlap",
+    "binding_site_overlap",
+    "group_id_split_conflict",
+    "record_schema_violation",
+    "unresolved_edge_violation",
+)
+
+
+def _record(
+    group_id: str,
+    split: str,
+    *,
+    pdbs: list[str] | None = None,
+    inchikey: str | None = None,
+    smiles: str | None = "CCO",
+    seq_hashes: list[str] | None = None,
+    site_hashes: list[str] | None = None,
+    tier: str = "Tier-A_Strict",
+    assay_type: str = "Ki",
+) -> dict:
+    record = {
+        "group_id": group_id,
+        "split": split,
+        "verified_pdb_ids": [f"pdb_{group_id}"] if pdbs is None else pdbs,
+        "ligand_inchikey": f"IK_{group_id}" if inchikey is None else inchikey,
+        "target_sequence_hashes": (
+            [f"seq_{group_id}"] if seq_hashes is None else seq_hashes
+        ),
+        "tier": tier,
+        "assay_type": assay_type,
+    }
+    if smiles is not None:
+        record["ligand_canonical_smiles"] = smiles
+    if site_hashes is not None:
+        record["binding_site_sequence_hashes"] = site_hashes
+    return record
+
+
+def _base_g4_inputs() -> dict:
+    return {
+        "license_result": {"cleared": True, "rejected_leaked": 0},
+        "mmseqs_attestation": {"ok": True},
+        "leakage_audit_result": {
+            "executed": True,
+            "retained_violations": 0,
+        },
+        "unified_split_audit": {"pass": True, "violations": []},
+        "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
+        "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
+        "min_eval_n": 200,
+    }
+
+
+def _has_core_reference(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        return (
+            "step11_sequence_alignment_core"
+            in path.read_text(encoding="utf-8")
+        )
+    except OSError:  # pragma: no cover - unreadable file
+        return False
+
+
+def _import_updated_module(path: Path, module_name: str):
+    if not _has_core_reference(path):
+        pytest.skip(
+            f"{module_name} is old/absent in pre-merge worktree; "
+            "integration assertion runs on merged main"
+        )
+    if module_name not in sys.modules:
+        importlib.import_module(module_name)
+    return sys.modules[module_name]
+
+
+# ---------------------------------------------------------------------------
+# P0-01a: exact ligand InChIKey across splits blocks G4
+# ---------------------------------------------------------------------------
+
+
+def test_p0_01a_same_ligand_inchikey_across_splits_blocks_g4() -> None:
+    ik = "CSFKTRORRCGDRY-XLIONFOSSA-N"
+    smiles = "CC(=O)Oc1ccccc1C(=O)O"
+    records = [
+        _record(
+            "G4_3UFU",
+            "train",
+            pdbs=["3ufu"],
+            inchikey=ik,
+            smiles=smiles,
+            seq_hashes=["seq_train_3ufu"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        ),
+        _record(
+            "G4_4CX3",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey=ik,
+            smiles=smiles,
+            seq_hashes=["seq_eval_4cx3"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is False
+    types = {item["type"] for item in result["violations"]}
+    assert "ligand_exact_inchikey_overlap" in types
+    assert "ligand_exact_canonical_smiles_overlap" in types
+    ik_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "ligand_exact_inchikey_overlap"
+    ]
+    assert len(ik_violations) == 1
+    violation = ik_violations[0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert violation["details"]["ligand_inchikey"] == ik
+    assert violation["details"]["group_ids"] == ["G4_3UFU", "G4_4CX3"]
+    assert result["counts_by_type"]["pdb_id_overlap"] == 0
+
+    gate_inputs = _base_g4_inputs()
+    gate_inputs["unified_split_audit"] = result
+    gate = governance.evaluate_g4_promotion_gate(**gate_inputs)
+    assert gate["G4_TIER_A_STRICT"] != "PASS"
+    assert gate["verdict"] == "BLOCKED"
+    assert gate["G4_TIER_A_STRICT_PASS"] is False
+    assert gate["passed"] is False
+    assert "unified_split_audit_not_pass" in gate["failed_checks"]
+    assert "unified_split_violations_present" in gate["failed_checks"]
+
+
+# ---------------------------------------------------------------------------
+# P0-01b: cross-tier / cross-assay sequence cluster movement
+# ---------------------------------------------------------------------------
+
+
+def test_p0_01b_cross_tier_assay_shared_sequence_hash_fails() -> None:
+    records = [
+        _record(
+            "EVAL_TIER_A_KI",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCO",
+            seq_hashes=["seq_shared_cluster"],
+            tier="Tier-A_Strict",
+            assay_type="Ki",
+        ),
+        _record(
+            "TRAIN_TIER_B_KD",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCN",
+            seq_hashes=["seq_shared_cluster"],
+            tier="Tier-B_Relaxed-Conditions",
+            assay_type="Kd",
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is False
+    seq_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "sequence_component_overlap"
+    ]
+    assert len(seq_violations) == 1
+    violation = seq_violations[0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert set(violation["details"]["group_ids"]) == {
+        "EVAL_TIER_A_KI",
+        "TRAIN_TIER_B_KD",
+    }
+    assert "seq_shared_cluster" in violation["details"][
+        "cross_split_sequence_hashes"
+    ]
+    assert "Tier-A_Strict" in violation["details"]["tiers"]
+    assert "Tier-B_Relaxed-Conditions" in violation["details"]["tiers"]
+    assert set(violation["details"]["assay_types"]) == {"Kd", "Ki"}
+    assert result["counts_by_type"]["pdb_id_overlap"] == 0
+    assert result["counts_by_type"]["ligand_exact_inchikey_overlap"] == 0
+
+
+@pytest.mark.parametrize(
+    "sequence_edges",
+    [
+        [("EVAL_TIER_A_KI", "TRAIN_TIER_B_KD")],
+        [{"source": "EVAL_TIER_A_KI", "target": "TRAIN_TIER_B_KD"}],
+        [("seq_eval_only", "seq_train_only")],
+        [{"source": "seq_eval_only", "target": "TRAIN_TIER_B_KD"}],
+    ],
+)
+def test_p0_01b_cross_tier_assay_explicit_sequence_edge_fails(
+    sequence_edges: list,
+) -> None:
+    records = [
+        _record(
+            "EVAL_TIER_A_KI",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCO",
+            seq_hashes=["seq_eval_only"],
+            tier="Tier-A_Strict",
+            assay_type="Ki",
+        ),
+        _record(
+            "TRAIN_TIER_B_KD",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCN",
+            seq_hashes=["seq_train_only"],
+            tier="Tier-B_Relaxed-Conditions",
+            assay_type="Kd",
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=sequence_edges,
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is False
+    seq_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "sequence_component_overlap"
+    ]
+    assert len(seq_violations) == 1
+    violation = seq_violations[0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert set(violation["details"]["group_ids"]) == {
+        "EVAL_TIER_A_KI",
+        "TRAIN_TIER_B_KD",
+    }
+    assert violation["details"]["sequence_edges"] == [
+        ["EVAL_TIER_A_KI", "TRAIN_TIER_B_KD"]
+    ]
+    assert result["counts_by_type"]["unresolved_edge_violation"] == 0
+
+
+# ---------------------------------------------------------------------------
+# P0-01c: ECFP4 Tanimoto threshold behavior across / within splits
+# ---------------------------------------------------------------------------
+
+
+def test_p0_01c_ecfp4_tanimoto_threshold_across_splits() -> None:
+    records = [
+        _record(
+            "TRAIN_LIG",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+        ),
+        _record(
+            "EVAL_LIG",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCN",
+            seq_hashes=["seq_e"],
+        ),
+    ]
+    high = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {
+                "source": "TRAIN_LIG",
+                "target": "EVAL_LIG",
+                "tanimoto": 0.86,
+            }
+        ],
+    )
+    assert high["pass"] is False
+    assert high["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"] == 1
+    violation = [
+        item
+        for item in high["violations"]
+        if item["type"] == "ligand_ecfp4_tanimoto_overlap"
+    ][0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert violation["details"]["tanimoto"] == pytest.approx(0.86)
+
+    tuple_edge = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[("IK_TRAIN", "IK_EVAL", 0.90)],
+    )
+    assert tuple_edge["pass"] is False
+    assert (
+        tuple_edge["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"]
+        == 1
+    )
+    exact_boundary = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": 0.85}
+        ],
+    )
+    assert exact_boundary["pass"] is False
+    assert (
+        exact_boundary["counts_by_type"][
+            "ligand_ecfp4_tanimoto_overlap"
+        ]
+        == 1
+    )
+
+    below = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": 0.84}
+        ],
+    )
+    assert below["pass"] is True
+    assert below["violations"] == []
+    assert below["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"] == 0
+
+    custom_threshold = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": 0.84}
+        ],
+        min_tanimoto=0.80,
+    )
+    assert custom_threshold["pass"] is False
+    assert (
+        custom_threshold["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"]
+        == 1
+    )
+
+    same_split_records = [
+        _record(
+            "TRAIN_A",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_A",
+            smiles="CCO",
+            seq_hashes=["seq_a"],
+        ),
+        _record(
+            "TRAIN_B",
+            "train",
+            pdbs=["4cx3"],
+            inchikey="IK_B",
+            smiles="CCN",
+            seq_hashes=["seq_b"],
+        ),
+    ]
+    same_split = governance.verify_unified_split_independence(
+        same_split_records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "TRAIN_A", "target": "TRAIN_B", "tanimoto": 0.90}
+        ],
+    )
+    assert same_split["pass"] is True
+    assert same_split["violations"] == []
+
+
+@pytest.mark.parametrize(
+    "min_tanimoto",
+    [None, True, False, "0.85", -0.1, 1.1, float("nan"), float("inf")],
+)
+def test_p0_01c_invalid_min_tanimoto_fails_closed(
+    min_tanimoto: object,
+) -> None:
+    with pytest.raises(ValueError):
+        governance.verify_unified_split_independence(
+            [],
+            sequence_edges=[],
+            site_edges=[],
+            ligand_tanimoto_edges=[],
+            min_tanimoto=min_tanimoto,
+        )
+
+
+@pytest.mark.parametrize(
+    "edge",
+    [
+        {"source": "TRAIN_LIG", "target": "EVAL_LIG"},
+        {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": None},
+        {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": True},
+        {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": "0.90"},
+        {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": 1.5},
+        {"source": "MISSING", "target": "EVAL_LIG", "tanimoto": 0.90},
+        ("TRAIN_LIG", "EVAL_LIG"),
+        "not-an-edge",
+    ],
+)
+def test_p0_01c_invalid_or_unresolved_tanimoto_edge_fails_closed(
+    edge: object,
+) -> None:
+    records = [
+        _record(
+            "TRAIN_LIG",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+        ),
+        _record(
+            "EVAL_LIG",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCN",
+            seq_hashes=["seq_e"],
+        ),
+    ]
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[edge],
+    )
+    assert result["pass"] is False
+    assert result["counts_by_type"]["unresolved_edge_violation"] == 1
+    assert result["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"] == 0
+
+
+# ---------------------------------------------------------------------------
+# P0-01d: historical v1 manifest violations, real ECFP4 cache edges, v2 clean
+# ---------------------------------------------------------------------------
+
+
+def test_p0_01d_v1_manifest_detects_historical_violations() -> None:
+    manifest = json.loads(V1_MANIFEST.read_text(encoding="utf-8"))
+    records = manifest["splits"]
+    assert len(records) == 71
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert result["pass"] is False
+    counts = result["counts_by_type"]
+    assert counts["records_checked"] == 71
+    assert counts["splits_present"] == 4
+    assert counts["split_pairs_checked"] == 6
+    assert counts["pdb_id_overlap"] == 1
+    assert counts["ligand_exact_inchikey_overlap"] == 3
+    assert counts["sequence_component_overlap"] == 3
+    assert counts["records_without_canonical_smiles"] == 71
+    assert counts["binding_site_overlap"] == 0
+    assert counts["ligand_ecfp4_tanimoto_overlap"] == 0
+    assert counts["unresolved_edge_violation"] == 0
+    assert counts["record_schema_violation"] == 0
+    assert counts["violations_total"] == 7
+
+    pdb_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "pdb_id_overlap"
+    ]
+    assert any(
+        item["details"]["pdb_id"] == "3h0a"
+        and item["split_a"] == "train"
+        and item["split_b"] == "independent_eval"
+        for item in pdb_violations
+    )
+
+    ik_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "ligand_exact_inchikey_overlap"
+    ]
+    detected_iks = {
+        item["details"]["ligand_inchikey"] for item in ik_violations
+    }
+    assert detected_iks >= {
+        "CSFKTRORRCGDRY-XLIONFOSSA-N",
+        "ZWYPXJQSZOXLSP-NQIIRXRSSA-N",
+        "YNZFFALZMRAPHQ-SYYKKAFVSA-N",
+    }
+    for item in ik_violations:
+        assert item["details"]["group_ids"]
+        assert item["details"]["group_ids_by_split"]
+        assert item["split_a"] in core.SPLIT_NAMES
+        assert item["split_b"] in core.SPLIT_NAMES
+        assert core.SPLIT_NAMES.index(item["split_a"]) < (
+            core.SPLIT_NAMES.index(item["split_b"])
+        )
+
+    seq_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "sequence_component_overlap"
+    ]
+    assert len(seq_violations) == 3
+    detected_hashes: set[str] = set()
+    for item in seq_violations:
+        assert item["split_a"] == "train"
+        assert item["split_b"] == "independent_eval"
+        assert item["details"]["group_ids_by_split"]["train"]
+        assert item["details"]["group_ids_by_split"]["independent_eval"]
+        detected_hashes.update(item["details"]["sequence_hashes"])
+    assert detected_hashes >= {
+        "3e8a7a60df2fda686b05a3c5456a1a69380f20b250c2eb6291acee7fbe504822",
+        "bc389b758c19f1d32f942839e8c94698ba1429dad6237bc90f8198b164cff6d2",
+        "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995",
+    }
+
+    # Explicit edges derived from the historical component_id grouping must
+    # also fail closed with no unresolved endpoints.
+    by_component: dict[str, list[str]] = defaultdict(list)
+    for record in records:
+        by_component[record["component_id"]].append(record["group_id"])
+    component_edges = []
+    for component_id in sorted(by_component):
+        members = sorted(by_component[component_id])
+        for other in members[1:]:
+            component_edges.append((members[0], other))
+    with_component_edges = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=component_edges,
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert with_component_edges["pass"] is False
+    assert (
+        with_component_edges["counts_by_type"]["sequence_component_overlap"]
+        >= 1
+    )
+    assert (
+        with_component_edges["counts_by_type"]["unresolved_edge_violation"]
+        == 0
+    )
+
+
+def test_p0_01d_v1_real_cross_split_ecfp4_edges_detected() -> None:
+    if not CANDIDATE_DEDUPED_PATH.is_file():
+        pytest.skip("cached candidate_deduped.json fingerprints unavailable")
+    manifest = json.loads(V1_MANIFEST.read_text(encoding="utf-8"))
+    cache = json.loads(CANDIDATE_DEDUPED_PATH.read_text(encoding="utf-8"))
+    fp_by_group = {
+        group["group_id"]: int(group["ligand_morgan_ecfp4_hex"], 16)
+        for group in cache.get("groups", [])
+        if group.get("ligand_morgan_ecfp4_hex")
+    }
+    records = manifest["splits"]
+    fingerprints = {
+        record["group_id"]: fp_by_group[record["group_id"]]
+        for record in records
+        if record["group_id"] in fp_by_group
+    }
+    assert len(fingerprints) == len(records)
+    edges = []
+    for idx, left in enumerate(records):
+        for right in records[idx + 1 :]:
+            if left["split"] == right["split"]:
+                continue
+            left_fp = fingerprints[left["group_id"]]
+            right_fp = fingerprints[right["group_id"]]
+            union = (left_fp | right_fp).bit_count()
+            if not union:
+                continue
+            tanimoto = (left_fp & right_fp).bit_count() / union
+            if tanimoto >= 0.85:
+                edges.append(
+                    {
+                        "source": left["group_id"],
+                        "target": right["group_id"],
+                        "tanimoto": tanimoto,
+                    }
+                )
+    assert len(edges) >= 1
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=edges,
+    )
+    assert result["pass"] is False
+    assert (
+        result["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"]
+        == len(edges)
+    )
+    tanimoto_violations = [
+        item
+        for item in result["violations"]
+        if item["type"] == "ligand_ecfp4_tanimoto_overlap"
+    ]
+    for item in tanimoto_violations:
+        assert item["details"]["tanimoto"] >= 0.85
+        assert item["split_a"] != item["split_b"]
+        assert item["details"]["group_ids"]
+
+
+def _as_edge_list(value: object) -> list:
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        for key in ("edges", "items"):
+            nested = value.get(key)
+            if isinstance(nested, list):
+                return nested
+        if "source" in value and "target" in value:
+            return [value]
+        if all(isinstance(item, dict) for item in value.values()):
+            return list(value.values())
+        return []
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return []
+
+
+def test_p0_01d_v2_manifest_passes_with_zero_violations() -> None:
+    if not V2_MANIFEST.is_file():
+        pytest.skip("v2 unified splits manifest absent pre-merge")
+    manifest = json.loads(V2_MANIFEST.read_text(encoding="utf-8"))
+    records = manifest.get("splits")
+    if not records:
+        records = manifest.get("records")
+    assert isinstance(records, list) and records
+    audit_inputs = manifest.get("audit_edges")
+    if not isinstance(audit_inputs, dict):
+        audit_inputs = manifest.get("governance_audit_inputs")
+    if not isinstance(audit_inputs, dict):
+        audit_inputs = {}
+    nested_audit = audit_inputs.get("audit_edges")
+    if isinstance(nested_audit, dict):
+        audit_inputs = nested_audit
+    sequence_edges = _as_edge_list(
+        audit_inputs.get("sequence_full_chain")
+        or audit_inputs.get("sequence")
+        or audit_inputs.get("sequence_edges")
+    )
+    site_edges = _as_edge_list(
+        audit_inputs.get("binding_site")
+        or audit_inputs.get("site")
+        or audit_inputs.get("binding_site_edges")
+    )
+    tanimoto_edges = _as_edge_list(
+        audit_inputs.get("ligand_ecfp4_tanimoto")
+        or audit_inputs.get("ecfp4")
+        or audit_inputs.get("ligand_tanimoto_edges")
+    )
+    result = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=sequence_edges,
+        site_edges=site_edges,
+        ligand_tanimoto_edges=tanimoto_edges,
+    )
+    assert result["pass"] is True, result["violations"][:5]
+    assert result["violations"] == []
+    assert result["counts_by_type"]["violations_total"] == 0
+    for key in VIOLATION_COUNT_KEYS:
+        assert result["counts_by_type"][key] == 0
+    assert result["counts_by_type"]["records_checked"] == len(records)
+
+
+def test_p0_01d_synthetic_binding_site_overlap_across_splits() -> None:
+    shared_site_records = [
+        _record(
+            "TRAIN_SITE",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCO",
+            seq_hashes=["seq_train"],
+            site_hashes=["site_shared"],
+        ),
+        _record(
+            "EVAL_SITE",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCN",
+            seq_hashes=["seq_eval"],
+            site_hashes=["site_shared"],
+        ),
+    ]
+    shared = governance.verify_unified_split_independence(
+        shared_site_records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert shared["pass"] is False
+    assert shared["counts_by_type"]["binding_site_overlap"] == 1
+    assert shared["counts_by_type"]["sequence_component_overlap"] == 0
+    violation = [
+        item
+        for item in shared["violations"]
+        if item["type"] == "binding_site_overlap"
+    ][0]
+    assert violation["split_a"] == "train"
+    assert violation["split_b"] == "independent_eval"
+    assert "site_shared" in violation["details"][
+        "binding_site_sequence_hashes"
+    ]
+
+    edge_records = [
+        _record(
+            "TRAIN_SITE",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCO",
+            seq_hashes=["seq_train"],
+            site_hashes=["site_train_only"],
+        ),
+        _record(
+            "EVAL_SITE",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCN",
+            seq_hashes=["seq_eval_only"],
+        ),
+    ]
+    edge_result = governance.verify_unified_split_independence(
+        edge_records,
+        sequence_edges=[],
+        site_edges=[("site_train_only", "seq_eval_only")],
+        ligand_tanimoto_edges=[],
+    )
+    assert edge_result["pass"] is False
+    assert edge_result["counts_by_type"]["binding_site_overlap"] == 1
+    assert edge_result["counts_by_type"]["unresolved_edge_violation"] == 0
+
+    unresolved = governance.verify_unified_split_independence(
+        edge_records,
+        sequence_edges=[],
+        site_edges=[("site_train_only", "missing_site_node")],
+        ligand_tanimoto_edges=[],
+    )
+    assert unresolved["pass"] is False
+    assert unresolved["counts_by_type"]["binding_site_overlap"] == 0
+    assert unresolved["counts_by_type"]["unresolved_edge_violation"] == 1
+
+
+# ---------------------------------------------------------------------------
+# P0-02: dynamic fail-closed G4 promotion gate
+# ---------------------------------------------------------------------------
+
+
+def test_p0_02_g4_gate_dynamic_pass_sanity() -> None:
+    inputs = _base_g4_inputs()
+    result = governance.evaluate_g4_promotion_gate(**inputs)
+    assert result["gate"] == "G4_TIER_A_STRICT"
+    assert result["verdict"] == "PASS"
+    assert result["G4_TIER_A_STRICT"] == "PASS"
+    assert result["G4_TIER_A_STRICT_PASS"] is True
+    assert result["passed"] is True
+    assert result["failed_checks"] == []
+    assert result["blocking_reasons"] == []
+    assert set(result["checks"]) == G4_CHECK_NAMES
+    assert all(result["checks"].values())
+    assert result["binding_site_coverage_status"] == "VERIFIED_3D_COMPLETE"
+    assert result["tier_a_eval_counts"] == {"Kd": 250, "Ki": 250}
+    assert result["max_tier_a_eval_count"] == 250
+    assert result["min_eval_n"] == 200
+    assert result["unified_split_violations_count"] == 0
+    assert result["claim_flags"] == ALL_FALSE
+
+
+@pytest.mark.parametrize(
+    ("label", "updates", "expected_code"),
+    [
+        (
+            "license_cleared_false",
+            {"license_result": {"cleared": False, "rejected_leaked": 0}},
+            "license_not_cleared",
+        ),
+        (
+            "license_cleared_truthy_int",
+            {"license_result": {"cleared": 1, "rejected_leaked": 0}},
+            "license_not_cleared",
+        ),
+        (
+            "license_missing_cleared",
+            {"license_result": {"rejected_leaked": 0}},
+            "license_not_cleared",
+        ),
+        (
+            "license_none",
+            {"license_result": None},
+            "license_not_cleared",
+        ),
+        (
+            "rejected_leaked_one",
+            {"license_result": {"cleared": True, "rejected_leaked": 1}},
+            "license_rejected_leaked_nonzero",
+        ),
+        (
+            "rejected_leaked_bool_true",
+            {
+                "license_result": {
+                    "cleared": True,
+                    "rejected_leaked": True,
+                }
+            },
+            "license_rejected_leaked_nonzero",
+        ),
+        (
+            "rejected_leaked_bool_false",
+            {
+                "license_result": {
+                    "cleared": True,
+                    "rejected_leaked": False,
+                }
+            },
+            "license_rejected_leaked_nonzero",
+        ),
+        (
+            "rejected_leaked_float_zero",
+            {
+                "license_result": {
+                    "cleared": True,
+                    "rejected_leaked": 0.0,
+                }
+            },
+            "license_rejected_leaked_nonzero",
+        ),
+        (
+            "rejected_leaked_missing",
+            {"license_result": {"cleared": True}},
+            "license_rejected_leaked_nonzero",
+        ),
+        (
+            "mmseqs_ok_false",
+            {"mmseqs_attestation": {"ok": False}},
+            "mmseqs_attestation_not_ok",
+        ),
+        (
+            "mmseqs_ok_missing",
+            {"mmseqs_attestation": {}},
+            "mmseqs_attestation_not_ok",
+        ),
+        (
+            "mmseqs_none",
+            {"mmseqs_attestation": None},
+            "mmseqs_attestation_not_ok",
+        ),
+        (
+            "leakage_executed_false",
+            {
+                "leakage_audit_result": {
+                    "executed": False,
+                    "retained_violations": 0,
+                }
+            },
+            "leakage_audit_not_executed",
+        ),
+        (
+            "leakage_none",
+            {"leakage_audit_result": None},
+            "leakage_audit_not_executed",
+        ),
+        (
+            "retained_violations_one",
+            {
+                "leakage_audit_result": {
+                    "executed": True,
+                    "retained_violations": 1,
+                }
+            },
+            "retained_leakage_nonzero",
+        ),
+        (
+            "retained_violations_bool_false",
+            {
+                "leakage_audit_result": {
+                    "executed": True,
+                    "retained_violations": False,
+                }
+            },
+            "retained_leakage_nonzero",
+        ),
+        (
+            "retained_violations_missing",
+            {"leakage_audit_result": {"executed": True}},
+            "retained_leakage_nonzero",
+        ),
+        (
+            "unified_pass_false",
+            {"unified_split_audit": {"pass": False, "violations": []}},
+            "unified_split_audit_not_pass",
+        ),
+        (
+            "unified_pass_truthy_int",
+            {"unified_split_audit": {"pass": 1, "violations": []}},
+            "unified_split_audit_not_pass",
+        ),
+        (
+            "unified_violations_present",
+            {
+                "unified_split_audit": {
+                    "pass": True,
+                    "violations": [{"type": "pdb_id_overlap"}],
+                }
+            },
+            "unified_split_violations_present",
+        ),
+        (
+            "unified_violations_not_list",
+            {
+                "unified_split_audit": {
+                    "pass": True,
+                    "violations": {},
+                }
+            },
+            "unified_split_violations_present",
+        ),
+        (
+            "unified_none",
+            {"unified_split_audit": None},
+            "unified_split_audit_not_pass",
+        ),
+        (
+            "binding_partial",
+            {
+                "binding_site_coverage_status": (
+                    "PARTIAL_3D_SITE_UNVERIFIED"
+                )
+            },
+            "binding_site_coverage_not_verified_3d_complete",
+        ),
+        (
+            "binding_unknown",
+            {"binding_site_coverage_status": "UNKNOWN"},
+            "binding_site_coverage_not_verified_3d_complete",
+        ),
+        (
+            "binding_missing",
+            {"binding_site_coverage_status": None},
+            "binding_site_coverage_not_verified_3d_complete",
+        ),
+        (
+            "binding_wrong_case",
+            {"binding_site_coverage_status": "verified_3d_complete"},
+            "binding_site_coverage_not_verified_3d_complete",
+        ),
+        (
+            "counts_below_min",
+            {"tier_a_eval_counts": {"Kd": 199, "Ki": 199}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_empty",
+            {"tier_a_eval_counts": {}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_none",
+            {"tier_a_eval_counts": None},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_bool_masquerade",
+            {"tier_a_eval_counts": {"Kd": True, "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_bool_false_masquerade",
+            {"tier_a_eval_counts": {"Kd": False, "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_negative",
+            {"tier_a_eval_counts": {"Kd": -1, "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_non_str_key",
+            {"tier_a_eval_counts": {1: 250, "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_string_value",
+            {"tier_a_eval_counts": {"Kd": "250", "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "counts_float_value",
+            {"tier_a_eval_counts": {"Kd": 250.0, "Ki": 250}},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "min_eval_n_too_high",
+            {"min_eval_n": 251},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "min_eval_n_bool_true",
+            {"min_eval_n": True},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "min_eval_n_negative",
+            {"min_eval_n": -1},
+            "tier_a_eval_min_n_not_met",
+        ),
+        (
+            "min_eval_n_string",
+            {"min_eval_n": "200"},
+            "tier_a_eval_min_n_not_met",
+        ),
+    ],
+)
+def test_p0_02_g4_gate_single_toggle_blocks(
+    label: str,
+    updates: dict,
+    expected_code: str,
+) -> None:
+    inputs = _base_g4_inputs()
+    inputs.update(updates)
+    result = governance.evaluate_g4_promotion_gate(**inputs)
+    assert result["gate"] == "G4_TIER_A_STRICT"
+    assert result["verdict"] == "BLOCKED", label
+    assert result["G4_TIER_A_STRICT"] != "PASS"
+    assert result["G4_TIER_A_STRICT"] == "BLOCKED"
+    assert result["G4_TIER_A_STRICT_PASS"] is False
+    assert result["passed"] is False
+    assert result["failed_checks"], label
+    assert expected_code in result["failed_checks"], (
+        label,
+        result["failed_checks"],
+    )
+    assert set(result["failed_checks"]) <= G4_FAILED_CODES
+    assert len(result["blocking_reasons"]) == len(result["failed_checks"])
+    assert set(result["checks"]) == G4_CHECK_NAMES
+    assert result["claim_flags"] == ALL_FALSE
+
+
+def test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising() -> None:
+    result = governance.evaluate_g4_promotion_gate(
+        license_result=None,
+        mmseqs_attestation=[],
+        leakage_audit_result={},
+        unified_split_audit="bad",
+        binding_site_coverage_status=None,
+        tier_a_eval_counts=[],
+        min_eval_n=None,
+    )
+    assert result["verdict"] == "BLOCKED"
+    assert result["G4_TIER_A_STRICT_PASS"] is False
+    assert set(result["failed_checks"]) == G4_FAILED_CODES
+    assert result["failed_checks"] == [
+        "license_not_cleared",
+        "license_rejected_leaked_nonzero",
+        "mmseqs_attestation_not_ok",
+        "leakage_audit_not_executed",
+        "retained_leakage_nonzero",
+        "unified_split_audit_not_pass",
+        "unified_split_violations_present",
+        "binding_site_coverage_not_verified_3d_complete",
+        "tier_a_eval_min_n_not_met",
+    ]
+    assert result["tier_a_eval_counts"] == {}
+    assert result["max_tier_a_eval_count"] is None
+    assert result["unified_split_violations_count"] is None
+    assert result["binding_site_coverage_status"] is None
+    assert isinstance(result["min_eval_n"], int)
+    assert result["claim_flags"] == ALL_FALSE
+
+    for bad_inputs in (
+        {
+            "license_result": [],
+            "mmseqs_attestation": None,
+            "leakage_audit_result": [],
+            "unified_split_audit": {"pass": True},
+            "binding_site_coverage_status": "UNKNOWN",
+            "tier_a_eval_counts": {"Kd": 250},
+            "min_eval_n": 100,
+        },
+        {
+            "license_result": {"cleared": True, "rejected_leaked": 0},
+            "mmseqs_attestation": {"ok": True},
+            "leakage_audit_result": {
+                "executed": True,
+                "retained_violations": 0,
+            },
+            "unified_split_audit": {
+                "pass": True,
+                "violations": [],
+            },
+            "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
+            "tier_a_eval_counts": {"Kd": 250, 7: 250},
+            "min_eval_n": 100,
+        },
+    ):
+        res = governance.evaluate_g4_promotion_gate(**bad_inputs)
+        assert res["verdict"] == "BLOCKED"
+        assert res["G4_TIER_A_STRICT_PASS"] is False
+        assert res["failed_checks"]
+        assert set(res["checks"]) == G4_CHECK_NAMES
+
+
+# ---------------------------------------------------------------------------
+# P0-03: gap-inflated alignment + missing spans + invalid spans
+# ---------------------------------------------------------------------------
+
+
+def test_p0_03_gap_inflated_alignment_rejected_by_span_predicate() -> None:
+    # Legacy align-12 layout: query,target,fident,alnlen,qlen,tlen,
+    # qstart,qend,tstart,tend,evalue,bits
+    line = "qA\ttA\t0.90\t85\t100\t100\t1\t75\t1\t75\t1e-50\t150"
+    hits = core.parse_mmseqs_rows([line])
+    assert len(hits) == 1
+    hit = hits[0]
+    assert hit["fident"] == pytest.approx(0.90)
+    assert hit["alnlen"] == 85
+    assert hit["qlen"] == 100
+    assert hit["tlen"] == 100
+    assert hit["has_span"] is True
+    assert hit["span_valid"] is True
+    assert hit["query_aligned_span"] == 75
+    assert hit["target_aligned_span"] == 75
+    assert hit["query_span_coverage"] == pytest.approx(0.75)
+    assert hit["target_span_coverage"] == pytest.approx(0.75)
+    assert hit["alnlen_ratio"] == pytest.approx(0.85)
+    assert hit["alnlen_query_ratio"] == pytest.approx(0.85)
+    assert hit["alnlen_target_ratio"] == pytest.approx(0.85)
+    assert hit["coverage_basis"] == "span"
+    assert core.is_full_chain_hit(hit, min_fident=0.30, min_cov=0.80) is False
+    assert core.is_legacy_alnlen_full_chain_hit(
+        hit, min_fident=0.30, min_cov=0.80
+    ) is True
+    assert core.is_local_hit(hit) is True
+
+    boundary_line = (
+        "qB\ttB\t0.90\t80\t100\t100\t1\t80\t1\t80\t1e-40\t120"
+    )
+    boundary_hit = core.parse_mmseqs_rows([boundary_line])[0]
+    assert boundary_hit["query_span_coverage"] == pytest.approx(0.80)
+    assert core.is_full_chain_hit(boundary_hit) is True
+
+
+def test_p0_03_missing_spans_fail_closed() -> None:
+    # Legacy length-only 7-column G6 layout: no span columns.
+    line = "qG\ttG\t0.90\t85\t100\t100\t1e-50"
+    hits = core.parse_mmseqs_rows([line])
+    assert len(hits) == 1
+    hit = hits[0]
+    assert hit["has_span"] is False
+    assert hit["has_lengths"] is True
+    assert hit["span_valid"] is False
+    assert hit["qstart"] is None
+    assert hit["qend"] is None
+    assert hit["tstart"] is None
+    assert hit["tend"] is None
+    assert hit["query_span_coverage"] is None
+    assert hit["target_span_coverage"] is None
+    assert hit["coverage_basis"] == "unavailable_missing_span"
+    assert hit["alnlen_ratio"] == pytest.approx(0.85)
+    assert core.is_full_chain_hit(hit) is False
+    assert core.is_legacy_alnlen_full_chain_hit(hit) is True
+    assert core.is_local_hit(hit) is True
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: core.aligned_span(0, 10),
+        lambda: core.aligned_span(1, 0),
+        lambda: core.aligned_span(-1, 10),
+        lambda: core.aligned_span(1, -5),
+        lambda: core.aligned_span(True, 10),
+        lambda: core.aligned_span(1, False),
+        lambda: core.aligned_span(1, 101, 100),
+        lambda: core.aligned_span(1, 10, 0),
+        lambda: core.aligned_span(1, 10, -1),
+        lambda: core.span_coverage(1, 10, 0),
+        lambda: core.span_coverage(1, 10, -5),
+        lambda: core.span_coverage(1, 100, 50),
+        lambda: core.parse_mmseqs_rows(
+            ["q\tt\t0.9\t85\t0\t0\t0\t75\t0\t75\t1e-50\t150\t100\t100"],
+            columns=core.CANONICAL_COLUMNS,
+        ),
+    ],
+)
+def test_p0_03_invalid_spans_raise_alignment_span_error(call) -> None:
+    with pytest.raises(core.AlignmentSpanError):
+        call()
+
+
+# ---------------------------------------------------------------------------
+# P1-01: G4/G6 core re-exports are identical function objects/outputs
+# ---------------------------------------------------------------------------
+
+
+def _assert_module_reexports_core(module) -> None:
+    for symbol in CORE_REEXPORT_SYMBOLS:
+        assert hasattr(module, symbol), f"{module.__name__} missing {symbol}"
+        assert getattr(module, symbol) is getattr(core, symbol), (
+            f"{module.__name__}.{symbol} is not the shared core function"
+        )
+
+
+def test_p1_01_g4_module_reexports_core_symbols() -> None:
+    module = _import_updated_module(
+        G4_MODULE_PATH, "step11_g4_bindingdb_pipeline"
+    )
+    _assert_module_reexports_core(module)
+
+
+def test_p1_01_g6_builder_reexports_core_symbols() -> None:
+    module = _import_updated_module(
+        G6_BUILDER_PATH, "step11_g6_sealed_r5_builder"
+    )
+    _assert_module_reexports_core(module)
+
+
+def test_p1_01_g6_pipeline_reexports_core_symbols() -> None:
+    module = _import_updated_module(
+        G6_PIPELINE_PATH, "step11_g6_sealed_r5_pipeline"
+    )
+    _assert_module_reexports_core(module)
+
+
+def _coverage_summary(module, hits: list[dict]) -> list[dict]:
+    return [
+        {
+            "query": hit["query"],
+            "target": hit["target"],
+            "query_aligned_span": hit["query_aligned_span"],
+            "target_aligned_span": hit["target_aligned_span"],
+            "query_span_coverage": hit["query_span_coverage"],
+            "target_span_coverage": hit["target_span_coverage"],
+            "coverage_basis": hit["coverage_basis"],
+            "is_full_chain_hit": module.is_full_chain_hit(hit),
+            "is_local_hit": module.is_local_hit(hit),
+        }
+        for hit in hits
+    ]
+
+
+def test_p1_01_g4_and_g6_identical_coverage_cluster_outputs(
+    tmp_path: Path,
+) -> None:
+    if not _has_core_reference(G4_MODULE_PATH):
+        pytest.skip("G4 module old/absent in pre-merge worktree")
+    w3_paths = [
+        path
+        for path in (G6_BUILDER_PATH, G6_PIPELINE_PATH)
+        if _has_core_reference(path)
+    ]
+    if not w3_paths:
+        pytest.skip("updated G6 modules absent in pre-merge worktree")
+
+    modules = [importlib.import_module("step11_g4_bindingdb_pipeline")]
+    if _has_core_reference(G6_BUILDER_PATH):
+        modules.append(
+            importlib.import_module("step11_g6_sealed_r5_builder")
+        )
+    if _has_core_reference(G6_PIPELINE_PATH):
+        modules.append(
+            importlib.import_module("step11_g6_sealed_r5_pipeline")
+        )
+    for module in modules:
+        _assert_module_reexports_core(module)
+
+    lines = [
+        "qA\ttA\t0.90\t85\t100\t100\t1\t75\t1\t75\t1e-50\t150",
+        "qB\ttB\t0.95\t90\t100\t100\t1\t90\t1\t90\t1e-60\t200",
+        "qC\ttC\t0.80\t70\t100\t100\t1\t70\t1\t70\t1e-30\t100",
+    ]
+    m8_path = tmp_path / "search.m8"
+    m8_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    core_rows = core.parse_mmseqs_rows(lines)
+    core_file_rows = core.parse_mmseqs_file(m8_path)
+    assert core_rows == core_file_rows
+    nodes = sorted(
+        {
+            endpoint
+            for hit in core_rows
+            for endpoint in (hit["query"], hit["target"])
+        }
+    )
+    full_chain_edges = [
+        (hit["query"], hit["target"])
+        for hit in core_rows
+        if core.is_full_chain_hit(hit)
+    ]
+    typed_edges = [
+        {
+            "edge_type": "sequence_full_chain",
+            "source": source,
+            "target": target,
+            "fident": 0.95,
+        }
+        for source, target in full_chain_edges
+    ]
+    core_components = core.build_connected_components(
+        nodes, full_chain_edges
+    )
+    core_multimodal = core.build_multimodal_components(nodes, typed_edges)
+
+    for module in modules:
+        rows = module.parse_mmseqs_rows(lines)
+        file_rows = module.parse_mmseqs_file(m8_path)
+        assert rows == core_rows
+        assert file_rows == core_rows
+        assert _coverage_summary(module, rows) == _coverage_summary(
+            core, core_rows
+        )
+        components = module.build_connected_components(
+            nodes, full_chain_edges
+        )
+        multimodal = module.build_multimodal_components(nodes, typed_edges)
+        assert components == core_components
+        assert multimodal == core_multimodal
+        assert module.aligned_span(1, 75, 100) == core.aligned_span(
+            1, 75, 100
+        )
+        assert module.span_coverage(1, 75, 100) == core.span_coverage(
+            1, 75, 100
+        )
+
+
+# ---------------------------------------------------------------------------
+# P1-03: G6 summarize_g6_counts_from_raw recomputes dynamically
+# ---------------------------------------------------------------------------
+
+
+def _lookup_count(counts: object, token: str) -> int | None:
+    if not isinstance(counts, dict):
+        return None
+    candidates = (
+        token,
+        token.lower(),
+        token.upper(),
+        f"struct_{token.lower()}",
+        f"status_{token.lower()}",
+        f"{token.lower()}_count",
+    )
+    for candidate in candidates:
+        if candidate in counts:
+            value = counts[candidate]
+            if isinstance(value, int) and not isinstance(value, bool):
+                return value
+    for value in counts.values():
+        if isinstance(value, dict):
+            nested = _lookup_count(value, token)
+            if nested is not None:
+                return nested
+    return None
+
+
+def _flatten_int_values(value: object) -> list[int]:
+    found: list[int] = []
+    if isinstance(value, dict):
+        for item in value.values():
+            found.extend(_flatten_int_values(item))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            found.extend(_flatten_int_values(item))
+    elif isinstance(value, int) and not isinstance(value, bool):
+        found.append(value)
+    return found
+
+
+def test_p1_03_g6_counts_recompute_dynamically_from_raw_inputs() -> None:
+    if not _has_core_reference(G6_PIPELINE_PATH):
+        pytest.skip(
+            "updated G6 pipeline module absent in pre-merge worktree"
+        )
+    pipeline = importlib.import_module("step11_g6_sealed_r5_pipeline")
+    summarize = getattr(pipeline, "summarize_g6_counts_from_raw", None)
+    assert callable(summarize), (
+        "pipeline must expose summarize_g6_counts_from_raw(*, ...)"
+    )
+
+    structural_a = [
+        {"status": "pass"},
+        {"status": "pass"},
+        {"status": "pass"},
+        {"status": "reject", "reason": "ligand_instance_not_one"},
+        {"status": "reject", "reason": "occupancy_not_one"},
+    ]
+    pb_a = [
+        {"status": "pass"},
+        {"status": "pass"},
+        {"status": "pass"},
+        {"status": "pass"},
+        {"status": "reject", "reason": "rdkit_sanitize_failed"},
+    ]
+    nodes_a = ["cand_a", "cand_b", "cand_c", "cand_d"]
+    candidates_a = [{"pdb_id": node} for node in nodes_a]
+    edges_a = [("cand_a", "cand_b")]
+
+    structural_b = (
+        [{"status": "pass"} for _ in range(7)]
+        + [
+            {
+                "status": "reject",
+                "reason": "ligand_instance_not_one",
+            },
+            {
+                "status": "reject",
+                "reason": "ligand_instance_not_one",
+            },
+            {"status": "reject", "reason": "covalent_struct_conn"},
+            {"status": "reject", "reason": "covalent_struct_conn"},
+            {"status": "reject", "reason": "altloc_present"},
+        ]
+    )
+    pb_b = (
+        [{"status": "pass"} for _ in range(11)]
+        + [
+            {"status": "reject", "reason": "pb_failed"},
+            {"status": "reject", "reason": "pb_failed"},
+            {"status": "reject", "reason": "template_atom_mismatch"},
+        ]
+    )
+    nodes_b = ["n1", "n2", "n3", "n4", "n5", "n6", "n7"]
+    candidates_b = [{"pdb_id": node} for node in nodes_b]
+    edges_b = [("n1", "n2"), ("n2", "n3"), ("n5", "n6")]
+
+    result_a = summarize(
+        structural_filter_entries=structural_a,
+        pb_entries=pb_a,
+        query_candidates=candidates_a,
+        self_edges=edges_a,
+        node_ids=nodes_a,
+    )
+    result_b = summarize(
+        structural_filter_entries=structural_b,
+        pb_entries=pb_b,
+        query_candidates=candidates_b,
+        self_edges=edges_b,
+        node_ids=nodes_b,
+    )
+    required_keys = {
+        "structural_filter_counts",
+        "posebusters_counts",
+        "n_query_candidates",
+        "self_cluster_count",
+        "largest_cluster",
+    }
+    assert required_keys <= set(result_a)
+    assert required_keys <= set(result_b)
+    assert result_a["n_query_candidates"] == 4
+    assert result_b["n_query_candidates"] == 7
+
+    expected_components_a = core.build_connected_components(
+        nodes_a, edges_a
+    )
+    expected_components_b = core.build_connected_components(
+        nodes_b, edges_b
+    )
+    assert result_a["self_cluster_count"] == (
+        expected_components_a["component_count"]
+    )
+    assert result_b["self_cluster_count"] == (
+        expected_components_b["component_count"]
+    )
+    assert result_a["largest_cluster"] == max(
+        len(member) for member in expected_components_a["components"]
+    )
+    assert result_b["largest_cluster"] == max(
+        len(member) for member in expected_components_b["components"]
+    )
+
+    expected_structural_a = {
+        "pass": 3,
+        "reject": 2,
+        "ligand_instance_not_one": 1,
+        "occupancy_not_one": 1,
+    }
+    expected_structural_b = {
+        "pass": 7,
+        "reject": 5,
+        "ligand_instance_not_one": 2,
+        "covalent_struct_conn": 2,
+        "altloc_present": 1,
+    }
+    expected_pb_a = {
+        "pass": 4,
+        "reject": 1,
+        "rdkit_sanitize_failed": 1,
+    }
+    expected_pb_b = {
+        "pass": 11,
+        "reject": 3,
+        "pb_failed": 2,
+        "template_atom_mismatch": 1,
+    }
+    for token, expected in expected_structural_a.items():
+        assert (
+            _lookup_count(result_a["structural_filter_counts"], token)
+            == expected
+        )
+    for token, expected in expected_structural_b.items():
+        assert (
+            _lookup_count(result_b["structural_filter_counts"], token)
+            == expected
+        )
+    for token, expected in expected_pb_a.items():
+        assert _lookup_count(result_a["posebusters_counts"], token) == (
+            expected
+        )
+    for token, expected in expected_pb_b.items():
+        assert _lookup_count(result_b["posebusters_counts"], token) == (
+            expected
+        )
+
+    assert (
+        result_a["structural_filter_counts"]
+        != result_b["structural_filter_counts"]
+    )
+    assert result_a["posebusters_counts"] != result_b["posebusters_counts"]
+    assert result_a["self_cluster_count"] != result_b["self_cluster_count"]
+    assert result_a["largest_cluster"] != result_b["largest_cluster"]
+
+    old_literals = {58, 603, 772, 837}
+    for result in (result_a, result_b):
+        for key in (
+            "n_query_candidates",
+            "self_cluster_count",
+            "largest_cluster",
+        ):
+            assert result[key] not in old_literals
+        flattened = _flatten_int_values(
+            result["structural_filter_counts"]
+        ) + _flatten_int_values(result["posebusters_counts"])
+        assert not (set(flattened) & old_literals)
+
+
+# ---------------------------------------------------------------------------
+# P1-04: fail-closed G6 evidence integrity
+# ---------------------------------------------------------------------------
+
+
+def _base_g6_evidence() -> dict:
+    return {
+        "status": "BLOCKED",
+        "vault": {"locked_v1_exists": False},
+        "runs": {key: 0 for key in REQUIRED_RUN_KEYS},
+        "claim_flags": dict(ALL_FALSE),
+    }
+
+
+def test_p1_04_g6_missing_runs_reports_unknown_not_zero() -> None:
+    evidence = _base_g6_evidence()
+    del evidence["runs"]
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert result["runs"] == {
+        key: "UNKNOWN" for key in REQUIRED_RUN_KEYS
+    }
+    for key in REQUIRED_RUN_KEYS:
+        assert result["runs"][key] == "UNKNOWN"
+        assert isinstance(result["runs"][key], str)
+        assert result["runs"][key] != 0
+    assert result["missing_runs_keys"] == sorted(REQUIRED_RUN_KEYS)
+    assert result["runs_verified"] is False
+    assert result["status"] == "BLOCKED"
+    assert result["blocked"] is True
+    assert result["integrity_ok"] is False
+    assert result["ok"] is False
+    assert "runs" in result["missing_fields"]
+    assert result["locked_v1_exists"] is False
+    assert result["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
+    assert result["claim_flags_all_false"] is True
+    assert result["missing_fields"] == ["runs"]
+    for flag in REQUIRED_CLAIM_FLAGS:
+        assert result[flag] is False
+
+    partial = _base_g6_evidence()
+    partial["runs"] = {"docking_runs_executed": 0}
+    partial_result = governance.evaluate_g6_evidence_integrity(partial)
+    assert partial_result["runs"] == {
+        "docking_runs_executed": 0,
+        "model_inferences_executed": "UNKNOWN",
+        "rmsd_evaluations_executed": "UNKNOWN",
+    }
+    assert partial_result["missing_runs_keys"] == sorted(
+        [
+            "model_inferences_executed",
+            "rmsd_evaluations_executed",
+        ]
+    )
+    assert partial_result["runs_verified"] is False
+    assert partial_result["status"] == "BLOCKED"
+
+
+@pytest.mark.parametrize(
+    ("claim_flags", "expected_missing", "expected_invalid"),
+    [
+        ({}, sorted(REQUIRED_CLAIM_FLAGS), []),
+        (
+            {
+                "claim_safe": False,
+                "calibrated": False,
+                "scientifically_validated": False,
+                "scientific_validity_green": False,
+            },
+            ["product_qualified"],
+            [],
+        ),
+        (
+            {**ALL_FALSE, "claim_safe": True},
+            [],
+            ["claim_safe"],
+        ),
+        (
+            {**ALL_FALSE, "calibrated": 0},
+            [],
+            ["calibrated"],
+        ),
+        (
+            {**ALL_FALSE, "scientifically_validated": "false"},
+            [],
+            ["scientifically_validated"],
+        ),
+        (
+            {**ALL_FALSE, "scientific_validity_green": None},
+            [],
+            ["scientific_validity_green"],
+        ),
+        (
+            {**ALL_FALSE, "product_qualified": True},
+            [],
+            ["product_qualified"],
+        ),
+    ],
+)
+def test_p1_04_g6_claim_flags_fail_closed(
+    claim_flags: dict,
+    expected_missing: list[str],
+    expected_invalid: list[str],
+) -> None:
+    evidence = _base_g6_evidence()
+    evidence["claim_flags"] = claim_flags
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert result["claim_flags"] == claim_flags
+    assert result["claim_flags_all_false"] is False
+    assert result["claim_flags_missing_keys"] == expected_missing
+    assert result["claim_flags_invalid_keys"] == expected_invalid
+    assert result["status"] == "BLOCKED"
+    assert result["blocked"] is True
+    assert result["integrity_ok"] is False
+    assert result["ok"] is False
+    for flag in REQUIRED_CLAIM_FLAGS:
+        assert result[flag] is False
+
+
+def test_p1_04_g6_missing_top_level_fields_and_non_mapping() -> None:
+    empty = governance.evaluate_g6_evidence_integrity({})
+    assert empty["missing_fields"] == [
+        "claim_flags",
+        "runs",
+        "status",
+        "vault",
+    ]
+    assert empty["status"] == "BLOCKED"
+    assert empty["blocked"] is True
+    assert empty["ok"] is False
+    assert empty["integrity_ok"] is False
+    assert empty["runs"] == {
+        key: "UNKNOWN" for key in REQUIRED_RUN_KEYS
+    }
+    assert empty["missing_runs_keys"] == sorted(REQUIRED_RUN_KEYS)
+    assert empty["runs_verified"] is False
+    assert empty["claim_flags"] == {}
+    assert empty["claim_flags_all_false"] is False
+    assert empty["claim_flags_missing_keys"] == sorted(
+        REQUIRED_CLAIM_FLAGS
+    )
+    assert empty["claim_flags_invalid_keys"] == []
+    assert empty["locked_v1_exists"] is False
+    assert empty["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
+    for flag in REQUIRED_CLAIM_FLAGS:
+        assert empty[flag] is False
+
+    for field in ("status", "vault", "runs", "claim_flags"):
+        evidence = _base_g6_evidence()
+        del evidence[field]
+        result = governance.evaluate_g6_evidence_integrity(evidence)
+        assert field in result["missing_fields"]
+        assert result["status"] == "BLOCKED"
+        assert result["integrity_ok"] is False
+        assert result["ok"] is False
+
+        none_evidence = _base_g6_evidence()
+        none_evidence[field] = None
+        none_result = governance.evaluate_g6_evidence_integrity(
+            none_evidence
+        )
+        assert field in none_result["missing_fields"]
+        assert none_result["status"] == "BLOCKED"
+        assert none_result["integrity_ok"] is False
+
+    for non_mapping in (None, [], "BLOCKED", 0):
+        result = governance.evaluate_g6_evidence_integrity(non_mapping)
+        assert result["missing_fields"] == [
+            "claim_flags",
+            "runs",
+            "status",
+            "vault",
+        ]
+        assert result["status"] == "BLOCKED"
+        assert result["blocked"] is True
+        assert result["integrity_ok"] is False
+        for flag in REQUIRED_CLAIM_FLAGS:
+            assert result[flag] is False
+
+
+@pytest.mark.parametrize(
+    ("run_value", "expected_runs_value", "expected_issue"),
+    [
+        (1, 1, "nonzero_run_value:docking_runs_executed"),
+        (-1, -1, "nonzero_run_value:docking_runs_executed"),
+        (False, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
+        (True, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
+        ("0", "UNKNOWN", "invalid_run_value:docking_runs_executed"),
+        (0.0, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
+        (None, "UNKNOWN", "invalid_run_value:docking_runs_executed"),
+    ],
+)
+def test_p1_04_g6_run_values_strict_int_zero_only(
+    run_value: object,
+    expected_runs_value: object,
+    expected_issue: str,
+) -> None:
+    evidence = _base_g6_evidence()
+    evidence["runs"]["docking_runs_executed"] = run_value
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert result["runs"]["docking_runs_executed"] == (
+        expected_runs_value
+    )
+    if isinstance(expected_runs_value, str):
+        assert isinstance(
+            result["runs"]["docking_runs_executed"], str
+        )
+    assert result["runs_verified"] is False
+    assert result["status"] == "BLOCKED"
+    assert result["integrity_ok"] is False
+    assert result["missing_runs_keys"] == []
+    assert expected_issue in result["issues"]
+
+
+def test_p1_04_g6_real_stage1_w3_evidence() -> None:
+    evidence = json.loads(W3_EVIDENCE.read_text(encoding="utf-8"))
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert result["ok"] is True
+    assert result["integrity_ok"] is True
+    assert result["status"] == "BLOCKED"
+    assert result["blocked"] is True
+    assert result["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
+    assert result["locked_v1_exists"] is False
+    assert result["runs"] == {
+        "docking_runs_executed": 0,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0,
+    }
+    assert result["missing_runs_keys"] == []
+    assert result["runs_verified"] is True
+    assert result["claim_flags_all_false"] is True
+    assert result["claim_flags_missing_keys"] == []
+    assert result["claim_flags_invalid_keys"] == []
+    assert result["missing_fields"] == []
+    assert result["issues"] == []
+    assert result["claim_flags"] == ALL_FALSE
+    for flag in REQUIRED_CLAIM_FLAGS:
+        assert result[flag] is False
+
+
+def test_p1_04_g6_sealed_only_when_integrity_status_and_lock_all_true() -> None:
+    evidence = _base_g6_evidence()
+    evidence["status"] = "SEALED"
+    evidence["locked_v1_exists"] = True
+    result = governance.evaluate_g6_evidence_integrity(evidence)
+    assert result["integrity_ok"] is True
+    assert result["status"] == "SEALED"
+    assert result["blocked"] is False
+    assert result["locked_v1_exists"] is True
+    assert result["lock_state"] == "UNKNOWN"
+
+    blocked_evidence = _base_g6_evidence()
+    blocked_evidence["locked_v1_exists"] = True
+    blocked_result = governance.evaluate_g6_evidence_integrity(
+        blocked_evidence
+    )
+    assert blocked_result["integrity_ok"] is True
+    assert blocked_result["status"] == "BLOCKED"
+    assert blocked_result["blocked"] is True
+
+    vault_derived = _base_g6_evidence()
+    vault_derived["status"] = "SEALED"
+    vault_derived["vault"] = {"locked_v1_exists": True}
+    vault_result = governance.evaluate_g6_evidence_integrity(vault_derived)
+    assert vault_result["locked_v1_exists"] is True
+    assert vault_result["status"] == "SEALED"
+
+    missing_lock = _base_g6_evidence()
+    missing_lock["status"] = "SEALED"
+    missing_lock["vault"] = {}
+    missing_lock_result = governance.evaluate_g6_evidence_integrity(
+        missing_lock
+    )
+    assert missing_lock_result["locked_v1_exists"] is False
+    assert missing_lock_result["status"] == "BLOCKED"
+
+
+def test_p1_04_g6_builder_summarize_blocked_status_agrees() -> None:
+    if not _has_core_reference(G6_BUILDER_PATH):
+        pytest.skip(
+            "updated G6 builder absent in pre-merge worktree; equivalence "
+            "assertion runs on merged main"
+        )
+    builder = _import_updated_module(
+        G6_BUILDER_PATH, "step11_g6_sealed_r5_builder"
+    )
+    summarize = getattr(builder, "summarize_blocked_status", None)
+    assert callable(summarize), (
+        "builder must expose summarize_blocked_status(evidence)"
+    )
+    required_builder_keys = {
+        "status",
+        "blocked",
+        "runs",
+        "missing_runs_keys",
+        "runs_verified",
+        "claim_flags",
+        "claim_flags_all_false",
+        "claim_flags_missing_keys",
+        "claim_flags_invalid_keys",
+        "missing_fields",
+        "locked_v1_exists",
+        "lock_state",
+        "integrity_ok",
+        *REQUIRED_CLAIM_FLAGS,
+    }
+    compare_keys = required_builder_keys - {
+        *REQUIRED_CLAIM_FLAGS,
+        "claim_flags",
+    }
+
+    missing_runs = _base_g6_evidence()
+    del missing_runs["runs"]
+    empty_claims = _base_g6_evidence()
+    empty_claims["claim_flags"] = {}
+    invalid_claims = _base_g6_evidence()
+    invalid_claims["claim_flags"] = {
+        **ALL_FALSE,
+        "calibrated": True,
+    }
+    missing_fields = {
+        "status": "BLOCKED",
+        "runs": {key: 0 for key in REQUIRED_RUN_KEYS},
+        "claim_flags": dict(ALL_FALSE),
+    }
+    real_evidence = json.loads(W3_EVIDENCE.read_text(encoding="utf-8"))
+    for evidence in (
+        missing_runs,
+        empty_claims,
+        invalid_claims,
+        missing_fields,
+        real_evidence,
+    ):
+        builder_result = summarize(evidence)
+        governance_result = governance.evaluate_g6_evidence_integrity(
+            evidence
+        )
+        assert required_builder_keys <= set(builder_result)
+        assert isinstance(builder_result["claim_flags"], dict)
+        for key in compare_keys:
+            assert builder_result[key] == governance_result[key], (
+                key,
+                builder_result.get(key),
+                governance_result.get(key),
+            )
+        for flag in REQUIRED_CLAIM_FLAGS:
+            assert builder_result[flag] is False
+
+
+# ---------------------------------------------------------------------------
+# Pure stdlib / zero-Torch / zero-RDKit probe for governance + core
+# ---------------------------------------------------------------------------
+
+
+def test_governance_and_core_pure_stdlib_zero_torch_zero_rdkit() -> None:
+    code = r"""
+import ast
+import sys
+
+sys.modules["torch"] = None
+sys.modules["rdkit"] = None
+sys.path.insert(0, sys.argv[1])
+
+import step11_sequence_alignment_core as core
+import step11_data_governance as gov
+
+assert sys.modules.get("torch") is None
+assert sys.modules.get("rdkit") is None
+assert core.__name__ == "step11_sequence_alignment_core"
+
+records = [
+    {
+        "group_id": "g1",
+        "split": "train",
+        "verified_pdb_ids": ["3ufu"],
+        "ligand_inchikey": "IK1",
+        "target_sequence_hashes": ["h1"],
+        "ligand_canonical_smiles": "CCO",
+    },
+    {
+        "group_id": "g2",
+        "split": "independent_eval",
+        "verified_pdb_ids": ["4cx3"],
+        "ligand_inchikey": "IK2",
+        "target_sequence_hashes": ["h2"],
+        "ligand_canonical_smiles": "CCN",
+    },
+]
+audit = gov.verify_unified_split_independence(
+    records,
+    sequence_edges=[],
+    site_edges=[],
+    ligand_tanimoto_edges=[],
+)
+assert audit["pass"] is True
+gate = gov.evaluate_g4_promotion_gate(
+    license_result={"cleared": True, "rejected_leaked": 0},
+    mmseqs_attestation={"ok": True},
+    leakage_audit_result={"executed": True, "retained_violations": 0},
+    unified_split_audit=audit,
+    binding_site_coverage_status="VERIFIED_3D_COMPLETE",
+    tier_a_eval_counts={"Kd": 250, "Ki": 250},
+)
+assert gate["G4_TIER_A_STRICT"] == "PASS"
+g6 = gov.evaluate_g6_evidence_integrity(
+    {"status": "BLOCKED", "vault": {}, "runs": {}, "claim_flags": {}}
+)
+assert g6["status"] == "BLOCKED"
+assert sys.modules.get("torch") is None
+assert sys.modules.get("rdkit") is None
+
+allowed = {
+    "__future__",
+    "hashlib",
+    "json",
+    "math",
+    "re",
+    "stat",
+    "itertools",
+    "pathlib",
+    "typing",
+    "sys",
+    "importlib",
+    "step11_sequence_alignment_core",
+}
+for path in (core.__file__, gov.__file__):
+    with open(path, encoding="utf-8") as handle:
+        tree = ast.parse(handle.read(), filename=path)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert alias.name.split(".")[0] in allowed, alias.name
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if module:
+                assert module.split(".")[0] in allowed, module
+print("OK")
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", code, str(BENCH_DIR)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env={
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONPATH": str(ROOT),
+        },
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "OK"
+
+
+def test_p0_01c_end_to_end_g4_gate_rejects_tanimoto_overlap() -> None:
+    records = [
+        _record(
+            "TRAIN_LIG",
+            "train",
+            pdbs=["3ufu"],
+            inchikey="IK_TRAIN",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+        ),
+        _record(
+            "EVAL_LIG",
+            "independent_eval",
+            pdbs=["4cx3"],
+            inchikey="IK_EVAL",
+            smiles="CCN",
+            seq_hashes=["seq_e"],
+        ),
+    ]
+    audit = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[
+            {"source": "TRAIN_LIG", "target": "EVAL_LIG", "tanimoto": 0.90}
+        ],
+    )
+    assert audit["pass"] is False
+    assert audit["counts_by_type"]["ligand_ecfp4_tanimoto_overlap"] == 1
+    assert math.isclose(audit["violations"][0]["details"]["tanimoto"], 0.90)
+    gate_inputs = _base_g4_inputs()
+    gate_inputs["unified_split_audit"] = audit
+    gate = governance.evaluate_g4_promotion_gate(**gate_inputs)
+    assert gate["verdict"] == "BLOCKED"
+    assert gate["G4_TIER_A_STRICT_PASS"] is False
