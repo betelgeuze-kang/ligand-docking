@@ -702,12 +702,13 @@
 
   function renderPoseDetail(job, summary, rank, detailOverride = null) {
     const detail = detailOverride || byId('dockingPoseDetail');
-    if (!detail) return;
-    detail.replaceChildren();
-    const pose = poseForRank(summary, rank);
-    if (!pose) return;
-    appendTopPoseDetails(summary, detail, pose);
-  }
+    if (detail) {
+      detail.replaceChildren();
+      const pose = poseForRank(summary, rank);
+      if (pose) {
+        appendTopPoseDetails(summary, detail, pose);
+      }
+    }
     const affinityEl = byId('r4AffinityDisplay');
     if (affinityEl) {
       const r4 = r4EntryForJob(job) || {};
@@ -717,10 +718,10 @@
     const flexToggle = byId('flexBeforeAfterToggle');
     if (flexPanel && flexToggle) {
       const flexData = summary?.flex_refinement || summary?.flex_residues || job?.physics_metadata?.flex || null;
-      const beforeText = flexData?.before ? String(flexData.before) : 'before: initial receptor sidechains';
-      const afterText = flexData?.after ? String(flexData.after) : 'after: flex sidechain chi update (when available)';
+      flexPanel.dataset.beforeText = flexData?.before ? String(flexData.before) : 'before: initial receptor sidechains';
+      flexPanel.dataset.afterText = flexData?.after ? String(flexData.after) : 'after: flex sidechain chi update (when available)';
       const applyFlexView = () => {
-        flexPanel.textContent = flexToggle.checked ? afterText : beforeText;
+        flexPanel.textContent = flexToggle.checked ? (flexPanel.dataset.afterText || '') : (flexPanel.dataset.beforeText || '');
       };
       if (!flexToggle.dataset.bound) {
         flexToggle.addEventListener('change', applyFlexView);
@@ -728,6 +729,7 @@
       }
       applyFlexView();
     }
+  }
 
   function selectPoseRank(job, summary, rank) {
     const pose = poseForRank(summary, rank);

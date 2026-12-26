@@ -3705,6 +3705,108 @@ def _schedule_jobs(runtime: _Runtime) -> None:
                 break
 
 
+def _resume_incomplete_cpu_vs_streaming_batches(runtime: _Runtime) -> None:
+    """Resume any interrupted CPU VS streaming batches before generic scheduling."""
+
+    batches_dir = runtime.work_dir / BATCH_DIR_NAME
+    if not batches_dir.is_dir():
+        return
+    try:
+        entries = sorted(batches_dir.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if (
+            entry.is_symlink()
+            or not entry.is_file()
+            or not entry.name.endswith(".json")
+        ):
+            continue
+        batch_id = entry.name[: -len(".json")]
+        if not SAFE_BATCH_ID_RE.fullmatch(batch_id):
+            continue
+        try:
+            metadata = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(metadata, dict):
+            continue
+        if metadata.get("vs_streaming_requested") is not True:
+            continue
+        if metadata.get("hip_ils_batch_direct") is True:
+            continue
+        vs_info = metadata.get("vs_streaming")
+        vs_status = (
+            str(vs_info.get("status") or "").lower()
+            if isinstance(vs_info, Mapping)
+            else ""
+        )
+        if (
+            vs_status in {"completed", "succeeded", "failed"}
+            or (isinstance(vs_info, Mapping) and vs_info.get("completed") is True)
+        ):
+            continue
+        raw_specs = metadata.get("vs_job_specs")
+        if not isinstance(raw_specs, list) or not raw_specs:
+            continue
+        job_specs = [
+            dict(item)
+            for item in raw_specs
+            if isinstance(item, Mapping)
+            and isinstance(item.get("job_id"), str)
+            and isinstance(item.get("out_dir"), str)
+            and isinstance(item.get("receptor_path"), str)
+            and isinstance(item.get("ligand_path"), str)
+        ]
+        if not job_specs:
+            continue
+        has_active_child = False
+        for spec in job_specs:
+            jid = str(spec["job_id"])
+            rec = runtime.store.get_job(jid) or {}
+            status = str(rec.get("status") or "")
+            if status in STORE_TERMINAL_STATUSES:
+                continue
+            has_active_child = True
+            if status != "running":
+                try:
+                    runtime.store.update_job(jid, status="running")
+                except Exception:
+                    pass
+        if not has_active_child:
+            continue
+        options = (
+            dict(metadata.get("options"))
+            if isinstance(metadata.get("options"), Mapping)
+            else {}
+        )
+        options["vs_resume"] = True
+        parsed_pocket = (
+            dict(metadata.get("vs_pocket"))
+            if isinstance(metadata.get("vs_pocket"), Mapping)
+            else None
+        )
+        try:
+            runtime.job_pool.submit(
+                _run_vs_streaming_cpu_batch_task,
+                runtime,
+                batch_id,
+                dict(metadata),
+                job_specs,
+                options,
+                parsed_pocket,
+            )
+        except Exception:
+            _run_vs_streaming_cpu_batch_task(
+                runtime,
+                batch_id,
+                dict(metadata),
+                job_specs,
+                options,
+                parsed_pocket,
+            )
+
+
 def _ensure_runtime_started(runtime: _Runtime) -> None:
     """Recover stale running jobs once and start scheduling queued work."""
 
@@ -3719,6 +3821,7 @@ def _ensure_runtime_started(runtime: _Runtime) -> None:
         for record in recovered:
             if _public_status(record.get("status")) == "failed":
                 _record_docking_job("failed")
+        _resume_incomplete_cpu_vs_streaming_batches(runtime)
     _schedule_jobs(runtime)
 
 
@@ -4786,7 +4889,10 @@ def _run_vs_streaming_cpu_batch_task(
                         record = runtime.store.get_job(
                             str(spec["job_id"])
                         ) or {}
-                        if str(record.get("status")) not in STORE_TERMINAL_STATUSES:
+                        if (
+                            str(record.get("status")) not in STORE_TERMINAL_STATUSES
+                            and str(compact.get("status")) != "cancelled"
+                        ):
                             pending_updates.append(
                                 (
                                     str(spec["job_id"]),
@@ -4811,7 +4917,27 @@ def _run_vs_streaming_cpu_batch_task(
                     raise RuntimeError("server shutting down during VS streaming")
                 job_id = str(spec["job_id"])
                 job_dir = Path(spec["out_dir"])
+                handle = _handle_for(runtime, job_id)
                 record = runtime.store.get_job(job_id) or {}
+                if (
+                    handle.cancel_event.is_set()
+                    or str(record.get("status") or "") in STORE_TERMINAL_STATUSES
+                ):
+                    cancelled_compact = {
+                        "case_id": job_id,
+                        "status": "cancelled",
+                        "n_poses": 0,
+                        "top_k": [],
+                        "summary": {
+                            "total_mc_evals": 0,
+                            "total_workgroups": 0,
+                            "pack_factor": 1,
+                        },
+                    }
+                    chunk_results.append(cancelled_compact)
+                    compact_by_job[job_id] = cancelled_compact
+                    _record_batch_job_terminal(runtime, batch_id, job_id)
+                    continue
                 request = (
                     record.get("request")
                     if isinstance(record, Mapping)
@@ -4874,6 +5000,10 @@ def _run_vs_streaming_cpu_batch_task(
                         prepared_isomers=prepared_isomers,
                     )
                 except Exception as exc:  # noqa: BLE001 - fail closed job
+                    if runtime.stop_event.is_set():
+                        raise RuntimeError(
+                            "server shutting down during VS streaming"
+                        ) from exc
                     failure = _sanitize_error(exc)
                     result = {
                         "status": "failed",
@@ -4882,6 +5012,10 @@ def _run_vs_streaming_cpu_batch_task(
                         "error_code": getattr(exc, "error_code", None),
                         "ranking": [],
                     }
+                if runtime.stop_event.is_set():
+                    raise RuntimeError(
+                        "server shutting down during VS streaming"
+                    )
                 summary_path = job_dir / "summary.json"
                 if not summary_path.is_file():
                     try:
@@ -5007,18 +5141,34 @@ def _run_vs_streaming_cpu_batch_task(
         _write_batch_metadata(runtime, updated_metadata)
         _checkpoint_job_store_wal(runtime.store)
         for job_id, status_value, error_text, result_file in pending_updates:
-            runtime.store.update_job(
-                job_id,
-                status=status_value,
-                error=error_text,
-                result_file=result_file,
-            )
-            _record_docking_job(
-                "succeeded" if status_value == "completed" else "failed"
-            )
+            handle = _handle_for(runtime, job_id)
+            published = False
+            with handle.lock:
+                current = runtime.store.get_job(job_id) or {}
+                current_status = str(current.get("status") or "")
+                if (
+                    handle.cancel_event.is_set()
+                    or current_status in STORE_TERMINAL_STATUSES
+                ):
+                    published = False
+                else:
+                    runtime.store.update_job(
+                        job_id,
+                        status=status_value,
+                        error=error_text,
+                        result_file=result_file,
+                    )
+                    published = True
+            if published:
+                _record_docking_job(
+                    "succeeded" if status_value == "completed" else "failed"
+                )
             _record_batch_job_terminal(runtime, batch_id, job_id)
         _checkpoint_job_store_wal(runtime.store)
     except Exception as exc:  # noqa: BLE001 - fail closed streaming batch
+        if runtime.stop_event.is_set():
+            _checkpoint_job_store_wal(runtime.store)
+            return
         error_message = _sanitize_error(exc)
         error_code = (
             "vs_streaming_checkpoint_mismatch"
@@ -6300,6 +6450,12 @@ def create_app(
                 artifact_dir.mkdir(parents=True, exist_ok=True)
                 metadata["vs_checkpoint_path"] = str(checkpoint_path)
                 metadata["vs_artifact_dir"] = str(artifact_dir)
+                if cpu_vs_streaming:
+                    metadata["vs_job_specs"] = [
+                        dict(spec) for spec in direct_job_specs
+                    ]
+                    if isinstance(parsed_pocket, Mapping):
+                        metadata["vs_pocket"] = dict(parsed_pocket)
                 metadata["vs_streaming"] = {
                     "enabled": True,
                     "status": "pending",

@@ -125,7 +125,7 @@ pub(crate) fn metal_v2_window_and_wall(r: f64) -> (f64, f64, f64, f64) {
         };
         (
             METAL_V2_WALL_DEPTH * val,
-            METAL_V2_WALL_DEPTH * dval * (-1.0 / span),
+            -METAL_V2_WALL_DEPTH * dval,
         )
     };
     (window, dwindow, wall, dwall_dr)

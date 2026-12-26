@@ -1190,7 +1190,7 @@ def metal_v2_window_and_wall(r: float) -> tuple[float, float, float, float]:
         else:
             val, dval = _py_smoothstep_up(x, 0.0, span)
         wall = METAL_COORDINATION_V2_WALL_DEPTH_KCAL * val
-        dwall_dr = METAL_COORDINATION_V2_WALL_DEPTH_KCAL * dval * (-1.0 / span)
+        dwall_dr = -METAL_COORDINATION_V2_WALL_DEPTH_KCAL * dval
     return window, dwindow, wall, dwall_dr
 
 

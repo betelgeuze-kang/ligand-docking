@@ -340,11 +340,22 @@ def _apply_r4_to_selected_poses(
         proposal_index = int(item.get("proposal_index", index))
         if proposal_index < 0 or proposal_index >= len(full_pose_coords):
             proposal_index = index if index < len(full_pose_coords) else 0
+        pose_coords = np.asarray(
+            full_pose_coords[proposal_index], dtype=np.float64
+        ).copy()
+        item_coords = item.get("coordinates")
+        if item_coords is not None:
+            item_arr = np.asarray(item_coords, dtype=np.float64)
+            if item_arr.ndim == 2 and item_arr.shape[1] == 3:
+                if item_arr.shape[0] == pose_coords.shape[0]:
+                    pose_coords = item_arr
+                elif item_arr.shape[0] < pose_coords.shape[0]:
+                    pose_coords[: item_arr.shape[0]] = item_arr
         scored = _call_r4_score_pose(
             module,
             model,
             r2_ctx,
-            full_pose_coords[proposal_index],
+            pose_coords,
             item.get("score_terms", {}) or {},
             base_score=float(item.get("score", 0.0)),
         )
@@ -3960,11 +3971,52 @@ def _run_stereoisomer_docking_pipeline(
             "binding_water_count",
             "binding_waters_present",
             "rescorer_model",
-            "rescorer_r4",
-            *R4_RESCORER_FIELDS,
         ):
             if key in first_ok_summary and key not in summary:
                 summary[key] = copy.deepcopy(first_ok_summary[key])
+    if rescorer_model == "r4":
+        r4_template = (
+            first_ok_summary.get("rescorer_r4")
+            if isinstance(first_ok_summary, Mapping)
+            and isinstance(first_ok_summary.get("rescorer_r4"), Mapping)
+            else {}
+        )
+        r4_pose_rows = [
+            {
+                "rank": int(entry.get("rank", idx)),
+                "candidate_id": str(entry.get("candidate_id", "")),
+                "isomer_index": entry.get("isomer_index"),
+                "isomer_smiles": entry.get("isomer_smiles"),
+                **{name: entry.get(name) for name in R4_RESCORER_FIELDS},
+            }
+            for idx, entry in enumerate(unified_ranking, start=1)
+            if any(name in entry for name in R4_RESCORER_FIELDS)
+        ]
+        top_r4 = (
+            r4_pose_rows[0]
+            if r4_pose_rows
+            else {name: None for name in R4_RESCORER_FIELDS}
+        )
+        unified_r4_summary: dict[str, Any] = {
+            "enabled": True,
+            "model": "r4",
+            "module": str(r4_template.get("module") or R4_RESCORER_MODULE),
+            "weights_path": r4_template.get("weights_path"),
+            "selected_pose_count": len(r4_pose_rows),
+            **{name: top_r4.get(name) for name in R4_RESCORER_FIELDS},
+            "top_pose": {
+                name: top_r4.get(name) for name in R4_RESCORER_FIELDS
+            },
+            "poses": r4_pose_rows,
+            "claim_safe": False,
+            "calibrated": False,
+            "scientifically_validated": False,
+            "scientific_validity_green": False,
+            "product_qualified": False,
+        }
+        summary["rescorer_r4"] = unified_r4_summary
+        for name in R4_RESCORER_FIELDS:
+            summary[name] = top_r4.get(name)
     if rescorer_model is not None:
         summary["rescorer_model"] = rescorer_model
     if sdf_path is None:
