@@ -229,9 +229,9 @@ pub use selection_external_log::{
     EXTERNAL_EVENT_SCHEMA_ID, EXTERNAL_LOG_FILE,
 };
 pub use selection_run::{
-    run_selection_once, ConsumedState, DurableClaimState, EngineOutput, NotAttemptedReason,
-    RunRequest, TransactionFailure, TransactionOutcome, TransactionRecord, RUN_ENVELOPE_FILE,
-    SELECTION_APPROVAL_FILE,
+    run_selection_once, ConsumedState, DurableClaimState, EngineOutput, EngineStop,
+    NotAttemptedReason, RollbackReport, RunRequest, TransactionFailure, TransactionOutcome,
+    TransactionRecord, RUN_ENVELOPE_FILE, SELECTION_APPROVAL_FILE,
 };
 pub use selection_slots::{
     selection_slots_from_fixed64, SelectionSlot, SelectionSlotSource, SelectionSlotTable,
