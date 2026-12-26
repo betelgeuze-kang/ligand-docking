@@ -152,6 +152,9 @@ def _base_g4_inputs() -> dict:
             "records_match_unique_groups": True,
             "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
             "records_split_digest_sha256": "1" * 64,
+            "records_content_digest_sha256": "2" * 64,
+            "audit_inputs_digest_sha256": "3" * 64,
+            "audit_protocol_digest_sha256": "4" * 64,
         },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
@@ -2122,6 +2125,9 @@ gate = gov.evaluate_g4_promotion_gate(
         "records_match_unique_groups": True,
         "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
         "records_split_digest_sha256": "1" * 64,
+        "records_content_digest_sha256": "2" * 64,
+        "audit_inputs_digest_sha256": "3" * 64,
+        "audit_protocol_digest_sha256": "4" * 64,
     },
     binding_site_coverage_status="VERIFIED_3D_COMPLETE",
     tier_a_eval_counts={"Kd": 250, "Ki": 250},
@@ -2654,3 +2660,143 @@ def test_stage1_2_1_p1_03_g4_reaudit_handles_list_group_flags_on_span_delta(tmp_
     assert res["groups_only_legacy_full_chain"] == ["G_MULTI_REASON", "G_ONLY_FULL"]
     assert res["groups_becoming_clean_under_span"] == ["G_ONLY_FULL"]
     assert res["clean_group_count_span"] == 1
+
+
+def test_stage1_2_2_p0_01_mutating_ligand_or_sequence_under_same_group_id_blocks() -> None:
+    """Stage 1.2.2 P0-01: Mutating InChIKey/SMILES/sequence under same group_id MUST invalidate old audit."""
+    base = _base_g4_inputs()
+    records = [
+        _record(
+            "G_TRAIN",
+            "train",
+            pdbs=["1AAA"],
+            inchikey="IK_TRAIN_UNIQUE",
+            smiles="CCO",
+            seq_hashes=["seq_train_unique"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        )
+    ] + [
+        _record(
+            f"G_EVAL_{i:03d}",
+            "independent_eval",
+            pdbs=[f"2E{i:02d}"],
+            inchikey=f"IK_EVAL_{i:03d}",
+            smiles=f"C{'C' * (i % 12)}N{i}",
+            seq_hashes=[f"seq_eval_{i:03d}"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        )
+        for i in range(200)
+    ]
+    initial_audit = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert initial_audit["pass"] is True
+    assert initial_audit["records_content_digest_sha256"]
+    assert initial_audit["audit_inputs_digest_sha256"]
+    assert initial_audit["audit_protocol_digest_sha256"]
+
+    # Baseline PASS with matching records and audit.
+    ok_gate = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": initial_audit,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": records,
+        }
+    )
+    assert ok_gate["verdict"] == "PASS"
+
+    # Counterexample A: Mutate eval ligand InChIKey & SMILES to match train while keeping same group_id/split!
+    mutated_ligand = [dict(r) for r in records]
+    mutated_ligand[1] = {
+        **mutated_ligand[1],
+        "ligand_inchikey": "IK_TRAIN_UNIQUE",
+        "ligand_canonical_smiles": "CCO",
+    }
+    lig_gate = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": initial_audit,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": mutated_ligand,
+        }
+    )
+    assert lig_gate["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in lig_gate["failed_checks"]
+
+    # Counterexample B: Mutate eval target_sequence_hashes while keeping same group_id/split!
+    mutated_seq = [dict(r) for r in records]
+    mutated_seq[1] = {
+        **mutated_seq[1],
+        "target_sequence_hashes": ["seq_train_unique"],
+    }
+    seq_gate = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": initial_audit,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": mutated_seq,
+        }
+    )
+    assert seq_gate["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in seq_gate["failed_checks"]
+
+
+def test_stage1_2_2_p0_02_g6_sha_conflict_and_missing_manifest_path_blocked() -> None:
+    """Stage 1.2.2 P0-02: Conflicting top/vault SHAs and missing manifest_path MUST fail closed."""
+    g6b = _import_updated_module(G6_BUILDER_PATH, "step11_g6_sealed_r5_builder")
+    base = _base_g6_evidence()
+
+    # Counterexample A: top-level SHA == b*64, nested vault SHA == c*64, vv SHA == b*64 -> BLOCKED!
+    conflicting_shas = {
+        **base,
+        "status": "SEALED",
+        "lock_state": "LOCK1_UNTOUCHED",
+        "sealed_r5_manifest_sha256": "b" * 64,
+        "vault": {
+            "locked_v1_exists": True,
+            "sealed_r5_manifest_sha256": "c" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
+        },
+    }
+    vv_b = _structured_vault_verification("b" * 64, "/tmp/mock_locked_v1")
+    gov_conflict = governance.evaluate_g6_evidence_integrity(
+        conflicting_shas, vault_verification=vv_b
+    )
+    bld_conflict = g6b.summarize_blocked_status(
+        conflicting_shas, vault_verification=vv_b
+    )
+    assert gov_conflict["status"] == "BLOCKED"
+    assert "sealed_manifest_sha256_conflict" in gov_conflict["issues"]
+    assert bld_conflict == gov_conflict
+
+    # Counterexample B: evidence declares manifest_path, vault_verification omits manifest_path -> BLOCKED!
+    declared_mpath = {
+        **base,
+        "status": "SEALED",
+        "lock_state": "LOCK1_UNTOUCHED",
+        "manifest_path": "/tmp/mock_locked_v1/manifest.json",
+        "vault": {
+            "locked_v1_exists": True,
+            "sealed_r5_manifest_sha256": "b" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
+        },
+    }
+    vv_no_mpath = {k: v for k, v in vv_b.items() if k != "manifest_path"}
+    gov_missing_mp = governance.evaluate_g6_evidence_integrity(
+        declared_mpath, vault_verification=vv_no_mpath
+    )
+    bld_missing_mp = g6b.summarize_blocked_status(
+        declared_mpath, vault_verification=vv_no_mpath
+    )
+    assert gov_missing_mp["status"] == "BLOCKED"
+    assert "vault_verification_manifest_path_missing" in gov_missing_mp["issues"]
+    assert bld_missing_mp == gov_missing_mp

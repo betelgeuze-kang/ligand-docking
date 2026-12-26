@@ -899,6 +899,9 @@ def _stage1_1_base_g4() -> dict:
             "records_match_unique_groups": True,
             "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
             "records_split_digest_sha256": "1" * 64,
+            "records_content_digest_sha256": "2" * 64,
+            "audit_inputs_digest_sha256": "3" * 64,
+            "audit_protocol_digest_sha256": "4" * 64,
         },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
@@ -1020,6 +1023,9 @@ def test_stage1_1_verify_disjoint_records_contract_shape_and_determinism() -> No
         "unique_counts_by_split",
         "unique_tier_a_eval_counts",
         "records_split_digest_sha256",
+        "records_content_digest_sha256",
+        "audit_inputs_digest_sha256",
+        "audit_protocol_digest_sha256",
         "claim_flags",
     }
     assert set(required_counts) <= set(first["counts_by_type"])

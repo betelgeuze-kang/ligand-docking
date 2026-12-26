@@ -17,6 +17,8 @@
       "diagnostic_sensitivity_helper": "step11_data_governance.diagnose_g4_gate_sensitivity (official_promotion_authorized=False always)",
       "unique_group_evidence_mandatory_fail_closed": true,
       "canonical_records_split_digest_binding": true,
+      "canonical_records_content_digest_binding": true,
+      "audit_inputs_and_protocol_digest_binding": true,
       "cross_checks_records_against_unified_split_audit_when_both_present": true,
       "resolves_stage1_vs_stage1_1_contradiction": true
     },
@@ -24,8 +26,10 @@
       "allowed_statuses": ["SEALED", "BLOCKED"],
       "unrecognized_or_empty_status_verdict": "BLOCKED",
       "top_level_vs_vault_locked_v1_conflict_verdict": "BLOCKED",
+      "top_level_vs_vault_manifest_sha_conflict_verdict": "BLOCKED",
       "status_vs_lock_state_conflict_verdict": "BLOCKED",
       "standalone_boolean_vault_verified_prohibited": true,
+      "vault_verification_manifest_path_mandatory": true,
       "sealed_requires": [
         "status == 'SEALED'",
         "lock_state == 'LOCK1_UNTOUCHED'",

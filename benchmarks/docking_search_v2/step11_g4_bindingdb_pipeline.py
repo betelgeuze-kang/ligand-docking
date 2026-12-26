@@ -6209,6 +6209,13 @@ def build_unified_splits_v2(
             "unique_counts_by_split": audit["unique_counts_by_split"],
             "unique_tier_a_eval_counts": audit["unique_tier_a_eval_counts"],
             "records_split_digest_sha256": audit["records_split_digest_sha256"],
+            "records_content_digest_sha256": audit[
+                "records_content_digest_sha256"
+            ],
+            "audit_inputs_digest_sha256": audit["audit_inputs_digest_sha256"],
+            "audit_protocol_digest_sha256": audit[
+                "audit_protocol_digest_sha256"
+            ],
             "checks": audit["checks"],
             "claim_flags": audit["claim_flags"],
         },
@@ -8326,6 +8333,15 @@ def build_stage1_1_evidence(
             ),
             "records_split_digest_sha256": unified_audit.get(
                 "records_split_digest_sha256"
+            ),
+            "records_content_digest_sha256": unified_audit.get(
+                "records_content_digest_sha256"
+            ),
+            "audit_inputs_digest_sha256": unified_audit.get(
+                "audit_inputs_digest_sha256"
+            ),
+            "audit_protocol_digest_sha256": unified_audit.get(
+                "audit_protocol_digest_sha256"
             ),
         },
         "binding_site_coverage_status": coverage["status"],

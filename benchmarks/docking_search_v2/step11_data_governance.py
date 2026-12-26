@@ -2817,13 +2817,24 @@ def verify_unified_split_independence(
     rec_digest, _rec_cnt, _rec_tier_a, rec_digest_ok = (
         _compute_records_split_digest(records)
     )
+    content_digest, content_digest_ok = _compute_records_content_digest(records)
+    audit_inputs_digest = _compute_audit_inputs_digest(
+        sequence_edges=sequence_edges,
+        site_edges=site_edges,
+        ligand_tanimoto_edges=ligand_tanimoto_edges,
+        min_tanimoto=min_tanimoto,
+        expected_group_ids=expected_group_ids,
+    )
+    audit_protocol_digest = _compute_audit_protocol_digest(min_tanimoto)
+    records_valid_unique = bool(
+        records_checked > 0 and records_checked == len(groups)
+    )
     records_split_digest_sha256 = (
-        rec_digest
-        if (
-            rec_digest_ok
-            and records_checked > 0
-            and records_checked == len(groups)
-        )
+        rec_digest if (rec_digest_ok and records_valid_unique) else None
+    )
+    records_content_digest_sha256 = (
+        content_digest
+        if (content_digest_ok and records_valid_unique)
         else None
     )
     return {
@@ -2832,12 +2843,13 @@ def verify_unified_split_independence(
         "counts_by_type": counts_by_type,
         "split_pairs": split_pairs,
         "unique_group_count": len(groups),
-        "records_match_unique_groups": bool(
-            records_checked > 0 and records_checked == len(groups)
-        ),
+        "records_match_unique_groups": records_valid_unique,
         "unique_counts_by_split": unique_counts_by_split,
         "unique_tier_a_eval_counts": unique_tier_a_eval_counts,
         "records_split_digest_sha256": records_split_digest_sha256,
+        "records_content_digest_sha256": records_content_digest_sha256,
+        "audit_inputs_digest_sha256": audit_inputs_digest,
+        "audit_protocol_digest_sha256": audit_protocol_digest,
         "claim_flags": dict(CLAIM_FLAGS),
     }
 
@@ -2959,6 +2971,205 @@ def _compute_records_split_digest(
     ).encode("utf-8")
     digest = hashlib.sha256(payload).hexdigest()
     return digest, len(seen_group_ids), counts, True
+
+
+def _compute_records_content_digest(
+    records: Any,
+) -> tuple[str | None, bool]:
+    """Compute canonical SHA-256 digest over full leakage-relevant record content.
+
+    Binds ``group_id``, ``split``, ``tier``, ``assay_type``, ``ligand_inchikey``,
+    ``ligand_canonical_smiles``, ``verified_pdb_ids``,
+    ``target_sequence_hashes``, and ``binding_site_sequence_hashes`` so mutating
+    any molecular or sequence field under an unchanged ``group_id`` invalidates
+    the previously computed split audit.
+    """
+    if records is None or isinstance(records, (str, bytes, Mapping)):
+        return None, False
+    try:
+        seq = list(records)
+    except TypeError:
+        return None, False
+    if not seq:
+        return None, False
+    seen_group_ids: set[str] = set()
+    canonical_rows: list[dict[str, Any]] = []
+    for row in seq:
+        if not isinstance(row, Mapping):
+            return None, False
+        gid = row.get("group_id")
+        split = row.get("split")
+        ik = row.get("ligand_inchikey")
+        if (
+            not isinstance(gid, str)
+            or not gid.strip()
+            or not isinstance(split, str)
+            or split not in _SPLIT_INDEX
+            or not isinstance(ik, str)
+            or not ik.strip()
+        ):
+            return None, False
+        gid_clean = gid.strip()
+        if gid_clean in seen_group_ids:
+            return None, False
+        seen_group_ids.add(gid_clean)
+        raw_pdbs = row.get("verified_pdb_ids")
+        if not isinstance(raw_pdbs, (list, tuple, set)):
+            return None, False
+        pdbs = sorted(
+            {
+                str(p).strip().upper()
+                for p in raw_pdbs
+                if isinstance(p, str) and p.strip()
+            }
+        )
+        raw_seqs = row.get("target_sequence_hashes")
+        if isinstance(raw_seqs, (list, tuple, set)):
+            seq_hashes = sorted(
+                {
+                    str(s).strip()
+                    for s in raw_seqs
+                    if isinstance(s, str) and s.strip()
+                }
+            )
+        elif (
+            isinstance(row.get("target_seq_sha256"), str)
+            and row["target_seq_sha256"].strip()
+        ):
+            seq_hashes = [row["target_seq_sha256"].strip()]
+        else:
+            return None, False
+        raw_sites = row.get("binding_site_sequence_hashes")
+        site_hashes = (
+            sorted(
+                {
+                    str(s).strip()
+                    for s in raw_sites
+                    if isinstance(s, str) and s.strip()
+                }
+            )
+            if isinstance(raw_sites, (list, tuple, set))
+            else []
+        )
+        tier_val = row.get("tier")
+        assay_val = row.get("assay_type")
+        smiles_val = row.get("ligand_canonical_smiles")
+        canonical_rows.append(
+            {
+                "group_id": gid_clean,
+                "split": split,
+                "tier": tier_val.strip() if isinstance(tier_val, str) else "",
+                "assay_type": (
+                    assay_val.strip() if isinstance(assay_val, str) else ""
+                ),
+                "ligand_inchikey": ik.strip(),
+                "ligand_canonical_smiles": (
+                    smiles_val.strip() if isinstance(smiles_val, str) else ""
+                ),
+                "verified_pdb_ids": pdbs,
+                "target_sequence_hashes": seq_hashes,
+                "binding_site_sequence_hashes": site_hashes,
+            }
+        )
+    canonical_rows.sort(key=lambda item: item["group_id"])
+    payload = json.dumps(
+        canonical_rows,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest(), True
+
+
+def _canonicalize_edges_for_digest(edges: Any) -> list[str]:
+    if edges is None or isinstance(edges, (str, bytes, Mapping)):
+        return [f"__non_iterable__:{type(edges).__name__}"]
+    try:
+        seq = list(edges)
+    except TypeError:
+        return [f"__non_iterable__:{type(edges).__name__}"]
+    encoded: list[str] = []
+    for item in seq:
+        if isinstance(item, Mapping):
+            encoded.append(
+                json.dumps(
+                    dict(item),
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                    default=str,
+                )
+            )
+        elif isinstance(item, (list, tuple)):
+            encoded.append(
+                json.dumps(
+                    list(item),
+                    separators=(",", ":"),
+                    ensure_ascii=True,
+                    default=str,
+                )
+            )
+        else:
+            encoded.append(repr(item))
+    encoded.sort()
+    return encoded
+
+
+def _compute_audit_inputs_digest(
+    *,
+    sequence_edges: Any,
+    site_edges: Any,
+    ligand_tanimoto_edges: Any,
+    min_tanimoto: Any,
+    expected_group_ids: Any,
+) -> str:
+    exp_norm: list[str] | None
+    if expected_group_ids is None:
+        exp_norm = None
+    elif isinstance(expected_group_ids, (str, bytes, Mapping)):
+        exp_norm = [f"__invalid__:{type(expected_group_ids).__name__}"]
+    else:
+        try:
+            exp_norm = sorted(str(x).strip() for x in expected_group_ids)
+        except TypeError:
+            exp_norm = [f"__invalid__:{type(expected_group_ids).__name__}"]
+    payload = json.dumps(
+        {
+            "sequence_edges": _canonicalize_edges_for_digest(sequence_edges),
+            "site_edges": _canonicalize_edges_for_digest(site_edges),
+            "ligand_tanimoto_edges": _canonicalize_edges_for_digest(
+                ligand_tanimoto_edges
+            ),
+            "min_tanimoto": float(min_tanimoto)
+            if isinstance(min_tanimoto, (int, float))
+            and not isinstance(min_tanimoto, bool)
+            else str(min_tanimoto),
+            "expected_group_ids": exp_norm,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _compute_audit_protocol_digest(min_tanimoto: Any) -> str:
+    payload = json.dumps(
+        {
+            "schema": "betelgeuze.verify_unified_split_independence/stage1.2.2",
+            "split_names": list(_core.SPLIT_NAMES),
+            "allowed_assay_keys": sorted(G4_ALLOWED_ASSAY_KEYS),
+            "official_min_eval_n": G4_OFFICIAL_MIN_EVAL_N,
+            "min_tanimoto": float(min_tanimoto)
+            if isinstance(min_tanimoto, (int, float))
+            and not isinstance(min_tanimoto, bool)
+            else str(min_tanimoto),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _recompute_unique_tier_a_eval_counts(
@@ -3096,6 +3307,9 @@ def evaluate_g4_promotion_gate(
     audit_unique_norm: dict[str, int] | None = None
     audit_group_count: int | None = None
     audit_digest_norm: str | None = None
+    audit_content_digest_norm: str | None = None
+    audit_inputs_digest_norm: str | None = None
+    audit_protocol_digest_norm: str | None = None
     audit_binding_valid = False
 
     if unified_is_mapping:
@@ -3110,6 +3324,15 @@ def evaluate_g4_promotion_gate(
         )
         raw_audit_digest = _safe_mapping_get(
             unified_split_audit, "records_split_digest_sha256"
+        )
+        raw_audit_content_digest = _safe_mapping_get(
+            unified_split_audit, "records_content_digest_sha256"
+        )
+        raw_audit_inputs_digest = _safe_mapping_get(
+            unified_split_audit, "audit_inputs_digest_sha256"
+        )
+        raw_audit_protocol_digest = _safe_mapping_get(
+            unified_split_audit, "audit_protocol_digest_sha256"
         )
         raw_audit_cbt = _safe_mapping_get(unified_split_audit, "counts_by_type")
         audit_cbt_records = (
@@ -3137,6 +3360,18 @@ def evaluate_g4_promotion_gate(
             audit_group_count = int(raw_audit_group_count)
         if _is_valid_sha256_hex(raw_audit_digest):
             audit_digest_norm = str(raw_audit_digest).strip().lower()
+        if _is_valid_sha256_hex(raw_audit_content_digest):
+            audit_content_digest_norm = (
+                str(raw_audit_content_digest).strip().lower()
+            )
+        if _is_valid_sha256_hex(raw_audit_inputs_digest):
+            audit_inputs_digest_norm = (
+                str(raw_audit_inputs_digest).strip().lower()
+            )
+        if _is_valid_sha256_hex(raw_audit_protocol_digest):
+            audit_protocol_digest_norm = (
+                str(raw_audit_protocol_digest).strip().lower()
+            )
         cbt_consistent = (
             audit_cbt_records is None
             or (
@@ -3150,6 +3385,9 @@ def evaluate_g4_promotion_gate(
             and audit_group_count is not None
             and raw_audit_match_flag is True
             and audit_digest_norm is not None
+            and audit_content_digest_norm is not None
+            and audit_inputs_digest_norm is not None
+            and audit_protocol_digest_norm is not None
             and cbt_consistent
             and sum(audit_unique_norm.values()) <= audit_group_count
         )
@@ -3169,15 +3407,21 @@ def evaluate_g4_promotion_gate(
         rec_digest, rec_count, rec_counts, rec_ok = _compute_records_split_digest(
             records
         )
+        rec_content_digest, rec_content_ok = _compute_records_content_digest(
+            records
+        )
         recomputed_unique_counts = rec_counts if rec_ok else None
         if (
             rec_ok
+            and rec_content_ok
             and rec_digest is not None
+            and rec_content_digest is not None
             and rec_counts is not None
             and audit_binding_valid
             and audit_unique_norm is not None
             and audit_group_count == rec_count
             and audit_digest_norm == rec_digest
+            and audit_content_digest_norm == rec_content_digest
             and audit_unique_norm == rec_counts
             and _counts_match_claimed(rec_counts)
         ):
@@ -3476,18 +3720,31 @@ def evaluate_g6_evidence_integrity(
         issues.append("status_vault_existence_conflict")
 
     # Manifest SHA-256 and structured physical vault verification required for SEALED (P0-02).
-    # Standalone boolean vault_verified=True is NEVER accepted.
-    raw_manifest_sha = None
-    if is_mapping and isinstance(evidence.get("sealed_r5_manifest_sha256"), str):
-        raw_manifest_sha = evidence.get("sealed_r5_manifest_sha256")
-    elif vault_mapping is not None and isinstance(
-        vault_mapping.get("sealed_r5_manifest_sha256"), str
-    ):
-        raw_manifest_sha = vault_mapping.get("sealed_r5_manifest_sha256")
-    manifest_sha_valid = _is_valid_sha256_hex(raw_manifest_sha)
-    manifest_sha_norm = (
-        raw_manifest_sha.strip().lower() if manifest_sha_valid else None
-    )
+    # Standalone boolean vault_verified=True is NEVER accepted; ALL declared SHAs
+    # (top-level, vault, and vault_verification) must agree, and vault_verification
+    # must supply non-empty vault_dir AND manifest_path.
+    declared_sha_raw: list[Any] = []
+    if is_mapping and "sealed_r5_manifest_sha256" in evidence:
+        declared_sha_raw.append(evidence.get("sealed_r5_manifest_sha256"))
+    if vault_mapping is not None and "sealed_r5_manifest_sha256" in vault_mapping:
+        declared_sha_raw.append(vault_mapping.get("sealed_r5_manifest_sha256"))
+
+    manifest_sha_conflict = False
+    manifest_sha_norm: str | None = None
+    manifest_sha_valid = False
+    if declared_sha_raw:
+        if all(_is_valid_sha256_hex(s) for s in declared_sha_raw):
+            norm_shas = {str(s).strip().lower() for s in declared_sha_raw}
+            if len(norm_shas) == 1:
+                manifest_sha_norm = next(iter(norm_shas))
+                manifest_sha_valid = True
+            else:
+                manifest_sha_conflict = True
+                issues.append("sealed_manifest_sha256_conflict")
+        else:
+            if len(declared_sha_raw) > 1:
+                manifest_sha_conflict = True
+                issues.append("sealed_manifest_sha256_conflict")
 
     raw_vv = (
         vault_verification
@@ -3515,6 +3772,9 @@ def evaluate_g6_evidence_integrity(
     vv_manifest_path = (
         vv_mapping.get("manifest_path") if vv_mapping is not None else None
     )
+    vv_manifest_path_valid = bool(
+        isinstance(vv_manifest_path, str) and vv_manifest_path.strip()
+    )
     vv_runs = vv_mapping.get("runs") if vv_mapping is not None else None
     vv_runs_zero = bool(
         isinstance(vv_runs, Mapping)
@@ -3541,11 +3801,13 @@ def evaluate_g6_evidence_integrity(
         and int(vv_mapping["files_checked"]) >= 1
         and vv_manifest_sha_valid
         and vv_vault_dir_valid
+        and vv_manifest_path_valid
         and vv_runs_zero
         and vv_claims_false
     )
     vv_sha_matches = bool(
-        manifest_sha_norm is not None
+        not manifest_sha_conflict
+        and manifest_sha_norm is not None
         and vv_manifest_sha_norm is not None
         and vv_manifest_sha_norm == manifest_sha_norm
     )
@@ -3565,14 +3827,20 @@ def evaluate_g6_evidence_integrity(
         declared_manifest_paths.append(str(Path(vault_mapping["manifest_path"].strip())))
 
     vv_paths_match = True
-    if vv_vault_dir_valid and declared_vault_dirs:
-        norm_vv_dir = str(Path(str(vv_vault_dir).strip()))
-        if any(d != norm_vv_dir for d in declared_vault_dirs):
+    if declared_vault_dirs:
+        if not vv_vault_dir_valid or len(set(declared_vault_dirs)) > 1:
             vv_paths_match = False
-    if isinstance(vv_manifest_path, str) and vv_manifest_path.strip() and declared_manifest_paths:
-        norm_vv_mpath = str(Path(vv_manifest_path.strip()))
-        if any(mp != norm_vv_mpath for mp in declared_manifest_paths):
+        else:
+            norm_vv_dir = str(Path(str(vv_vault_dir).strip()))
+            if any(d != norm_vv_dir for d in declared_vault_dirs):
+                vv_paths_match = False
+    if declared_manifest_paths:
+        if not vv_manifest_path_valid or len(set(declared_manifest_paths)) > 1:
             vv_paths_match = False
+        else:
+            norm_vv_mpath = str(Path(str(vv_manifest_path).strip()))
+            if any(mp != norm_vv_mpath for mp in declared_manifest_paths):
+                vv_paths_match = False
 
     vault_verified_ok = bool(
         vv_structural_ok and vv_sha_matches and vv_paths_match
@@ -3580,6 +3848,8 @@ def evaluate_g6_evidence_integrity(
 
     if observed_status == "SEALED" and not manifest_sha_valid:
         issues.append("sealed_manifest_sha256_missing_or_invalid")
+    if observed_status == "SEALED" and vv_mapping is not None and not vv_manifest_path_valid:
+        issues.append("vault_verification_manifest_path_missing")
     if observed_status == "SEALED" and vv_mapping is not None and manifest_sha_valid and vv_manifest_sha_valid and not vv_sha_matches:
         issues.append("vault_verification_manifest_sha256_mismatch")
     if observed_status == "SEALED" and vv_mapping is not None and not vv_paths_match:
