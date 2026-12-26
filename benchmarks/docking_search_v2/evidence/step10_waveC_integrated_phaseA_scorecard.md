@@ -3,7 +3,7 @@
 - **Decision:** `CONDITIONAL_GO / PHASE_A_ONLY` (no Phase B/C entry, no push/PR/tag)
 - **Base:** `cb5696f42f94fa0f7bfac2c88fac033a999ac710` (`origin/main`, `v0.12.0-beta`, PR #651)
 - **Day-0 contract freeze:** `bb0f04996` (`step10_waveC_checkpoint_v2_contract.{json,md}`)
-- **Coordinator integrated commit:** see JSON (`coordinator_integrated_commit`; evidence-record commit note)
+- **Coordinator integrated commit:** `a8962ca06` (code merges + v0.13.0-beta sync + initial scorecard; this file is updated in the following evidence-record commit)
 - **Prohibitions enforced:** no R4.1 training/weight edits, no sealed cohort evaluation
   (`Sealed-R4-Drug`/`Sealed-R5`), no long 5k/10k GPU stress, `VS_STREAM_MAX_LIGANDS=5000`
   unchanged, frozen physics unchanged default-off, all claim flags `False`,
