@@ -14,12 +14,87 @@ This module encodes the frozen Stage-1 G6 contract:
 Stage 1 local execution found fewer than 100 clean candidates (hard minimum)
 after strict filters, so Lock-1 was NOT sealed; status is BLOCKED and no
 docking/model inference/RMSD evaluation is ever performed here.
+
+The shared alignment/component semantics come directly from
+``step11_sequence_alignment_core`` at module level (P1-01/P1-03); no coverage
+or clustering logic is reimplemented here.
 """
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any, Mapping
+
+_MODULE_DIR = Path(__file__).resolve().parent
+
+
+def _load_shared_core():
+    """Return the single shared alignment core module object.
+
+    Supports both package imports (``benchmarks.docking_search_v2.*``) and
+    standalone/top-level imports used by tests and scripts, always preferring
+    an already-imported core module so re-exported functions are identical
+    objects.
+    """
+
+    package_core = ""
+    if __package__:
+        package_core = f"{__package__}.step11_sequence_alignment_core"
+    for name in (package_core, "step11_sequence_alignment_core"):
+        if not name:
+            continue
+        module = sys.modules.get(name)
+        if module is not None and hasattr(module, "parse_mmseqs_file"):
+            return module
+    try:
+        if __package__:
+            from . import step11_sequence_alignment_core as core_module
+
+            return core_module
+    except ImportError:
+        pass
+    if str(_MODULE_DIR) not in sys.path:
+        sys.path.insert(0, str(_MODULE_DIR))
+    import step11_sequence_alignment_core as core_module
+
+    return core_module
+
+
+_core = _load_shared_core()
+
+# Required direct module-level core re-exports (same function objects).
+parse_mmseqs_file = _core.parse_mmseqs_file
+parse_mmseqs_rows = _core.parse_mmseqs_rows
+parse_mmseqs_m8 = _core.parse_mmseqs_m8
+detect_columns = _core.detect_columns
+aligned_span = _core.aligned_span
+span_coverage = _core.span_coverage
+is_full_chain_hit = _core.is_full_chain_hit
+is_local_hit = _core.is_local_hit
+is_legacy_alnlen_full_chain_hit = _core.is_legacy_alnlen_full_chain_hit
+build_connected_components = _core.build_connected_components
+connected_components = _core.connected_components
+build_multimodal_components = _core.build_multimodal_components
+SequenceAlignmentError = _core.SequenceAlignmentError
+MmseqsFormatError = _core.MmseqsFormatError
+AlignmentSpanError = _core.AlignmentSpanError
+
+FULL_CHAIN_MIN_FIDENT = _core.FULL_CHAIN_MIN_FIDENT
+FULL_CHAIN_MIN_COVERAGE = _core.FULL_CHAIN_MIN_COVERAGE
+LOCAL_MIN_FIDENT = _core.LOCAL_MIN_FIDENT
+BINDING_SITE_MIN_IDENTITY = _core.BINDING_SITE_MIN_IDENTITY
+MORGAN_TANIMOTO_MIN = _core.MORGAN_TANIMOTO_MIN
+SPLIT_NAMES = _core.SPLIT_NAMES
+TYPED_EDGE_TYPES = _core.TYPED_EDGE_TYPES
+REQUIRED_CLAIM_FLAGS = _core.REQUIRED_CLAIM_FLAGS
+G6_REQUIRED_RUN_KEYS = _core.G6_REQUIRED_RUN_KEYS
+BINDING_SITE_STATUS_VERIFIED = _core.BINDING_SITE_STATUS_VERIFIED
+BINDING_SITE_STATUS_PARTIAL = _core.BINDING_SITE_STATUS_PARTIAL
+BINDING_SITE_STATUS_UNKNOWN = _core.BINDING_SITE_STATUS_UNKNOWN
+ALL_CLAIM_FLAGS_FALSE = {
+    key: False for key in _core.REQUIRED_CLAIM_FLAGS
+}
 
 SCHEMA_ID = "betelgeuze.step11_stage1_w3_g6_sealed_r5_lock1/1.0.0"
 CONTRACT_SCHEMA_ID = "betelgeuze.step11_stage1_g4_g6_contract/1.0.0"
@@ -48,18 +123,8 @@ HARD_MIN_N = 100
 PERSISTENT_VAULT = Path("/home/betelgeuze/.betelgeuze/sealed_r5_vault")
 LOCKED_VAULT = PERSISTENT_VAULT / "locked_v1"
 CANDIDATE_DIR = PERSISTENT_VAULT / "candidates"
-ALL_CLAIM_FLAGS_FALSE = {
-    "claim_safe": False,
-    "calibrated": False,
-    "scientifically_validated": False,
-    "scientific_validity_green": False,
-    "product_qualified": False,
-}
-ZERO_RUN_COUNTS = {
-    "docking_runs_executed": 0,
-    "model_inferences_executed": 0,
-    "rmsd_evaluations_executed": 0,
-}
+# Derived from core constants (kept for backwards compatibility).
+ZERO_RUN_COUNTS = {key: 0 for key in _core.G6_REQUIRED_RUN_KEYS}
 PRIOR_COHORTS = (
     "R3.5-train-4269",
     "Cluster-Val-534",
@@ -71,6 +136,10 @@ PRIOR_COHORTS = (
     "Sealed-R4-Drug-120",
     "LIT-PCBA-10",
 )
+
+REQUIRED_TOP_LEVEL_FIELDS = ("status", "vault", "runs", "claim_flags")
+REQUIRED_CLAIM_FLAG_KEYS = tuple(_core.REQUIRED_CLAIM_FLAGS)
+REQUIRED_RUN_KEYS = tuple(_core.G6_REQUIRED_RUN_KEYS)
 
 
 def rcsb_search_request() -> dict[str, Any]:
@@ -224,17 +293,190 @@ def vault_permission_contract_ok(path: Path) -> bool:
     return True
 
 
-def summarize_blocked_status(evidence: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the required zero-leakage/zero-run blocking summary."""
-    counts = {k: int(evidence.get("runs", {}).get(k, 0)) for k in ZERO_RUN_COUNTS}
+def summarize_blocked_status(evidence: Any) -> dict[str, Any]:
+    """Fail-closed zero-run / zero-leakage blocking summary for G6 evidence.
+
+    Mirrors the frozen governance semantics
+    (``evaluate_g6_evidence_integrity``): missing top-level fields, missing run
+    counters (``UNKNOWN`` not ``0``), invalid/non-zero run counters, empty or
+    partial claim flags, any ``True``/non-bool claim flag, and missing/invalid
+    ``locked_v1_exists`` all fail closed to ``status=BLOCKED``.
+    """
+
+    mapping = evidence if isinstance(evidence, Mapping) else {}
+    issues: list[str] = []
+
+    required_top = ("status", "vault", "runs", "claim_flags")
+    if not isinstance(evidence, Mapping):
+        missing_fields = sorted(required_top)
+        issues.append("evidence_not_mapping")
+    else:
+        missing_fields = sorted(
+            field for field in required_top
+            if field not in mapping or mapping.get(field) is None
+        )
+        if missing_fields:
+            issues.append("missing_required_fields")
+
+    # ---- Runs: missing key -> "UNKNOWN" (string, never 0) ---------------
+    runs_obs = mapping.get("runs")
+    runs_out: dict[str, Any] = {}
+    missing_runs_keys: list[str] = []
+    runs_valid = True
+    if not isinstance(runs_obs, Mapping):
+        missing_runs_keys = sorted(REQUIRED_RUN_KEYS)
+        runs_out = {key: "UNKNOWN" for key in REQUIRED_RUN_KEYS}
+        runs_valid = False
+        if "runs" not in missing_fields:
+            issues.append("runs_not_mapping")
+    else:
+        for key in REQUIRED_RUN_KEYS:
+            if key not in runs_obs:
+                missing_runs_keys.append(key)
+                runs_out[key] = "UNKNOWN"
+                runs_valid = False
+                issues.append(f"missing_run_key:{key}")
+                continue
+            value = runs_obs[key]
+            if isinstance(value, bool) or type(value) is not int:
+                runs_out[key] = "UNKNOWN"
+                runs_valid = False
+                issues.append(f"invalid_run_value:{key}")
+            elif value < 0:
+                runs_out[key] = "UNKNOWN"
+                runs_valid = False
+                issues.append(f"negative_run_value:{key}")
+            else:
+                runs_out[key] = int(value)
+                if value != 0:
+                    runs_valid = False
+                    issues.append(f"nonzero_run_value:{key}")
+        missing_runs_keys.sort()
+    runs_verified = bool(
+        isinstance(runs_obs, Mapping)
+        and runs_valid
+        and not missing_runs_keys
+        and all(
+            type(runs_out.get(key)) is int and runs_out.get(key) == 0
+            for key in REQUIRED_RUN_KEYS
+        )
+    )
+
+    # ---- Claim flags: all five required keys must be strict bool False ----
+    claim_obs = mapping.get("claim_flags")
+    claim_flags_out: dict[str, Any] = (
+        dict(claim_obs) if isinstance(claim_obs, Mapping) else {}
+    )
+    missing_claim_keys: list[str] = []
+    invalid_claim_keys: list[str] = []
+    if not isinstance(claim_obs, Mapping):
+        missing_claim_keys = sorted(REQUIRED_CLAIM_FLAG_KEYS)
+        if "claim_flags" not in missing_fields:
+            issues.append("claim_flags_not_mapping")
+    else:
+        for key in REQUIRED_CLAIM_FLAG_KEYS:
+            if key not in claim_obs:
+                missing_claim_keys.append(key)
+        for key, value in claim_obs.items():
+            if key not in REQUIRED_CLAIM_FLAG_KEYS:
+                if not (type(value) is bool and value is False):
+                    invalid_claim_keys.append(str(key))
+            elif not (type(value) is bool and value is False):
+                invalid_claim_keys.append(str(key))
+        missing_claim_keys.sort()
+        invalid_claim_keys.sort()
+        if missing_claim_keys:
+            issues.append("missing_claim_flags")
+        if invalid_claim_keys:
+            issues.append("invalid_claim_flags")
+    claim_flags_all_false = bool(
+        isinstance(claim_obs, Mapping)
+        and not missing_claim_keys
+        and not invalid_claim_keys
+        and all(
+            type(claim_obs.get(key)) is bool and claim_obs.get(key) is False
+            for key in REQUIRED_CLAIM_FLAG_KEYS
+        )
+    )
+
+    # ---- Vault / locked_v1_exists fail-closed -----------------------------
+    vault_obs = mapping.get("vault")
+    vault_is_mapping = isinstance(vault_obs, Mapping)
+    if not vault_is_mapping and "vault" not in missing_fields:
+        issues.append("vault_not_mapping")
+    locked_candidates: list[Any] = []
+    if isinstance(evidence, Mapping) and "locked_v1_exists" in mapping:
+        locked_candidates.append(mapping.get("locked_v1_exists"))
+    if vault_is_mapping and "locked_v1_exists" in vault_obs:
+        locked_candidates.append(vault_obs.get("locked_v1_exists"))
+    locked_valid = True
+    if not vault_is_mapping:
+        locked_v1_exists = False
+        locked_valid = False
+    elif not locked_candidates:
+        locked_v1_exists = False
+        locked_valid = False
+        issues.append("locked_v1_exists_missing")
+    elif any(type(value) is not bool for value in locked_candidates):
+        locked_v1_exists = False
+        locked_valid = False
+        issues.append("locked_v1_exists_not_bool")
+    elif len(set(locked_candidates)) > 1:
+        locked_v1_exists = False
+        locked_valid = False
+        issues.append("locked_v1_exists_conflict")
+    else:
+        locked_v1_exists = bool(locked_candidates[0])
+
+    # ---- Status / integrity ------------------------------------------------
+    raw_status = mapping.get("status")
+    if "status" not in missing_fields and (
+        not isinstance(raw_status, str) or not raw_status.strip()
+    ):
+        issues.append("status_invalid")
+    observed_status = raw_status.strip() if isinstance(raw_status, str) else ""
+
+    integrity_ok = bool(
+        not missing_fields
+        and not issues
+        and runs_verified
+        and claim_flags_all_false
+        and locked_valid
+        and isinstance(observed_status, str)
+        and bool(observed_status)
+    )
+    if integrity_ok and observed_status == "SEALED" and locked_v1_exists is True:
+        status = "SEALED"
+    else:
+        status = "BLOCKED"
+
+    lock_state_raw = mapping.get("lock_state")
+    if isinstance(lock_state_raw, str) and lock_state_raw.strip():
+        lock_state = lock_state_raw.strip()
+    elif locked_v1_exists is False:
+        lock_state = "LOCK1_NOT_SEALED_BLOCKED"
+    else:
+        lock_state = "UNKNOWN"
+
     return {
-        "status": evidence.get("status"),
-        "blocked": evidence.get("status") == "BLOCKED",
-        "runs": counts,
-        "locked_v1_exists": bool(evidence.get("vault", {}).get("locked_v1_exists")),
-        "claim_flags_all_false": all(
-            bool(v) is False for v in evidence.get("claim_flags", {}).values()
-        ),
+        "status": status,
+        "blocked": bool(status == "BLOCKED"),
+        "runs": runs_out,
+        "missing_runs_keys": sorted(missing_runs_keys),
+        "runs_verified": runs_verified,
+        "claim_flags": claim_flags_out,
+        "claim_flags_all_false": claim_flags_all_false,
+        "claim_flags_missing_keys": sorted(missing_claim_keys),
+        "claim_flags_invalid_keys": sorted(invalid_claim_keys),
+        "missing_fields": sorted(missing_fields),
+        "locked_v1_exists": locked_v1_exists,
+        "lock_state": lock_state,
+        "integrity_ok": integrity_ok,
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
     }
 
 
@@ -267,6 +509,36 @@ __all__ = [
     "ALL_CLAIM_FLAGS_FALSE",
     "ZERO_RUN_COUNTS",
     "PRIOR_COHORTS",
+    "REQUIRED_TOP_LEVEL_FIELDS",
+    "REQUIRED_CLAIM_FLAG_KEYS",
+    "REQUIRED_RUN_KEYS",
+    "parse_mmseqs_file",
+    "parse_mmseqs_rows",
+    "parse_mmseqs_m8",
+    "detect_columns",
+    "aligned_span",
+    "span_coverage",
+    "is_full_chain_hit",
+    "is_local_hit",
+    "is_legacy_alnlen_full_chain_hit",
+    "build_connected_components",
+    "connected_components",
+    "build_multimodal_components",
+    "SequenceAlignmentError",
+    "MmseqsFormatError",
+    "AlignmentSpanError",
+    "FULL_CHAIN_MIN_FIDENT",
+    "FULL_CHAIN_MIN_COVERAGE",
+    "LOCAL_MIN_FIDENT",
+    "BINDING_SITE_MIN_IDENTITY",
+    "MORGAN_TANIMOTO_MIN",
+    "SPLIT_NAMES",
+    "TYPED_EDGE_TYPES",
+    "REQUIRED_CLAIM_FLAGS",
+    "G6_REQUIRED_RUN_KEYS",
+    "BINDING_SITE_STATUS_VERIFIED",
+    "BINDING_SITE_STATUS_PARTIAL",
+    "BINDING_SITE_STATUS_UNKNOWN",
     "rcsb_search_request",
     "ligand_passes_filters",
     "sequence_identity",
