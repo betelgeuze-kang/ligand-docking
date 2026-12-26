@@ -2814,6 +2814,18 @@ def verify_unified_split_independence(
         if violation_type in counts_by_type:
             counts_by_type[violation_type] += 1
     counts_by_type["violations_total"] = len(violations)
+    rec_digest, _rec_cnt, _rec_tier_a, rec_digest_ok = (
+        _compute_records_split_digest(records)
+    )
+    records_split_digest_sha256 = (
+        rec_digest
+        if (
+            rec_digest_ok
+            and records_checked > 0
+            and records_checked == len(groups)
+        )
+        else None
+    )
     return {
         "pass": len(violations) == 0,
         "violations": violations,
@@ -2825,6 +2837,7 @@ def verify_unified_split_independence(
         ),
         "unique_counts_by_split": unique_counts_by_split,
         "unique_tier_a_eval_counts": unique_tier_a_eval_counts,
+        "records_split_digest_sha256": records_split_digest_sha256,
         "claim_flags": dict(CLAIM_FLAGS),
     }
 
@@ -2889,38 +2902,71 @@ _G4_BLOCKING_REASONS = {
 }
 
 
+def _is_valid_sha256_hex(value: Any) -> bool:
+    return bool(
+        isinstance(value, str)
+        and re.fullmatch(r"[0-9a-f]{64}", value.strip().lower()) is not None
+    )
+
+
+def _compute_records_split_digest(
+    records: Any,
+) -> tuple[str | None, int, dict[str, int] | None, bool]:
+    """Compute canonical SHA-256 digest and unique Tier-A eval counts over records.
+
+    Binds the exact universe of unique ``group_id`` values, their assigned
+    splits, tiers, and assay types so ``verify_unified_split_independence`` and
+    ``evaluate_g4_promotion_gate`` prove they evaluated the exact same dataset.
+    """
+    if records is None or isinstance(records, (str, bytes, Mapping)):
+        return None, 0, None, False
+    try:
+        seq = list(records)
+    except TypeError:
+        return None, 0, None, False
+    if not seq:
+        return None, 0, None, False
+    seen_group_ids: set[str] = set()
+    counts: dict[str, int] = {"Kd": 0, "Ki": 0}
+    canonical_rows: list[list[str]] = []
+    for row in seq:
+        if not isinstance(row, Mapping):
+            return None, 0, None, False
+        gid = row.get("group_id")
+        split = row.get("split")
+        if (
+            not isinstance(gid, str)
+            or not gid.strip()
+            or not isinstance(split, str)
+            or split not in _SPLIT_INDEX
+        ):
+            return None, 0, None, False
+        gid_clean = gid.strip()
+        if gid_clean in seen_group_ids:
+            return None, 0, None, False
+        seen_group_ids.add(gid_clean)
+        tier_val = row.get("tier")
+        tier_str = tier_val.strip() if isinstance(tier_val, str) else ""
+        assay_val = row.get("assay_type")
+        assay_str = assay_val.strip() if isinstance(assay_val, str) else ""
+        canonical_rows.append([gid_clean, split, tier_str, assay_str])
+        if split == "independent_eval" and tier_str == "Tier-A_Strict":
+            if assay_str in G4_ALLOWED_ASSAY_KEYS:
+                counts[assay_str] += 1
+    canonical_rows.sort()
+    payload = json.dumps(
+        canonical_rows, separators=(",", ":"), ensure_ascii=True
+    ).encode("utf-8")
+    digest = hashlib.sha256(payload).hexdigest()
+    return digest, len(seen_group_ids), counts, True
+
+
 def _recompute_unique_tier_a_eval_counts(
     records: Any,
 ) -> tuple[dict[str, int] | None, bool]:
     """Recompute unique group_id counts for Tier-A Strict independent_eval Kd/Ki."""
-    if records is None or isinstance(records, (str, bytes, Mapping)):
-        return None, False
-    try:
-        seq = list(records)
-    except TypeError:
-        return None, False
-    if not seq:
-        return None, False
-    seen_group_ids: set[str] = set()
-    counts: dict[str, int] = {"Kd": 0, "Ki": 0}
-    for row in seq:
-        if not isinstance(row, Mapping):
-            return None, False
-        gid = row.get("group_id")
-        if not isinstance(gid, str) or not gid.strip():
-            return None, False
-        gid = gid.strip()
-        if gid in seen_group_ids:
-            return None, False
-        seen_group_ids.add(gid)
-        if (
-            row.get("split") == "independent_eval"
-            and row.get("tier") == "Tier-A_Strict"
-        ):
-            assay = row.get("assay_type")
-            if assay in G4_ALLOWED_ASSAY_KEYS:
-                counts[str(assay)] += 1
-    return counts, True
+    _digest, _cnt, counts, ok = _compute_records_split_digest(records)
+    return counts, ok
 
 
 def evaluate_g4_promotion_gate(
@@ -3038,49 +3084,108 @@ def evaluate_g4_promotion_gate(
     checks["tier_a_eval_assays_valid"] = counts_all_valid
     checks["min_eval_n_official_valid"] = min_eval_n_valid
 
-    # Cross-check against unique group_ids when records or audit unique counts exist.
-    unique_consistent = True
+    # Fail-closed unique-group evidence & dataset-identity binding (P0-01):
+    # - Never default to True when unique-group evidence is absent.
+    # - Require structured unique-group audit metadata + canonical split digest
+    #   on unified_split_audit.
+    # - When records are also supplied, recompute digest/counts from records
+    #   and require exact equality with unified_split_audit (prevents mixing
+    #   a passing audit from one dataset with synthetic records from another).
+    unique_consistent = False
     recomputed_unique_counts: dict[str, int] | None = None
-    if records is not None:
-        recomputed_unique_counts, rec_ok = _recompute_unique_tier_a_eval_counts(
-            records
-        )
-        if not rec_ok or recomputed_unique_counts is None or not counts_all_valid:
-            unique_consistent = False
-        else:
-            for key, val in counts_copy.items():
-                if recomputed_unique_counts.get(key) != val:
-                    unique_consistent = False
-            for assay_key in G4_ALLOWED_ASSAY_KEYS:
-                if (
-                    assay_key not in counts_copy
-                    and recomputed_unique_counts.get(assay_key, 0) != 0
-                ):
-                    unique_consistent = False
-    elif unified_is_mapping:
-        audit_unique = _safe_mapping_get(
+    audit_unique_norm: dict[str, int] | None = None
+    audit_group_count: int | None = None
+    audit_digest_norm: str | None = None
+    audit_binding_valid = False
+
+    if unified_is_mapping:
+        raw_audit_unique = _safe_mapping_get(
             unified_split_audit, "unique_tier_a_eval_counts"
         )
-        if audit_unique is not None:
-            if not isinstance(audit_unique, Mapping) or not counts_all_valid:
-                unique_consistent = False
-            else:
-                recomputed_unique_counts = {
-                    k: int(v)
-                    for k, v in audit_unique.items()
-                    if isinstance(k, str)
-                    and k in G4_ALLOWED_ASSAY_KEYS
-                    and _is_strict_int(v)
-                    and v >= 0
-                }
-                for key, val in counts_copy.items():
-                    if recomputed_unique_counts.get(key) != val:
-                        unique_consistent = False
-        audit_match_flag = _safe_mapping_get(
+        raw_audit_group_count = _safe_mapping_get(
+            unified_split_audit, "unique_group_count"
+        )
+        raw_audit_match_flag = _safe_mapping_get(
             unified_split_audit, "records_match_unique_groups"
         )
-        if audit_match_flag is not None and audit_match_flag is not True:
-            unique_consistent = False
+        raw_audit_digest = _safe_mapping_get(
+            unified_split_audit, "records_split_digest_sha256"
+        )
+        raw_audit_cbt = _safe_mapping_get(unified_split_audit, "counts_by_type")
+        audit_cbt_records = (
+            _safe_mapping_get(raw_audit_cbt, "records_checked")
+            if isinstance(raw_audit_cbt, Mapping)
+            else None
+        )
+        audit_unique_keys_ok = bool(
+            isinstance(raw_audit_unique, Mapping)
+            and raw_audit_unique
+            and all(
+                isinstance(k, str)
+                and k in G4_ALLOWED_ASSAY_KEYS
+                and _is_strict_int(v)
+                and v >= 0
+                for k, v in raw_audit_unique.items()
+            )
+        )
+        if audit_unique_keys_ok:
+            audit_unique_norm = {
+                "Kd": int(raw_audit_unique.get("Kd", 0)),
+                "Ki": int(raw_audit_unique.get("Ki", 0)),
+            }
+        if _is_strict_int(raw_audit_group_count) and raw_audit_group_count >= 1:
+            audit_group_count = int(raw_audit_group_count)
+        if _is_valid_sha256_hex(raw_audit_digest):
+            audit_digest_norm = str(raw_audit_digest).strip().lower()
+        cbt_consistent = (
+            audit_cbt_records is None
+            or (
+                _is_strict_int(audit_cbt_records)
+                and audit_group_count is not None
+                and int(audit_cbt_records) == audit_group_count
+            )
+        )
+        audit_binding_valid = bool(
+            audit_unique_norm is not None
+            and audit_group_count is not None
+            and raw_audit_match_flag is True
+            and audit_digest_norm is not None
+            and cbt_consistent
+            and sum(audit_unique_norm.values()) <= audit_group_count
+        )
+
+    def _counts_match_claimed(actual: Mapping[str, int]) -> bool:
+        if not counts_all_valid:
+            return False
+        for key, val in counts_copy.items():
+            if actual.get(key) != val:
+                return False
+        for assay_key in G4_ALLOWED_ASSAY_KEYS:
+            if assay_key not in counts_copy and actual.get(assay_key, 0) != 0:
+                return False
+        return True
+
+    if records is not None:
+        rec_digest, rec_count, rec_counts, rec_ok = _compute_records_split_digest(
+            records
+        )
+        recomputed_unique_counts = rec_counts if rec_ok else None
+        if (
+            rec_ok
+            and rec_digest is not None
+            and rec_counts is not None
+            and audit_binding_valid
+            and audit_unique_norm is not None
+            and audit_group_count == rec_count
+            and audit_digest_norm == rec_digest
+            and audit_unique_norm == rec_counts
+            and _counts_match_claimed(rec_counts)
+        ):
+            unique_consistent = True
+    elif audit_binding_valid and audit_unique_norm is not None:
+        recomputed_unique_counts = dict(audit_unique_norm)
+        if _counts_match_claimed(audit_unique_norm):
+            unique_consistent = True
 
     checks["tier_a_eval_unique_groups_consistent"] = bool(unique_consistent)
     checks["tier_a_eval_min_n_met"] = bool(
@@ -3370,7 +3475,8 @@ def evaluate_g6_evidence_integrity(
     if observed_status == "SEALED" and (not locked_valid or locked_v1_exists is not True):
         issues.append("status_vault_existence_conflict")
 
-    # Manifest SHA-256 and physical vault verification required for SEALED.
+    # Manifest SHA-256 and structured physical vault verification required for SEALED (P0-02).
+    # Standalone boolean vault_verified=True is NEVER accepted.
     raw_manifest_sha = None
     if is_mapping and isinstance(evidence.get("sealed_r5_manifest_sha256"), str):
         raw_manifest_sha = evidence.get("sealed_r5_manifest_sha256")
@@ -3378,25 +3484,106 @@ def evaluate_g6_evidence_integrity(
         vault_mapping.get("sealed_r5_manifest_sha256"), str
     ):
         raw_manifest_sha = vault_mapping.get("sealed_r5_manifest_sha256")
-    manifest_sha_valid = bool(
-        isinstance(raw_manifest_sha, str)
-        and re.fullmatch(r"[0-9a-f]{64}", raw_manifest_sha.strip().lower()) is not None
+    manifest_sha_valid = _is_valid_sha256_hex(raw_manifest_sha)
+    manifest_sha_norm = (
+        raw_manifest_sha.strip().lower() if manifest_sha_valid else None
     )
 
-    if vault_verification is not None:
-        vault_verified_ok = bool(
-            isinstance(vault_verification, Mapping)
-            and vault_verification.get("ok") is True
+    raw_vv = (
+        vault_verification
+        if vault_verification is not None
+        else (
+            evidence.get("vault_verification")
+            if is_mapping and "vault_verification" in evidence
+            else None
         )
-    elif is_mapping and isinstance(evidence.get("vault_verification"), Mapping):
-        vault_verified_ok = bool(evidence["vault_verification"].get("ok") is True)
-    elif is_mapping and isinstance(evidence.get("vault_verified"), bool):
-        vault_verified_ok = bool(evidence["vault_verified"] is True)
-    else:
-        vault_verified_ok = False
+    )
+    vv_mapping = raw_vv if isinstance(raw_vv, Mapping) else None
+    vv_manifest_sha = (
+        vv_mapping.get("manifest_sha256") if vv_mapping is not None else None
+    )
+    vv_manifest_sha_valid = _is_valid_sha256_hex(vv_manifest_sha)
+    vv_manifest_sha_norm = (
+        str(vv_manifest_sha).strip().lower() if vv_manifest_sha_valid else None
+    )
+    vv_vault_dir = (
+        vv_mapping.get("vault_dir") if vv_mapping is not None else None
+    )
+    vv_vault_dir_valid = bool(
+        isinstance(vv_vault_dir, str) and vv_vault_dir.strip()
+    )
+    vv_manifest_path = (
+        vv_mapping.get("manifest_path") if vv_mapping is not None else None
+    )
+    vv_runs = vv_mapping.get("runs") if vv_mapping is not None else None
+    vv_runs_zero = bool(
+        isinstance(vv_runs, Mapping)
+        and all(
+            _is_strict_int(vv_runs.get(k)) and vv_runs.get(k) == 0
+            for k in required_run_keys
+        )
+    )
+    vv_claims_false = bool(
+        vv_mapping is not None
+        and all(
+            isinstance(vv_mapping.get(k), bool) and vv_mapping.get(k) is False
+            for k in required_claim_keys
+        )
+    )
+    vv_structural_ok = bool(
+        vv_mapping is not None
+        and vv_mapping.get("ok") is True
+        and vv_mapping.get("lock_state") == EXPECTED_VAULT_LOCK_STATE
+        and vv_mapping.get("all_files_exist") is True
+        and vv_mapping.get("all_files_read_only") is True
+        and vv_mapping.get("all_sha256_match") is True
+        and _is_strict_int(vv_mapping.get("files_checked"))
+        and int(vv_mapping["files_checked"]) >= 1
+        and vv_manifest_sha_valid
+        and vv_vault_dir_valid
+        and vv_runs_zero
+        and vv_claims_false
+    )
+    vv_sha_matches = bool(
+        manifest_sha_norm is not None
+        and vv_manifest_sha_norm is not None
+        and vv_manifest_sha_norm == manifest_sha_norm
+    )
+
+    declared_vault_dirs: list[str] = []
+    if is_mapping and isinstance(evidence.get("vault_dir"), str) and evidence["vault_dir"].strip():
+        declared_vault_dirs.append(str(Path(evidence["vault_dir"].strip())))
+    if vault_mapping is not None:
+        for pkey in ("vault_dir", "locked_v1_dir", "path"):
+            pval = vault_mapping.get(pkey)
+            if isinstance(pval, str) and pval.strip():
+                declared_vault_dirs.append(str(Path(pval.strip())))
+    declared_manifest_paths: list[str] = []
+    if is_mapping and isinstance(evidence.get("manifest_path"), str) and evidence["manifest_path"].strip():
+        declared_manifest_paths.append(str(Path(evidence["manifest_path"].strip())))
+    if vault_mapping is not None and isinstance(vault_mapping.get("manifest_path"), str) and vault_mapping["manifest_path"].strip():
+        declared_manifest_paths.append(str(Path(vault_mapping["manifest_path"].strip())))
+
+    vv_paths_match = True
+    if vv_vault_dir_valid and declared_vault_dirs:
+        norm_vv_dir = str(Path(str(vv_vault_dir).strip()))
+        if any(d != norm_vv_dir for d in declared_vault_dirs):
+            vv_paths_match = False
+    if isinstance(vv_manifest_path, str) and vv_manifest_path.strip() and declared_manifest_paths:
+        norm_vv_mpath = str(Path(vv_manifest_path.strip()))
+        if any(mp != norm_vv_mpath for mp in declared_manifest_paths):
+            vv_paths_match = False
+
+    vault_verified_ok = bool(
+        vv_structural_ok and vv_sha_matches and vv_paths_match
+    )
 
     if observed_status == "SEALED" and not manifest_sha_valid:
         issues.append("sealed_manifest_sha256_missing_or_invalid")
+    if observed_status == "SEALED" and vv_mapping is not None and manifest_sha_valid and vv_manifest_sha_valid and not vv_sha_matches:
+        issues.append("vault_verification_manifest_sha256_mismatch")
+    if observed_status == "SEALED" and vv_mapping is not None and not vv_paths_match:
+        issues.append("vault_verification_path_mismatch")
     if observed_status == "SEALED" and not vault_verified_ok:
         issues.append("physical_vault_verification_missing_or_failed")
 

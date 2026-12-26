@@ -15,7 +15,9 @@
       "rejected_assays": ["IC50", "EC50", "arbitrary_strings"],
       "official_min_eval_n_floor": 200,
       "diagnostic_sensitivity_helper": "step11_data_governance.diagnose_g4_gate_sensitivity (official_promotion_authorized=False always)",
-      "unique_group_cross_check": true,
+      "unique_group_evidence_mandatory_fail_closed": true,
+      "canonical_records_split_digest_binding": true,
+      "cross_checks_records_against_unified_split_audit_when_both_present": true,
       "resolves_stage1_vs_stage1_1_contradiction": true
     },
     "p0_02_g6_evidence_integrity": {
@@ -23,12 +25,15 @@
       "unrecognized_or_empty_status_verdict": "BLOCKED",
       "top_level_vs_vault_locked_v1_conflict_verdict": "BLOCKED",
       "status_vs_lock_state_conflict_verdict": "BLOCKED",
+      "standalone_boolean_vault_verified_prohibited": true,
       "sealed_requires": [
         "status == 'SEALED'",
         "lock_state == 'LOCK1_UNTOUCHED'",
         "locked_v1_exists is True (consistent across top-level and vault)",
         "valid 64-hex sealed_r5_manifest_sha256",
-        "explicit physical vault_verification.ok is True",
+        "structured verify_sealed_r5_vault_lock1 output (ok, lock_state, all_files_exist, all_files_read_only, all_sha256_match, files_checked>=1, runs==0, claim_flags==False)",
+        "vault_verification.manifest_sha256 == sealed_r5_manifest_sha256",
+        "vault_verification.vault_dir / manifest_path match declared evidence paths",
         "runs all strict int == 0",
         "claim_flags all 5 strict bool False"
       ],
@@ -97,8 +102,32 @@
       "additional_529_3d_proximity_within_5A": {
         "entries_checked": 529,
         "missing_cif_count": 0,
-        "no_other_nonpoly_within_5A": 229,
-        "any_other_nonpoly_within_5A": 300,
+        "proximity_scope": "pooled_chosen_ligand_heavy_atoms_not_per_pocket",
+        "mutually_exclusive_5A_buckets": {
+          "no_other_nonpoly_within_5A": 229,
+          "only_solvent_or_buffer_within_5A": 84,
+          "solvent_or_buffer_and_other_within_5A": 68,
+          "only_non_solvent_other_within_5A": 148
+        },
+        "whole_structure_vs_5A_cross_tab": {
+          "whole_structure_solvent_or_buffer_only": {
+            "no_other_nonpoly_within_5A": 100,
+            "only_solvent_or_buffer_within_5A": 52,
+            "solvent_or_buffer_and_other_within_5A": 0,
+            "only_non_solvent_other_within_5A": 0
+          },
+          "whole_structure_has_non_solvent_nonpoly": {
+            "no_other_nonpoly_within_5A": 129,
+            "only_solvent_or_buffer_within_5A": 32,
+            "solvent_or_buffer_and_other_within_5A": 68,
+            "only_non_solvent_other_within_5A": 148
+          }
+        },
+        "unique_candidate_pools": {
+          "no_other_nonpoly_within_5A": 229,
+          "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": 281,
+          "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": 313
+        },
         "solvent_or_buffer_within_5A": 152,
         "cofactor_within_5A": 109,
         "metal_within_5A": 90,

@@ -145,10 +145,40 @@ def _base_g4_inputs() -> dict:
             "executed": True,
             "retained_violations": 0,
         },
-        "unified_split_audit": {"pass": True, "violations": []},
+        "unified_split_audit": {
+            "pass": True,
+            "violations": [],
+            "unique_group_count": 500,
+            "records_match_unique_groups": True,
+            "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
+            "records_split_digest_sha256": "1" * 64,
+        },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
         "min_eval_n": 200,
+    }
+
+
+def _structured_vault_verification(
+    manifest_sha256: str = "b" * 64,
+    vault_dir: str = "/tmp/mock_locked_v1",
+) -> dict:
+    return {
+        "ok": True,
+        "lock_state": "LOCK1_UNTOUCHED",
+        "runs": {
+            "docking_runs_executed": 0,
+            "model_inferences_executed": 0,
+            "rmsd_evaluations_executed": 0,
+        },
+        "manifest_path": f"{vault_dir}/manifest.json",
+        "manifest_sha256": manifest_sha256,
+        "vault_dir": vault_dir,
+        "files_checked": 150,
+        "all_files_exist": True,
+        "all_files_read_only": True,
+        "all_sha256_match": True,
+        **ALL_FALSE,
     }
 
 
@@ -1169,9 +1199,7 @@ def test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising() -> None:
     )
     assert result["verdict"] == "BLOCKED"
     assert result["G4_TIER_A_STRICT_PASS"] is False
-    assert set(result["failed_checks"]) == (
-        G4_FAILED_CODES - {"tier_a_eval_unique_groups_inconsistent"}
-    )
+    assert set(result["failed_checks"]) == G4_FAILED_CODES
     assert result["failed_checks"] == [
         "license_not_cleared",
         "license_rejected_leaked_nonzero",
@@ -1183,6 +1211,7 @@ def test_p0_02_g4_gate_malformed_inputs_fail_closed_without_raising() -> None:
         "binding_site_coverage_not_verified_3d_complete",
         "tier_a_eval_assays_invalid",
         "min_eval_n_below_official_floor",
+        "tier_a_eval_unique_groups_inconsistent",
         "tier_a_eval_min_n_not_met",
     ]
     assert result["tier_a_eval_counts"] == {}
@@ -1907,16 +1936,18 @@ def test_p1_04_g6_sealed_only_when_integrity_status_and_lock_all_true() -> None:
     assert conflict_res["blocked"] is True
     assert "locked_v1_exists_conflict" in conflict_res["issues"]
 
-    # Fully verified SEALED + LOCK1_UNTOUCHED + 64-hex SHA + vault_verification.ok=True -> SEALED.
+    # Fully verified SEALED + LOCK1_UNTOUCHED + matching 64-hex SHA + structured vault_verification -> SEALED.
     verified_sealed = _base_g6_evidence()
     verified_sealed["status"] = "SEALED"
     verified_sealed["lock_state"] = "LOCK1_UNTOUCHED"
     verified_sealed["vault"] = {
         "locked_v1_exists": True,
         "sealed_r5_manifest_sha256": "b" * 64,
+        "vault_dir": "/tmp/mock_locked_v1",
     }
     result = governance.evaluate_g6_evidence_integrity(
-        verified_sealed, vault_verification={"ok": True}
+        verified_sealed,
+        vault_verification=_structured_vault_verification("b" * 64, "/tmp/mock_locked_v1"),
     )
     assert result["integrity_ok"] is True
     assert result["status"] == "SEALED"
@@ -2084,7 +2115,14 @@ gate = gov.evaluate_g4_promotion_gate(
     license_result={"cleared": True, "rejected_leaked": 0},
     mmseqs_attestation={"ok": True},
     leakage_audit_result={"executed": True, "retained_violations": 0},
-    unified_split_audit={"pass": True, "violations": []},
+    unified_split_audit={
+        "pass": True,
+        "violations": [],
+        "unique_group_count": 500,
+        "records_match_unique_groups": True,
+        "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
+        "records_split_digest_sha256": "1" * 64,
+    },
     binding_site_coverage_status="VERIFIED_3D_COMPLETE",
     tier_a_eval_counts={"Kd": 250, "Ki": 250},
 )
@@ -2216,8 +2254,8 @@ def test_stage1_2_p0_01_g4_rejects_ic50_ec50_and_zero_min_eval_n() -> None:
         assert "min_eval_n_below_official_floor" in gov_res["failed_checks"]
         assert pip_res == gov_res
 
-    # Counterexample 3: Kd=200/Ki=0 with floor=200 + consistent unique records -> PASS;
-    # mismatched records -> BLOCKED.
+    # Counterexample 3: Kd=200/Ki=0 with floor=200 + matching audit & records -> PASS;
+    # mismatched records OR missing unique-group evidence OR mixed-dataset audit+records -> BLOCKED.
     synthetic_200 = [
         _record(
             f"G_{i:03d}",
@@ -2227,9 +2265,55 @@ def test_stage1_2_p0_01_g4_rejects_ic50_ec50_and_zero_min_eval_n() -> None:
         )
         for i in range(200)
     ]
+    synthetic_200_audit = governance.verify_unified_split_independence(
+        synthetic_200,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=[],
+    )
+    assert synthetic_200_audit["pass"] is True
+    assert synthetic_200_audit["records_split_digest_sha256"]
+
+    # 3a: Bare audit without unique-group evidence + no records MUST be BLOCKED (Stage 1.2.1 P0-01).
+    no_evidence_res = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": {"pass": True, "violations": []},
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+        }
+    )
+    assert no_evidence_res["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in no_evidence_res["failed_checks"]
+
+    # 3b: Mixed-dataset attack (real 71-group audit + synthetic 200-group records) MUST be BLOCKED!
+    v2_manifest = json.loads(
+        (
+            ROOT
+            / "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json"
+        ).read_text(encoding="utf-8")
+    )
+    real_71_audit = governance.verify_unified_split_independence(
+        **g4p.build_unified_split_governance_inputs_v2(v2_manifest)
+    )
+    assert real_71_audit["pass"] is True
+    mixed_attack = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": real_71_audit,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": synthetic_200,
+        }
+    )
+    assert mixed_attack["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in mixed_attack["failed_checks"]
+
+    # 3c: Genuine matching audit + records -> PASS.
     good_res = governance.evaluate_g4_promotion_gate(
         **{
             **base,
+            "unified_split_audit": synthetic_200_audit,
             "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
             "min_eval_n": 200,
             "records": synthetic_200,
@@ -2241,6 +2325,7 @@ def test_stage1_2_p0_01_g4_rejects_ic50_ec50_and_zero_min_eval_n() -> None:
     inflated_res = governance.evaluate_g4_promotion_gate(
         **{
             **base,
+            "unified_split_audit": synthetic_200_audit,
             "tier_a_eval_counts": {"Kd": 201, "Ki": 0},
             "min_eval_n": 200,
             "records": synthetic_200,
@@ -2251,6 +2336,11 @@ def test_stage1_2_p0_01_g4_rejects_ic50_ec50_and_zero_min_eval_n() -> None:
 
     # Diagnostic sensitivity helper is explicitly non-official.
     diag_base = {k: v for k, v in base.items() if k != "min_eval_n"}
+    diag_base["unified_split_audit"] = {
+        **base["unified_split_audit"],
+        "unique_group_count": 60,
+        "unique_tier_a_eval_counts": {"Kd": 50, "Ki": 10},
+    }
     diag = governance.diagnose_g4_gate_sensitivity(
         **{
             **diag_base,
@@ -2309,7 +2399,47 @@ def test_stage1_2_p0_02_g6_unknown_fail_and_conflicting_vault_always_blocked() -
         assert gov_res["blocked"] is True
         assert bld_res == gov_res
 
-    # Positive control: SEALED only when ALL integrity + lock_state + 64-hex SHA + vault_verification hold.
+    # Additional P0-02 Stage 1.2.1 counterexamples:
+    # 1) Standalone boolean vault_verified=True MUST be BLOCKED.
+    bool_only_ev = {
+        **base,
+        "status": "SEALED",
+        "lock_state": "LOCK1_UNTOUCHED",
+        "vault_verified": True,
+        "vault": {
+            "locked_v1_exists": True,
+            "sealed_r5_manifest_sha256": "a" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
+        },
+    }
+    assert governance.evaluate_g6_evidence_integrity(bool_only_ev)["status"] == "BLOCKED"
+    assert g6b.summarize_blocked_status(bool_only_ev)["status"] == "BLOCKED"
+
+    # 2) Bare vault_verification={"ok": True} without structured fields MUST be BLOCKED.
+    assert (
+        governance.evaluate_g6_evidence_integrity(
+            bool_only_ev, vault_verification={"ok": True}
+        )["status"]
+        == "BLOCKED"
+    )
+
+    # 3) Manifest SHA mismatch between evidence ("a"*64) and vault_verification ("b"*64) MUST be BLOCKED.
+    sha_mismatch = governance.evaluate_g6_evidence_integrity(
+        bool_only_ev,
+        vault_verification=_structured_vault_verification("b" * 64, "/tmp/mock_locked_v1"),
+    )
+    assert sha_mismatch["status"] == "BLOCKED"
+    assert "vault_verification_manifest_sha256_mismatch" in sha_mismatch["issues"]
+
+    # 4) Vault dir path mismatch MUST be BLOCKED.
+    path_mismatch = governance.evaluate_g6_evidence_integrity(
+        bool_only_ev,
+        vault_verification=_structured_vault_verification("a" * 64, "/tmp/other_vault"),
+    )
+    assert path_mismatch["status"] == "BLOCKED"
+    assert "vault_verification_path_mismatch" in path_mismatch["issues"]
+
+    # Positive control: SEALED only when ALL integrity + lock_state + matching SHA + structured vault_verification hold.
     valid_sealed = {
         **base,
         "status": "SEALED",
@@ -2317,13 +2447,15 @@ def test_stage1_2_p0_02_g6_unknown_fail_and_conflicting_vault_always_blocked() -
         "vault": {
             "locked_v1_exists": True,
             "sealed_r5_manifest_sha256": "c" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
         },
     }
+    vv_ok = _structured_vault_verification("c" * 64, "/tmp/mock_locked_v1")
     gov_ok = governance.evaluate_g6_evidence_integrity(
-        valid_sealed, vault_verification={"ok": True}
+        valid_sealed, vault_verification=vv_ok
     )
     bld_ok = g6b.summarize_blocked_status(
-        valid_sealed, vault_verification={"ok": True}
+        valid_sealed, vault_verification=vv_ok
     )
     assert gov_ok["status"] == "SEALED"
     assert gov_ok["blocked"] is False
@@ -2435,3 +2567,90 @@ def test_stage1_2_p1_01_and_p1_02_live_audit_evidence_and_orthogonal_lini() -> N
     assert orth_ev["additional_symmetric_evaluation_status"]["leakage_check_status"] == "UNKNOWN_SEPARATE_SCOPE"
     assert orth_ev["additional_symmetric_evaluation_status"]["sealed_r5_150_achievability"] == "UNKNOWN"
     assert all(v is False for v in orth_ev["claim_flags"].values())
+    # Stage 1.2.1 P1-01/P1-02: exact 2x4 cross-tabulation & non-overlapping candidate pools.
+    prox = orth_ev["additional_symmetric_3d_proximity_to_ligand"]
+    assert prox["proximity_scope"] == "pooled_chosen_ligand_heavy_atoms_not_per_pocket"
+    assert prox["mutually_exclusive_5A_buckets"] == {
+        "no_other_nonpoly_within_5A": 229,
+        "only_solvent_or_buffer_within_5A": 84,
+        "solvent_or_buffer_and_other_within_5A": 68,
+        "only_non_solvent_other_within_5A": 148,
+    }
+    assert prox["whole_structure_vs_5A_cross_tab"] == {
+        "whole_structure_solvent_or_buffer_only": {
+            "no_other_nonpoly_within_5A": 100,
+            "only_solvent_or_buffer_within_5A": 52,
+            "solvent_or_buffer_and_other_within_5A": 0,
+            "only_non_solvent_other_within_5A": 0,
+        },
+        "whole_structure_has_non_solvent_nonpoly": {
+            "no_other_nonpoly_within_5A": 129,
+            "only_solvent_or_buffer_within_5A": 32,
+            "solvent_or_buffer_and_other_within_5A": 68,
+            "only_non_solvent_other_within_5A": 148,
+        },
+    }
+    assert prox["unique_candidate_pools"] == {
+        "no_other_nonpoly_within_5A": 229,
+        "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": 281,
+        "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": 313,
+    }
+
+
+def test_stage1_2_1_p1_03_g4_reaudit_handles_list_group_flags_on_span_delta(tmp_path: Path) -> None:
+    """P1-03: reaudit_g4_vs_prior_span_coverage must handle list group_flags when legacy != span."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    # Construct 12-column legacy_align m8 where alnlen/len >= 0.80 (gap-inflated)
+    # but aligned_span/len < 0.80 for both cseq_S1 and cseq_S2.
+    m8 = tmp_path / "synthetic.m8"
+    m8.write_text(
+        "\n".join(
+            [
+                # query target fident alnlen qlen tlen qstart qend tstart tend evalue bits
+                "cseq_S1\tprior_1\t0.50\t85\t100\t100\t1\t70\t1\t70\t1e-10\t100",
+                "cseq_S2\tprior_2\t0.50\t85\t100\t100\t1\t70\t1\t70\t1e-10\t100",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    dedup = tmp_path / "dedup.json"
+    dedup.write_text(
+        json.dumps(
+            {
+                "groups": [
+                    {"group_id": "G_ONLY_FULL", "target_sequence_hashes": ["S1"]},
+                    {"group_id": "G_MULTI_REASON", "target_sequence_hashes": ["S2"]},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    # Real leakage_final.json stores group_flags[gid] as list[str], NOT dict!
+    leak = tmp_path / "leak.json"
+    leak.write_text(
+        json.dumps(
+            {
+                "final_clean_group_count": 0,
+                "group_flags": {
+                    "G_ONLY_FULL": ["full_chain_identity_ge_0.30"],
+                    "G_MULTI_REASON": [
+                        "full_chain_identity_ge_0.30",
+                        "ligand_exact_inchikey_prior_overlap",
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    res = g4p.reaudit_g4_vs_prior_span_coverage(
+        m8_path=m8, leakage_final_path=leak, dedup_path=dedup
+    )
+    assert res["legacy_alnlen_full_chain_hits"] == 2
+    assert res["span_full_chain_hits"] == 0
+    assert res["groups_only_legacy_full_chain"] == ["G_MULTI_REASON", "G_ONLY_FULL"]
+    assert res["groups_becoming_clean_under_span"] == ["G_ONLY_FULL"]
+    assert res["clean_group_count_span"] == 1

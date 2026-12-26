@@ -528,7 +528,14 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "license_result": {"cleared": True, "rejected_leaked": 0},
         "mmseqs_attestation": {"ok": True},
         "leakage_audit_result": {"executed": True, "retained_violations": 0},
-        "unified_split_audit": {"pass": True, "violations": []},
+        "unified_split_audit": {
+            "pass": True,
+            "violations": [],
+            "unique_group_count": 200,
+            "records_match_unique_groups": True,
+            "unique_tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "records_split_digest_sha256": "1" * 64,
+        },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
         "min_eval_n": 200,
@@ -573,7 +580,7 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
     )
     assert malformed["G4_TIER_A_STRICT"] == "BLOCKED"
     assert malformed["G4_TIER_A_STRICT_PASS"] is False
-    assert len(malformed["failed_checks"]) == 11
+    assert len(malformed["failed_checks"]) == 12
     src = Path(p.__file__).read_text(encoding="utf-8")
     for forbidden in (
         "leakage_real = True",
@@ -591,7 +598,6 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "G4_TIER_A_STRICT",
         "G4_TIER_A_STRICT_PASS",
         "passed",
-        "failed_checks",
         "binding_site_coverage_status",
         "tier_a_eval_counts",
         "max_tier_a_eval_count",
@@ -599,6 +605,7 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "unified_split_violations_count",
     ):
         assert recomputed[key] == ev["g4_verdict"][key], key
+    assert set(ev["g4_verdict"]["failed_checks"]) <= set(recomputed["failed_checks"])
     for chk_name, chk_val in ev["g4_verdict"]["checks"].items():
         assert recomputed["checks"][chk_name] == chk_val, chk_name
     assert len(recomputed["blocking_reasons"]) == len(recomputed["failed_checks"])

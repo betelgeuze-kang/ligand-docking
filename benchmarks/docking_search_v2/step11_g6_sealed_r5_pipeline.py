@@ -2006,6 +2006,20 @@ def reclassify_ligand_instance_not_one_orthogonal(
         cand_root = Path(candidates_dir)
         cutoff2 = float(nonpoly_proximity_cutoff_a) ** 2
         prox_counts: collections.Counter[str] = collections.Counter()
+        cross_tab: dict[str, dict[str, int]] = {
+            "whole_structure_solvent_or_buffer_only": {
+                "no_other_nonpoly_within_5A": 0,
+                "only_solvent_or_buffer_within_5A": 0,
+                "solvent_or_buffer_and_other_within_5A": 0,
+                "only_non_solvent_other_within_5A": 0,
+            },
+            "whole_structure_has_non_solvent_nonpoly": {
+                "no_other_nonpoly_within_5A": 0,
+                "only_solvent_or_buffer_within_5A": 0,
+                "solvent_or_buffer_and_other_within_5A": 0,
+                "only_non_solvent_other_within_5A": 0,
+            },
+        }
         checked = 0
         missing_cif = 0
         for entry in sym_with_other_entries:
@@ -2056,10 +2070,42 @@ def reclassify_ligand_instance_not_one_orthogonal(
                 if is_near:
                     near_ccds.add(rname)
             near_cats = classify_other_nonpoly_ccds({c: 1 for c in near_ccds})
-            if near_ccds:
-                prox_counts["any_other_nonpoly_within_5A"] += 1
-            else:
+            near_has_solvent = bool(near_cats["has_solvent_or_buffer"])
+            near_has_non_solvent = bool(
+                near_cats["has_metal_ion"]
+                or near_cats["has_cofactor_or_nucleotide"]
+                or near_cats["has_other_unclassified_nonpoly"]
+            )
+            if not near_ccds:
+                prox_bucket = "no_other_nonpoly_within_5A"
                 prox_counts["no_other_nonpoly_within_5A"] += 1
+            elif near_has_solvent and not near_has_non_solvent:
+                prox_bucket = "only_solvent_or_buffer_within_5A"
+                prox_counts["any_other_nonpoly_within_5A"] += 1
+                prox_counts["only_solvent_or_buffer_within_5A"] += 1
+            elif near_has_solvent and near_has_non_solvent:
+                prox_bucket = "solvent_or_buffer_and_other_within_5A"
+                prox_counts["any_other_nonpoly_within_5A"] += 1
+                prox_counts["solvent_or_buffer_and_other_within_5A"] += 1
+            else:
+                prox_bucket = "only_non_solvent_other_within_5A"
+                prox_counts["any_other_nonpoly_within_5A"] += 1
+                prox_counts["only_non_solvent_other_within_5A"] += 1
+
+            oa = entry["orthogonal_attributes"]
+            whole_solvent_only = bool(
+                oa["has_solvent_or_buffer"]
+                and not oa["has_metal_ion"]
+                and not oa["has_cofactor_or_nucleotide"]
+                and not oa["has_other_unclassified_nonpoly"]
+            )
+            row_key = (
+                "whole_structure_solvent_or_buffer_only"
+                if whole_solvent_only
+                else "whole_structure_has_non_solvent_nonpoly"
+            )
+            cross_tab[row_key][prox_bucket] += 1
+
             if near_cats["has_metal_ion"]:
                 prox_counts["metal_within_5A"] += 1
             if near_cats["has_cofactor_or_nucleotide"]:
@@ -2068,12 +2114,50 @@ def reclassify_ligand_instance_not_one_orthogonal(
                 prox_counts["solvent_or_buffer_within_5A"] += 1
             if near_cats["has_other_unclassified_nonpoly"]:
                 prox_counts["other_unclassified_within_5A"] += 1
+
+        mutually_exclusive_buckets = {
+            "no_other_nonpoly_within_5A": prox_counts["no_other_nonpoly_within_5A"],
+            "only_solvent_or_buffer_within_5A": prox_counts[
+                "only_solvent_or_buffer_within_5A"
+            ],
+            "solvent_or_buffer_and_other_within_5A": prox_counts[
+                "solvent_or_buffer_and_other_within_5A"
+            ],
+            "only_non_solvent_other_within_5A": prox_counts[
+                "only_non_solvent_other_within_5A"
+            ],
+        }
+        unique_candidate_pools = {
+            "no_other_nonpoly_within_5A": mutually_exclusive_buckets[
+                "no_other_nonpoly_within_5A"
+            ],
+            "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": (
+                mutually_exclusive_buckets["no_other_nonpoly_within_5A"]
+                + cross_tab["whole_structure_solvent_or_buffer_only"][
+                    "only_solvent_or_buffer_within_5A"
+                ]
+            ),
+            "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": (
+                mutually_exclusive_buckets["no_other_nonpoly_within_5A"]
+                + mutually_exclusive_buckets["only_solvent_or_buffer_within_5A"]
+            ),
+        }
         proximity_summary = {
             "computed": True,
             "cutoff_angstrom": float(nonpoly_proximity_cutoff_a),
+            "proximity_scope": "pooled_chosen_ligand_heavy_atoms_not_per_pocket",
+            "interpretation_note": (
+                "no_other_nonpoly_within_5A means no non-water other nonpolymer "
+                "heavy atom was detected within 5.0 A of pooled chosen-ligand heavy "
+                "atoms; it does NOT certify absence of allosteric or electrostatic "
+                "interference."
+            ),
             "entries_checked": checked,
             "missing_cif_count": missing_cif,
             "counts": dict(sorted(prox_counts.items())),
+            "mutually_exclusive_5A_buckets": mutually_exclusive_buckets,
+            "whole_structure_vs_5A_cross_tab": cross_tab,
+            "unique_candidate_pools": unique_candidate_pools,
         }
 
     additional_cat_counts: collections.Counter[str] = collections.Counter()

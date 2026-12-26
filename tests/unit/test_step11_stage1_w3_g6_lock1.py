@@ -385,19 +385,35 @@ def test_builder_summarize_blocked_status_fail_closed():
     res_unverified = b.summarize_blocked_status(unverified_ev)
     assert res_unverified["status"] == "BLOCKED" and res_unverified["blocked"] is True
 
-    # Valid SEALED-style evidence stays dynamic ONLY with LOCK1_UNTOUCHED + 64-hex SHA + physical vault verification.
+    # Valid SEALED-style evidence stays dynamic ONLY with LOCK1_UNTOUCHED + matching 64-hex SHA + structured physical vault verification.
     ev = {
         "status": "SEALED",
         "vault": {
             "locked_v1_exists": True,
             "sealed_r5_manifest_sha256": "d" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
         },
         "locked_v1_exists": True,
         "lock_state": "LOCK1_UNTOUCHED",
         "runs": copy.deepcopy(valid["runs"]),
         "claim_flags": _required_claim_flags_false(),
     }
-    res = b.summarize_blocked_status(ev, vault_verification={"ok": True})
+    res = b.summarize_blocked_status(
+        ev,
+        vault_verification={
+            "ok": True,
+            "lock_state": "LOCK1_UNTOUCHED",
+            "runs": copy.deepcopy(valid["runs"]),
+            "manifest_path": "/tmp/mock_locked_v1/manifest.json",
+            "manifest_sha256": "d" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
+            "files_checked": 150,
+            "all_files_exist": True,
+            "all_files_read_only": True,
+            "all_sha256_match": True,
+            **_required_claim_flags_false(),
+        },
+    )
     assert res["status"] == "SEALED" and res["blocked"] is False
     assert res["locked_v1_exists"] is True
     assert res["lock_state"] == "LOCK1_UNTOUCHED"

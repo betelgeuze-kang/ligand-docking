@@ -14,11 +14,12 @@ Historical frozen files `step11_stage1_1_contract.{json,md}` remain byte-identic
    - Allowed assay keys restricted strictly to `{"Kd", "Ki"}` (`IC50`, `EC50`, and arbitrary keys always fail closed with `tier_a_eval_assays_invalid`).
    - Official promotion floor hard-fixed at `min_eval_n >= 200` (`min_eval_n < 200` fails closed with `min_eval_n_below_official_floor`).
    - Non-official threshold experiments separated into `diagnose_g4_gate_sensitivity(...)` (`official_promotion_authorized = False` always).
-   - `tier_a_eval_counts` cross-checked against recomputed unique `group_id` counts whenever `records` or `unified_split_audit["unique_tier_a_eval_counts"]` is present (`tier_a_eval_unique_groups_inconsistent`).
+   - **Mandatory unique-group & dataset-identity binding (fail-closed)**: missing unique-group evidence (`records_split_digest_sha256`, `unique_group_count`, `records_match_unique_groups`, `unique_tier_a_eval_counts`) ALWAYS fails closed (`BLOCKED`). When `records` are supplied alongside `unified_split_audit`, canonical SHA-256 `records_split_digest_sha256`, `unique_group_count`, and `unique_tier_a_eval_counts` MUST match identically between both (prevents combining a passing 71-group audit with synthetic 200-group records).
 2. **`P0-02` — G6 Evidence Integrity (`evaluate_g6_evidence_integrity`)**:
    - Allowed statuses explicitly enumerated as `{"SEALED", "BLOCKED"}`; `UNKNOWN`, `FAIL`, `""`, or any unregistered value forces `BLOCKED`.
    - Top-level vs `vault.locked_v1_exists` conflicts and `status` vs `lock_state` conflicts fail closed (`BLOCKED`).
-   - `"SEALED"` is permitted **only** when `status == "SEALED"`, `lock_state == "LOCK1_UNTOUCHED"`, consistent `locked_v1_exists is True`, valid 64-hex `sealed_r5_manifest_sha256`, explicit physical `vault_verification.ok is True`, all 3 `runs == 0`, and all 5 `claim_flags == False`.
+   - Standalone boolean `vault_verified=True` and bare `{"ok": True}` shortcuts are **prohibited**.
+   - `"SEALED"` is permitted **only** when `status == "SEALED"`, `lock_state == "LOCK1_UNTOUCHED"`, consistent `locked_v1_exists is True`, valid 64-hex `sealed_r5_manifest_sha256`, structured `verify_sealed_r5_vault_lock1` output (`ok`, `lock_state == "LOCK1_UNTOUCHED"`, `all_files_exist`, `all_files_read_only`, `all_sha256_match`, `files_checked >= 1`, `runs == 0`, `claim_flags == False`), exact `vault_verification.manifest_sha256 == sealed_r5_manifest_sha256`, matching declared `vault_dir` / `manifest_path`, all 3 `runs == 0`, and all 5 `claim_flags == False`.
 3. **`P0-03` — Unified Split Validator (`verify_unified_split_independence`)**:
    - Rejects empty `records` (`empty_records_prohibited`).
    - Rejects duplicate `group_id` rows even within the same split (`duplicate_group_id`, enforcing `len(records) == unique_group_count`).
@@ -49,10 +50,18 @@ Historical frozen files `step11_stage1_1_contract.{json,md}` remain byte-identic
     - `has_metal_ion`: **289**
     - `has_cofactor_or_nucleotide`: **154**
     - `has_other_unclassified_nonpoly`: **93**
-  - **Real 3D `<= 5.0 Å` ligand proximity** across all 529 cached mmCIFs:
-    - **`no_other_nonpoly_within_5A`**: **229** (43.3% — co-occurring species are distal `> 5.0 Å` from the bound ligand)
-    - **`any_other_nonpoly_within_5A`**: **300** (`solvent/buffer`: 152, `cofactor/nucleotide`: 109, `metal`: 90, `other`: 27)
-  - **Honest qualification boundary**: PoseBusters validity and leakage clearance of the 529 entries are **`UNKNOWN_SEPARATE_SCOPE`**; `Sealed-R5 >= 150` achievability remains **`UNKNOWN`** until a separate audited evaluation is approved.
+  - **Real 3D `<= 5.0 Å` ligand-contact cross-tabulation** across all 529 cached mmCIFs (`pooled_chosen_ligand_heavy_atoms_not_per_pocket`, `missing_cif_count = 0`):
+    - **Mutually exclusive `<= 5.0 Å` buckets (sum = 529)**:
+      - Other nonpolymer `<= 5.0 Å` contact not detected: **229** (`100` whole-structure solvent/buffer-only + `129` with distal non-solvent nonpolymer)
+      - Only solvent/buffer detected within `<= 5.0 Å`: **84** (`52` whole-structure solvent/buffer-only + `32` with distal non-solvent nonpolymer)
+      - Solvent/buffer + other nonpolymer both within `<= 5.0 Å`: **68**
+      - Only non-solvent other nonpolymer within `<= 5.0 Å`: **148**
+    - **Non-overlapping unique candidate review pools**:
+      - `no_other_nonpoly_within_5A`: **229**
+      - `no_other_nonpoly_within_5A` ∪ whole-structure solvent/buffer-only (`152`, of which `100` overlap with the `229`): **281**
+      - `no_other_nonpoly_within_5A` (`229`) + `only_solvent_or_buffer_within_5A` (`84`): **313** (recommended priority feasibility review denominator)
+    - **Precision boundary**: `no_other_nonpoly_within_5A` means no non-water other nonpolymer heavy atom was detected within `5.0 Å` of pooled chosen-ligand heavy atoms; it does **not** certify absence of allosteric/electrostatic interference.
+  - **Honest qualification boundary**: PoseBusters validity and leakage clearance of the 529 (and priority 313) entries are **`UNKNOWN_SEPARATE_SCOPE`**; `Sealed-R5 >= 150` achievability remains **`UNKNOWN`** until a separate audited evaluation is approved.
 
 ---
 

@@ -892,7 +892,14 @@ def _stage1_1_base_g4() -> dict:
             "executed": True,
             "retained_violations": 0,
         },
-        "unified_split_audit": {"pass": True, "violations": []},
+        "unified_split_audit": {
+            "pass": True,
+            "violations": [],
+            "unique_group_count": 500,
+            "records_match_unique_groups": True,
+            "unique_tier_a_eval_counts": {"Kd": 250, "Ki": 250},
+            "records_split_digest_sha256": "1" * 64,
+        },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
         "min_eval_n": 200,
@@ -1012,6 +1019,7 @@ def test_stage1_1_verify_disjoint_records_contract_shape_and_determinism() -> No
         "records_match_unique_groups",
         "unique_counts_by_split",
         "unique_tier_a_eval_counts",
+        "records_split_digest_sha256",
         "claim_flags",
     }
     assert set(required_counts) <= set(first["counts_by_type"])
@@ -1523,9 +1531,7 @@ def test_stage1_1_g4_gate_contract_keys_and_dynamic_fail_closed() -> None:
         min_eval_n=None,
     )
     assert malformed["verdict"] == "BLOCKED"
-    assert set(malformed["failed_checks"]) == (
-        expected_failed_codes - {"tier_a_eval_unique_groups_inconsistent"}
-    )
+    assert set(malformed["failed_checks"]) == expected_failed_codes
     assert malformed["tier_a_eval_counts"] == {}
     assert malformed["max_tier_a_eval_count"] is None
     assert malformed["unified_split_violations_count"] is None
@@ -1649,7 +1655,7 @@ def test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules() -> None:
     assert unverified_sealed["status"] == "BLOCKED"
     assert unverified_sealed["blocked"] is True
 
-    # Only fully verified SEALED + LOCK1_UNTOUCHED + 64-hex SHA + vault_verification.ok=True -> SEALED.
+    # Only fully verified SEALED + LOCK1_UNTOUCHED + matching 64-hex SHA + structured vault_verification -> SEALED.
     sealed = governance.evaluate_g6_evidence_integrity(
         {
             **evidence,
@@ -1658,9 +1664,26 @@ def test_stage1_1_g6_integrity_contract_keys_and_fail_closed_rules() -> None:
             "vault": {
                 "locked_v1_exists": True,
                 "sealed_r5_manifest_sha256": "a" * 64,
+                "vault_dir": "/tmp/mock_locked_v1",
             },
         },
-        vault_verification={"ok": True},
+        vault_verification={
+            "ok": True,
+            "lock_state": "LOCK1_UNTOUCHED",
+            "runs": {
+                "docking_runs_executed": 0,
+                "model_inferences_executed": 0,
+                "rmsd_evaluations_executed": 0,
+            },
+            "manifest_path": "/tmp/mock_locked_v1/manifest.json",
+            "manifest_sha256": "a" * 64,
+            "vault_dir": "/tmp/mock_locked_v1",
+            "files_checked": 150,
+            "all_files_exist": True,
+            "all_files_read_only": True,
+            "all_sha256_match": True,
+            **governance.CLAIM_FLAGS,
+        },
     )
     assert sealed["locked_v1_exists"] is True
     assert sealed["status"] == "SEALED"

@@ -5941,7 +5941,10 @@ def build_unified_splits_v2(
         )
     record_by_gid = {r["group_id"]: r for r in records}
     audit = audit_unified_splits_v2(
-        records, edge_build["audit_edges"], min_tanimoto=MORGAN_TANIMOTO_MIN
+        records,
+        edge_build["audit_edges"],
+        min_tanimoto=MORGAN_TANIMOTO_MIN,
+        expected_group_ids=clean_ids,
     )
     # Reporting-only slices per tier/assay; never re-assign.
     tiers = sorted({r["tier"] for r in records})
@@ -6201,6 +6204,11 @@ def build_unified_splits_v2(
             "counts_by_type": audit["counts_by_type"],
             "split_pairs": audit["split_pairs"],
             "splits_present": audit["splits_present"],
+            "unique_group_count": audit["unique_group_count"],
+            "records_match_unique_groups": audit["records_match_unique_groups"],
+            "unique_counts_by_split": audit["unique_counts_by_split"],
+            "unique_tier_a_eval_counts": audit["unique_tier_a_eval_counts"],
+            "records_split_digest_sha256": audit["records_split_digest_sha256"],
             "checks": audit["checks"],
             "claim_flags": audit["claim_flags"],
         },
@@ -6365,9 +6373,16 @@ def reaudit_g4_vs_prior_span_coverage(
                 groups_span_full += 1
             if in_leg and not in_span:
                 groups_only_legacy_full.append(gid)
-                entry = group_flags.get(gid, {})
-                reasons = list(entry.get("flag_reasons") or [])
-                if not [r for r in reasons if r != "full_chain_identity_ge_0.30"]:
+                entry = group_flags.get(gid)
+                if isinstance(entry, Mapping):
+                    reasons = list(entry.get("flag_reasons") or [])
+                elif isinstance(entry, (list, tuple, set)):
+                    reasons = list(entry)
+                else:
+                    reasons = []
+                if not [
+                    r for r in reasons if r != "full_chain_identity_ge_0.30"
+                ]:
                     groups_becoming_clean.append(gid)
         clean_count_span = clean_count_legacy + len(groups_becoming_clean)
 
@@ -8303,8 +8318,14 @@ def build_stage1_1_evidence(
             "records_match_unique_groups": unified_audit.get(
                 "records_match_unique_groups"
             ),
+            "unique_counts_by_split": unified_audit.get(
+                "unique_counts_by_split"
+            ),
             "unique_tier_a_eval_counts": unified_audit.get(
                 "unique_tier_a_eval_counts"
+            ),
+            "records_split_digest_sha256": unified_audit.get(
+                "records_split_digest_sha256"
             ),
         },
         "binding_site_coverage_status": coverage["status"],

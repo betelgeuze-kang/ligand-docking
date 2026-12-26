@@ -6,12 +6,42 @@
       "cofactor_within_5A": 109,
       "metal_within_5A": 90,
       "no_other_nonpoly_within_5A": 229,
+      "only_non_solvent_other_within_5A": 148,
+      "only_solvent_or_buffer_within_5A": 84,
       "other_unclassified_within_5A": 27,
+      "solvent_or_buffer_and_other_within_5A": 68,
       "solvent_or_buffer_within_5A": 152
     },
     "cutoff_angstrom": 5.0,
     "entries_checked": 529,
-    "missing_cif_count": 0
+    "interpretation_note": "no_other_nonpoly_within_5A means no non-water other nonpolymer heavy atom was detected within 5.0 A of pooled chosen-ligand heavy atoms; it does NOT certify absence of allosteric or electrostatic interference.",
+    "missing_cif_count": 0,
+    "mutually_exclusive_5A_buckets": {
+      "no_other_nonpoly_within_5A": 229,
+      "only_non_solvent_other_within_5A": 148,
+      "only_solvent_or_buffer_within_5A": 84,
+      "solvent_or_buffer_and_other_within_5A": 68
+    },
+    "proximity_scope": "pooled_chosen_ligand_heavy_atoms_not_per_pocket",
+    "unique_candidate_pools": {
+      "no_other_nonpoly_within_5A": 229,
+      "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": 313,
+      "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": 281
+    },
+    "whole_structure_vs_5A_cross_tab": {
+      "whole_structure_has_non_solvent_nonpoly": {
+        "no_other_nonpoly_within_5A": 129,
+        "only_non_solvent_other_within_5A": 148,
+        "only_solvent_or_buffer_within_5A": 32,
+        "solvent_or_buffer_and_other_within_5A": 68
+      },
+      "whole_structure_solvent_or_buffer_only": {
+        "no_other_nonpoly_within_5A": 100,
+        "only_non_solvent_other_within_5A": 0,
+        "only_solvent_or_buffer_within_5A": 52,
+        "solvent_or_buffer_and_other_within_5A": 0
+      }
+    }
   },
   "additional_symmetric_evaluation_status": {
     "applied_to_stage1": false,
