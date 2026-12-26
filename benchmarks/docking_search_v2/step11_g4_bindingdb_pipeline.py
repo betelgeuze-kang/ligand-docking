@@ -2808,11 +2808,56 @@ def run_rr7_audit_stage(*, force: bool = False) -> dict[str, Any]:
     return out
 
 
+G4_CONTACT_CACHE_PROTOCOL = "betelgeuze.g4_binding_sites/v2_pdb_comp_id_chain"
+G4_PRE_LIT_CACHE_PROTOCOL = (
+    "betelgeuze.g4_pre_lit_leakage/v2_qaln_taln_complex_attributed"
+)
+G4_FINAL_LEAKAGE_CACHE_PROTOCOL = (
+    "betelgeuze.g4_leakage_final/v2_qaln_taln_complex_attributed"
+)
+
+
+def _derived_cache_valid(
+    cache_path: Path,
+    expected_protocol: str,
+    upstream_paths: Mapping[str, Path],
+) -> bool:
+    """Validate derived Stage 1 G4 cache protocol & live upstream file SHA-256s."""
+    if not cache_path.is_file():
+        return False
+    try:
+        cached = load_json(cache_path)
+    except Exception:
+        return False
+    if not isinstance(cached, Mapping):
+        return False
+    prov = cached.get("cache_provenance")
+    if not isinstance(prov, Mapping):
+        return False
+    if prov.get("protocol") != expected_protocol:
+        return False
+    recorded = prov.get("upstream_sha256")
+    if not isinstance(recorded, Mapping):
+        return False
+    for key, path in upstream_paths.items():
+        if not path.is_file():
+            return False
+        if recorded.get(key) != sha256_file(path):
+            return False
+    return True
+
+
 def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
     import gemmi
 
     cache_path = CACHE / "candidate_binding_sites.json"
-    if not force and cache_path.is_file():
+    upstream = {
+        "candidate_deduped.json": CACHE / "candidate_deduped.json",
+        "target_sequences.json": CACHE / "target_sequences.json",
+    }
+    if not force and _derived_cache_valid(
+        cache_path, G4_CONTACT_CACHE_PROTOCOL, upstream
+    ):
         return load_json(cache_path)
     dd = load_json(CACHE / "candidate_deduped.json")
     seqs_map = load_json(CACHE / "target_sequences.json")
@@ -2954,6 +2999,8 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
                             {
                                 "pdb_id": pid,
                                 "comp_id": comp_id,
+                                "chain": chdata["chain"],
+                                "group_id": group["group_id"],
                                 "contact_positions": sorted(positions),
                                 "contact_residue_count": len(positions),
                                 "target_seq_length": len(tseq),
@@ -2967,10 +3014,19 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
         seen = {}
         for e in entries_list:
             key = tuple(e["contact_positions"])
+            src_complex = {
+                "pdb_id": e["pdb_id"],
+                "comp_id": e["comp_id"],
+                "chain": e.get("chain"),
+                "group_id": e.get("group_id"),
+            }
             if key not in seen:
                 seen[key] = {
                     "pdb_ids": [e["pdb_id"]],
                     "comp_ids": [e["comp_id"]],
+                    "chains": [e.get("chain")],
+                    "group_ids": [e.get("group_id")],
+                    "source_complexes": [src_complex],
                     "contact_positions": e["contact_positions"],
                     "contact_residue_count": e["contact_residue_count"],
                     "target_seq_length": e["target_seq_length"],
@@ -2978,6 +3034,9 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
             else:
                 seen[key]["pdb_ids"].append(e["pdb_id"])
                 seen[key]["comp_ids"].append(e["comp_id"])
+                seen[key]["chains"].append(e.get("chain"))
+                seen[key]["group_ids"].append(e.get("group_id"))
+                seen[key]["source_complexes"].append(src_complex)
         dedup_by_seq[th] = list(seen.values())
     all_tseq_hashes = sorted({h for g in dd["groups"] for h in g["target_sequence_hashes"]})
     out = {
@@ -2992,6 +3051,13 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
         "total_contact_sets": sum(len(v) for v in dedup_by_seq.values()),
         "contact_sets_by_target_seq": dedup_by_seq,
         "contact_definition": "candidate ligand heavy atoms (matched RCSB comp_id) vs protein heavy atoms within 5.0 A in verified mmCIF; positions 0-based in BindingDB target sequence via mmCIF label_seq/entity sequence",
+        "cache_provenance": {
+            "protocol": G4_CONTACT_CACHE_PROTOCOL,
+            "contact_cache_key_mode": "(pid, comp_id)",
+            "upstream_sha256": {
+                key: sha256_file(path) for key, path in upstream.items() if path.is_file()
+            },
+        },
     }
     write_json_atomic(cache_path, out)
     return out
@@ -3001,6 +3067,72 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # G4 candidate leakage vs prior cohorts (pre-LIT; LIT folded in separately)
 # ---------------------------------------------------------------------------
+
+def _contact_set_source_pairs(
+    cs: Mapping[str, Any],
+) -> tuple[set[tuple[str, str]], set[str], set[str]]:
+    """Extract (pdb_id, comp_id) pairs, pdb_ids, and group_ids from a contact set."""
+    pairs: set[tuple[str, str]] = set()
+    pdbs: set[str] = set()
+    gids: set[str] = set()
+    src_complexes = cs.get("source_complexes")
+    if isinstance(src_complexes, list):
+        for sc in src_complexes:
+            if not isinstance(sc, Mapping):
+                continue
+            pid = str(sc.get("pdb_id") or "").strip().lower()
+            comp = str(sc.get("comp_id") or "").strip().upper()
+            gid = str(sc.get("group_id") or "").strip()
+            if pid:
+                pdbs.add(pid)
+                if comp:
+                    pairs.add((pid, comp))
+            if gid:
+                gids.add(gid)
+    raw_pids = cs.get("pdb_ids")
+    raw_comps = cs.get("comp_ids")
+    if isinstance(raw_pids, list):
+        for idx_p, raw_p in enumerate(raw_pids):
+            pid = str(raw_p or "").strip().lower()
+            if not pid:
+                continue
+            pdbs.add(pid)
+            if isinstance(raw_comps, list) and idx_p < len(raw_comps):
+                comp = str(raw_comps[idx_p] or "").strip().upper()
+                if comp:
+                    pairs.add((pid, comp))
+    raw_gids = cs.get("group_ids")
+    if isinstance(raw_gids, list):
+        for raw_g in raw_gids:
+            if raw_g:
+                gids.add(str(raw_g).strip())
+    single_pid = str(cs.get("pdb_id") or "").strip().lower()
+    single_comp = str(cs.get("comp_id") or "").strip().upper()
+    if single_pid:
+        pdbs.add(single_pid)
+        if single_comp:
+            pairs.add((single_pid, single_comp))
+    single_gid = str(cs.get("group_id") or "").strip()
+    if single_gid:
+        gids.add(single_gid)
+    return pairs, pdbs, gids
+
+
+def _contact_set_belongs_to_group(
+    cs: Mapping[str, Any],
+    gid: str,
+    own_pairs: set[tuple[str, str]],
+    own_pdbs: set[str],
+) -> bool:
+    cs_pairs, cs_pdbs, cs_gids = _contact_set_source_pairs(cs)
+    if gid in cs_gids:
+        return True
+    if own_pairs and cs_pairs:
+        return bool(own_pairs & cs_pairs)
+    if own_pdbs and cs_pdbs:
+        return bool(own_pdbs & cs_pdbs)
+    return False
+
 
 def _alignment_contact_identity(hit: Mapping[str, Any], contact_positions: Sequence[int]) -> float:
     if not contact_positions:
@@ -3035,8 +3167,21 @@ def _alignment_contact_identity(hit: Mapping[str, Any], contact_positions: Seque
 
 def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any]:
     cache_path = CACHE / "candidate_leakage_pre_lit.json"
-    if not force and cache_path.is_file():
-        return load_json(cache_path)
+    m8_stage_dir = MMSEQS_DIR / "g4_vs_prior_align_e10"
+    upstream = {
+        "candidate_deduped.json": CACHE / "candidate_deduped.json",
+        "candidate_binding_sites.json": CACHE / "candidate_binding_sites.json",
+        "prior_cohorts.json": PRIOR_COHORTS_CACHE,
+        "g4_vs_prior_align_e10/search.m8": m8_stage_dir / "search.m8",
+        "g4_vs_prior_align_e10/meta.json": m8_stage_dir / "meta.json",
+    }
+    if not force and _derived_cache_valid(
+        cache_path, G4_PRE_LIT_CACHE_PROTOCOL, upstream
+    ):
+        cached = load_json(cache_path)
+        fmt = str((cached.get("mmseqs_search_meta") or {}).get("format_output", ""))
+        if fmt.endswith(",qaln,taln"):
+            return cached
     dd = load_json(CACHE / "candidate_deduped.json")
     seqs_map = load_json(CACHE / "target_sequences.json")
     pc = load_json(PRIOR_COHORTS_CACHE)
@@ -3070,14 +3215,28 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
     )
     hits = search["hits"]
     contact_sets = bs["contact_sets_by_target_seq"]
-    # per group leakage accumulators
+    # per group leakage accumulators + complex-attributed vs sequence-level provenance
+    group_verified_pairs: dict[str, set[tuple[str, str]]] = {}
+    group_verified_pdbs: dict[str, set[str]] = {}
+    for g in groups:
+        gid_k = str(g["group_id"])
+        group_verified_pairs[gid_k] = {
+            (str(h.get("pdb_id", "")).lower(), str(h.get("comp_id", "")).upper())
+            for h in g.get("verified_hits", [])
+            if h.get("pdb_id") and h.get("comp_id")
+        }
+        group_verified_pdbs[gid_k] = {
+            str(p).lower() for p in g.get("verified_pdb_ids", []) if p
+        }
     flags: dict[str, set[str]] = defaultdict(set)
     max_fullchain: dict[str, float] = defaultdict(float)
     max_binding: dict[str, float] = defaultdict(float)
+    max_binding_seq_preventive: dict[str, float] = defaultdict(float)
     details: dict[str, dict[str, Any]] = {
         g["group_id"]: {
             "fullchain_hits": [],
             "binding_site_hits": [],
+            "binding_site_sequence_level_preventive_hits": [],
             "pdb_overlap_verified": [],
             "pdb_overlap_raw": [],
             "ligand_exact_matches": [],
@@ -3125,11 +3284,12 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
                     "target_coverage": round(tcov, 4),
                     "target_cohorts": sorted(prior_seq_to_cohorts.get(th, [])),
                 }
+        # Evaluate contact identity per contact set ONCE, preserving PDB/comp_id provenance.
+        cs_scores: list[tuple[float, Mapping[str, Any]]] = []
         max_bind_for_hit = 0.0
-        contact_eval_count = 0
         for cs in contact_sets.get(qh, []):
-            contact_eval_count += 1
             ident = _alignment_contact_identity(hit, cs["contact_positions"])
+            cs_scores.append((ident, cs))
             if ident > max_bind_for_hit:
                 max_bind_for_hit = ident
         if max_bind_for_hit >= 0.40:
@@ -3158,18 +3318,69 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
                             "target_cohorts": sorted(prior_seq_to_cohorts.get(th, [])),
                         }
                     )
-            if max_bind_for_hit >= 0.40:
+            own_pairs = group_verified_pairs.get(gid, set())
+            own_pdbs = group_verified_pdbs.get(gid, set())
+            own_best = 0.0
+            own_best_cs: Mapping[str, Any] | None = None
+            other_best = 0.0
+            other_best_cs: Mapping[str, Any] | None = None
+            for ident, cs in cs_scores:
+                is_owned = _contact_set_belongs_to_group(
+                    cs, gid, own_pairs, own_pdbs
+                )
+                if is_owned:
+                    if ident > own_best:
+                        own_best = ident
+                        own_best_cs = cs
+                else:
+                    if ident > other_best:
+                        other_best = ident
+                        other_best_cs = cs
+            if own_best >= 0.40 and own_best_cs is not None:
                 flags[gid].add("binding_site_identity_ge_0.40")
-                max_binding[gid] = max(max_binding[gid], max_bind_for_hit)
+                max_binding[gid] = max(max_binding[gid], own_best)
                 if len(d["binding_site_hits"]) < 5:
+                    src_pairs, src_pdbs, _ = _contact_set_source_pairs(own_best_cs)
                     d["binding_site_hits"].append(
                         {
                             "target_seq_sha256": th,
-                            "contact_identity": max_bind_for_hit,
+                            "contact_identity": own_best,
+                            "source_pdb_ids": sorted(src_pdbs),
+                            "source_pdb_comp_pairs": sorted(
+                                [f"{p}:{c}" for p, c in src_pairs]
+                            ),
+                            "attribution_mode": "group_owned_complex",
                             "fident": hit["fident"],
                             "target_cohorts": sorted(prior_seq_to_cohorts.get(th, [])),
                         }
                     )
+            if other_best >= 0.40 and other_best_cs is not None:
+                max_binding_seq_preventive[gid] = max(
+                    max_binding_seq_preventive[gid], other_best
+                )
+                if len(d["binding_site_sequence_level_preventive_hits"]) < 5:
+                    src_pairs, src_pdbs, _ = _contact_set_source_pairs(other_best_cs)
+                    d["binding_site_sequence_level_preventive_hits"].append(
+                        {
+                            "target_seq_sha256": th,
+                            "contact_identity": other_best,
+                            "source_pdb_ids": sorted(src_pdbs),
+                            "source_pdb_comp_pairs": sorted(
+                                [f"{p}:{c}" for p, c in src_pairs]
+                            ),
+                            "attribution_mode": "sequence_level_other_complex_only",
+                            "fident": hit["fident"],
+                            "target_cohorts": sorted(prior_seq_to_cohorts.get(th, [])),
+                        }
+                    )
+    # Mark groups flagged ONLY via another complex's contact set on the same sequence.
+    for g in groups:
+        gid = g["group_id"]
+        if (
+            "binding_site_identity_ge_0.40" not in flags[gid]
+            and max_binding_seq_preventive.get(gid, 0.0) >= 0.40
+        ):
+            flags[gid].add("sequence_level_binding_site_identity_ge_0.40_other_complex_only")
     # PDB overlap (verified & raw col30 row pdb ids)
     cand_records = {r["record_id"]: r for r in load_json(CACHE / "candidate_endpoints.json")["records"]}
     for g in groups:
@@ -3292,8 +3503,16 @@ def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any
         "group_flags": {g["group_id"]: sorted(flags[g["group_id"]]) for g in groups},
         "group_details": details,
         "binding_site_method_caveat": (
-            "Candidate binding-site residues from verified mmCIF <=5.0 A heavy-atom contacts; prior side uses MMseqs2 local alignment identity over candidate contact positions (conservative sequence-position screen; prior 3D ligand-contact coordinates were not fetched for all prior PDBs). Any >=0.40 is flagged/removed fail-closed."
+            "Candidate binding-site residues from verified mmCIF <=5.0 A heavy-atom contacts; prior side uses gapped qaln,taln MMseqs2 alignment identity over candidate contact positions. Complex-owned binding-site hits (binding_site_identity_ge_0.40) are strictly separated from sequence-level preventive hits derived from other complexes sharing the same target sequence (sequence_level_binding_site_identity_ge_0.40_other_complex_only)."
         ),
+        "cache_provenance": {
+            "protocol": G4_PRE_LIT_CACHE_PROTOCOL,
+            "alignment_format": str(search["meta"].get("format_output", "")),
+            "binding_site_attribution_mode": "complex_attributed_plus_seq_preventive",
+            "upstream_sha256": {
+                key: sha256_file(path) for key, path in upstream.items() if path.is_file()
+            },
+        },
     }
     write_json_atomic(cache_path, out)
     return out
@@ -3530,7 +3749,14 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
 
 def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
     cache_path = CACHE / "leakage_final.json"
-    if not force and cache_path.is_file():
+    upstream = {
+        "candidate_leakage_pre_lit.json": CACHE / "candidate_leakage_pre_lit.json",
+        "lit_ligand_leakage.json": CACHE / "lit_ligand_leakage.json",
+        "candidate_deduped.json": CACHE / "candidate_deduped.json",
+    }
+    if not force and _derived_cache_valid(
+        cache_path, G4_FINAL_LEAKAGE_CACHE_PROTOCOL, upstream
+    ):
         return load_json(cache_path)
     pre = load_json(CACHE / "candidate_leakage_pre_lit.json")
     lit = load_json(CACHE / "lit_ligand_leakage.json")
@@ -3574,6 +3800,12 @@ def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
         "pre_lit_summary_path": str(CACHE / "candidate_leakage_pre_lit.json"),
         "lit_scan_summary_path": str(CACHE / "lit_ligand_leakage.json"),
         "prior_3d_binding_site_caveat": pre["binding_site_method_caveat"],
+        "cache_provenance": {
+            "protocol": G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
+            "upstream_sha256": {
+                key: sha256_file(path) for key, path in upstream.items() if path.is_file()
+            },
+        },
     }
     write_json_atomic(cache_path, out)
     return out

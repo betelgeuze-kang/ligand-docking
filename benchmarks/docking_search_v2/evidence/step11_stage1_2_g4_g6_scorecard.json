@@ -91,10 +91,21 @@
       "pr653_qaln_taln_binding_site_recheck": {
         "qaln_total_hits": 3369,
         "all_hits_len_qaln_eq_taln_eq_alnlen": true,
+        "all_328_own_complex_binding_site_ge_0_40": 293,
+        "all_328_other_complex_same_seq_only_ge_0_40": 3,
         "binding_site_ge_0_40_groups_total": 296,
+        "legacy_71_clean_own_complex_newly_flagged": 51,
+        "legacy_71_clean_other_complex_same_seq_only_flagged": 2,
+        "legacy_71_clean_other_complex_only_group_ids": [
+          "G4GROUP:6e92b20ee9bb750e03ad",
+          "G4GROUP:995e97aafbef25ba16b7"
+        ],
         "legacy_71_clean_newly_flagged_under_qaln_taln": 53,
+        "clean_groups_remaining_own_complex_only": 20,
+        "clean_tier_a_strict_own_complex_only": {"Kd": 0, "Ki": 5},
         "clean_groups_remaining_under_qaln_taln": 18,
-        "note": "Legacy qseq,tseq ungapped cache misaligned contact positions; under corrected gapped qaln,taln alignments, 53 of the historical 71 clean groups have binding_site_identity >= 0.40 against prior cohorts (leaving 18 clean groups). Historical Stage 1/1.1 manifests remain preserved untouched for provenance; G4_TIER_A_STRICT remains BLOCKED."
+        "clean_tier_a_strict_own_plus_seq_preventive": {"Kd": 0, "Ki": 3},
+        "note": "Legacy qseq,tseq ungapped cache misaligned contact positions; under corrected gapped qaln,taln alignments with complex-level attribution separated from sequence-level preventive checks, 51 of the historical 71 clean groups have binding_site_identity >= 0.40 on their own verified (pdb_id, comp_id) contact set and 2 additional groups (G4GROUP:6e92b20ee9bb750e03ad, G4GROUP:995e97aafbef25ba16b7) are flagged solely via another complex sharing the same target sequence (leaving 20 clean under strict own-complex attribution [Tier-A Kd 0 / Ki 5] or 18 under own-complex + sequence-level preventive [Tier-A Kd 0 / Ki 3]). Historical Stage 1/1.1 manifests remain preserved untouched for provenance; derived G4 caches now require protocol & upstream SHA-256 provenance; G4_TIER_A_STRICT remains BLOCKED under both definitions."
       }
     },
     "p1_02_g6_orthogonal_lini_audit": {

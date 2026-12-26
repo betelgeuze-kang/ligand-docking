@@ -3477,14 +3477,51 @@ def _rescue_search_artifacts_valid(
             for info in searches.values()
         ):
             return False
+    tsv_to_search_key = {
+        "mm_rescue_full.tsv": "rescue_full_local",
+        "mm_rescue_full_short.tsv": "rescue_full_short",
+        "mm_rescue_site.tsv": "rescue_site_local",
+        "mm_rescue_site_short.tsv": "rescue_site_short",
+    }
     recorded_tsv_hashes = meta.get("output_tsv_sha256")
-    if isinstance(recorded_tsv_hashes, Mapping):
-        current_tsv_hashes = {
-            fname: sha256_file(out_dir / fname) for fname in required_tsvs
-        }
-        if recorded_tsv_hashes != current_tsv_hashes:
+    current_tsv_hashes = {
+        fname: sha256_file(out_dir / fname) for fname in required_tsvs
+    }
+    for fname in required_tsvs:
+        expected_sha = None
+        if isinstance(recorded_tsv_hashes, Mapping):
+            raw_sha = recorded_tsv_hashes.get(fname)
+            if isinstance(raw_sha, str) and len(raw_sha.strip()) == 64:
+                expected_sha = raw_sha.strip().lower()
+        if expected_sha is None and isinstance(searches, Mapping):
+            s_info = searches.get(tsv_to_search_key[fname])
+            if isinstance(s_info, Mapping):
+                raw_sha = s_info.get("output_sha256")
+                if isinstance(raw_sha, str) and len(raw_sha.strip()) == 64:
+                    expected_sha = raw_sha.strip().lower()
+        if expected_sha is None or expected_sha != current_tsv_hashes[fname]:
             return False
     return True
+
+
+def _rescue_query_cohort_digest(
+    query_records: Sequence[Mapping[str, Any]],
+) -> str:
+    """Compute canonical SHA-256 over the ordered rescue query cohort."""
+    rows = [
+        [
+            idx,
+            str(rec.get("pdb_id", "")).strip().upper(),
+            str(rec.get("ligand_ccd", "")).strip().upper(),
+            str(rec.get("canonical_smiles", "")).strip(),
+            str(rec.get("inchikey", "") or "").strip(),
+        ]
+        for idx, rec in enumerate(query_records)
+    ]
+    payload = json.dumps(rows, separators=(",", ":"), ensure_ascii=True).encode(
+        "utf-8"
+    )
+    return hashlib.sha256(payload).hexdigest()
 
 
 def run_rescue_leakage_searches(
@@ -3784,6 +3821,9 @@ def run_lit_pcba_ligand_scan_for_queries(
     }
     result = {
         "schema_id": "betelgeuze.step11_stage1_1_rescue_lit_scan/1.0.0",
+        "rescue_query_cohort_digest_sha256": _rescue_query_cohort_digest(
+            query_records
+        ),
         "summary": summary,
         "hits": hits,
         "exact_query_indices": sorted(exact),
@@ -7339,9 +7379,28 @@ def build_g6_expansion_feasibility(
     if rescue_lit_scan is None:
         lit_path = out_dir / "rescue_lit_scan_results.json"
         if lit_path.is_file():
-            rescue_lit_scan = _read_json(lit_path)
-            rescue_lit_scan["output_path"] = str(lit_path)
-            rescue_lit_scan["output_sha256"] = sha256_file(lit_path)
+            cached_lit = _read_json(lit_path)
+            expected_cohort_digest = _rescue_query_cohort_digest(
+                rescue_query["entries"]
+            )
+            cached_digest = (
+                cached_lit.get("rescue_query_cohort_digest_sha256")
+                if isinstance(cached_lit, Mapping)
+                else None
+            )
+            cached_n = (
+                (cached_lit.get("summary") or {}).get("n_queries")
+                if isinstance(cached_lit, Mapping)
+                else None
+            )
+            if (
+                isinstance(cached_digest, str)
+                and cached_digest == expected_cohort_digest
+                and cached_n == len(rescue_query["entries"])
+            ):
+                rescue_lit_scan = cached_lit
+                rescue_lit_scan["output_path"] = str(lit_path)
+                rescue_lit_scan["output_sha256"] = sha256_file(lit_path)
     if rescue_leakage is None:
         if rescue_query["entries"] and not _rescue_search_artifacts_valid(
             cache_root, out_dir

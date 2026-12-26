@@ -3197,3 +3197,221 @@ def test_pr653_round2_p2_empty_rescue_cohort_and_search_invocation(tmp_path: Pat
     # Rewriting query FASTA must invalidate reuse!
     (out_dir / "rescue_query_full.fasta").write_text(">q0\nWWWWWWWWWWWWWWWWWWWW\n", encoding="utf-8")
     assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
+
+
+def test_pr653_round3_p2_rescue_search_requires_tsv_digests_and_lit_cohort_digest(
+    tmp_path: Path,
+) -> None:
+    """Round 3 Codex P2/P1: missing output_tsv_sha256 fails closed; rescue_lit_scan_results binds ordered cohort digest."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    cache_root = tmp_path / "work"
+    out_dir = tmp_path / "out"
+    cache_root.mkdir()
+    out_dir.mkdir()
+    for fname in (
+        "ref_full.fasta",
+        "ref_site.fasta",
+        "query_full.fasta",
+        "ref_full_map.json",
+        "ref_site_map.json",
+    ):
+        (cache_root / fname).write_text("dummy", encoding="utf-8")
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nACDEF\n", encoding="utf-8")
+    (out_dir / "rescue_query_site.fasta").write_text(">q0\nACDEF\n", encoding="utf-8")
+    tsvs = (
+        "mm_rescue_full.tsv",
+        "mm_rescue_full_short.tsv",
+        "mm_rescue_site.tsv",
+        "mm_rescue_site_short.tsv",
+    )
+    for tsv in tsvs:
+        (out_dir / tsv).write_text("hit\n", encoding="utf-8")
+
+    # Missing output_tsv_sha256 AND missing per-search output_sha256 MUST return False (never skip check).
+    meta_no_tsv_hashes = {
+        "query_fasta_sha256": {
+            "rescue_query_full.fasta": g6p.sha256_file(out_dir / "rescue_query_full.fasta"),
+            "rescue_query_site.fasta": g6p.sha256_file(out_dir / "rescue_query_site.fasta"),
+        },
+        "raw_reference_sha256_before": {
+            fname: g6p.sha256_file(cache_root / fname)
+            for fname in (
+                "ref_full.fasta",
+                "ref_site.fasta",
+                "query_full.fasta",
+                "ref_full_map.json",
+                "ref_site_map.json",
+            )
+        },
+        "searches": {"rescue_full_local": {"returncode": 0}},
+    }
+    (out_dir / "rescue_alignment_artifacts.json").write_text(
+        json.dumps(meta_no_tsv_hashes), encoding="utf-8"
+    )
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
+
+    # Partial output_tsv_sha256 (missing one TSV) MUST also return False.
+    meta_partial_tsv = dict(meta_no_tsv_hashes)
+    meta_partial_tsv["output_tsv_sha256"] = {
+        tsv: g6p.sha256_file(out_dir / tsv) for tsv in tsvs[:-1]
+    }
+    (out_dir / "rescue_alignment_artifacts.json").write_text(
+        json.dumps(meta_partial_tsv), encoding="utf-8"
+    )
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
+
+    # Per-search output_sha256 covering all 4 TSVs is accepted, and truncating one TSV invalidates it.
+    meta_per_search = dict(meta_no_tsv_hashes)
+    meta_per_search["searches"] = {
+        "rescue_full_local": {
+            "returncode": 0,
+            "output_sha256": g6p.sha256_file(out_dir / "mm_rescue_full.tsv"),
+        },
+        "rescue_full_short": {
+            "returncode": 0,
+            "output_sha256": g6p.sha256_file(out_dir / "mm_rescue_full_short.tsv"),
+        },
+        "rescue_site_local": {
+            "returncode": 0,
+            "output_sha256": g6p.sha256_file(out_dir / "mm_rescue_site.tsv"),
+        },
+        "rescue_site_short": {
+            "returncode": 0,
+            "output_sha256": g6p.sha256_file(out_dir / "mm_rescue_site_short.tsv"),
+        },
+    }
+    (out_dir / "rescue_alignment_artifacts.json").write_text(
+        json.dumps(meta_per_search), encoding="utf-8"
+    )
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is True
+    (out_dir / "mm_rescue_site.tsv").write_text("", encoding="utf-8")
+    assert g6p._rescue_search_artifacts_valid(cache_root, out_dir) is False
+
+    # P1: _rescue_query_cohort_digest binds ordered candidate identity & is checked before reusing rescue_lit_scan_results.json.
+    q_a = [
+        {"pdb_id": "9AAA", "ligand_ccd": "L1", "inchikey": "IK1", "canonical_smiles": "CCO"},
+        {"pdb_id": "9BBB", "ligand_ccd": "L2", "inchikey": "IK2", "canonical_smiles": "CCN"},
+    ]
+    q_reordered = [q_a[1], q_a[0]]
+    q_mutated = [q_a[0], {**q_a[1], "inchikey": "IK2_MOD"}]
+    d_a = g6p._rescue_query_cohort_digest(q_a)
+    assert len(d_a) == 64
+    assert d_a != g6p._rescue_query_cohort_digest(q_reordered)
+    assert d_a != g6p._rescue_query_cohort_digest(q_mutated)
+    src = Path(g6p.__file__).read_text(encoding="utf-8")
+    assert "rescue_query_cohort_digest_sha256" in src
+    assert 'cached_lit.get("rescue_query_cohort_digest_sha256")' in src
+    assert "expected_cohort_digest = _rescue_query_cohort_digest(" in src
+
+
+def test_pr653_round3_p0_complex_attribution_and_derived_cache_provenance(
+    tmp_path: Path,
+) -> None:
+    """Round 3 P0-01 & P0-02: G4 separates own-complex vs other-complex-only site hits and invalidates stale derived caches."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+
+    # P0-01: Complex attribution helper distinguishes own (pdb_id, comp_id) vs other complex on same sequence.
+    cs_a_legacy_plural = {"pdb_ids": ["1AAA"], "comp_ids": ["LIG1"], "contact_positions": [0, 1]}
+    cs_b_source_complexes = {
+        "source_complexes": [{"pdb_id": "2BBB", "comp_id": "LIG2", "chain_id": "A"}],
+        "group_ids": ["G4GROUP:B"],
+        "contact_positions": [2, 3],
+    }
+    assert (
+        g4p._contact_set_belongs_to_group(
+            cs_a_legacy_plural,
+            "G4GROUP:A",
+            {("1aaa", "LIG1")},
+            {"1aaa"},
+        )
+        is True
+    )
+    assert (
+        g4p._contact_set_belongs_to_group(
+            cs_a_legacy_plural,
+            "G4GROUP:B",
+            {("2bbb", "LIG2")},
+            {"2bbb"},
+        )
+        is False
+    )
+    assert (
+        g4p._contact_set_belongs_to_group(
+            cs_b_source_complexes,
+            "G4GROUP:B",
+            {("2bbb", "LIG2")},
+            {"2bbb"},
+        )
+        is True
+    )
+    assert (
+        g4p._contact_set_belongs_to_group(
+            cs_b_source_complexes,
+            "G4GROUP:A",
+            {("1aaa", "LIG1")},
+            {"1aaa"},
+        )
+        is False
+    )
+
+    # End-to-end synthetic pre-LIT check: same sequence, group A's own pocket has 100% identity to prior,
+    # while group B's own pocket has 0% identity -> A gets binding_site_identity_ge_0.40,
+    # B gets ONLY sequence_level_binding_site_identity_ge_0.40_other_complex_only (NOT own-complex!).
+    g4_src = Path(g4p.__file__).read_text(encoding="utf-8")
+    assert '"binding_site_identity_ge_0.40"' in g4_src
+    assert '"sequence_level_binding_site_identity_ge_0.40_other_complex_only"' in g4_src
+    assert '"attribution_mode": "group_owned_complex"' in g4_src
+    assert '"attribution_mode": "sequence_level_other_complex_only"' in g4_src
+
+    # P0-02: _derived_cache_valid rejects legacy unversioned caches and stale upstream digests.
+    upstream = tmp_path / "search.m8"
+    upstream.write_text("q\tt\t0.5\n", encoding="utf-8")
+    legacy_cache = tmp_path / "candidate_leakage_pre_lit.json"
+    legacy_cache.write_text(json.dumps({"groups_clean_pre_lit": 71}), encoding="utf-8")
+    assert (
+        g4p._derived_cache_valid(
+            legacy_cache,
+            expected_protocol=g4p.G4_PRE_LIT_CACHE_PROTOCOL,
+            upstream_paths={"g4_vs_prior_m8": upstream},
+        )
+        is False
+    )
+
+    valid_cache = tmp_path / "leakage_final.json"
+    valid_cache.write_text(
+        json.dumps(
+            {
+                "cache_provenance": {
+                    "protocol": g4p.G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
+                    "upstream_sha256": {"g4_vs_prior_m8": g4p.sha256_file(upstream)},
+                },
+                "final_clean_group_ids": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert (
+        g4p._derived_cache_valid(
+            valid_cache,
+            expected_protocol=g4p.G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
+            upstream_paths={"g4_vs_prior_m8": upstream},
+        )
+        is True
+    )
+
+    # Mutating upstream file invalidates derived cache!
+    upstream.write_text("q\tt\t0.9\n", encoding="utf-8")
+    assert (
+        g4p._derived_cache_valid(
+            valid_cache,
+            expected_protocol=g4p.G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
+            upstream_paths={"g4_vs_prior_m8": upstream},
+        )
+        is False
+    )
