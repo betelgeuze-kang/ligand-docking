@@ -1,0 +1,1693 @@
+{
+  "base_sha": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "completed_at_utc": "2026-12-26T04:34:28Z",
+  "contract": {
+    "base_commit": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+    "path": "/home/betelgeuze/분자동역학/benchmarks/docking_search_v2/evidence/step11_stage1_g4_g6_contract.json",
+    "schema": "betelgeuze.step11_stage1_g4_g6_contract/1.0.0",
+    "sha256": "249b3d789d93075ba91353660fc173097c333a3622a5cc3e46968ca19564e87f"
+  },
+  "dedup_and_tier_counts": {
+    "aggregation": "median log10(nM) for std<=0.5; whole conflict group dropped for std>0.5",
+    "assay_group_counts": {
+      "Kd": 99,
+      "Ki": 229
+    },
+    "dedup_key": "(Target_Seq_SHA256, Ligand_InChIKey, Assay_Type)",
+    "dedup_summary": {
+      "conflict_groups": 16,
+      "conflict_records": 139,
+      "duplicate_extra_records_collapsed": 109,
+      "duplicate_groups": 67,
+      "input_records": 576,
+      "kept_groups": 328,
+      "std_threshold_log10": 0.5,
+      "unique_groups": 344
+    },
+    "log10_std_threshold": 0.5,
+    "tier_assay_group_counts": {
+      "Tier-A_Strict|Kd": 47,
+      "Tier-A_Strict|Ki": 121,
+      "Tier-B_Relaxed-Conditions|Kd": 52,
+      "Tier-B_Relaxed-Conditions|Ki": 108
+    },
+    "tier_condition_group_counts": {
+      "Tier-A_Strict": 168,
+      "Tier-B_Relaxed-Conditions": 160
+    }
+  },
+  "evidence_commit_sha": "RECORDED_SEPARATELY_IN_HANDOFF",
+  "funnel": {
+    "endpoint_status_counts": {
+      "Kd": {
+        "censored": 1,
+        "missing": 6302,
+        "numeric": 446
+      },
+      "Ki": {
+        "censored": 354,
+        "missing": 4214,
+        "numeric": 2181
+      }
+    },
+    "ic50_ec50_counts": {
+      "ec50_only_rows": 261,
+      "ec50_present_rows": 337,
+      "ic50_and_ec50_only_rows": 53,
+      "ic50_only_rows": 3420,
+      "ic50_present_rows": 3562
+    },
+    "ordered_count_funnel": {
+      "after_dedup_conflict_groups_dropped": 16,
+      "after_dedup_kept_groups": 328,
+      "after_leakage_clean_groups": 71,
+      "after_leakage_flagged_groups_removed": 257,
+      "after_license_direct_bindingdb": 93023,
+      "after_numeric_uncensored_kd_or_ki_endpoint": 2627,
+      "after_rcsb_ligand_chem_comp_match_endpoint_records": 2616,
+      "after_rcsb_ligand_plus_sequence_metadata_endpoint_records": 577,
+      "after_rcsb_mmcif_structural_confirmation_endpoint_records": 576,
+      "after_rcsb_mmcif_structural_confirmation_unique_pdbs": 455,
+      "after_rdkit_valid_smiles_endpoint": 2627,
+      "after_required_valid_pdb_id": 6749,
+      "rows_total": 93709
+    },
+    "parse_full_counts": {
+      "Kd_censored_endpoints_all_direct": 1,
+      "Kd_missing_endpoints_all_direct": 6302,
+      "Kd_numeric_endpoints_all_direct": 446,
+      "Ki_censored_endpoints_all_direct": 354,
+      "Ki_missing_endpoints_all_direct": 4214,
+      "Ki_numeric_endpoints_all_direct": 2181,
+      "candidate_endpoint_by_assay": {
+        "Kd": 446,
+        "Ki": 2181
+      },
+      "candidate_endpoint_rows": 2624,
+      "empty_no_pdb_id_2d_only_rows": 86274,
+      "ic50_or_ec50_only_rows": 3734,
+      "license_allowed_rows": 93023,
+      "license_allowed_sources": [
+        "BindingDB"
+      ],
+      "license_rejected_rows": 686,
+      "multi_target_sequence_rows": 21,
+      "no_affinity_field_rows": 391,
+      "numeric_endpoints_all_direct": 2627,
+      "numeric_endpoints_candidate_after_rdkit": 2627,
+      "numeric_endpoints_on_valid_pdb_rows": 2627,
+      "rdkit_inchikey_mismatch_with_provided": 682,
+      "rdkit_invalid_unique_ligands": 0,
+      "rdkit_valid_unique_ligands": 1811,
+      "rows_total": 93709,
+      "rows_with_numeric_kd_or_ki": 2624,
+      "unique_candidate_pdb_ids": 11981,
+      "unique_ligand_smiles_direct_valid_pdb_rows": 1811,
+      "unique_target_sequences_valid_pdb_rows": 1263,
+      "unique_valid_pdb_ids_all_direct": 17075,
+      "valid_pdb_rows": 6749
+    },
+    "parse_funnel_ordered": {
+      "after_license_direct_bindingdb": 93023,
+      "after_numeric_uncensored_kd_or_ki_endpoint": 2627,
+      "after_rdkit_valid_smiles_endpoint": 2627,
+      "after_required_valid_pdb_id": 6749,
+      "rows_total": 93709
+    },
+    "pdb_parse_counts": {
+      "empty": 86274,
+      "multi_token_rows": 3997,
+      "ok": 6749,
+      "valid_pdb_tokens_total": 98426
+    },
+    "reason_counts_nonexclusive": {
+      "Kd_censored_endpoints": 1,
+      "Kd_nonpositive_unparseable_nonfinite": 0,
+      "Ki_censored_endpoints": 354,
+      "Ki_nonpositive_unparseable_nonfinite": 0,
+      "duplicate_conflict_groups": 16,
+      "duplicate_conflict_records": 139,
+      "duplicate_extra_records_collapsed": 109,
+      "empty_no_pdb_id_2d_only_rows": 86274,
+      "endpoint_missing_values_total": 10516,
+      "ic50_or_ec50_only_rows": 3734,
+      "leakage_flag_reasons": {
+        "binding_site_contact_set_missing_for_some_target_seq": 8,
+        "binding_site_identity_ge_0.40": 152,
+        "full_chain_identity_ge_0.30": 218,
+        "ligand_exact_inchikey_overlap": 57,
+        "ligand_tanimoto_ge_0.85": 63,
+        "lit_pcba_ligand_exact_canonical_smiles_overlap": 67,
+        "lit_pcba_ligand_tanimoto_ge_0.85": 76,
+        "pdb_id_overlap_raw_cell": 60,
+        "pdb_id_overlap_verified": 22
+      },
+      "license_rejected_rows": 686,
+      "malformed_pdb_token_rows": 0,
+      "no_affinity_field_rows": 391,
+      "rcsb_ligand_match_absent_pdb_occurrences": 593,
+      "rcsb_metadata_missing_pdb_occurrences": 26,
+      "rcsb_mmcif_unconfirmed_hits": 5,
+      "rcsb_sequence_mismatch_pdb_occurrences": 64671,
+      "rdkit_invalid_rows": 0
+    }
+  },
+  "g4_verdict": {
+    "G4_TIER_A_STRICT": "BLOCKED",
+    "G4_TIER_A_STRICT_PASS": false,
+    "G4_TIER_B_RELAXED": {
+      "inclusive_superset_counts": {
+        "Kd": {
+          "clean_groups_all_condition_tiers": 15,
+          "tier_a_strict_count": 5,
+          "tier_b_relaxed_conditions_count": 10
+        },
+        "Ki": {
+          "clean_groups_all_condition_tiers": 56,
+          "tier_a_strict_count": 33,
+          "tier_b_relaxed_conditions_count": 23
+        }
+      },
+      "independent_eval_counts": {
+        "Kd": 2,
+        "Ki": 4
+      },
+      "note": "Tier-B Relaxed-Conditions is diagnostic only; never promoted to Tier-A Strict G4 PASS without separate owner approval",
+      "promoted_to_G4_PASS": false,
+      "verdict": "DIAGNOSTIC_ONLY_NOT_QUALIFIED"
+    },
+    "all_claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "blocking_reasons": [
+      "Tier-A Strict independent_eval N<200 for both assays (Kd=2, Ki=14); required >=200 for at least one of Kd or Ki"
+    ],
+    "independent_eval_min_n_required": 200,
+    "leakage_flagged_removed_before_splits": 257,
+    "license_basis": "BindingDB direct-curated rows (CC BY 4.0 whitelist) + RCSB PDB CC0 structures",
+    "license_cleared": true,
+    "real_mmseqs2_leakage_audit_executed": true,
+    "retained_leakage_zero": true,
+    "surrogate_e_v040_used_or_allowed": false,
+    "tier_a_independent_eval_counts": {
+      "Kd": 2,
+      "Ki": 14
+    },
+    "tier_a_independent_eval_min_n_observed": 14
+  },
+  "g6_unblock_handoff": {
+    "g4_exclusion_pool_ready": true,
+    "note": "w3 may use pool PDB IDs/FASTA/ligand InChIKeys/SMILES for Sealed-R5 failure/leakage exclusion; w1 performed zero Sealed-R5 runs",
+    "path": "/tmp/step11_stage1/g4_exclusion_pool.json",
+    "sealed_r5_docking_runs_executed": 0,
+    "sealed_r5_inference_runs_executed": 0,
+    "sealed_r5_rmsd_evaluations_executed": 0,
+    "sha256": "292f687313e73f5f58c7caea83897fe47df3b2e69b24173629d7fa0a64e60604"
+  },
+  "generated_at_utc": "2026-12-26T04:34:28Z",
+  "honest_gaps": [
+    "G4 Tier-A Strict BLOCKED: independent_eval N<200 for both Tier-A assays (Kd=2, Ki=14 after dedup/leakage; raw Tier-A dedup groups Kd=47, Ki=121 <200). Tier-B Relaxed-Conditions diagnostic only (not promoted).",
+    "BindingDB archive direct curation raw value is 'Curated from the literature by BindingDB' (not literal 'BindingDB'); mapped fail-closed to canonical BindingDB direct CC BY 4.0; all other raw sources rejected.",
+    "R3.5 existing train-vs-eval RR7 real MMseqs2 audit over all RCSB polymer chains finds full-chain coverage>=0.80 pairs>=0.30 (611 pair hits; max fident 1.0) and 54,559 local>=0.30 alignments; this includes common/multi-chain PDB entities and contradicts the earlier locked audit max 0.299401 computed on restricted reference sequences. Reported honestly; does not certify R3.5 prefix/gate.",
+    "G4 candidate binding-site leakage screen uses candidate <=5.0 A heavy-atom contact residues (116/123 target sequences covered; 7 with missing contact sets flagged fail-closed) against prior sequences via MMseqs2 alignment; prior 3D ligand-contact residues were not fetched for all prior PDBs, so it is a conservative sequence-position screen rather than exact prior-side 3D contact residue identity.",
+    "G4 candidate ligand LIT-PCBA scan covers all 1,565,523 local LIT ligands via canonical isomeric SMILES equality and Morgan ECFP4 Tanimoto (no LIT InChIKey computed for every LIT ligand); all rows accounted, 0 invalid SMILES.",
+    "RCSB metadata lookup: 8 candidate PDB IDs missing out of 11,981 (26 row-PDB occurrences); candidate mmCIF download 458 files (324,421,021 bytes) and 576/577 sequence-metadata verified records confirmed (5 unconfirmed hits fail-closed). Some targets in BindingDB PDB list were sequence-mismatched and excluded (64,671 occurrences).",
+    "Prior 3D structures/coordinates not all locally present; full-chain/ligand leakage audited via RCSB metadata all-polymer sequences + RCSB nonpolymer chem_comp descriptors plus local manifest SMILES; no sealed cohort scoring/evaluation performed.",
+    "G4 exclusion pool is based on all direct-BindingDB valid-PDB candidate IDs (17,075) plus verified candidate PDB IDs (455) and 1,810 RDKit-valid ligand InChIKeys + 1,263 target sequences; RDKit-invalid SMILES and malformed raw values are tracked and excluded.",
+    "No GPU used; all CPU <=8 threads; zero-Torch."
+  ],
+  "kind": "step11_stage1_w1_g4_qualification",
+  "leakage_audit": {
+    "binding_site_contact_extraction": {
+      "contact_definition": "candidate ligand heavy atoms (matched RCSB comp_id) vs protein heavy atoms within 5.0 A in verified mmCIF; positions 0-based in BindingDB target sequence via mmCIF label_seq/entity sequence",
+      "summary": {
+        "contact_sets_extracted": 755,
+        "sequence_mapping_failed": 29
+      },
+      "target_sequence_count": 123,
+      "target_sequences_with_contact_sets": 116,
+      "total_contact_sets": 427
+    },
+    "final_leakage": {
+      "candidate_groups": 328,
+      "clean_group_ids": [
+        "G4GROUP:022f8df07e126fd62e1f",
+        "G4GROUP:035a9aceee864c4a03f0",
+        "G4GROUP:0549d78a8b7636459d07",
+        "G4GROUP:0a35f66909bb21df54a0",
+        "G4GROUP:1456216052dd9c4b254f",
+        "G4GROUP:162383b14e7d2dd3b993",
+        "G4GROUP:1affa0b250490b03cf1d",
+        "G4GROUP:1b2fa6ecb4935eb31520",
+        "G4GROUP:1d452c626f0e1310f807",
+        "G4GROUP:2487362816cbb96ee170",
+        "G4GROUP:2d8f07f1597c4e513a93",
+        "G4GROUP:30f24d07aaf89e595dd6",
+        "G4GROUP:3a4433b130b6bb501806",
+        "G4GROUP:3aec293590449db65a6a",
+        "G4GROUP:3bf37d4b3657f1f2ee66",
+        "G4GROUP:4394adef9cff7655981d",
+        "G4GROUP:44cdd4a5f6f7ed2f7b20",
+        "G4GROUP:5143650db9c995b481c0",
+        "G4GROUP:51fa9defa0c855f66c69",
+        "G4GROUP:54c8b9abb49a0e51033c",
+        "G4GROUP:5a4c301c57d8db2a65a3",
+        "G4GROUP:5b523c5988826b7a08b9",
+        "G4GROUP:6279114f36e79cbeef98",
+        "G4GROUP:65aadce2c825b5cb4770",
+        "G4GROUP:672aeb69a41db480efbb",
+        "G4GROUP:69ec12da00522297b97d",
+        "G4GROUP:6d3f793ad3a9df122ede",
+        "G4GROUP:6e92b20ee9bb750e03ad",
+        "G4GROUP:6efdebb4245f8a665040",
+        "G4GROUP:77d28a2faf0801f20237",
+        "G4GROUP:7a5d18070d479c077282",
+        "G4GROUP:7c6d7ab34684f1712ad1",
+        "G4GROUP:7e62c90ec38041632103",
+        "G4GROUP:81281c5ab53627955c2b",
+        "G4GROUP:8272606133aa90d90d7d",
+        "G4GROUP:8324b2f09d78b8258f36",
+        "G4GROUP:847ed986fe7b4c158411",
+        "G4GROUP:898f9848b09e4aaab1ee",
+        "G4GROUP:9358c9ba87c324d9d628",
+        "G4GROUP:96261df130e2d7dc9b54",
+        "G4GROUP:969bf7280dd57c0e925a",
+        "G4GROUP:995e97aafbef25ba16b7",
+        "G4GROUP:9e6c00c9512208340044",
+        "G4GROUP:9f9694d0ecfb11dc65e5",
+        "G4GROUP:b262a5afdb1720a4ab91",
+        "G4GROUP:b7c6408f30f6a7e21baf",
+        "G4GROUP:bde5fba4fc9a8e6cc55d",
+        "G4GROUP:bf0f037e20232116d266",
+        "G4GROUP:c103d6c82d049c6dc290",
+        "G4GROUP:c1803404626272c0ea89",
+        "G4GROUP:caa97663d01780102f36",
+        "G4GROUP:cad266a28196c0d70821",
+        "G4GROUP:cbf2344b9485cb974aa4",
+        "G4GROUP:cd5646237c27830ba29c",
+        "G4GROUP:cfae7645d045e51d72db",
+        "G4GROUP:d13aa83286fc7a2f73d6",
+        "G4GROUP:d16aed03450002a5b01f",
+        "G4GROUP:db97cf8ed06bc1f0cfb5",
+        "G4GROUP:ddb0ce878114bbb5fb7a",
+        "G4GROUP:de49b134384d558b0bd3",
+        "G4GROUP:e3de40e41491c69e671c",
+        "G4GROUP:e5b969e8ccd57e194fe0",
+        "G4GROUP:e7fe68a3aea6dac869bf",
+        "G4GROUP:ef67e238c3fbed55ccc8",
+        "G4GROUP:efc98f6f4d476dfe8ba8",
+        "G4GROUP:f28f2d1ac64d88908aca",
+        "G4GROUP:f2da5a4dd319d8a05774",
+        "G4GROUP:f2e896b1455766ce2a2e",
+        "G4GROUP:f40001e8a355f1ac2729",
+        "G4GROUP:f7fb04f40c9f0dae361b",
+        "G4GROUP:f928b343929f7d7ac365"
+      ],
+      "final_clean_group_count": 71,
+      "final_flagged_group_count": 257,
+      "flag_reason_counts": {
+        "binding_site_contact_set_missing_for_some_target_seq": 8,
+        "binding_site_identity_ge_0.40": 152,
+        "full_chain_identity_ge_0.30": 218,
+        "ligand_exact_inchikey_overlap": 57,
+        "ligand_tanimoto_ge_0.85": 63,
+        "lit_pcba_ligand_exact_canonical_smiles_overlap": 67,
+        "lit_pcba_ligand_tanimoto_ge_0.85": 76,
+        "pdb_id_overlap_raw_cell": 60,
+        "pdb_id_overlap_verified": 22
+      },
+      "flagged_group_ids": [
+        "G4GROUP:000bc8241301943d19c2",
+        "G4GROUP:00ce2d2d5ae163d7d87f",
+        "G4GROUP:01b7dc206ab3002b6910",
+        "G4GROUP:01e5633f230c1bc61df0",
+        "G4GROUP:04bd3b4ea6e3218eb78b",
+        "G4GROUP:06b16e1973abc114b863",
+        "G4GROUP:06d023746a0c42f924e6",
+        "G4GROUP:088c958bedd8f43fd610",
+        "G4GROUP:09f3c1f6ea62db7a58ea",
+        "G4GROUP:0bf4a8e562de1e4efad8",
+        "G4GROUP:0c0cefd0a64e5bd1fd48",
+        "G4GROUP:0c7b53925dd204a2dac3",
+        "G4GROUP:0d96fbf86fe866360549",
+        "G4GROUP:0df636f11f22b54062e0",
+        "G4GROUP:0e501f90726de5640748",
+        "G4GROUP:0f04d2cfa7e5feb04e39",
+        "G4GROUP:0fae5d14208ebab3e53d",
+        "G4GROUP:109be652d793d79d8428",
+        "G4GROUP:113b9452b140d82d6cd5",
+        "G4GROUP:118d9ea8c60a055ddc92",
+        "G4GROUP:119ae75c786e53eb41a9",
+        "G4GROUP:12396620a9b9c6234abe",
+        "G4GROUP:127de6fc20a04d6ecda8",
+        "G4GROUP:134184f6e45dd9d90530",
+        "G4GROUP:14cc13d4b952f6418183",
+        "G4GROUP:14f89cd90368630a9aa3",
+        "G4GROUP:14fd49ef2463d8200ecb",
+        "G4GROUP:1663bd1ee51e67bfe27f",
+        "G4GROUP:16aa371b8ad5232296dd",
+        "G4GROUP:17f6e796844ce8ba7941",
+        "G4GROUP:17fea70c84818575df84",
+        "G4GROUP:19be4f2ec092431d7532",
+        "G4GROUP:19e13b15e2e14352cc91",
+        "G4GROUP:1ab48b2b6154ee623c9c",
+        "G4GROUP:1b136cdcd125cc3c0685",
+        "G4GROUP:1b9beabd272f59a27c43",
+        "G4GROUP:1bc05231a95f52c3affe",
+        "G4GROUP:1bc57b9246a13197a584",
+        "G4GROUP:1c2ac890a7ae0863050d",
+        "G4GROUP:1eec86b6d185106e9a53",
+        "G4GROUP:1f1041e6485f8f090237",
+        "G4GROUP:2039a8917541f0e9281b",
+        "G4GROUP:207baa8b1739bcd06817",
+        "G4GROUP:211c3409afc6f8f62ee7",
+        "G4GROUP:22558b5f31680ab88cbf",
+        "G4GROUP:22f2c2fe26d09688d717",
+        "G4GROUP:230c9dfe537f7febdb7f",
+        "G4GROUP:24c882e7a78eb1b862e0",
+        "G4GROUP:25d812bf1702e0f9021c",
+        "G4GROUP:25f10d971a12eeb3eef2",
+        "G4GROUP:28492ee32e6d8fddbc81",
+        "G4GROUP:292a07736c34c9c3a8f4",
+        "G4GROUP:2aba205eec25c707e3c9",
+        "G4GROUP:2bf03fdd0714ae0289c1",
+        "G4GROUP:2d448c08a32ff3ef736a",
+        "G4GROUP:2dba0d86041e6a6d0253",
+        "G4GROUP:2dc47d440fa7748d3ab9",
+        "G4GROUP:2e3568db847fc87eba34",
+        "G4GROUP:2ff531a6489852b7a244",
+        "G4GROUP:2ffc0af4f4236fb2e920",
+        "G4GROUP:3176cec12aa913c32dce",
+        "G4GROUP:31c7c8f83c0057a376bb",
+        "G4GROUP:3201cf476f6415dfea0e",
+        "G4GROUP:33ace4165ff0e31464f7",
+        "G4GROUP:33f76ebd1c91314f99e9",
+        "G4GROUP:36b0ca2b4b11f24e2429",
+        "G4GROUP:37afe63e31fa4bb2cc56",
+        "G4GROUP:38232ecbe3d9a979c745",
+        "G4GROUP:38e0b1c2cc888e64c536",
+        "G4GROUP:39ff3cfa2cde373f9dc2",
+        "G4GROUP:3a76c5e735844398aa3a",
+        "G4GROUP:3b8bc4f351de001c414f",
+        "G4GROUP:3eb8ad9813d1472660a3",
+        "G4GROUP:3f3f6b3fc60d1f99eb32",
+        "G4GROUP:428075e5916d4d7d4fa7",
+        "G4GROUP:44853e820799cc36925e",
+        "G4GROUP:45ff833c446c4ae7e03e",
+        "G4GROUP:4a8e1bc12ee60288458f",
+        "G4GROUP:4a9d0b908668bcf9ed90",
+        "G4GROUP:4ad748d1965ebf7bf233",
+        "G4GROUP:4c485f0dc0f4deb53691",
+        "G4GROUP:4e76b7dbb628ccf9e3fc",
+        "G4GROUP:5083465b852c008678c3",
+        "G4GROUP:50ddcd2c04bad6dd84e6",
+        "G4GROUP:52fab2b7742b2d16ba45",
+        "G4GROUP:53730d71968574ad0300",
+        "G4GROUP:55fb6d07c81c4d11dece",
+        "G4GROUP:56b0edb4ad20e329cbd8",
+        "G4GROUP:57b553370c83f9abdd1f",
+        "G4GROUP:58913afe25277be87cb1",
+        "G4GROUP:5a33601678670068b57c",
+        "G4GROUP:5cd8ff144d70839566ee",
+        "G4GROUP:5e4a907b164e1d640ad5",
+        "G4GROUP:60c26db1a2080f446320",
+        "G4GROUP:61a5e5f90a5f0975412b",
+        "G4GROUP:6201a19709fb6ff4febe",
+        "G4GROUP:6225bb62500ced4af47d",
+        "G4GROUP:62a0b92a8f521aea7888",
+        "G4GROUP:62db9e5e544185fe59f8",
+        "G4GROUP:631e4b3a856b8d08e01b",
+        "G4GROUP:64052058dd3d9fba3563",
+        "G4GROUP:64fcd2bb0057a0c87899",
+        "G4GROUP:6510a8c8f2b82d13b35e",
+        "G4GROUP:668dc2dd82b241449c00",
+        "G4GROUP:681c31f74b2725aeb29c",
+        "G4GROUP:68395fbcd4f6223fe28c",
+        "G4GROUP:6844f95e1c3654f94e2f",
+        "G4GROUP:6875f8f0fffa51b4bc3e",
+        "G4GROUP:68b5e9c34c2bd3a60392",
+        "G4GROUP:69d657f62e55e579dbc0",
+        "G4GROUP:69e8a84725da3deb1653",
+        "G4GROUP:6a1d781cc4cf0f76ca26",
+        "G4GROUP:6cf25b1ff972e37cab92",
+        "G4GROUP:6fa77c43f4b14cd8641a",
+        "G4GROUP:705bb1e5045b8d8cf999",
+        "G4GROUP:72ea71f859befea099ea",
+        "G4GROUP:7321f1b7ebcf349dde86",
+        "G4GROUP:73f6d9b7308d75fce983",
+        "G4GROUP:744397481137c92dd842",
+        "G4GROUP:760d08c7934e86accf6a",
+        "G4GROUP:769c04bdb656e6510cdd",
+        "G4GROUP:76c7d623317aed69a3c1",
+        "G4GROUP:7719ca4672bf8e312f8b",
+        "G4GROUP:78b017b7c271c1e1d5a7",
+        "G4GROUP:78c321451f318a09db2d",
+        "G4GROUP:793798d687b10124c841",
+        "G4GROUP:7a9a3c41095c206f9b0f",
+        "G4GROUP:7ba355bb89dceee9c8af",
+        "G4GROUP:7ba4e7499684d8ec4e1a",
+        "G4GROUP:7d5fa1712eb3c5fe60d3",
+        "G4GROUP:7d66071cf03a5a4a84fc",
+        "G4GROUP:7d9f08686d1bdae35a43",
+        "G4GROUP:7e1f7dc908c32e271d0d",
+        "G4GROUP:8073ccf622ac15750140",
+        "G4GROUP:810c8dbe6f1a223e007c",
+        "G4GROUP:825f1e61b73eb45f9747",
+        "G4GROUP:828423697096b5f0ddc5",
+        "G4GROUP:82a96622fc6f62d8b2dd",
+        "G4GROUP:84d5d353c1d453d17558",
+        "G4GROUP:8541f51ae1b04adf0478",
+        "G4GROUP:8566b9113dff3d794da7",
+        "G4GROUP:8725c26125e588770aef",
+        "G4GROUP:8757107b00ea9f1ca23b",
+        "G4GROUP:8797727141f7bb408e60",
+        "G4GROUP:8b6135432acd9906d041",
+        "G4GROUP:8c846aaea10cf8736f0c",
+        "G4GROUP:8d05d82e66f3d3048e04",
+        "G4GROUP:8f4841c1f76456ea4ef5",
+        "G4GROUP:8f60b681a3b6eac19129",
+        "G4GROUP:906051bb40852171f59a",
+        "G4GROUP:908340db83cd52b26ddc",
+        "G4GROUP:91bd12591a7cd9e915dd",
+        "G4GROUP:9257c95069ab68f4a9e6",
+        "G4GROUP:92a85c3676a22eb3cf94",
+        "G4GROUP:931bcbf0191bf59fc2c1",
+        "G4GROUP:961c09f39d3ace96a747",
+        "G4GROUP:96afc993b25551aca166",
+        "G4GROUP:981b7678b99d10523df1",
+        "G4GROUP:981b8ef49e9f7f1a78d4",
+        "G4GROUP:988b9183c721ff30bdd1",
+        "G4GROUP:9993b091bd9507f6b7d9",
+        "G4GROUP:9a7886012ae3809ef723",
+        "G4GROUP:9b7219e68cbe19740bdf",
+        "G4GROUP:9db2d0955daaf688e231",
+        "G4GROUP:9decb1cca076e1141c5c",
+        "G4GROUP:9e7011cf734f50cef293",
+        "G4GROUP:9ff79f8415c518f3a4e6",
+        "G4GROUP:a15981fb4c3ce929ba42",
+        "G4GROUP:a17742605d8a71567027",
+        "G4GROUP:a295615b63e5d60d0d9a",
+        "G4GROUP:a34751404904188cf241",
+        "G4GROUP:a51e445c5272c2bde61d",
+        "G4GROUP:a6292dead7fb0d42fcd0",
+        "G4GROUP:a640d5ae8dc2116ed950",
+        "G4GROUP:a7882ad2f3bda882cc40",
+        "G4GROUP:a847351753c9d7adaa91",
+        "G4GROUP:a8bc754fc3f6f29e8c0b",
+        "G4GROUP:aacbeb77e063dbe411ef",
+        "G4GROUP:aaf07d2446345f09a175",
+        "G4GROUP:ab66fc3f4bfc00be5dfa",
+        "G4GROUP:ac3435b0f55a16e3ca4b",
+        "G4GROUP:afbaf9b648d30aeef8f9",
+        "G4GROUP:afc5879a43f365459088",
+        "G4GROUP:afdcac931e8f112a0811",
+        "G4GROUP:b0b1149e64ae9f54b411",
+        "G4GROUP:b0b407f86e13501d38da",
+        "G4GROUP:b12b33e45802478aebe1",
+        "G4GROUP:b1369b9e13be09659666",
+        "G4GROUP:b1c8153f03a133099b49",
+        "G4GROUP:b1f4625753c413400ec8",
+        "G4GROUP:b60d4086405874065bf2",
+        "G4GROUP:b61dbaec27d8627f3f1c",
+        "G4GROUP:b75cc55c43e9609d3e37",
+        "G4GROUP:b7fd3ff287e6a0ffdc9f",
+        "G4GROUP:b8ce15f070575cbb8c89",
+        "G4GROUP:bbb351357d92ab6dc794",
+        "G4GROUP:bc6ba01c1862e6218872",
+        "G4GROUP:beae861004478c6910b2",
+        "G4GROUP:befc373486cfb3d28b0e",
+        "G4GROUP:bfc46467f9afa5793a1f",
+        "G4GROUP:c06e69eb5e01480b3fe7",
+        "G4GROUP:c1539feeba334260aed7",
+        "G4GROUP:c2835b9679e43e0074b1",
+        "G4GROUP:c44ae12bc392de5b8ce7",
+        "G4GROUP:c564aff3eb910bb1eeb2",
+        "G4GROUP:c5d89f2a8228e49f385b",
+        "G4GROUP:c759354b48d29f5461e3",
+        "G4GROUP:c868483868f0330864ae",
+        "G4GROUP:c8ad81623a4832f60a6e",
+        "G4GROUP:ca0dc4baeba2dc5d0490",
+        "G4GROUP:cc3459ce82c64b454912",
+        "G4GROUP:ce55ea2f6af4fdc7e998",
+        "G4GROUP:ce889e4a10fde76aef39",
+        "G4GROUP:cf79a087cdd73ddf1fe2",
+        "G4GROUP:cf827118d10410f21240",
+        "G4GROUP:d27e6228b542a92dc859",
+        "G4GROUP:d38439bb056289438cd5",
+        "G4GROUP:d5047c998642c4d72a88",
+        "G4GROUP:d6bf5c59415290108137",
+        "G4GROUP:d85a6bf8593837891acd",
+        "G4GROUP:d993209f6ca59ce4cc6c",
+        "G4GROUP:d9aedbee7dd4a66145e4",
+        "G4GROUP:da357c7b7d9d044d6e08",
+        "G4GROUP:db6e5313359089503bf1",
+        "G4GROUP:dd3235a7567bd97c9829",
+        "G4GROUP:dfc124dcdde422a81b1a",
+        "G4GROUP:e22a811f41f0aa969988",
+        "G4GROUP:e2f6371ab5dcf4538dc1",
+        "G4GROUP:e3663755b30af9fe53ba",
+        "G4GROUP:e3a76f8669f5897a6d54",
+        "G4GROUP:e4fe8526fa14b4c72b79",
+        "G4GROUP:e549789925608f8da44a",
+        "G4GROUP:e578bef96ff11889e7d7",
+        "G4GROUP:e9160d0e66ba34cb21fb",
+        "G4GROUP:ed2d719ae7f3a1a854fe",
+        "G4GROUP:ed67cbc4cccd9d2b8615",
+        "G4GROUP:ef78db46aa059d6ed0ac",
+        "G4GROUP:f00cdd08e2efe3b024ce",
+        "G4GROUP:f14bd47aadf7f20d9a9e",
+        "G4GROUP:f16aee6254015e881a59",
+        "G4GROUP:f17f1b421b60fbc8b4d9",
+        "G4GROUP:f2c82c7c83397651956a",
+        "G4GROUP:f64e144d8f3b89970176",
+        "G4GROUP:f71a834c0e28ac4135db",
+        "G4GROUP:f72b917c1640d403d6f7",
+        "G4GROUP:f73d224c9e8a20a24a3f",
+        "G4GROUP:f851126114281243e3bb",
+        "G4GROUP:f950579c2d23053794f0",
+        "G4GROUP:fc1a73ffb8c3e0ed8993",
+        "G4GROUP:fc26efe0545f451e5dd0",
+        "G4GROUP:fc48ca46431bf4822eba",
+        "G4GROUP:fc7db35a619142918dd6",
+        "G4GROUP:fd4719401b95678e182d",
+        "G4GROUP:fd6e90c528409a063330",
+        "G4GROUP:fd84dd782c5293e3c8d2",
+        "G4GROUP:fe3aebd1b2a8cf4a1d54",
+        "G4GROUP:ffaa9444f5ef360dec77"
+      ],
+      "full_result_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/leakage_final.json",
+      "full_result_sha256": "257689993cfb532b41bc7319ba78ad5c35d92cece2ec812b7dc4c35af0958262"
+    },
+    "lit_pcba_ligand_scan": {
+      "all_rows_accounted": true,
+      "candidate_unique_ligand_count": 271,
+      "exact_canonical_smiles_hit_count": 348,
+      "files_scanned": 20,
+      "full_result_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/lit_ligand_leakage.json",
+      "full_result_sha256": "ce9c32a3df74bc4767ad2378eae4d52b689a80ac51071181c986009c3e759550",
+      "invalid_smiles": 0,
+      "ligands_scanned": 1565523,
+      "max_tanimoto": 1.0,
+      "max_tanimoto_info": {
+        "candidate_key": "UCAGLBKTLXCODC-UHFFFAOYSA-N",
+        "ligand_id": "144203572",
+        "table": "decoy",
+        "tanimoto": 1.0,
+        "target": "ESR1_ago"
+      },
+      "per_file_summary": [
+        {
+          "bytes": 397,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "MUMGGOZAMZWBJJ-DYKIIFRCSA-N",
+            "ligand_id": "active144209467",
+            "table": "active",
+            "tanimoto": 0.659091,
+            "target": "ESR1_ago"
+          },
+          "max_tanimoto": 0.6590909090909091,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ago/actives.tsv.gz",
+          "scanned": 13,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "ESR1_ago"
+        },
+        {
+          "bytes": 61132,
+          "exact_hit_count": 34,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCAGLBKTLXCODC-UHFFFAOYSA-N",
+            "ligand_id": "144203572",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "ESR1_ago"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ago/decoys.tsv.gz",
+          "scanned": 5513,
+          "table": "decoy",
+          "tanimoto_hit_count": 51,
+          "target": "ESR1_ago"
+        },
+        {
+          "bytes": 1765,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "OYHQOLUKZRVURQ-HZJYTTRNSA-N",
+            "ligand_id": "active144206201",
+            "table": "active",
+            "tanimoto": 0.638889,
+            "target": "ESR1_ant"
+          },
+          "max_tanimoto": 0.6388888888888888,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/actives.tsv.gz",
+          "scanned": 100,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "ESR1_ant"
+        },
+        {
+          "bytes": 52460,
+          "exact_hit_count": 35,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCAGLBKTLXCODC-UHFFFAOYSA-N",
+            "ligand_id": "144203572",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "ESR1_ant"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/ESR1_ant/decoys.tsv.gz",
+          "scanned": 4880,
+          "table": "decoy",
+          "tanimoto_hit_count": 53,
+          "target": "ESR1_ant"
+        },
+        {
+          "bytes": 6285,
+          "exact_hit_count": 2,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
+            "ligand_id": "active124881272",
+            "table": "active",
+            "tanimoto": 1.0,
+            "target": "FEN1"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/FEN1/actives.tsv.gz",
+          "scanned": 369,
+          "table": "active",
+          "tanimoto_hit_count": 2,
+          "target": "FEN1"
+        },
+        {
+          "bytes": 4100199,
+          "exact_hit_count": 38,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "IEDVJHCEMCRBQM-UHFFFAOYSA-N",
+            "ligand_id": "124881736",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "FEN1"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/FEN1/decoys.tsv.gz",
+          "scanned": 354685,
+          "table": "decoy",
+          "tanimoto_hit_count": 53,
+          "target": "FEN1"
+        },
+        {
+          "bytes": 2962,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
+            "ligand_id": "active26752075",
+            "table": "active",
+            "tanimoto": 0.466667,
+            "target": "GBA"
+          },
+          "max_tanimoto": 0.4666666666666667,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/GBA/actives.tsv.gz",
+          "scanned": 166,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "GBA"
+        },
+        {
+          "bytes": 3494397,
+          "exact_hit_count": 76,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "BZKPWHYZMXOIDC-UHFFFAOYSA-N",
+            "ligand_id": "11110757",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "GBA"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/GBA/decoys.tsv.gz",
+          "scanned": 295388,
+          "table": "decoy",
+          "tanimoto_hit_count": 98,
+          "target": "GBA"
+        },
+        {
+          "bytes": 3761,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "PYOUAIQXJALPKW-UHFFFAOYSA-N",
+            "ligand_id": "active11111289",
+            "table": "active",
+            "tanimoto": 0.657143,
+            "target": "KAT2A"
+          },
+          "max_tanimoto": 0.6571428571428571,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/KAT2A/actives.tsv.gz",
+          "scanned": 193,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "KAT2A"
+        },
+        {
+          "bytes": 4022862,
+          "exact_hit_count": 58,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "BZKPWHYZMXOIDC-UHFFFAOYSA-N",
+            "ligand_id": "11110757",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "KAT2A"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/KAT2A/decoys.tsv.gz",
+          "scanned": 347122,
+          "table": "decoy",
+          "tanimoto_hit_count": 83,
+          "target": "KAT2A"
+        },
+        {
+          "bytes": 1918,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCTSEHMMSSIODN-UHFFFAOYSA-N",
+            "ligand_id": "active24274240",
+            "table": "active",
+            "tanimoto": 0.585714,
+            "target": "MTORC1"
+          },
+          "max_tanimoto": 0.5857142857142857,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/MTORC1/actives.tsv.gz",
+          "scanned": 97,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "MTORC1"
+        },
+        {
+          "bytes": 311369,
+          "exact_hit_count": 1,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCTSEHMMSSIODN-UHFFFAOYSA-N",
+            "ligand_id": "24274142",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "MTORC1"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/MTORC1/decoys.tsv.gz",
+          "scanned": 32972,
+          "table": "decoy",
+          "tanimoto_hit_count": 1,
+          "target": "MTORC1"
+        },
+        {
+          "bytes": 554,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "BERPCVULMUPOER-UHFFFAOYSA-N",
+            "ligand_id": "active14742361",
+            "table": "active",
+            "tanimoto": 0.351852,
+            "target": "OPRK1"
+          },
+          "max_tanimoto": 0.35185185185185186,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/OPRK1/actives.tsv.gz",
+          "scanned": 24,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "OPRK1"
+        },
+        {
+          "bytes": 3197688,
+          "exact_hit_count": 22,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "IEDVJHCEMCRBQM-UHFFFAOYSA-N",
+            "ligand_id": "11533042",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "OPRK1"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/OPRK1/decoys.tsv.gz",
+          "scanned": 268857,
+          "table": "decoy",
+          "tanimoto_hit_count": 27,
+          "target": "OPRK1"
+        },
+        {
+          "bytes": 8664,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "YTBGBMPLINFTBQ-OAHLLOKOSA-N",
+            "ligand_id": "active26727893",
+            "table": "active",
+            "tanimoto": 0.472727,
+            "target": "PKM2"
+          },
+          "max_tanimoto": 0.4727272727272727,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PKM2/actives.tsv.gz",
+          "scanned": 546,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "PKM2"
+        },
+        {
+          "bytes": 2931535,
+          "exact_hit_count": 20,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "IEDVJHCEMCRBQM-UHFFFAOYSA-N",
+            "ligand_id": "11533042",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "PKM2"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PKM2/decoys.tsv.gz",
+          "scanned": 245228,
+          "table": "decoy",
+          "tanimoto_hit_count": 25,
+          "target": "PKM2"
+        },
+        {
+          "bytes": 564,
+          "exact_hit_count": 3,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "YASAKCUCGLMORW-HNNXBMFYSA-N",
+            "ligand_id": "active144204987",
+            "table": "active",
+            "tanimoto": 1.0,
+            "target": "PPARG"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PPARG/actives.tsv.gz",
+          "scanned": 27,
+          "table": "active",
+          "tanimoto_hit_count": 4,
+          "target": "PPARG"
+        },
+        {
+          "bytes": 55460,
+          "exact_hit_count": 37,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCAGLBKTLXCODC-UHFFFAOYSA-N",
+            "ligand_id": "144203572",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "PPARG"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/PPARG/decoys.tsv.gz",
+          "scanned": 5145,
+          "table": "decoy",
+          "tanimoto_hit_count": 52,
+          "target": "PPARG"
+        },
+        {
+          "bytes": 1286,
+          "exact_hit_count": 0,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "KSEBMYQBYZTDHS-HWKANZROSA-N",
+            "ligand_id": "active144204354",
+            "table": "active",
+            "tanimoto": 0.742857,
+            "target": "TP53"
+          },
+          "max_tanimoto": 0.7428571428571429,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/TP53/actives.tsv.gz",
+          "scanned": 79,
+          "table": "active",
+          "tanimoto_hit_count": 0,
+          "target": "TP53"
+        },
+        {
+          "bytes": 44136,
+          "exact_hit_count": 22,
+          "invalid_smiles": 0,
+          "max_info": {
+            "candidate_key": "UCAGLBKTLXCODC-UHFFFAOYSA-N",
+            "ligand_id": "144203572",
+            "table": "decoy",
+            "tanimoto": 1.0,
+            "target": "TP53"
+          },
+          "max_tanimoto": 1.0,
+          "path": "/home/betelgeuze/.betelgeuze/benchmarks/lit_pcba/TP53/decoys.tsv.gz",
+          "scanned": 4119,
+          "table": "decoy",
+          "tanimoto_hit_count": 35,
+          "target": "TP53"
+        }
+      ],
+      "tanimoto_ge_0.85_hit_count": 484,
+      "targets_scanned": [
+        "ESR1_ago",
+        "ESR1_ant",
+        "FEN1",
+        "GBA",
+        "KAT2A",
+        "MTORC1",
+        "OPRK1",
+        "PKM2",
+        "PPARG",
+        "TP53"
+      ]
+    },
+    "pre_lit_leakage": {
+      "clean_group_count": 88,
+      "flag_reason_counts": {
+        "binding_site_contact_set_missing_for_some_target_seq": 8,
+        "binding_site_identity_ge_0.40": 152,
+        "full_chain_identity_ge_0.30": 218,
+        "ligand_exact_inchikey_overlap": 57,
+        "ligand_tanimoto_ge_0.85": 63,
+        "pdb_id_overlap_raw_cell": 60,
+        "pdb_id_overlap_verified": 22
+      },
+      "flagged_group_count": 240,
+      "max_binding_site_hit": {
+        "alnlen": 488,
+        "contact_identity": 1.0,
+        "fident": 1.0,
+        "query_seq_sha256": "955979c609c58538ca00aee39b91bfe3f7988d4c5d7ac63d68ced1c874449011",
+        "target_cohorts": [
+          "Sealed-R3-180"
+        ],
+        "target_seq_sha256": "0ce1c8676718fb9a0c3a5062b2c10225a4ea5939e9100569dc126a77c1a44cf9"
+      },
+      "max_fullchain_hit": {
+        "alnlen": 488,
+        "fident": 1.0,
+        "qlen": 488,
+        "query_coverage": 1.0,
+        "query_seq_sha256": "955979c609c58538ca00aee39b91bfe3f7988d4c5d7ac63d68ced1c874449011",
+        "target_cohorts": [
+          "Sealed-R3-180"
+        ],
+        "target_coverage": 0.9799,
+        "target_seq_sha256": "0ce1c8676718fb9a0c3a5062b2c10225a4ea5939e9100569dc126a77c1a44cf9",
+        "tlen": 498
+      },
+      "prior_ligand_descriptor_count": 5230,
+      "prior_ligand_inchikey_union_count": 5230,
+      "prior_ligand_missing_descriptor_count": 0,
+      "search_hits_binding_site_identity_ge_0.40": 84,
+      "search_hits_fullchain_fident_ge_0.30_cov80": 531,
+      "search_hits_local_fident_ge_0.30": 1470,
+      "search_hits_total": 3369
+    },
+    "prior_cohort_metadata_gaps": {
+      "binding_site_caveat": "Candidate binding-site residues from verified mmCIF <=5.0 A heavy-atom contacts; prior side uses MMseqs2 local alignment identity over candidate contact positions (conservative sequence-position screen; prior 3D ligand-contact coordinates were not fetched for all prior PDBs). Any >=0.40 is flagged/removed fail-closed.",
+      "lit_pcba_10_all_rows_accounted": true,
+      "lit_pcba_10_ligands_scanned": 1565523,
+      "prior_3d_contact_coordinate_structures_used_for_binding_site": 0,
+      "rcsb_metadata_missing_count": 0,
+      "rcsb_metadata_missing_ids": [],
+      "union_pdb_count": 5084,
+      "unique_prior_sequence_count": 3454
+    },
+    "prior_cohorts": {
+      "CASF-2016-285": {
+        "ligand_inchikey_count": 328,
+        "ligand_source_counts": {
+          "rcsb_nonpolymer_chem_comp": 631
+        },
+        "pdb_count": 285,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 285,
+        "sequence_hash_count": 171
+      },
+      "CASF-85": {
+        "ligand_inchikey_count": 110,
+        "ligand_source_counts": {
+          "rcsb_nonpolymer_chem_comp": 208
+        },
+        "pdb_count": 85,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 85,
+        "sequence_hash_count": 66
+      },
+      "Cluster-Val-534": {
+        "ligand_inchikey_count": 664,
+        "ligand_source_counts": {
+          "manifest_smiles": 534,
+          "rcsb_nonpolymer_chem_comp": 1238
+        },
+        "pdb_count": 534,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 534,
+        "sequence_hash_count": 231
+      },
+      "LIT-PCBA-10": {
+        "ligand_inchikey_count": 19,
+        "ligand_source_counts": {
+          "rcsb_nonpolymer_chem_comp": 19
+        },
+        "pdb_count": 10,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 10,
+        "sequence_hash_count": 12
+      },
+      "PB-Unseen-100": {
+        "ligand_inchikey_count": 168,
+        "ligand_source_counts": {
+          "rcsb_nonpolymer_chem_comp": 308
+        },
+        "pdb_count": 100,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 100,
+        "sequence_hash_count": 110
+      },
+      "PoseBusters-120": {
+        "ligand_inchikey_count": 196,
+        "ligand_source_counts": {
+          "rcsb_nonpolymer_chem_comp": 370
+        },
+        "pdb_count": 120,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 120,
+        "sequence_hash_count": 129
+      },
+      "R3.5-train-4269": {
+        "ligand_inchikey_count": 4342,
+        "ligand_source_counts": {
+          "manifest_smiles": 4269,
+          "rcsb_nonpolymer_chem_comp": 10637
+        },
+        "pdb_count": 4269,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 4269,
+        "sequence_hash_count": 2853
+      },
+      "Sealed-R3-180": {
+        "ligand_inchikey_count": 306,
+        "ligand_source_counts": {
+          "manifest_smiles": 180,
+          "rcsb_nonpolymer_chem_comp": 520
+        },
+        "pdb_count": 180,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 180,
+        "sequence_hash_count": 123
+      },
+      "Sealed-R4-Drug-120": {
+        "ligand_inchikey_count": 201,
+        "ligand_source_counts": {
+          "manifest_smiles": 120,
+          "rcsb_nonpolymer_chem_comp": 313
+        },
+        "pdb_count": 120,
+        "rcsb_metadata_missing_count": 0,
+        "rcsb_metadata_present_count": 120,
+        "sequence_hash_count": 105
+      }
+    },
+    "real_mmseqs2_executed": true,
+    "rr7_existing_cohorts_cross_audit": {
+      "existing_locked_audit_reference": {
+        "max_eval_seq_identity": 0.299401,
+        "pdb_overlap_count": 0,
+        "sequence_identity_threshold": "<0.30",
+        "source": "step4_r3/leakage_audit_r3.json"
+      },
+      "hits_ge_0_30_full_chain_cov80_count": 611,
+      "hits_ge_0_30_local_count": 54559,
+      "hits_ge_floor_count": 73041,
+      "m8_output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8",
+      "m8_output_sha256": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+      "max_fident_full_chain_cov80": 1.0,
+      "max_fident_observed": 1.0,
+      "max_full_chain_hit_details": {
+        "alnlen": 107,
+        "bits": 232.0,
+        "evalue": 3.888e-73,
+        "fident": 1.0,
+        "full_chain": true,
+        "qend": 107,
+        "qlen": 107,
+        "qstart": 1,
+        "query": "seq_de9f93373c7a22b99699ccaa54e0525a0a5f2bfcc7f774f55377740fa14b3a3a",
+        "query_coverage": 1.0,
+        "target": "seq_de9f93373c7a22b99699ccaa54e0525a0a5f2bfcc7f774f55377740fa14b3a3a",
+        "target_coverage": 1.0,
+        "tend": 107,
+        "tlen": 107,
+        "tstart": 1
+      },
+      "max_hit_details": {
+        "alnlen": 17,
+        "bits": 40.0,
+        "evalue": 4.429e-05,
+        "fident": 1.0,
+        "full_chain": false,
+        "qend": 17,
+        "qlen": 449,
+        "qstart": 1,
+        "query": "seq_528edb0b46ded4c8518770132fb612099d43d2353b6ec9e9021fc0500022ad62",
+        "query_coverage": 0.0378619153674833,
+        "target": "seq_8db0eeb9381576e3b60859fd7aba4ca4bd35d4b16b01b1c5fed8d74e0b6f3a7f",
+        "target_coverage": 0.09497206703910614,
+        "tend": 21,
+        "tlen": 179,
+        "tstart": 5
+      },
+      "max_hit_query_cohorts": [
+        "R3.5-train-4269"
+      ],
+      "max_hit_target_cohorts": [
+        "PoseBusters-120"
+      ],
+      "method": "MMseqs2 15-6f452 easy-search local alignment identity (fident) train R3.5 4269 sequences vs eval union sequences; coverage c=0",
+      "query_sequence_count": 2853,
+      "rr7_resolution": "real MMseqs2 re-audit of all RCSB polymer chain sequences: local>=0.30 alignments=54559, full-chain coverage>=0.80 pairs>=0.30=611; target-chain-only interpretation vs all-chain metadata is reported as a coverage caveat. Full-chain threshold violation present for all-chain RCSB metadata.",
+      "target_sequence_count": 632,
+      "threshold_violation_full_chain": true,
+      "unique_eval_sequences_with_full_chain_hit": 190,
+      "unique_train_sequences_with_full_chain_hit": 311
+    },
+    "thresholds": {
+      "binding_site_contact_identity": 0.4,
+      "binding_site_scope": "<=5.0 A heavy atoms",
+      "exact_inchikey_or_canonical_smiles": "zero allowed",
+      "full_chain_coverage_each": 0.8,
+      "full_chain_identity": 0.3,
+      "ligand_morgan_ecfp4_tanimoto": 0.85,
+      "pdb_id_overlap": "zero allowed vs all prior cohorts"
+    }
+  },
+  "license_and_provenance": {
+    "bindingdb_allowed_canonical": "BindingDB",
+    "bindingdb_allowed_raw_curation_values": [
+      "BindingDB",
+      "Curated from the literature by BindingDB"
+    ],
+    "bindingdb_archive": {
+      "bytes": 18273207,
+      "download_completed_utc": "2026-12-26T04:02:52Z",
+      "download_started_utc": "2026-12-26T04:02:48Z",
+      "license": "CC BY 4.0",
+      "license_basis": "Contract license whitelist allows only BindingDB direct-curated (BindingDB curated literature) rows under CC BY 4.0; actual raw Curation/DataSource value is 'Curated from the literature by BindingDB', mapped fail-closed to canonical source BindingDB. ChEMBL/Taylor/PubChem/PDSP/etc rejected.",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/BindingDB_BindingDB_Articles_202612_tsv.zip",
+      "member_count": 1,
+      "members": [
+        {
+          "compress_size": 18273015,
+          "file_size": 325714755,
+          "name": "BindingDB_BindingDB_Articles_202612.tsv"
+        }
+      ],
+      "sha256": "46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669",
+      "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_BindingDB_Articles_202612_tsv.zip"
+    },
+    "bindingdb_license": "CC BY 4.0",
+    "license_reject_reason_counts": {
+      "rejected_license_source:ChEMBL": 426,
+      "rejected_non_whitelisted_source:Taylor Research Group UCSD": 260
+    },
+    "license_whitelist_mapping_policy": "FAIL-CLOSED row-level Curation/DataSource whitelist: accept only direct BindingDB literature curation raw value(s) mapped to canonical BindingDB under CC BY 4.0; reject ChEMBL, Taylor, PubChem, PDSP, BioLiP/BioLiP2, HiQBind, PDBbind, blank/unknown.",
+    "raw_curation_source_counts": {
+      "ChEMBL": 426,
+      "Curated from the literature by BindingDB": 93023,
+      "Taylor Research Group, UCSD": 260
+    },
+    "rcsb_license": "CC0 1.0",
+    "rcsb_metadata_query": "RCSB GraphQL entries (metadata + nonpolymer chem_comp descriptors/InChIKey/SMILES + polymer entity sequences) and RCSB mmCIF files under persistent rcsb_cc0/"
+  },
+  "mmseqs2": {
+    "binary_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+    "binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+    "ready_marker": {
+      "binary_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+      "binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+      "ready_utc": "2026-12-26T04:02:48Z",
+      "release": "15-6f452",
+      "release_url": "https://github.com/soedinglab/MMseqs2/releases/download/15-6f452/mmseqs-linux-avx2.tar.gz",
+      "status": "ready",
+      "tarball_path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs-linux-avx2.tar.gz",
+      "tarball_sha256": "8dc61321ebe00cfdce2773b63bce9d6a226bc2a9520ca6fee30957915eadd0a6",
+      "version": "6f45232ac8daca14e354ae320a4359056ec524c2",
+      "version_command_output": "6f45232ac8daca14e354ae320a4359056ec524c2"
+    },
+    "release_url": "https://github.com/soedinglab/MMseqs2/releases/download/15-6f452/mmseqs-linux-avx2.tar.gz",
+    "stages": {
+      "g4_clean_components": {
+        "command": [
+          "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "easy-search",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/query.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/target.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/search.m8",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/tmp",
+          "--min-seq-id",
+          "0.3",
+          "-c",
+          "0.0",
+          "--cov-mode",
+          "0",
+          "-e",
+          "100000",
+          "-s",
+          "7.5",
+          "--max-seqs",
+          "10000",
+          "--threads",
+          "8",
+          "--format-output",
+          "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
+        ],
+        "completed_utc": "2026-12-26T04:31:57Z",
+        "evalue": 100000,
+        "extra_args": [],
+        "max_seqs": 10000,
+        "min_seq_id": 0.3,
+        "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+        "mmseqs_version": "6f45232ac8daca14e354ae320a4359056ec524c2",
+        "output_bytes": 30061,
+        "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_clean_seq_self_components/search.m8",
+        "output_sha256": "fc32ed5decf7745368ffa5bf2623ea9fbf74409c3454e9927ac2240bd20ee04f",
+        "query_count": 33,
+        "returncode": 0,
+        "stage": "g4_clean_seq_self_components",
+        "target_count": 33,
+        "wall_sec": 1.023,
+        "with_alignment": false
+      },
+      "g4_vs_prior": {
+        "command": [
+          "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "easy-search",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/query.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/target.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/search.m8",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/tmp",
+          "--min-seq-id",
+          "0",
+          "-c",
+          "0.0",
+          "--cov-mode",
+          "0",
+          "-e",
+          "10",
+          "-s",
+          "7.5",
+          "--max-seqs",
+          "200",
+          "--threads",
+          "8",
+          "--format-output",
+          "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits,qseq,tseq"
+        ],
+        "completed_utc": "2026-12-26T04:26:36Z",
+        "evalue": 10,
+        "extra_args": [],
+        "max_seqs": 200,
+        "min_seq_id": 0.0,
+        "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+        "mmseqs_version": "6f45232ac8daca14e354ae320a4359056ec524c2",
+        "output_bytes": 3492403,
+        "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/g4_vs_prior_align_e10/search.m8",
+        "output_sha256": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a",
+        "query_count": 123,
+        "returncode": 0,
+        "stage": "g4_vs_prior_align_e10",
+        "target_count": 3454,
+        "wall_sec": 1.219,
+        "with_alignment": true
+      },
+      "rr7": {
+        "command": [
+          "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "easy-search",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/query.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8",
+          "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/tmp",
+          "--min-seq-id",
+          "0.25",
+          "-c",
+          "0.0",
+          "--cov-mode",
+          "0",
+          "-e",
+          "100000",
+          "-s",
+          "7.5",
+          "--max-seqs",
+          "10000",
+          "--threads",
+          "8",
+          "--format-output",
+          "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
+        ],
+        "completed_utc": "2026-12-26T04:27:46Z",
+        "evalue": 100000,
+        "extra_args": [],
+        "max_seqs": 10000,
+        "min_seq_id": 0.25,
+        "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+        "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+        "mmseqs_version": "6f45232ac8daca14e354ae320a4359056ec524c2",
+        "output_bytes": 13308164,
+        "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8",
+        "output_sha256": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+        "query_count": 2853,
+        "returncode": 0,
+        "stage": "rr7_train_vs_eval",
+        "target_count": 632,
+        "wall_sec": 8.4625,
+        "with_alignment": false
+      }
+    },
+    "tarball_sha256": "8dc61321ebe00cfdce2773b63bce9d6a226bc2a9520ca6fee30957915eadd0a6",
+    "version": "6f45232ac8daca14e354ae320a4359056ec524c2"
+  },
+  "persistent_data": {
+    "bindingdb_archive_bytes": 18273207,
+    "bindingdb_archive_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/BindingDB_BindingDB_Articles_202612_tsv.zip",
+    "bindingdb_archive_sha256": "46d8c7b8f576399a8279f54d9b69f11a2eb2be774ceb2a855189ac6eeb400669",
+    "disk_free_gib": 120.332,
+    "g4_exclusion_pool_bytes": 716787,
+    "g4_exclusion_pool_chain_sequence_count": 1263,
+    "g4_exclusion_pool_ligand_inchikey_count": 1810,
+    "g4_exclusion_pool_path": "/tmp/step11_stage1/g4_exclusion_pool.json",
+    "g4_exclusion_pool_pdb_count": 17075,
+    "g4_exclusion_pool_qualified_verified_pdb_count": 455,
+    "g4_exclusion_pool_sha256": "292f687313e73f5f58c7caea83897fe47df3b2e69b24173629d7fa0a64e60604",
+    "g4_target_fasta_bytes": 864501,
+    "g4_target_fasta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/g4_target_sequences.fasta",
+    "g4_target_fasta_sha256": "cc18dfcddd49380090084dc04955461bcc58ae3b760c3ed5484a6333e7c28790",
+    "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+    "mmseqs_tarball_sha256": "8dc61321ebe00cfdce2773b63bce9d6a226bc2a9520ca6fee30957915eadd0a6",
+    "mmseqs_tool_dir": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452",
+    "no_raw_sequences_or_structures_in_git": true,
+    "persistent_root": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby",
+    "prior_cohort_fasta_bytes": 1551726,
+    "prior_cohort_fasta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/prior_cohort_sequences.fasta",
+    "prior_cohort_fasta_sha256": "fcbc887d2ddccb86303c27013ff68509474600958ea8d08371ba180e545b12d1",
+    "rcsb_cif_bytes": 324421021,
+    "rcsb_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/rcsb_cc0",
+    "rcsb_cif_files": 458,
+    "total_persistent_bytes": 463871055,
+    "total_persistent_gib": 0.432
+  },
+  "prohibitions_and_zero_actions": {
+    "frozen_physics_edits": false,
+    "git_proof": {
+      "all_new_or_changed_files_base_to_worker": [
+        "A\tbenchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
+        "A\ttests/unit/test_step11_stage1_w1_g4.py"
+      ],
+      "base_sha": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+      "current_head": "1493f4b3814cded33366a5d9590f5af2dc5586d9",
+      "no_model_weight_or_source_edits": true,
+      "protected_paths_changed_base_to_worker": [],
+      "protected_paths_checked": [
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py",
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json",
+        "rust_engine_v2",
+        "native",
+        "betelgeuze_engine_v2/docking/scorer_v2.py",
+        "betelgeuze_engine_v2/docking/flex_sidechains.py",
+        "benchmarks/oracles/historical_sources/global_orientation_v1",
+        "betelgeuze_engine_v2/io/__init__.py",
+        "betelgeuze_engine_v2/physics/__init__.py",
+        ".github/workflows",
+        "BENCHMARK_CARD.md",
+        "README.md",
+        "CHANGELOG.md",
+        "pyproject.toml",
+        "betelgeuze_product/version.py"
+      ],
+      "rescorer_hashes": {
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.json": {
+          "base_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+          "current_worktree_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+          "unchanged": true,
+          "worker_sha256": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8"
+        },
+        "betelgeuze_engine_v2/docking/rescorer_r4_pose_vs.py": {
+          "base_sha256": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+          "current_worktree_sha256": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+          "unchanged": true,
+          "worker_sha256": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa"
+        }
+      },
+      "worker_sha": "1493f4b3814cded33366a5d9590f5af2dc5586d9"
+    },
+    "gpu_commands_executed": 0,
+    "gpu_jobs": 0,
+    "model_training_runs": 0,
+    "protected_path_and_workflow_edits": false,
+    "push_pr_tag_executed": false,
+    "r41_training_runs": 0,
+    "rescorer_r4_edits": false,
+    "rust_or_native_edits": false,
+    "sealed_r5_docking_runs": 0,
+    "sealed_r5_model_inference_runs": 0,
+    "sealed_r5_rmsd_evaluations": 0,
+    "stage2_started": false,
+    "surrogate_e_v040_g4_fallback_used": false,
+    "torch_imported_in_process": false,
+    "version_bump": false,
+    "weight_or_model_updates": 0,
+    "zero_torch_runtime": true
+  },
+  "rcsb_verification_counts": {
+    "candidate_unique_pdb_ids": 11981,
+    "ligand_match_summary": {
+      "ligand_match_connectivity_block_and_formula": 336,
+      "ligand_match_exact_inchikey": 65519,
+      "pdb_occurrences_checked": 66474,
+      "pdb_occurrences_metadata_missing": 26,
+      "pdb_occurrences_metadata_present": 66448,
+      "pdb_occurrences_no_ligand_match": 593,
+      "records_with_ligand_match": 2616,
+      "records_without_ligand_match": 11
+    },
+    "ligand_matched_unique_pdbs": 11698,
+    "light_metadata_missing_count": 8,
+    "light_metadata_returned": 11973,
+    "mmcif_confirmation_summary": {
+      "confirmed_hits": 1179,
+      "confirmed_records": 576,
+      "records_without_mmcif_confirmation": 1,
+      "unconfirmed_hits": 5
+    },
+    "mmcif_confirmed_pdbs": 455,
+    "mmcif_files_downloaded": 458,
+    "mmcif_total_bytes": 324421021,
+    "sequence_meta_summary": {
+      "endpoint_records_no_ligand_match": 11,
+      "endpoint_records_no_verifying_sequence_match": 2039,
+      "endpoint_records_with_verified_structure_metadata": 577,
+      "ligand_and_sequence_matched_pdb_occurrences": 1184,
+      "ligand_matched_pdb_occurrences_sequence_mismatch": 64671
+    },
+    "sequence_meta_verified_pdbs": 458
+  },
+  "resource_budget": {
+    "actual": {
+      "cpu_threads_max_used": 8,
+      "disk_free_gib_end": 120.332,
+      "gpu_commands": 0,
+      "gpu_jobs": 0,
+      "lit_ligand_scan_sec": 152.765,
+      "mmseqs_stage_wall_sec": {
+        "g4_clean_components": 1.023,
+        "g4_vs_prior": 1.219,
+        "rr7": 8.4625
+      },
+      "parse_sec": 3.972,
+      "persistent_total_gib": 0.432,
+      "within_caps": true
+    },
+    "budget_estimate_before_run": {
+      "cif_download_workers": 6,
+      "cpu_threads_max": 8,
+      "cpu_threads_system_cap": 8,
+      "disk_free_gib_at_start": 120.0,
+      "disk_free_gib_required_min": 25.0,
+      "estimated_disk_growth_gib_max": 2.0,
+      "estimated_wall_minutes_max": 30.0,
+      "gpu_jobs": 0,
+      "lit_scan_workers": 8,
+      "mmseqs_threads": 8,
+      "ram_gib_estimated_peak": 2.0,
+      "ram_gib_max": 12.0,
+      "source": "Stage 1 execution plan / frozen contract limits recorded before stage execution"
+    }
+  },
+  "schema_id": "betelgeuze.step11_stage1_w1_g4_qualification/1.0.0",
+  "splits_manifest": {
+    "bytes": 45403,
+    "compact_no_raw_sequences_or_structures": true,
+    "counts": {
+      "clean_deduped_groups": 71,
+      "component_count": 23,
+      "component_edges": 20,
+      "leakage_flagged_groups_excluded_before_splits": 257,
+      "tier_assay_independent_eval_counts": {
+        "Tier-A_Strict": {
+          "Kd": 2,
+          "Ki": 14
+        },
+        "Tier-B_Relaxed-Conditions": {
+          "Kd": 2,
+          "Ki": 4
+        }
+      },
+      "tier_assay_split_counts": {
+        "Tier-A_Strict": {
+          "Kd": {
+            "calibration": 0,
+            "dev": 0,
+            "independent_eval": 2,
+            "train": 3
+          },
+          "Ki": {
+            "calibration": 1,
+            "dev": 2,
+            "independent_eval": 14,
+            "train": 16
+          }
+        },
+        "Tier-B_Relaxed-Conditions": {
+          "Kd": {
+            "calibration": 0,
+            "dev": 0,
+            "independent_eval": 2,
+            "train": 8
+          },
+          "Ki": {
+            "calibration": 1,
+            "dev": 5,
+            "independent_eval": 4,
+            "train": 13
+          }
+        }
+      }
+    },
+    "item_count": 71,
+    "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_splits_manifest.json",
+    "sha256": "bcc12c23c836ab4ef35de197969048504c12ee8a9e59b291e66298b4dfd0aa25"
+  },
+  "stage": "STAGE_1_ONLY",
+  "tier_b_relaxed_diagnostic_counts": {
+    "Kd": {
+      "clean_groups_all_condition_tiers": 15,
+      "tier_a_strict_count": 5,
+      "tier_b_relaxed_conditions_count": 10
+    },
+    "Ki": {
+      "clean_groups_all_condition_tiers": 56,
+      "tier_a_strict_count": 33,
+      "tier_b_relaxed_conditions_count": 23
+    }
+  },
+  "tier_splits_tables": {
+    "Tier-A_Strict": {
+      "Kd": {
+        "component_indivisible": true,
+        "components_disjoint_across_splits": true,
+        "items_total": 5,
+        "split_component_counts": {
+          "calibration": 0,
+          "dev": 0,
+          "independent_eval": 1,
+          "train": 2
+        },
+        "split_counts": {
+          "calibration": 0,
+          "dev": 0,
+          "independent_eval": 2,
+          "train": 3
+        }
+      },
+      "Ki": {
+        "component_indivisible": true,
+        "components_disjoint_across_splits": true,
+        "items_total": 33,
+        "split_component_counts": {
+          "calibration": 1,
+          "dev": 1,
+          "independent_eval": 2,
+          "train": 6
+        },
+        "split_counts": {
+          "calibration": 1,
+          "dev": 2,
+          "independent_eval": 14,
+          "train": 16
+        }
+      }
+    },
+    "Tier-B_Relaxed-Conditions": {
+      "Kd": {
+        "component_indivisible": true,
+        "components_disjoint_across_splits": true,
+        "items_total": 10,
+        "split_component_counts": {
+          "calibration": 0,
+          "dev": 0,
+          "independent_eval": 2,
+          "train": 5
+        },
+        "split_counts": {
+          "calibration": 0,
+          "dev": 0,
+          "independent_eval": 2,
+          "train": 8
+        }
+      },
+      "Ki": {
+        "component_indivisible": true,
+        "components_disjoint_across_splits": true,
+        "items_total": 23,
+        "split_component_counts": {
+          "calibration": 1,
+          "dev": 1,
+          "independent_eval": 2,
+          "train": 5
+        },
+        "split_counts": {
+          "calibration": 1,
+          "dev": 5,
+          "independent_eval": 4,
+          "train": 13
+        }
+      }
+    }
+  },
+  "worker_sha": "1493f4b3814cded33366a5d9590f5af2dc5586d9"
+}
