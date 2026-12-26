@@ -1,0 +1,858 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_3_discovery_summary/1.0.0",
+  "stage": "STEP11_STAGE1_3_RESEARCH_DISCOVERY",
+  "decision": "STAGE_1_3_DISCOVERY_COMPLETE__NO_GO_STAGE2__NO_GO_PROTOCOL_V2_313_TARGET__KEEP_TRAINING_BLOCKED",
+  "base_commit": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+  "integration_branch": "research/step11-stage1-3-discovery",
+  "local_only": true,
+  "pushed": false,
+  "pull_request_created": false,
+  "tag_created": false,
+  "main_untouched_commit": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+  "stage2_training_authorized": false,
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "hard_boundaries_verified": {
+    "gpu_jobs": 0,
+    "torch_imported": false,
+    "zero_torch_runtime": true,
+    "r4_1_training_or_inference_runs": 0,
+    "sealed_r5_docking_runs": 0,
+    "sealed_r5_scoring_or_rescoring_runs": 0,
+    "sealed_r5_rmsd_evaluations": 0,
+    "sealed_r5_vault_sealed": false,
+    "locked_v1_exists": false,
+    "network_downloads": 0,
+    "license_restricted_ingestion": 0,
+    "protected_or_frozen_files_modified": 0,
+    "existing_stage1_evidence_modified": 0,
+    "version_remains": "v0.13.0-beta",
+    "remote_push_pr_tag": false,
+    "stage2_entered": false,
+    "workers_alive_after_completion": true,
+    "resources_within_caps": true
+  },
+  "worker_provenance": {
+    "w1_io_physics": {
+      "branch": "w1/step11-stage1-3-g4-drop",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1",
+      "code_commit": "48a1c75ee488375bf6299c16f374784526bf8352",
+      "initial_commit": "bd38a3a090dd2ac4d312c430876c1aa7c393748b",
+      "evidence_commit": "c40fcb80bdb0809f28fb75db52d81fce329aabe1",
+      "merge_commit": "ac8eb46ca0cbd7a96d6a23e4d511258fafadc9d3",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_3_g4_funnel_audit.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w1_g4_funnel_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w1_g4_funnel_audit.md",
+        "tests/unit/test_step11_stage1_3_w1_g4_funnel.py"
+      ],
+      "tests_passed": 4
+    },
+    "w2_api_ops": {
+      "branch": "w2/step11-stage1-3-rr7-chains",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+      "code_commit": "4f6ee6959b1ac7f531cf65376f6dce22a531d23e",
+      "evidence_commit": "8ab3548cf0de79ad1c4974126797144046e4277e",
+      "merge_commit": "495edd0c88cd86b6db3e7a1d84a87b185d977672",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_3_rr7_chain_dissection.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.md",
+        "tests/unit/test_step11_stage1_3_w2_rr7_dissection.py"
+      ],
+      "tests_passed": 7
+    },
+    "w3_viewer_native": {
+      "branch": "w3/step11-stage1-3-g6-313",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+      "code_commit": "d225591e83e5b3228efede6e699509161648dd2f",
+      "evidence_commit": "0fcef125e3629441f487371402cc30bb29b20911",
+      "merge_commit": "cb3e75f6715730e532c2344f40449384e905471d",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_3_g6_313_feasibility.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.md",
+        "tests/unit/test_step11_stage1_3_w3_g6_313.py"
+      ],
+      "tests_passed": 7
+    }
+  },
+  "worker_findings": {
+    "w1_g4_funnel_drop_and_source_expansion": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w1_g4_funnel_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w1_g4_funnel_audit.md"
+      ],
+      "exact_accounting": {
+        "candidate_endpoint_records": 2627,
+        "records_without_ligand_match": 11,
+        "ligand_matched_records": 2616,
+        "retained_verified_records": 577,
+        "dropped_records": 2039,
+        "dropped_plus_retained_equals_ligand_matched": true,
+        "mutually_exclusive_primary_reason_counts": {
+          "multi_chain_heteromer_or_multi_target_mapping_ambiguity": 18,
+          "construct_mutation_chimera_sequence_mismatch": 392,
+          "sequence_identity_or_coverage_threshold_rejection": 877,
+          "unrelated_or_no_homology_sequence": 752,
+          "missing_uniprot_or_pdb_chain_mapping_or_missing_pdb_metadata": 0,
+          "obsolete_superseded_or_unreleased_pdb_id": 0,
+          "isoform_or_accession_parsing_failure": 0,
+          "other_or_unclassified": 0
+        },
+        "primary_reason_sum": 2039,
+        "primary_reason_sum_equals_dropped": true,
+        "secondary_non_exclusive_counts": {
+          "identity_ge_0.99": 329,
+          "identity_ge_0.95": 370,
+          "identity_ge_0.90": 406,
+          "identity_ge_0.80": 463,
+          "identity_ge_0.70": 506,
+          "identity_ge_0.50": 814,
+          "identity_ge_0.40": 921,
+          "identity_ge_0.30": 1286,
+          "identity_ge_0.25": 1398,
+          "no_valid_hit_at_floor": 641,
+          "any_full_chain_span_hit_ge_0.30_cov_0.80": 830,
+          "any_legacy_alnlen_full_chain_hit_ge_0.30_cov_0.80_diagnostic": 851,
+          "high_identity_ge_0.90_with_full_chain_span": 293,
+          "high_identity_ge_0.90_without_full_chain_span_partial_or_construct": 113,
+          "dropped_short_chain_only_pdb_occurrence": 81
+        }
+      },
+      "false_rejection_audit": {
+        "method": "CPU-only MMseqs2 15-6f452 easy-search with alignment over 483 unique dropped target sequences vs 9,545 unique long PDB polymer sequences from dropped records' own ligand-matched PDBs; 235,981 raw hits, 3,188 relevant filtered hits, 2,891 valid alignments with both spans>=20aa; parsed by shared core; exact relative to declared search sensitivity.",
+        "retained_577": "205 exact-any + 372 containment-only",
+        "dropped_exact_or_containment_matches": 0,
+        "plausible_false_rejection_ge_0.90_identity": {
+          "count": 406,
+          "fraction_of_dropped": 0.199117
+        },
+        "plausible_false_rejection_ge_0.95_identity": 370,
+        "plausible_false_rejection_ge_0.99_identity": 329,
+        "full_chain_span_candidates_ge_0.30_cov_0.80": 830,
+        "caveat": "Plausible false rejections are NOT proven recoverable: current exact/containment rule recovers zero, and strict leakage filters remove all simulated recoveries."
+      },
+      "recovery_dry_run_under_stage1_2_2_governance": {
+        "exact_current_rule_recovery_records": 0,
+        "projected_clean_groups": 71,
+        "projected_tier_a_unique_group_counts": {
+          "Kd": 5,
+          "Ki": 33
+        },
+        "projected_tier_a_independent_eval_counts": {
+          "Kd": 1,
+          "Ki": 4
+        },
+        "hypothetical_simulated_construct_isoform_recovery": {
+          "status": "HYPOTHETICAL_NOT_CURRENT_RULE_NOT_AUTHORIZED",
+          "sequence_eligible_records": 286,
+          "sequence_eligible_tier_a_records": 112,
+          "local_cif_3d_confirmed_records": 68,
+          "local_cif_3d_confirmed_tier_a_records": 25,
+          "new_tier_a_dedup_groups": 25,
+          "flagged_or_removed_by_existing_leakage_filters": 25,
+          "clean_new_tier_a_groups": 0,
+          "leakage_flag_counts": {
+            "full_chain_priority": 22,
+            "missing_contact_set": 19,
+            "lit_exact_or_tanimoto": 18,
+            "ligand_tanimoto_ge_0.85": 3,
+            "binding_site_identity_ge_0.40": 2,
+            "raw_pdb_prior_overlap": 1
+          }
+        },
+        "metadata_only_upper_bound_sensitivity": {
+          "status": "NOT_ALLOWED_CURRENT_RULE_UPPER_BOUND_ONLY",
+          "recovered_records_total": 286,
+          "recovered_tier_a_records": 112,
+          "new_tier_a_groups": 98,
+          "new_tier_a_groups_by_assay": {
+            "Kd": 27,
+            "Ki": 71
+          },
+          "strict_leakage_clean_new_groups": 0,
+          "sensitivity_ignoring_disallowed_flags": {
+            "new_ki_clean": 37,
+            "max_total_tier_a_clean_groups": {
+              "Kd": 5,
+              "Ki": 70
+            }
+          }
+        },
+        "absolute_theoretical_all_2616_upper_bound": {
+          "status": "THEORETICAL_UNVERIFIED_UPPER_BOUND_ONLY",
+          "dedup_kept_groups": 1973,
+          "tier_a_dedup_groups_by_assay": {
+            "Kd": 126,
+            "Ki": 601
+          },
+          "tier_a_total": 727
+        },
+        "unified_split_projection": {
+          "components": 19,
+          "assignment_matches_stage1_1_v2": true,
+          "split_group_counts": {
+            "train": 42,
+            "dev": 12,
+            "calibration": 5,
+            "independent_eval": 12
+          },
+          "governance_verify_unified_split_independence": {
+            "pass": true,
+            "violations": 0,
+            "unique_group_count": 71,
+            "records_match_unique_groups": true,
+            "unique_tier_a_eval_counts": {
+              "Kd": 1,
+              "Ki": 4
+            }
+          }
+        },
+        "g4_gate_evaluation": {
+          "G4_TIER_A_STRICT": "BLOCKED",
+          "G4_TIER_A_STRICT_PASS": false,
+          "failed_checks": [
+            "binding_site_coverage_not_verified_3d_complete",
+            "tier_a_eval_min_n_not_met"
+          ],
+          "binding_site_3d_coverage_status": "PARTIAL_3D_SITE_UNVERIFIED",
+          "note": "/tmp/step11_stage1/mmseqs_ready.json absent after tmp cleanup; mmseqs attestation revalidated from frozen Stage 1.1 attestation evidence + current binary/stage meta/output SHAs (ok=True), documented."
+        },
+        "realistically_reachable_N_ge_200_eval_from_current_articles_cache_under_stage1_2_2_rules": false
+      },
+      "commercial_source_expansion_assessment": {
+        "ingestion_status": "METADATA_LICENSE_FEASIBILITY_ONLY__NO_LICENSE_RESTRICTED_INGESTION__NO_NETWORK",
+        "decision_matrix_summary": [
+          {
+            "source": "BindingDB full CC BY 4.0 direct-curated catalog beyond local Articles snapshot",
+            "license": "CC BY 4.0 direct-curated (exclude ChEMBL-imported/Taylor rows fail-closed)",
+            "commercial_usable_under_current_policy": true,
+            "ingestion_status": "NOT_INGESTED",
+            "yield": "UNKNOWN_NOT_LOCALLY_MEASURABLE",
+            "recommendation": "HIGHEST-PRIORITY owner-authorized acquisition + same funnel/recovery/3D/leakage/gate audit"
+          },
+          {
+            "source": "BindingDB Articles 202612 local snapshot (baseline)",
+            "license": "CC BY 4.0 direct-curated",
+            "commercial_usable_under_current_policy": true,
+            "ingestion_status": "BASELINE_ALREADY_INGESTED_STAGE1",
+            "yield": {
+              "tier_a_clean_groups_by_assay": {
+                "Kd": 5,
+                "Ki": 33
+              },
+              "tier_a_independent_eval_counts": {
+                "Kd": 1,
+                "Ki": 4
+              }
+            },
+            "recommendation": "Retain baseline; insufficient for N>=200 under governance"
+          },
+          {
+            "source": "ChEMBL",
+            "license": "CC BY-SA 3.0 (share-alike/derivative obligations)",
+            "commercial_usable_under_current_policy": false,
+            "ingestion_status": "NOT_INGESTED",
+            "yield": "UNKNOWN_NOT_INGESTED",
+            "recommendation": "Do NOT ingest under current whitelist; owner/legal review required"
+          },
+          {
+            "source": "BioLiP2 / BioLiP / HiQBind / PDBbind",
+            "license": "NC restrictions",
+            "commercial_usable_under_current_policy": false,
+            "ingestion_status": "NOT_INGESTED",
+            "yield": "UNKNOWN_NOT_INGESTED",
+            "recommendation": "Excluded fail-closed"
+          },
+          {
+            "source": "BindingMOAD / PLINDER",
+            "license": "UNKNOWN_NOT_DOCUMENTED_LOCALLY",
+            "commercial_usable_under_current_policy": false,
+            "ingestion_status": "NOT_INGESTED",
+            "yield": "UNKNOWN",
+            "recommendation": "Fail-closed not whitelisted; owner/legal review required"
+          },
+          {
+            "source": "RCSB PDB",
+            "license": "CC0 1.0",
+            "commercial_usable_under_current_policy": true,
+            "ingestion_status": "EXISTING_3D_STRUCTURE_SOURCE",
+            "yield": "No Kd/Ki affinity labels; structure-only",
+            "recommendation": "Continue as CC0 3D source"
+          }
+        ],
+        "concrete_recommendations": [
+          "Owner-authorized acquisition of full BindingDB CC BY 4.0 direct-curated catalog beyond local 93,709-row Articles subset (excluding ChEMBL-imported/Taylor rows via raw label audit), then same funnel audit/recovery, 3D CIF confirmation, binding-site ref extraction, prior-cohort leakage filtering, and unified split/gate verification; yield UNKNOWN until measured.",
+          "Do not weaken sequence/leakage/3D/split/gate rules; current exact-rule recovery is 0 and simulated construct/isoform recovery yields 0 clean new Tier-A groups under strict leakage filters.",
+          "Resolve 3D binding-site verification gaps: extract prior-side 3D contact reference sets (currently 0/5,084 PDBs) and candidate contact sets for missing/recovered target sequences (currently 116/123 candidate target sequences) before moving beyond PARTIAL_3D_SITE_UNVERIFIED.",
+          "Legal-cleared commercial source/license strategy: ChEMBL share-alike requires legal review; NC sources excluded; BindingMOAD/PLINDER license UNKNOWN; current commercial-clean affinity source is BindingDB CC BY 4.0 direct + RCSB CC0.",
+          "Do not expect N>=200 independent_eval Tier-A groups from current local BindingDB Articles cache alone under Stage 1.2.2 governance."
+        ]
+      }
+    },
+    "w2_rr7_chain_dissection": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.md"
+      ],
+      "raw_m8_sha256": "dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd",
+      "exact_counts": {
+        "total_hits": 73041,
+        "local_fident_ge_0.30": 54559,
+        "span_full_chain_597": 597,
+        "legacy_alnlen_full_chain_611": 611,
+        "legacy_full_not_span_full": 14,
+        "identical_sequence_hash_hits": 31,
+        "gap_inflated_total": 274,
+        "gap_inflated_fident_ge_0.30": 70,
+        "gap_inflated_legacy_full": 63,
+        "gap_inflated_span_full": 63,
+        "max_fident_all_hits": 1.0,
+        "max_fident_span_hits": 1.0
+      },
+      "cohort_mapping": {
+        "train_cohort": "R3.5-train-4269",
+        "train_sequences": 2853,
+        "eval_union_sequences": 632,
+        "eval_cohorts": [
+          "CASF-2016-285",
+          "PoseBusters-120",
+          "PB-Unseen-100",
+          "Sealed-R3-180",
+          "Sealed-R4-Drug-120",
+          "LIT-PCBA-10"
+        ]
+      },
+      "span_3x3_pair_matrix": {
+        "row_side": "train/query",
+        "col_side": "eval/target",
+        "role_order": [
+          "LIGAND_BINDING_CHAIN",
+          "AUXILIARY_NON_BINDING_CHAIN",
+          "UNKNOWN_STRUCTURE_MISSING"
+        ],
+        "matrix": {
+          "BINDING": {
+            "BINDING": 16,
+            "AUXILIARY": 0,
+            "UNKNOWN": 3
+          },
+          "AUXILIARY": {
+            "BINDING": 0,
+            "AUXILIARY": 0,
+            "UNKNOWN": 0
+          },
+          "UNKNOWN": {
+            "BINDING": 188,
+            "AUXILIARY": 0,
+            "UNKNOWN": 390
+          }
+        },
+        "sum": 597,
+        "symmetric_counts": {
+          "binding_binding": 16,
+          "binding_unknown_or_unknown_binding": 191,
+          "unknown_unknown": 390,
+          "auxiliary_any": 0
+        },
+        "legacy_611_matrix": {
+          "BINDING": {
+            "BINDING": 16,
+            "AUXILIARY": 0,
+            "UNKNOWN": 3
+          },
+          "AUXILIARY": {
+            "BINDING": 0,
+            "AUXILIARY": 0,
+            "UNKNOWN": 0
+          },
+          "UNKNOWN": {
+            "BINDING": 190,
+            "AUXILIARY": 0,
+            "UNKNOWN": 402
+          }
+        },
+        "expanded_occurrence_and_pdb_counts": {
+          "BINDING_BINDING": {
+            "span_pairs": 16,
+            "expanded_metadata_occurrence_pairs": 36,
+            "unique_metadata_train_pdbs": 11,
+            "unique_metadata_eval_pdbs": 16,
+            "expanded_local_3d_observation_pairs": 32,
+            "unique_local_3d_train_pdbs": 10,
+            "unique_local_3d_eval_pdbs": 16
+          },
+          "BINDING_UNKNOWN": {
+            "span_pairs": 3,
+            "expanded_metadata_occurrence_pairs": 7,
+            "unique_metadata_train_pdbs": 4,
+            "unique_metadata_eval_pdbs": 3,
+            "expanded_local_3d_observation_pairs": 0,
+            "unique_local_3d_train_pdbs": 4,
+            "unique_local_3d_eval_pdbs": 0
+          },
+          "UNKNOWN_BINDING": {
+            "span_pairs": 188,
+            "expanded_metadata_occurrence_pairs": 609,
+            "unique_metadata_train_pdbs": 145,
+            "unique_metadata_eval_pdbs": 63,
+            "expanded_local_3d_observation_pairs": 0,
+            "unique_local_3d_train_pdbs": 0,
+            "unique_local_3d_eval_pdbs": 76
+          },
+          "UNKNOWN_UNKNOWN": {
+            "span_pairs": 390,
+            "expanded_metadata_occurrence_pairs": 4152,
+            "unique_metadata_train_pdbs": 418,
+            "unique_metadata_eval_pdbs": 141,
+            "expanded_local_3d_observation_pairs": 0,
+            "unique_local_3d_train_pdbs": 0,
+            "unique_local_3d_eval_pdbs": 0
+          },
+          "overall_span_metadata_occurrence_pairs": 4804,
+          "overall_unique_metadata_train_pdbs": 525,
+          "overall_unique_metadata_eval_pdbs": 206
+        }
+      },
+      "local_3d_chain_role_classification": {
+        "local_3d_structures": 758,
+        "local_3d_structures_with_mapped_chains": 757,
+        "local_3d_sources": "458 G4 candidate CIFs (5UPJ unclassified) + 180 Sealed-R3 + 120 Sealed-R4 local receptor/ligand cases; 8AAU chain A unmatched",
+        "chain_observations": 1431,
+        "contacting_chain_observations": 1106,
+        "non_contact_chain_observations": 325,
+        "unique_local_pdbs": 755,
+        "prior_sequence_roles": {
+          "BINDING": 252,
+          "AUXILIARY": 14,
+          "UNKNOWN": 3188,
+          "mixed_role_sequences": 69
+        },
+        "span_597_unique_sequence_roles": {
+          "query_BINDING": 8,
+          "query_UNKNOWN": 301,
+          "target_BINDING": 57,
+          "target_UNKNOWN": 128,
+          "target_mixed": 12,
+          "pairs_with_mixed_role_sequence": 42
+        }
+      },
+      "day0_multimodal_audit": {
+        "auditable_sequence_pairs_both_sides_local_binding_chain_3d": 16,
+        "missing_or_unknown_pairs": 581,
+        "expanded_local_binding_chain_structure_pairs_audited": 30,
+        "sequence_pairs_binding_site_contact_identity_ge_0.40": 14,
+        "sequence_pairs_exact_inchikey": 7,
+        "sequence_pairs_exact_canonical_smiles": 7,
+        "sequence_pairs_ecfp4_tanimoto_ge_0.85": 7,
+        "expanded_local_pairs_contact_ge_0.40": 30,
+        "expanded_local_pairs_exact_ik_or_smiles_or_ecfp4": 12,
+        "max_contact_identity": 1.0,
+        "max_tanimoto": 1.0,
+        "ligand_descriptor_missing": 0,
+        "examples_exact_inchikey_ccds": [
+          "RAL",
+          "TOP",
+          "WYU",
+          "SIM",
+          "XM9",
+          "UEP"
+        ],
+        "caveat": "Results apply only to 16 both-side local 3D sequence pairs / 30 expanded local binding-chain structure pairs; no extrapolation to 581 UNKNOWN pairs."
+      },
+      "legacy_0_299401_reconciliation": {
+        "reconstructed_legacy_ref_sequences": 304,
+        "legacy_ref_composition": "184 unique CASF-2016-285 sequences + 120 additional Sealed-R3 metadata sequences",
+        "pb120_pb_unseen_skipped_reason": "legacy loader keys posebusters308_sequences as <PDB>_<LIG>; 308/308 contain '_', 0 match bare PDB IDs",
+        "sealed_r4_and_lit_pcba_absent_from_legacy_audit": true,
+        "legacy_eval_pdb_union": 685,
+        "rr7_eval_pdb_union": 815,
+        "legacy_eval_sequence_count": 304,
+        "rr7_eval_sequence_count": 632,
+        "span_pairs_target_in_legacy_304": 115,
+        "span_pairs_target_not_in_legacy_304": 482,
+        "span_pairs_target_not_in_legacy_breakdown": {
+          "PoseBusters-120": 176,
+          "PB-Unseen-100": 151,
+          "Sealed-R4-Drug-120": 146,
+          "LIT-PCBA-10": 9
+        },
+        "manifest_reproduction_of_0.299401": "Top manifest cases 5I5P/5IGA/5IZZ/6S00 vs ref_index 262 reproduce identity 0.299401; 3akm vs 1tow global identity 0.328244 but zero shared exact 4-mers so legacy 4-mer prefilter skipped it (manifest 0.267176).",
+        "claims": "Does NOT claim legacy arithmetic was wrong; does NOT claim R3.5 invalidated."
+      },
+      "RR7_ROOT_CAUSE_STATUS": "UNRESOLVED_MISSING_3D",
+      "root_cause_support": "581/597 (97.3199%) span pairs have any UNKNOWN_STRUCTURE_MISSING side (390 UU + 191 one-side B/one-side U); 16/597 (2.6801%) locally confirmed BINDING-BINDING; 0 auxiliary/B-A/A-A cells; missing local 3D is dominant limitation and no extrapolation to UNKNOWN pairs."
+    },
+    "w3_g6_priority_313_feasibility": {
+      "evidence": [
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_3_w3_g6_313_feasibility.md"
+      ],
+      "artifact_labels": {
+        "PROPOSED_V2_FEASIBILITY_ONLY": true,
+        "applied_to_stage1": false,
+        "applied_to_stage1_evidence": false,
+        "locked_v1_exists": false,
+        "vault_sealed": false,
+        "docking_runs_executed": 0,
+        "model_inferences_executed": 0,
+        "rmsd_evaluations_executed": 0
+      },
+      "scope_313": {
+        "base_lini_entries": 1012,
+        "symmetric_with_other_nonpoly": 529,
+        "no_other_nonpoly_within_5A": 229,
+        "only_solvent_or_buffer_within_5A": 84,
+        "priority_total": 313,
+        "overlap_between_229_and_84": 0,
+        "excluded_buckets": {
+          "solvent_or_buffer_and_other_within_5A": 68,
+          "only_non_solvent_other_within_5A": 148
+        },
+        "verified_against_stage1_2_1_evidence": true,
+        "missing_cifs": 0
+      },
+      "per_pocket_audit": {
+        "entries_checked": 313,
+        "status_ok": 313,
+        "parse_errors": 0,
+        "total_copies_audited": 761,
+        "copies_per_candidate_stats": {
+          "min": 2,
+          "median": 2,
+          "max": 11,
+          "mean": 2.4313099041533546
+        },
+        "pooled_vs_per_pocket": {
+          "pooled_229_no_other": {
+            "per_pocket_no_other": 229
+          },
+          "pooled_84_solvent_only": {
+            "per_pocket_no_other": 32,
+            "per_pocket_solvent_only": 52
+          }
+        },
+        "cleaner_than_pooled_count": 32,
+        "canonical_copy_buckets": {
+          "no_other_nonpoly_within_5A": 261,
+          "only_solvent_or_buffer_within_5A": 52
+        },
+        "canonical_selection_rule": "min over copies of (bucket_rank [no_other=0, only_solvent=1, non_solvent_other=2], n_nonsolvent_contact_residues, n_nonsolvent_contact_ccds, n_contact_residues, n_contact_ccds, chain_name, seqid_num, seqid_icode, copy_index)"
+      },
+      "posebusters": {
+        "version": "0.3.1",
+        "configs": [
+          "dock",
+          "redock"
+        ],
+        "crystal_protein_ligand_only": true,
+        "docking_or_inference_used": false,
+        "total_checked": 313,
+        "pass": 232,
+        "reject": 81,
+        "reject_reasons": {
+          "template_atom_mismatch": 47,
+          "pb_failed": 32,
+          "rdkit_sanitize_failed": 2
+        },
+        "by_stratum": {
+          "stratum_229_no_other_pooled": {
+            "n_checked": 229,
+            "pass": 169,
+            "reject": 60,
+            "reject_reasons": {
+              "template_atom_mismatch": 37,
+              "pb_failed": 21,
+              "rdkit_sanitize_failed": 2
+            }
+          },
+          "stratum_84_solvent_only_pooled": {
+            "n_checked": 84,
+            "pass": 63,
+            "reject": 21,
+            "reject_reasons": {
+              "template_atom_mismatch": 10,
+              "pb_failed": 11,
+              "rdkit_sanitize_failed": 0
+            }
+          }
+        },
+        "per_check_failure_breakdown_combined": {
+          "minimum_distance_to_protein": 62,
+          "volume_overlap_with_protein": 4,
+          "double_bond_flatness": 4,
+          "internal_energy": 2
+        }
+      },
+      "leakage_and_lit": {
+        "n_pb_pass": 232,
+        "pb_pass_by_stratum": {
+          "229_stratum": 169,
+          "84_stratum": 63
+        },
+        "pdb_id_overlap_count": 15,
+        "exact_ligand_overlap_count": 49,
+        "tanimoto_ge_0.85_count": 49,
+        "site_default_rejected_count": 44,
+        "site_short_rejected_count": 51,
+        "full_chain_local_rejected_count": 192,
+        "full_chain_short_rejected_count": 163,
+        "span_full_chain_rejected_count": 148,
+        "global_pairwise_rejected_count": 95,
+        "global_pairwise_aligned_pairs": 182,
+        "global_pairwise_max_identity": 1.0,
+        "lit_scan_rows_scanned": 1565523,
+        "lit_scan_invalid": 0,
+        "lit_scan_exact_hits": 22,
+        "lit_scan_tanimoto_ge_0.85_hits": 32,
+        "binding_site_3d_verification_status": "PARTIAL_3D_SITE_UNVERIFIED",
+        "binding_site_truth": "308 true crystal 3D site refs (VERIFIED_3D_CRYSTAL_COORDS) vs 4775 full-chain fallback refs (UNKNOWN); no certified 3D binding-site zero-leakage claim",
+        "g4_exclusion_pool_note": "/tmp/step11_stage1/g4_exclusion_pool.json absent at audit time; G4 exclusion enabled and verified via cached prior_cohorts G4-BindingDB-pool 17,075 PDB IDs + 1,810 ligands plus ref_full_map/ref_ligands subset checks; G4 vs non-G4 PDB overlap for new PB passes 9 vs 6 (0 both).",
+        "post_lit_rescued_clean_counts_by_mode": {
+          "default_47": {
+            "total": 22,
+            "stratum_229": 14,
+            "stratum_84": 8
+          },
+          "seq_id_mode_89": {
+            "total": 37,
+            "stratum_229": 24,
+            "stratum_84": 13
+          },
+          "global_pairwise_82": {
+            "total": 36,
+            "stratum_229": 24,
+            "stratum_84": 12
+          },
+          "span_sensitivity_A_120": {
+            "total": 43,
+            "stratum_229": 29,
+            "stratum_84": 14
+          },
+          "span_sensitivity_B_118": {
+            "total": 44,
+            "stratum_229": 29,
+            "stratum_84": 15
+          }
+        }
+      },
+      "independent_cluster_net_increment": {
+        "canonical_cluster_rule": "shared core.is_full_chain_hit(fident>=0.30, query/target span coverage>=0.80) on span-bearing full-chain sequences; undirected connected components via core",
+        "stage1_1_772_cluster_regression_reproduced": {
+          "unified_span": {
+            "clusters": 225,
+            "largest": 68
+          },
+          "local": {
+            "clusters": 58,
+            "largest": 603
+          },
+          "legacy_alnlen_diagnostic": {
+            "clusters": 223,
+            "largest": 68
+          }
+        },
+        "baselines": [
+          {
+            "baseline_key": "default_47",
+            "baseline_clean_count": 47,
+            "baseline_clusters": 15,
+            "rescued_clean_after_lit": 22,
+            "rescued_by_stratum": {
+              "229": 14,
+              "84": 8
+            },
+            "new_independent_clusters": 1,
+            "new_clusters_by_stratum": {
+              "229_only": 0,
+              "84_only": 0,
+              "mixed": 1
+            },
+            "total_clusters_after_union": 16,
+            "delivered_clean_total": 69,
+            "deficit_to_150_clusters": 134,
+            "verdict": "DOES_NOT_REACH"
+          },
+          {
+            "baseline_key": "seq_id_mode_89",
+            "baseline_clean_count": 89,
+            "baseline_clusters": 35,
+            "rescued_clean_after_lit": 37,
+            "rescued_by_stratum": {
+              "229": 24,
+              "84": 13
+            },
+            "new_independent_clusters": 10,
+            "new_clusters_by_stratum": {
+              "229_only": 6,
+              "84_only": 3,
+              "mixed": 1
+            },
+            "total_clusters_after_union": 45,
+            "delivered_clean_total": 126,
+            "deficit_to_150_clusters": 105,
+            "verdict": "DOES_NOT_REACH"
+          },
+          {
+            "baseline_key": "global_pairwise_82",
+            "baseline_clean_count": 82,
+            "baseline_clusters": 33,
+            "rescued_clean_after_lit": 36,
+            "rescued_by_stratum": {
+              "229": 24,
+              "84": 12
+            },
+            "new_independent_clusters": 9,
+            "new_clusters_by_stratum": {
+              "229_only": 6,
+              "84_only": 2,
+              "mixed": 1
+            },
+            "total_clusters_after_union": 42,
+            "delivered_clean_total": 118,
+            "deficit_to_150_clusters": 108,
+            "verdict": "DOES_NOT_REACH"
+          },
+          {
+            "baseline_key": "span_sensitivity_A_120",
+            "baseline_clean_count": 120,
+            "baseline_clusters": 46,
+            "rescued_clean_after_lit": 43,
+            "rescued_by_stratum": {
+              "229": 29,
+              "84": 14
+            },
+            "new_independent_clusters": 14,
+            "new_clusters_by_stratum": {
+              "229_only": 9,
+              "84_only": 4,
+              "mixed": 1
+            },
+            "total_clusters_after_union": 60,
+            "delivered_clean_total": 163,
+            "deficit_to_150_clusters": 90,
+            "verdict": "DOES_NOT_REACH"
+          },
+          {
+            "baseline_key": "span_sensitivity_B_118",
+            "baseline_clean_count": 118,
+            "baseline_clusters": 47,
+            "rescued_clean_after_lit": 44,
+            "rescued_by_stratum": {
+              "229": 29,
+              "84": 15
+            },
+            "new_independent_clusters": 15,
+            "new_clusters_by_stratum": {
+              "229_only": 9,
+              "84_only": 5,
+              "mixed": 1
+            },
+            "total_clusters_after_union": 62,
+            "delivered_clean_total": 162,
+            "deficit_to_150_clusters": 88,
+            "verdict": "DOES_NOT_REACH"
+          }
+        ],
+        "overall_verdict": "DOES_NOT_CLOSE_150_INDEPENDENT_CLUSTER_GAP_UNDER_ANY_BASELINE",
+        "any_baseline_reaches_150_independent_clusters": false,
+        "exact_cluster_deficits_by_baseline": {
+          "default_47": 134,
+          "seq_id_mode_89": 105,
+          "global_pairwise_82": 108,
+          "span_sensitivity_A_120": 90,
+          "span_sensitivity_B_118": 88
+        },
+        "delivered_total_clusters_by_baseline": {
+          "default_47": 16,
+          "seq_id_mode_89": 45,
+          "global_pairwise_82": 42,
+          "span_sensitivity_A_120": 60,
+          "span_sensitivity_B_118": 62
+        },
+        "delivered_total_clusters_range": {
+          "min": 16,
+          "max": 62
+        },
+        "target": 150
+      }
+    }
+  },
+  "go_no_go_options": {
+    "stage2_training": {
+      "authorized": false,
+      "recommendation": "NO-GO",
+      "rationale": "G4 Tier-A Strict remains BLOCKED and G6 Sealed-R5 Lock-1 remains BLOCKED; no training/R4.1/Stage 2 authorization; all claim flags False."
+    },
+    "g4_tier_a_official_promotion": {
+      "authorized": false,
+      "recommendation": "NO-GO / BLOCKED",
+      "rationale": "Current local BindingDB Articles cache: exact-rule recovery 0; simulated construct/isoform recovery 0 clean new Tier-A groups after leakage; projected Tier-A eval Kd=1/Ki=4 <200; binding-site 3D coverage PARTIAL_3D_SITE_UNVERIFIED (116/123 contacts; prior 3D refs 0/5084)."
+    },
+    "g6_sealed_r5_lock1_sealing": {
+      "authorized": false,
+      "recommendation": "NO-GO / BLOCKED",
+      "rationale": "Frozen-protocol clean counts 47/89/82 <100; priority-313 Protocol v2 feasibility yields at most 60 total independent clusters (deficit 90) under span-A / 16 under default (deficit 134), all below 150; binding-site 3D status PARTIAL_3D_SITE_UNVERIFIED; locked_v1 absent, zero docking/scoring/RMSD."
+    },
+    "protocol_v2_priority_313": {
+      "authorized": false,
+      "recommendation": "NO-GO for closing >=150 independent cluster gap",
+      "rationale": "Under proposed per-pocket/canonical-copy feasibility only: 313 = 229+84; PB 232 pass/81 reject; PB-pass rescued clean after LIT 22/37/36/43/44 across baselines; new independent clusters 1/10/9/14/15; total clusters 16/45/42/60/62 vs target 150; deficits 134/105/108/90/88. Not applied to Stage 1."
+    },
+    "research_next_steps": {
+      "recommendation": "CONDITIONAL_GO for owner-authorized data/3D/legal work only; NO-GO for rule weakening or restricted ingestion",
+      "options": [
+        "GO (owner-authorized): acquire full BindingDB CC BY 4.0 direct-curated catalog beyond local Articles snapshot (exclude ChEMBL/Taylor rows fail-closed), then run identical funnel/recovery/3D/leakage/unified-split/gate pipeline; yield UNKNOWN until measured.",
+        "GO (owner-authorized): extract/persist prior-side 3D contact reference sets (currently 0/5,084 PDBs) and missing candidate/recovered binding-site contact sets to resolve PARTIAL_3D_SITE_UNVERIFIED and RR7 UNRESOLVED_MISSING_3D; no new downloads executed in Stage 1.3.",
+        "GO: legal/licensing review of ChEMBL CC BY-SA 3.0 share-alike obligations and BindingMOAD/PLINDER unknown terms; NC sources (BioLiP/BioLiP2/HiQBind/PDBbind) remain excluded; RCSB CC0 remains structure source.",
+        "NO-GO: do not weaken sequence/leakage/3D/split/gate rules; do not enter Stage 2; do not seal Sealed-R5; do not ingest restricted sources; do not treat RR7 as resolved until missing 3D is addressed.",
+        "For G6 Protocol v2: 313 pool alone is insufficient; even with owner-approved protocol change, larger candidate source/acquisition is required to approach 150 independent clusters; keep current frozen Lock-1 BLOCKED until then."
+      ]
+    }
+  },
+  "coordinator_verification": {
+    "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
+    "pytest_passed": 231,
+    "pytest_failed": 0,
+    "pytest_skipped": 1,
+    "pytest_skip_reason": "pre-existing conditional skip (old locked_v1 absence as expected)",
+    "ruff_changed_and_stage1_python": "All checks passed (0 errors)",
+    "git_diff_check": "clean (base and origin/main ranges)",
+    "repository_hygiene": {
+      "command": "python3 tools/check_repository_hygiene.py --base origin/main --head HEAD",
+      "status": "pass",
+      "changed_count": 53
+    },
+    "zero_torch_import_probe": "PASS for all 3 new Stage 1.3 scripts with sys.modules['torch']=None",
+    "protected_and_frozen_diff": 0,
+    "existing_stage1_evidence_untouched": true,
+    "locked_v1_absent": true,
+    "main_still_at": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+    "workers_alive": true
+  },
+  "evidence_files_stage1_3": {
+    "w1_json_bytes": 100537,
+    "w1_md_bytes": 25701,
+    "w2_json_bytes": 1025039,
+    "w2_md_bytes": 16093,
+    "w3_json_bytes": 204772,
+    "w3_md_bytes": 36831,
+    "all_claim_flags_false": true,
+    "all_under_2_mib": true
+  },
+  "residual_risks_and_unknowns": [
+    "Stage 2 training and any Sealed-R5 docking/scoring/RMSD/sealing remain NO-GO and unauthorized; all 5 claim flags remain False.",
+    "G4: exact-rule recovery from current BindingDB Articles cache is 0; simulated construct/isoform recovery yields 0 clean new Tier-A groups after existing leakage filters; full BindingDB CC BY 4.0 direct-catalog yield is UNKNOWN until owner-authorized acquisition; binding-site 3D verification is PARTIAL_3D_SITE_UNVERIFIED (prior 3D refs 0/5,084; candidate contact sets 116/123) and must be closed before promotion.",
+    "RR7: root cause UNRESOLVED_MISSING_3D because 581/597 (97.32%) span pairs have at least one side without local 3D structures; 16/597 locally confirmed BINDING-BINDING, 0 auxiliary cells; legacy 0.299401 reconciled to restricted 304-sequence population (skipping PB-120/PB-Unseen due <PDB>_<LIG> key mismatch and absent Sealed-R4/LIT); not claimed arithmetic error or R3.5 invalidation.",
+    "W1 false-rejection rates are exact relative to declared MMseqs2 sensitivity (min-seq-id 0.25, s=7.5) over dropped records' own ligand-matched PDB polymer sequences; short-chain only PDB occurrences (81 records) excluded from alignment; plausible rejection is not proven recoverability under governance.",
+    "G6 priority-313 feasibility is PROPOSED_V2_FEASIBILITY_ONLY, not applied to Stage 1: per-pocket canonical copy resolves 32/84 solvent-only pooled cases to clean copies; PB 232 pass; rescued clean 22/37/36/43/44; best total independent clusters 62 (span-B) vs target 150 => deficit 88; binding-site 3D remains PARTIAL_3D_SITE_UNVERIFIED; G4 exclusion /tmp pool absent at audit time but cached 17,075 PDB/1,810-ligand exclusion verified.",
+    "Temporary files /tmp/step11_stage1/mmseqs_ready.json and /tmp/step11_stage1/g4_exclusion_pool.json were absent at Stage 1.3 audit time after tmp cleanup; workers verified equivalent frozen attestation evidence/cached prior_cohorts G4 pool hashes; owner should persist these handoff artifacts under durable cache if future stages require them.",
+    "Local-only integration branch research/step11-stage1-3-discovery was not merged into main, not pushed, and no PR/tag was created; main remains f4b84b921; all three resident workers remain alive."
+  ]
+}

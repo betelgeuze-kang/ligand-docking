@@ -1,0 +1,2143 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_5_r35_overlap_summary/1.0.0",
+  "stage": "STEP11_STAGE1_5_R35_OVERLAP_AND_PURGE_AUDIT",
+  "decision": "STAGE_1_5_COMPLETE__BB_OVERLAP_NOT_DETECTED_POOLED_SUPERIORITY_NOT_ESTABLISHED__RR7_OVERLAP_196_OF_815_EVAL_PDBS__PURGED_R35_CONDITIONALLY_VIABLE_WITH_P4__UNIFIED_G6_SINGLE_POLICY_MAX_66_UNION_68_BELOW_150__NO_GO_STAGE2",
+  "base_commit": "2b09102eb7584894a54944a5f566873284a1dcc7",
+  "base_branch": "research/step11-stage1-4-discovery",
+  "integration_branch": "research/step11-stage1-5-r35-overlap",
+  "local_only": true,
+  "pushed": false,
+  "pull_request_created": false,
+  "tag_created": false,
+  "main_untouched_commit": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+  "stage1_4_branch_untouched_commit": "2b09102eb7584894a54944a5f566873284a1dcc7",
+  "stage1_3_branch_untouched_commit": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
+  "version": "v0.13.0-beta",
+  "G4_STATUS": "BLOCKED",
+  "G6_STATUS": "BLOCKED",
+  "STAGE2_TRAINING_AUTHORIZED": false,
+  "stage2_training_authorized": false,
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "hard_boundaries_verified": {
+    "new_docking_runs": 0,
+    "gpu_jobs": 0,
+    "model_training_or_retraining_runs": 0,
+    "sealed_r5_vault_created_or_evaluated": false,
+    "locked_v1_exists": false,
+    "torch_imported": false,
+    "zero_torch_runtime": true,
+    "protected_or_frozen_files_modified": 0,
+    "benchmark_card_or_stage1_manifests_modified": 0,
+    "raw_data_or_downloads_in_git": false,
+    "remote_push_pr_tag": false,
+    "stage2_entered": false,
+    "workers_alive_after_completion": true
+  },
+  "worker_provenance": {
+    "w1_io_physics": {
+      "branch": "w1/step11-stage1-5-r35-raw-map",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1",
+      "code_commit": "0a7ee28a91901ee387a52a7e00f6a2e17794f95c",
+      "evidence_commit": "9f547ce64ee2b37991ff805ff7a417eaf20e3769",
+      "merge_commit": "8ba4e1c1ca18ea753c15b0dfdbe89eb9461e1df6",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_5_r35_raw_inventory.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w1_r35_raw_map.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w1_r35_raw_map.md",
+        "tests/unit/test_step11_stage1_5_w1_r35_raw_map.py"
+      ],
+      "tests_passed": 8
+    },
+    "w2_api_ops": {
+      "branch": "w2/step11-stage1-5-r35-stratification",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+      "code_commit": "8b85af6348bbdc080f60363288c9d65522f46ee8",
+      "evidence_commit": "15725c00ba9bd030feda90a91abf9135ef562dc9",
+      "merge_commit": "c6050ad55bccb09768be96929aa64ec505d1fc55",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_5_r35_stratification.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w2_r35_stratification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w2_r35_stratification.md",
+        "tests/unit/test_step11_stage1_5_w2_r35_stratification.py"
+      ],
+      "tests_passed": 14,
+      "p1_remediation": [
+        "P1-02",
+        "P1-03",
+        "P1-04"
+      ]
+    },
+    "w3_viewer_native": {
+      "branch": "w3/step11-stage1-5-train-purge-g6-union",
+      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+      "code_commit": "b1fb9c6b0d94f26663a40ae3f38dda4284f4996e",
+      "evidence_commit": "1ab24092860f9a326fe54bf44b66cdc7e208c42f",
+      "merge_commit": "320d7919cc87640233d54e6be88e7ab2538b9bd9",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_stage1_5_train_purge_and_g6_union.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w3_train_purge_g6_union.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_5_w3_train_purge_g6_union.md",
+        "tests/unit/test_step11_stage1_5_w3_train_purge_g6_union.py"
+      ],
+      "tests_passed": 9,
+      "p1_remediation": [
+        "P1-05",
+        "P1-06"
+      ]
+    }
+  },
+  "raw_prediction_inventory_and_rr7_join": {
+    "canonical_dataset": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/canonical_r35_rr7_cases.json",
+      "sha256": "601faae8a5265ac8df66033cc14e501fa1a4618b9e70872146f97e0914d4804f",
+      "bytes": 4052410,
+      "case_count": 900,
+      "cohort_case_counts": {
+        "CASF-2016": 285,
+        "CASF-85": 85,
+        "LIT-PCBA": 10,
+        "PB-120": 120,
+        "PB-Unseen-100": 100,
+        "Sealed-R3": 180,
+        "Sealed-R4-Drug": 120
+      },
+      "raw_data_in_git": false,
+      "claim_flags_all_false": true
+    },
+    "cohort_availability": {
+      "CASF-85": {
+        "status": "PAIRED_AVAILABLE",
+        "N": 85,
+        "betelgeuze_top1_k": 45,
+        "smina_top1_k": 47,
+        "betelgeuze_pb_chem_valid_k": 85,
+        "betelgeuze_median_rmsd": 1.943103,
+        "smina_median_rmsd": 1.807036,
+        "sealed_card_match": true
+      },
+      "CASF-2016": {
+        "status": "RAW_PREDICTIONS_MISSING",
+        "N": 285,
+        "searched_path_count": 14,
+        "note": "No full N=285 raw per-case predictions found; only partial WaveA 25-case diagnostic and aggregate Wave10B summary exist; fail-closed null metrics, no fabrication/extrapolation."
+      },
+      "PB-120": {
+        "status": "PAIRED_AVAILABLE",
+        "N": 120,
+        "betelgeuze_top1_k": 86,
+        "smina_top1_k": 74,
+        "betelgeuze_pb_chem_valid_k": 120,
+        "betelgeuze_median_rmsd": 1.2332,
+        "smina_median_rmsd": 1.4095,
+        "sealed_card_match": true
+      },
+      "PB-Unseen-100": {
+        "status": "PAIRED_AVAILABLE",
+        "N": 100,
+        "betelgeuze_top1_k": 55,
+        "smina_top1_k": 46,
+        "betelgeuze_pb_chem_valid_k": 100,
+        "betelgeuze_median_rmsd": 1.8064,
+        "smina_median_rmsd": 2.0996,
+        "sealed_card_match": true
+      },
+      "Sealed-R3": {
+        "status": "PAIRED_AVAILABLE",
+        "N": 180,
+        "betelgeuze_top1_k": 87,
+        "smina_top1_k": 81,
+        "betelgeuze_pb_chem_valid_k": 180,
+        "source_a_n41": {
+          "betelgeuze_top1_k": 30,
+          "smina_top1_k": 27,
+          "best_pol_le_2A_k": 38
+        },
+        "source_b_n52": {
+          "betelgeuze_top1_k": 37,
+          "smina_top1_k": 35,
+          "best_pol_le_2A_k": 44
+        },
+        "source_c_n87": {
+          "betelgeuze_top1_k": 20,
+          "smina_top1_k": 19,
+          "best_pol_le_2A_k": 54
+        },
+        "sealed_card_match": true
+      },
+      "Sealed-R4-Drug": {
+        "status": "PAIRED_AVAILABLE",
+        "N": 120,
+        "betelgeuze_top1_k": 62,
+        "smina_top1_k": 47,
+        "betelgeuze_pb_chem_valid_k": 119,
+        "betelgeuze_median_rmsd": 1.8329,
+        "smina_median_rmsd": 2.5619,
+        "discordant": {
+          "betelgeuze_only_win": 22,
+          "smina_only_win": 7
+        },
+        "mcnemar_exact_two_sided_p": 0.008130058646,
+        "speed_ratio": 4.0436,
+        "best_pol_field_absent_fail_closed_null": true,
+        "sealed_card_match": true
+      },
+      "LIT-PCBA": {
+        "status": "RAW_PREDICTIONS_MISSING",
+        "targets_manifest": 10,
+        "reduced_targets": 5,
+        "searched_path_count": 12,
+        "note": "Persistent LIT tree has labels/receptors/prepared SDFs/manifest only; no raw per-ligand predictions; exact RR7 context: any-span PDBs [1fap,4jpg,6b73], B-B overlap targets [1fap,4jpg], ligand-similar [1fap]; cannot stratify with/without overlapping targets without fabrication."
+      }
+    },
+    "card_verification": {
+      "raw_vs_card_checks": 68,
+      "all_match": true,
+      "pools": {
+        "DRUG_LIKE_SEALED_398": {
+          "composition": "CASF-85(85)+PB-120(120)+PB-Unseen-100(100)+Sealed-R3 Sources A+B(93); excludes Source C(87)",
+          "N": 398,
+          "betelgeuze_top1_k": 253,
+          "smina_top1_k": 229,
+          "best_pol_le_2A_k": 334,
+          "betelgeuze_pb_chem_valid_k": 398
+        },
+        "ALL4_SEALED_485": {
+          "composition": "Sealed-R3(180)+CASF-85(85)+PB-120(120)+PB-Unseen-100(100)",
+          "N": 485,
+          "betelgeuze_top1_k": 273,
+          "smina_top1_k": 248,
+          "best_pol_le_2A_k": 388,
+          "betelgeuze_pb_chem_valid_k": 485
+        },
+        "DRUG_LIKE_4COHORT_425": {
+          "composition": "CASF-85(85)+PB-120(120)+PB-Unseen-100(100)+Sealed-R4-Drug(120); explicitly NOT sealed N=398 pooled set",
+          "N": 425,
+          "betelgeuze_top1_k": 248,
+          "smina_top1_k": 214,
+          "betelgeuze_pb_chem_valid_k": 424
+        }
+      },
+      "notes": [
+        "Raw smina top1_rmsd<=2.0 differs from card PB-Valid&<=2A for PB-120 (75 vs 74), PB-Unseen-100 (47 vs 46), Sealed-R4-Drug (51 vs 47) because card requires pb_valid_and_le2; card matches pb_valid_and_le2 exactly.",
+        "Authoritative raw files selected and hashes recorded; duplicate/legacy conflicts documented (unscrambled 4R3-PairNN vs legacy stage4_r3 eval vs stage2 legacy; R4 invalid first attempt excluded)."
+      ]
+    },
+    "rr7_overlap_join": {
+      "reference_span_pairs": 597,
+      "binding_binding_pairs": 570,
+      "max_dir_contact_identity_ge_0_40_pairs": 519,
+      "strict_bidir_contact_identity_ge_0_40_pairs": 460,
+      "ligand_same_or_similar_pairs": 54,
+      "ligand_exact_inchikey_pairs": 52,
+      "ligand_exact_canonical_smiles_pairs": 52,
+      "ligand_ecfp4_ge_0_85_pairs": 54,
+      "non_bb_only_overlap_pairs": 12,
+      "unknown_side_pairs": 15,
+      "eval_union_pdbs": 815,
+      "eval_union_strata_counts": {
+        "UNKNOWN_SEPARATE": 13,
+        "BB_OVERLAP": 191,
+        "BB_CLEAN": 611
+      },
+      "bb_clean_breakdown": {
+        "with_non_bb_only_overlap": 2,
+        "without_non_bb_only_overlap_truly_clean": 609
+      },
+      "bb_overlap_including_unknown_cooccurrence": 196,
+      "unknown_not_bb_eval_pdbs": 8,
+      "unknown_and_bb_cooccurrence_eval_pdbs": 5,
+      "unknown_bb_cooccurrence_pdbs": [
+        "6ysp",
+        "7cl8",
+        "7kb1",
+        "7nlv",
+        "9jkz"
+      ],
+      "non_bb_only_overlap_pdbs": [
+        "6b73",
+        "7n4n"
+      ],
+      "per_cohort_rr7_flags_unique_eval_pdbs": {
+        "CASF-2016": {
+          "any_span": 46,
+          "bb_overlap_incl_unknown_cooccurrence": 40,
+          "unknown_separate": 6,
+          "bb_overlap_mutex": 35,
+          "bb_clean": 244,
+          "non_bb_only": 0,
+          "maxdir": 35,
+          "bidir": 29,
+          "ligand_similar": 0
+        },
+        "CASF-85": {
+          "any_span": 16,
+          "bb_overlap_incl_unknown_cooccurrence": 15,
+          "unknown_separate": 1,
+          "bb_overlap_mutex": 15,
+          "bb_clean": 69,
+          "non_bb_only": 0,
+          "maxdir": 12,
+          "bidir": 11,
+          "ligand_similar": 0
+        },
+        "PB-120": {
+          "any_span": 54,
+          "bb_overlap_incl_unknown_cooccurrence": 52,
+          "unknown_separate": 5,
+          "bb_overlap_mutex": 48,
+          "bb_clean": 67,
+          "non_bb_only": 1,
+          "maxdir": 52,
+          "bidir": 49,
+          "ligand_similar": 20
+        },
+        "PB-Unseen-100": {
+          "any_span": 44,
+          "bb_overlap_incl_unknown_cooccurrence": 43,
+          "unknown_separate": 1,
+          "bb_overlap_mutex": 43,
+          "bb_clean": 56,
+          "non_bb_only": 0,
+          "maxdir": 42,
+          "bidir": 39,
+          "ligand_similar": 13
+        },
+        "Sealed-R3": {
+          "any_span": 16,
+          "bb_overlap_incl_unknown_cooccurrence": 16,
+          "unknown_separate": 0,
+          "bb_overlap_mutex": 16,
+          "bb_clean": 164,
+          "non_bb_only": 0,
+          "maxdir": 15,
+          "bidir": 10,
+          "ligand_similar": 0
+        },
+        "Sealed-R4-Drug": {
+          "any_span": 43,
+          "bb_overlap_incl_unknown_cooccurrence": 43,
+          "unknown_separate": 1,
+          "bb_overlap_mutex": 42,
+          "bb_clean": 77,
+          "non_bb_only": 0,
+          "maxdir": 41,
+          "bidir": 38,
+          "ligand_similar": 8
+        },
+        "LIT-PCBA": {
+          "any_span": 3,
+          "bb_overlap_incl_unknown_cooccurrence": 2,
+          "unknown_separate": 0,
+          "bb_overlap_mutex": 2,
+          "bb_clean": 8,
+          "non_bb_only": 1,
+          "maxdir": 2,
+          "bidir": 2,
+          "ligand_similar": 1
+        }
+      },
+      "coordinator_cross_check_w1_vs_w2": "PASS 0 discrepancies: CASF-85 85/1/15/69; PB-120 120/5/48/67; PB-Unseen-100 100/1/43/56; Sealed-R3 180/0/16/164; Sealed-R4-Drug 120/1/42/77 (N/UNKNOWN_SEPARATE/BB_OVERLAP/BB_CLEAN); union 815/13/191/611; site/ligand known-row counts also match after UNKNOWN_SEPARATE priority."
+    }
+  },
+  "stratified_performance_results": {
+    "all_original_sealed_reproduction": {
+      "CASF-85": {
+        "N": 85,
+        "betelgeuze_top1_k": 45,
+        "smina_top1_k": 47,
+        "delta_pp": -2.352941,
+        "mcnemar_p": 0.831811904907
+      },
+      "PB-120": {
+        "N": 120,
+        "betelgeuze_top1_k": 86,
+        "smina_top1_k": 74,
+        "delta_pp": 10.0,
+        "mcnemar_p": 0.050102459732
+      },
+      "PB-Unseen-100": {
+        "N": 100,
+        "betelgeuze_top1_k": 55,
+        "smina_top1_k": 46,
+        "delta_pp": 9.0,
+        "mcnemar_p": 0.136045947671
+      },
+      "Sealed-R3": {
+        "N": 180,
+        "betelgeuze_top1_k": 87,
+        "smina_top1_k": 81,
+        "delta_pp": 3.333333,
+        "mcnemar_p": 0.344928450882
+      },
+      "Sealed-R4-Drug": {
+        "N": 120,
+        "betelgeuze_top1_k": 62,
+        "smina_top1_k": 47,
+        "delta_pp": 12.5,
+        "mcnemar_p": 0.008130058646
+      },
+      "DRUG_LIKE_SEALED_398": {
+        "N": 398,
+        "betelgeuze_top1_k": 253,
+        "smina_top1_k": 229,
+        "delta_pp": 6.030151,
+        "mcnemar_p": 0.020978735678
+      },
+      "DRUG_LIKE_4COHORT_425": {
+        "N": 425,
+        "betelgeuze_top1_k": 248,
+        "smina_top1_k": 214,
+        "delta_pp": 8.0
+      },
+      "ALL4_SEALED_485": {
+        "N": 485,
+        "betelgeuze_top1_k": 273,
+        "smina_top1_k": 248,
+        "delta_pp": 5.154639,
+        "mcnemar_p": 0.022297954802
+      }
+    },
+    "pooled_strata_drug_like_sealed_398": {
+      "BB_OVERLAP": {
+        "N": 122,
+        "betelgeuze": "82/122 = 67.213%",
+        "smina": "66/122 = 54.098%",
+        "delta_pp": 13.114754,
+        "discordant": {
+          "betelgeuze_only_win": 23,
+          "smina_only_win": 7
+        },
+        "mcnemar_p": 0.00522287935
+      },
+      "BB_CLEAN": {
+        "N": 269,
+        "betelgeuze": "166/269 = 61.710%",
+        "smina": "158/269 = 58.736%",
+        "delta_pp": 2.973978,
+        "discordant": {
+          "betelgeuze_only_win": 39,
+          "smina_only_win": 31
+        },
+        "mcnemar_p": 0.402963075046,
+        "fisher_p": 0.537539634869,
+        "significant_positive": false
+      },
+      "UNKNOWN_SEPARATE": {
+        "N": 7,
+        "betelgeuze": "5/7",
+        "smina": "5/7",
+        "delta_pp": 0.0,
+        "mcnemar_p": 1.0
+      },
+      "SITE_GE_040_BIDIR": {
+        "N": 106,
+        "betelgeuze": "71/106 = 66.981%",
+        "smina": "58/106 = 54.717%",
+        "delta_pp": 12.264151,
+        "mcnemar_p": 0.019157290459
+      },
+      "SITE_CLEAN_BIDIR": {
+        "N": 285,
+        "betelgeuze": "177/285 = 62.105%",
+        "smina": "166/285 = 58.246%",
+        "delta_pp": 3.859649,
+        "mcnemar_p": 0.241644723141,
+        "fisher_p": 0.392234621304,
+        "significant_positive": false
+      },
+      "SITE_GE_040_MAXDIR": {
+        "N": 117,
+        "betelgeuze": "80/117 = 68.376%",
+        "smina": "65/117 = 55.556%",
+        "delta_pp": 12.820513,
+        "mcnemar_p": 0.008130058646
+      },
+      "SITE_CLEAN_MAXDIR": {
+        "N": 274,
+        "betelgeuze": "168/274 = 61.314%",
+        "smina": "159/274 = 58.029%",
+        "delta_pp": 3.284672,
+        "mcnemar_p": 0.34247099842
+      },
+      "LIGAND_SIMILAR": {
+        "N": 32,
+        "betelgeuze": "21/32 = 65.625%",
+        "smina": "16/32 = 50.0%",
+        "delta_pp": 15.625,
+        "mcnemar_p": 0.1796875
+      },
+      "LIGAND_CLEAN": {
+        "N": 359,
+        "betelgeuze": "227/359 = 63.231%",
+        "smina": "208/359 = 57.939%",
+        "delta_pp": 5.292479,
+        "mcnemar_p": 0.05857352841
+      }
+    },
+    "pooled_strata_all4_sealed_485": {
+      "BB_OVERLAP": {
+        "N": 122,
+        "betelgeuze": "82/122 = 67.213%",
+        "smina": "66/122 = 54.098%",
+        "delta_pp": 13.114754,
+        "mcnemar_p": 0.00522287935
+      },
+      "BB_CLEAN": {
+        "N": 356,
+        "betelgeuze": "186/356 = 52.247%",
+        "smina": "177/356 = 49.719%",
+        "delta_pp": 2.52809,
+        "discordant": {
+          "betelgeuze_only_win": 45,
+          "smina_only_win": 36
+        },
+        "mcnemar_p": 0.374174417605,
+        "fisher_p": 0.548709155002,
+        "significant_positive": false
+      },
+      "SITE_CLEAN_BIDIR": {
+        "N": 372,
+        "betelgeuze": "197/372 = 52.957%",
+        "smina": "185/372 = 49.731%",
+        "delta_pp": 3.225806,
+        "mcnemar_p": 0.229864406969,
+        "fisher_p": 0.419771245692,
+        "significant_positive": false
+      }
+    },
+    "pooled_strata_drug_like_4cohort_425": {
+      "BB_CLEAN": {
+        "N": 269,
+        "betelgeuze": "152/269 = 56.506%",
+        "smina": "139/269 = 51.673%",
+        "delta_pp": 4.832714,
+        "mcnemar_p": 0.159711683118,
+        "fisher_p": 0.299176026271,
+        "significant_positive": false
+      },
+      "SITE_CLEAN_BIDIR": {
+        "N": 284,
+        "betelgeuze": "159/284 = 55.986%",
+        "smina": "145/284 = 51.056%",
+        "delta_pp": 4.929577,
+        "mcnemar_p": 0.130177680319,
+        "fisher_p": 0.274094892173,
+        "significant_positive": false
+      }
+    },
+    "per_cohort_clean_strata": {
+      "CASF-85": {
+        "BB_CLEAN": {
+          "N": 69,
+          "betelgeuze": "38/69 = 55.072%",
+          "smina": "42/69 = 60.870%",
+          "delta_pp": -5.797101,
+          "mcnemar_p": 0.480682373047
+        },
+        "SITE_CLEAN_BIDIR": {
+          "N": 73,
+          "betelgeuze": "40/73 = 54.795%",
+          "smina": "44/73 = 60.274%",
+          "delta_pp": -5.479452,
+          "mcnemar_p": 0.480682373047
+        },
+        "BB_OVERLAP_NOT_DETECTED": {
+          "N": 69,
+          "betelgeuze": "38/69 = 55.072%",
+          "smina": "42/69 = 60.870%",
+          "delta_pp": -5.797101,
+          "mcnemar_p": 0.480682373047,
+          "legacy_alias": "BB_CLEAN"
+        }
+      },
+      "PB-120": {
+        "BB_CLEAN": {
+          "N": 67,
+          "betelgeuze": "47/67 = 70.149%",
+          "smina": "40/67 = 59.701%",
+          "delta_pp": 10.447761,
+          "mcnemar_p": 0.210039615631
+        },
+        "SITE_CLEAN_BIDIR": {
+          "N": 69,
+          "betelgeuze": "49/69 = 71.014%",
+          "smina": "42/69 = 60.870%",
+          "delta_pp": 10.144928,
+          "mcnemar_p": 0.210039615631
+        },
+        "BB_OVERLAP_NOT_DETECTED": {
+          "N": 67,
+          "betelgeuze": "47/67 = 70.149%",
+          "smina": "40/67 = 59.701%",
+          "delta_pp": 10.447761,
+          "mcnemar_p": 0.210039615631,
+          "legacy_alias": "BB_CLEAN"
+        }
+      },
+      "PB-Unseen-100": {
+        "BB_CLEAN": {
+          "N": 56,
+          "betelgeuze": "27/56 = 48.214%",
+          "smina": "27/56 = 48.214%",
+          "delta_pp": 0.0,
+          "mcnemar_p": 1.0
+        },
+        "SITE_CLEAN_BIDIR": {
+          "N": 60,
+          "betelgeuze": "28/60 = 46.667%",
+          "smina": "27/60 = 45.0%",
+          "delta_pp": 1.666667,
+          "mcnemar_p": 1.0
+        },
+        "BB_OVERLAP_NOT_DETECTED": {
+          "N": 56,
+          "betelgeuze": "27/56 = 48.214%",
+          "smina": "27/56 = 48.214%",
+          "delta_pp": 0.0,
+          "mcnemar_p": 1.0,
+          "legacy_alias": "BB_CLEAN"
+        }
+      },
+      "Sealed-R3": {
+        "BB_CLEAN": {
+          "N": 164,
+          "betelgeuze": "74/164 = 45.122%",
+          "smina": "68/164 = 41.463%",
+          "delta_pp": 3.658537,
+          "mcnemar_p": 0.307456254959
+        },
+        "SITE_CLEAN_BIDIR": {
+          "N": 170,
+          "betelgeuze": "80/170 = 47.059%",
+          "smina": "72/170 = 42.353%",
+          "delta_pp": 4.705882,
+          "mcnemar_p": 0.168637543917
+        },
+        "BB_OVERLAP_NOT_DETECTED": {
+          "N": 164,
+          "betelgeuze": "74/164 = 45.122%",
+          "smina": "68/164 = 41.463%",
+          "delta_pp": 3.658537,
+          "mcnemar_p": 0.307456254959,
+          "legacy_alias": "BB_CLEAN"
+        }
+      },
+      "Sealed-R4-Drug": {
+        "BB_CLEAN": {
+          "N": 77,
+          "betelgeuze": "40/77 = 51.948%",
+          "smina": "30/77 = 38.961%",
+          "delta_pp": 12.987013,
+          "mcnemar_p": 0.021270751953,
+          "significant_positive": true
+        },
+        "SITE_CLEAN_BIDIR": {
+          "N": 82,
+          "betelgeuze": "42/82 = 51.220%",
+          "smina": "32/82 = 39.024%",
+          "delta_pp": 12.195122,
+          "mcnemar_p": 0.021270751953,
+          "significant_positive": true
+        },
+        "BB_OVERLAP_NOT_DETECTED": {
+          "N": 77,
+          "betelgeuze": "40/77 = 51.948%",
+          "smina": "30/77 = 38.961%",
+          "delta_pp": 12.987013,
+          "mcnemar_p": 0.021270751953,
+          "significant_positive": true,
+          "legacy_alias": "BB_CLEAN"
+        }
+      },
+      "significant_positive_cohorts_BB_CLEAN": [
+        "Sealed-R4-Drug"
+      ],
+      "significant_positive_cohorts_SITE_CLEAN_BIDIR": [
+        "Sealed-R4-Drug"
+      ]
+    },
+    "leakage_inflation_and_did": {
+      "bootstrap_seed": 20261226,
+      "bootstrap_B": 10000,
+      "pools": {
+        "DRUG_LIKE_SEALED_398": {
+          "BB": {
+            "betelgeuze_overlap_minus_clean_pp": 5.503078,
+            "betelgeuze_fisher_p": 0.309908260576,
+            "smina_overlap_minus_clean_pp": -4.637698,
+            "smina_fisher_p": 0.440074455826,
+            "did_pp": 10.140776,
+            "did_ci95_pp": [
+              -0.296788,
+              20.424767
+            ]
+          },
+          "SITE_BIDIR": {
+            "betelgeuze_overlap_minus_clean_pp": 4.875869,
+            "betelgeuze_fisher_p": 0.409459704081,
+            "smina_overlap_minus_clean_pp": -3.528633,
+            "smina_fisher_p": 0.566033820092,
+            "did_pp": 8.404502,
+            "did_ci95_pp": [
+              -2.65144,
+              19.569679
+            ]
+          }
+        },
+        "ALL4_SEALED_485": {
+          "BB": {
+            "betelgeuze_overlap_minus_clean_pp": 14.965924,
+            "betelgeuze_fisher_p": 0.004314786279,
+            "smina_overlap_minus_clean_pp": 4.37926,
+            "smina_fisher_p": 0.462758833034,
+            "did_pp": 10.586664,
+            "did_ci95_pp": [
+              0.750599,
+              20.749678
+            ]
+          },
+          "SITE_BIDIR": {
+            "betelgeuze_overlap_minus_clean_pp": 14.024143,
+            "betelgeuze_fisher_p": 0.010813188144,
+            "smina_overlap_minus_clean_pp": 4.985798,
+            "smina_fisher_p": 0.38017115808,
+            "did_pp": 9.038344,
+            "did_ci95_pp": [
+              -1.465941,
+              19.405559
+            ]
+          }
+        },
+        "DRUG_LIKE_4COHORT_425": {
+          "BB": {
+            "did_pp": 9.356475,
+            "did_ci95_pp": [
+              -0.678187,
+              19.358485
+            ],
+            "betelgeuze_fisher_p": 0.351046682606
+          },
+          "SITE_BIDIR": {
+            "did_pp": 10.108017,
+            "did_ci95_pp": [
+              -0.53214,
+              20.348406
+            ],
+            "betelgeuze_fisher_p": 0.200981423031
+          }
+        }
+      },
+      "per_cohort_highlights": {
+        "Sealed-R3": {
+          "BB": {
+            "betelgeuze_overlap_minus_clean_pp": 36.128049,
+            "betelgeuze_fisher_p": 0.007571321424,
+            "smina_overlap_minus_clean_pp": 39.786585,
+            "smina_fisher_p": 0.002983142966,
+            "did_pp": -3.658537,
+            "did_ci95_pp": [
+              -28.658537,
+              21.95122
+            ]
+          },
+          "SITE_BIDIR": {
+            "did_pp": -24.705882,
+            "did_ci95_pp": [
+              -54.117647,
+              -2.352941
+            ]
+          },
+          "interpretation": "Both Betelgeuze and smina rise strongly on overlap vs clean in Sealed-R3, evidencing target-difficulty/confounding rather than R3.5-specific inflation."
+        },
+        "PB-Unseen-100": {
+          "BB": {
+            "did_pp": 20.930233,
+            "did_ci95_pp": [
+              0.373754,
+              41.486711
+            ]
+          },
+          "SITE_BIDIR": {
+            "did_pp": 18.846154,
+            "did_ci95_pp": [
+              -2.307692,
+              39.871795
+            ]
+          }
+        }
+      },
+      "key_finding": "Pooled overlap-minus-clean DiD point estimates are +8.4 to +10.6pp, but bootstrap 95% CIs include 0 for DRUG_LIKE_SEALED_398 (BB and SITE_BIDIR), ALL4 SITE_BIDIR, and DRUG_LIKE_4COHORT_425; only ALL4 BB has a positive CI [0.75,20.75]. Smina negative-control rises on overlap in some cohorts (e.g., Sealed-R3 BB +39.79pp, p=0.0030), showing target-difficulty confounding. Clean generalization vs smina is not statistically significant on pooled sets."
+    },
+    "official_non_overlap_stratum_name": "BB_OVERLAP_NOT_DETECTED",
+    "legacy_non_overlap_stratum_alias": "BB_CLEAN",
+    "stratum_scope_guarantees": {
+      "full_binding_site_independence_proven": false,
+      "full_chemical_scaffold_independence_proven": false,
+      "full_protein_family_independence_proven": false,
+      "model_selection_independence_proven": false,
+      "rr7_bb_span_overlap_not_detected": true,
+      "unknown_cases_separated": true
+    },
+    "multiplicity_adjustments": {
+      "alpha": 0.05,
+      "bonferroni": {
+        "adjusted_p_values": {
+          "CASF-85": 1.0,
+          "PB-120": 1.0,
+          "PB-Unseen-100": 1.0,
+          "Sealed-R3": 1.0,
+          "Sealed-R4-Drug": 0.106353759766
+        },
+        "alpha": 0.05,
+        "any_reject_at_0_05": false,
+        "m": 5,
+        "method": "Bonferroni: min(1, p_i * m)",
+        "reject_at_0_05": {
+          "CASF-85": false,
+          "PB-120": false,
+          "PB-Unseen-100": false,
+          "Sealed-R3": false,
+          "Sealed-R4-Drug": false
+        }
+      },
+      "cohorts_in_family": [
+        "CASF-85",
+        "PB-120",
+        "PB-Unseen-100",
+        "Sealed-R3",
+        "Sealed-R4-Drug"
+      ],
+      "corrected_verdict_en": "Nominally significant in the individual exact McNemar test (p=0.0213), but this is an exploratory positive result limited by post-hoc stratification and multiple comparisons; confirmation in a new independent cohort with a preregistered primary evaluation metric is required.",
+      "corrected_verdict_ko": "개별 정확 McNemar 검정 명목상 유의(p=0.0213)이나 사후 층화 및 다중 비교 한계가 있는 탐색적 긍정 결과이며, 신규 독립 코호트에서 사전등록된 주평가 지표로 재검증이 필요하다",
+      "holm_bonferroni": {
+        "adjusted_p_values": {
+          "CASF-85": 0.961364746094,
+          "PB-120": 0.840158462524,
+          "PB-Unseen-100": 1.0,
+          "Sealed-R3": 0.922368764877,
+          "Sealed-R4-Drug": 0.106353759766
+        },
+        "alpha": 0.05,
+        "any_reject_at_0_05": false,
+        "m": 5,
+        "method": "Holm-Bonferroni step-down: sort ascending (ties by cohort name), p_adj_(i)=min(1, max_{j<=i} (m-j+1)*p_(j))",
+        "ordered_cohorts": [
+          "Sealed-R4-Drug",
+          "PB-120",
+          "Sealed-R3",
+          "CASF-85",
+          "PB-Unseen-100"
+        ],
+        "reject_at_0_05": {
+          "CASF-85": false,
+          "PB-120": false,
+          "PB-Unseen-100": false,
+          "Sealed-R3": false,
+          "Sealed-R4-Drug": false
+        },
+        "steps": [
+          {
+            "cohort": "Sealed-R4-Drug",
+            "holm_adjusted_p": 0.106353759766,
+            "multiplier_m_minus_rank_plus_1": 5,
+            "nominal_exact_mcnemar_p": 0.021270751953,
+            "rank": 1,
+            "reject_at_0_05": false,
+            "uncapped_adjusted_p": 0.106353759765625
+          },
+          {
+            "cohort": "PB-120",
+            "holm_adjusted_p": 0.840158462524,
+            "multiplier_m_minus_rank_plus_1": 4,
+            "nominal_exact_mcnemar_p": 0.210039615631,
+            "rank": 2,
+            "reject_at_0_05": false,
+            "uncapped_adjusted_p": 0.8401584625244141
+          },
+          {
+            "cohort": "Sealed-R3",
+            "holm_adjusted_p": 0.922368764877,
+            "multiplier_m_minus_rank_plus_1": 3,
+            "nominal_exact_mcnemar_p": 0.307456254959,
+            "rank": 3,
+            "reject_at_0_05": false,
+            "uncapped_adjusted_p": 0.9223687648773193
+          },
+          {
+            "cohort": "CASF-85",
+            "holm_adjusted_p": 0.961364746094,
+            "multiplier_m_minus_rank_plus_1": 2,
+            "nominal_exact_mcnemar_p": 0.480682373047,
+            "rank": 4,
+            "reject_at_0_05": false,
+            "uncapped_adjusted_p": 0.96136474609375
+          },
+          {
+            "cohort": "PB-Unseen-100",
+            "holm_adjusted_p": 1.0,
+            "multiplier_m_minus_rank_plus_1": 1,
+            "nominal_exact_mcnemar_p": 1.0,
+            "rank": 5,
+            "reject_at_0_05": false,
+            "uncapped_adjusted_p": 1.0
+          }
+        ]
+      },
+      "n_tests": 5,
+      "nominal_tests": {
+        "CASF-85": {
+          "N": 69,
+          "betelgeuze_only_win": 7,
+          "betelgeuze_top1_k": 38,
+          "betelgeuze_top1_pct": 55.072464,
+          "bonferroni_adjusted_p": 1.0,
+          "bonferroni_reject_at_0_05": false,
+          "delta_top1_pp": -5.797101,
+          "holm_bonferroni_adjusted_p": 0.961364746094,
+          "holm_reject_at_0_05": false,
+          "nominal_exact_mcnemar_p": 0.480682373047,
+          "nominal_exact_mcnemar_p_unrounded": 0.480682373046875,
+          "nominal_p_lt_0_05": false,
+          "smina_only_win": 11,
+          "smina_top1_k": 42,
+          "smina_top1_pct": 60.869565,
+          "test_role": "exploratory"
+        },
+        "PB-120": {
+          "N": 67,
+          "betelgeuze_only_win": 15,
+          "betelgeuze_top1_k": 47,
+          "betelgeuze_top1_pct": 70.149254,
+          "bonferroni_adjusted_p": 1.0,
+          "bonferroni_reject_at_0_05": false,
+          "delta_top1_pp": 10.447761,
+          "holm_bonferroni_adjusted_p": 0.840158462524,
+          "holm_reject_at_0_05": false,
+          "nominal_exact_mcnemar_p": 0.210039615631,
+          "nominal_exact_mcnemar_p_unrounded": 0.21003961563110352,
+          "nominal_p_lt_0_05": false,
+          "smina_only_win": 8,
+          "smina_top1_k": 40,
+          "smina_top1_pct": 59.701493,
+          "test_role": "exploratory"
+        },
+        "PB-Unseen-100": {
+          "N": 56,
+          "betelgeuze_only_win": 8,
+          "betelgeuze_top1_k": 27,
+          "betelgeuze_top1_pct": 48.214286,
+          "bonferroni_adjusted_p": 1.0,
+          "bonferroni_reject_at_0_05": false,
+          "delta_top1_pp": 0.0,
+          "holm_bonferroni_adjusted_p": 1.0,
+          "holm_reject_at_0_05": false,
+          "nominal_exact_mcnemar_p": 1.0,
+          "nominal_exact_mcnemar_p_unrounded": 1.0,
+          "nominal_p_lt_0_05": false,
+          "smina_only_win": 8,
+          "smina_top1_k": 27,
+          "smina_top1_pct": 48.214286,
+          "test_role": "exploratory"
+        },
+        "Sealed-R3": {
+          "N": 164,
+          "betelgeuze_only_win": 15,
+          "betelgeuze_top1_k": 74,
+          "betelgeuze_top1_pct": 45.121951,
+          "bonferroni_adjusted_p": 1.0,
+          "bonferroni_reject_at_0_05": false,
+          "delta_top1_pp": 3.658537,
+          "holm_bonferroni_adjusted_p": 0.922368764877,
+          "holm_reject_at_0_05": false,
+          "nominal_exact_mcnemar_p": 0.307456254959,
+          "nominal_exact_mcnemar_p_unrounded": 0.30745625495910645,
+          "nominal_p_lt_0_05": false,
+          "smina_only_win": 9,
+          "smina_top1_k": 68,
+          "smina_top1_pct": 41.463415,
+          "test_role": "exploratory"
+        },
+        "Sealed-R4-Drug": {
+          "N": 77,
+          "betelgeuze_only_win": 13,
+          "betelgeuze_top1_k": 40,
+          "betelgeuze_top1_pct": 51.948052,
+          "bonferroni_adjusted_p": 0.106353759766,
+          "bonferroni_reject_at_0_05": false,
+          "delta_top1_pp": 12.987013,
+          "holm_bonferroni_adjusted_p": 0.106353759766,
+          "holm_reject_at_0_05": false,
+          "nominal_exact_mcnemar_p": 0.021270751953,
+          "nominal_exact_mcnemar_p_unrounded": 0.021270751953125,
+          "nominal_p_lt_0_05": true,
+          "smina_only_win": 3,
+          "smina_top1_k": 30,
+          "smina_top1_pct": 38.961039,
+          "test_role": "exploratory"
+        }
+      },
+      "official_stratum_name": "BB_OVERLAP_NOT_DETECTED",
+      "post_hoc": true,
+      "preregistered": false,
+      "sealed_r4_drug": {
+        "N": 77,
+        "alpha": 0.05,
+        "bonferroni_adjusted_p": 0.106353759766,
+        "bonferroni_reject_at_0_05": false,
+        "delta_top1_pp": 12.987013,
+        "holm_bonferroni_adjusted_p": 0.106353759766,
+        "holm_reject_at_0_05": false,
+        "nominal_exact_mcnemar_p": 0.021270751953,
+        "nominal_p_lt_0_05": true,
+        "significant_after_multiplicity_adjustment": false,
+        "test_role": "exploratory"
+      },
+      "stratum_name_korean": "결합 체인 중복 미검출군",
+      "test_family": "BB_OVERLAP_NOT_DETECTED_betelgeuze_vs_smina_exact_mcnemar_5_individual_cohorts",
+      "test_role": "exploratory"
+    },
+    "test_role_metadata": {
+      "exploratory": {
+        "definition": "Post-hoc RR7 overlap-stratified, multiplicity-adjusted, sensitivity, and target/cluster-unit analyses; not preregistered, hypothesis-generating only; require independent-cohort confirmation with preregistered primary metrics.",
+        "tests": [
+          {
+            "cohorts": [
+              "CASF-85",
+              "PB-120",
+              "PB-Unseen-100",
+              "Sealed-R3",
+              "Sealed-R4-Drug"
+            ],
+            "metric": "exact two-sided McNemar Betelgeuze vs smina",
+            "multiplicity": "Bonferroni + Holm-Bonferroni, m=5, alpha=0.05",
+            "preregistered": false,
+            "scope": "BB_OVERLAP_NOT_DETECTED",
+            "test_id": "bb_overlap_not_detected_5_cohort_exact_mcnemar_bonferroni_holm_family",
+            "test_role": "exploratory"
+          },
+          {
+            "metric": "stratified Fisher/McNemar contrasts, paired-case bootstrap DiD",
+            "preregistered": false,
+            "scope": "BB_OVERLAP_NOT_DETECTED, BB_OVERLAP, SITE_*, LIGAND*, ANY_KNOWN*, BB_SENSITIVITY, DiD",
+            "test_id": "all_stratum_stratified_contrasts_and_did",
+            "test_role": "exploratory"
+          },
+          {
+            "metric": "sequence-cluster paired bootstrap, cluster macro-averaged accuracy, deterministic 1 representative/cluster",
+            "preregistered": false,
+            "scope": "5 individual cohorts + 2 pools; BB_OVERLAP_NOT_DETECTED and pool ALL_ORIGINAL",
+            "test_id": "target_sequence_cluster_unit_metrics",
+            "test_role": "exploratory"
+          },
+          {
+            "metric": "sensitivity contrasts",
+            "preregistered": false,
+            "scope": "ANY_KNOWN_OVERLAP, BB_SENSITIVITY, site/ligand strata",
+            "test_id": "overlap_flag_and_site_ligand_sensitivity",
+            "test_role": "exploratory"
+          }
+        ]
+      },
+      "primary": {
+        "definition": "Pre-specified sealed BENCHMARK_CARD headline comparisons on ALL_ORIGINAL raw cases; reported unchanged for sealed reproduction verification (Discrepancies=0).",
+        "tests": [
+          {
+            "cohort_or_pool": "CASF-85",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_CASF-85_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "PB-120",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_PB-120_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "PB-Unseen-100",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_PB-Unseen-100_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "Sealed-R3",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_Sealed-R3_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "Sealed-R3-SourceA",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_Sealed-R3-SourceA_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "Sealed-R3-SourceB",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_Sealed-R3-SourceB_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "Sealed-R3-SourceC",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_Sealed-R3-SourceC_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "Sealed-R4-Drug",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_Sealed-R4-Drug_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "DRUG_LIKE_SEALED_398",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_DRUG_LIKE_SEALED_398_ALL_ORIGINAL",
+            "test_role": "primary"
+          },
+          {
+            "cohort_or_pool": "ALL4_SEALED_485",
+            "metric": "top1 success pb_valid_and_le2 counts/rates + exact two-sided McNemar Betelgeuze vs smina",
+            "preregistered_sealed_headline": true,
+            "scope": "ALL_ORIGINAL",
+            "source": "BENCHMARK_CARD.md §1/§2 sealed tables",
+            "test_id": "sealed_headline_ALL4_SEALED_485_ALL_ORIGINAL",
+            "test_role": "primary"
+          }
+        ]
+      }
+    },
+    "target_cluster_metrics_summary": {
+      "official_stratum_name": "BB_OVERLAP_NOT_DETECTED",
+      "stratum_name_korean": "결합 체인 중복 미검출군",
+      "test_role": "exploratory",
+      "clustering_summary": {
+        "cluster_id_prefix": "seqcluster30id80span:",
+        "cluster_size_distribution": {
+          "1": 252,
+          "12": 1,
+          "16": 1,
+          "18": 1,
+          "2": 39,
+          "3": 16,
+          "34": 1,
+          "4": 9,
+          "43": 1,
+          "5": 3,
+          "6": 2,
+          "7": 4,
+          "8": 5
+        },
+        "component_count": 335,
+        "coverage_basis": "span-based (end-start+1)/seq_len",
+        "definition": "Deterministic connected components of cached eval target sequences linked by MMseqs2 15-6f452 easy-search self-hits passing canonical core.is_full_chain_hit(fident >= 0.30, query_span_coverage >= 0.80, target_span_coverage >= 0.80); span-based coverage only; synthetic sequence-cluster labels, not biological protein-family or target-independence proof",
+        "largest_cluster_size": 43,
+        "min_seq_id": 0.3,
+        "min_span_coverage_query": 0.8,
+        "min_span_coverage_target": 0.8,
+        "n_clusters": 335,
+        "n_passing_hit_rows": 3201,
+        "n_passing_self_hit_rows": 632,
+        "n_sequences": 632,
+        "predicate": "alignment_core.is_full_chain_hit(hit, 0.30, 0.80)",
+        "search": {
+          "cache_hit": true,
+          "command": [
+            "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+            "easy-search",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+            "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/w2_rr7_eval_seq_mmseqs_30id_80span_self/search.m8",
+            "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/w2_rr7_eval_seq_mmseqs_30id_80span_self/tmp",
+            "--min-seq-id",
+            "0.3",
+            "-c",
+            "0.0",
+            "--cov-mode",
+            "0",
+            "-e",
+            "100000",
+            "-s",
+            "7.5",
+            "--max-seqs",
+            "10000",
+            "--add-self-matches",
+            "1",
+            "--threads",
+            "4",
+            "--format-output",
+            "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
+          ],
+          "completed_at_utc": "2026-12-26T15:31:13Z",
+          "docking_runs": 0,
+          "format_output": "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits",
+          "gpu_jobs": 0,
+          "input_fasta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+          "input_fasta_sha256": "7a164f73a03e2ec7511a35acdb6be80a31786dbbd21c7a6e7a14ad2a5c162a9a",
+          "input_sequence_count": 632,
+          "min_seq_id": 0.3,
+          "min_span_coverage_query": 0.8,
+          "min_span_coverage_target": 0.8,
+          "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+          "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+          "mmseqs_release": "15-6f452",
+          "network_used": false,
+          "output_bytes": 3187357,
+          "output_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_5/w2_rr7_eval_seq_mmseqs_30id_80span_self/search.m8",
+          "output_rows": 17488,
+          "output_sha256": "6858451d47a7218ea0b5c086fedfe037a8437c8d09fec5b64f470835544e5fe0",
+          "query_equals_target_cached_eval_sequences_only": true,
+          "query_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+          "returncode": 0,
+          "reused_existing_local_cache": true,
+          "span_coverage_basis": "span-based (end-start+1)/seq_len; core.is_full_chain_hit; alnlen/seq_len never used",
+          "stage": "w2_rr7_eval_cached_sequence_self_search_30id_80span",
+          "target_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+          "threads": 4,
+          "wall_sec": 2.9141
+        },
+        "sequence_to_cluster_sha256": "96a33e309faa158303da84f4c048ba67dfcb535bf8926b56b316b702455948ff",
+        "singleton_cluster_count": 252,
+        "stratum_scope_guarantees": {
+          "full_binding_site_independence_proven": false,
+          "full_chemical_scaffold_independence_proven": false,
+          "full_protein_family_independence_proven": false,
+          "model_selection_independence_proven": false,
+          "rr7_bb_span_overlap_not_detected": true,
+          "unknown_cases_separated": true
+        },
+        "target_hash_mapping_verification": {
+          "all_cached_cohort_sequence_sets_match": true,
+          "all_mapped_hashes_in_target_fasta": true,
+          "cached_cohort_sequence_set_checks": {
+            "CASF-85": {
+              "cache_cohort_name": "CASF-85",
+              "cached_unique_eval_sequences": 66,
+              "derived_unique_eval_sequences": 66,
+              "sets_equal": true
+            },
+            "PB-120": {
+              "cache_cohort_name": "PoseBusters-120",
+              "cached_unique_eval_sequences": 129,
+              "derived_unique_eval_sequences": 129,
+              "sets_equal": true
+            },
+            "PB-Unseen-100": {
+              "cache_cohort_name": "PB-Unseen-100",
+              "cached_unique_eval_sequences": 110,
+              "derived_unique_eval_sequences": 110,
+              "sets_equal": true
+            },
+            "Sealed-R3": {
+              "cache_cohort_name": "Sealed-R3-180",
+              "cached_unique_eval_sequences": 123,
+              "derived_unique_eval_sequences": 123,
+              "sets_equal": true
+            },
+            "Sealed-R4-Drug": {
+              "cache_cohort_name": "Sealed-R4-Drug-120",
+              "cached_unique_eval_sequences": 105,
+              "derived_unique_eval_sequences": 105,
+              "sets_equal": true
+            }
+          },
+          "mapped_cohort_pdb_count": 605,
+          "mapping_method": "prior_entries.polymer_entities sequence normalized uppercase -> sha256, restricted to cached eval target.fasta sequence hash universe; reproduces Stage 1.4 observation hash sets and cached prior_cohorts per-cohort sequence_hashes exactly",
+          "prior_cohorts_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/prior_cohorts.json",
+          "prior_cohorts_cache_sha256": "bb8e24c84a2e432563d179722aaeca985e44c0f96a472ae5bc74630ae6022c0c",
+          "prior_metadata_tree": {
+            "file_count": 51,
+            "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/rcsb_full_prior",
+            "pattern": "*.json",
+            "total_bytes": 8322437,
+            "tree_sha256": "2d196378cda2df5df4f3e840a8324680da305d3c2537352ea9f46656f19c8821"
+          },
+          "stage1_4_observation_hash_sets_all_match": true,
+          "stage1_4_observation_hash_sets_checked": 177,
+          "target_fasta_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/target.fasta",
+          "target_fasta_sha256": "7a164f73a03e2ec7511a35acdb6be80a31786dbbd21c7a6e7a14ad2a5c162a9a",
+          "target_sequence_count": 632
+        },
+        "test_role": "exploratory",
+        "unique_nonself_edge_count": 1303
+      },
+      "scopes_BB_OVERLAP_NOT_DETECTED": {
+        "DRUG_LIKE_SEALED_398": {
+          "N": 269,
+          "n_clusters": 168,
+          "cluster_bootstrap_case_weighted_pp": 2.973978,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -3.759398,
+            9.571267
+          ],
+          "cluster_macro_delta_pp": 2.11593,
+          "cluster_macro_95ci_pp": [
+            -5.401219,
+            9.623087
+          ],
+          "one_rep_per_cluster": {
+            "K": 168,
+            "betelgeuze_k": 100,
+            "smina_k": 95,
+            "delta_pp": 2.97619,
+            "mcnemar_exact_p": 0.542384011856
+          }
+        },
+        "ALL4_SEALED_485": {
+          "N": 356,
+          "n_clusters": 186,
+          "cluster_bootstrap_case_weighted_pp": 2.52809,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -3.005516,
+            7.808564
+          ],
+          "cluster_macro_delta_pp": 1.882508,
+          "cluster_macro_95ci_pp": [
+            -4.855575,
+            8.486973
+          ],
+          "one_rep_per_cluster": {
+            "K": 186,
+            "betelgeuze_k": 106,
+            "smina_k": 101,
+            "delta_pp": 2.688172,
+            "mcnemar_exact_p": 0.542384011856
+          }
+        },
+        "CASF-85": {
+          "N": 69,
+          "n_clusters": 30,
+          "cluster_bootstrap_case_weighted_pp": -5.797101,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -16.438356,
+            4.347826
+          ],
+          "cluster_macro_delta_pp": -4.746032,
+          "cluster_macro_95ci_pp": [
+            -17.111111,
+            7.555556
+          ],
+          "one_rep_per_cluster": {
+            "K": 30,
+            "betelgeuze_k": 18,
+            "smina_k": 18,
+            "delta_pp": 0.0,
+            "mcnemar_exact_p": 1.0
+          }
+        },
+        "PB-120": {
+          "N": 67,
+          "n_clusters": 60,
+          "cluster_bootstrap_case_weighted_pp": 10.447761,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -3.225806,
+            23.880597
+          ],
+          "cluster_macro_delta_pp": 9.444444,
+          "cluster_macro_95ci_pp": [
+            -5.0,
+            23.333333
+          ],
+          "one_rep_per_cluster": {
+            "K": 60,
+            "betelgeuze_k": 41,
+            "smina_k": 36,
+            "delta_pp": 8.333333,
+            "mcnemar_exact_p": 0.359283447266
+          }
+        },
+        "PB-Unseen-100": {
+          "N": 56,
+          "n_clusters": 49,
+          "cluster_bootstrap_case_weighted_pp": 0.0,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -14.285714,
+            14.545455
+          ],
+          "cluster_macro_delta_pp": 0.0,
+          "cluster_macro_95ci_pp": [
+            -16.326531,
+            16.326531
+          ],
+          "one_rep_per_cluster": {
+            "K": 49,
+            "betelgeuze_k": 23,
+            "smina_k": 23,
+            "delta_pp": 0.0,
+            "mcnemar_exact_p": 1.0
+          }
+        },
+        "Sealed-R3": {
+          "N": 164,
+          "n_clusters": 85,
+          "cluster_bootstrap_case_weighted_pp": 3.658537,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            -2.898761,
+            10.489618
+          ],
+          "cluster_macro_delta_pp": 3.309847,
+          "cluster_macro_95ci_pp": [
+            -4.040169,
+            10.849149
+          ],
+          "one_rep_per_cluster": {
+            "K": 85,
+            "betelgeuze_k": 51,
+            "smina_k": 48,
+            "delta_pp": 3.529412,
+            "mcnemar_exact_p": 0.548828125
+          }
+        },
+        "Sealed-R4-Drug": {
+          "N": 77,
+          "n_clusters": 36,
+          "cluster_bootstrap_case_weighted_pp": 12.987013,
+          "cluster_bootstrap_case_weighted_95ci_pp": [
+            1.5625,
+            23.470888
+          ],
+          "cluster_macro_delta_pp": 9.097222,
+          "cluster_macro_95ci_pp": [
+            -4.861111,
+            23.055556
+          ],
+          "one_rep_per_cluster": {
+            "K": 36,
+            "betelgeuze_k": 15,
+            "smina_k": 13,
+            "delta_pp": 5.555556,
+            "mcnemar_exact_p": 0.6875
+          }
+        }
+      }
+    }
+  },
+  "r35_train_purge_viability": {
+    "baseline": {
+      "complex_count": 4269,
+      "unique_pdbs": 4269,
+      "unique_sequence_hashes": 2932,
+      "mmseqs2_span_cluster_count": 1603,
+      "unique_ligands_inchikey": 2751,
+      "unique_ligands_canonical_smiles": 2804,
+      "unique_murcko_scaffolds_nonempty": 1560,
+      "manifest_cluster_id_count": 2188,
+      "manifest_smiles_coverage": "4269/4269 valid, 0 failures",
+      "empty_murcko_scaffold_cases": 783
+    },
+    "policies": {
+      "P1_EXACT_PDB": {
+        "removed": 0,
+        "surviving": 4269,
+        "percent_retained": 100.0,
+        "sequence_hashes": 2932,
+        "mmseqs_span_clusters": 1603,
+        "inchikeys": 2751,
+        "murcko_scaffolds": 1560,
+        "manifest_clusters": 2188
+      },
+      "P2_BB_OVERLAP": {
+        "removed": 511,
+        "surviving": 3758,
+        "percent_retained": 88.03,
+        "sequence_hashes": 2629,
+        "mmseqs_span_clusters": 1516,
+        "inchikeys": 2357,
+        "murcko_scaffolds": 1310,
+        "manifest_clusters": 2012
+      },
+      "P3_BB_SITE_LIGAND_MAXDIR": {
+        "removed": 487,
+        "surviving": 3782,
+        "percent_retained": 88.5922,
+        "sequence_hashes": 2645,
+        "mmseqs_span_clusters": 1517,
+        "inchikeys": 2369,
+        "murcko_scaffolds": 1318,
+        "manifest_clusters": 2022
+      },
+      "P3_BB_SITE_LIGAND_STRICTBIDIR": {
+        "removed": 457,
+        "surviving": 3812,
+        "percent_retained": 89.2949,
+        "sequence_hashes": 2671,
+        "mmseqs_span_clusters": 1524,
+        "inchikeys": 2389,
+        "murcko_scaffolds": 1329,
+        "manifest_clusters": 2037
+      },
+      "P3_LIGAND_SIMILAR_ONLY": {
+        "removed": 126,
+        "surviving": 4143,
+        "percent_retained": 97.0485,
+        "sequence_hashes": 2878,
+        "mmseqs_span_clusters": 1586,
+        "inchikeys": 2656,
+        "murcko_scaffolds": 1506,
+        "manifest_clusters": 2135
+      },
+      "P4_FULL_POLYMER_597": {
+        "removed": 525,
+        "surviving": 3744,
+        "percent_retained": 87.702,
+        "sequence_hashes": 2615,
+        "mmseqs_span_clusters": 1509,
+        "inchikeys": 2356,
+        "murcko_scaffolds": 1310,
+        "manifest_clusters": 2005
+      }
+    },
+    "monotonicity": {
+      "P4_le_P2_le_P1_le_4269": true,
+      "P3_nested_relations_hold": true,
+      "all_checks_pass": true
+    },
+    "per_cohort_purge_attribution_nonexclusive_exclusive_pairs": {
+      "P2_BB_OVERLAP": {
+        "PB-120": [
+          284,
+          222
+        ],
+        "PB-Unseen-100": [
+          166,
+          102
+        ],
+        "Sealed-R4-Drug": [
+          116,
+          69
+        ],
+        "Sealed-R3": [
+          44,
+          20
+        ],
+        "CASF-2016": [
+          23,
+          1
+        ],
+        "CASF-85": [
+          16,
+          0
+        ],
+        "LIT-PCBA": [
+          16,
+          1
+        ],
+        "multi_cohort": 96,
+        "union_removed": 511
+      },
+      "P3_MAXDIR": {
+        "PB-120": [
+          274,
+          222
+        ],
+        "PB-Unseen-100": [
+          153,
+          96
+        ],
+        "Sealed-R4-Drug": [
+          105,
+          71
+        ],
+        "Sealed-R3": [
+          31,
+          15
+        ],
+        "CASF-2016": [
+          22,
+          1
+        ],
+        "CASF-85": [
+          15,
+          0
+        ],
+        "LIT-PCBA": [
+          16,
+          1
+        ],
+        "multi_cohort": 81,
+        "union_removed": 487
+      },
+      "P3_STRICTBIDIR": {
+        "PB-120": [
+          266,
+          218
+        ],
+        "PB-Unseen-100": [
+          139,
+          88
+        ],
+        "Sealed-R4-Drug": [
+          96,
+          64
+        ],
+        "Sealed-R3": [
+          23,
+          9
+        ],
+        "CASF-2016": [
+          22,
+          1
+        ],
+        "CASF-85": [
+          15,
+          0
+        ],
+        "LIT-PCBA": [
+          16,
+          1
+        ],
+        "multi_cohort": 76,
+        "union_removed": 457
+      },
+      "P4_FULL_POLYMER_597": {
+        "PB-120": [
+          295,
+          227
+        ],
+        "PB-Unseen-100": [
+          169,
+          100
+        ],
+        "Sealed-R4-Drug": [
+          117,
+          69
+        ],
+        "Sealed-R3": [
+          44,
+          20
+        ],
+        "CASF-2016": [
+          28,
+          6
+        ],
+        "CASF-85": [
+          17,
+          0
+        ],
+        "LIT-PCBA": [
+          21,
+          1
+        ],
+        "multi_cohort": 102,
+        "union_removed": 525
+      }
+    },
+    "ligand_similar_mapping_note": "54 ligand-similar pairs map to 126 train PDBs via sequence hashes and 51 train PDBs directly via best-pair IDs; prompt-mentioned 42-PDB pool was not reproduced by available mappings and is documented, not fabricated; ligand pairs are subset of both 519/460 site pools so P3 maxdir/strict unchanged.",
+    "viability_verdict": "CONDITIONAL_VIABILITY_FOR_CLEAN_R41_POSE_RANKER_RETRAINING_ONLY_WITH_P4_STRICTEST_PURGE",
+    "viability_retention": {
+      "complexes": "3744/4269 = 87.702%",
+      "sequence_hashes": "2615/2932 = 89.188%",
+      "mmseqs_span_clusters": "1509/1603 = 94.136%",
+      "unique_inchikeys": "2356/2751 = 85.642%",
+      "murcko_scaffolds": "1310/1560 = 83.974%"
+    },
+    "viability_conditions": [
+      "Only P4_FULL_POLYMER_597 strictest purge removes all 597 span-verified overlaps (525 train complexes, 12.30%); P1/P2/P3 leave B-B/site/ligand overlap and are insufficient for a clean corpus.",
+      "Must resolve the 15 unknown-chain-role span pairs (separately, 0 unmapped train sequence hashes; 525/525 mapped) and all non-span leak channels before clean R4.1 re-training.",
+      "Explicit owner training authorization required; NO training was executed in Stage 1.5."
+    ],
+    "no_training_executed": true,
+    "rr7_chain_role_and_train_mapping_audit": {
+      "rr7_total_span_pairs": 597,
+      "binding_binding_pair_count": 570,
+      "known_non_binding_binding_pair_count": 12,
+      "unknown_chain_role_pair_count": 15,
+      "chain_role_partition_sum": 597,
+      "chain_role_partition_invariant_holds": true,
+      "failed_or_unclassified_structure_count": 17,
+      "classified_structure_count": 723,
+      "mapped_span_train_pdb_count": 525,
+      "total_span_train_pdb_count": 525,
+      "unmapped_train_seq_hash_count": 0,
+      "chain_role_vs_train_mapping_separated": true,
+      "interpretation": "15 of 597 span pair rows have unknown chain role (17 failed/unclassified RR7 structures); separately, training-data sequence-hash mapping is complete (525/525 span train PDBs mapped, 0 unmapped train sequence hashes)."
+    }
+  },
+  "unified_g6_cluster_audit": {
+    "stage1_3_vs_stage1_4_reconciliation": {
+      "actual_stage1_3_evidence_filename": "step11_stage1_3_w3_g6_313_feasibility.json",
+      "user_mentioned_filename_exists": false,
+      "stage1_3_evidence_sha256": "614465e005908362776eb5ea8f08119d9d611f3206735a90f4348965760a1817",
+      "shared_span_b_baseline_clusters": 47,
+      "stage1_3": {
+        "pool": "priority-313 (232 PB-pass, 44 Span-B clean, 15 new independent clusters)",
+        "delivered_clusters": 62,
+        "delivered_by_baseline": {
+          "default_47": 16,
+          "seq_id_mode_89": 45,
+          "global_pairwise_82": 42,
+          "span_sensitivity_A_120": 60,
+          "span_sensitivity_B_118": 62
+        }
+      },
+      "stage1_4": {
+        "pool": "undownloaded-366 cluster-first reps (39 reps, 10 PB-pass, 5 Span-B clean, 4 new independent clusters)",
+        "delivered_clusters": 51,
+        "delivered_by_baseline": {
+          "default_47": 16,
+          "seq_id_mode_89": 37,
+          "global_pairwise_82": 36,
+          "span_sensitivity_A_120": 50,
+          "span_sensitivity_B_118": 51
+        }
+      },
+      "explanation": "Pools are PDB-disjoint; 62 = 47 baseline + 15 priority-313 new; 51 = 47 baseline + 4 undownloaded-366 new. Pooling both adds 47+15+4 = 66 Span-B clusters (verified dynamically; not a same-pool contradiction).",
+      "pooled_span_b_clusters": 66
+    },
+    "unified_pb_pass_pool": {
+      "total_unique_pdbs": 1014,
+      "pool1_772": 772,
+      "pool2_priority313": 232,
+      "pool3_undownloaded366": 10,
+      "pairwise_or_triple_overlaps": 0,
+      "duplicates_after_dedup": 0,
+      "zero_duplicates_after_dedup": true,
+      "union_pdb_ids_sha256": "45389fac0ef885cac4dbcdc7910caba96024a87e14fbaaef0ab7fe4299b273a0"
+    },
+    "g4_scope_definitions": {
+      "strict_current_g4_scope": {
+        "applied_to_stage1": true,
+        "g4_pdb_ids": 17075,
+        "g4_ligand_smiles": 1810,
+        "g4_ligand_inchikeys": 1810,
+        "g4_target_sequence_hashes": 1263,
+        "non_g4_prior_pdb_ids": 4473,
+        "non_g4_prior_smiles_inchikeys": [
+          5478,
+          5758
+        ],
+        "combined_pdb_ids": 21548,
+        "combined_smiles_inchikeys": [
+          7050,
+          7312
+        ],
+        "full_target_sequence_rows": 4775,
+        "site_target_sequence_rows": 5083
+      },
+      "verified_g4_scope_sensitivity_not_applied": {
+        "applied_to_stage1": false,
+        "verified_455_counts": {
+          "pdb_ids": 455,
+          "smiles": 280,
+          "inchikeys": 349,
+          "seq_hashes": 448
+        },
+        "clean_71_counts": {
+          "groups": 71,
+          "pdb_ids": 79,
+          "smiles_inchikeys": [
+            57,
+            57
+          ],
+          "seq_hashes": 33
+        },
+        "combined_pdb_ids": 4928,
+        "combined_smiles_inchikeys": [
+          5727,
+          6048
+        ],
+        "full_target_sequence_rows": 3590,
+        "site_target_sequence_rows": 3898
+      }
+    },
+    "fresh_unified_clean_counts_by_mode_strict_scope": {
+      "default_47": {
+        "clean": 70,
+        "by_pool": {
+          "pool1_772": 47,
+          "pool2_priority313": 22,
+          "pool3_undownloaded366": 1
+        }
+      },
+      "seq_id_mode_89": {
+        "clean": 128,
+        "by_pool": {
+          "pool1_772": 89,
+          "pool2_priority313": 37,
+          "pool3_undownloaded366": 2
+        }
+      },
+      "global_pairwise_82": {
+        "clean": 120,
+        "by_pool": {
+          "pool1_772": 82,
+          "pool2_priority313": 36,
+          "pool3_undownloaded366": 2
+        },
+        "note": "Fresh unified strict count 120 vs frozen union 121 misses 9O26 due newly captured target R1371 global identity 0.302>=0.30; no rule weakened."
+      },
+      "span_sensitivity_A_120": {
+        "clean": 168,
+        "by_pool": {
+          "pool1_772": 120,
+          "pool2_priority313": 43,
+          "pool3_undownloaded366": 5
+        }
+      },
+      "span_sensitivity_B_118": {
+        "clean": 167,
+        "by_pool": {
+          "pool1_772": 118,
+          "pool2_priority313": 44,
+          "pool3_undownloaded366": 5
+        }
+      }
+    },
+    "unified_induced_clean_clusters_strict_span_local": {
+      "default_47": {
+        "span": 17,
+        "local": 17,
+        "deficit_span": 133,
+        "deficit_local": 133
+      },
+      "seq_id_mode_89": {
+        "span": 47,
+        "local": 38,
+        "deficit_span": 103
+      },
+      "global_pairwise_82": {
+        "span": 44,
+        "local": 37,
+        "deficit_span": 106
+      },
+      "span_sensitivity_A_120": {
+        "span": 64,
+        "local": 50,
+        "deficit_span": 86
+      },
+      "span_sensitivity_B_118": {
+        "span": 66,
+        "local": 51,
+        "deficit_span": 84
+      },
+      "union_all_clean_modes": {
+        "clean_candidates": 173,
+        "span_clusters": 68,
+        "local_clusters": 52,
+        "deficit_span": 82,
+        "deficit_local": 98
+      },
+      "verified_g4_scope_sensitivity": {
+        "default_47": {
+          "span": 27,
+          "local": 25
+        },
+        "seq_id_mode_89": {
+          "span": 58,
+          "local": 47
+        },
+        "global_pairwise_82": {
+          "span": 57,
+          "local": 49
+        },
+        "span_sensitivity_A_120": {
+          "span": 71,
+          "local": 53
+        },
+        "span_sensitivity_B_118": {
+          "span": 72,
+          "local": 54
+        },
+        "union_all_clean_modes": {
+          "clean_candidates": 191,
+          "span_clusters": 74,
+          "local_clusters": 55,
+          "deficit_span": 76,
+          "deficit_local": 95
+        }
+      },
+      "all_pb_pass_unfiltered": {
+        "candidates": 1014,
+        "span_clusters": 286,
+        "local_clusters": 79,
+        "is_clean": false,
+        "note": "Includes prior-leakage-rejected candidates; cannot be counted without weakening frozen leakage rules."
+      }
+    },
+    "authoritative_answer": {
+      "single_unified_clean_candidate_pool": 1014,
+      "single_authoritative_span_cluster_count_strict_current_g4_scope_union_all_clean_modes": 68,
+      "local_cluster_count_same_scope": 52,
+      "deficit_to_150_span": 82,
+      "deficit_to_150_local": 98,
+      "max_single_mode_span_clusters": 66,
+      "verified_scope_sensitivity_span_clusters": 74,
+      "verified_scope_deficit_span": 76,
+      "verdict": "PROTOCOL_V1_AUDITED_POOL_AND_EVALUATED_POLICIES_BELOW_150_REQUIRES_PROTOCOL_V2_OR_NEW_SOURCE",
+      "below_150_all_modes_all_scopes": true,
+      "protocol_v2_reference_not_applied": {
+        "label": "PROPOSED_PROTOCOL_V2_SENSITIVITY_ONLY",
+        "entries_2024": 6426,
+        "novel_2024_clusters": 1852,
+        "novel_2024_clusters_with_prefilter_passing_entries": 197,
+        "metadata_and_sequence_only": true,
+        "mmcif_pb_leakage_audited": false
+      },
+      "nonprefilter_10980_reference": {
+        "novel_clusters_all_undownloaded": 1629,
+        "novel_clusters_with_prefilter_366": 32,
+        "eligible_passing_ligand_count": 0,
+        "counted": false
+      }
+    },
+    "verdict": "PROTOCOL_V1_AUDITED_POOL_AND_EVALUATED_POLICIES_BELOW_150_REQUIRES_PROTOCOL_V2_OR_NEW_SOURCE",
+    "single_policy_max_independent_span_clusters": 66,
+    "union_all_evaluated_policies_independent_span_clusters": 68,
+    "sealed_r5_locked_complex_count": 0,
+    "g6_count_summary": "single-policy maximum independent span clusters = 66 (Span B), union across the 5 evaluated selection policies = 68, official Sealed-R5 locked complexes = 0",
+    "g6_count_summary_ko": "단일 방식 최대 독립 클러스터 66개(Span B), 조사된 5개 방식 합집합 68개, 공식 Sealed-R5 봉인 0건",
+    "audited_pool_scope": {
+      "undownloaded_366_candidate_count": 366,
+      "structurally_audited_representative_count": 39,
+      "unaudited_residual_candidate_count": 327,
+      "structural_audit_is_complete": false,
+      "note": "Only 39 representative structures of the 366 undownloaded-366 candidate pool were downloaded and structurally audited; 327 candidate structures remain without structural-level audit. The below-150 verdict is limited to the currently audited structure pool and the five evaluated selection policies, not a proof of complete structural coverage of all post-2025 structures."
+    },
+    "protocol_v2_2024_required_pass_rates_on_197_candidates": {
+      "span_A_64_deficit_86_pct": 43.65,
+      "span_B_66_deficit_84_pct": 42.64,
+      "union_68_deficit_82_pct": 41.62
+    }
+  },
+  "executive_answers": {
+    "a_clean_stratum_generalization_vs_smina": {
+      "question": "Does v2+ils+r35 still significantly outperform smina on BB_CLEAN and SITE_CLEAN_BIDIR?",
+      "answer": "NO on pooled sets; only Sealed-R4-Drug is significantly positive on both clean strata.",
+      "details": {
+        "DRUG_LIKE_SEALED_398": {
+          "BB_CLEAN": "166/269 (61.71%) vs 158/269 (58.74%), delta +2.97pp, McNemar p=0.403, Fisher p=0.538 (not significant)",
+          "SITE_CLEAN_BIDIR": "177/285 (62.11%) vs 166/285 (58.25%), delta +3.86pp, McNemar p=0.242, Fisher p=0.392 (not significant)"
+        },
+        "DRUG_LIKE_4COHORT_425": {
+          "BB_CLEAN": "152/269 (56.51%) vs 139/269 (51.67%), delta +4.83pp, McNemar p=0.160, Fisher p=0.299 (not significant)",
+          "SITE_CLEAN_BIDIR": "159/284 (55.99%) vs 145/284 (51.06%), delta +4.93pp, McNemar p=0.130, Fisher p=0.274 (not significant)"
+        },
+        "ALL4_SEALED_485": {
+          "BB_CLEAN": "186/356 (52.25%) vs 177/356 (49.72%), delta +2.53pp, McNemar p=0.374, Fisher p=0.549 (not significant)",
+          "SITE_CLEAN_BIDIR": "197/372 (52.96%) vs 185/372 (49.73%), delta +3.23pp, McNemar p=0.230, Fisher p=0.420 (not significant)"
+        },
+        "Sealed-R4-Drug": "only significant positive cohort: BB_CLEAN +12.99pp (p=0.0213), SITE_CLEAN_BIDIR +12.20pp (p=0.0213)",
+        "CASF-85": "negative clean deltas -5.80pp/-5.48pp (p=0.481), not significant",
+        "other_cohorts": "PB-120 +10.45/+10.14pp p=0.210; PB-Unseen 0.00/+1.67pp p=1.0; Sealed-R3 +3.66/+4.71pp p=0.307/0.169 — none significant"
+      },
+      "official_stratum_name": "BB_OVERLAP_NOT_DETECTED",
+      "Sealed-R4-Drug_multiplicity_and_cluster_caveat": "Sealed-R4-Drug BB_OVERLAP_NOT_DETECTED (N=77, K=36 clusters): +12.99pp, nominal exact McNemar p=0.0213; illustrative 5-cohort Bonferroni/Holm adjusted p=0.10635 (>0.05); cluster-macro +9.10pp 95% CI [-4.86, +23.06]; 1-rep-per-cluster 15/36 vs 13/36 (+5.56pp, p=0.6875). Exploratory positive finding requiring prospective re-verification."
+    },
+    "b_headline_accuracy_overlap_inflation_vs_genuine_generalization": {
+      "question": "How much of R3.5's headline accuracy was overlap-inflated vs genuine generalization?",
+      "answer": "Headline pooled deltas (+6.03pp Drug-like398, +5.15pp All4 485) are substantially reduced to non-significant clean-stratum deltas (+2.97/+3.86pp Drug-like398; +2.53/+3.23pp All4); overlap-vs-clean DiD point estimates are +8.4 to +10.6pp but bootstrap 95% CIs include 0 for all pooled sets except All4 BB (+10.59pp CI [0.75,20.75]); smina negative-control also rises on overlap in Sealed-R3 (BB +39.79pp, p=0.0030), showing target-difficulty confounding. Genuine clean generalization advantage is not statistically demonstrated on pooled sets; only Sealed-R4-Drug remains significant. No claim that all of R3.5's accuracy is overlap-driven.",
+      "evidence": {
+        "RR7_span_pairs": 597,
+        "RR7_BB_pairs": 570,
+        "eval_union_pdb_BB_overlap_including_cooccurrence": 196,
+        "eval_union_pdb_total": 815,
+        "eval_union_BB_overlap_fraction_incl_cooccurrence": 0.240491,
+        "eval_union_mutex_partition": {
+          "UNKNOWN_SEPARATE": 13,
+          "BB_OVERLAP": 191,
+          "BB_CLEAN": 611
+        },
+        "DiD_pooled": {
+          "DRUG_LIKE_SEALED_398_BB": {
+            "did_pp": 10.140776,
+            "ci95": [
+              -0.296788,
+              20.424767
+            ]
+          },
+          "DRUG_LIKE_SEALED_398_SITE_BIDIR": {
+            "did_pp": 8.404502,
+            "ci95": [
+              -2.65144,
+              19.569679
+            ]
+          },
+          "ALL4_SEALED_485_BB": {
+            "did_pp": 10.586664,
+            "ci95": [
+              0.750599,
+              20.749678
+            ]
+          },
+          "ALL4_SEALED_485_SITE_BIDIR": {
+            "did_pp": 9.038344,
+            "ci95": [
+              -1.465941,
+              19.405559
+            ]
+          },
+          "DRUG_LIKE_4COHORT_425_BB": {
+            "did_pp": 9.356475,
+            "ci95": [
+              -0.678187,
+              19.358485
+            ]
+          },
+          "DRUG_LIKE_4COHORT_425_SITE_BIDIR": {
+            "did_pp": 10.108017,
+            "ci95": [
+              -0.53214,
+              20.348406
+            ]
+          }
+        },
+        "smina_negative_control": "Sealed-R3 BB smina +39.79pp (p=0.0030), BG +36.13pp (p=0.0076), DiD -3.66pp CI [-28.66,21.95]; Sealed-R3 SITE_BIDIR DiD -24.71pp CI [-54.12,-2.35]."
+      }
+    },
+    "c_purged_r35_train_viability_for_clean_r41_retraining": {
+      "question": "Is purged R3.5-train viable for leak-free R4.1 pose-ranker retraining?",
+      "answer": "CONDITIONAL_VIABILITY only with P4_FULL_POLYMER_597 strictest purge: 3,744/4,269 complexes (87.70%), 1,509/1,603 MMseqs span clusters (94.14%), 2,615 sequence hashes, 2,356 InChIKeys, 1,310 Murcko scaffolds. All 525/525 span-overlapping train PDBs are mapped (0 unmapped train sequence hashes); separately, 15 RR7 span pairs (597 = 570 B-B + 12 non-B-B + 15 unknown; 17 failed/unclassified structures) have unresolved chain roles. Requires addressing those 15 unknown-role pairs + non-span leak channels and explicit training authorization; no training executed.",
+      "policy_survivors": {
+        "P1_EXACT_PDB": 4269,
+        "P2_BB_OVERLAP": 3758,
+        "P3_MAXDIR": 3782,
+        "P3_STRICTBIDIR": 3812,
+        "P4_FULL_POLYMER_597": 3744
+      },
+      "per_cohort_P4_losses_nonexclusive_exclusive": {
+        "PB-120": [
+          295,
+          227
+        ],
+        "PB-Unseen-100": [
+          169,
+          100
+        ],
+        "Sealed-R4-Drug": [
+          117,
+          69
+        ],
+        "Sealed-R3": [
+          44,
+          20
+        ],
+        "CASF-2016": [
+          28,
+          6
+        ],
+        "CASF-85": [
+          17,
+          0
+        ],
+        "LIT-PCBA": [
+          21,
+          1
+        ]
+      }
+    },
+    "d_authoritative_unified_g6_cluster_count": {
+      "question": "What is the single authoritative post-2025 G6 unified cluster count (772 ∪ 313 ∪ 366) vs 150?",
+      "answer": "Unified PB-pass pool = 1,014 unique PDBs (772 + 232 + 10; 0 overlaps/duplicates). Under strict_current_g4_scope: single-policy max = 66 independent span clusters (Span B, deficit 84 vs 150), union across all five evaluated policies = 68 independent span clusters / 52 local (173 candidates, deficit 82 / 98), official Sealed-R5 sealed count = 0. Current audited structure pool and evaluated policies fall short of 150 (327 of the 366 undownloaded candidates remain unaudited at structure level); reaching >=150 requires Protocol v2 temporal relaxation (2024 metadata/sequence-only 197 prefilter-passing clusters: required pass rate 41.62%-43.65%, unverified) or a new authorized source.",
+      "authoritative_span_clusters": 68,
+      "authoritative_local_clusters": 52,
+      "deficit_span": 82,
+      "deficit_local": 98,
+      "max_single_mode_span_clusters": 66,
+      "reconciliation_62_vs_51": "62 = Span-B baseline 47 + priority-313 15 new clusters; 51 = Span-B baseline 47 + undownloaded-366 reps 4 new clusters; pools PDB-disjoint; pooled Span-B = 66.",
+      "verdict": "PROTOCOL_V1_AUDITED_POOL_AND_EVALUATED_POLICIES_BELOW_150_REQUIRES_PROTOCOL_V2_OR_NEW_SOURCE"
+    }
+  },
+  "coordinator_cross_verification": {
+    "w1_vs_w2_per_cohort_partition_match": {
+      "CASF-85": "85/1/15/69 OK",
+      "PB-120": "120/5/48/67 OK",
+      "PB-Unseen-100": "100/1/43/56 OK",
+      "Sealed-R3": "180/0/16/164 OK",
+      "Sealed-R4-Drug": "120/1/42/77 OK",
+      "union_815_eval_pdbs": "13 UNKNOWN_SEPARATE + 191 BB_OVERLAP + 611 BB_CLEAN OK",
+      "site_and_ligand_known_row_counts_match_after_unknown_priority": true,
+      "discrepancies": 0
+    },
+    "w2_all_original_sealed_headline_match": true,
+    "w2_all_partitions_sum_to_ALL_ORIGINAL": true,
+    "w3_purge_monotonicity_pass": true,
+    "w3_unified_pool_zero_duplicates": true,
+    "w3_reconciliation_stage1_3_vs_1_4_pass": true,
+    "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
+    "pytest_passed": 270,
+    "pytest_failed": 0,
+    "pytest_skipped": 1,
+    "pytest_skip_reason": "pre-existing conditional old locked_v1 absence skip",
+    "ruff_stage1_5_python": "All checks passed (0 errors)",
+    "ruff_all_stage1_python": "All checks passed (0 errors)",
+    "git_diff_check": "clean (base 2b09102eb and origin/main ranges)",
+    "repository_hygiene": {
+      "command": "python3 tools/check_repository_hygiene.py --base origin/main --head HEAD",
+      "status": "pass",
+      "changed_count": 81
+    },
+    "zero_torch_import_probe": "PASS for all 3 new Stage 1.5 scripts with sys.modules['torch']=None",
+    "protected_paths_diff_vs_base": 0,
+    "locked_v1_absent": true,
+    "main_still_at": "f4b84b921b06f3055a52f00f2e69fcf03e220ed2",
+    "stage1_4_branch_still_at": "2b09102eb7584894a54944a5f566873284a1dcc7",
+    "stage1_3_branch_still_at": "98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20",
+    "workers_alive": true
+  },
+  "evidence_files_stage1_5": {
+    "w1_json_bytes": 85397,
+    "w1_md_bytes": 27908,
+    "w2_json_bytes": 1988883,
+    "w2_md_bytes": 71969,
+    "w3_json_bytes": 373057,
+    "w3_md_bytes": 23396,
+    "w1_json_sha256": "da093799c386e1b00628c721c25d27b200b099c2c49a3f5d988c360c57783f75",
+    "w2_json_sha256": "3259f1b530fc24e2d2531d3136604fb1fa8af5b4cde25e97d108cf3e74f19d08",
+    "w3_json_sha256": "ddf468fb958dac0572a01438527df3f92579c688982b3decce6dc9e42ba396e3",
+    "all_claim_flags_false": true,
+    "all_under_2_mib": true
+  },
+  "residual_risks_and_unknowns": [
+    "CASF-2016 (N=285) raw per-case predictions and LIT-PCBA per-ligand raw predictions are genuinely RAW_PREDICTIONS_MISSING; exact searched paths recorded in w1/w2 evidence; no fabrication/extrapolation; CASF-2016/LIT cannot be stratified until raw per-case files are recovered.",
+    "Smina raw top1_rmsd<=2.0 differs from BENCHMARK_CARD PB-Valid&<=2A in PB-120/PB-Unseen/Sealed-R4; card matches pb_valid_and_le2 exactly; duplicate legacy R3.5 files conflict and authoritative selection is documented; R4 raw has no best_polished field (fail-closed null).",
+    "RR7 overlap partition: 5 eval PDBs (6ysp,7cl8,7kb1,7nlv,9jkz) have both B-B and unknown-side pairs and are kept in UNKNOWN_SEPARATE under primary priority; BB_OVERLAP_INCLUDING_UNKNOWN_COOCCURRENCE sensitivity = 196 eval PDBs, 2 non-BB-only PDBs (6b73,7n4n), 609 truly clean; union 815=13+191+611.",
+    "Headline R3.5 advantage on clean strata is not statistically significant on pooled sets; only Sealed-R4-Drug remains significant; overlap-vs-clean DiD CIs mostly include 0 and smina negative control shows target-difficulty confounding in Sealed-R3; no claim all accuracy is overlap-inflated.",
+    "Purged R3.5-train viability is conditional on P4 strictest purge (3744 complexes, 87.7%; 1509 clusters, 94.1%) and requires resolving unknown/non-span leak channels plus explicit owner training authorization; P1/P2/P3 insufficient; no training executed.",
+    "Unified G6 audit shows strict-current scope max 66 span clusters (Span-B) / union all modes 68 span (52 local), deficits 84/82 (98 local) vs 150; verified G4 scope sensitivity 74 span/55 local (deficit 76/95) NOT applied; all PB-pass unfiltered 286 span clusters are NOT clean; Protocol v1 post-2025 audited clean pool below 150 under the currently audited structure pool and evaluated policies; Protocol v2 2024 sensitivity (1,852 novel/197 prefilter clusters) is metadata-only, not audited/applied.",
+    "G4_STATUS=BLOCKED, G6_STATUS=BLOCKED, STAGE2_TRAINING_AUTHORIZED=false, all 5 claim_flags False; local-only branch research/step11-stage1-5-r35-overlap not merged into main and not pushed; 3 resident workers alive."
+  ],
+  "p1_remediation_branch": "feat/step11-stage1-5-official-correction",
+  "p1_01_cache_provenance_commit": "3ba815fa2",
+  "main_base_commit": "a7ca2550fa0938923e6612948308ce2a64affb82",
+  "p1_fixes_applied": [
+    "P1-01",
+    "P1-02",
+    "P1-03",
+    "P1-04",
+    "P1-05",
+    "P1-06"
+  ]
+}
