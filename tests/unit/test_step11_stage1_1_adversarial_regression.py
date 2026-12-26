@@ -3776,3 +3776,119 @@ def test_pr653_round5_p2_in_vault_manifest_must_be_read_only_and_regular(
     finally:
         vault.chmod(0o700)
         manifest.chmod(0o600)
+
+
+def test_pr653_round6_p1_v2_qualification_validates_leakage_provenance_and_p2_rescue_lit_library_digests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 6 Codex P1 & P2: v2 qualification/audit rejects unversioned final leakage; rescue LIT cache checks manifest & library SHAs."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "g4_cache"
+    cache_dir.mkdir()
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps({"groups": [{"group_id": "G1", "ligand_inchikey": "IK1"}]}),
+        encoding="utf-8",
+    )
+    # Legacy unversioned leakage_final.json with empty flags (no cache_provenance).
+    (cache_dir / "leakage_final.json").write_text(
+        json.dumps(
+            {
+                "final_clean_group_ids": ["G1"],
+                "final_flagged_group_ids": [],
+                "group_flags": {"G1": []},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "MMSEQS_DIR", tmp_path / "mmseqs")
+    monkeypatch.setattr(g4p, "LIT_PERSIST", tmp_path / "lit")
+    monkeypatch.setattr(g4p, "PRIOR_COHORTS_CACHE", cache_dir / "prior_cohorts.json")
+
+    # 1. audit_prior_leakage_flags MUST return executed=False on unversioned final cache!
+    audit = g4p.audit_prior_leakage_flags()
+    assert audit["executed"] is False
+    assert "leakage_final_cache_stale_or_unversioned" in audit["failures"]
+
+    # 2. build_stage1_1_evidence AND build_unified_splits_v2 MUST call build_leakage_final_stage() when cache is stale!
+    called = {"count": 0}
+
+    def _spy_final(*, force: bool = False) -> dict:
+        called["count"] += 1
+        raise RuntimeError("final_leakage_validation_triggered")
+
+    monkeypatch.setattr(g4p, "build_leakage_final_stage", _spy_final)
+    with pytest.raises(RuntimeError, match="final_leakage_validation_triggered"):
+        g4p.build_stage1_1_evidence(write_files=False)
+    with pytest.raises(RuntimeError, match="final_leakage_validation_triggered"):
+        g4p.build_unified_splits_v2(write_manifest=False)
+    assert called["count"] == 2
+
+    # 3. Round 6 P2: _rescue_lit_scan_cache_valid checks live LIT manifest SHA and every library file SHA!
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    lit_root = tmp_path / "lit_pcba"
+    lit_root.mkdir()
+    act_path = lit_root / "actives.tsv.gz"
+    dec_path = lit_root / "decoys.tsv.gz"
+    act_path.write_bytes(b"ACTIVES_V1")
+    dec_path.write_bytes(b"DECOYS_V1")
+    meta_path = lit_root / "t1_meta.json"
+    meta_path.write_text(
+        json.dumps(
+            {
+                "ligand_sets": {
+                    "actives_tsv_gz": {"path": str(act_path), "n": 1},
+                    "decoys_tsv_gz": {"path": str(dec_path), "n": 1},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    manifest_path = lit_root / "manifest.json"
+    manifest_path.write_text(
+        json.dumps({"targets": {"T1": {"metadata_path": str(meta_path)}}}),
+        encoding="utf-8",
+    )
+    q_records = [
+        {"pdb_id": "9AAA", "ligand_ccd": "L1", "canonical_smiles": "CCO", "inchikey": "IK1"}
+    ]
+    cached_lit = {
+        "rescue_query_cohort_digest_sha256": g6p._rescue_query_cohort_digest(q_records),
+        "summary": {"n_queries": 1},
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": g6p.sha256_file(manifest_path),
+        "input_files": [
+            {
+                "target": "T1",
+                "kind": "actives",
+                "path": str(act_path),
+                "sha256": g6p.sha256_file(act_path),
+            },
+            {
+                "target": "T1",
+                "kind": "decoys",
+                "path": str(dec_path),
+                "sha256": g6p.sha256_file(dec_path),
+            },
+        ],
+    }
+    assert g6p._rescue_lit_scan_cache_valid(cached_lit, q_records) is True
+
+    # Mutating a library file invalidates cached rescue LIT scan even when cohort & manifest are unchanged!
+    act_path.write_bytes(b"ACTIVES_V2_NEW_OVERLAP")
+    assert g6p._rescue_lit_scan_cache_valid(cached_lit, q_records) is False
+
+    # Restoring library file but mutating manifest invalidates cached rescue LIT scan!
+    act_path.write_bytes(b"ACTIVES_V1")
+    assert g6p._rescue_lit_scan_cache_valid(cached_lit, q_records) is True
+    manifest_path.write_text(
+        json.dumps({"targets": {"T1": {"metadata_path": str(meta_path)}}, "rev": 2}),
+        encoding="utf-8",
+    )
+    assert g6p._rescue_lit_scan_cache_valid(cached_lit, q_records) is False

@@ -3857,13 +3857,30 @@ def run_lit_ligand_leakage_stage(*, force: bool = False, workers: int = 8) -> di
     return out
 
 
-def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
-    cache_path = CACHE / "leakage_final.json"
-    upstream = {
+def _final_leakage_upstream_paths() -> dict[str, Path]:
+    return {
         "candidate_leakage_pre_lit.json": CACHE / "candidate_leakage_pre_lit.json",
         "lit_ligand_leakage.json": CACHE / "lit_ligand_leakage.json",
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
     }
+
+
+def _final_leakage_cache_is_current() -> bool:
+    """Return True iff leakage_final.json and all upstream pre-LIT/contact/LIT caches match current protocols."""
+    return (
+        _pre_lit_cache_is_current()
+        and _lit_cache_is_current()
+        and _derived_cache_valid(
+            CACHE / "leakage_final.json",
+            G4_FINAL_LEAKAGE_CACHE_PROTOCOL,
+            _final_leakage_upstream_paths(),
+        )
+    )
+
+
+def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
+    cache_path = CACHE / "leakage_final.json"
+    upstream = _final_leakage_upstream_paths()
     pre_lit_current = _pre_lit_cache_is_current()
     lit_current = _lit_cache_is_current()
     if (
@@ -5564,7 +5581,7 @@ def assess_binding_site_3d_coverage() -> dict[str, Any]:
 
 
 def audit_prior_leakage_flags() -> dict[str, Any]:
-    """Dynamically audit prior-cohort leakage flags of the 71 clean groups."""
+    """Dynamically audit prior-cohort leakage flags with fail-closed cache provenance verification."""
 
     dd = load_json(CACHE / "candidate_deduped.json")
     leak = load_json(CACHE / "leakage_final.json")
@@ -5580,6 +5597,18 @@ def audit_prior_leakage_flags() -> dict[str, Any]:
             "failures": failures,
             "clean_group_count": None,
             "flagged_group_count": None,
+        }
+    if not _final_leakage_cache_is_current():
+        failures.append("leakage_final_cache_stale_or_unversioned")
+        return {
+            "schema": "betelgeuze.step11_stage1_1_prior_leakage_flags_audit/1.0.0",
+            "checked_utc": now_utc(),
+            "executed": False,
+            "retained_violations": 1,
+            "failures": failures,
+            "clean_group_count": None,
+            "flagged_group_count": None,
+            "clean_groups_with_nonempty_flags": None,
         }
     groups = dd.get("groups", []) if isinstance(dd, Mapping) else []
     groups_by_id = {
@@ -6338,6 +6367,8 @@ def build_unified_splits_v2(
     """Build the single-pass multi-modal unified G4 v2 split manifest."""
 
     resolved_worker = _resolve_worker_sha(worker_sha)
+    if not _final_leakage_cache_is_current():
+        build_leakage_final_stage()
     dd = load_json(CACHE / "candidate_deduped.json")
     leak = load_json(CACHE / "leakage_final.json")
     seqs_map = load_json(CACHE / "target_sequences.json") or {}
@@ -8762,6 +8793,8 @@ def build_stage1_1_evidence(
     """Build Stage 1.1 qualification JSON/MD, unified v2 manifest, RR7 audit."""
 
     resolved_worker = _resolve_worker_sha(worker_sha)
+    if not _final_leakage_cache_is_current():
+        build_leakage_final_stage()
     coverage = assess_binding_site_3d_coverage()
     license_audit = audit_raw_license_archive()
     mmseqs_att = verify_mmseqs2_attestation()

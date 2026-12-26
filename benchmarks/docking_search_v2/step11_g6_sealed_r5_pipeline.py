@@ -3727,6 +3727,93 @@ def _lit_scan_worker(task: tuple[list[str], str, str]) -> dict[str, Any]:
     }
 
 
+def _rescue_lit_scan_cache_valid(
+    cached_lit: Any,
+    query_records: Sequence[Mapping[str, Any]],
+    *,
+    manifest_path: str | Path | None = None,
+) -> bool:
+    """Validate cached rescue LIT scan against query cohort digest, live manifest SHA, and all library file SHAs."""
+    if not isinstance(cached_lit, Mapping):
+        return False
+    expected_cohort_digest = _rescue_query_cohort_digest(query_records)
+    cached_digest = cached_lit.get("rescue_query_cohort_digest_sha256")
+    if not isinstance(cached_digest, str) or cached_digest != expected_cohort_digest:
+        return False
+    summary = cached_lit.get("summary")
+    if not isinstance(summary, Mapping) or summary.get("n_queries") != len(
+        query_records
+    ):
+        return False
+    recorded_manifest_sha = cached_lit.get("manifest_sha256")
+    if not isinstance(recorded_manifest_sha, str) or len(recorded_manifest_sha) != 64:
+        return False
+    raw_manifest_path = (
+        manifest_path if manifest_path is not None else cached_lit.get("manifest_path")
+    )
+    if not raw_manifest_path:
+        return False
+    live_manifest_path = Path(raw_manifest_path)
+    if not live_manifest_path.is_file():
+        return False
+    if sha256_file(live_manifest_path) != recorded_manifest_sha:
+        return False
+    try:
+        live_manifest = _read_json(live_manifest_path)
+    except Exception:
+        return False
+    if not isinstance(live_manifest, Mapping):
+        return False
+    live_targets = live_manifest.get("targets")
+    if not isinstance(live_targets, Mapping) or not live_targets:
+        return False
+    expected_entries: set[tuple[str, str, str]] = set()
+    for target_id, target_info in sorted(live_targets.items()):
+        if not isinstance(target_info, Mapping) or not target_info.get("metadata_path"):
+            return False
+        meta_path = Path(str(target_info["metadata_path"]))
+        if not meta_path.is_file():
+            return False
+        try:
+            metadata = _read_json(meta_path)
+        except Exception:
+            return False
+        ligand_sets = (
+            metadata.get("ligand_sets") if isinstance(metadata, Mapping) else None
+        )
+        if not isinstance(ligand_sets, Mapping):
+            return False
+        for kind in ("actives", "decoys"):
+            lset = ligand_sets.get(f"{kind}_tsv_gz")
+            if not isinstance(lset, Mapping) or not lset.get("path"):
+                return False
+            expected_entries.add((str(target_id), kind, str(Path(lset["path"]))))
+    input_files = cached_lit.get("input_files")
+    if not isinstance(input_files, list) or not input_files:
+        return False
+    recorded_entries: set[tuple[str, str, str]] = set()
+    for item in input_files:
+        if not isinstance(item, Mapping):
+            return False
+        rec_path_str = item.get("path")
+        rec_sha = item.get("sha256")
+        rec_target = item.get("target")
+        rec_kind = item.get("kind")
+        if (
+            not isinstance(rec_path_str, str)
+            or not isinstance(rec_sha, str)
+            or len(rec_sha) != 64
+            or not isinstance(rec_target, str)
+            or not isinstance(rec_kind, str)
+        ):
+            return False
+        rec_path = Path(rec_path_str)
+        if not rec_path.is_file() or sha256_file(rec_path) != rec_sha:
+            return False
+        recorded_entries.add((rec_target, rec_kind, str(rec_path)))
+    return recorded_entries == expected_entries
+
+
 def run_lit_pcba_ligand_scan_for_queries(
     query_records: Sequence[Mapping[str, Any]],
     *,
@@ -3832,6 +3919,7 @@ def run_lit_pcba_ligand_scan_for_queries(
         "maxsim": maxsim,
         "lit_bad_indices": sorted(lit_bad),
         "input_files": input_files,
+        "manifest_path": str(Path(manifest_path)),
         "manifest_sha256": sha256_file(manifest_path),
         "workers": workers,
     }
@@ -7422,24 +7510,7 @@ def build_g6_expansion_feasibility(
         lit_path = out_dir / "rescue_lit_scan_results.json"
         if lit_path.is_file():
             cached_lit = _read_json(lit_path)
-            expected_cohort_digest = _rescue_query_cohort_digest(
-                rescue_query["entries"]
-            )
-            cached_digest = (
-                cached_lit.get("rescue_query_cohort_digest_sha256")
-                if isinstance(cached_lit, Mapping)
-                else None
-            )
-            cached_n = (
-                (cached_lit.get("summary") or {}).get("n_queries")
-                if isinstance(cached_lit, Mapping)
-                else None
-            )
-            if (
-                isinstance(cached_digest, str)
-                and cached_digest == expected_cohort_digest
-                and cached_n == len(rescue_query["entries"])
-            ):
+            if _rescue_lit_scan_cache_valid(cached_lit, rescue_query["entries"]):
                 rescue_lit_scan = cached_lit
                 rescue_lit_scan["output_path"] = str(lit_path)
                 rescue_lit_scan["output_sha256"] = sha256_file(lit_path)
