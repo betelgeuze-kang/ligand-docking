@@ -1,0 +1,178 @@
+{
+  "schema_id": "betelgeuze.step10_waveC_w3_checkpoint_native/1.0.0",
+  "phase": "Phase A only (no training, no sealed eval, no 5k/10k GPU stress, no claim promotion)",
+  "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "worker_commit_sha": "06d6ee4bbd4a444cdd4fe829086d15c4694a28c0",
+  "evidence_commit_note": "Evidence committed separately after worker code commit; worker_commit_sha is the exact committed code SHA used for verification.",
+  "generated_at_utc": "2026-12-26T01:43:00Z",
+  "claim_safe": false,
+  "calibrated": false,
+  "scientifically_validated": false,
+  "scientific_validity_green": false,
+  "product_qualified": false,
+  "budget": {
+    "schema_id": "betelgeuze.step10_wave10C_budget_estimate/1.0.0",
+    "before_run": {
+      "cpu_threads_cap": 7,
+      "ram_cap_gib": 12.0,
+      "vram_cap_gib": 12.8,
+      "disk_growth_cap_gib": 3.0,
+      "root_free_gib_before": 121,
+      "estimated_gpu_batches": 4,
+      "estimated_gpu_cases": 4,
+      "estimated_cpu_minutes": 3
+    },
+    "status": "recorded_before_gpu_runs",
+    "root_free_gib_before": 121,
+    "root_free_gib_after": 121,
+    "disk_growth_gib": 0,
+    "actual_cpu_threads_observed": "<=4 test threads + bounded provider; no long runs",
+    "ram_probe": [
+      "total        used        free      shared  buff/cache   available",
+      "Mem:              31           7           0           0          23          22"
+    ],
+    "vram_probe": "\n\n============================ ROCm System Management Interface ============================\n================================== Memory Usage (Bytes) ==================================\nGPU[0]\t\t: VRAM Total Memory (B): 17163091968\nGPU[0]\t\t: VRAM Total Used Memory (B): 853340160\n==========================================================================================\n================================== End of ROCm SMI Log ===================================\n"
+  },
+  "environment": {
+    "python": "3.10",
+    "gpu_device": "AMD Radeon RX 6900 XT (gfx1030, major 10 minor 3, 40 CUs, maxThreadsPerBlock 1024, globalMem 17163091968 bytes ~15.98 GiB)",
+    "rocm_toolkit": "/opt/rocm-6.0.2",
+    "device_libs_deb_sha256": "02feb9e107c7b3c567e73bab6671c3c67c94376cb1e93dd598f069e961f6ea81",
+    "hip_runtime_driver": "60032831/60032831",
+    "native_wheel": {
+      "path": "/tmp/step10_wave10C/w3_wheels/betelgeuze_engine_v2_native-0.2.0rc6-cp310-cp310-manylinux_2_35_x86_64.whl",
+      "sha256": "8256df16da1358e88c040f7522429e03f8bc4ac74f67ddc8f64f5703af8a7259",
+      "site": "/tmp/step10_wave10C/w3_site",
+      "module_so_sha256": "8f519f52c3d3cb4a33aebf7454489d009310f0b00ffe5e5a69e6c65807996eb9",
+      "arch": "x86-64-v3"
+    },
+    "hip_provider_lib": {
+      "path": "/tmp/step10_wave10C/w3_cmake_build/native/libbetelgeuze_hip_ils_provider.so",
+      "sha256": "515d54b0706306b8b901be6f387abc9548ee4cb475b7056d463f77eba2f4c7c1",
+      "runpath": "/opt/rocm-6.0.2/lib:/opt/rocm-6.0.2/lib",
+      "ldd_note": "env -u LD_LIBRARY_PATH resolves /opt/rocm-6.0.2/lib/libamdhip64.so.6"
+    },
+    "hip_provider_stub_sha256": "32a132f043352cc19616998403eff6288e8c20536455d73830db4d9530be6f75",
+    "docs_rocm_support_matrix": {
+      "path": "docs/ROCM_SUPPORT_MATRIX.md",
+      "sha256": "193cba91483eee0bd78ade3f8bca639a2134b610d05f8d6b99ea89c1581fe27e"
+    },
+    "streamer_sha256": "9007f6784da8c7f0555889beead1be5256bfbad283325a403789428a5a81d342"
+  },
+  "checkpoint_v2": {
+    "schema_id": "betelgeuze.vs_streaming_checkpoint/2.0.0",
+    "format_version": "2.0.0",
+    "mandatory_negative_tests": "7/7 negative cases implemented and passing in tests/unit/test_step10_waveC_w3_checkpoint_v2.py plus legacy v1 rejection, helpers, store_top_pose_coords validation, R4 weights hash mismatch and async auto-disable",
+    "header_fields": "type, schema_id, checkpoint_format_version, receptor_sha256, ligand_manifest_sha256, pocket_sha256, engine_build_sha256, rescorer_weights_sha256, feature_schema_version, store_top_pose_coords, signature, signature_sha256",
+    "error_model": "CheckpointError(ValueError) with <error_code>: prefix; codes version/signature/corrupted/duplicate_batch; final incomplete newline-less fragment only recoverable; mid-file/malformed complete line corrupt; result_sha256 verified; top coords finite f32-rounded validated when store_top_pose_coords=True",
+    "r4_direct_native": "rescorer_r4_weights_path calls betelgeuze_engine_v2_native.score_r4_pose_vs_batch directly, Zero-Torch; weights sha/feature schema in header; missing/bad weights fail closed; compact pose includes rescorer_r4 fields",
+    "async_overlap": "default False; auto-disabled when batch_size<128 or effective_batch_size<128; header/signature record requested and effective; synthetic 256-case test confirms effective True and bit-identical output vs sequential"
+  },
+  "native_regression": {
+    "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+    "rust_engine_diff_vs_base": "",
+    "r4_parity": {
+      "n_rows": 32,
+      "max_abs_delta_pose_score": 8.881784197001252e-16,
+      "max_abs_delta_predicted_pKd": 3.552713678800501e-15,
+      "max_abs_delta_vs_rank_score": 3.552713678800501e-15,
+      "tier_exact": true,
+      "warning_exact": true,
+      "pass_le_1e6": true
+    },
+    "metal_v2_fd": {
+      "max_abs_fd_error": 4.75282035949931e-10,
+      "finite_grad": true
+    },
+    "default_off": {
+      "cases": {
+        "1gpk": {
+          "score_diff": 0.0,
+          "grad_diff": 0.0,
+          "ils_f64_f32_diff": 0.0
+        },
+        "1h23": {
+          "score_diff": 0.0,
+          "grad_diff": 0.0,
+          "ils_f64_f32_diff": 0.0
+        },
+        "3ag9": {
+          "score_diff": 0.0,
+          "grad_diff": 0.0,
+          "ils_f64_f32_diff": 0.0
+        }
+      },
+      "max_abs": 0.0,
+      "baseline": "/tmp/step10_wave10A/w3/default_off/baseline.json",
+      "note": "native Rust code identical to base cb5696f42 (git diff empty for rust_engine_v2/src); stored base-v0.11 frozen values used for 1gpk/1h23/3ag9."
+    }
+  },
+  "rocm_warp_probe": {
+    "hardware_warp_size": 32,
+    "compiled_wavefront_size_by_kernel": {
+      "grid_radial_kernel": 32,
+      "grid_fill_kernel": 32,
+      "ils_search_kernel": 32,
+      "ils_search_subwarp_kernel": 32,
+      "ils_merge_kernel": 32,
+      "ils_eval_pose_kernel": 32
+    },
+    "private_segment_bytes": {
+      "grid_radial_kernel": 0,
+      "grid_fill_kernel": 272,
+      "ils_search_kernel": 2064,
+      "ils_search_subwarp_kernel": 0,
+      "ils_merge_kernel": 1040,
+      "ils_eval_pose_kernel": 0
+    },
+    "probe_binary": {
+      "path": "/tmp/step10_wave10C/warp_probe",
+      "sha256": "ac0fbfcc6efc6c3c40c3b74861e8c6cf106ecc6132abf4b908202f6fe09e797e"
+    },
+    "raw_output": [
+      "name=AMD Radeon RX 6900 XT",
+      "gcnArchName=gfx1030",
+      "warpSize=32",
+      "maxThreadsPerBlock=1024",
+      "multiProcessorCount=40",
+      "totalGlobalMem=17163091968",
+      "major=10 minor=3",
+      "hipRuntimeVersion=60032831",
+      "hipDriverVersion=60032831",
+      "probe_kernel_launch=no error out=64"
+    ],
+    "caveat": "Compiled wavefront and hardware warpSize are 32, not 64; kernels were validated with 64-thread workgroup fallback (two 32-lane waves); document/avoid 64-lane assumptions in future optimizations."
+  },
+  "gpu_bounded_check": {
+    "flock_lock": "/tmp/step10_wave10C/gpu.lock",
+    "command": "flock /tmp/step10_wave10C/gpu.lock -c \"pytest ...\" (10 tests passed)",
+    "tests": [
+      "test_step10_waveC_w3_checkpoint_v2.py",
+      "test_step10_waveC_w3_gpu_bounded.py",
+      "test_step10_waveB_w3_async_streamer.py::test_async_overlap_real_gpu_bit_identical",
+      "test_step10_waveA_w3_streamer.py::test_streamer_real_gpu_resume_hash_equivalence"
+    ],
+    "tests_passed": 10,
+    "bounded_cases": 4,
+    "bounded_batches": 2,
+    "notes": "small fixture 1crn/ethanol bounded real GPU checkpoint v2 top-coordinate store/resume + existing async/streamer GPU checks; no long/5k/10k run",
+    "receipt_path": "/tmp/step10_wave10C/gpu_slot1_receipt.json"
+  },
+  "tests": {
+    "new_waveC_w3_and_gpu": "10 passed (under flock)",
+    "wave10B_w1": "15 passed",
+    "existing_waveA/B_streamer_and_w2_streaming": "7 passed, 2 skipped (CPU runs; GPU env tests included in bounded run)",
+    "cargo": "CARGO_TARGET_DIR=/tmp/step10_wave10C/w3_cargo cargo test --release --offline --no-default-features: 37 passed, 0 failed",
+    "ruff": "0 errors on vs_batch_streamer.py and new test_step10_waveC_w3_*.py",
+    "git_diff_check": "clean"
+  },
+  "receipt_path": "/tmp/step10_wave10C/gpu_slot1_receipt.json",
+  "limitations": [
+    "Phase A only: no training/R4.1, no sealed cohort evaluation, no 5k/10k long GPU stress, no VS_STREAM_MAX_LIGANDS changes, no frozen physics extensions, no claim promotion.",
+    "R4 real JSON parity uses w1 NumPy reference and real rescorer_r4_pose_vs.json (32 rows: max absolute deltas <= 3.6e-15, exact tier/warning).",
+    "Default-off 1gpk/1h23/3ag9 verified max|delta|=0.0 against stored Wave10A frozen baseline with wheel built from base code; git diff of rust_engine_v2/src vs base cb5696f42 is empty.",
+    "Metal v2 wall finite-difference derivative max abs error 4.75e-10 (read-only verification).",
+    "Actual hardware warpSize and compiled kernel wavefront size are 32 (gfx1030); prior 64-lane workgroup fallback caveat documented in docs/ROCM_SUPPORT_MATRIX.md.",
+    "R4 feature extraction when streamer receives poses without explicit pose_features/vs_features depends on w1 R2 feature extractor and live scorer session; missing features/weights fail closed."
+  ]
+}
