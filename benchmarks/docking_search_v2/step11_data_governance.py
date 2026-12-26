@@ -3172,6 +3172,11 @@ def _compute_audit_protocol_digest(min_tanimoto: Any) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256 = _compute_audit_protocol_digest(
+    _core.MORGAN_TANIMOTO_MIN
+)
+
+
 def _recompute_unique_tier_a_eval_counts(
     records: Any,
 ) -> tuple[dict[str, int] | None, bool]:
@@ -3372,6 +3377,9 @@ def evaluate_g4_promotion_gate(
             audit_protocol_digest_norm = (
                 str(raw_audit_protocol_digest).strip().lower()
             )
+        expected_official_protocol_digest = _compute_audit_protocol_digest(
+            _core.MORGAN_TANIMOTO_MIN
+        )
         cbt_consistent = (
             audit_cbt_records is None
             or (
@@ -3387,7 +3395,7 @@ def evaluate_g4_promotion_gate(
             and audit_digest_norm is not None
             and audit_content_digest_norm is not None
             and audit_inputs_digest_norm is not None
-            and audit_protocol_digest_norm is not None
+            and audit_protocol_digest_norm == expected_official_protocol_digest
             and cbt_consistent
             and sum(audit_unique_norm.values()) <= audit_group_count
         )

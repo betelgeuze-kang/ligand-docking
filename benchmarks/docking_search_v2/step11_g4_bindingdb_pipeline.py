@@ -2535,7 +2535,7 @@ def run_mmseqs_search(
         shutil.rmtree(tmpdir, ignore_errors=True)
         fields = (
             "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits"
-            + (",qseq,tseq" if with_alignment else "")
+            + (",qaln,taln" if with_alignment else "")
         )
         cmd = [
             str(MMSEQS_BIN),
@@ -2630,6 +2630,8 @@ def run_mmseqs_search(
                 "bits": float(parts[11]),
             }
             if with_alignment and len(parts) >= 14:
+                hit["qaln"] = parts[12]
+                hit["taln"] = parts[13]
                 hit["qseq"] = parts[12]
                 hit["tseq"] = parts[13]
             hits.append(hit)
@@ -2786,7 +2788,8 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
     )
     entries = full["entries"]
     by_seq: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    cif_cache: dict[str, Any] = {}
+    struct_cache: dict[str, Any] = {}
+    cif_cache: dict[tuple[str, str], Any] = {}
     summary = Counter()
     for group in dd["groups"]:
         tseq_hashes = group["target_sequence_hashes"]
@@ -2802,9 +2805,11 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
             if not path.is_file() or ent is None:
                 summary["missing_cif_or_metadata"] += 1
                 continue
-            if pid not in cif_cache:
+            if key not in cif_cache:
                 try:
-                    st = gemmi.read_structure(str(path))
+                    if pid not in struct_cache:
+                        struct_cache[pid] = gemmi.read_structure(str(path))
+                    st = struct_cache[pid]
                     model = st[0] if len(st) else None
                     chain_entity_seqs: dict[str, str] = {}
                     for pe in ent.get("polymer_entities", []):
@@ -2869,14 +2874,14 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
                                         "contact_indices_entity": sorted(contacts_entity),
                                     }
                                 )
-                    cif_cache[pid] = {
+                    cif_cache[key] = {
                         "comp_id": comp_id,
                         "chains": chain_records,
                         "lig_heavy_atoms": len(lig_coords),
                     }
                 except Exception as exc:
-                    cif_cache[pid] = {"error": f"{type(exc).__name__}: {exc}"}
-            parsed = cif_cache[pid]
+                    cif_cache[key] = {"error": f"{type(exc).__name__}: {exc}"}
+            parsed = cif_cache[key]
             if "error" in parsed:
                 summary["cif_parse_error"] += 1
                 continue
@@ -2960,14 +2965,14 @@ def _extract_candidate_binding_sites(*, force: bool = False) -> dict[str, Any]:
 def _alignment_contact_identity(hit: Mapping[str, Any], contact_positions: Sequence[int]) -> float:
     if not contact_positions:
         return 0.0
-    qseq = str(hit.get("qseq", ""))
-    tseq = str(hit.get("tseq", ""))
-    if not qseq or not tseq:
+    qaln = str(hit.get("qaln") if hit.get("qaln") is not None else hit.get("qseq", ""))
+    taln = str(hit.get("taln") if hit.get("taln") is not None else hit.get("tseq", ""))
+    if not qaln or not taln or len(qaln) != len(taln):
         return 0.0
     cset = set(int(x) for x in contact_positions)
     qpos = int(hit["qstart"]) - 1
     matches = 0
-    for qc, tc in zip(qseq, tseq):
+    for qc, tc in zip(qaln, taln):
         if qc == "-":
             continue
         if qpos in cset:

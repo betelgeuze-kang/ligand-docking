@@ -537,7 +537,10 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
             "records_split_digest_sha256": "1" * 64,
             "records_content_digest_sha256": "2" * 64,
             "audit_inputs_digest_sha256": "3" * 64,
-            "audit_protocol_digest_sha256": "4" * 64,
+            "audit_protocol_digest_sha256": __import__(
+                "benchmarks.docking_search_v2.step11_data_governance",
+                fromlist=["G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256"],
+            ).G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256,
         },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 200, "Ki": 0},

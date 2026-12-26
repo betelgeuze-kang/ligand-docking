@@ -901,7 +901,7 @@ def _stage1_1_base_g4() -> dict:
             "records_split_digest_sha256": "1" * 64,
             "records_content_digest_sha256": "2" * 64,
             "audit_inputs_digest_sha256": "3" * 64,
-            "audit_protocol_digest_sha256": "4" * 64,
+            "audit_protocol_digest_sha256": governance.G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256,
         },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},

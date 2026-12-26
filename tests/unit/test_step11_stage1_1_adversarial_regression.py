@@ -154,7 +154,7 @@ def _base_g4_inputs() -> dict:
             "records_split_digest_sha256": "1" * 64,
             "records_content_digest_sha256": "2" * 64,
             "audit_inputs_digest_sha256": "3" * 64,
-            "audit_protocol_digest_sha256": "4" * 64,
+            "audit_protocol_digest_sha256": governance.G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256,
         },
         "binding_site_coverage_status": "VERIFIED_3D_COMPLETE",
         "tier_a_eval_counts": {"Kd": 250, "Ki": 250},
@@ -2127,7 +2127,7 @@ gate = gov.evaluate_g4_promotion_gate(
         "records_split_digest_sha256": "1" * 64,
         "records_content_digest_sha256": "2" * 64,
         "audit_inputs_digest_sha256": "3" * 64,
-        "audit_protocol_digest_sha256": "4" * 64,
+        "audit_protocol_digest_sha256": gov.G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256,
     },
     binding_site_coverage_status="VERIFIED_3D_COMPLETE",
     tier_a_eval_counts={"Kd": 250, "Ki": 250},
@@ -2800,3 +2800,191 @@ def test_stage1_2_2_p0_02_g6_sha_conflict_and_missing_manifest_path_blocked() ->
     assert gov_missing_mp["status"] == "BLOCKED"
     assert "vault_verification_manifest_path_missing" in gov_missing_mp["issues"]
     assert bld_missing_mp == gov_missing_mp
+
+
+# ---------------------------------------------------------------------------
+# PR #653 Codex Review Regression Tests (P1-1..P1-3, P2-1..P2-3)
+# ---------------------------------------------------------------------------
+
+
+def test_pr653_codex_p1_1_relaxed_tanimoto_protocol_digest_blocked() -> None:
+    """P1-1: Auditing with relaxed min_tanimoto=1.0 MUST be blocked by official promotion gate."""
+    base = _base_g4_inputs()
+    records = [
+        _record(
+            "G_TRAIN",
+            "train",
+            pdbs=["1AAA"],
+            inchikey="IK_TRAIN_U",
+            smiles="CCO",
+            seq_hashes=["seq_t"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        )
+    ] + [
+        _record(
+            f"G_EV_{i:03d}",
+            "independent_eval",
+            pdbs=[f"2E{i:02d}"],
+            inchikey=f"IK_EV_{i:03d}",
+            smiles=f"C{'C' * (i % 10)}N{i}",
+            seq_hashes=[f"seq_ev_{i:03d}"],
+            tier="Tier-A_Strict",
+            assay_type="Kd",
+        )
+        for i in range(200)
+    ]
+    edges = [{"source": "G_TRAIN", "target": "G_EV_000", "tanimoto": 0.90}]
+    relaxed_audit = governance.verify_unified_split_independence(
+        records,
+        sequence_edges=[],
+        site_edges=[],
+        ligand_tanimoto_edges=edges,
+        min_tanimoto=1.0,
+    )
+    assert relaxed_audit["pass"] is True
+    assert (
+        relaxed_audit["audit_protocol_digest_sha256"]
+        != governance.G4_OFFICIAL_AUDIT_PROTOCOL_DIGEST_SHA256
+    )
+    gate_relaxed = governance.evaluate_g4_promotion_gate(
+        **{
+            **base,
+            "unified_split_audit": relaxed_audit,
+            "tier_a_eval_counts": {"Kd": 200, "Ki": 0},
+            "min_eval_n": 200,
+            "records": records,
+        }
+    )
+    assert gate_relaxed["verdict"] == "BLOCKED"
+    assert "tier_a_eval_unique_groups_inconsistent" in gate_relaxed["failed_checks"]
+
+
+def test_pr653_codex_p1_3_gapped_qaln_taln_contact_identity_and_mmseqs_flag() -> None:
+    """P1-3: run_mmseqs_search requests qaln,taln and _alignment_contact_identity handles gaps & rejects unequal lengths."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    src = Path(g4p.__file__).read_text(encoding="utf-8")
+    assert '",qaln,taln"' in src
+    assert '",qseq,tseq"' not in src
+
+    # Gapped alignment starting at qstart=2: query residues at 0-based indices [1, 2, 3]
+    # align against identical target residues across a query gap.
+    hit_gapped = {
+        "qstart": 2,
+        "qaln": "A-CD",
+        "taln": "AXCD",
+    }
+    assert math.isclose(g4p._alignment_contact_identity(hit_gapped, [1, 2, 3]), 1.0)
+
+    # Unequal-length ungapped strings must fail closed (0.0).
+    hit_mismatched_len = {
+        "qstart": 1,
+        "qseq": "ACDEF",
+        "tseq": "ACDEFGH",
+    }
+    assert g4p._alignment_contact_identity(hit_mismatched_len, [0, 1]) == 0.0
+
+
+def test_pr653_codex_p2_1_binding_site_cache_keyed_by_pdb_and_comp_id() -> None:
+    """P2-1: extract_candidate_binding_sites keys ligand contact cache by (pid, comp_id), not pid alone."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    src = Path(g4p.__file__).read_text(encoding="utf-8")
+    assert "cif_cache: dict[tuple[str, str], Any] = {}" in src
+    assert "if key not in cif_cache:" in src
+    assert "parsed = cif_cache[key]" in src
+
+
+def test_pr653_codex_p2_2_empty_polymer_sequence_rejected_from_symmetry() -> None:
+    """P2-2: Ligand-only chains with empty polymer sequence MUST NOT qualify as symmetric_homomultimer."""
+    import hashlib
+
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    empty_sha = hashlib.sha256(b"").hexdigest()
+    rec_empty_seq = {
+        "pdb_id": "9EMP",
+        "ccd": "LIG",
+        "found": 2,
+        "n_chosen": 2,
+        "chosen": [
+            {
+                "chain": "X",
+                "chain_sequence_sha256": empty_sha,
+                "chain_sequence_length": 0,
+                "contact_signature": [],
+            },
+            {
+                "chain": "Y",
+                "chain_sequence_sha256": empty_sha,
+                "chain_sequence_length": 0,
+                "contact_signature": [],
+            },
+        ],
+        "other_nonpoly": {},
+    }
+    classified = g6p.classify_lini_record(rec_empty_seq)
+    assert classified["identical_entity_sequence"] is False
+    assert classified["meets_symmetric_homomultimer_geometry"] is False
+    assert classified["subtype"] != "symmetric_homomultimer"
+
+
+def test_pr653_codex_p2_3_span_cache_rejects_mismatched_digests(tmp_path: Path) -> None:
+    """P2-3: ensure_span_mmseqs_artifacts MUST NOT reuse cached span TSVs when input/output SHAs mismatch."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    cache_root = tmp_path / "work"
+    sub = cache_root / g6p.STEP11_1_SUBDIR
+    sub.mkdir(parents=True)
+    (cache_root / "mm_self.tsv").write_text("a\tb\t0.5\t10\t10\t10\t1e-5\n", encoding="utf-8")
+    (cache_root / "mm_full.tsv").write_text("a\tb\t0.5\t10\t10\t10\t1e-5\n", encoding="utf-8")
+    (cache_root / "query_full.fasta").write_text(">q1\nACDEFGHIKLMNPQRSTVWY\n", encoding="utf-8")
+    (cache_root / "ref_full.fasta").write_text(">r1\nACDEFGHIKLMNPQRSTVWY\n", encoding="utf-8")
+    self_tsv = sub / g6p.SPAN_SELF_FILENAME
+    full_tsv = sub / g6p.SPAN_FULL_FILENAME
+    self_tsv.write_text("q1\tq1\t1.0\t20\t0\t0\t1\t20\t1\t20\t0\t100\t20\t20\n", encoding="utf-8")
+    full_tsv.write_text("q1\tr1\t1.0\t20\t0\t0\t1\t20\t1\t20\t0\t100\t20\t20\n", encoding="utf-8")
+    meta = {
+        "input_fasta_sha256": {
+            "query_full.fasta": g6p.sha256_file(cache_root / "query_full.fasta"),
+            "ref_full.fasta": g6p.sha256_file(cache_root / "ref_full.fasta"),
+        },
+        "self_search": {"output_sha256": g6p.sha256_file(self_tsv)},
+        "full_search": {"output_sha256": g6p.sha256_file(full_tsv)},
+    }
+    meta_path = sub / g6p.SPAN_ARTIFACTS_METADATA_FILENAME
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+
+    # Matching digests -> safe reuse without touching MMseqs2 binary.
+    reused = g6p.generate_span_alignment_artifacts(
+        cache_root, mmseqs_bin=tmp_path / "nonexistent_mmseqs"
+    )
+    assert reused["reused_existing_artifacts"] is True
+
+    # Tamper self_tsv -> MUST NOT reuse (attempts regeneration and fails on missing binary).
+    self_tsv.write_text("TRUNCATED\n", encoding="utf-8")
+    with pytest.raises(FileNotFoundError):
+        g6p.generate_span_alignment_artifacts(
+            cache_root, mmseqs_bin=tmp_path / "nonexistent_mmseqs"
+        )
+
+
+def test_pr653_codex_p1_2_build_g6_evidence_verifies_physical_vault_before_sealed() -> None:
+    """P1-2: build_g6_evidence must invoke verify_sealed_r5_vault_lock1 and evaluate_g6_evidence_integrity."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    src = Path(g6p.__file__).read_text(encoding="utf-8")
+    assert "verify_sealed_r5_vault_lock1(" in src
+    assert "evaluate_g6_evidence_integrity(" in src
+    assert '"read_only_lock_created": bool(physical_vault_verified)' in src

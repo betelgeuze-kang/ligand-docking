@@ -1176,6 +1176,8 @@ def generate_span_alignment_artifacts(
         "mm_self.tsv": sha256_file(raw_self),
         "mm_full.tsv": sha256_file(raw_full),
     }
+    query_full = cache_root / "query_full.fasta"
+    ref_full = cache_root / "ref_full.fasta"
     if (
         not force
         and self_tsv.is_file()
@@ -1183,17 +1185,43 @@ def generate_span_alignment_artifacts(
         and metadata_path.is_file()
     ):
         metadata = _read_json(metadata_path)
-        metadata["raw_cache_sha256_before"] = raw_hashes_before
-        metadata["raw_cache_sha256_after"] = {
-            "mm_self.tsv": sha256_file(raw_self),
-            "mm_full.tsv": sha256_file(raw_full),
+        current_input_hashes = {
+            "query_full.fasta": sha256_file(query_full),
+            "ref_full.fasta": sha256_file(ref_full),
         }
-        metadata["raw_cache_unchanged"] = (
-            metadata["raw_cache_sha256_before"]
-            == metadata["raw_cache_sha256_after"]
+        recorded_inputs = metadata.get("input_fasta_sha256")
+        recorded_self_sha = (metadata.get("self_search") or {}).get(
+            "output_sha256"
         )
-        metadata["reused_existing_artifacts"] = True
-        return metadata
+        recorded_full_sha = (metadata.get("full_search") or {}).get(
+            "output_sha256"
+        )
+        recorded_raw_before = metadata.get("raw_cache_sha256_before")
+        digests_valid = bool(
+            isinstance(metadata, Mapping)
+            and isinstance(recorded_inputs, Mapping)
+            and recorded_inputs == current_input_hashes
+            and isinstance(recorded_self_sha, str)
+            and recorded_self_sha == sha256_file(self_tsv)
+            and isinstance(recorded_full_sha, str)
+            and recorded_full_sha == sha256_file(full_tsv)
+            and (
+                not isinstance(recorded_raw_before, Mapping)
+                or recorded_raw_before == raw_hashes_before
+            )
+        )
+        if digests_valid:
+            metadata["raw_cache_sha256_before"] = raw_hashes_before
+            metadata["raw_cache_sha256_after"] = {
+                "mm_self.tsv": sha256_file(raw_self),
+                "mm_full.tsv": sha256_file(raw_full),
+            }
+            metadata["raw_cache_unchanged"] = (
+                metadata["raw_cache_sha256_before"]
+                == metadata["raw_cache_sha256_after"]
+            )
+            metadata["reused_existing_artifacts"] = True
+            return metadata
 
     binary = Path(mmseqs_bin)
     if not binary.is_file():
@@ -1887,10 +1915,26 @@ def classify_lini_record(
         len(counts_by_chain) == len(chosen)
         and all(v == 1 for v in counts_by_chain.values())
     )
+    empty_seq_sha256 = _sha256_text("")
     seq_hashes = {
-        str(c.get("chain_sequence_sha256", "")) for c in chosen
+        str(c.get("chain_sequence_sha256", "")).strip() for c in chosen
     }
-    same_entity_sequence = bool(len(seq_hashes) == 1 and "" not in seq_hashes)
+    all_nonempty_sequences = bool(
+        all(
+            str(c.get("chain_sequence_sha256", "")).strip()
+            not in ("", empty_seq_sha256)
+            and (
+                "chain_sequence_length" not in c
+                or (
+                    isinstance(c.get("chain_sequence_length"), int)
+                    and not isinstance(c.get("chain_sequence_length"), bool)
+                    and int(c["chain_sequence_length"]) > 0
+                )
+            )
+            for c in chosen
+        )
+    )
+    same_entity_sequence = bool(all_nonempty_sequences and len(seq_hashes) == 1)
     contact_sets = [_contact_set(c) for c in chosen]
     if len(contact_sets) >= 2:
         pairwise = [
@@ -5703,6 +5747,30 @@ def build_g6_evidence(
     best_clean_count = max(primary_clean_counts.values())
     hard_min_met = bool(best_clean_count >= HARD_MIN_N)
     target_n_met = bool(best_clean_count >= TARGET_N)
+    vault_verification_result: dict[str, Any] | None = None
+    physical_vault_verified = False
+    if locked_v1_exists and manifest_file is not None:
+        from benchmarks.docking_search_v2 import step11_data_governance as _gov
+
+        try:
+            vault_verification_result = _gov.verify_sealed_r5_vault_lock1(
+                manifest_file, locked_v1_path
+            )
+            physical_vault_verified = bool(
+                isinstance(vault_verification_result, Mapping)
+                and vault_verification_result.get("ok") is True
+                and vault_verification_result.get("lock_state")
+                == _gov.EXPECTED_VAULT_LOCK_STATE
+                and vault_verification_result.get("manifest_sha256")
+                == sealed_manifest_sha
+            )
+        except Exception as exc:
+            vault_verification_result = {
+                "ok": False,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            physical_vault_verified = False
+
     if not hard_min_met:
         status = "BLOCKED"
         block_reason = (
@@ -5710,19 +5778,21 @@ def build_g6_evidence(
             "NO_WEAKENING"
         )
     elif not locked_v1_exists:
-        status = "ELIGIBLE_NOT_SEALED_STAGE1_1"
+        status = "BLOCKED"
         block_reason = "STAGE1_1_REMEDIATION_ONLY_NO_VAULT_SEALING"
+    elif not physical_vault_verified:
+        status = "BLOCKED"
+        block_reason = "PHYSICAL_VAULT_VERIFICATION_FAILED"
     else:
         status = "SEALED"
-        block_reason = "LOCKED_VAULT_PRESENT"
-    if locked_v1_exists:
-        lock_state = "LOCK1_SEALED" if status == "SEALED" else "LOCK1_PRESENT_NONSTANDARD"
+        block_reason = "LOCKED_VAULT_VERIFIED"
+
+    if physical_vault_verified and status == "SEALED":
+        lock_state = "LOCK1_UNTOUCHED"
+    elif locked_v1_exists:
+        lock_state = "LOCK1_PRESENT_UNVERIFIED_BLOCKED"
     else:
-        lock_state = (
-            "LOCK1_NOT_SEALED_BLOCKED"
-            if status == "BLOCKED"
-            else "LOCK1_NOT_SEALED"
-        )
+        lock_state = "LOCK1_NOT_SEALED_BLOCKED"
     clean_global_mode = modes["modes"]["global_pairwise_verified"]
     global_clean_ids = list(clean_global_mode["post_lit_clean_pdb_ids"])
     global_clean_set = set(global_clean_ids)
@@ -6192,11 +6262,13 @@ def build_g6_evidence(
             "candidates_dir": str(vault_root / "candidates"),
             "locked_v1_path": str(locked_v1_path),
             "locked_v1_exists": locked_v1_exists,
-            "read_only_lock_created": bool(locked_v1_exists),
+            "read_only_lock_created": bool(physical_vault_verified),
+            "vault_verified": bool(physical_vault_verified),
             "raw_data_in_git": False,
             "vault_size_bytes": vault_size_bytes,
             "candidate_files_cached": len(candidate_files),
         },
+        "vault_verification": vault_verification_result,
         "locked_v1_exists": locked_v1_exists,
         "sealed_r5_manifest_sha256": sealed_manifest_sha,
         "lock_state": lock_state,
@@ -6294,6 +6366,20 @@ def build_g6_evidence(
             ),
         ],
     }
+    from benchmarks.docking_search_v2 import step11_data_governance as _gov
+
+    integrity_eval = _gov.evaluate_g6_evidence_integrity(
+        evidence, vault_verification=vault_verification_result
+    )
+    evidence["integrity_audit"] = integrity_eval
+    if integrity_eval["status"] != "SEALED":
+        evidence["status"] = "BLOCKED"
+        evidence["blocked"] = True
+        evidence["vault"]["read_only_lock_created"] = False
+        evidence["vault"]["vault_verified"] = False
+        if status == "SEALED":
+            evidence["block_reason"] = "G6_INTEGRITY_GATE_BLOCKED"
+            evidence["lock_state"] = "LOCK1_PRESENT_UNVERIFIED_BLOCKED"
     return evidence
 
 
