@@ -1,0 +1,185 @@
+{
+  "schema_id": "betelgeuze.step11_stage1_2_g4_g6_scorecard/1.0.0",
+  "stage": "STEP11_STAGE1_2_ADVERSARIAL_REMEDIATION",
+  "base_commit": "253719836",
+  "origin_main_commit": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "version_unchanged": "v0.13.0-beta",
+  "supersedes_clauses_in": [
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md",
+    "benchmarks/docking_search_v2/evidence/step11_stage1_1_g4_g6_scorecard.json"
+  ],
+  "contract_superseding_addendum": {
+    "p0_01_g4_official_promotion_gate": {
+      "allowed_assay_keys": ["Kd", "Ki"],
+      "rejected_assays": ["IC50", "EC50", "arbitrary_strings"],
+      "official_min_eval_n_floor": 200,
+      "diagnostic_sensitivity_helper": "step11_data_governance.diagnose_g4_gate_sensitivity (official_promotion_authorized=False always)",
+      "unique_group_evidence_mandatory_fail_closed": true,
+      "canonical_records_split_digest_binding": true,
+      "canonical_records_content_digest_binding": true,
+      "audit_inputs_and_protocol_digest_binding": true,
+      "cross_checks_records_against_unified_split_audit_when_both_present": true,
+      "resolves_stage1_vs_stage1_1_contradiction": true
+    },
+    "p0_02_g6_evidence_integrity": {
+      "allowed_statuses": ["SEALED", "BLOCKED"],
+      "unrecognized_or_empty_status_verdict": "BLOCKED",
+      "top_level_vs_vault_locked_v1_conflict_verdict": "BLOCKED",
+      "top_level_vs_vault_manifest_sha_conflict_verdict": "BLOCKED",
+      "status_vs_lock_state_conflict_verdict": "BLOCKED",
+      "standalone_boolean_vault_verified_prohibited": true,
+      "vault_verification_manifest_path_mandatory": true,
+      "sealed_requires": [
+        "status == 'SEALED'",
+        "lock_state == 'LOCK1_UNTOUCHED'",
+        "locked_v1_exists is True (consistent across top-level and vault)",
+        "valid 64-hex sealed_r5_manifest_sha256",
+        "structured verify_sealed_r5_vault_lock1 output (ok, lock_state, all_files_exist, all_files_read_only, all_sha256_match, files_checked>=1, runs==0, claim_flags==False)",
+        "vault_verification.manifest_sha256 == sealed_r5_manifest_sha256",
+        "vault_verification.vault_dir / manifest_path match declared evidence paths",
+        "runs all strict int == 0",
+        "claim_flags all 5 strict bool False"
+      ],
+      "single_canonical_implementation": "step11_data_governance.evaluate_g6_evidence_integrity (step11_g6_sealed_r5_builder.summarize_blocked_status delegates directly)"
+    },
+    "p0_03_unified_split_validator": {
+      "rejects_empty_records": true,
+      "rejects_duplicate_group_ids_even_within_same_split": true,
+      "supports_expected_group_ids_completeness_check": true,
+      "returns_unique_group_count_and_recomputed_tier_a_eval_counts": true
+    },
+    "p0_04_single_canonical_wiring": {
+      "g4_gate_canonical": "step11_data_governance.evaluate_g4_promotion_gate (step11_g4_bindingdb_pipeline.evaluate_g4_gate delegates directly)",
+      "g4_split_audit_canonical": "step11_data_governance.verify_unified_split_independence (step11_g4_bindingdb_pipeline.audit_unified_splits_v2 delegates directly)",
+      "g4_input_adapter_direct_splat": "verify_unified_split_independence(**build_unified_split_governance_inputs_v2(manifest)) succeeds with zero TypeError",
+      "g6_integrity_canonical": "step11_data_governance.evaluate_g6_evidence_integrity (step11_g6_sealed_r5_builder.summarize_blocked_status delegates directly)"
+    }
+  },
+  "verdicts": {
+    "GOVERNANCE_FAIL_CLOSED": "PASS",
+    "G4_PROMOTION_GATE_LOGIC": "PASS",
+    "G4_SPLIT_VALIDATOR_INTEGRITY": "PASS",
+    "G6_EVIDENCE_INTEGRITY_LOGIC": "PASS",
+    "G4_G6_CANONICAL_WIRING": "PASS",
+    "G4_PRIOR_SPAN_COVERAGE_UNIFICATION": "PASS",
+    "G4_TIER_A_STRICT": "BLOCKED",
+    "G6_SEALED_R5_LOCK1": "BLOCKED",
+    "G6_EXPANSION_FEASIBILITY": "PARTIAL_529_SYMMETRIC_UNAUDITED",
+    "CACHE_REPLAY": "PASS",
+    "END_TO_END_REPRODUCIBILITY": "NOT_VERIFIED",
+    "RR7_HISTORICAL_AUDIT": "FAIL_UNRESOLVED_ROOT_CAUSE",
+    "STAGE2_TRAINING_AUTHORIZED": false
+  },
+  "empirical_audits": {
+    "p1_01_g4_vs_prior_span_reaudit": {
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage1_2_g4_prior_span_reaudit.json",
+      "m8_sha256": "cf87c9d54652f102e39b5030f2e1df580e23106724f4add777cebe24db87508a",
+      "total_hits": 3369,
+      "legacy_alnlen_full_chain_hits": 531,
+      "span_full_chain_hits": 517,
+      "hit_delta": -14,
+      "legacy_flagged_query_sequences": 70,
+      "span_flagged_query_sequences": 70,
+      "groups_total": 328,
+      "groups_flagged_full_chain_legacy": 218,
+      "groups_flagged_full_chain_span": 218,
+      "groups_becoming_clean_under_span": [],
+      "clean_group_count_legacy": 71,
+      "clean_group_count_span": 71,
+      "clean_denominator_invariant_71": true,
+      "pr653_qaln_taln_binding_site_recheck": {
+        "qaln_total_hits": 3369,
+        "all_hits_len_qaln_eq_taln_eq_alnlen": true,
+        "all_328_own_complex_binding_site_ge_0_40": 293,
+        "all_328_other_complex_same_seq_only_ge_0_40": 3,
+        "binding_site_ge_0_40_groups_total": 296,
+        "legacy_71_clean_own_complex_newly_flagged": 51,
+        "legacy_71_clean_other_complex_same_seq_only_flagged": 2,
+        "legacy_71_clean_other_complex_only_group_ids": [
+          "G4GROUP:6e92b20ee9bb750e03ad",
+          "G4GROUP:995e97aafbef25ba16b7"
+        ],
+        "legacy_71_clean_newly_flagged_under_qaln_taln": 53,
+        "clean_groups_remaining_own_complex_only": 20,
+        "clean_tier_a_strict_own_complex_only": {"Kd": 0, "Ki": 5},
+        "clean_groups_remaining_under_qaln_taln": 18,
+        "clean_tier_a_strict_own_plus_seq_preventive": {"Kd": 0, "Ki": 3},
+        "note": "Legacy qseq,tseq ungapped cache misaligned contact positions; under corrected gapped qaln,taln alignments with complex-level attribution separated from sequence-level preventive checks, 51 of the historical 71 clean groups have binding_site_identity >= 0.40 on their own verified (pdb_id, comp_id) contact set and 2 additional groups (G4GROUP:6e92b20ee9bb750e03ad, G4GROUP:995e97aafbef25ba16b7) are flagged solely via another complex sharing the same target sequence (leaving 20 clean under strict own-complex attribution [Tier-A Kd 0 / Ki 5] or 18 under own-complex + sequence-level preventive [Tier-A Kd 0 / Ki 3]). Historical Stage 1/1.1 manifests remain preserved untouched for provenance; derived G4 caches now require protocol & upstream SHA-256 provenance; G4_TIER_A_STRICT remains BLOCKED under both definitions."
+      }
+    },
+    "p1_02_g6_orthogonal_lini_audit": {
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage1_2_g6_orthogonal_lini_audit.json",
+      "total_entries": 1012,
+      "symmetric_without_other_nonpoly_count": 128,
+      "symmetric_with_other_nonpoly_count": 529,
+      "total_symmetric_homomultimer_geometry_count": 657,
+      "non_symmetric_count": 355,
+      "additional_529_nonpoly_breakdown": {
+        "has_solvent_or_buffer": 426,
+        "has_metal_ion": 289,
+        "has_cofactor_or_nucleotide": 154,
+        "solvent_or_buffer_only": 152,
+        "has_other_unclassified_nonpoly": 93
+      },
+      "additional_529_3d_proximity_within_5A": {
+        "entries_checked": 529,
+        "missing_cif_count": 0,
+        "proximity_scope": "pooled_chosen_ligand_heavy_atoms_not_per_pocket",
+        "mutually_exclusive_5A_buckets": {
+          "no_other_nonpoly_within_5A": 229,
+          "only_solvent_or_buffer_within_5A": 84,
+          "solvent_or_buffer_and_other_within_5A": 68,
+          "only_non_solvent_other_within_5A": 148
+        },
+        "whole_structure_vs_5A_cross_tab": {
+          "whole_structure_solvent_or_buffer_only": {
+            "no_other_nonpoly_within_5A": 100,
+            "only_solvent_or_buffer_within_5A": 52,
+            "solvent_or_buffer_and_other_within_5A": 0,
+            "only_non_solvent_other_within_5A": 0
+          },
+          "whole_structure_has_non_solvent_nonpoly": {
+            "no_other_nonpoly_within_5A": 129,
+            "only_solvent_or_buffer_within_5A": 32,
+            "solvent_or_buffer_and_other_within_5A": 68,
+            "only_non_solvent_other_within_5A": 148
+          }
+        },
+        "unique_candidate_pools": {
+          "no_other_nonpoly_within_5A": 229,
+          "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": 281,
+          "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": 313
+        },
+        "solvent_or_buffer_within_5A": 152,
+        "cofactor_within_5A": 109,
+        "metal_within_5A": 90,
+        "other_unclassified_within_5A": 27
+      },
+      "posebusters_check_status_for_529": "UNKNOWN_SEPARATE_SCOPE",
+      "leakage_check_status_for_529": "UNKNOWN_SEPARATE_SCOPE",
+      "sealed_r5_150_achievability": "UNKNOWN"
+    },
+    "p1_03_reproducibility_distinction": {
+      "CACHE_REPLAY": "PASS (verified deterministic replay over cached structural_filter_results.json / pb_results2.json / prefilter_passing2.json / candidates_selection_2800.json)",
+      "END_TO_END_REPRODUCIBILITY": "NOT_VERIFIED (fresh from-scratch mmCIF/PB/MMseqs2 rebuild from raw RCSB downloads was not re-executed in Stage 1.1/1.2)"
+    }
+  },
+  "hard_prohibitions_verified": {
+    "gpu_jobs_executed": 0,
+    "r4_1_training_executed": 0,
+    "sealed_r5_docking_or_rmsd_executed": 0,
+    "locked_v1_exists": false,
+    "stage1_v1_manifest_untouched": true,
+    "protected_paths_zero_diff": true,
+    "zero_torch_verified": true,
+    "remote_push_pr_tag_executed": false
+  },
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  }
+}

@@ -1,0 +1,483 @@
+{
+  "schema": "betelgeuze.step11_stage1_1_contract/1.0.0",
+  "status": "DAY0_FROZEN",
+  "stage": "STEP11_STAGE1_1_REMEDIATION_ONLY",
+  "base_commit": "5c5f2cd2886a65daba54ff5ed491f090d33a4410",
+  "stage1_frozen_contract_commit": "93bece17f",
+  "day0_files": {
+    "sequence_alignment_core": {
+      "path": "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+      "sha256": "0495ca7c795fe3f94f89b41eeaf88215553d97b30c93a23ebebeb1b29d707212",
+      "schema_id": "betelgeuze.step11_stage1_1_sequence_alignment_core/1.0.0",
+      "zero_torch_pure_stdlib": true
+    },
+    "contract_json": "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+    "contract_md": "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md"
+  },
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "hard_prohibitions": [
+    "NO GPU jobs, NO model training / R4.1, NO docking/rescoring/inference/RMSD on Sealed-R5, NO Sealed-R5 vault sealing (locked_v1 remains absent), NO protocol/threshold weakening, NO surrogate -e_v040 fallback",
+    "NO edits to rescorer_r4_pose_vs.{py,json}, rust_engine_v2/**, native/**, frozen physics, protected paths, .github/workflows/*, or betelgeuze_product/version.py (v0.13.0-beta unchanged)",
+    "PRESERVE original Stage 1 manifest benchmarks/docking_search_v2/evidence/step11_stage1_w1_g4_splits_manifest.json UNTOUCHED; unified splits go to step11_stage1_1_w1_g4_unified_splits_v2.json",
+    "NO remote git push, NO PR, NO git tag, NO Stage 2 entry; all 3 workers stay alive after Stage 1.1",
+    "ALL claim flags remain False; Zero-Torch runtime; repository hygiene PASS; ruff 0 errors; git diff --check clean",
+    "Resource caps: CPU <= 16T total, RAM <= 20 GiB, disk free >= 25 GiB, GPU = 0; reuse existing local caches only (no new downloads)"
+  ],
+  "shared_core": {
+    "module": "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+    "constants": {
+      "FULL_CHAIN_MIN_FIDENT": 0.3,
+      "FULL_CHAIN_MIN_COVERAGE": 0.8,
+      "LOCAL_MIN_FIDENT": 0.3,
+      "BINDING_SITE_MIN_IDENTITY": 0.4,
+      "MORGAN_TANIMOTO_MIN": 0.85,
+      "SPLIT_NAMES": [
+        "train",
+        "dev",
+        "calibration",
+        "independent_eval"
+      ],
+      "TYPED_EDGE_TYPES": [
+        "sequence_full_chain",
+        "binding_site",
+        "ligand_exact_inchikey",
+        "ligand_exact_smiles",
+        "ligand_ecfp4_tanimoto"
+      ],
+      "REQUIRED_CLAIM_FLAGS": [
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified"
+      ],
+      "G6_REQUIRED_RUN_KEYS": [
+        "docking_runs_executed",
+        "model_inferences_executed",
+        "rmsd_evaluations_executed"
+      ],
+      "BINDING_SITE_STATUS_VERIFIED": "VERIFIED_3D_COMPLETE",
+      "BINDING_SITE_STATUS_PARTIAL": "PARTIAL_3D_SITE_UNVERIFIED",
+      "BINDING_SITE_STATUS_UNKNOWN": "UNKNOWN"
+    },
+    "parser": {
+      "functions": [
+        "parse_mmseqs_file(path, *, columns=None, strict=True) -> list[dict]",
+        "parse_mmseqs_rows(rows, *, columns=None, strict=True) -> list[dict]",
+        "parse_mmseqs_m8(path, *, columns=None, strict=True) -> list[dict]",
+        "detect_columns(parts) -> tuple[str, ...]"
+      ],
+      "canonical_columns": [
+        "query",
+        "target",
+        "fident",
+        "alnlen",
+        "mismatch",
+        "gapopen",
+        "qstart",
+        "qend",
+        "tstart",
+        "tend",
+        "evalue",
+        "bits",
+        "qlen",
+        "tlen"
+      ],
+      "supported_layouts": {
+        "canonical_14": "query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits,qlen,tlen",
+        "legacy_align_12": "query,target,fident,alnlen,qlen,tlen,qstart,qend,tstart,tend,evalue,bits (G4/RR7 raw search.m8)",
+        "legacy_align_with_alignment_14": "legacy_align_12 plus qseq,tseq (G4 aligned search)",
+        "classic_m8_12": "query,target,fident,alnlen,mismatch,gapopen,qstart,qend,tstart,tend,evalue,bits (no qlen/tlen; span coverage UNKNOWN)",
+        "legacy_length_only_7": "query,target,fident,alnlen,qlen,tlen,evalue (G6 raw mm_*.tsv; no spans)"
+      },
+      "header_detection": "A first non-empty line starting with query<TAB>target is parsed as explicit column names and skipped; otherwise explicit columns= or exact layout auto-detection is used; unsupported shapes raise MmseqsFormatError.",
+      "missing_span_fallback": "If a raw file lacks qstart/qend/tstart/tend (e.g. 7-column G6 mm_*.tsv), parsed hits have has_span=False, query_span_coverage=None, target_span_coverage=None, coverage_basis='unavailable_missing_span'; legacy alnlen_query_ratio/alnlen_target_ratio/alnlen_ratio remain diagnostic only; is_full_chain_hit fails closed (False) and never falls back to alnlen/len. Local identity clustering via is_local_hit remains valid. Span-aware full-chain clustering must use a raw alignment with starts/ends (e.g. generated from cached FASTA with the existing MMseqs2 binary).",
+      "hit_keys": [
+        "query",
+        "target",
+        "fident",
+        "alnlen",
+        "mismatch",
+        "gapopen",
+        "qstart",
+        "qend",
+        "tstart",
+        "tend",
+        "evalue",
+        "bits",
+        "qlen",
+        "tlen",
+        "has_span",
+        "has_lengths",
+        "span_valid",
+        "query_aligned_span",
+        "target_aligned_span",
+        "query_span_coverage",
+        "target_span_coverage",
+        "alnlen_query_ratio",
+        "alnlen_target_ratio",
+        "alnlen_ratio",
+        "coverage_basis"
+      ]
+    },
+    "span_geometry": {
+      "aligned_span": "aligned_span(start, end, seq_len=None) -> abs(int(end)-int(start))+1; raises AlignmentSpanError if start<=0, end<=0, non-integer/boolean, or seq_len supplied and (seq_len<=0 or span>seq_len)",
+      "span_coverage": "span_coverage(start, end, seq_len) -> aligned_span(start,end,seq_len)/seq_len; requires positive seq_len",
+      "query_span_coverage": "aligned_span(qstart, qend, qlen) / qlen",
+      "target_span_coverage": "aligned_span(tstart, tend, tlen) / tlen",
+      "alnlen_ratio_diagnostic_only": "alnlen_ratio = alnlen_query_ratio = alnlen/qlen; alnlen_target_ratio = alnlen/tlen; NEVER used by is_full_chain_hit or canonical splits/clusters; is_legacy_alnlen_full_chain_hit exists ONLY for transparent RR7 611-vs-597 reporting"
+    },
+    "hit_predicates": {
+      "is_full_chain_hit(hit, min_fident=0.30, min_cov=0.80)": "True iff fident>=min_fident AND query_span_coverage>=min_cov AND target_span_coverage>=min_cov; returns False fail-closed if span/length metadata missing or invalid; NEVER uses alnlen/qlen",
+      "is_local_hit(hit, min_fident=0.30)": "True iff fident>=min_fident (parsed fraction; non-finite/bool/missing => False)",
+      "is_legacy_alnlen_full_chain_hit(hit, min_fident=0.30, min_cov=0.80)": "DIAGNOSTIC ONLY comparison helper using alnlen/qlen and alnlen/tlen; MUST NOT drive canonical split or cluster assignment"
+    },
+    "components": {
+      "build_connected_components(nodes, edges)": {
+        "edges": "iterable of (source, target) pairs or mappings with source/target (aliases a/b); every endpoint must be a declared node else ValueError (fail-closed)",
+        "return": {
+          "components": "deterministic sorted list[list[str]] (sorted members, sorted lexicographically)",
+          "components_by_id": "dict[comp_<sha256('|'.join(sorted members))[:16]>, list[str]]",
+          "node_to_component": "dict[str, str]",
+          "component_count": "int",
+          "edge_count": "int"
+        }
+      },
+      "connected_components(nodes, edges)": "convenience wrapper returning components list",
+      "build_multimodal_components(nodes, typed_edges)": {
+        "edge_forms": "mapping with edge_type/source/target (+arbitrary audit metadata preserved), or 3-tuple (edge_type, source, target)",
+        "allowed_edge_types": [
+          "sequence_full_chain",
+          "binding_site",
+          "ligand_exact_inchikey",
+          "ligand_exact_smiles",
+          "ligand_ecfp4_tanimoto"
+        ],
+        "fail_closed": "unknown edge_type or undeclared node raises ValueError",
+        "return": "build_connected_components return keys plus edge_audit (list with edge_index, edge_type, source, target, self_loop and any input metadata) and edge_counts_by_type (all 5 keys present)"
+      }
+    },
+    "required_usage": {
+      "w1": "step11_g4_bindingdb_pipeline.py MUST import core for unified multi-modal graph, span-based sequence edges, connected components, and RR7 span aggregation",
+      "w2": "step11_data_governance.py MUST import core for connected components/constants and implement governance_functions exactly",
+      "w3": "step11_g6_sealed_r5_pipeline.py and step11_g6_sealed_r5_builder.py MUST import core for MMseqs2 parsing, span coverage, predicates, components, and fail-closed claim/run constants"
+    },
+    "module_reexports_required": {
+      "w1_module": "benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
+      "w3_modules": [
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py",
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py"
+      ],
+      "symbols": [
+        "parse_mmseqs_file",
+        "parse_mmseqs_rows",
+        "aligned_span",
+        "span_coverage",
+        "is_full_chain_hit",
+        "is_local_hit",
+        "build_connected_components",
+        "build_multimodal_components"
+      ],
+      "rule": "Import these symbols directly from step11_sequence_alignment_core at module level so G4 and G6 helpers are literally the same functions (P1-01 identical coverage/cluster semantics)."
+    }
+  },
+  "governance_functions": {
+    "module": "benchmarks/docking_search_v2/step11_data_governance.py",
+    "verify_unified_split_independence": {
+      "signature": "verify_unified_split_independence(records, *, sequence_edges, site_edges, ligand_tanimoto_edges, min_tanimoto=0.85) -> dict",
+      "records_schema": {
+        "required": {
+          "group_id": "non-empty str",
+          "split": "one of train, dev, calibration, independent_eval",
+          "verified_pdb_ids": "list[str] (may be empty; missing => fail-closed record_schema_violation)",
+          "ligand_inchikey": "non-empty str (missing/empty => fail-closed record_schema_violation)",
+          "target_sequence_hashes": "list[str] (fallback target_seq_sha256 str; missing => fail-closed record_schema_violation)"
+        },
+        "optional": {
+          "tier": "str context for violation details",
+          "assay_type": "str context for violation details",
+          "ligand_canonical_smiles": "str; when present checked for exact overlap; when absent counted in counts_by_type.records_without_canonical_smiles (not itself a violation)",
+          "binding_site_sequence_hashes": "list[str]; optional auto-union site nodes"
+        }
+      },
+      "edge_inputs": {
+        "sequence_edges": "iterable of (a,b) pairs / mappings with source,target; node may be group_id or target sequence hash; represents sequence connected-component edges; undeclared/unresolved endpoints => fail-closed violation unresolved_edge_violation",
+        "site_edges": "same edge forms; node may be group_id, target sequence hash, or binding_site_sequence_hash of a record; binding-site overlap components must not span splits",
+        "ligand_tanimoto_edges": "iterable of mappings {source, target, tanimoto} or tuples (a, b, tanimoto); source/target may be group_id or ligand_inchikey; every edge with float(tanimoto) >= min_tanimoto whose endpoint records span different splits => violation ligand_ecfp4_tanimoto_overlap; invalid/missing tanimoto or unresolved endpoints fail closed",
+        "min_tanimoto": "float default 0.85; invalid => GovernanceError/ValueError fail-closed"
+      },
+      "checks_over_every_split_pair_across_all_tiers_and_assays": [
+        "pdb_id_overlap: intersection of verified_pdb_ids sets across every unordered split pair; one violation per overlapping PDB and split pair",
+        "ligand_exact_inchikey_overlap: intersection of non-empty ligand_inchikey across every split pair; one violation per IK and split pair",
+        "ligand_exact_canonical_smiles_overlap: intersection of present non-empty ligand_canonical_smiles across every split pair; one violation per SMILES and split pair",
+        "ligand_ecfp4_tanimoto_overlap: supplied ECFP4 edges with tanimoto >= min_tanimoto crossing splits (resolved globally across tiers/assays)",
+        "sequence_component_overlap: connected components over records unioned by shared target_sequence_hashes plus sequence_edges (using core.build_connected_components); any component whose records span >1 split => violation per split pair present (catches cross-tier and cross-assay cluster movement)",
+        "binding_site_overlap: connected components over records unioned by shared optional binding_site_sequence_hashes plus site_edges; any component spanning >1 split => violation per split pair present",
+        "group_id_split_conflict: same group_id assigned to different splits in any records => violation",
+        "record_schema_violation / unresolved_edge_violation: missing required fields or unresolved edge nodes => fail-closed violation"
+      ],
+      "return": {
+        "pass": "bool; True iff violations list is empty",
+        "violations": "deterministically sorted list of dicts; each has at least type, split_a, split_b (canonical order from SPLIT_NAMES), and details (group_ids, pdb_ids/ik/smiles/component/edge context, tier/assay context)",
+        "counts_by_type": {
+          "required_keys": [
+            "records_checked",
+            "splits_present",
+            "split_pairs_checked",
+            "pdb_id_overlap",
+            "ligand_exact_inchikey_overlap",
+            "ligand_exact_canonical_smiles_overlap",
+            "ligand_ecfp4_tanimoto_overlap",
+            "sequence_component_overlap",
+            "binding_site_overlap",
+            "group_id_split_conflict",
+            "record_schema_violation",
+            "unresolved_edge_violation",
+            "records_without_canonical_smiles",
+            "violations_total"
+          ]
+        },
+        "split_pairs": "list of all unordered split pairs checked",
+        "claim_flags": "all five flags False"
+      }
+    },
+    "evaluate_g4_promotion_gate": {
+      "signature": "evaluate_g4_promotion_gate(*, license_result, mmseqs_attestation, leakage_audit_result, unified_split_audit, binding_site_coverage_status, tier_a_eval_counts, min_eval_n=200) -> dict",
+      "required_conditions_all_must_hold_dynamically": [
+        "isinstance(license_result, Mapping) and license_result.get('cleared') is True",
+        "license_result.get('rejected_leaked') is an int (not bool) equal to 0",
+        "isinstance(mmseqs_attestation, Mapping) and mmseqs_attestation.get('ok') is True",
+        "isinstance(leakage_audit_result, Mapping) and leakage_audit_result.get('executed') is True",
+        "leakage_audit_result.get('retained_violations') is an int (not bool) equal to 0",
+        "isinstance(unified_split_audit, Mapping) and unified_split_audit.get('pass') is True",
+        "isinstance(unified_split_audit.get('violations'), list) and len(...) == 0",
+        "binding_site_coverage_status == 'VERIFIED_3D_COMPLETE' exactly (UNKNOWN / PARTIAL_3D_SITE_UNVERIFIED / missing / any other => BLOCKED)",
+        "tier_a_eval_counts is a non-empty Mapping of str -> int (not bool) >=0 and max(values) >= min_eval_n (min_eval_n int >=0)"
+      ],
+      "fail_closed": "Missing/malformed/wrong-type inputs never raise for missing fields; they produce check False, corresponding failed_checks entry, verdict BLOCKED. No hardcoded True anywhere.",
+      "return": {
+        "gate": "G4_TIER_A_STRICT",
+        "verdict": "PASS if passed else BLOCKED",
+        "G4_TIER_A_STRICT": "PASS if passed else BLOCKED",
+        "G4_TIER_A_STRICT_PASS": "bool (dynamic)",
+        "passed": "bool (dynamic; all checks True)",
+        "failed_checks": "ordered list[str] of stable codes",
+        "blocking_reasons": "list[str] human-readable",
+        "checks": {
+          "license_cleared": "bool",
+          "license_rejected_leaked_zero": "bool",
+          "mmseqs_attestation_ok": "bool",
+          "leakage_audit_executed": "bool",
+          "retained_leakage_zero": "bool",
+          "unified_split_audit_pass": "bool",
+          "unified_split_violations_zero": "bool",
+          "binding_site_coverage_verified_3d_complete": "bool",
+          "tier_a_eval_min_n_met": "bool"
+        },
+        "failed_check_codes": [
+          "license_not_cleared",
+          "license_rejected_leaked_nonzero",
+          "mmseqs_attestation_not_ok",
+          "leakage_audit_not_executed",
+          "retained_leakage_nonzero",
+          "unified_split_audit_not_pass",
+          "unified_split_violations_present",
+          "binding_site_coverage_not_verified_3d_complete",
+          "tier_a_eval_min_n_not_met"
+        ],
+        "binding_site_coverage_status": "verbatim input",
+        "tier_a_eval_counts": "dict copy (or {} if non-mapping)",
+        "max_tier_a_eval_count": "int or None",
+        "min_eval_n": "int",
+        "unified_split_violations_count": "int or None",
+        "claim_flags": "all five flags False"
+      }
+    },
+    "evaluate_g6_evidence_integrity": {
+      "signature": "evaluate_g6_evidence_integrity(evidence) -> dict",
+      "required_top_level_fields": [
+        "status",
+        "vault",
+        "runs",
+        "claim_flags"
+      ],
+      "required_run_keys": [
+        "docking_runs_executed",
+        "model_inferences_executed",
+        "rmsd_evaluations_executed"
+      ],
+      "required_claim_flag_keys": [
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified"
+      ],
+      "fail_closed_rules": [
+        "non-mapping evidence => all four required top-level fields missing, status BLOCKED",
+        "missing runs key => runs[key] == 'UNKNOWN' (string, NOT 0), runs_verified False, status BLOCKED",
+        "present run value must be type int (not bool) == 0; otherwise runs value normalized to 'UNKNOWN' if non-int/negative? (integer nonzero preserved as int in runs but runs_verified False), status BLOCKED",
+        "empty claim_flags={} or missing any of the 5 keys => claim_flags_all_false False, status BLOCKED",
+        "claim_flags value must be type bool and is False exactly; True/non-bool is invalid => claim_flags_all_false False, status BLOCKED",
+        "missing/non-mapping vault or missing locked_v1_exists => locked_v1_exists False fail-closed, status BLOCKED",
+        "status = 'BLOCKED' unless integrity_ok AND evidence.status != 'BLOCKED' AND locked_v1_exists is True; Stage 1 outputs are always BLOCKED"
+      ],
+      "return": {
+        "ok": "bool == integrity_ok",
+        "integrity_ok": "bool (required fields present, runs_verified, claim_flags_all_false, no run/claim/field issues)",
+        "status": "BLOCKED or SEALED (fail-closed; Stage 1 always BLOCKED)",
+        "blocked": "bool",
+        "lock_state": "evidence.lock_state if non-empty str, else LOCK1_NOT_SEALED_BLOCKED when locked_v1_exists is False, else UNKNOWN",
+        "missing_fields": "sorted list[str]",
+        "runs": "dict with all 3 required keys mapped to int or 'UNKNOWN'",
+        "missing_runs_keys": "sorted list[str]",
+        "runs_verified": "bool",
+        "claim_flags": "observed mapping copy (or {})",
+        "claim_flags_all_false": "bool",
+        "claim_flags_missing_keys": "sorted list[str]",
+        "claim_flags_invalid_keys": "sorted list[str]",
+        "locked_v1_exists": "bool (fail-closed False if missing/invalid)",
+        "issues": "deterministic list[str] codes",
+        "claim_safe": false,
+        "calibrated": false,
+        "scientifically_validated": false,
+        "scientific_validity_green": false,
+        "product_qualified": false
+      }
+    },
+    "g6_builder_summarize_blocked_status": {
+      "function": "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py::summarize_blocked_status(evidence)",
+      "must_match_governance_semantics": true,
+      "missing_runs_key_value": "UNKNOWN",
+      "missing_runs_key_status": "BLOCKED",
+      "missing_claim_flag_or_empty_claim_flags": "claim_flags_all_false=False and status=BLOCKED",
+      "return_required_keys": [
+        "status",
+        "blocked",
+        "runs",
+        "missing_runs_keys",
+        "runs_verified",
+        "claim_flags",
+        "claim_flags_all_false",
+        "claim_flags_missing_keys",
+        "claim_flags_invalid_keys",
+        "missing_fields",
+        "locked_v1_exists",
+        "lock_state",
+        "integrity_ok",
+        "claim_safe",
+        "calibrated",
+        "scientifically_validated",
+        "scientific_validity_green",
+        "product_qualified"
+      ]
+    }
+  },
+  "worker_ownership": {
+    "w1-io-physics": {
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1",
+      "branch": "w1/step11-stage1-1-g4",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_qualification.md",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_g4_unified_splits_v2.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w1_rr7_audit.md",
+        "tests/unit/test_step11_stage1_w1_g4.py"
+      ]
+    },
+    "w2-api-ops": {
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w2",
+      "branch": "w2/step11-stage1-1-governance",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_data_governance.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w2_governance.md",
+        "tests/unit/test_step11_stage1_w2_governance.py",
+        "tests/unit/test_step11_stage1_1_adversarial_regression.py"
+      ]
+    },
+    "w3-viewer-native": {
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3",
+      "branch": "w3/step11-stage1-1-g6",
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py",
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_repro_audit.md",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_w3_g6_expansion_feasibility.md",
+        "tests/unit/test_step11_stage1_w3_g6_lock1.py"
+      ]
+    },
+    "coordinator": {
+      "owned_files": [
+        "benchmarks/docking_search_v2/step11_sequence_alignment_core.py",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_contract.md",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_g4_g6_scorecard.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage1_1_g4_g6_scorecard.md"
+      ]
+    }
+  },
+  "stages_and_merge": {
+    "merge_order": [
+      "w2",
+      "w1",
+      "w3"
+    ],
+    "expected_conflicts": 0,
+    "post_merge_required_checks": [
+      "python3 -m pytest -q tests/unit/test_step11_stage1_*.py (all pass)",
+      "verify_unified_split_independence on old v1 manifest => FAIL detecting historical P0-01 violations",
+      "verify_unified_split_independence on new v2 manifest => PASS with 0 violations",
+      "evaluate_g4_promotion_gate on real w1 outputs => dynamic BLOCKED with exact reasons",
+      "evaluate_g6_evidence_integrity on real w3 outputs => explicit runs 0, all 5 claim flags False, LOCK1_NOT_SEALED_BLOCKED",
+      "python3 -m ruff check <changed python files> => 0 errors",
+      "git diff --check origin/main..HEAD => clean",
+      "python3 tools/check_repository_hygiene.py --base origin/main --head HEAD => PASS",
+      "protected/workflow/R4/Rust/native/version diff == 0; zero-Torch import check PASS; locked_v1 absent; GPU jobs 0"
+    ]
+  },
+  "required_worker_evidence": {
+    "w1_qualification": "step11_stage1_1_w1_g4_qualification.{json,md}: dynamic g4_verdict wired to all executed checks (no hardcoded True), license_cleared from raw audit, real_mmseqs2_leakage_audit_executed from receipt+exit0+m8 SHA, retained_leakage_zero from prior flags 0 AND unified v2 audit violations 0, binding_site_3d_coverage_status='PARTIAL_3D_SITE_UNVERIFIED', G4_TIER_A_STRICT='BLOCKED', G4_TIER_B_RELAXED diagnostic only, 2616->577 diagnostic",
+    "w1_unified_splits_v2": "step11_stage1_1_w1_g4_unified_splits_v2.json: single unified split assignment over all 71 clean groups (multi-modal graph spanning tier/assay), per-split/tier/assay reporting slices, 3UFU/4CX3 and 3UFV/4CX4 same split, 0 cross-split violations audit",
+    "w1_rr7_audit": "step11_stage1_1_w1_rr7_audit.{json,md}: raw search.m8 SHA unchanged, span>=0.80 count 597 vs legacy alnlen 611, identical 31, gap-inflated 63 (report full breakdown), chain role separation, ligand-level RR7 audit, verdict FAIL/INCOMPLETE honest scope, funnel 2616->577 diagnostic",
+    "w2_governance": "step11_stage1_1_w2_governance.{json,md}: contract functions implemented via shared core, adversarial regression suite covering P0-01a/b/c/d, P0-02, P0-03, P1-01, P1-03, P1-04, all tests passing",
+    "w3_repro_audit": "step11_stage1_1_w3_g6_repro_audit.{json,md}: 4 out-of-git scripts consolidated into git pipeline, 100% repro from cached raw inputs with 0 hardcoded literals, sensitivity table local 58/603 vs unified span (exact computed ~225/68), binding_site_3d_verification_status='PARTIAL_3D_SITE_UNVERIFIED' separating true crystal 308 vs fallback 4775, Lock-1 still BLOCKED and locked_v1 absent, 0 runs",
+    "w3_expansion_feasibility": "step11_stage1_1_w3_g6_expansion_feasibility.{json,md}: classify 1012 ligand_instance_not_one into 4 subtypes, net gain & overlaps for 366 undownloaded / symmetric homomultimer rescue / span clustering / G4 exclusion pool scope (contract-change sensitivity only, NOT applied), zero downloads/sealing"
+  },
+  "w3_pipeline_api": {
+    "module": "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py",
+    "build_g6_evidence": {
+      "signature": "build_g6_evidence(cache_root, vault_root, *, worker_commit_sha='', generated_at_utc=None) -> dict",
+      "behavior": "Loads ONLY raw cached inputs under cache_root (e.g. structural_filter_results.json, pb_results2.json, query_candidates.json, ref_*_map.json, ref_ligands.json, prior_cohorts.json, mm_*.tsv, FASTA, prior/raw GraphQL metadata, LIT scan results where present) and computes every funnel/leakage/clean/verdict count dynamically; zero network/docking/inference/RMSD/sealing; must not read derived summary files (final_summary.json, leakage_analysis2.json, global_clean.json) as ground truth. Deterministic and no hardcoded outcome counts."
+    },
+    "summarize_g6_counts_from_raw": {
+      "signature": "summarize_g6_counts_from_raw(*, structural_filter_entries, pb_entries, query_candidates, self_edges=(), node_ids=()) -> dict",
+      "inputs": {
+        "structural_filter_entries": "sequence of mappings with status and optional reason",
+        "pb_entries": "sequence of mappings with status and optional reason",
+        "query_candidates": "sequence of candidate mappings (length = n query candidates)",
+        "self_edges": "sequence of (node_a, node_b) pairs passed to core.build_connected_components",
+        "node_ids": "sequence of node ids; if empty, query candidate ids are derived from query_candidates entries pdb_id or index string"
+      },
+      "return_required_keys": [
+        "structural_filter_counts",
+        "posebusters_counts",
+        "n_query_candidates",
+        "self_cluster_count",
+        "largest_cluster"
+      ],
+      "rules": "structural_filter_counts is a dict counting status (pass/reject) and reason values from structural_filter_entries; posebusters_counts similarly for pb_entries; self_cluster_count/largest_cluster computed via core.build_connected_components(node_ids, self_edges); all values dynamic (no literals). Tests call this with synthetic inputs of different sizes to prove dynamic recomputation (P1-03)."
+    },
+    "write_g6_evidence": "Optional helper to atomically write repro audit JSON/MD from build_g6_evidence output."
+  }
+}

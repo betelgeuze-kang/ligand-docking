@@ -1,0 +1,81 @@
+{
+  "schema": "betelgeuze.step11_stage1_g4_g6_contract/1.0.0",
+  "status": "DAY0_FROZEN",
+  "base_commit": "275e69427abb6fb401c1e25d3d39376db6dab5ec",
+  "stage": "STAGE_1_ONLY",
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "hard_prohibitions": [
+    "NO model training / R4.1 training / weight updates",
+    "NO edits to rescorer_r4_pose_vs.{py,json}, rust_engine_v2/**, native/**, frozen physics, protected paths, .github/workflows/*",
+    "NO docking/rescoring/inference/RMSD evaluation on Sealed-R5 (0 runs); external PoseBusters crystal self-check on crystal coordinates only is allowed",
+    "NO surrogate -e_v040 fallback for G4",
+    "NO version bump (v0.13.0-beta unchanged), NO push/PR/tag, NO automatic Stage 2",
+    "NO large raw data/binaries in git; all under /home/betelgeuze/.betelgeuze/{tools,benchmarks,sealed_r5_vault}/",
+    "GPU jobs = 0; CPU <=18T total (w1<=8T,w3<=8T,w2<=2T); RAM<=24GiB; disk free >=25GiB; Zero-Torch"
+  ],
+  "license_whitelist": {
+    "allowed": {
+      "BindingDB_direct": {"curation_data_source": "BindingDB", "license": "CC BY 4.0", "commercial_use": true, "attribution_required": true},
+      "RCSB_PDB": {"license": "CC0 1.0", "commercial_use": true}
+    },
+    "rejected": {
+      "ChEMBL": "CC BY-SA 3.0",
+      "PubChem": "rejected/not whitelisted",
+      "PDSP": "rejected/not whitelisted",
+      "BioLiP": "NC",
+      "BioLiP2": "NC",
+      "HiQBind": "BioLiP NC upstream",
+      "PDBbind": "NC",
+      "unknown_or_blank": "fail-closed rejected"
+    }
+  },
+  "leakage_thresholds": {
+    "mmseqs2": {"release": "15-6f452", "binary_url": "https://github.com/soedinglab/MMseqs2/releases/download/15-6f452/mmseqs-linux-avx2.tar.gz", "install_dir": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/"},
+    "full_chain_sequence_identity": {"threshold": 0.30, "rule": "connected components at >=0.30 indivisible across splits"},
+    "binding_site_sequence_identity": {"scope": "<=5.0 A heavy atoms", "threshold": 0.40},
+    "ligand": {"fingerprint": "Morgan ECFP4 radius=2 2048-bit", "tanimoto_threshold": 0.85, "exact_inchikey_or_canonical_smiles_overlap": "zero allowed"},
+    "pdb_id_overlap": {"with_all_prior_cohorts": "zero allowed", "cohorts": ["R3.5-train-4269", "Cluster-Val-534", "CASF-2016-285", "CASF-85", "PoseBusters-120", "PB-Unseen-100", "Sealed-R3-180", "Sealed-R4-Drug-120", "LIT-PCBA-10"]}
+  },
+  "g4_tiers": {
+    "Tier_A_Strict": {
+      "kd_ki_separated": "Kd and Ki NEVER pooled",
+      "assay_values": "exact numeric (no < > ~ censored), exclude IC50/EC50-only/missing",
+      "duplicate_group": "within (Target_Seq_SHA256, Ligand_InChIKey, Assay_Type): drop conflict groups log10 std > 0.5; median for std <= 0.5",
+      "conditions": "complete pH in [5.0, 9.0] AND Temp in [4.0, 45.0] C",
+      "structure": "3D RCSB PDB CC0 complex verified (matching ligand + target chain)",
+      "leakage": "0 leakage vs all prior cohorts",
+      "independent_eval_min_n": 200,
+      "require_assay_type": "at least one of Kd or Ki",
+      "G4_TIER_A_STRICT_PASS_rule": "license cleared AND 0 leakage via real MMseqs2 AND independent_eval N>=200 for Kd or Ki"
+    },
+    "Tier_B_Relaxed_Conditions": {
+      "same_rules_except_conditions": "valid pH/Temp may be absent in BindingDB articles; reported separately with exact counts",
+      "promotion": "NEVER promoted to Tier-A Strict G4 PASS without separate owner approval; diagnostic transparency only"
+    },
+    "surrogate_ban": "-e_v040 or docking energy surrogate affinity fallback is PROHIBITED for G4 qualification"
+  },
+  "g6_sealed_r5_lock1": {
+    "source": "RCSB PDB CC0",
+    "temporal_cutoff": "initial_release_date >= 2025-01-01T00:00:00Z",
+    "filters": {"method": "X-RAY DIFFRACTION", "resolution_max_A": 2.5, "r_free_max": 0.28, "nonpolymer_entities_min": 1, "ligand_heavy_atoms": [10, 60], "ligand_mw_da": [150, 750], "rotatable_bonds": [0, 15], "occupancy": 1.0, "altloc": "none", "non_covalent": true, "exclude_common_solvents_buffers_ions_cofactors": true, "rdkit_valid": true, "fully_specified_stereochemistry": true, "external_posebusters": {"version": "0.3.1", "target": "100% PASS crystal self-check chemical+steric validity", "docking_or_inference": "ZERO"}},
+    "leakage": "0 vs ALL prior cohorts PLUS w1 new G4 BindingDB pool using same MMseqs2/RDKit thresholds; dedup within Sealed-R5 preferring 1 complex per >=0.30 MMseqs2 cluster if >=150 clusters available",
+    "target_n": 150,
+    "hard_min_n": 100,
+    "vault_dir": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1/",
+    "permissions": "chmod 0400 every file (0500 dir), read-only tamper-evident; manifest SHA-256 frozen in git",
+    "runs": {"docking_runs_executed": 0, "model_inferences_executed": 0, "rmsd_evaluations_executed": 0},
+    "lock_state": "LOCK1_UNTOUCHED",
+    "lock2_rule": "single-shot unlock requires explicit owner approval; any re-evaluation demotes to historical_holdout_reassessment"
+  },
+  "three_way_leakage_audit": "MMseqs2 real full-chain + binding-site thresholds + ECFP4/InChIKey + PDB ID across R3.5 training vs eval cohorts too (resolves Wave 10C RR7)",
+  "handoff_files": [
+    "/tmp/step11_stage1/mmseqs_ready.json",
+    "/tmp/step11_stage1/g4_exclusion_pool.json"
+  ]
+}

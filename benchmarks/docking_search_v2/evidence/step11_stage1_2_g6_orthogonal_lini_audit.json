@@ -1,0 +1,99 @@
+{
+  "additional_symmetric_3d_proximity_to_ligand": {
+    "computed": true,
+    "counts": {
+      "any_other_nonpoly_within_5A": 300,
+      "cofactor_within_5A": 109,
+      "metal_within_5A": 90,
+      "no_other_nonpoly_within_5A": 229,
+      "only_non_solvent_other_within_5A": 148,
+      "only_solvent_or_buffer_within_5A": 84,
+      "other_unclassified_within_5A": 27,
+      "solvent_or_buffer_and_other_within_5A": 68,
+      "solvent_or_buffer_within_5A": 152
+    },
+    "cutoff_angstrom": 5.0,
+    "entries_checked": 529,
+    "interpretation_note": "no_other_nonpoly_within_5A means no non-water other nonpolymer heavy atom was detected within 5.0 A of pooled chosen-ligand heavy atoms; it does NOT certify absence of allosteric or electrostatic interference.",
+    "missing_cif_count": 0,
+    "mutually_exclusive_5A_buckets": {
+      "no_other_nonpoly_within_5A": 229,
+      "only_non_solvent_other_within_5A": 148,
+      "only_solvent_or_buffer_within_5A": 84,
+      "solvent_or_buffer_and_other_within_5A": 68
+    },
+    "proximity_scope": "pooled_chosen_ligand_heavy_atoms_not_per_pocket",
+    "unique_candidate_pools": {
+      "no_other_nonpoly_within_5A": 229,
+      "no_other_nonpoly_within_5A_plus_only_solvent_within_5A": 313,
+      "no_other_nonpoly_within_5A_union_whole_structure_solvent_only": 281
+    },
+    "whole_structure_vs_5A_cross_tab": {
+      "whole_structure_has_non_solvent_nonpoly": {
+        "no_other_nonpoly_within_5A": 129,
+        "only_non_solvent_other_within_5A": 148,
+        "only_solvent_or_buffer_within_5A": 32,
+        "solvent_or_buffer_and_other_within_5A": 68
+      },
+      "whole_structure_solvent_or_buffer_only": {
+        "no_other_nonpoly_within_5A": 100,
+        "only_non_solvent_other_within_5A": 0,
+        "only_solvent_or_buffer_within_5A": 52,
+        "solvent_or_buffer_and_other_within_5A": 0
+      }
+    }
+  },
+  "additional_symmetric_evaluation_status": {
+    "applied_to_stage1": false,
+    "leakage_check_status": "UNKNOWN_SEPARATE_SCOPE",
+    "posebusters_check_status": "UNKNOWN_SEPARATE_SCOPE",
+    "sealed_r5_150_achievability": "UNKNOWN"
+  },
+  "additional_symmetric_nonpoly_category_counts": {
+    "has_cofactor_or_nucleotide": 154,
+    "has_metal_ion": 289,
+    "has_other_unclassified_nonpoly": 93,
+    "has_solvent_or_buffer": 426,
+    "solvent_or_buffer_only": 152
+  },
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "legacy_vs_orthogonal_matrix": {
+    "multi_ligand_heterogeneous_nonpolymer": {
+      "non_symmetric": 294,
+      "symmetric": 529
+    },
+    "same_chain_or_asymmetric_pockets": {
+      "non_symmetric": 61,
+      "symmetric": 0
+    },
+    "symmetric_homomultimer": {
+      "non_symmetric": 0,
+      "symmetric": 128
+    }
+  },
+  "non_symmetric_count": 355,
+  "orthogonal_attribute_counts": {
+    "contact_signature_symmetric": 679,
+    "has_cofactor_or_nucleotide": 201,
+    "has_metal_ion": 419,
+    "has_other_nonpoly": 823,
+    "has_other_unclassified_nonpoly": 144,
+    "has_solvent_or_buffer": 670,
+    "identical_entity_sequence": 996,
+    "meets_symmetric_homomultimer_geometry": 657,
+    "multiple_chosen_instances": 1012,
+    "one_copy_per_chain": 757
+  },
+  "schema_id": "betelgeuze.step11_stage1_2_g6_orthogonal_lini_audit/1.0.0",
+  "source_cache": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/step11_stage1_1/lini_classification.json",
+  "symmetric_with_other_nonpoly_count": 529,
+  "symmetric_without_other_nonpoly_count": 128,
+  "total_entries": 1012,
+  "total_symmetric_homomultimer_geometry_count": 657
+}
