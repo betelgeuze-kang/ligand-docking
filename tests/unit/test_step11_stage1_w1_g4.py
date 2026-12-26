@@ -587,7 +587,7 @@ def test_dynamic_g4_gate_toggles_all_conditions_and_matches_evidence():
         "failed_checks",
         "blocking_reasons",
         "checks",
-        "binding_site_3d_coverage_status",
+        "binding_site_coverage_status",
         "tier_a_eval_counts",
         "max_tier_a_eval_count",
         "min_eval_n",
