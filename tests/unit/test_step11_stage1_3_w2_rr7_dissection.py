@@ -349,6 +349,25 @@ def test_evidence_schema_sizes_claim_flags_and_matrix_conservation() -> None:
 def test_legacy_reference_reconstruction_304_and_0299401_repro() -> None:
     from Bio.Align import PairwiseAligner
 
+    required_local_paths = (
+        dissection.PRIOR_METADATA_DIR,
+        dissection.TRAIN_R3_MANIFEST,
+        dissection.SEALED_R3_MANIFEST,
+        dissection.HOLDOUT_REF_INDEX,
+        dissection.PB120_MANIFEST,
+        dissection.PB_UNSEEN_MANIFEST,
+    )
+    if (
+        not dissection.PRIOR_METADATA_DIR.is_dir()
+        or not any(dissection.PRIOR_METADATA_DIR.glob("*.json"))
+        or any(
+            not Path(path).is_file()
+            for path in required_local_paths[1:]
+        )
+    ):
+        pytest.skip(
+            "local prior metadata cache or manifests not present"
+        )
     prior_entries = dissection.load_chunk_entries(
         dissection.PRIOR_METADATA_DIR
     )

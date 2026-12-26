@@ -237,6 +237,29 @@ def test_unknown_separate_priority_and_synthetic_partition() -> None:
 
 
 def test_raw_sealed_headline_counts_and_manifest_sources() -> None:
+    required_raw_paths = []
+    for spec in audit.BASE_COHORT_RAW_SPECS.values():
+        required_raw_paths.extend(
+            [Path(spec["r35"]), Path(spec["smina"])]
+        )
+    required_raw_paths.extend(
+        [
+            audit.R3_DIR / "sealed_r3_manifest.json",
+            audit.R3_DIR / "train_r3_manifest.json",
+            audit.R4_GATE_DIR / "sealed_r4_drug_manifest.json",
+            audit.R4_GATE_DIR / "gate1c_summary.json",
+        ]
+    )
+    missing = [
+        str(path)
+        for path in required_raw_paths
+        if not path.is_file()
+    ]
+    if missing:
+        pytest.skip(
+            "local raw prediction artifacts absent: "
+            + "; ".join(missing[:3])
+        )
     raw_loaded = audit.load_raw_prediction_sources()
     base = raw_loaded["base_records"]
     expected = {

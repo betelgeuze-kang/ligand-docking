@@ -259,6 +259,264 @@ def test_synthetic_gapped_qaln_taln_contact_identity_and_rejection() -> None:
         audit.validate_gapped_alignment_hit(legacy_hit)
 
 
+def _synthetic_rr7_run(
+    *,
+    sequence_hash: str,
+    local_structures: dict[str, dict],
+    observations: list[dict],
+    span_analysis: dict | None = None,
+) -> dict:
+    hit = audit.parse_gapped_alignment_row(
+        [
+            sequence_hash,
+            sequence_hash,
+            "1.0",
+            "8",
+            "8",
+            "8",
+            "1",
+            "8",
+            "1",
+            "8",
+            "1e-5",
+            "50",
+            "ACDEFGHI",
+            "ACDEFGHI",
+        ]
+    )
+    if span_analysis is None:
+        span_analysis = {
+            "total": 1,
+            "pair_rows": [
+                {
+                    "query_seq_sha256": sequence_hash,
+                    "target_seq_sha256": sequence_hash,
+                    "query_role": audit.ROLE_BINDING,
+                    "target_role": audit.ROLE_BINDING,
+                    "cell": (
+                        "LIGAND_BINDING_CHAIN__LIGAND_BINDING_CHAIN"
+                    ),
+                    "fident": 1.0,
+                }
+            ],
+        }
+    return audit.run_full_day0_gapped_ligand_audit(
+        span_analysis=span_analysis,
+        gapped_span_by_key={(sequence_hash, sequence_hash): hit},
+        observations_by_sequence={sequence_hash: observations},
+        local_structures=local_structures,
+    )
+
+
+def test_shared_sequence_hash_cohort_filtering_no_self_comparison() -> None:
+    sequence_hash = "a" * 64
+    train_key = "sealed_r3_local:1abc"
+    eval_key = "sealed_r4_local:2xyz"
+    ligand_a = {
+        "ccd": "LGA",
+        "name": "LIGAND_A",
+        "inchikey": "AAAAAAAAAAAAAA-AAAAAAAAAA-N",
+        "canonical_smiles": "CCO",
+        "morgan_ecfp4_hex": "0f",
+    }
+    ligand_b = {
+        "ccd": "LGB",
+        "name": "LIGAND_B",
+        "inchikey": "BBBBBBBBBBBBBB-BBBBBBBBBB-N",
+        "canonical_smiles": "CCN",
+        "morgan_ecfp4_hex": "f0",
+    }
+    local_structures = {
+        train_key: {
+            "structure_key": train_key,
+            "pdb_id": "1abc",
+            "source": "sealed_r3_local",
+            "pdb_in_train_cohort": True,
+            "pdb_in_eval_cohort": False,
+            "ligand_ccd_ids": ["LGA"],
+            "ligand_names": ["LIGAND_A"],
+            "ligand_descriptors": [ligand_a],
+            "selected_ligand_cofactor_class": False,
+        },
+        eval_key: {
+            "structure_key": eval_key,
+            "pdb_id": "2xyz",
+            "source": "sealed_r4_local",
+            "pdb_in_train_cohort": False,
+            "pdb_in_eval_cohort": True,
+            "ligand_ccd_ids": ["LGB"],
+            "ligand_names": ["LIGAND_B"],
+            "ligand_descriptors": [ligand_b],
+            "selected_ligand_cofactor_class": False,
+        },
+    }
+    observations = [
+        {
+            "structure_key": train_key,
+            "source": "sealed_r3_local",
+            "pdb_id": "1abc",
+            "chain": "A",
+            "sequence_sha256": sequence_hash,
+            "ligand_contacting": True,
+            "contact_positions": [0, 1, 2],
+        },
+        {
+            "structure_key": eval_key,
+            "source": "sealed_r4_local",
+            "pdb_id": "2xyz",
+            "chain": "B",
+            "sequence_sha256": sequence_hash,
+            "ligand_contacting": True,
+            "contact_positions": [0, 1, 2],
+        },
+    ]
+    result = _synthetic_rr7_run(
+        sequence_hash=sequence_hash,
+        local_structures=local_structures,
+        observations=observations,
+    )
+    summary = result["summary"]
+    assert summary["binding_binding_pairs_total"] == 1
+    assert summary["binding_binding_pairs_ligand_same_or_similar"] == 0
+    assert summary["binding_binding_pairs_exact_inchikey"] == 0
+    assert summary["binding_binding_pairs_exact_canonical_smiles"] == 0
+    assert summary["binding_binding_pairs_ecfp4_ge_0_85"] == 0
+    assert summary["max_ecfp4_tanimoto"] == 0.0
+    max_pair = summary["max_ecfp4_tanimoto_pair"]
+    assert max_pair["query_pdb_id"] == "1abc"
+    assert max_pair["target_pdb_id"] == "2xyz"
+    assert max_pair["query_structure_key"] == train_key
+    assert max_pair["target_structure_key"] == eval_key
+
+    row = result["pair_rows"][0]
+    assert row["query_binding_observation_count"] == 1
+    assert row["target_binding_observation_count"] == 1
+    assert row["local_binding_structure_pair_count"] == 1
+    assert row["ligand_descriptor_pair_count"] == 1
+    assert row["ligand_exact_inchikey"] is False
+    assert row["ligand_exact_canonical_smiles"] is False
+    assert row["ligand_max_ecfp4_tanimoto"] == 0.0
+    assert row["query_best_pair"]["query_pdb_id"] == "1abc"
+    assert row["target_best_pair"]["target_pdb_id"] == "2xyz"
+    details = result["expanded_local_pair_details"]
+    assert len(details) == 1
+    assert details[0]["query_pdb_id"] == "1abc"
+    assert details[0]["target_pdb_id"] == "2xyz"
+    assert (
+        details[0]["query_structure_key"]
+        != details[0]["target_structure_key"]
+    )
+    # No train-train or eval-eval self-comparison can appear.
+    for detail in details:
+        assert detail["query_structure_key"] == train_key
+        assert detail["target_structure_key"] == eval_key
+
+
+def test_dual_cohort_structure_never_self_compares() -> None:
+    sequence_hash = "b" * 64
+    dual_key = "downloaded_mmcif:3dup"
+    local_structures = {
+        dual_key: {
+            "structure_key": dual_key,
+            "pdb_id": "3dup",
+            "source": "downloaded_mmcif",
+            "pdb_in_train_cohort": True,
+            "pdb_in_eval_cohort": True,
+            "ligand_ccd_ids": ["LGA"],
+            "ligand_names": ["LIGAND_A"],
+            "ligand_descriptors": [
+                {
+                    "ccd": "LGA",
+                    "name": "LIGAND_A",
+                    "inchikey": "AAAAAAAAAAAAAA-AAAAAAAAAA-N",
+                    "canonical_smiles": "CCO",
+                    "morgan_ecfp4_hex": "0f",
+                }
+            ],
+            "selected_ligand_cofactor_class": False,
+        }
+    }
+    observations = [
+        {
+            "structure_key": dual_key,
+            "source": "downloaded_mmcif",
+            "pdb_id": "3dup",
+            "chain": "A",
+            "sequence_sha256": sequence_hash,
+            "ligand_contacting": True,
+            "contact_positions": [0, 1, 2],
+        }
+    ]
+    result = _synthetic_rr7_run(
+        sequence_hash=sequence_hash,
+        local_structures=local_structures,
+        observations=observations,
+    )
+    summary = result["summary"]
+    assert summary["binding_binding_pairs_ligand_descriptor_audited"] == 0
+    assert summary["binding_binding_pairs_contact_identity_auditable"] == 0
+    assert summary["max_ecfp4_tanimoto"] is None
+    row = result["pair_rows"][0]
+    assert row["local_binding_structure_pair_count"] == 0
+    assert row["ligand_descriptor_pair_count"] == 0
+    assert row["max_contact_identity"] is None
+    assert result["expanded_local_pair_details"] == []
+
+
+def test_role_summary_uses_cohort_scoped_observations() -> None:
+    sequence_hash = "c" * 64
+    train_key = "sealed_r3_local:1abc"
+    eval_key = "sealed_r4_local:2xyz"
+    local_structures = {
+        train_key: {
+            "structure_key": train_key,
+            "pdb_in_train_cohort": True,
+            "pdb_in_eval_cohort": False,
+        },
+        eval_key: {
+            "structure_key": eval_key,
+            "pdb_in_train_cohort": False,
+            "pdb_in_eval_cohort": True,
+        },
+    }
+    observations_by_sequence = {
+        sequence_hash: [
+            {
+                "structure_key": train_key,
+                "ligand_contacting": True,
+            },
+            {
+                "structure_key": eval_key,
+                "ligand_contacting": False,
+            },
+        ]
+    }
+    train_summary = audit._role_summary(
+        observations_by_sequence,
+        [sequence_hash],
+        local_structures=local_structures,
+        cohort="train",
+    )
+    eval_summary = audit._role_summary(
+        observations_by_sequence,
+        [sequence_hash],
+        local_structures=local_structures,
+        cohort="eval",
+    )
+    all_summary = audit._role_summary(
+        observations_by_sequence, [sequence_hash]
+    )
+    assert train_summary["role_counts"] == {
+        audit.ROLE_BINDING: 1,
+    }
+    assert eval_summary["role_counts"] == {
+        audit.ROLE_AUX: 1,
+    }
+    assert train_summary["mixed_binding_and_auxiliary_sequence_count"] == 0
+    assert eval_summary["mixed_binding_and_auxiliary_sequence_count"] == 0
+    assert all_summary["mixed_binding_and_auxiliary_sequence_count"] == 1
+
+
 def test_exact_span_597_conservation_and_legacy_611() -> None:
     assert audit.EXPECTED_SPAN_HITS == 597
     assert audit.EXPECTED_LEGACY_HITS == 611
@@ -370,12 +628,19 @@ def test_evidence_schema_sizes_claim_flags_and_drafts() -> None:
         "day0_multimodal_audit_gapped_qaln_taln_and_true_ligands"
     ]
     assert day0["binding_binding_pairs_total"] == 570
-    assert day0["binding_binding_pairs_max_contact_identity_ge_0_40"] == 519
-    assert day0["binding_binding_pairs_exact_inchikey"] == 52
-    assert day0["binding_binding_pairs_ecfp4_ge_0_85"] == 54
-    assert day0["binding_binding_pairs_ligand_same_or_similar"] == 54
+    assert day0["binding_binding_pairs_max_contact_identity_ge_0_40"] == 517
+    assert day0["binding_binding_pairs_exact_inchikey"] == 18
+    assert day0["binding_binding_pairs_exact_canonical_smiles"] == 18
+    assert day0["binding_binding_pairs_ecfp4_ge_0_85"] == 18
+    assert day0["binding_binding_pairs_ligand_same_or_similar"] == 18
+    assert (
+        day0["binding_binding_pairs_ligand_same_or_similar_noncofactor"]
+        == 17
+    )
     assert day0["max_ecfp4_tanimoto"] == 1.0
     assert day0["max_contact_identity"] == 1.0
+    max_pair = day0["max_ecfp4_tanimoto_pair"]
+    assert max_pair["query_structure_key"] != max_pair["target_structure_key"]
     assert day0["gapped_search_verification"]["counts"][
         "gapped_total_hits"
     ] == 73041

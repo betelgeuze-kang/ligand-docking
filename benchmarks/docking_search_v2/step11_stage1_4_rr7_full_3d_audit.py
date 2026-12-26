@@ -2596,8 +2596,43 @@ def _update_ligand_aggregate(
                 "target_ligand_ccds": list(
                     t_struct.get("ligand_ccd_ids", [])
                 ),
-                **(metrics.get("max_ecfp4_pair") or {}),
-            }
+            **(metrics.get("max_ecfp4_pair") or {}),
+        }
+
+
+def _observation_in_cohort(
+    obs: Mapping[str, Any],
+    local_structures: Mapping[str, Mapping[str, Any]],
+    cohort: str,
+) -> bool:
+    """Return whether an observation's structure belongs to a cohort."""
+
+    structure = local_structures.get(str(obs.get("structure_key") or ""), {})
+    if not isinstance(structure, Mapping):
+        return False
+    if cohort == "train":
+        return bool(structure.get("pdb_in_train_cohort"))
+    if cohort == "eval":
+        return bool(structure.get("pdb_in_eval_cohort"))
+    if cohort == "all":
+        return True
+    raise ValueError(f"invalid cohort: {cohort}")
+
+
+def _cohort_scoped_observations(
+    observations_by_sequence: Mapping[str, Sequence[Mapping[str, Any]]],
+    local_structures: Mapping[str, Mapping[str, Any]],
+    sequence_hash: str,
+    *,
+    cohort: str,
+) -> list[Mapping[str, Any]]:
+    """Return sequence observations from only the requested cohort side."""
+
+    return [
+        obs
+        for obs in observations_by_sequence.get(sequence_hash, ())
+        if _observation_in_cohort(obs, local_structures, cohort)
+    ]
 
 
 def run_full_day0_gapped_ligand_audit(
@@ -2635,8 +2670,22 @@ def run_full_day0_gapped_ligand_audit(
                 f"missing gapped qaln/taln hit for BINDING pair {q} {t}"
             )
         validate_gapped_alignment_hit(hit)
-        q_obs_all = list(observations_by_sequence.get(q, ()))
-        t_obs_all = list(observations_by_sequence.get(t, ()))
+        # RR7 query sequences are training-cohort chains and target sequences
+        # are evaluation-cohort chains. Filter observations by structure
+        # cohort membership so a shared sequence hash cannot inject target
+        # structures into the query side (or vice versa).
+        q_obs_all = _cohort_scoped_observations(
+            observations_by_sequence,
+            local_structures,
+            q,
+            cohort="train",
+        )
+        t_obs_all = _cohort_scoped_observations(
+            observations_by_sequence,
+            local_structures,
+            t,
+            cohort="eval",
+        )
         q_binding = [
             o for o in q_obs_all if o.get("ligand_contacting")
         ]
@@ -2663,6 +2712,11 @@ def run_full_day0_gapped_ligand_audit(
             counts["binding_binding_pairs_with_both_side_contact_positions"] += 1
         q_best = None
         for obs in q_with_pos:
+            if not any(
+                other.get("structure_key") != obs.get("structure_key")
+                for other in t_with_pos
+            ):
+                continue
             ident = gapped_alignment_contact_identity(
                 hit, obs["contact_positions"], side="query"
             )
@@ -2684,6 +2738,11 @@ def run_full_day0_gapped_ligand_audit(
                 }
         t_best = None
         for obs in t_with_pos:
+            if not any(
+                other.get("structure_key") != obs.get("structure_key")
+                for other in q_with_pos
+            ):
+                continue
             ident = gapped_alignment_contact_identity(
                 hit, obs["contact_positions"], side="target"
             )
@@ -2772,12 +2831,15 @@ def run_full_day0_gapped_ligand_audit(
         for qo in q_binding:
             qs = local_structures.get(qo["structure_key"], {})
             q_desc = list(qs.get("ligand_descriptors", []) or [])
-            if qs.get("selected_ligand_cofactor_class"):
-                cofactor_involved = True
             for to in t_binding:
+                if qo.get("structure_key") == to.get("structure_key"):
+                    continue
                 ts = local_structures.get(to["structure_key"], {})
                 t_desc = list(ts.get("ligand_descriptors", []) or [])
-                if ts.get("selected_ligand_cofactor_class"):
+                if (
+                    qs.get("selected_ligand_cofactor_class")
+                    or ts.get("selected_ligand_cofactor_class")
+                ):
                     cofactor_involved = True
                 local_structure_pair_count += 1
                 for ccd in list(qs.get("ligand_ccd_ids", [])) + list(
@@ -3137,7 +3199,10 @@ def run_full_day0_gapped_ligand_audit(
             "RDKit (isomeric canonical SMILES, InChIKey, Morgan ECFP4 "
             "radius 2 nBits 2048) per PDB; exact InChIKey, exact canonical "
             "SMILES, ECFP4 Tanimoto >=0.85 over all local binding-chain "
-            "structure pairs for each BINDING-BINDING sequence pair. "
+            "structure pairs for each BINDING-BINDING sequence pair "
+            "(query observations restricted to pdb_in_train_cohort and "
+            "target observations restricted to pdb_in_eval_cohort; same-"
+            "structure self-comparisons excluded). "
             "Buffers/solvents/ions/water are excluded by deterministic "
             "ligand selection; known benchmark cofactor/nucleotide-class "
             "ligands are flagged and reported both inclusively and in a "
@@ -3539,12 +3604,25 @@ def verify_and_finalize_downloads(
 def _role_summary(
     observations_by_sequence: Mapping[str, Sequence[Mapping[str, Any]]],
     sequence_hashes: Sequence[str],
+    *,
+    local_structures: Mapping[str, Mapping[str, Any]] | None = None,
+    cohort: str = "all",
 ) -> dict[str, Any]:
     role_counts: Counter[str] = Counter()
     mixed: list[str] = []
     unique_hashes = sorted(set(sequence_hashes))
     for h in unique_hashes:
         obs = list(observations_by_sequence.get(h, ()))
+        if cohort != "all":
+            if local_structures is None:
+                raise ValueError(
+                    "local_structures required for cohort-scoped role summary"
+                )
+            obs = [
+                item
+                for item in obs
+                if _observation_in_cohort(item, local_structures, cohort)
+            ]
         role = _s13().classify_role_from_local_observations(obs)
         role_counts[role] += 1
         contact_n = sum(1 for o in obs if o.get("ligand_contacting"))
@@ -4144,16 +4222,28 @@ def build_complete_stage1_4(
             observations_by_sequence, observed_seq_hashes
         ),
         "span_597_unique_query_sequences": _role_summary(
-            observations_by_sequence, span_q_hashes
+            observations_by_sequence,
+            span_q_hashes,
+            local_structures=structures,
+            cohort="train",
         ),
         "span_597_unique_target_sequences": _role_summary(
-            observations_by_sequence, span_t_hashes
+            observations_by_sequence,
+            span_t_hashes,
+            local_structures=structures,
+            cohort="eval",
         ),
         "legacy_611_unique_query_sequences": _role_summary(
-            observations_by_sequence, legacy_q_hashes
+            observations_by_sequence,
+            legacy_q_hashes,
+            local_structures=structures,
+            cohort="train",
         ),
         "legacy_611_unique_target_sequences": _role_summary(
-            observations_by_sequence, legacy_t_hashes
+            observations_by_sequence,
+            legacy_t_hashes,
+            local_structures=structures,
+            cohort="eval",
         ),
     }
     ligand_selection_method_counts = Counter(
