@@ -3354,18 +3354,20 @@
       "branch": "feat/step11-stage1-5-official-correction",
       "main_commit": "a7ca2550fa0938923e6612948308ce2a64affb82",
       "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
-      "pytest_passed": 301,
+      "pytest_passed": 302,
       "pytest_failed": 0,
       "pytest_skipped": 1,
       "pytest_skip_reason": "pre-existing conditional old locked_v1 absence skip",
       "ruff_stage1_5_python": "All checks passed (0 errors)",
       "ruff_all_stage1_python": "All checks passed (0 errors)",
       "git_diff_check": "clean (git diff --check)",
-      "zero_torch_import_probe": "PASS for step11_stage1_5_r35_stratification.py with sys.modules['torch']=None",
+      "zero_torch_import_probe": "PASS for all 14 step11_*.py modules with sys.modules['torch']=None",
       "locked_v1_absent": true,
       "all_claim_flags_false": true,
       "workers_alive": true,
-      "note": "Current official correction PR branch verification record; main base is a7ca2550fa0938923e6612948308ce2a64affb82, distinct from historical research branch main_at_time f4b84b921b06f3055a52f00f2e69fcf03e220ed2."
+      "note": "Current official correction PR branch verification record; main base is a7ca2550fa0938923e6612948308ce2a64affb82, distinct from historical research branch main_at_time f4b84b921b06f3055a52f00f2e69fcf03e220ed2.",
+      "repository_hygiene_status": "pass",
+      "repository_hygiene_changed_count": 46
     }
   },
   "evidence_files_stage1_5": {
@@ -3404,6 +3406,7 @@
     "P1-04",
     "P1-05",
     "P1-06",
+    "P1-07",
     "P1-08",
     "P2-01",
     "P2-02"
@@ -3449,17 +3452,21 @@
     "branch": "feat/step11-stage1-5-official-correction",
     "main_commit": "a7ca2550fa0938923e6612948308ce2a64affb82",
     "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage1_*.py",
-    "pytest_passed": 301,
+    "pytest_passed": 302,
     "pytest_failed": 0,
     "pytest_skipped": 1,
     "pytest_skip_reason": "pre-existing conditional old locked_v1 absence skip",
     "ruff_stage1_5_python": "All checks passed (0 errors)",
     "ruff_all_stage1_python": "All checks passed (0 errors)",
     "git_diff_check": "clean (git diff --check)",
-    "zero_torch_import_probe": "PASS for step11_stage1_5_r35_stratification.py with sys.modules['torch']=None",
+    "zero_torch_import_probe": "PASS for all 14 step11_*.py modules with sys.modules['torch']=None",
     "locked_v1_absent": true,
     "all_claim_flags_false": true,
     "workers_alive": true,
-    "note": "Current official correction PR branch verification record; main base is a7ca2550fa0938923e6612948308ce2a64affb82, distinct from historical research branch main_at_time f4b84b921b06f3055a52f00f2e69fcf03e220ed2."
-  }
+    "note": "Current official correction PR branch verification record; main base is a7ca2550fa0938923e6612948308ce2a64affb82, distinct from historical research branch main_at_time f4b84b921b06f3055a52f00f2e69fcf03e220ed2.",
+    "repository_hygiene_status": "pass",
+    "repository_hygiene_changed_count": 46
+  },
+  "p1_07_rcsb_chunk_provenance_commit": "e31027f9c",
+  "p1_08_p2_remediation_commit": "f15826970"
 }
