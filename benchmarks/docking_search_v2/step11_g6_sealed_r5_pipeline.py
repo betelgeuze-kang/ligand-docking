@@ -793,8 +793,10 @@ def compute_global_pairwise_rejections(
                     identity = float(aln.counts().identities) / max(
                         1, min(len(a), len(b))
                     )
-                except Exception:
-                    identity = 0.0
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"global_pairwise_alignment_failed: query={query_key} target={target}: {exc}"
+                    ) from exc
                 aligned_pairs += 1
                 if identity > max_identity:
                     max_identity = identity
@@ -5280,6 +5282,46 @@ def compute_undownloaded_metadata_analysis(
 # ---------------------------------------------------------------------------
 
 
+def _rescue_vs_existing_artifacts_valid(
+    cache_root: Path, out_dir: Path
+) -> bool:
+    """Validate rescue-vs-existing MMseqs2 artifacts against live query/target/output digests."""
+    meta_path = out_dir / "rescue_vs_existing_artifacts.json"
+    rescue_fasta = out_dir / "rescue_query_full.fasta"
+    existing_fasta = cache_root / "query_full.fasta"
+    out_tsv = out_dir / "mm_rescue_vs_existing_query.tsv"
+    if not (
+        meta_path.is_file()
+        and rescue_fasta.is_file()
+        and existing_fasta.is_file()
+        and out_tsv.is_file()
+    ):
+        return False
+    try:
+        meta = _read_json(meta_path)
+    except Exception:
+        return False
+    if not isinstance(meta, Mapping):
+        return False
+    if meta.get("query_fasta_sha256") != sha256_file(rescue_fasta):
+        return False
+    if meta.get("target_fasta_sha256") != sha256_file(existing_fasta):
+        return False
+    search = meta.get("search")
+    if not isinstance(search, Mapping):
+        return False
+    if search.get("returncode") != 0:
+        return False
+    recorded_out_sha = search.get("output_sha256")
+    if (
+        not isinstance(recorded_out_sha, str)
+        or len(recorded_out_sha) != 64
+        or recorded_out_sha != sha256_file(out_tsv)
+    ):
+        return False
+    return True
+
+
 def run_rescue_vs_existing_sequence_search(
     cache_root: str | Path,
     out_dir: str | Path,
@@ -5402,7 +5444,7 @@ def assemble_rescue_feasibility(
     overlap_search_path = out_dir / "mm_rescue_vs_existing_query.tsv"
     seq_overlap_indices: set[int] = set()
     seq_overlap_pdb_ids: list[str] = []
-    if overlap_search_path.is_file():
+    if rescue_query_records and overlap_search_path.is_file():
         rows = _core.parse_mmseqs_file(overlap_search_path)
         for hit in rows:
             if _core.is_local_hit(hit, min_fident=FULL_CHAIN_MIN_FIDENT):
@@ -7413,7 +7455,9 @@ def build_g6_expansion_feasibility(
             lit_scan_result=rescue_lit_scan,
             action_log=log,
         )
-    if not (out_dir / "rescue_vs_existing_artifacts.json").is_file():
+    if rescue_query["entries"] and not _rescue_vs_existing_artifacts_valid(
+        cache_root, out_dir
+    ):
         run_rescue_vs_existing_sequence_search(cache_root, out_dir, action_log=log)
     if undownloaded is None:
         undownloaded = compute_undownloaded_metadata_analysis(

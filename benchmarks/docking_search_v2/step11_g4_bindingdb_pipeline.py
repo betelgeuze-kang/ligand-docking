@@ -3165,27 +3165,57 @@ def _alignment_contact_identity(hit: Mapping[str, Any], contact_positions: Seque
     return matches / len(cset)
 
 
-def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any]:
-    cache_path = CACHE / "candidate_leakage_pre_lit.json"
+def _contact_sites_upstream_paths() -> dict[str, Path]:
+    return {
+        "candidate_deduped.json": CACHE / "candidate_deduped.json",
+        "target_sequences.json": CACHE / "target_sequences.json",
+    }
+
+
+def _pre_lit_upstream_paths() -> dict[str, Path]:
     m8_stage_dir = MMSEQS_DIR / "g4_vs_prior_align_e10"
-    upstream = {
+    return {
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
         "candidate_binding_sites.json": CACHE / "candidate_binding_sites.json",
         "prior_cohorts.json": PRIOR_COHORTS_CACHE,
         "g4_vs_prior_align_e10/search.m8": m8_stage_dir / "search.m8",
         "g4_vs_prior_align_e10/meta.json": m8_stage_dir / "meta.json",
     }
-    if not force and _derived_cache_valid(
-        cache_path, G4_PRE_LIT_CACHE_PROTOCOL, upstream
+
+
+def _pre_lit_cache_is_current() -> bool:
+    """Return True iff both candidate_binding_sites and candidate_leakage_pre_lit match current protocols."""
+    bs_path = CACHE / "candidate_binding_sites.json"
+    pre_path = CACHE / "candidate_leakage_pre_lit.json"
+    if not _derived_cache_valid(
+        bs_path, G4_CONTACT_CACHE_PROTOCOL, _contact_sites_upstream_paths()
     ):
-        cached = load_json(cache_path)
-        fmt = str((cached.get("mmseqs_search_meta") or {}).get("format_output", ""))
-        if fmt.endswith(",qaln,taln"):
-            return cached
+        return False
+    if not _derived_cache_valid(
+        pre_path, G4_PRE_LIT_CACHE_PROTOCOL, _pre_lit_upstream_paths()
+    ):
+        return False
+    cached = load_json(pre_path)
+    fmt = str((cached.get("mmseqs_search_meta") or {}).get("format_output", ""))
+    return fmt.endswith(",qaln,taln")
+
+
+def run_candidate_leakage_pre_lit_stage(*, force: bool = False) -> dict[str, Any]:
+    cache_path = CACHE / "candidate_leakage_pre_lit.json"
+    upstream = _pre_lit_upstream_paths()
+    if not force and _pre_lit_cache_is_current():
+        return load_json(cache_path)
+    if force or not _derived_cache_valid(
+        CACHE / "candidate_binding_sites.json",
+        G4_CONTACT_CACHE_PROTOCOL,
+        _contact_sites_upstream_paths(),
+    ):
+        bs = _extract_candidate_binding_sites(force=True)
+    else:
+        bs = load_json(CACHE / "candidate_binding_sites.json")
     dd = load_json(CACHE / "candidate_deduped.json")
     seqs_map = load_json(CACHE / "target_sequences.json")
     pc = load_json(PRIOR_COHORTS_CACHE)
-    bs = load_json(CACHE / "candidate_binding_sites.json")
     prior_fasta_seq = _prior_sequence_fasta_map()
     groups = dd["groups"]
     # sequence presence maps
@@ -3754,11 +3784,17 @@ def build_leakage_final_stage(*, force: bool = False) -> dict[str, Any]:
         "lit_ligand_leakage.json": CACHE / "lit_ligand_leakage.json",
         "candidate_deduped.json": CACHE / "candidate_deduped.json",
     }
-    if not force and _derived_cache_valid(
-        cache_path, G4_FINAL_LEAKAGE_CACHE_PROTOCOL, upstream
+    pre_lit_current = _pre_lit_cache_is_current()
+    if (
+        not force
+        and pre_lit_current
+        and _derived_cache_valid(cache_path, G4_FINAL_LEAKAGE_CACHE_PROTOCOL, upstream)
     ):
         return load_json(cache_path)
-    pre = load_json(CACHE / "candidate_leakage_pre_lit.json")
+    if force or not pre_lit_current:
+        pre = run_candidate_leakage_pre_lit_stage(force=True)
+    else:
+        pre = load_json(CACHE / "candidate_leakage_pre_lit.json")
     lit = load_json(CACHE / "lit_ligand_leakage.json")
     dd = load_json(CACHE / "candidate_deduped.json")
     exact_keys = set(lit["candidate_keys_with_exact_hits"])

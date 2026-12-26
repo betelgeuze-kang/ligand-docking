@@ -1463,8 +1463,39 @@ def detect_vault_tampering(
                 }
             )
     if vault_root.is_dir() and manifest_error is None:
+        if vault_root.is_symlink():
+            findings.append(
+                {
+                    "code": "symlink_directory",
+                    "kind": "symlink_directory",
+                    "path": ".",
+                }
+            )
+        else:
+            root_mode = stat.S_IMODE(vault_root.stat().st_mode)
+            if root_mode & 0o222:
+                findings.append(
+                    {
+                        "code": "writable_directory",
+                        "kind": "writable_directory",
+                        "path": ".",
+                        "mode": oct(root_mode),
+                    }
+                )
         actual_files: list[Path] = []
         for candidate in sorted(vault_root.rglob("*")):
+            if candidate.is_dir() and not candidate.is_symlink():
+                dir_mode = stat.S_IMODE(candidate.stat().st_mode)
+                if dir_mode & 0o222:
+                    findings.append(
+                        {
+                            "code": "writable_directory",
+                            "kind": "writable_directory",
+                            "path": candidate.relative_to(vault_root).as_posix(),
+                            "mode": oct(dir_mode),
+                        }
+                    )
+                continue
             if not candidate.is_file() and not candidate.is_symlink():
                 continue
             if candidate.resolve() == ignored_manifest:
@@ -1574,6 +1605,7 @@ def verify_sealed_r5_vault_lock1(
         "files_checked": len(entries),
         "all_files_exist": True,
         "all_files_read_only": True,
+        "all_dirs_read_only": True,
         "all_sha256_match": True,
         "all_files_read_only_mode_mask": "mode & 0o222 == 0",
         **CLAIM_FLAGS,

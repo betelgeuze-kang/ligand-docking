@@ -3415,3 +3415,195 @@ def test_pr653_round3_p0_complex_attribution_and_derived_cache_provenance(
         )
         is False
     )
+
+
+def test_pr653_round4_p1_build_leakage_final_rejects_unversioned_pre_lit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 4 Codex P1: build_leakage_final_stage must not stamp an unversioned pre-LIT cache with current protocol."""
+    g4p = _import_updated_module(
+        BENCH_DIR / "step11_g4_bindingdb_pipeline.py",
+        "step11_g4_bindingdb_pipeline",
+    )
+    cache_dir = tmp_path / "cache"
+    mmseqs_dir = tmp_path / "mmseqs"
+    cache_dir.mkdir()
+    mmseqs_dir.mkdir()
+    monkeypatch.setattr(g4p, "CACHE", cache_dir)
+    monkeypatch.setattr(g4p, "MMSEQS_DIR", mmseqs_dir)
+    monkeypatch.setattr(g4p, "PRIOR_COHORTS_CACHE", cache_dir / "prior_cohorts.json")
+
+    # Legacy unversioned pre-LIT cache (no cache_provenance, stale qseq,tseq decision)
+    (cache_dir / "candidate_leakage_pre_lit.json").write_text(
+        json.dumps(
+            {
+                "clean_group_count": 1,
+                "flagged_group_count": 0,
+                "group_flags": {"G1": []},
+                "binding_site_method_caveat": "legacy",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "lit_ligand_leakage.json").write_text(
+        json.dumps(
+            {
+                "candidate_keys_with_exact_hits": [],
+                "candidate_keys_with_tanimoto_hits": [],
+                "lit_ligands_scanned": 0,
+                "all_lit_rows_accounted": True,
+                "max_tanimoto": 0.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cache_dir / "candidate_deduped.json").write_text(
+        json.dumps({"groups": [{"group_id": "G1", "ligand_inchikey": "IK1"}]}),
+        encoding="utf-8",
+    )
+
+    called = {"regenerated": False}
+
+    def _spy_pre_lit(*, force: bool = False) -> dict:
+        called["regenerated"] = True
+        assert force is True
+        raise RuntimeError("pre_lit_regeneration_required")
+
+    monkeypatch.setattr(g4p, "run_candidate_leakage_pre_lit_stage", _spy_pre_lit)
+    assert g4p._pre_lit_cache_is_current() is False
+    with pytest.raises(RuntimeError, match="pre_lit_regeneration_required"):
+        g4p.build_leakage_final_stage()
+    assert called["regenerated"] is True
+    assert not (cache_dir / "leakage_final.json").exists()
+
+
+def test_pr653_round4_p1_vault_verifier_rejects_writable_root_and_subdir(
+    tmp_path: Path,
+) -> None:
+    """Round 4 Codex P1: verify_sealed_r5_vault_lock1 enforces non-writable directory permissions on root and subdirs."""
+    import hashlib
+
+    vault = tmp_path / "locked_v1"
+    sub = vault / "nested"
+    sub.mkdir(parents=True)
+    f1 = vault / "case_1.pdb"
+    f2 = sub / "case_2.pdb"
+    f1.write_bytes(b"PDB1\n")
+    f2.write_bytes(b"PDB2\n")
+    f1.chmod(0o400)
+    f2.chmod(0o400)
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "lock_state": "LOCK1_UNTOUCHED",
+                "runs": {
+                    "docking_runs_executed": 0,
+                    "model_inferences_executed": 0,
+                    "rmsd_evaluations_executed": 0,
+                },
+                "files": [
+                    {
+                        "path": "case_1.pdb",
+                        "sha256": hashlib.sha256(b"PDB1\n").hexdigest(),
+                    },
+                    {
+                        "path": "nested/case_2.pdb",
+                        "sha256": hashlib.sha256(b"PDB2\n").hexdigest(),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    try:
+        # 1. Writable root (0755) + read-only files MUST fail closed with writable_directory.
+        vault.chmod(0o755)
+        sub.chmod(0o500)
+        det = governance.detect_vault_tampering(manifest, vault)
+        assert det["ok"] is False
+        assert "writable_directory" in det["error_codes"]
+        with pytest.raises(governance.GovernanceError) as exc_root:
+            governance.verify_sealed_r5_vault_lock1(manifest, vault)
+        assert exc_root.value.error_code == "writable_directory"
+
+        # 2. Read-only root (0500) + writable nested subdir (0755) MUST also fail closed.
+        vault.chmod(0o700)
+        sub.chmod(0o755)
+        vault.chmod(0o500)
+        det_sub = governance.detect_vault_tampering(manifest, vault)
+        assert det_sub["ok"] is False
+        assert "writable_directory" in det_sub["error_codes"]
+        with pytest.raises(governance.GovernanceError) as exc_sub:
+            governance.verify_sealed_r5_vault_lock1(manifest, vault)
+        assert exc_sub.value.error_code == "writable_directory"
+
+        # 3. Both root (0500) and nested subdir (0500) read-only -> passes.
+        vault.chmod(0o700)
+        sub.chmod(0o500)
+        vault.chmod(0o500)
+        ok = governance.verify_sealed_r5_vault_lock1(manifest, vault)
+        assert ok["ok"] is True
+        assert ok["all_dirs_read_only"] is True
+    finally:
+        vault.chmod(0o700)
+        sub.chmod(0o700)
+
+
+def test_pr653_round4_p2_rescue_vs_existing_digests_and_global_alignment_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round 4 Codex P2: rescue-vs-existing validates query/target/output digests; global alignment errors propagate."""
+    g6p = _import_updated_module(
+        BENCH_DIR / "step11_g6_sealed_r5_pipeline.py",
+        "step11_g6_sealed_r5_pipeline",
+    )
+    cache_root = tmp_path / "work"
+    out_dir = tmp_path / "out"
+    cache_root.mkdir()
+    out_dir.mkdir()
+    (cache_root / "query_full.fasta").write_text(">e0\nACDEFGHIK\n", encoding="utf-8")
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nACDEFGHIK\n", encoding="utf-8")
+    out_tsv = out_dir / "mm_rescue_vs_existing_query.tsv"
+    out_tsv.write_text("q0\te0\t1.0\t9\t0\t0\t1\t9\t1\t9\t0\t50\t9\t9\n", encoding="utf-8")
+    meta = {
+        "query_fasta_sha256": g6p.sha256_file(out_dir / "rescue_query_full.fasta"),
+        "target_fasta_sha256": g6p.sha256_file(cache_root / "query_full.fasta"),
+        "search": {
+            "returncode": 0,
+            "output_sha256": g6p.sha256_file(out_tsv),
+        },
+    }
+    (out_dir / "rescue_vs_existing_artifacts.json").write_text(
+        json.dumps(meta), encoding="utf-8"
+    )
+    assert g6p._rescue_vs_existing_artifacts_valid(cache_root, out_dir) is True
+
+    # Mutating rescue_query_full.fasta (e.g. removing candidate A from [A, B]) MUST invalidate cache!
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nWWWWWWWWW\n", encoding="utf-8")
+    assert g6p._rescue_vs_existing_artifacts_valid(cache_root, out_dir) is False
+    # Restore query, mutate output TSV -> MUST also invalidate cache!
+    (out_dir / "rescue_query_full.fasta").write_text(">q0\nACDEFGHIK\n", encoding="utf-8")
+    assert g6p._rescue_vs_existing_artifacts_valid(cache_root, out_dir) is True
+    out_tsv.write_text("", encoding="utf-8")
+    assert g6p._rescue_vs_existing_artifacts_valid(cache_root, out_dir) is False
+
+    # P2 #2: Global pairwise alignment failure MUST propagate (never substitute identity=0.0).
+    from Bio import Align
+
+    q_fa = tmp_path / "q_global.fasta"
+    r_fa = tmp_path / "r_global.fasta"
+    q_fa.write_text(">q0|9AAA|A\nACDEFGHIK\n", encoding="utf-8")
+    r_fa.write_text(">r0\nACDEFGHIK\n", encoding="utf-8")
+
+    def _boom(self, a, b):
+        raise ValueError("injected_alignment_failure")
+
+    monkeypatch.setattr(Align.PairwiseAligner, "align", _boom)
+    with pytest.raises(RuntimeError, match="global_pairwise_alignment_failed"):
+        g6p.compute_global_pairwise_rejections(
+            [0],
+            q_fa,
+            r_fa,
+            {0: {"r0"}},
+        )

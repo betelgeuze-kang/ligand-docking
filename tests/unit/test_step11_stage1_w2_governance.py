@@ -54,12 +54,18 @@ def _make_manifest(
     lock_state: str | None = "LOCK1_UNTOUCHED",
     runs: dict | None = None,
     file_mode: int = 0o400,
+    dir_mode: int = 0o500,
 ) -> Path:
     vault_dir.mkdir(parents=True, exist_ok=True)
     entries = []
+    subdirs: set[Path] = set()
     for name, content in files.items():
         target = vault_dir / name
         target.parent.mkdir(parents=True, exist_ok=True)
+        cur = target.parent
+        while cur != vault_dir and cur != cur.parent:
+            subdirs.add(cur)
+            cur = cur.parent
         target.write_bytes(content)
         target.chmod(file_mode)
         entries.append(
@@ -69,6 +75,9 @@ def _make_manifest(
                 "bytes": len(content),
             }
         )
+    for sd in sorted(subdirs, key=lambda p: len(p.parts), reverse=True):
+        sd.chmod(dir_mode)
+    vault_dir.chmod(dir_mode)
     payload: dict = {
         "schema": "betelgeuze.step11_stage1_sealed_r5_lock1/1.0.0",
         "files": entries,
@@ -501,6 +510,7 @@ def test_verify_sealed_r5_vault_lock1_success_and_variants(tmp_path: Path) -> No
     assert result["files_checked"] == 2
     assert result["all_files_exist"] is True
     assert result["all_files_read_only"] is True
+    assert result["all_dirs_read_only"] is True
     assert result["all_sha256_match"] is True
     assert result["claim_safe"] is False
     assert result["calibrated"] is False
@@ -519,6 +529,7 @@ def test_verify_sealed_r5_vault_lock1_success_and_variants(tmp_path: Path) -> No
     target = vault2 / "case_a.pdb"
     target.write_bytes(content)
     target.chmod(0o400)
+    vault2.chmod(0o500)
     manifest2 = tmp_path / "manifest_mapping.json"
     manifest2.write_text(
         json.dumps(
@@ -535,6 +546,9 @@ def test_verify_sealed_r5_vault_lock1_success_and_variants(tmp_path: Path) -> No
     second = governance.verify_sealed_r5_vault_lock1(manifest2, vault2)
     assert second["ok"] is True
     assert second["files_checked"] == 1
+    assert second["all_dirs_read_only"] is True
+    vault.chmod(0o700)
+    vault2.chmod(0o700)
 
 
 def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
@@ -571,9 +585,11 @@ def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
     # Extra file.
     vault = tmp_path / "extra"
     manifest = _make_manifest(tmp_path / "m_extra.json", vault, base_files)
+    vault.chmod(0o700)
     extra = vault / "extra.pdb"
     extra.write_bytes(b"extra")
     extra.chmod(0o400)
+    vault.chmod(0o500)
     findings = governance.detect_vault_tampering(manifest, vault)
     assert findings["tampered"] is True
     assert "extra_file" in findings["error_codes"]
@@ -584,7 +600,9 @@ def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
     # Missing file.
     vault = tmp_path / "missing"
     manifest = _make_manifest(tmp_path / "m_missing.json", vault, base_files)
+    vault.chmod(0o700)
     (vault / "a.pdb").unlink()
+    vault.chmod(0o500)
     findings = governance.detect_vault_tampering(manifest, vault)
     assert findings["tampered"] is True
     assert "missing_file" in findings["error_codes"]
@@ -595,6 +613,7 @@ def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
     # Combined tampering reports all finding kinds.
     vault = tmp_path / "combined"
     manifest = _make_manifest(tmp_path / "m_combined.json", vault, base_files)
+    vault.chmod(0o700)
     (vault / "a.pdb").chmod(0o600)
     (vault / "a.pdb").write_bytes(b"changed")
     (vault / "a.pdb").chmod(0o400)  # tampered byte, read-only
@@ -602,6 +621,7 @@ def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
     extra = vault / "extra.pdb"
     extra.write_bytes(b"extra")
     extra.chmod(0o400)
+    vault.chmod(0o500)
     many = governance.detect_vault_tampering(manifest, vault)
     assert {"tampered_byte", "writable_file", "extra_file"}.issubset(
         set(many["error_codes"])
@@ -611,6 +631,8 @@ def test_detect_vault_tampering_and_verify_fail_closed_each_kind(
     assert {"tampered_byte", "writable_file", "extra_file"}.issubset(
         set(exc_info.value.error_codes)
     )
+    for vdir in ("tampered", "writable", "extra", "missing", "combined"):
+        (tmp_path / vdir).chmod(0o700)
 
 
 def test_vault_lock_state_run_counters_and_manifest_fail_closed(
