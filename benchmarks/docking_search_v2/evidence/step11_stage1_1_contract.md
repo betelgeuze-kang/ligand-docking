@@ -93,3 +93,12 @@ Fail-closed integrity evaluator:
 - w2-api-ops (`w2/step11-stage1-1-governance`, worktree `.worktrees/step6-wave1-w2`): governance module + adversarial regression + governance tests/evidence.
 - w3-viewer-native (`w3/step11-stage1-1-g6`, worktree `.worktrees/step6-wave1-w3`): G6 builder + version-controlled pipeline + repro/expansion evidence + w3 test.
 - Merge order `w2 -> w1 -> w3` into local `main` (expected 0 conflicts); all 3 workers remain alive after Stage 1.1; no push/PR/tag/Stage 2. Coordinator owns core, this contract, and final scorecard.
+
+
+## Addendum — cross-worker test hooks (frozen)
+
+- **Module-level core re-exports (P1-01):** `step11_g4_bindingdb_pipeline.py` and both `step11_g6_sealed_r5_builder.py` / `step11_g6_sealed_r5_pipeline.py` MUST import directly from `step11_sequence_alignment_core` at module level and expose the exact symbols `parse_mmseqs_file`, `parse_mmseqs_rows`, `aligned_span`, `span_coverage`, `is_full_chain_hit`, `is_local_hit`, `build_connected_components`, `build_multimodal_components` (same function objects). The adversarial P1-01 regression feeds identical raw `.m8` input through both modules and requires identical coverage/cluster outputs.
+- **W3 pipeline public API:** `benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py` MUST expose:
+  - `build_g6_evidence(cache_root, vault_root, *, worker_commit_sha="", generated_at_utc=None) -> dict` — loads only raw cached inputs under `cache_root` (no derived `final_summary.json`/`leakage_analysis2.json`/`global_clean.json` as ground truth), computes every funnel/leakage/clean/verdict/count dynamically, zero network/docking/inference/RMSD/sealing, no hardcoded outcome literals.
+  - `summarize_g6_counts_from_raw(*, structural_filter_entries, pb_entries, query_candidates, self_edges=(), node_ids=()) -> dict` — returns `structural_filter_counts`, `posebusters_counts` (dicts counting status/reason values from the given entry lists), `n_query_candidates`, `self_cluster_count`, `largest_cluster` (the last two via `core.build_connected_components`); all values dynamic. Synthetic-input tests (P1-03) call this with varying entry/cluster counts and require outputs to change.
+  - Optional `write_g6_evidence(...)` helper for atomic JSON/MD output.

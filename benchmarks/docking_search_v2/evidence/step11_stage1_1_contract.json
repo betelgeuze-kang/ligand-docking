@@ -37,7 +37,12 @@
       "LOCAL_MIN_FIDENT": 0.3,
       "BINDING_SITE_MIN_IDENTITY": 0.4,
       "MORGAN_TANIMOTO_MIN": 0.85,
-      "SPLIT_NAMES": ["train", "dev", "calibration", "independent_eval"],
+      "SPLIT_NAMES": [
+        "train",
+        "dev",
+        "calibration",
+        "independent_eval"
+      ],
       "TYPED_EDGE_TYPES": [
         "sequence_full_chain",
         "binding_site",
@@ -162,6 +167,24 @@
       "w1": "step11_g4_bindingdb_pipeline.py MUST import core for unified multi-modal graph, span-based sequence edges, connected components, and RR7 span aggregation",
       "w2": "step11_data_governance.py MUST import core for connected components/constants and implement governance_functions exactly",
       "w3": "step11_g6_sealed_r5_pipeline.py and step11_g6_sealed_r5_builder.py MUST import core for MMseqs2 parsing, span coverage, predicates, components, and fail-closed claim/run constants"
+    },
+    "module_reexports_required": {
+      "w1_module": "benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
+      "w3_modules": [
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py",
+        "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py"
+      ],
+      "symbols": [
+        "parse_mmseqs_file",
+        "parse_mmseqs_rows",
+        "aligned_span",
+        "span_coverage",
+        "is_full_chain_hit",
+        "is_local_hit",
+        "build_connected_components",
+        "build_multimodal_components"
+      ],
+      "rule": "Import these symbols directly from step11_sequence_alignment_core at module level so G4 and G6 helpers are literally the same functions (P1-01 identical coverage/cluster semantics)."
     }
   },
   "governance_functions": {
@@ -278,7 +301,12 @@
     },
     "evaluate_g6_evidence_integrity": {
       "signature": "evaluate_g6_evidence_integrity(evidence) -> dict",
-      "required_top_level_fields": ["status", "vault", "runs", "claim_flags"],
+      "required_top_level_fields": [
+        "status",
+        "vault",
+        "runs",
+        "claim_flags"
+      ],
       "required_run_keys": [
         "docking_runs_executed",
         "model_inferences_executed",
@@ -353,7 +381,7 @@
   },
   "worker_ownership": {
     "w1-io-physics": {
-      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1",
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1",
       "branch": "w1/step11-stage1-1-g4",
       "owned_files": [
         "benchmarks/docking_search_v2/step11_g4_bindingdb_pipeline.py",
@@ -366,7 +394,7 @@
       ]
     },
     "w2-api-ops": {
-      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2",
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w2",
       "branch": "w2/step11-stage1-1-governance",
       "owned_files": [
         "benchmarks/docking_search_v2/step11_data_governance.py",
@@ -377,7 +405,7 @@
       ]
     },
     "w3-viewer-native": {
-      "worktree": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+      "worktree": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3",
       "branch": "w3/step11-stage1-1-g6",
       "owned_files": [
         "benchmarks/docking_search_v2/step11_g6_sealed_r5_builder.py",
@@ -400,7 +428,11 @@
     }
   },
   "stages_and_merge": {
-    "merge_order": ["w2", "w1", "w3"],
+    "merge_order": [
+      "w2",
+      "w1",
+      "w3"
+    ],
     "expected_conflicts": 0,
     "post_merge_required_checks": [
       "python3 -m pytest -q tests/unit/test_step11_stage1_*.py (all pass)",
@@ -421,5 +453,31 @@
     "w2_governance": "step11_stage1_1_w2_governance.{json,md}: contract functions implemented via shared core, adversarial regression suite covering P0-01a/b/c/d, P0-02, P0-03, P1-01, P1-03, P1-04, all tests passing",
     "w3_repro_audit": "step11_stage1_1_w3_g6_repro_audit.{json,md}: 4 out-of-git scripts consolidated into git pipeline, 100% repro from cached raw inputs with 0 hardcoded literals, sensitivity table local 58/603 vs unified span (exact computed ~225/68), binding_site_3d_verification_status='PARTIAL_3D_SITE_UNVERIFIED' separating true crystal 308 vs fallback 4775, Lock-1 still BLOCKED and locked_v1 absent, 0 runs",
     "w3_expansion_feasibility": "step11_stage1_1_w3_g6_expansion_feasibility.{json,md}: classify 1012 ligand_instance_not_one into 4 subtypes, net gain & overlaps for 366 undownloaded / symmetric homomultimer rescue / span clustering / G4 exclusion pool scope (contract-change sensitivity only, NOT applied), zero downloads/sealing"
+  },
+  "w3_pipeline_api": {
+    "module": "benchmarks/docking_search_v2/step11_g6_sealed_r5_pipeline.py",
+    "build_g6_evidence": {
+      "signature": "build_g6_evidence(cache_root, vault_root, *, worker_commit_sha='', generated_at_utc=None) -> dict",
+      "behavior": "Loads ONLY raw cached inputs under cache_root (e.g. structural_filter_results.json, pb_results2.json, query_candidates.json, ref_*_map.json, ref_ligands.json, prior_cohorts.json, mm_*.tsv, FASTA, prior/raw GraphQL metadata, LIT scan results where present) and computes every funnel/leakage/clean/verdict count dynamically; zero network/docking/inference/RMSD/sealing; must not read derived summary files (final_summary.json, leakage_analysis2.json, global_clean.json) as ground truth. Deterministic and no hardcoded outcome counts."
+    },
+    "summarize_g6_counts_from_raw": {
+      "signature": "summarize_g6_counts_from_raw(*, structural_filter_entries, pb_entries, query_candidates, self_edges=(), node_ids=()) -> dict",
+      "inputs": {
+        "structural_filter_entries": "sequence of mappings with status and optional reason",
+        "pb_entries": "sequence of mappings with status and optional reason",
+        "query_candidates": "sequence of candidate mappings (length = n query candidates)",
+        "self_edges": "sequence of (node_a, node_b) pairs passed to core.build_connected_components",
+        "node_ids": "sequence of node ids; if empty, query candidate ids are derived from query_candidates entries pdb_id or index string"
+      },
+      "return_required_keys": [
+        "structural_filter_counts",
+        "posebusters_counts",
+        "n_query_candidates",
+        "self_cluster_count",
+        "largest_cluster"
+      ],
+      "rules": "structural_filter_counts is a dict counting status (pass/reject) and reason values from structural_filter_entries; posebusters_counts similarly for pb_entries; self_cluster_count/largest_cluster computed via core.build_connected_components(node_ids, self_edges); all values dynamic (no literals). Tests call this with synthetic inputs of different sizes to prove dynamic recomputation (P1-03)."
+    },
+    "write_g6_evidence": "Optional helper to atomically write repro audit JSON/MD from build_g6_evidence output."
   }
 }
