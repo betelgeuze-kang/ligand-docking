@@ -279,11 +279,62 @@ def empty_role_matrix() -> dict[str, dict[str, int]]:
     return {row: {col: 0 for col in ROLES} for row in ROLES}
 
 
+def _observation_matches_cohort(
+    obs: Mapping[str, Any],
+    local_structures: Mapping[str, Mapping[str, Any]] | None,
+    *,
+    cohort: str,
+) -> bool:
+    """Return True if observation belongs to the requested train/eval cohort.
+
+    Checks both Stage 1.4 (`pdb_in_train_cohort` / `pdb_in_eval_cohort`) and
+    Stage 1.3 (`pdb_in_train_cohort_pdb_set` / `pdb_in_eval_cohort_pdb_set`)
+    membership flags on the observation's `local_structures` record (or on the
+    observation itself). Only falls back to True when no cohort flag is present
+    on the record or observation.
+    """
+    if cohort not in {"train", "eval"}:
+        raise ValueError(f"unsupported cohort: {cohort!r}")
+    keys = (
+        ("pdb_in_train_cohort", "pdb_in_train_cohort_pdb_set")
+        if cohort == "train"
+        else ("pdb_in_eval_cohort", "pdb_in_eval_cohort_pdb_set")
+    )
+    struct = (
+        local_structures.get(str(obs.get("structure_key", "")))
+        if isinstance(local_structures, Mapping)
+        else None
+    )
+    if isinstance(struct, Mapping):
+        for key in keys:
+            if key in struct:
+                return bool(struct[key])
+    for key in keys:
+        if key in obs:
+            return bool(obs[key])
+    return True
+
+
+def _filter_observations_by_cohort(
+    observations: Sequence[Mapping[str, Any]],
+    local_structures: Mapping[str, Mapping[str, Any]] | None,
+    *,
+    cohort: str,
+) -> list[Mapping[str, Any]]:
+    return [
+        obs
+        for obs in observations
+        if _observation_matches_cohort(obs, local_structures, cohort=cohort)
+    ]
+
+
 def build_role_matrix_from_hits(
     hits: Sequence[Mapping[str, Any]],
     observations_by_sequence: Mapping[str, Sequence[Mapping[str, Any]]] | None,
+    *,
+    local_structures: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Build 3x3 role matrix from parsed hits and local observations."""
+    """Build 3x3 role matrix from parsed hits and cohort-scoped local observations."""
 
     observations_by_sequence = observations_by_sequence or {}
     matrix = empty_role_matrix()
@@ -291,12 +342,18 @@ def build_role_matrix_from_hits(
     for hit in hits:
         query_hash = strip_seq_prefix(hit.get("query"))
         target_hash = strip_seq_prefix(hit.get("target"))
-        query_role = classify_role_from_local_observations(
-            observations_by_sequence.get(query_hash, ())
+        q_obs = _filter_observations_by_cohort(
+            observations_by_sequence.get(query_hash, ()),
+            local_structures,
+            cohort="train",
         )
-        target_role = classify_role_from_local_observations(
-            observations_by_sequence.get(target_hash, ())
+        t_obs = _filter_observations_by_cohort(
+            observations_by_sequence.get(target_hash, ()),
+            local_structures,
+            cohort="eval",
         )
+        query_role = classify_role_from_local_observations(q_obs)
+        target_role = classify_role_from_local_observations(t_obs)
         matrix[query_role][target_role] += 1
         rows.append(
             {
@@ -1734,8 +1791,16 @@ def analyze_pair_matrices_and_expansion(
         for hit in hits:
             q = strip_seq_prefix(hit.get("query"))
             t = strip_seq_prefix(hit.get("target"))
-            q_obs = list(observations_by_sequence.get(q, ()))
-            t_obs = list(observations_by_sequence.get(t, ()))
+            q_obs = _filter_observations_by_cohort(
+                observations_by_sequence.get(q, ()),
+                local_structures,
+                cohort="train",
+            )
+            t_obs = _filter_observations_by_cohort(
+                observations_by_sequence.get(t, ()),
+                local_structures,
+                cohort="eval",
+            )
             q_role = classify_role_from_local_observations(q_obs)
             t_role = classify_role_from_local_observations(t_obs)
             cell = role_matrix_cell(q_role, t_role)
@@ -2131,8 +2196,16 @@ def run_day0_multimodal_audit(
     for hit in span_hits:
         q = strip_seq_prefix(hit.get("query"))
         t = strip_seq_prefix(hit.get("target"))
-        q_obs_all = list(observations_by_sequence.get(q, ()))
-        t_obs_all = list(observations_by_sequence.get(t, ()))
+        q_obs_all = _filter_observations_by_cohort(
+            observations_by_sequence.get(q, ()),
+            local_structures,
+            cohort="train",
+        )
+        t_obs_all = _filter_observations_by_cohort(
+            observations_by_sequence.get(t, ()),
+            local_structures,
+            cohort="eval",
+        )
         q_with_lig = [
             o
             for o in q_obs_all

@@ -2,7 +2,7 @@
 
 - **Schema:** `betelgeuze.step11_stage1_4_w2_rr7_full_3d_audit/1.0.0`
 - **Stage:** `STEP11_STAGE1_4_RESEARCH_DISCOVERY`; branch `w2/step11-stage1-4-rr7-581-3d`
-- **Base commit:** `98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20`; worker code SHA: `2878bee7057e580a71845a39f351dcb55bd231ef`
+- **Base commit:** `98ab9c4bdcb9276d7cfda22d7efcdfd9fb977c20`; worker code SHA: `6edd04f96a45faf0aaf7d23a62f60597ca36cb28`
 - **Raw m8:** `/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/mmseqs/rr7_train_vs_eval/search.m8` SHA-256 `dba117995f14ff01e8828dbd0009297e31987867a0d45346ef13845913fa5ecd` matches expected `True`
 - **Claim flags:** all five strictly false `{'claim_safe': False, 'calibrated': False, 'scientifically_validated': False, 'scientific_validity_green': False, 'product_qualified': False}`
 - **Hard boundaries:** zero GPU/Torch/training/R4.1/Sealed-R5 docking/scoring/inference/RMSD; locked_v1 exists = `False`; protected README.md/BENCHMARK_CARD.md not edited (correction drafts below).
@@ -12,7 +12,7 @@
 - Total hits `73041`; local fident>=0.30 `54559`; span full-chain `597`; legacy alnlen diagnostic `611`; identical `31`; legacy-full-not-span `14`
 - Stage 1.3 baseline: matrix `{'AUXILIARY_NON_BINDING_CHAIN': {'AUXILIARY_NON_BINDING_CHAIN': 0, 'LIGAND_BINDING_CHAIN': 0, 'UNKNOWN_STRUCTURE_MISSING': 0}, 'LIGAND_BINDING_CHAIN': {'AUXILIARY_NON_BINDING_CHAIN': 0, 'LIGAND_BINDING_CHAIN': 16, 'UNKNOWN_STRUCTURE_MISSING': 3}, 'UNKNOWN_STRUCTURE_MISSING': {'AUXILIARY_NON_BINDING_CHAIN': 0, 'LIGAND_BINDING_CHAIN': 188, 'UNKNOWN_STRUCTURE_MISSING': 390}}`; unknown-side pairs `581/597`; Stage 1.4 final unknown-side pairs `15/597` (2.51%)
 - Needed PDBs: span 597 unique = 731 (525 train + 206 eval); legacy 611 union = 740 (extra train ['3uim', '5i83', '5i86', '5i89', '5ktu'], extra eval ['1s3v', '1v0p', '7b94', '7xi7']); local existing sources covered 71 needed PDBs ({'candidate_cif': 5, 'sealed_r3_or_r4_local': 61, 'lit_rcsb_local': 3, 'casf_local': 2})
-- Downloads: 669 needed, present `669`, failed `0` IDs `[]`; original downloaded_now `668`, cached_present `1`; gz bytes `125217318`, cif bytes `494508415`, manifest `/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/download_manifest.json` SHA-256 `1e988bf4b51fc20e387d6fade1df864912455ed64b1f81b292ed21b5515d8f92` (HTTP max 2 workers; budget_ok `True`)
+- Downloads: 669 needed, present `669`, failed `0` IDs `[]`; original downloaded_now `668`, cached_present `1`; gz bytes `125217318`, cif bytes `494508415`, manifest `/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/download_manifest.json` SHA-256 `6156da0e424e4bbbb8c4312a5dd13b51e4b097aa7f1e28344f1d44ecbd1cbfd3` (HTTP max 2 workers; budget_ok `True`)
 
 ## 2. Definitive 3x3 chain-role matrix (true bound-ligand contacts <=5.0 A)
 
@@ -114,4 +114,4 @@ Do not describe R3.5 as zero-leakage without the Stage 1.4 scope caveat. The his
 - Historical 0.299401 reconciliation from Stage 1.3 remains reference-only (304-sequence restricted population; 115/597 span targets in that set, 482 not); no claim that historical arithmetic was wrong and no whole-R3.5 invalidation claim unless empirically proven.
 - LIT-PCBA full 1,565,523-row ligand library was not re-scanned; this audit concerns cached cohort metadata/sequences and true bound-ligand coordinates in local/downloaded mmCIFs.
 
-- Full persistent detail cache: `/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json` SHA-256 `dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671` bytes `16185488`
+- Full persistent detail cache: `/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json` SHA-256 `879491d49272e411747e1dbe5e5dd41e6f42f2bcdffd0f500f56c4122ffa1a0d` bytes `16185467`

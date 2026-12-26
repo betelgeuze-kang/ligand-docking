@@ -428,3 +428,97 @@ def test_legacy_reference_reconstruction_304_and_0299401_repro() -> None:
         len(seq_3akm), len(seq_1tow)
     )
     assert round(global_id, 6) == 0.328244
+
+
+def test_role_matrix_scopes_shared_sequence_observations_to_train_and_eval_cohorts() -> None:
+    """PR #654 Codex P2: shared sequence auxiliary in train + binding in eval must classify as AUX__BINDING, not BINDING__BINDING."""
+    shared_hash = "h_shared_seq"
+    hits = [
+        {
+            "query": f"seq_{shared_hash}",
+            "target": f"seq_{shared_hash}",
+            "fident": 1.0,
+            "query_span_coverage": 1.0,
+            "target_span_coverage": 1.0,
+        }
+    ]
+    observations_by_sequence = {
+        shared_hash: [
+            {
+                "structure_key": "train_src|1trn",
+                "source": "train_src",
+                "pdb_id": "1trn",
+                "chain": "A",
+                "status": "parsed",
+                "ligand_contacting": False,
+            },
+            {
+                "structure_key": "eval_src|2evl",
+                "source": "eval_src",
+                "pdb_id": "2evl",
+                "chain": "B",
+                "status": "parsed",
+                "ligand_contacting": True,
+            },
+        ]
+    }
+    local_structures_v14 = {
+        "train_src|1trn": {
+            "pdb_in_train_cohort": True,
+            "pdb_in_eval_cohort": False,
+        },
+        "eval_src|2evl": {
+            "pdb_in_train_cohort": False,
+            "pdb_in_eval_cohort": True,
+        },
+    }
+    local_structures_v13 = {
+        "train_src|1trn": {
+            "pdb_in_train_cohort_pdb_set": True,
+            "pdb_in_eval_cohort_pdb_set": False,
+        },
+        "eval_src|2evl": {
+            "pdb_in_train_cohort_pdb_set": False,
+            "pdb_in_eval_cohort_pdb_set": True,
+        },
+    }
+    for local_structs in (local_structures_v14, local_structures_v13):
+        bm = dissection.build_role_matrix_from_hits(
+            hits,
+            observations_by_sequence,
+            local_structures=local_structs,
+        )
+        assert bm["matrix"][dissection.ROLE_AUX][dissection.ROLE_BINDING] == 1
+        assert bm["matrix"][dissection.ROLE_BINDING][dissection.ROLE_BINDING] == 0
+        assert bm["pair_rows"][0]["cell"] == (
+            f"{dissection.ROLE_AUX}__{dissection.ROLE_BINDING}"
+        )
+
+        analyzed = dissection.analyze_pair_matrices_and_expansion(
+            span_hits=hits,
+            legacy_hits=hits,
+            observations_by_sequence=observations_by_sequence,
+            local_structures=local_structs,
+            metadata_occurrences={
+                "train": {shared_hash: [{"pdb_id": "1trn", "chain": "A"}]},
+                "eval": {shared_hash: [{"pdb_id": "2evl", "chain": "B"}]},
+            },
+            clusters={
+                "sequence_to_cluster": {shared_hash: "c0"},
+                "cluster_members": {"c0": [shared_hash]},
+            },
+            expected_span_total=1,
+            expected_legacy_total=1,
+        )
+        span_res = analyzed["span_597"]
+        assert span_res["matrix"][dissection.ROLE_AUX][dissection.ROLE_BINDING] == 1
+        assert span_res["matrix"][dissection.ROLE_BINDING][dissection.ROLE_BINDING] == 0
+        row = span_res["pair_rows"][0]
+        assert row["query_role"] == dissection.ROLE_AUX
+        assert row["target_role"] == dissection.ROLE_BINDING
+        assert row["cell"] == f"{dissection.ROLE_AUX}__{dissection.ROLE_BINDING}"
+        cell_stats = span_res["cells"][row["cell"]]
+        assert cell_stats["unique_local_3d_train_contacting_pdb_chains"] == 0
+        assert cell_stats["unique_local_3d_eval_contacting_pdb_chains"] == 1
+        assert cell_stats["expanded_local_3d_observation_pairs"] == 1
+        assert cell_stats["expanded_local_binding_observation_pairs"] == 0

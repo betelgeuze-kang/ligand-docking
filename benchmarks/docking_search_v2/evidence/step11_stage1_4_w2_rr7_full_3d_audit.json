@@ -274,56 +274,56 @@
       },
       "LIGAND_BINDING_CHAIN__LIGAND_BINDING_CHAIN": {
         "eval_side_role": "LIGAND_BINDING_CHAIN",
-        "expanded_local_3d_observation_pairs": 20963,
-        "expanded_local_binding_observation_pairs": 15822,
+        "expanded_local_3d_observation_pairs": 4594,
+        "expanded_local_binding_observation_pairs": 4073,
         "expanded_metadata_occurrence_pairs": 4616,
-        "local_3d_eval_chain_observations_sum": 1845,
+        "local_3d_eval_chain_observations_sum": 1082,
         "local_3d_eval_pdbs_in_metadata_occurrences": 196,
-        "local_3d_train_chain_observations_sum": 1820,
+        "local_3d_train_chain_observations_sum": 1669,
         "local_3d_train_pdbs_in_metadata_occurrences": 508,
         "metadata_eval_chain_occurrences_sum": 1082,
         "metadata_train_chain_occurrences_sum": 1674,
         "span_or_legacy_pair_count": 570,
         "top_local_3d_pdb_ids": [
           {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cl"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cn"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cp"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cq"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14ct"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "5sc9"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
+            "local_binding_chain_pair_count": 720,
             "pdb_id": "7frx"
           },
           {
-            "local_binding_chain_pair_count": 1360,
+            "local_binding_chain_pair_count": 576,
+            "pdb_id": "7op9"
+          },
+          {
+            "local_binding_chain_pair_count": 360,
+            "pdb_id": "4jpg"
+          },
+          {
+            "local_binding_chain_pair_count": 184,
+            "pdb_id": "7jhq"
+          },
+          {
+            "local_binding_chain_pair_count": 164,
+            "pdb_id": "7nlv"
+          },
+          {
+            "local_binding_chain_pair_count": 145,
+            "pdb_id": "7bka"
+          },
+          {
+            "local_binding_chain_pair_count": 144,
+            "pdb_id": "3of3"
+          },
+          {
+            "local_binding_chain_pair_count": 100,
             "pdb_id": "4b0j"
           },
           {
-            "local_binding_chain_pair_count": 1152,
-            "pdb_id": "5scb"
+            "local_binding_chain_pair_count": 96,
+            "pdb_id": "14cl"
           },
           {
-            "local_binding_chain_pair_count": 1152,
-            "pdb_id": "5sdt"
+            "local_binding_chain_pair_count": 96,
+            "pdb_id": "14cn"
           }
         ],
         "top_metadata_pdb_ids": [
@@ -461,12 +461,12 @@
           }
         ],
         "train_side_role": "LIGAND_BINDING_CHAIN",
-        "unique_local_3d_eval_contacting_pdb_chains": 540,
-        "unique_local_3d_eval_pdb_chain_observations": 589,
-        "unique_local_3d_eval_pdbs": 279,
-        "unique_local_3d_train_contacting_pdb_chains": 1006,
-        "unique_local_3d_train_pdb_chain_observations": 1070,
-        "unique_local_3d_train_pdbs": 539,
+        "unique_local_3d_eval_contacting_pdb_chains": 321,
+        "unique_local_3d_eval_pdb_chain_observations": 346,
+        "unique_local_3d_eval_pdbs": 196,
+        "unique_local_3d_train_contacting_pdb_chains": 946,
+        "unique_local_3d_train_pdb_chain_observations": 1007,
+        "unique_local_3d_train_pdbs": 508,
         "unique_metadata_eval_pdb_chain_occurrences": 346,
         "unique_metadata_eval_pdbs": 196,
         "unique_metadata_train_pdb_chain_occurrences": 1012,
@@ -559,7 +559,7 @@
         "expanded_local_3d_observation_pairs": 0,
         "expanded_local_binding_observation_pairs": 0,
         "expanded_metadata_occurrence_pairs": 149,
-        "local_3d_eval_chain_observations_sum": 76,
+        "local_3d_eval_chain_observations_sum": 75,
         "local_3d_eval_pdbs_in_metadata_occurrences": 12,
         "local_3d_train_chain_observations_sum": 0,
         "local_3d_train_pdbs_in_metadata_occurrences": 0,
@@ -702,9 +702,9 @@
           }
         ],
         "train_side_role": "UNKNOWN_STRUCTURE_MISSING",
-        "unique_local_3d_eval_contacting_pdb_chains": 25,
-        "unique_local_3d_eval_pdb_chain_observations": 28,
-        "unique_local_3d_eval_pdbs": 13,
+        "unique_local_3d_eval_contacting_pdb_chains": 24,
+        "unique_local_3d_eval_pdb_chain_observations": 27,
+        "unique_local_3d_eval_pdbs": 12,
         "unique_local_3d_train_contacting_pdb_chains": 0,
         "unique_local_3d_train_pdb_chain_observations": 0,
         "unique_local_3d_train_pdbs": 0,
@@ -760,9 +760,9 @@
     },
     "matrix_sum_conserved": true,
     "mixed_role_counts": {
-      "pairs_with_any_mixed_contact_noncontact_local_obs_sequence": 101,
-      "unique_query_sequences_with_mixed_contact_noncontact_local_obs": 30,
-      "unique_target_sequences_with_mixed_contact_noncontact_local_obs": 19
+      "pairs_with_any_mixed_contact_noncontact_local_obs_sequence": 99,
+      "unique_query_sequences_with_mixed_contact_noncontact_local_obs": 29,
+      "unique_target_sequences_with_mixed_contact_noncontact_local_obs": 17
     },
     "pair_roles_compact": [
       {
@@ -7015,56 +7015,56 @@
       },
       "LIGAND_BINDING_CHAIN__LIGAND_BINDING_CHAIN": {
         "eval_side_role": "LIGAND_BINDING_CHAIN",
-        "expanded_local_3d_observation_pairs": 21080,
-        "expanded_local_binding_observation_pairs": 15930,
+        "expanded_local_3d_observation_pairs": 4706,
+        "expanded_local_binding_observation_pairs": 4176,
         "expanded_metadata_occurrence_pairs": 4728,
-        "local_3d_eval_chain_observations_sum": 1878,
+        "local_3d_eval_chain_observations_sum": 1115,
         "local_3d_eval_pdbs_in_metadata_occurrences": 200,
-        "local_3d_train_chain_observations_sum": 1857,
+        "local_3d_train_chain_observations_sum": 1701,
         "local_3d_train_pdbs_in_metadata_occurrences": 513,
         "metadata_eval_chain_occurrences_sum": 1115,
         "metadata_train_chain_occurrences_sum": 1706,
         "span_or_legacy_pair_count": 584,
         "top_local_3d_pdb_ids": [
           {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cl"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cn"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cp"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14cq"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "14ct"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
-            "pdb_id": "5sc9"
-          },
-          {
-            "local_binding_chain_pair_count": 1536,
+            "local_binding_chain_pair_count": 720,
             "pdb_id": "7frx"
           },
           {
-            "local_binding_chain_pair_count": 1360,
+            "local_binding_chain_pair_count": 576,
+            "pdb_id": "7op9"
+          },
+          {
+            "local_binding_chain_pair_count": 360,
+            "pdb_id": "4jpg"
+          },
+          {
+            "local_binding_chain_pair_count": 184,
+            "pdb_id": "7jhq"
+          },
+          {
+            "local_binding_chain_pair_count": 164,
+            "pdb_id": "7nlv"
+          },
+          {
+            "local_binding_chain_pair_count": 145,
+            "pdb_id": "7bka"
+          },
+          {
+            "local_binding_chain_pair_count": 144,
+            "pdb_id": "3of3"
+          },
+          {
+            "local_binding_chain_pair_count": 100,
             "pdb_id": "4b0j"
           },
           {
-            "local_binding_chain_pair_count": 1152,
-            "pdb_id": "5scb"
+            "local_binding_chain_pair_count": 96,
+            "pdb_id": "14cl"
           },
           {
-            "local_binding_chain_pair_count": 1152,
-            "pdb_id": "5sdt"
+            "local_binding_chain_pair_count": 96,
+            "pdb_id": "14cn"
           }
         ],
         "top_metadata_pdb_ids": [
@@ -7202,12 +7202,12 @@
           }
         ],
         "train_side_role": "LIGAND_BINDING_CHAIN",
-        "unique_local_3d_eval_contacting_pdb_chains": 546,
-        "unique_local_3d_eval_pdb_chain_observations": 596,
-        "unique_local_3d_eval_pdbs": 283,
-        "unique_local_3d_train_contacting_pdb_chains": 1013,
-        "unique_local_3d_train_pdb_chain_observations": 1077,
-        "unique_local_3d_train_pdbs": 544,
+        "unique_local_3d_eval_contacting_pdb_chains": 327,
+        "unique_local_3d_eval_pdb_chain_observations": 353,
+        "unique_local_3d_eval_pdbs": 200,
+        "unique_local_3d_train_contacting_pdb_chains": 953,
+        "unique_local_3d_train_pdb_chain_observations": 1014,
+        "unique_local_3d_train_pdbs": 513,
         "unique_metadata_eval_pdb_chain_occurrences": 353,
         "unique_metadata_eval_pdbs": 200,
         "unique_metadata_train_pdb_chain_occurrences": 1019,
@@ -7300,7 +7300,7 @@
         "expanded_local_3d_observation_pairs": 0,
         "expanded_local_binding_observation_pairs": 0,
         "expanded_metadata_occurrence_pairs": 149,
-        "local_3d_eval_chain_observations_sum": 76,
+        "local_3d_eval_chain_observations_sum": 75,
         "local_3d_eval_pdbs_in_metadata_occurrences": 12,
         "local_3d_train_chain_observations_sum": 0,
         "local_3d_train_pdbs_in_metadata_occurrences": 0,
@@ -7443,9 +7443,9 @@
           }
         ],
         "train_side_role": "UNKNOWN_STRUCTURE_MISSING",
-        "unique_local_3d_eval_contacting_pdb_chains": 25,
-        "unique_local_3d_eval_pdb_chain_observations": 28,
-        "unique_local_3d_eval_pdbs": 13,
+        "unique_local_3d_eval_contacting_pdb_chains": 24,
+        "unique_local_3d_eval_pdb_chain_observations": 27,
+        "unique_local_3d_eval_pdbs": 12,
         "unique_local_3d_train_contacting_pdb_chains": 0,
         "unique_local_3d_train_pdb_chain_observations": 0,
         "unique_local_3d_train_pdbs": 0,
@@ -7501,9 +7501,9 @@
     },
     "matrix_sum_conserved": true,
     "mixed_role_counts": {
-      "pairs_with_any_mixed_contact_noncontact_local_obs_sequence": 104,
-      "unique_query_sequences_with_mixed_contact_noncontact_local_obs": 30,
-      "unique_target_sequences_with_mixed_contact_noncontact_local_obs": 20
+      "pairs_with_any_mixed_contact_noncontact_local_obs_sequence": 102,
+      "unique_query_sequences_with_mixed_contact_noncontact_local_obs": 29,
+      "unique_target_sequences_with_mixed_contact_noncontact_local_obs": 18
     },
     "pair_roles_compact_note": "Full 611 pair rows are in the persistent detail cache (hash reference in unknowns_and_reproducibility); all cells/unknowns are conserved in this evidence matrix.",
     "symmetric_totals": {
@@ -18929,7 +18929,7 @@
     "http_max_concurrent_workers": 2,
     "manifest_bytes": 415588,
     "manifest_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/download_manifest.json",
-    "manifest_sha256": "1e988bf4b51fc20e387d6fade1df864912455ed64b1f81b292ed21b5515d8f92",
+    "manifest_sha256": "6156da0e424e4bbbb8c4312a5dd13b51e4b097aa7f1e28344f1d44ecbd1cbfd3",
     "original_cached_present_count": 1,
     "original_cached_present_pdb_ids": [
       "14cl"
@@ -18948,9 +18948,9 @@
     "gpu_jobs": 0,
     "http_max_concurrent_workers": 2,
     "persistent_detail_cache": {
-      "detail_bytes": 16185488,
+      "detail_bytes": 16185467,
       "detail_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
-      "detail_sha256": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671",
+      "detail_sha256": "879491d49272e411747e1dbe5e5dd41e6f42f2bcdffd0f500f56c4122ffa1a0d",
       "detail_written": true,
       "no_raw_protein_sequences_or_coordinates": true
     },
@@ -18966,7 +18966,7 @@
     "span_full_chain_ge_0_30_cov_0_80": 597,
     "total_hits": 73041
   },
-  "generated_at_utc": "2026-12-26T17:06:39Z",
+  "generated_at_utc": "2026-12-26T17:23:09Z",
   "hard_boundaries_zero_runs": {
     "gpu_jobs_executed": 0,
     "locked_v1_exists": false,
@@ -19003,7 +19003,7 @@
     "download_manifest": {
       "bytes": 415588,
       "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/download_manifest.json",
-      "sha256": "1e988bf4b51fc20e387d6fade1df864912455ed64b1f81b292ed21b5515d8f92"
+      "sha256": "6156da0e424e4bbbb8c4312a5dd13b51e4b097aa7f1e28344f1d44ecbd1cbfd3"
     },
     "gapped_meta": {
       "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/rr7_mmcif/qaln/gapped_search_meta.json",
@@ -43530,7 +43530,7 @@
   },
   "stage": "STEP11_STAGE1_4_RESEARCH_DISCOVERY",
   "stage1_3_baseline_reference": {
-    "evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.json",
+    "evidence_path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/evidence/step11_stage1_3_w2_rr7_chain_dissection.json",
     "evidence_sha256": "9c9fd8d9d65405f39f5bf03d119acb20e564371832d927afa00e2c70e5c43bac",
     "stage1_3_span_597_matrix": {
       "AUXILIARY_NON_BINDING_CHAIN": {
@@ -44182,9 +44182,9 @@
       }
     ],
     "full_detail_cache": {
-      "detail_bytes": 16185488,
+      "detail_bytes": 16185467,
       "detail_path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/step11_stage1_4/w2_rr7_full_3d_audit_detail.json",
-      "detail_sha256": "dd36e313bcc5eb7f1dbf1b8c04eb4437e1b55bf587925d8ae8c7105198e75671",
+      "detail_sha256": "879491d49272e411747e1dbe5e5dd41e6f42f2bcdffd0f500f56c4122ffa1a0d",
       "detail_written": true,
       "no_raw_protein_sequences_or_coordinates": true
     },
@@ -44857,5 +44857,5 @@
     }
   },
   "worker": "w2-api-ops",
-  "worker_commit_sha": "2878bee7057e580a71845a39f351dcb55bd231ef"
+  "worker_commit_sha": "6edd04f96a45faf0aaf7d23a62f60597ca36cb28"
 }
