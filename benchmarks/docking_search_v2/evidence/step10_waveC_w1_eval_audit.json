@@ -1,0 +1,1541 @@
+{
+  "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "cohort_reclassification": [
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": true,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Cluster-Val",
+      "n": 534,
+      "rationale": "step4_r3 cluster_val split (534 manifest / 511 pair-cache cases) is the only development/model-selection split; not an evaluation or calibration cohort.",
+      "source": "step4_r3/train_r3_manifest.json (split=cluster_val); step10_waveB_r4_pose_vs_report.json val_baselines",
+      "status": "development_model_selection"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-85",
+      "n": 85,
+      "rationale": "Public CASF-85 core subset; repeatedly evaluated across rounds (e.g., R3.5 vs smina 45/85 vs 47/85, exact McNemar p=0.831812; R4 fast gate 36/82 vs 34/82); regression evaluation only after first exposure.",
+      "source": "BENCHMARK_CARD.md; step4_r35/r35_mc_b0_casf85.json; step10_waveB_r4_pose_vs_report.json",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3",
+      "n": 180,
+      "rationale": "Locked manifest exists, but it was evaluated in Round 3 and again after pose-index fix/R3.5; therefore regression evaluation only, not independent validation.",
+      "source": "step4_r3/sealed_r3_manifest.json; step4_r3/step4_r3_summary.json; BENCHMARK_CARD.md",
+      "status": "regression_evaluation",
+      "subcohorts": {
+        "SourceA": 41,
+        "SourceB": 52,
+        "SourceC": 87,
+        "nonC": 93
+      }
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": true,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R4-Drug",
+      "n": 120,
+      "rationale": "Explicitly reclassified as historical_holdout_reassessment, NOT untouched independent validation: observed R3.5-MC-B0 62/120 (51.67%) vs smina 47/120 (39.17%), exact two-sided McNemar p=0.00813 (BENCHMARK_CARD.md and gate1c_summary.json) are already known and used; any future reporting is retrospective only.",
+      "source": "BENCHMARK_CARD.md:205; step4_r4_gate/gate1c_summary.json",
+      "status": "historical_holdout_reassessment"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-2016",
+      "n": 285,
+      "rationale": "Public PDBbind/CASF-2016 285-complex benchmark (Wave 10B scored 283/285; failures 3kwa, 4ea2); public benchmark reporting only, not independent validation and not training/calibration.",
+      "source": "CASF-2016 local files; step10_waveB_r4_pose_vs_report.json",
+      "status": "public_benchmark"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": false,
+        "training": false
+      },
+      "cohort": "Sealed-R5",
+      "n": null,
+      "rationale": "No Sealed-R5 manifest/case metadata is locally accessible in Phase A; no truly untouched independent cohort exists -> G6 independent generalization BLOCKED / NOT_RUN. Future creation requires locked, provenance-audited, never-evaluated manifest.",
+      "source": "local manifest path audit: scratch/step4_r4_gate/sealed_r5_manifest.json absent; no local Sealed-R5 manifest found",
+      "status": "independent_validation_blocked"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": true
+      },
+      "cohort": "R3.5-training-history",
+      "n": 4229,
+      "n_manifest_total": 4269,
+      "rationale": "step4_r3 4,229 pair-cache complexes (4,269 manifest; 40 missing cache) used in R3.5 training history; indirect exposure check shows 0 PDB ID overlap with eval/sealed/LIT; cannot be reused as independent validation.",
+      "source": "step4_r3/train_r3_manifest.json + pair_cache",
+      "status": "training_history_indirect_exposure"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": true
+      },
+      "cohort": "R4-training-split",
+      "n": 3713,
+      "rationale": "Wave10B R4-PoseVS trained only on step4_r3 train split (3,713 cases; 511 cluster_val used for model selection); surrogate -e_v040 label is uncalibrated and not experimental affinity; not a calibration/qualification dataset.",
+      "source": "step10_waveB_r4_pose_vs_report.json training_manifest",
+      "status": "training_history_surrogate"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "R4-local-pose-gate-partial",
+      "n": 265,
+      "n_ok": 262,
+      "rationale": "Local fast e4/p8 pose gate on reducible cohorts (262/265 ok; CASF-85 82/85, SourceC 87/87, nonC 93/93, Drug-like partial 175/178); R4 48.0% Drug-like partial misses >63.6% target; diagnostic only, not independent validation.",
+      "source": "step10_waveB_r4_pose_vs_report.json r4_pose_gate",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "PB-120/PB-Unseen-100",
+      "n": 220,
+      "rationale": "PoseBusters-120 and PB-Unseen-100 were already evaluated/observed and are partial/unscored for R4 pose gate (220/398); regression/reporting only.",
+      "source": "step4_r35/r35_mc_b0_posebusters120.json; r35_mc_b0_pb_unseen.json; step10_waveB_r4_pose_vs_report.json",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "N25-diagnostic-subset",
+      "n": 25,
+      "rationale": "Controlled local CASF-25 budget diagnosis (e4/p8 vs e16/p32 vs smina); diagnostic only, not evaluation/independent validation.",
+      "source": "step10_waveB_r4_pose_vs_report.json n25_gap_diagnosis",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Metal30-diagnostic-subset",
+      "n": 31,
+      "n_selected": 32,
+      "rationale": "Wave10B metal v2 A/B paired N=31 (selected 32, 1 arm failure unsupported Cu); PB top-1 regression gate failed (3 cases), keep default off; diagnostic only.",
+      "source": "benchmarks/docking_search_v2/evidence/step10_waveB_metal_v2_ab.json",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "LIT-PCBA-10targets",
+      "n": 10,
+      "rationale": "10 materialized targets; only ESR1_ant full uncapped (4,980 labels/4,979 scored) exists; 9 targets bounded subsets only; full 10/10 uncapped incomplete -> VS qualification blocked; binary labels cannot be affinity calibration.",
+      "source": "lit_pcba persistent manifest; step10_waveB_r4_pose_vs_report.json r4_lit_pcba",
+      "status": "vs_benchmark_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3-SourceC-87",
+      "n": 87,
+      "rationale": "Sealed-R3 Source C subcohort (2024-2026 RCSB); previously evaluated (R4 fast gate 23/87 vs R3.5 17/87; R3.5 regression evaluation 34/87); regression reporting only.",
+      "source": "step4_r3/sealed_r3_manifest.json source_group sealed_r3_sourceC_new_rcsb_2024_2026",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3-nonC-93",
+      "n": 93,
+      "rationale": "Sealed-R3 Source A/B subcohort (41+52=93); previously evaluated (R4 fast gate 48/93 vs 47/93); regression reporting only.",
+      "source": "step4_r3/sealed_r3_manifest.json non-SourceC cases",
+      "status": "regression_evaluation"
+    }
+  ],
+  "cohort_reclassification_required": [
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": true,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Cluster-Val",
+      "n": 534,
+      "rationale": "step4_r3 cluster_val split (534 manifest / 511 pair-cache cases) is the only development/model-selection split; not an evaluation or calibration cohort.",
+      "source": "step4_r3/train_r3_manifest.json (split=cluster_val); step10_waveB_r4_pose_vs_report.json val_baselines",
+      "status": "development_model_selection"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-85",
+      "n": 85,
+      "rationale": "Public CASF-85 core subset; repeatedly evaluated across rounds (e.g., R3.5 vs smina 45/85 vs 47/85, exact McNemar p=0.831812; R4 fast gate 36/82 vs 34/82); regression evaluation only after first exposure.",
+      "source": "BENCHMARK_CARD.md; step4_r35/r35_mc_b0_casf85.json; step10_waveB_r4_pose_vs_report.json",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3",
+      "n": 180,
+      "rationale": "Locked manifest exists, but it was evaluated in Round 3 and again after pose-index fix/R3.5; therefore regression evaluation only, not independent validation.",
+      "source": "step4_r3/sealed_r3_manifest.json; step4_r3/step4_r3_summary.json; BENCHMARK_CARD.md",
+      "status": "regression_evaluation",
+      "subcohorts": {
+        "SourceA": 41,
+        "SourceB": 52,
+        "SourceC": 87,
+        "nonC": 93
+      }
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": true,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R4-Drug",
+      "n": 120,
+      "rationale": "Explicitly reclassified as historical_holdout_reassessment, NOT untouched independent validation: observed R3.5-MC-B0 62/120 (51.67%) vs smina 47/120 (39.17%), exact two-sided McNemar p=0.00813 (BENCHMARK_CARD.md and gate1c_summary.json) are already known and used; any future reporting is retrospective only.",
+      "source": "BENCHMARK_CARD.md:205; step4_r4_gate/gate1c_summary.json",
+      "status": "historical_holdout_reassessment"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-2016",
+      "n": 285,
+      "rationale": "Public PDBbind/CASF-2016 285-complex benchmark (Wave 10B scored 283/285; failures 3kwa, 4ea2); public benchmark reporting only, not independent validation and not training/calibration.",
+      "source": "CASF-2016 local files; step10_waveB_r4_pose_vs_report.json",
+      "status": "public_benchmark"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": false,
+        "training": false
+      },
+      "cohort": "Sealed-R5",
+      "n": null,
+      "rationale": "No Sealed-R5 manifest/case metadata is locally accessible in Phase A; no truly untouched independent cohort exists -> G6 independent generalization BLOCKED / NOT_RUN. Future creation requires locked, provenance-audited, never-evaluated manifest.",
+      "source": "local manifest path audit: scratch/step4_r4_gate/sealed_r5_manifest.json absent; no local Sealed-R5 manifest found",
+      "status": "independent_validation_blocked"
+    }
+  ],
+  "cohort_reclassification_status_schema": {
+    "allowed_status_values": [
+      "development_model_selection",
+      "historical_holdout_reassessment",
+      "independent_validation_blocked",
+      "local_diagnostic_partial",
+      "public_benchmark",
+      "regression_evaluation",
+      "training_history_indirect_exposure",
+      "training_history_surrogate",
+      "vs_benchmark_partial"
+    ],
+    "required_statuses": {
+      "CASF-2016": "public_benchmark",
+      "CASF-85": "regression_evaluation",
+      "Cluster-Val": "development_model_selection",
+      "Sealed-R3": "regression_evaluation",
+      "Sealed-R4-Drug": "historical_holdout_reassessment",
+      "Sealed-R5": "independent_validation_blocked"
+    },
+    "schema_validation": "validate_cohort_status_schema pass"
+  },
+  "cohort_use_matrix": [
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": true,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Cluster-Val",
+      "n": 534,
+      "rationale": "step4_r3 cluster_val split (534 manifest / 511 pair-cache cases) is the only development/model-selection split; not an evaluation or calibration cohort.",
+      "source": "step4_r3/train_r3_manifest.json (split=cluster_val); step10_waveB_r4_pose_vs_report.json val_baselines",
+      "status": "development_model_selection"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-85",
+      "n": 85,
+      "rationale": "Public CASF-85 core subset; repeatedly evaluated across rounds (e.g., R3.5 vs smina 45/85 vs 47/85, exact McNemar p=0.831812; R4 fast gate 36/82 vs 34/82); regression evaluation only after first exposure.",
+      "source": "BENCHMARK_CARD.md; step4_r35/r35_mc_b0_casf85.json; step10_waveB_r4_pose_vs_report.json",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3",
+      "n": 180,
+      "rationale": "Locked manifest exists, but it was evaluated in Round 3 and again after pose-index fix/R3.5; therefore regression evaluation only, not independent validation.",
+      "source": "step4_r3/sealed_r3_manifest.json; step4_r3/step4_r3_summary.json; BENCHMARK_CARD.md",
+      "status": "regression_evaluation",
+      "subcohorts": {
+        "SourceA": 41,
+        "SourceB": 52,
+        "SourceC": 87,
+        "nonC": 93
+      }
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": true,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R4-Drug",
+      "n": 120,
+      "rationale": "Explicitly reclassified as historical_holdout_reassessment, NOT untouched independent validation: observed R3.5-MC-B0 62/120 (51.67%) vs smina 47/120 (39.17%), exact two-sided McNemar p=0.00813 (BENCHMARK_CARD.md and gate1c_summary.json) are already known and used; any future reporting is retrospective only.",
+      "source": "BENCHMARK_CARD.md:205; step4_r4_gate/gate1c_summary.json",
+      "status": "historical_holdout_reassessment"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "CASF-2016",
+      "n": 285,
+      "rationale": "Public PDBbind/CASF-2016 285-complex benchmark (Wave 10B scored 283/285; failures 3kwa, 4ea2); public benchmark reporting only, not independent validation and not training/calibration.",
+      "source": "CASF-2016 local files; step10_waveB_r4_pose_vs_report.json",
+      "status": "public_benchmark"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": false,
+        "training": false
+      },
+      "cohort": "Sealed-R5",
+      "n": null,
+      "rationale": "No Sealed-R5 manifest/case metadata is locally accessible in Phase A; no truly untouched independent cohort exists -> G6 independent generalization BLOCKED / NOT_RUN. Future creation requires locked, provenance-audited, never-evaluated manifest.",
+      "source": "local manifest path audit: scratch/step4_r4_gate/sealed_r5_manifest.json absent; no local Sealed-R5 manifest found",
+      "status": "independent_validation_blocked"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": true
+      },
+      "cohort": "R3.5-training-history",
+      "n": 4229,
+      "n_manifest_total": 4269,
+      "rationale": "step4_r3 4,229 pair-cache complexes (4,269 manifest; 40 missing cache) used in R3.5 training history; indirect exposure check shows 0 PDB ID overlap with eval/sealed/LIT; cannot be reused as independent validation.",
+      "source": "step4_r3/train_r3_manifest.json + pair_cache",
+      "status": "training_history_indirect_exposure"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": true
+      },
+      "cohort": "R4-training-split",
+      "n": 3713,
+      "rationale": "Wave10B R4-PoseVS trained only on step4_r3 train split (3,713 cases; 511 cluster_val used for model selection); surrogate -e_v040 label is uncalibrated and not experimental affinity; not a calibration/qualification dataset.",
+      "source": "step10_waveB_r4_pose_vs_report.json training_manifest",
+      "status": "training_history_surrogate"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "R4-local-pose-gate-partial",
+      "n": 265,
+      "n_ok": 262,
+      "rationale": "Local fast e4/p8 pose gate on reducible cohorts (262/265 ok; CASF-85 82/85, SourceC 87/87, nonC 93/93, Drug-like partial 175/178); R4 48.0% Drug-like partial misses >63.6% target; diagnostic only, not independent validation.",
+      "source": "step10_waveB_r4_pose_vs_report.json r4_pose_gate",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "PB-120/PB-Unseen-100",
+      "n": 220,
+      "rationale": "PoseBusters-120 and PB-Unseen-100 were already evaluated/observed and are partial/unscored for R4 pose gate (220/398); regression/reporting only.",
+      "source": "step4_r35/r35_mc_b0_posebusters120.json; r35_mc_b0_pb_unseen.json; step10_waveB_r4_pose_vs_report.json",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "N25-diagnostic-subset",
+      "n": 25,
+      "rationale": "Controlled local CASF-25 budget diagnosis (e4/p8 vs e16/p32 vs smina); diagnostic only, not evaluation/independent validation.",
+      "source": "step10_waveB_r4_pose_vs_report.json n25_gap_diagnosis",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Metal30-diagnostic-subset",
+      "n": 31,
+      "n_selected": 32,
+      "rationale": "Wave10B metal v2 A/B paired N=31 (selected 32, 1 arm failure unsupported Cu); PB top-1 regression gate failed (3 cases), keep default off; diagnostic only.",
+      "source": "benchmarks/docking_search_v2/evidence/step10_waveB_metal_v2_ab.json",
+      "status": "local_diagnostic_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "LIT-PCBA-10targets",
+      "n": 10,
+      "rationale": "10 materialized targets; only ESR1_ant full uncapped (4,980 labels/4,979 scored) exists; 9 targets bounded subsets only; full 10/10 uncapped incomplete -> VS qualification blocked; binary labels cannot be affinity calibration.",
+      "source": "lit_pcba persistent manifest; step10_waveB_r4_pose_vs_report.json r4_lit_pcba",
+      "status": "vs_benchmark_partial"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3-SourceC-87",
+      "n": 87,
+      "rationale": "Sealed-R3 Source C subcohort (2024-2026 RCSB); previously evaluated (R4 fast gate 23/87 vs R3.5 17/87; R3.5 regression evaluation 34/87); regression reporting only.",
+      "source": "step4_r3/sealed_r3_manifest.json source_group sealed_r3_sourceC_new_rcsb_2024_2026",
+      "status": "regression_evaluation"
+    },
+    {
+      "allowed_uses": {
+        "calibration": false,
+        "historical_reassessment": false,
+        "independent_validation": false,
+        "model_selection": false,
+        "reporting": true,
+        "training": false
+      },
+      "cohort": "Sealed-R3-nonC-93",
+      "n": 93,
+      "rationale": "Sealed-R3 Source A/B subcohort (41+52=93); previously evaluated (R4 fast gate 48/93 vs 47/93); regression reporting only.",
+      "source": "step4_r3/sealed_r3_manifest.json non-SourceC cases",
+      "status": "regression_evaluation"
+    }
+  ],
+  "completed_utc": "2026-12-26T01:44:39Z",
+  "environment": {
+    "cpu_count_visible": 24,
+    "disk_free_gib": 120.405,
+    "machine": "x86_64",
+    "platform": "Linux-6.5.0-26-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "torch_imported_in_process": false,
+    "zero_torch_runtime": true
+  },
+  "evidence_commit_sha": "RECORDED_SEPARATELY_IN_HANDOFF_AND_GPU_RECEIPT",
+  "evidence_inputs_fingerprints": {
+    "benchmark_card": {
+      "bytes": 51396,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/BENCHMARK_CARD.md",
+      "sha256": "16c852de17df71da8d6b147f7dd420e025b6bfc916c9aa599107c1a9f499d203"
+    },
+    "gate1c_summary": {
+      "bytes": 3015,
+      "exists": true,
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r4_gate/gate1c_summary.json",
+      "sha256": "de6ddf3860d2dc5dadb6c0e88f2fe5ca0880e39bfaadeecc70434524e68c6fca"
+    },
+    "r4_wave10B_report": {
+      "bytes": 87418,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveB_r4_pose_vs_report.json",
+      "sha256": "6c4374a6bdb285b5ad9ed144531206c46bebd23080ceaf6dc257552985d03e0f"
+    },
+    "sealed_r3_manifest": {
+      "bytes": 423345,
+      "exists": true,
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/sealed_r3_manifest.json",
+      "sha256": "1a032ac479e9f3030aab5974b042a3103b07199a7e1318a83a8c2d4cb64d0d49"
+    },
+    "sealed_r4_drug_manifest": {
+      "bytes": 440606,
+      "exists": true,
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r4_gate/sealed_r4_drug_manifest.json",
+      "sha256": "1c3d0d0aba1d4ee17c22118e53091277b4419e9a43998f2865efa85654d6aab9"
+    },
+    "step4_r3_summary": {
+      "bytes": 47444,
+      "exists": true,
+      "path": "/home/betelgeuze/.gemini/antigravity/brain/63d92dbc-5e79-4265-a0ff-8aa3535e2815/scratch/step4_r3/step4_r3_summary.json",
+      "sha256": "2c27297addea41a77c229192ddb17fbf341538dba4b4570ca51731105cc95127"
+    },
+    "wave10A_lit_pcba_uncapped": {
+      "bytes": 15295,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveA_lit_pcba_uncapped.json",
+      "sha256": "a1ede286b6995664a33392317d51137b045b185340c078104876223a93561267"
+    },
+    "wave10B_metal_v2_ab": {
+      "bytes": 65622,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveB_metal_v2_ab.json",
+      "sha256": "1ed132e44a77ae5dabad5720ea0947c65cc4693bc5121649039a89809df1af93"
+    },
+    "wave10B_native_flex_speed": {
+      "bytes": 27858,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step10_waveB_native_flex_speed.json",
+      "sha256": "88cbe5326824a21c4471b536372965899257645ae2cd3384ba2f3751e252cb5a"
+    },
+    "wave4_ablation_report": {
+      "bytes": 97518,
+      "exists": true,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/wave4_ablation_report.json",
+      "sha256": "77ca47c273f4a2ee56af1f9934c19a311f313af8b193e6610be20d7bcb8827b1"
+    }
+  },
+  "existing_evidence_facts_quoted_read_only": {
+    "metal_v2_gate": {
+      "paired_n": 31,
+      "pb_chem_valid_top1_regressions": 3,
+      "recommendation": "KEEP OPT-IN (default-off); do NOT promote to default because PB Chem-Valid top-1 regression gate FAILED",
+      "zero_regressions_gate": false
+    },
+    "sealed_r4_drug_historical_observation": {
+      "R3.5_MC_B0_pb_chem_valid": 119,
+      "R3.5_MC_B0_pct": 51.6667,
+      "R3.5_MC_B0_success": 62,
+      "already_observed_so_not_independent_validation": true,
+      "mcnemar_p_exact_two_sided": 0.00813,
+      "n": 120,
+      "paired_r35_only": 22,
+      "paired_smina_only": 7,
+      "smina_pct": 39.1667,
+      "smina_success": 47,
+      "source": "step4_r4_gate/gate1c_summary.json + BENCHMARK_CARD.md:205"
+    },
+    "step4_r3_cohorts": {
+      "casf85": {
+        "n_cases_accounted": 85,
+        "n_cases_manifest": 85,
+        "n_evaluation_failures": 0,
+        "n_rows_ok": 85
+      },
+      "pb_unseen": {
+        "n_cases_accounted": 100,
+        "n_cases_manifest": 100,
+        "n_evaluation_failures": 0,
+        "n_rows_ok": 100
+      },
+      "posebusters120": {
+        "n_cases_accounted": 120,
+        "n_cases_manifest": 120,
+        "n_evaluation_failures": 0,
+        "n_rows_ok": 120
+      },
+      "sealed_r3": {
+        "n_cases_accounted": 180,
+        "n_cases_manifest": 180,
+        "n_evaluation_failures": 2,
+        "n_rows_ok": 178
+      }
+    },
+    "wave10B_lit_pcba": {
+      "core5_bounded_targets": [
+        "ESR1_ago",
+        "ESR1_ant",
+        "MTORC1",
+        "PPARG",
+        "TP53"
+      ],
+      "esr1_full": {
+        "active_prevalence": 0.020080321285140562,
+        "methods": {
+          "B0": {
+            "bedroc_80_5": 0.04709088224962206,
+            "ef1": 2.988,
+            "ef5": 1.0,
+            "pr_auc": 0.02896001757958926,
+            "roc_auc": 0.5997848360655738,
+            "top1_is_binder": false
+          },
+          "R3.5-MC-B0": {
+            "bedroc_80_5": 0.04763124113781551,
+            "ef1": 2.988,
+            "ef5": 1.2000000000000002,
+            "pr_auc": 0.03165644856002578,
+            "roc_auc": 0.6115963114754098,
+            "top1_is_binder": false
+          },
+          "R4_PoseVS_pose_score": {
+            "bedroc_80_5": 0.05410431239848714,
+            "ef1": 2.988,
+            "ef5": 1.2000000000000002,
+            "pr_auc": 0.03196189806538367,
+            "roc_auc": 0.6107418032786885,
+            "top1_is_binder": false
+          },
+          "R4_VS_rank_score": {
+            "bedroc_80_5": 0.048467346788267716,
+            "ef1": 2.988,
+            "ef5": 1.4,
+            "pr_auc": 0.0297005473914747,
+            "roc_auc": 0.6091905737704918,
+            "top1_is_binder": false
+          }
+        },
+        "n_failed": 1,
+        "n_scored": 4979,
+        "n_total": 4980
+      },
+      "paired_smina_subset": {
+        "B0": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.7634148460791248,
+          "ef1": 2.0,
+          "ef5": 1.0,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6185426845508166,
+          "roc_auc": 0.6455,
+          "score_stats": {
+            "max": 0.4632222959502792,
+            "mean": -7.013519149371844,
+            "median": -7.087515866008424,
+            "min": -13.122893688894166,
+            "n": 200,
+            "p95": -3.516396880380219,
+            "sum": -1402.7038298743696
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206201",
+          "top1_score": -13.122893688894166,
+          "wall_sec": {
+            "max": 4.14428707299885,
+            "mean": 0.9374976144149969,
+            "median": 0.6546672800004671,
+            "min": 0.35573182700136385,
+            "n": 200,
+            "p95": 2.70689798300009,
+            "sum": 187.49952288299937
+          }
+        },
+        "R3.5-MC-B0": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.7491406719337884,
+          "ef1": 2.0,
+          "ef5": 1.0,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6166400525753393,
+          "roc_auc": 0.6367,
+          "score_stats": {
+            "max": 1.4484020643167228,
+            "mean": -8.367194676139547,
+            "median": -8.403044261254657,
+            "min": -13.929806396704373,
+            "n": 200,
+            "p95": -4.112327601535745,
+            "sum": -1673.4389352279102
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206031",
+          "top1_score": -13.929806396704373,
+          "wall_sec": {
+            "max": 4.14428707299885,
+            "mean": 0.9374976144149969,
+            "median": 0.6546672800004671,
+            "min": 0.35573182700136385,
+            "n": 200,
+            "p95": 2.70689798300009,
+            "sum": 187.49952288299937
+          }
+        },
+        "R4_PoseVS_pose_score": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.7645956945574283,
+          "ef1": 2.0,
+          "ef5": 1.2,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6142500505867918,
+          "roc_auc": 0.6371,
+          "score_stats": {
+            "max": 1.9314720371350058,
+            "mean": -8.173429575175788,
+            "median": -8.321964750320141,
+            "min": -14.128928336861119,
+            "n": 200,
+            "p95": -3.6731784364615168,
+            "sum": -1634.685915035159
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144207123",
+          "top1_score": -14.128928336861119,
+          "wall_sec": {
+            "max": 4.14428707299885,
+            "mean": 0.9374976144149969,
+            "median": 0.6546672800004671,
+            "min": 0.35573182700136385,
+            "n": 200,
+            "p95": 2.70689798300009,
+            "sum": 187.49952288299937
+          }
+        },
+        "R4_VS_rank_score": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.7860562868928918,
+          "ef1": 2.0,
+          "ef5": 1.2,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6291564405451066,
+          "roc_auc": 0.6562,
+          "score_stats": {
+            "max": 0.21900294830680225,
+            "mean": -6.426445410429793,
+            "median": -6.427296384868608,
+            "min": -12.076033073282105,
+            "n": 200,
+            "p95": -3.1790978551206392,
+            "sum": -1285.2890820859584
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206201",
+          "top1_score": -12.076033073282105,
+          "wall_sec": {
+            "max": 4.14428707299885,
+            "mean": 0.9374976144149969,
+            "median": 0.6546672800004671,
+            "min": 0.35573182700136385,
+            "n": 200,
+            "p95": 2.70689798300009,
+            "sum": 187.49952288299937
+          }
+        },
+        "n_ours_scored": 200,
+        "n_subset_ids": 200,
+        "smina_metrics": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.8769411249453298,
+          "ef1": 2.0,
+          "ef5": 1.6,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6617699847536442,
+          "roc_auc": 0.6613,
+          "score_stats": {
+            "max": -1.33351,
+            "mean": -7.0430722,
+            "median": -7.047975,
+            "min": -11.20951,
+            "n": 200,
+            "p95": -4.54872,
+            "sum": -1408.6144399999994
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206814",
+          "top1_score": -11.20951,
+          "wall_sec": {
+            "max": 14.515655258000152,
+            "mean": 2.9898689250499957,
+            "median": 1.8844243139999435,
+            "min": 0.4499632029996974,
+            "n": 200,
+            "p95": 8.674490774999867,
+            "sum": 597.9737850099991
+          }
+        },
+        "smina_source": "/tmp/step10_waveA/w1/lit_pcba_esr1_ant/smina_subset_results.json",
+        "smina_source_sha256": "eddc5721874c7faa2e279bcdc117768514be569a707a64a428d69628b0054dd6",
+        "subset_rule": "same 100 actives + 100 decoys as Wave 10A ESR1_ant paired smina subset; prevalence 0.50"
+      }
+    },
+    "wave10B_r4_pose_gate": {
+      "cases_expected": {
+        "CASF-85": 85,
+        "Sealed-R3-nonC-93": 93,
+        "Source C-87": 87
+      },
+      "cohorts": {
+        "All-local-265": {
+          "arms": {
+            "B0": {
+              "n": 262,
+              "pb_chem_valid_top1": 261,
+              "success": 98
+            },
+            "R3.5-MC-B0": {
+              "n": 262,
+              "pb_chem_valid_top1": 261,
+              "success": 98
+            },
+            "R4-PoseVS": {
+              "n": 262,
+              "pb_chem_valid_top1": 262,
+              "success": 107
+            }
+          },
+          "n_expected": 265,
+          "n_ok": 262
+        },
+        "CASF-85": {
+          "arms": {
+            "B0": {
+              "n": 82,
+              "pb_chem_valid_top1": 81,
+              "success": 34
+            },
+            "R3.5-MC-B0": {
+              "n": 82,
+              "pb_chem_valid_top1": 81,
+              "success": 34
+            },
+            "R4-PoseVS": {
+              "n": 82,
+              "pb_chem_valid_top1": 82,
+              "success": 36
+            }
+          },
+          "n_expected": 85,
+          "n_ok": 82
+        },
+        "Drug-like-partial-178": {
+          "arms": {
+            "B0": {
+              "n": 175,
+              "pb_chem_valid_top1": 174,
+              "success": 81
+            },
+            "R3.5-MC-B0": {
+              "n": 175,
+              "pb_chem_valid_top1": 174,
+              "success": 81
+            },
+            "R4-PoseVS": {
+              "n": 175,
+              "pb_chem_valid_top1": 175,
+              "success": 84
+            }
+          },
+          "n_expected": 178,
+          "n_ok": 175
+        },
+        "Sealed-R3-nonC-93": {
+          "arms": {
+            "B0": {
+              "n": 93,
+              "pb_chem_valid_top1": 93,
+              "success": 47
+            },
+            "R3.5-MC-B0": {
+              "n": 93,
+              "pb_chem_valid_top1": 93,
+              "success": 47
+            },
+            "R4-PoseVS": {
+              "n": 93,
+              "pb_chem_valid_top1": 93,
+              "success": 48
+            }
+          },
+          "n_expected": 93,
+          "n_ok": 93
+        },
+        "Source C-87": {
+          "arms": {
+            "B0": {
+              "n": 87,
+              "pb_chem_valid_top1": 87,
+              "success": 17
+            },
+            "R3.5-MC-B0": {
+              "n": 87,
+              "pb_chem_valid_top1": 87,
+              "success": 17
+            },
+            "R4-PoseVS": {
+              "n": 87,
+              "pb_chem_valid_top1": 87,
+              "success": 23
+            }
+          },
+          "n_expected": 87,
+          "n_ok": 87
+        }
+      }
+    },
+    "wave4_ablation": {
+      "cohorts_evaluated": [
+        "CASF-85",
+        "PB-Unseen-100",
+        "Source C-87"
+      ],
+      "completed_case_count": 272
+    }
+  },
+  "four_axis_phase_b_qualification_criteria": {
+    "affinity_calibration": {
+      "assay_stratification": "Kd and Ki reported/calibrated separately; never pooled; IC50 and unknown excluded from Kd/Ki calibration",
+      "evidence_anchors": {
+        "CASF2016_wave10B_public_benchmark": {
+          "R3.5_RMSE": "1.7845",
+          "R4_RMSE": "1.7838 (Wave10B report; public benchmark, not independent calibration)",
+          "failed_cases": [
+            "3kwa",
+            "4ea2"
+          ],
+          "n_expected": 285,
+          "n_ok": 283,
+          "note": "no independent calibrated affinity dataset or calibration split exists locally; surrogate predicted_pKd is uncalibrated"
+        }
+      },
+      "expected_calibration_error": {
+        "bin_definition": "10 fixed equal-width bins over [0.0, 14.0] pKd units: bin b = clip(floor(pred/1.4), 0, 9), b=0..9",
+        "bins": 10,
+        "formula": "ECE = sum_{b=0}^{9} (n_b / N_scored) * |mean_pred_b - mean_true_b|; empty bins contribute 0",
+        "threshold": "ECE <= 0.50 pKd units on the independent evaluation split, separately for Kd and Ki; N >= 200 per assay type"
+      },
+      "failure_case_handling": {
+        "failure_rate_threshold": "<= 0.01 per assay type; no silent exclusion; failed PI counts as uncovered",
+        "itt_failure_error": 5.0,
+        "rmse_itt": "failed/non-finite prediction gets absolute error 5.0 pKd units in ITT RMSE denominator; report n_total, n_scored, n_failed, failure_rate"
+      },
+      "prediction_interval_90": {
+        "coverage_formula": "empirical fraction of evaluation records with y in [mu - z*sigma, mu + z*sigma]; failed records count as not covered",
+        "interval": "mu +/- 1.6448536269514722 * sigma where mu=predicted_pKd ensemble mean and sigma=population std of member_pkd",
+        "tolerance": "coverage in [0.85, 0.95] (nominal 0.90 +/- 0.05), minimum N >= 200; calibration/conformal scaling fit only on calibration split and frozen before evaluation"
+      },
+      "rmse_baseline": {
+        "formula": "RMSE_const = sqrt(mean_{i in eval} (y_i - mean_{j in train_cal} y_j)^2) where mean is over the frozen training/calibration split, never eval",
+        "improvement_criterion": "RMSE_eval <= RMSE_const - 0.10 log10 units on each assay type with n >= 200",
+        "local_reference_only": "Wave 10B CASF-2016 public benchmark (283/285 scored) R4-PoseVS RMSE=1.7838 vs R3.5=1.7845; this is a public-benchmark reference, NOT an independent calibration pass; local CASF-2016 label population SD (all 285 labels) = 2.170392 (mean=6.486479), not a split baseline",
+        "metrics": "RMSE_eval = sqrt(mean_{i in eval} (yhat_i - y_i)^2); report per assay type, no unseparated pooling"
+      },
+      "split_independence": "calibration split disjoint from train/eval/holdout under SPLIT_POLICY thresholds (full-chain <0.30, binding-site <0.40, ligand Tanimoto <0.85, no PDB ID or UniProt overlap); evaluation labels never used for calibration/threshold selection"
+    },
+    "all_claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "independent_generalization": "requires a truly untouched, locally locked independent cohort; Sealed-R4-Drug is historical_holdout_reassessment (not independent); Sealed-R5 not locally present -> G6 BLOCKED/NOT_RUN",
+    "lit_pcba_vs": {
+      "full_completion_criterion": "10/10 targets fully uncapped completed; failure_rate <= 0.01 per target; no pooled median across tables or across incomplete targets",
+      "primary_enrichment_criterion": "all 10/10 complete and macro median EF1 >= 1.5 and macro median BEDROC(80.5) >= 0.5; per-target tables primary; bounded/paired tables diagnostic only and cannot qualify",
+      "required_columns": [
+        "target",
+        "table_type",
+        "n_total",
+        "n_scored",
+        "n_failed",
+        "failure_rate",
+        "active_prevalence",
+        "EF1",
+        "EF5",
+        "BEDROC_80_5",
+        "ROC_AUC",
+        "PR_AUC",
+        "top1_is_binder"
+      ],
+      "table_separation": [
+        "Table A: Full 10/10 Uncapped (one row per target all labeled ligands)",
+        "Table B: Bounded Subset (explicit decoy cap; never merged with full)",
+        "Table C: Paired smina Subset (exact matched ligand IDs only; never merged with full or bounded)"
+      ]
+    },
+    "pose": {
+      "evidence_anchors": {
+        "R3.5_vs_smina_CASF85": {
+          "mcnemar_p_two_sided": 0.831812,
+          "n": 85,
+          "r35": 45,
+          "smina": 47,
+          "source": "BENCHMARK_CARD.md / step4_r3_summary.json"
+        },
+        "R4_fast_pose_gate_partial": {
+          "PB_top1_R4": 262,
+          "R3.5_top1": 98,
+          "R4_top1": 107,
+          "n_expected": {
+            "CASF-85": 85,
+            "Sealed-R3-nonC-93": 93,
+            "Source C-87": 87
+          },
+          "n_ok": 262
+        }
+      },
+      "independent_generalization": {
+        "criterion": "at least one pre-registered, locked, never-evaluated independent cohort with zero PDB/sequence/Tanimoto overlap; otherwise BLOCKED/NOT_RUN",
+        "minimum_N": 100
+      },
+      "noninferiority_vs_R3_5": {
+        "criterion": "lower bound of 95% Newcombe paired score CI for Delta = p_R4_1 - p_R3_5 >= -0.030",
+        "margin_pp": 3.0,
+        "per_case_discordant_regression_audit": "enumerate every R3.5-success/R4.1-fail discordant case ID; automatically fail on any PB Chem-Valid regression; require regression rate <= 5.0% of paired N and full cause classification"
+      },
+      "posebusters_chemical_validity": {
+        "chirality_failure_threshold": 0,
+        "threshold": "PB Chem-Valid top-1 rate >= 0.99 on every reported cohort (ITT)",
+        "validity_regression_threshold": 0
+      },
+      "primary_endpoint": "PB Chem-Valid AND symmetry-corrected heavy-atom RMSD <= 2.0 A (ITT; failures count as non-success)",
+      "superiority_vs_smina": {
+        "alpha": 0.05,
+        "criterion": "Delta > 0 and p < 0.05 on a pre-specified cohort that has not been used for model/threshold selection",
+        "test": "one-sided exact paired McNemar binomial test on ITT paired outcomes"
+      }
+    },
+    "self_check": {
+      "all_claim_flags": {
+        "calibrated": false,
+        "claim_safe": false,
+        "product_qualified": false,
+        "scientific_validity_green": false,
+        "scientifically_validated": false
+      },
+      "no_claim_promotion": true,
+      "required_axes_present": [
+        "pose",
+        "affinity_calibration",
+        "lit_pcba_vs",
+        "independent_generalization"
+      ]
+    }
+  },
+  "g4_status_reminder": "G4 BLOCKED (see step10_waveC_w1_data_qualification.json); no affinity qualification possible",
+  "g6_verdict": {
+    "G6_verdict": "BLOCKED / NOT_RUN",
+    "all_claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "blocking_reasons": [
+      "no truly untouched local/planned independent cohort available"
+    ],
+    "independent_generalization_status": "BLOCKED / NOT_RUN",
+    "sealed_r4_drug_is_independent_validation": false,
+    "sealed_r5_manifest_locally_accessible": false,
+    "untouched_locked_local_cohorts": [],
+    "verdict": "BLOCKED / NOT_RUN"
+  },
+  "generated_at_utc": "2026-12-26T01:44:39Z",
+  "git_proof_no_model_weight_edits": {
+    "all_git_diff_names_base_to_worker": [
+      "benchmarks/docking_search_v2/step10_waveC_w1_audit.py",
+      "tests/unit/test_step10_waveC_w1_audit.py"
+    ],
+    "base_sha": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+    "current_worktree_head_at_generation": "eed7a283e04fa0e0f19de6365dbed535c9ce8747",
+    "proof_scope": "rescorer model JSON/runtime files are byte-identical from base through worker commit and current worktree; no weight/model edits",
+    "rescorer_git_diff_name_only_base_to_worker": [],
+    "rescorer_json_sha256_base": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+    "rescorer_json_sha256_current_worktree": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+    "rescorer_json_sha256_unchanged_from_base": true,
+    "rescorer_json_sha256_worker": "0bb93e0512fcd0fa8f0b8f0457a65452902f913b48ecdf3f20977dc7621dabc8",
+    "rescorer_py_sha256_base": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+    "rescorer_py_sha256_current_worktree": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+    "rescorer_py_sha256_unchanged_from_base": true,
+    "rescorer_py_sha256_worker": "0923dff03ef2cd301d8d17aa5be08c694797360dd66b202e23772a37a40c73aa",
+    "worker_sha": "eed7a283e04fa0e0f19de6365dbed535c9ce8747"
+  },
+  "kind": "evaluation_evidence_and_cohort_reclassification_audit",
+  "lit_pcba_table_separation_and_completion": {
+    "current_tables": {
+      "Table_A_Full_10_of_10_Uncapped": {
+        "completed_target_details": {
+          "ESR1_ant": {
+            "active_prevalence": 0.020080321285140562,
+            "failure_rate": 0.00020080321285140563,
+            "n_failed": 1,
+            "n_scored": 4979,
+            "n_total": 4980
+          }
+        },
+        "completed_targets": [
+          "ESR1_ant"
+        ],
+        "missing_targets": [
+          "ESR1_ago",
+          "FEN1",
+          "GBA",
+          "KAT2A",
+          "MTORC1",
+          "OPRK1",
+          "PKM2",
+          "PPARG",
+          "TP53"
+        ],
+        "note": "no pooled/10-target median is computable or allowed until all 10/10 full uncapped complete with full denominators; Wave10A/10B only ESR1_ant full uncapped",
+        "pooled_median": null,
+        "status": "INCOMPLETE_BLOCKED",
+        "targets_completed_full_uncapped": 1,
+        "targets_total": 10
+      },
+      "Table_B_Bounded_Subset": {
+        "decoy_cap": "Wave10B core5: all actives + first 20 id-sorted decoys per target; Wave10A bounded 5-target diagnostic used first 100 decoys; never mix caps/prevalences",
+        "materialized_targets": 10,
+        "note": "bounded subsets inflate prevalence and are diagnostic only; cannot qualify full 10/10 uncapped",
+        "pooled_median": null,
+        "status": "PARTIAL_DIAGNOSTIC_ONLY",
+        "wave10B_core5_paired_bounded": {
+          "ESR1_ago": {
+            "EF1_R4_VS": 0.0,
+            "active_prevalence": 0.3939393939393939,
+            "n_failed": 0,
+            "n_scored": 33,
+            "n_total": 33
+          },
+          "ESR1_ant": {
+            "EF1_R4_VS": 1.2,
+            "active_prevalence": 0.8333333333333334,
+            "n_failed": 0,
+            "n_scored": 120,
+            "n_total": 120
+          },
+          "MTORC1": {
+            "EF1_R4_VS": 1.2061855670103092,
+            "active_prevalence": 0.8290598290598291,
+            "n_failed": 0,
+            "n_scored": 117,
+            "n_total": 117
+          },
+          "PPARG": {
+            "EF1_R4_VS": 1.7407407407407405,
+            "active_prevalence": 0.574468085106383,
+            "n_failed": 0,
+            "n_scored": 47,
+            "n_total": 47
+          },
+          "TP53": {
+            "EF1_R4_VS": 1.2531645569620253,
+            "active_prevalence": 0.797979797979798,
+            "n_failed": 0,
+            "n_scored": 99,
+            "n_total": 99
+          }
+        }
+      },
+      "Table_C_Paired_smina_Subset": {
+        "R4_VS_rank_score": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.7860562868928918,
+          "ef1": 2.0,
+          "ef5": 1.2,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6291564405451066,
+          "roc_auc": 0.6562,
+          "score_stats": {
+            "max": 0.21900294830680225,
+            "mean": -6.426445410429793,
+            "median": -6.427296384868608,
+            "min": -12.076033073282105,
+            "n": 200,
+            "p95": -3.1790978551206392,
+            "sum": -1285.2890820859584
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206201",
+          "top1_score": -12.076033073282105,
+          "wall_sec": {
+            "max": 4.14428707299885,
+            "mean": 0.9374976144149969,
+            "median": 0.6546672800004671,
+            "min": 0.35573182700136385,
+            "n": 200,
+            "p95": 2.70689798300009,
+            "sum": 187.49952288299937
+          }
+        },
+        "active_prevalence": 0.5,
+        "n_active": 100,
+        "n_decoy": 100,
+        "n_total": 200,
+        "note": "Wave10A paired subset only (100 actives + 100 decoys); prevalence 0.50 distinct from full uncapped 0.02008 and bounded core5; never mix median tables",
+        "smina": {
+          "active_prevalence": 0.5,
+          "bedroc_80_5": 0.8769411249453298,
+          "ef1": 2.0,
+          "ef5": 1.6,
+          "failures": [],
+          "n_active": 100,
+          "n_failed_or_unscored": 0,
+          "n_inactive": 100,
+          "n_scored": 200,
+          "n_total": 200,
+          "pr_auc": 0.6617699847536442,
+          "roc_auc": 0.6613,
+          "score_stats": {
+            "max": -1.33351,
+            "mean": -7.0430722,
+            "median": -7.047975,
+            "min": -11.20951,
+            "n": 200,
+            "p95": -4.54872,
+            "sum": -1408.6144399999994
+          },
+          "top1_is_binder": true,
+          "top1_ligand_id": "active144206814",
+          "top1_score": -11.20951,
+          "wall_sec": {
+            "max": 14.515655258000152,
+            "mean": 2.9898689250499957,
+            "median": 1.8844243139999435,
+            "min": 0.4499632029996974,
+            "n": 200,
+            "p95": 8.674490774999867,
+            "sum": 597.9737850099991
+          }
+        },
+        "status": "SINGLE_TARGET_PAIRED_DIAGNOSTIC",
+        "target": "ESR1_ant"
+      }
+    },
+    "forbidden": [
+      "mixing full/bounded/paired rows in one metric median",
+      "reporting metric without n_total/n_scored/n_failed/failure_rate/active_prevalence",
+      "treating bounded core5 or paired ESR1_ant 200 as full 10/10 uncapped"
+    ],
+    "full_denominator_and_failure_rate_required": true,
+    "no_mixed_medians": true,
+    "policy": {
+      "full_completion_criterion": "10/10 targets fully uncapped completed; failure_rate <= 0.01 per target; no pooled median across tables or across incomplete targets",
+      "primary_enrichment_criterion": "all 10/10 complete and macro median EF1 >= 1.5 and macro median BEDROC(80.5) >= 0.5; per-target tables primary; bounded/paired tables diagnostic only and cannot qualify",
+      "required_columns": [
+        "target",
+        "table_type",
+        "n_total",
+        "n_scored",
+        "n_failed",
+        "failure_rate",
+        "active_prevalence",
+        "EF1",
+        "EF5",
+        "BEDROC_80_5",
+        "ROC_AUC",
+        "PR_AUC",
+        "top1_is_binder"
+      ],
+      "table_separation": [
+        "Table A: Full 10/10 Uncapped (one row per target all labeled ligands)",
+        "Table B: Bounded Subset (explicit decoy cap; never merged with full)",
+        "Table C: Paired smina Subset (exact matched ligand IDs only; never merged with full or bounded)"
+      ]
+    },
+    "strict_table_separation": true,
+    "table_columns_required": [
+      "target",
+      "table_type",
+      "n_total",
+      "n_scored",
+      "n_failed",
+      "failure_rate",
+      "active_prevalence",
+      "EF1",
+      "EF5",
+      "BEDROC_80_5",
+      "ROC_AUC",
+      "PR_AUC",
+      "top1_is_binder"
+    ]
+  },
+  "no_training_no_weight_edits_no_sealed_evaluation": {
+    "model_training_performed": false,
+    "new_model_evaluation_performed": false,
+    "read_only_existing_evidence_audit": true,
+    "rescorer_json_unchanged_from_base": true,
+    "rescorer_py_unchanged_from_base": true,
+    "sealed_cohort_model_scoring_or_evaluation_performed": false,
+    "weights_or_model_files_modified": false
+  },
+  "phase": "Phase A only (read-only evidence audit; no new model evaluation; no training; no sealed scoring)",
+  "resource_budget": {
+    "actual": {
+      "children_spawned": 0,
+      "gpu_commands_executed": 0,
+      "peak_rss_kib": 693764,
+      "wall_sec": 0.0462
+    },
+    "budget_estimate_before_run": {
+      "cpu_threads_cap": 8,
+      "disk_free_gib_min_required": 25.0,
+      "estimated_cpu_threads_max": 1,
+      "estimated_disk_growth_mib_max": 5.0,
+      "estimated_peak_rss_gib": 1.0,
+      "estimated_wall_seconds_max": 60,
+      "gpu_jobs_executed": 0,
+      "gpu_receipt_path": "/tmp/step10_wave10C/gpu_slot2_receipt.json",
+      "gpu_receipt_schema": "betelgeuze.step10_wave10C_gpu_receipt/1.0.0",
+      "gpu_required": false,
+      "gpu_status": "skipped_no_gpu_in_phaseA",
+      "phase": "Phase A only (audit/evidence generation); no training, no GPU, no sealed evaluation",
+      "ram_cap_gib": 12.0,
+      "recorded_before_scan": true
+    },
+    "within_cpu_ram_disk_gpu_budget": true
+  },
+  "run_id": "step10-wave10C-phaseA-w1",
+  "schema_id": "betelgeuze.step10_waveC_w1_eval_audit/1.0.0",
+  "started_utc": "2026-12-26T01:44:36Z",
+  "truthful_limitations": [
+    "Phase A only: no R4.1 training, no weight/model changes, no new evaluation/scoring, no sealed scoring.",
+    "All existing numbers quoted read-only from local evidence; no fabricated counts/terms/licenses.",
+    "Sealed-R4-Drug is historical_holdout_reassessment, not untouched independent validation.",
+    "Sealed-R5 manifest not locally accessible; independent generalization BLOCKED/NOT_RUN.",
+    "LIT-PCBA full 10/10 uncapped incomplete; bounded and paired tables physically separate; no mixed medians.",
+    "All claim flags False; no automatic Phase B/C."
+  ],
+  "unmet_or_untestable_criteria": [
+    {
+      "axis": "pose",
+      "criterion": "non-inferiority vs R3.5 with discordant regression audit",
+      "reason": "R4 fast local gate is partial (262/265 ok) and fast e4/p8 budget, not pre-registered independent non-inferiority trial; drug-like partial 84/175 (48.0%) misses >63.6% target; no independent cohort.",
+      "status": "UNTESTABLE_FOR_PHASE_B_QUALIFICATION"
+    },
+    {
+      "axis": "pose",
+      "criterion": "superiority vs smina",
+      "reason": "CASF-85 R3.5 45/85 vs smina 47/85 (p=0.831812; inferior by -2.4pp); R4 local fast gate partial not smina-superior; no independent superiority test.",
+      "status": "NOT_MET / UNTESTABLE"
+    },
+    {
+      "axis": "pose",
+      "criterion": "PoseBusters chemical validity + independent generalization",
+      "reason": "R4 local ok PB top1 262/262 (100%) but CASF-85 82/85, 4llx/4twp/4ea2 failures, PB-120/PB-Unseen 220/398 input gap; no untouched independent cohort (Sealed-R5 absent; Sealed-R4 historical).",
+      "status": "PARTIAL / BLOCKED"
+    },
+    {
+      "axis": "affinity_calibration",
+      "criterion": "licensed experimental Kd/Ki dataset with assay-separated calibration split",
+      "reason": "No commercial-clean non-CASF experimental affinity dataset locally; CASF 285 labels untyped and missing conditions; LIT binary only; step4_r3 surrogate only; G4 BLOCKED.",
+      "status": "BLOCKED"
+    },
+    {
+      "axis": "affinity_calibration",
+      "criterion": "RMSE baseline/ECE/PI calibration with independent eval",
+      "reason": "No independent calibration/eval split exists; R4 predicted_pKd is uncalibrated surrogate; public CASF-2016 Wave10B R4 RMSE 1.7838 vs R3.5 1.7845 is public benchmark reference only; ECE/PI coverage not measured on independent data.",
+      "status": "NOT_RUN / UNTESTABLE"
+    },
+    {
+      "axis": "lit_pcba_vs",
+      "criterion": "full 10/10 uncapped tables with full denominators/failure rates",
+      "reason": "Only ESR1_ant full uncapped (4,980/4,979 scored/1 failed); 9/10 full uncapped missing; core5 bounded subsets (first 20 decoys) and paired smina subset (ESR1_ant N=200) cannot be mixed or used to qualify full benchmark.",
+      "status": "BLOCKED"
+    },
+    {
+      "axis": "independent_generalization",
+      "criterion": "truly untouched locked independent cohort (Sealed-R5 or equivalent)",
+      "reason": "No Sealed-R5/local untouched independent manifest accessible; Sealed-R4-Drug is historical_holdout_reassessment because 62/120, p=0.00813 already observed; G6 BLOCKED/NOT_RUN.",
+      "status": "BLOCKED / NOT_RUN"
+    }
+  ],
+  "worker_sha": "eed7a283e04fa0e0f19de6365dbed535c9ce8747"
+}

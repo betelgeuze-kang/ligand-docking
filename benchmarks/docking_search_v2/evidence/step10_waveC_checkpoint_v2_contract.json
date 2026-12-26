@@ -1,0 +1,93 @@
+{
+  "schema": "betelgeuze.step10_waveC_checkpoint_v2_contract/1.0.0",
+  "frozen_at_utc": "2026-12-25T00:00:00Z",
+  "status": "DAY0_FROZEN",
+  "base_commit": "cb5696f42f94fa0f7bfac2c88fac033a999ac710",
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "product_qualified": false
+  },
+  "checkpoint": {
+    "schema_id": "betelgeuze.vs_streaming_checkpoint/2.0.0",
+    "checkpoint_format_version": "2.0.0",
+    "header_type": "header",
+    "required_header_fields": [
+      "type",
+      "schema_id",
+      "checkpoint_format_version",
+      "receptor_sha256",
+      "ligand_manifest_sha256",
+      "pocket_sha256",
+      "engine_build_sha256",
+      "rescorer_weights_sha256",
+      "feature_schema_version",
+      "store_top_pose_coords",
+      "signature",
+      "signature_sha256"
+    ],
+    "hash_rules": {
+      "receptor_sha256": "lowercase 64-hex SHA-256 of receptor file/content bytes; explicit receptor_sha256 arg or receptor_path bytes; deterministic fallback hash of first-case prepared receptor data when neither supplied",
+      "ligand_manifest_sha256": "SHA-256 of canonical JSON ordered list [[case_id, ligand_content_sha256], ...] for every case; explicit ligand_manifest_sha256 arg, or per-case ligand_content_sha256, deterministic fallback hash of case ligand content/ref coordinates when absent",
+      "pocket_sha256": "SHA-256 of canonical JSON {\"center\":[...],\"size\":[...]} via canonical_pocket_sha256(pocket); explicit pocket_sha256 arg or pocket arg",
+      "engine_build_sha256": "non-empty build identity: SHA-256 of native module .so bytes + HIP provider .so bytes (canonical ordered array) via compute_engine_build_sha256(); explicit engine_build_sha256 arg is allowed for tests/controlled builds",
+      "rescorer_weights_sha256": "lowercase 64-hex SHA-256 of R4 weights JSON when rescorer_r4_weights_path provided, else JSON null",
+      "feature_schema_version": "string feature/schema identity (e.g. betelgeuze.rescorer_r4_pose_vs/1.0.0) when R4 enabled, else JSON null",
+      "store_top_pose_coords": "boolean; header and signature must record exact value"
+    },
+    "error_model": {
+      "exception": "CheckpointError(ValueError) with string prefix '<error_code>: ...'",
+      "error_codes": {
+        "checkpoint_version_mismatch": "legacy v1 (1.0.0) or unsupported/missing checkpoint_format_version/schema_id; never auto-migrate or mix versions",
+        "checkpoint_signature_mismatch": "header required field missing/mismatched on resume (receptor/ligand manifest/pocket/engine build/rescorer weights/feature schema/store_top_pose_coords/settings/signature_sha256/batch case_ids)",
+        "checkpoint_corrupted": "unparseable complete/mid-file line, missing required batch fields, result_sha256 mismatch, or store_top_pose_coords=True with missing/non-finite coordinates in any ok pose",
+        "checkpoint_duplicate_batch": "duplicate batch_index in checkpoint file"
+      }
+    },
+    "trailing_line_policy": "Only a final line without trailing newline that is a truncated/incomplete JSON fragment may be safely discarded and file rewritten; any malformed line ending with newline or before EOF -> CheckpointError('checkpoint_corrupted: ...')",
+    "result_integrity": "each batch line has result_sha256 = sha256(canonical_json(results)); verified on every load; mismatch -> CheckpointError('checkpoint_corrupted: ...')",
+    "top_pose_coords": {
+      "store_top_pose_coords_default": false,
+      "when_true": "every status=ok pose in top_k must carry finite Nx3 float32-rounded coordinates (rounded to float32 precision) plus B0 score terms/total_score; missing coords -> CheckpointError('checkpoint_corrupted: ...')"
+    }
+  },
+  "streamer_api": {
+    "module": "betelgeuze_engine_v2.docking.vs_batch_streamer",
+    "constants": ["CHECKPOINT_FORMAT_VERSION", "CHECKPOINT_SCHEMA_ID", "STREAMER_SCHEMA_ID", "DEFAULT_VRAM_CAP_GIB", "DEFAULT_MAX_WORKGROUPS_PER_WAVE"],
+    "helpers": [
+      "CheckpointError",
+      "compute_engine_build_sha256() -> str",
+      "canonical_pocket_sha256(pocket: Mapping[str, Any]) -> str",
+      "ligand_manifest_sha256(pairs: Sequence[tuple[str, str]] | Sequence[Mapping[str, Any]]) -> str"
+    ],
+    "stream_vs_batch_signature_additions": {
+      "receptor_sha256": "str | None = None",
+      "receptor_path": "str | os.PathLike | None = None",
+      "pocket": "Mapping[str, Any] | None = None",
+      "pocket_sha256": "str | None = None",
+      "ligand_manifest_sha256": "str | None = None",
+      "engine_build_sha256": "str | None = None",
+      "rescorer_r4_weights_path": "str | os.PathLike | None = None",
+      "feature_schema_version": "str | None = None",
+      "store_top_pose_coords": "bool = False",
+      "async_overlap": "bool = False (auto-disabled when effective/requested batch_size < 128)"
+    },
+    "r4_direct_native_inference": "when rescorer_r4_weights_path is provided, call betelgeuze_engine_v2_native.score_r4_pose_vs_batch directly (Zero-Torch); include per-pose r4 outputs in compact result; header records weights SHA and feature schema version",
+    "backward_compatibility": "existing callers not supplying new args keep working via deterministic derived hashes; legacy v1 checkpoints rejected with checkpoint_version_mismatch"
+  },
+  "api_integration_contract": {
+    "owner": "w2-api-ops",
+    "vs_stream_max_ligands": 5000,
+    "must_keep_unchanged": true,
+    "reject_5001": "HTTP 400/422 with no jobs created",
+    "raw_sidecar": ".raw sidecar integrity checked against checkpoint; mismatch fail-closed",
+    "recovery_matrix_phaseA": ["R1", "R2", "R3", "R5", "R6"],
+    "deferred_phaseB": ["R4", "5000/5000x2 long GPU stress"]
+  },
+  "worker_bindings": {
+    "w3": "checkpoint v2 schema/streamer enhancements/7 negative tests/ROCM_SUPPORT_MATRIX/native regression/gpu_slot1_receipt.json",
+    "w2": "API 5000 contract/checkpoint v2 + .raw integration/R1,R2,R3,R5,R6 recovery/2 residual CI baseline audit/docs/audit_supply_chain.sh/gpu_slot3_receipt.json",
+    "w1": "data qualification+leakage audit/eval cohort reclassification/unit tests (NO training, NO sealed eval, NO R4 weights edits)"
+  }
+}

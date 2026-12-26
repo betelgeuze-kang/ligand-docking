@@ -1,6 +1,42 @@
-# Betelgeuze v0.12.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
+# Betelgeuze v0.13.0-beta — Fast Native Rust + Physics/NN-Residual Molecular Docking Engine (Public Beta, `claim_safe=False`)
 
-> **Positioning:** `Betelgeuze v0.12.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`) and opt-in uncalibrated dual-head `R4-PoseVS`. It is a **Public Beta research prototype** (Step10 Wave 10B built on the `v0.11.0-beta`/`v0.10.0-beta`/`v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+> **Positioning:** `Betelgeuze v0.13.0-beta` is a fast native-Rust molecular docking engine combining physics-based surface-distance scoring (`scorer_v2`, B0) with an SE(3)-invariant 3D pairwise/multi-channel residual neural rescorer (`R3.5-MC-B0`) and opt-in uncalibrated dual-head `R4-PoseVS`. It is a **Public Beta research prototype** (Step10 Wave 10C **Phase A only** built on the `v0.12.0-beta`/`v0.11.0-beta`/`v0.10.0-beta`/`v0.9.5-beta`/`v0.9.0-beta`/`v0.8.1-beta`/`v0.8.0-beta`/`v0.7.1-beta`/`v0.7.0-beta` history), not a Commercial 1.0 product, not a calibrated binding-affinity predictor, and makes **no** `claim_safe` / `calibrated` / `scientifically_validated` / `scientific_validity_green` / `product_qualified` claim. Frozen evidence: `scratch/step4_r35_mc_pair_pose_report.md` and `scratch/step4_r4_gate/phase1_v050_gate_report.md`.
+
+## v0.13.0-beta Step10 Wave 10C Phase A diagnostic note (sealed evidence unchanged / NO training / NO sealed evaluation)
+
+Wave 10C **Phase A only** adds checkpoint v2 integrity, API 5,000-limit/recovery
+hardening, qualification/leakage audits, ROCm support matrix, docs and
+separated supply-chain tooling. **No training (R4.1), no weight edits, no
+sealed-cohort evaluation, no long 5k/10k GPU stress, no frozen-physics changes,
+no claim promotion; `VS_STREAM_MAX_LIGANDS=5000` unchanged; existing sealed
+tables/numbers untouched; all claim flags False.**
+
+- Checkpoint v2 schema `betelgeuze.vs_streaming_checkpoint/2.0.0` with required
+  receptor/ligand-manifest/pocket/engine-build/R4-weights/feature-schema hashes,
+  `store_top_pose_coords`, fail-closed error codes, legacy v1 rejection, safe
+  trailing-line recovery only, result_sha/coords verification; 7 negative tests
+  pass; bounded GPU check under flock; R4 direct native streamer path Zero-Torch.
+- API 5,001 rejected (HTTP 422/0 jobs), 5,000 unchanged; `.raw` sidecar binding;
+  R1/R2/R3/R5/R6 recovery PASS, SQLite ok/WAL [0,0,0]; **R4 long GPU stress
+  NOT_RUN (Phase B)**.
+- Native/ROCm: cargo 37 pass; default-off 0.0; R4 parity `8.88e-16/3.55e-15`;
+  actual probe RX 6900 XT `warpSize=32`, 6 kernels wavefront 32 (not 64),
+  40 CUs, 15.98 GiB, ROCm 6.0.2; `docs/ROCM_SUPPORT_MATRIX.md`.
+- Qualifications: **G4 = BLOCKED** (no commercial-clean non-CASF experimental
+  affinity dataset; surrogate fallback prohibited); **G6 = BLOCKED / NOT_RUN**
+  (Sealed-R4-Drug = `historical_holdout_reassessment`, no untouched Sealed-R5);
+  zero-leakage ID overlaps 0; concrete split policy + Phase B 4-axis criteria.
+- CI baseline & G5 remediation: both PR #651 `complete-engine-v2-suite`
+  residual failures fixed (restored exact 2 frozen PR484 leaf workflows from
+  `cabe01deb`; restored PR #303 eager native preload in
+  `betelgeuze_engine_v2/__init__.py` with Zero-Torch preserved), readiness
+  contract hardened (`doctor` rc=1/`healthy=False` and `/api/v1/health` HTTP
+  503 `degraded`/`ready=False` on installed native `OSError`), and Checkpoint
+  v2 core consolidated onto `vs_batch_streamer.py` as single source of truth.
+- Docs: QUICKSTART, OPERATIONS_RUNBOOK, ROCM_SUPPORT_MATRIX; supply-chain audit
+  script emits 5 artifacts (vulnerability scan NOT_RUN offline/no scanner).
+
+Reports: `benchmarks/docking_search_v2/evidence/step10_waveC_*.{json,md}`.
 
 ## v0.12.0-beta Step10 Wave 10B diagnostic note (sealed evidence unchanged)
 
@@ -508,6 +544,19 @@ figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
 
 - All claim flags `False`; no push.
 
+## 3j. Step 10 Wave 10C Phase A diagnostics (`v0.13.0-beta`; infrastructure only, sealed tables untouched)
+
+| Item | Result (honest, Phase A only) |
+|---|---|
+| Checkpoint v2 / streamer | `betelgeuze.vs_streaming_checkpoint/2.0.0`; fail-closed version/signature/corrupted/duplicate errors; 7 negative tests pass; bounded GPU flock check 10 pass; no long stress |
+| API 5,000 / recovery | 5,001 rejected 422/0 jobs, 5,000 unchanged; R1/R2/R3/R5/R6 pass, SQLite ok/WAL [0,0,0]; **R4 long GPU stress NOT_RUN (Phase B)** |
+| Native/ROCm | cargo 37 pass; default-off 0.0; R4 parity `8.88e-16`/`3.55e-15`; actual `warpSize=32`, 6 kernels wavefront 32 (not assumed 64); ROCm 6.0.2/gfx1030 |
+| Data qualification G4 / eval G6 | **G4 BLOCKED** (no commercial-clean non-CASF experimental affinity data; surrogate fallback prohibited); **G6 BLOCKED/NOT_RUN** (Sealed-R4-Drug historical reassessment; no untouched Sealed-R5) |
+| CI baseline & G5 fix | Both PR #651 residual failures fixed (`test_exact_profile_manifest_and_contracts` 8/8, `test_installed_native_preload_oserror_is_fatal_and_not_retried` pass); `doctor` rc=1/`healthy=False` and `/api/v1/health` HTTP 503 on native `OSError`; Checkpoint v2 consolidated onto `vs_batch_streamer.py` |
+| Docs/supply chain | QUICKSTART/OPERATIONS_RUNBOOK/ROCM_SUPPORT_MATRIX; 5 separated audit artifacts (vuln scan NOT_RUN offline/no scanner) |
+
+- Phase A stop; all claim flags `False`; no training/weight edits/sealed eval.
+
 ## 4. Rotor-regime breakdown (validated `N=485` integrated table)
 
 | Rotatable bonds (`n`) | Best-Pol ≤2Å | `smina --cpu 4` | `B0` | `4R-Linear` | `4R3-PairNN` | **`R3.5-MC-B0`** | R3.5 vs smina |
@@ -525,4 +574,4 @@ figures from Wave B evidence; Wave C clean timings exclude `rocm-smi` polling
 5. **Sealed set reuse / overlap disclosure:** `Sealed-R3` was evaluated once in Round 3, then re-evaluated after the pipeline pose-index bug fix and Round 3.5 model; model training/early stopping/model selection used only `Cluster-Val` and never touched `Sealed-R3` or the three regression cohorts. `Sealed-R4-Drug` (`N=120`) was evaluated once (single untouched run) after model freeze; its PDB IDs and ligand Tanimoto were disjoint (max Morgan Tanimoto `0.846 < 0.85` vs train; max PDB overlap `0`), but protein sequence identity was not fully disjoint (67/120 `>=0.30` vs train, 107/120 `>=0.30` vs prior eval), which is disclosed rather than hidden. `R3.5-MC-B0` outputs are bounded residuals (`|ΔE| <= 5.5` saturation check `0/485`), but this does not constitute a calibrated free-energy claim.
 
 ---
-*Beta evidence snapshot: `v0.12.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A, B, C, 10A and 10B diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*
+*Beta evidence snapshot: `v0.13.0-beta` (sealed benchmark tables and numbers unchanged from `v0.7.0-beta`; Wave A, B, C, 10A, 10B and 10C Phase A diagnostics added separately), `claim_safe=False`. Do not promote to "Commercial 1.0" or replace sealed measurements with retuned values.*

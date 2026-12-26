@@ -36,9 +36,9 @@ def test_script_exists_is_executable_and_bash_syntax_valid() -> None:
 def test_script_supports_build_no_build_image_label_and_evidence_options() -> None:
     text = _text()
     for token in (
-        'PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}"',
-        'EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.12.0-beta}"',
-        'RELEASE_LABEL="${BETELGEUZE_RELEASE_LABEL:-v0.12.0-beta}"',
+        'PRODUCT_IMAGE="${PRODUCT_IMAGE:-micf-api:v0.13.0-beta}"',
+        'EXPECTED_RELEASE_LABEL="${BETELGEUZE_EXPECTED_RELEASE_LABEL:-v0.13.0-beta}"',
+        'RELEASE_LABEL="${BETELGEUZE_RELEASE_LABEL:-v0.13.0-beta}"',
         'EVIDENCE_OUT="${PRODUCT_DOCKER_E2E_EVIDENCE:-/tmp/step8_p1_docker_e2e_evidence.json}"',
         "--no-build",
         "--build",
@@ -52,7 +52,7 @@ def test_script_supports_build_no_build_image_label_and_evidence_options() -> No
         "PRODUCT_DOCKER_E2E_NO_BUILD",
         "PRODUCT_DOCKER_E2E_EVIDENCE",
         "docker build --no-cache --build-arg RELEASE_LABEL=",
-        'docker build --no-cache --build-arg RELEASE_LABEL="${RELEASE_LABEL}" -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.12.0-beta}" .',
+        'docker build --no-cache --build-arg RELEASE_LABEL="${RELEASE_LABEL}" -f Dockerfile.product -t "${PRODUCT_IMAGE:-micf-api:v0.13.0-beta}" .',
         "docker image inspect",
     ):
         assert token in text, token

@@ -4,6 +4,59 @@ This changelog tracks the independent `betelgeuze-engine-v2` distribution. The
 legacy/product monorepo has separate operational evidence and does not inherit a
 scientific claim from a package version.
 
+## v0.13.0-beta — Step10 Wave 10C Phase A (checkpoint v2, API recovery, data qualification, ROCm matrix, docs)
+
+- **Phase A only (`CONDITIONAL_GO / PHASE_A_ONLY`):** no R4.1 training/weight
+  edits, no sealed evaluation (`Sealed-R4-Drug`/`Sealed-R5`), no long 5k/10k
+  GPU stress, no frozen physics changes, no claim promotion, no push/tag/PR;
+  `VS_STREAM_MAX_LIGANDS = 5000` unchanged; all claim flags False.
+- **Checkpoint v2 (`betelgeuze.vs_streaming_checkpoint/2.0.0`):** header
+  binds receptor/ligand-manifest/pocket/engine-build/R4-weights/feature-schema
+  hashes + `store_top_pose_coords` + signature; fail-closed error codes
+  (`checkpoint_version_mismatch`, `checkpoint_signature_mismatch`,
+  `checkpoint_corrupted`, `checkpoint_duplicate_batch`); legacy v1 rejected;
+  only incomplete trailing line recovered; per-batch `result_sha256` and
+  top-pose coords verified. 7 mandatory negative scenarios + legacy/helper
+  tests pass. Streamer adds optional top-pose coords, direct Zero-Torch native
+  `score_r4_pose_vs_batch` path, `async_overlap` auto-disable for batch<128;
+  bounded GPU check passed under `flock`.
+- **API/Recovery (G2):** 5,001 ligands rejected HTTP 422/0 jobs; 5,000 boundary
+  accepted (no long GPU); checkpoint v2/.raw sidecar integrity integrated;
+  **R1/R2/R3/R5/R6 PASS** (same-process, subprocess SIGKILL, full uvicorn
+  restart + durable `vs_hits.csv`/`enrichment_ready.json`, checkpoint-vs-.raw
+  mismatch, SQLite-vs-disk mismatch); SQLite integrity ok/WAL [0,0,0]/0 stale
+  running; **R4 long GPU streaming + 5,000/5,000×2 stress = NOT_RUN (Phase B)**.
+- **Native/ROCm:** cargo 37 passed; base Rust diff 0; default-off
+  `1gpk/1h23/3ag9` max|Δ|=0.0; R4 real parity `8.88e-16`/`3.55e-15`; metal v2
+  wall FD `4.75e-10`; actual RX 6900 XT probe `warpSize=32` + all 6 kernels
+  wavefront 32 (not assumed 64), 40 CUs, 15.98 GiB, ROCm 6.0.2;
+  `docs/ROCM_SUPPORT_MATRIX.md` added.
+- **Data qualification (w1; read-only):** **G4 = BLOCKED** (no commercial-clean
+  non-CASF experimental affinity dataset locally; surrogate `-e_v040` fallback
+  prohibited); assay Kd/Ki unknown 285/2,675,657; zero-leakage ID intersections
+  all 0 vs R3.5 training; split policy concrete; **G6 independent
+  generalization = BLOCKED/NOT_RUN** (Sealed-R4-Drug reclassified
+  `historical_holdout_reassessment`; no Sealed-R5/untouched locked cohort);
+  Phase B 4-axis Pose/Affinity/VS criteria formalized.
+- **CI baseline & G5 remediation (PASS):** resolved both PR #651
+  `complete-engine-v2-suite` residual failures by restoring the exact 2 frozen
+  PR484 predecessor/successor leaf workflow files from `cabe01deb` (47 other
+  retired workflows and all 9 required workflows untouched) and restoring the
+  PR #303 eager native preload in `betelgeuze_engine_v2/__init__.py` (optional
+  absent wheel tolerated, installed `OSError` fatal on first import, Zero-Torch
+  preserved). Hardened readiness probes so installed native `OSError` fails
+  closed in `betelgeuze doctor --json` (`healthy=False`, exit 1) and
+  `/api/v1/health` (HTTP 503 `status="degraded"`, `ready=False`,
+  `executor_available=False`), and consolidated Checkpoint v2 helpers in
+  `betelgeuze_app/docking_pipeline.py` onto `vs_batch_streamer.py` as single
+  source of truth. Wave10B 15 CI actions remain separated (2 active fixes, 9
+  jobs/5 workflows retired, 4 jobs/3 hybrid PR-trust workflows).
+- **Docs/supply chain:** `docs/QUICKSTART.md`, `docs/OPERATIONS_RUNBOOK.md`,
+  `docs/ROCM_SUPPORT_MATRIX.md`; `scripts/audit_supply_chain.sh` produces 5
+  separated artifacts (SBOM, license, vulnerability `NOT_RUN` no scanner/
+  offline, secrets, provenance) distinguishing local env vs Docker image.
+- **Boundary:** existing sealed tables unchanged; Phase A stop; no push.
+
 ## v0.12.0-beta — Step10 Wave 10B (R4-PoseVS, metal v2, Flex PB fix, archive, speed/streaming, CI)
 
 - **R4-PoseVS opt-in dual head (default r35 unchanged):** pure-NumPy Zero-Torch

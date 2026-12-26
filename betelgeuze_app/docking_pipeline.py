@@ -31,12 +31,14 @@ import copy
 import csv
 import dataclasses
 import importlib
+import importlib.util
 import inspect
 import json
 import math
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 import threading
 import time
@@ -107,7 +109,7 @@ SEARCH_BACKEND_CHOICES = ("rust_ils", "hip_ils")
 HIP_ILS_PROVIDER_MODULE = "betelgeuze_engine_v2.docking.hip_ils_provider"
 MAX_FLEX_RESIDUES = 4
 _FLEX_RESIDUE_PATTERN = re.compile(r"^([A-Za-z0-9_]{1,8}):(-?\d+)$")
-ENGINE_VERSION = "v0.12.0-beta"
+ENGINE_VERSION = "v0.13.0-beta"
 SDF_MISSING_RESCORE_VALUE = "NA"
 R4_RESCORER_MODULE = "betelgeuze_engine_v2.docking.rescorer_r4_pose_vs"
 R4_RESCORER_WEIGHTS_FILENAME = "rescorer_r4_pose_vs.json"
@@ -748,6 +750,820 @@ def write_vs_streaming_artifacts(
         ),
     }
     return metadata
+
+
+from betelgeuze_engine_v2.docking import vs_batch_streamer as _vs_streamer
+
+VS_CHECKPOINT_SCHEMA_ID = _vs_streamer.CHECKPOINT_SCHEMA_ID
+VS_CHECKPOINT_FORMAT_VERSION = _vs_streamer.CHECKPOINT_FORMAT_VERSION
+VS_CHECKPOINT_HEADER_TYPE = "header"
+VS_CHECKPOINT_REQUIRED_HEADER_FIELDS = _vs_streamer.HEADER_REQUIRED_FIELDS
+VS_CHECKPOINT_ERROR_CODES = _vs_streamer.CHECKPOINT_ERROR_CODES
+VS_RAW_SIDECAR_SCHEMA_ID = (
+    "betelgeuze.vs_streaming_raw_sidecar/2.0.0"
+)
+VS_RAW_MANIFEST_SCHEMA_ID = (
+    "betelgeuze.vs_streaming_raw_sidecar_manifest/2.0.0"
+)
+VS_RAW_MANIFEST_FILENAME = "manifest.json"
+VS_DEFAULT_FEATURE_SCHEMA_VERSION = _vs_streamer.R4_SCHEMA_ID
+
+
+class VsCheckpointContractError(_vs_streamer.CheckpointError):
+    """Frozen checkpoint v2 contract error with a stable error_code prefix."""
+
+    def __init__(self, error_code: str, message: str) -> None:
+        super().__init__(f"{error_code}: {message}", error_code=str(error_code))
+
+
+def _vs_contract_error(
+    error_code: str, message: str
+) -> VsCheckpointContractError:
+    return VsCheckpointContractError(error_code, message)
+
+
+def _vs_canonical_json_text(value: Any) -> str:
+    return json.dumps(
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    )
+
+
+def vs_canonical_json_text(value: Any) -> str:
+    return _vs_canonical_json_text(value)
+
+
+def vs_sha256_text(text: str) -> str:
+    return _vs_streamer.sha256_text(text)
+
+
+def vs_sha256_file(path: str | os.PathLike[str]) -> str:
+    return _vs_streamer.sha256_file(Path(path))
+
+
+def _vs_require_sha256(value: Any, *, field: str) -> str:
+    if not isinstance(value, str):
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            f"{field} must be a lowercase 64-hex SHA-256 string",
+        )
+    normalized = value.strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", normalized):
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            f"{field} must be a lowercase 64-hex SHA-256 string",
+        )
+    return normalized
+
+
+def vs_canonical_pocket_sha256(pocket: Any) -> str:
+    """Return canonical pocket hash via the single-source streamer helper.
+
+    Explicit 3D pockets delegate directly to ``vs_batch_streamer.canonical_pocket_sha256``.
+    When a CPU streaming batch omits ``pocket`` (``None`` or empty mapping so the
+    executor derives an automatic pocket from ligand coordinates), return a
+    deterministic auto-pocket sentinel hash instead of raising.
+    """
+
+    if pocket is None:
+        return _vs_streamer.sha256_text(
+            _vs_canonical_json_text({"mode": "auto", "center": [], "size": []})
+        )
+    if isinstance(pocket, Mapping):
+        raw_center = pocket.get("center", pocket.get("pocket_center"))
+        raw_size = pocket.get("size", pocket.get("pocket_size"))
+        if raw_center is None and raw_size is None:
+            return _vs_streamer.sha256_text(
+                _vs_canonical_json_text({"mode": "auto", "center": [], "size": []})
+            )
+        normalized = {
+            "center": list(raw_center) if isinstance(raw_center, (list, tuple)) else [],
+            "size": list(raw_size) if isinstance(raw_size, (list, tuple)) else [],
+        }
+        return _vs_streamer.canonical_pocket_sha256(normalized)
+    raise ValueError("pocket must be a mapping with center and size or None")
+
+
+def vs_ligand_manifest_sha256(entries: Sequence[Any]) -> str:
+    cases: list[dict[str, str]] = []
+    for entry in entries:
+        if isinstance(entry, Mapping):
+            case_id = entry.get("case_id") or entry.get("job_id")
+            digest = entry.get("ligand_content_sha256") or entry.get(
+                "sha256"
+            )
+        elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+            case_id, digest = entry[0], entry[1]
+        else:
+            raise ValueError(
+                "ligand manifest entries must be (case_id, sha256) pairs"
+            )
+        if not isinstance(case_id, str) or not case_id:
+            raise ValueError("ligand manifest case_id must be non-empty")
+        cases.append(
+            {
+                "case_id": case_id,
+                "ligand_content_sha256": _vs_require_sha256(
+                    digest, field="ligand_sha256"
+                ),
+            }
+        )
+    return _vs_streamer.ligand_manifest_sha256(cases)
+
+
+def vs_compute_engine_build_sha256(
+    explicit: str | None = None,
+    *,
+    streamer_module: Any | None = None,
+) -> str:
+    if explicit is not None:
+        return _vs_require_sha256(explicit, field="engine_build_sha256")
+    module = streamer_module if streamer_module is not None else _vs_streamer
+    helper = getattr(module, "compute_engine_build_sha256", None)
+    if callable(helper):
+        return str(helper())
+    return _vs_streamer.compute_engine_build_sha256()
+
+
+def vs_rescorer_checkpoint_identity(
+    rescorer_model: str | None,
+) -> tuple[str | None, str | None, Path | None]:
+    """Return (weights_sha256, feature_schema_version, weights_path) for R4."""
+
+    if str(rescorer_model or "").lower() != "r4":
+        return None, None, None
+    availability = r4_rescorer_availability()
+    if availability.get("available") is not True:
+        raise _r4_rescorer_error(
+            str(
+                availability.get("reason")
+                or availability.get("error_code")
+                or "module/weights unavailable"
+            )
+        )
+    weights_raw = availability.get("weights_path")
+    if not isinstance(weights_raw, str):
+        raise _r4_rescorer_error("weights path unavailable")
+    weights_path = Path(weights_raw)
+    if not weights_path.is_file():
+        raise _r4_rescorer_error(
+            f"weights JSON missing or unreadable: {weights_path}"
+        )
+    module = importlib.import_module(R4_RESCORER_MODULE)
+    schema_version = getattr(module, "SCHEMA_ID", None)
+    if not isinstance(schema_version, str) or not schema_version:
+        schema_version = VS_DEFAULT_FEATURE_SCHEMA_VERSION
+    return vs_sha256_file(weights_path), schema_version, weights_path
+
+
+def vs_build_checkpoint_header(
+    *,
+    case_ids: Sequence[str],
+    settings: Mapping[str, Any],
+    receptor_sha256: str,
+    ligand_manifest_sha256: str,
+    pocket_sha256: str,
+    engine_build_sha256: str,
+    rescorer_weights_sha256: str | None = None,
+    feature_schema_version: str | None = None,
+    store_top_pose_coords: bool = False,
+) -> dict[str, Any]:
+    normalized_case_ids = [str(case_id) for case_id in case_ids]
+    if not normalized_case_ids:
+        raise ValueError("checkpoint header requires at least one case_id")
+    if len(set(normalized_case_ids)) != len(normalized_case_ids):
+        raise ValueError("checkpoint header case_ids must be unique")
+    if not isinstance(store_top_pose_coords, bool):
+        raise ValueError("store_top_pose_coords must be a bool")
+    receptor = _vs_require_sha256(
+        receptor_sha256, field="receptor_sha256"
+    )
+    ligand_manifest = _vs_require_sha256(
+        ligand_manifest_sha256, field="ligand_manifest_sha256"
+    )
+    pocket = _vs_require_sha256(pocket_sha256, field="pocket_sha256")
+    engine_build = _vs_require_sha256(
+        engine_build_sha256, field="engine_build_sha256"
+    )
+    rescorer_weights = (
+        None
+        if rescorer_weights_sha256 is None
+        else _vs_require_sha256(
+            rescorer_weights_sha256, field="rescorer_weights_sha256"
+        )
+    )
+    if feature_schema_version is not None and (
+        not isinstance(feature_schema_version, str)
+        or not feature_schema_version
+    ):
+        raise ValueError(
+            "feature_schema_version must be a non-empty string or None"
+        )
+    case_ids_sha256 = vs_sha256_text(
+        _vs_canonical_json_text(normalized_case_ids)
+    )
+    signature = {
+        "schema_id": VS_CHECKPOINT_SCHEMA_ID,
+        "checkpoint_format_version": VS_CHECKPOINT_FORMAT_VERSION,
+        "case_ids": normalized_case_ids,
+        "case_ids_sha256": case_ids_sha256,
+        "receptor_sha256": receptor,
+        "ligand_manifest_sha256": ligand_manifest,
+        "pocket_sha256": pocket,
+        "engine_build_sha256": engine_build,
+        "rescorer_weights_sha256": rescorer_weights,
+        "feature_schema_version": feature_schema_version,
+        "store_top_pose_coords": bool(store_top_pose_coords),
+        "settings": dict(settings),
+    }
+    signature_sha256 = vs_sha256_text(
+        _vs_canonical_json_text(signature)
+    )
+    return {
+        "type": VS_CHECKPOINT_HEADER_TYPE,
+        "schema_id": VS_CHECKPOINT_SCHEMA_ID,
+        "checkpoint_format_version": VS_CHECKPOINT_FORMAT_VERSION,
+        "case_ids": normalized_case_ids,
+        "case_ids_sha256": case_ids_sha256,
+        "receptor_sha256": receptor,
+        "ligand_manifest_sha256": ligand_manifest,
+        "pocket_sha256": pocket,
+        "engine_build_sha256": engine_build,
+        "rescorer_weights_sha256": rescorer_weights,
+        "feature_schema_version": feature_schema_version,
+        "store_top_pose_coords": bool(store_top_pose_coords),
+        "signature": signature,
+        "signature_sha256": signature_sha256,
+        **dict(_vs_streamer.CLAIM_FLAGS),
+    }
+
+
+def _vs_validate_checkpoint_top_pose_coords(
+    results: Sequence[Any],
+) -> None:
+    for result in results:
+        if not isinstance(result, Mapping):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint result must be a mapping",
+            )
+        if str(result.get("status") or "") != "ok":
+            continue
+        top_k = result.get("top_k")
+        if not isinstance(top_k, (list, tuple)) or not top_k:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint ok result missing top_k list",
+            )
+        for pose in top_k:
+            try:
+                _vs_streamer.validate_pose_record(
+                    pose, store_top_pose_coords=True
+                )
+            except _vs_streamer.CheckpointError as exc:
+                raise _vs_contract_error(
+                    exc.error_code or "checkpoint_corrupted",
+                    str(exc),
+                ) from exc
+
+
+def vs_validate_checkpoint_header(
+    header: Any,
+    *,
+    expected_header: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    if isinstance(header, Mapping) and header.get("type") != VS_CHECKPOINT_HEADER_TYPE:
+        raise _vs_contract_error(
+            "checkpoint_corrupted", "checkpoint first line is not a header"
+        )
+    try:
+        validated = _vs_streamer.validate_checkpoint_header_v2(header)
+    except _vs_streamer.CheckpointError as exc:
+        raise _vs_contract_error(
+            exc.error_code or "checkpoint_corrupted",
+            str(exc),
+        ) from exc
+    _vs_require_sha256(
+        validated["engine_build_sha256"], field="engine_build_sha256"
+    )
+    case_ids = validated.get("case_ids")
+    if case_ids is not None:
+        if (
+            not isinstance(case_ids, (list, tuple))
+            or not case_ids
+            or not all(isinstance(item, str) and item for item in case_ids)
+            or len(set(case_ids)) != len(case_ids)
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint header case_ids must be unique non-empty strings",
+            )
+        if validated.get("case_ids_sha256") != vs_sha256_text(
+            _vs_canonical_json_text([str(item) for item in case_ids])
+        ):
+            raise _vs_contract_error(
+                "checkpoint_signature_mismatch",
+                "header case_ids_sha256 mismatch",
+            )
+    else:
+        sig_case_ids_sha = (
+            validated["signature"].get("case_ids_sha256")
+            if isinstance(validated.get("signature"), Mapping)
+            else None
+        )
+        try:
+            _vs_require_sha256(
+                sig_case_ids_sha, field="signature.case_ids_sha256"
+            )
+        except VsCheckpointContractError as exc:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "checkpoint header missing case_ids and valid signature.case_ids_sha256",
+            ) from exc
+    if expected_header is not None:
+        expected = vs_validate_checkpoint_header(
+            expected_header, expected_header=None
+        )
+        fields_to_compare: tuple[str, ...] = VS_CHECKPOINT_REQUIRED_HEADER_FIELDS
+        if "case_ids" in expected or "case_ids" in validated:
+            fields_to_compare = (*fields_to_compare, "case_ids")
+        for field in fields_to_compare:
+            if validated.get(field) != expected.get(field):
+                raise _vs_contract_error(
+                    "checkpoint_signature_mismatch",
+                    f"checkpoint header field {field} mismatch on resume",
+                )
+    return validated
+
+
+def vs_rewrite_checkpoint_v2(
+    path: str | os.PathLike[str],
+    header: Mapping[str, Any],
+    batches: Mapping[int, Mapping[str, Any]],
+) -> None:
+    _vs_streamer.rewrite_checkpoint_v2(Path(path), header, batches)
+
+
+def vs_load_checkpoint_v2(
+    path: str | os.PathLike[str],
+    *,
+    expected_header: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    checkpoint_path = Path(path)
+    if not checkpoint_path.is_file():
+        return {
+            "header": None,
+            "batches": {},
+            "trailing_incomplete": False,
+        }
+    try:
+        header, batches, trailing_incomplete = _vs_streamer.parse_checkpoint_v2(
+            checkpoint_path
+        )
+    except _vs_streamer.CheckpointError as exc:
+        raise _vs_contract_error(
+            exc.error_code or "checkpoint_corrupted",
+            str(exc),
+        ) from exc
+    except (OSError, UnicodeDecodeError) as exc:
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            f"checkpoint unreadable/invalid UTF-8: {exc}",
+        ) from exc
+    header = vs_validate_checkpoint_header(
+        header, expected_header=expected_header
+    )
+    for batch_index, payload in batches.items():
+        case_ids_field = payload.get("case_ids")
+        if (
+            not isinstance(case_ids_field, (list, tuple))
+            or not case_ids_field
+            or not all(
+                isinstance(item, str) and item
+                for item in case_ids_field
+            )
+            or len(set(case_ids_field)) != len(case_ids_field)
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"checkpoint batch {batch_index} missing/invalid case_ids",
+            )
+        results = payload.get("results", [])
+        result_case_ids = [
+            str(item.get("case_id"))
+            for item in results
+            if isinstance(item, Mapping)
+        ]
+        if len(result_case_ids) != len(results) or result_case_ids != [
+            str(item) for item in case_ids_field
+        ]:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"checkpoint batch {batch_index} case_ids mismatch",
+            )
+        if (
+            expected_header is not None
+            and isinstance(expected_header.get("case_ids"), (list, tuple))
+        ):
+            expected_cases = set(
+                str(item) for item in expected_header["case_ids"]
+            )
+            if not set(str(item) for item in case_ids_field).issubset(
+                expected_cases
+            ):
+                raise _vs_contract_error(
+                    "checkpoint_signature_mismatch",
+                    f"checkpoint batch {batch_index} case_ids not bound to header",
+                )
+    if trailing_incomplete:
+        vs_rewrite_checkpoint_v2(checkpoint_path, header, batches)
+    return {
+        "header": header,
+        "batches": batches,
+        "trailing_incomplete": trailing_incomplete,
+    }
+
+
+def vs_checkpoint_error_code(exc: BaseException) -> str | None:
+    text = str(exc)
+    for code in VS_CHECKPOINT_ERROR_CODES:
+        if text == code or text.startswith(f"{code}:"):
+            return code
+    for attr in ("error_code", "code"):
+        value = getattr(exc, attr, None)
+        if value in VS_CHECKPOINT_ERROR_CODES:
+            return str(value)
+    return None
+
+
+def _vs_json_safe_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {
+            str(key): _vs_json_safe_value(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_vs_json_safe_value(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return _vs_json_safe_value(value.tolist())
+    if hasattr(value, "tolist") and not isinstance(
+        value, (str, bytes)
+    ):
+        try:
+            return _vs_json_safe_value(value.tolist())
+        except Exception:  # noqa: BLE001
+            pass
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def vs_raw_sidecar_dir(
+    checkpoint_path: str | os.PathLike[str],
+) -> Path:
+    return Path(str(checkpoint_path) + ".raw")
+
+
+def _vs_read_checkpoint_header_identity(
+    checkpoint_path: str | os.PathLike[str] | None,
+) -> tuple[str | None, str | None]:
+    if checkpoint_path is None:
+        return None, None
+    path = Path(checkpoint_path)
+    if not path.is_file():
+        return None, None
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            first_line = handle.readline()
+        header = json.loads(first_line)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None, None
+    if not isinstance(header, Mapping) or header.get("type") != "header":
+        return None, None
+    schema_id = header.get("schema_id")
+    signature = header.get("signature_sha256")
+    return (
+        str(schema_id) if isinstance(schema_id, str) else None,
+        str(signature) if isinstance(signature, str) else None,
+    )
+
+
+def vs_write_raw_sidecar(
+    raw_dir: str | os.PathLike[str],
+    case_id: str,
+    result: Mapping[str, Any],
+    *,
+    checkpoint_path: str | os.PathLike[str] | None = None,
+) -> tuple[Path, dict[str, Any]]:
+    directory = Path(raw_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    safe_result = _vs_json_safe_value(dict(result))
+    result_sha = vs_sha256_text(
+        _vs_canonical_json_text(safe_result)
+    )
+    schema_id, signature_sha = _vs_read_checkpoint_header_identity(
+        checkpoint_path
+    )
+    payload = {
+        "schema_id": VS_RAW_SIDECAR_SCHEMA_ID,
+        "case_id": str(case_id),
+        "checkpoint_schema_id": schema_id,
+        "checkpoint_signature_sha256": signature_sha,
+        "result_sha256": result_sha,
+        "result": safe_result,
+    }
+    sidecar = directory / (
+        vs_sha256_text(str(case_id)) + ".json"
+    )
+    temporary = sidecar.with_name(
+        f".{sidecar.name}.{uuid4().hex}.tmp"
+    )
+    try:
+        with temporary.open("w", encoding="utf-8") as handle:
+            handle.write(
+                _vs_canonical_json_text(payload) + "\n"
+            )
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, sidecar)
+    finally:
+        if temporary.exists():
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+    return sidecar, {
+        "case_id": str(case_id),
+        "filename": sidecar.name,
+        "result_sha256": result_sha,
+    }
+
+
+def vs_update_raw_manifest(
+    raw_dir: str | os.PathLike[str],
+    *,
+    checkpoint_path: str | os.PathLike[str] | None = None,
+    new_entries: Sequence[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    directory = Path(raw_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    manifest_path = directory / VS_RAW_MANIFEST_FILENAME
+    existing_entries: dict[str, dict[str, Any]] = {}
+    schema_id, signature_sha = _vs_read_checkpoint_header_identity(
+        checkpoint_path
+    )
+    if manifest_path.is_file():
+        try:
+            existing = json.loads(
+                manifest_path.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar manifest unreadable: {exc}",
+            ) from exc
+        if not isinstance(existing, Mapping) or existing.get(
+            "schema_id"
+        ) != VS_RAW_MANIFEST_SCHEMA_ID:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest schema mismatch",
+            )
+        if existing.get("checkpoint_signature_sha256") != signature_sha:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest checkpoint signature mismatch",
+            )
+        raw_entries = existing.get("entries")
+        if not isinstance(raw_entries, list) or existing.get(
+            "manifest_sha256"
+        ) != vs_sha256_text(
+            _vs_canonical_json_text(raw_entries)
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest hash mismatch",
+            )
+        for item in raw_entries:
+            if isinstance(item, Mapping) and isinstance(
+                item.get("case_id"), str
+            ):
+                existing_entries[str(item["case_id"])] = dict(item)
+    for entry in new_entries:
+        if not isinstance(entry, Mapping):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest entry invalid",
+            )
+        case_id = str(entry.get("case_id") or "")
+        filename = str(entry.get("filename") or "")
+        digest = str(entry.get("result_sha256") or "")
+        if not case_id or not filename or not re.fullmatch(
+            r"[0-9a-f]{64}", digest
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest entry missing fields",
+            )
+        previous = existing_entries.get(case_id)
+        if previous is not None and previous.get(
+            "result_sha256"
+        ) != digest:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar result mismatch for case {case_id}",
+            )
+        existing_entries[case_id] = {
+            "case_id": case_id,
+            "filename": filename,
+            "result_sha256": digest,
+        }
+    entries = [
+        existing_entries[key] for key in sorted(existing_entries)
+    ]
+    manifest = {
+        "schema_id": VS_RAW_MANIFEST_SCHEMA_ID,
+        "checkpoint_schema_id": schema_id,
+        "checkpoint_signature_sha256": signature_sha,
+        "entries": entries,
+        "manifest_sha256": vs_sha256_text(
+            _vs_canonical_json_text(entries)
+        ),
+    }
+    temporary = manifest_path.with_name(
+        f".{manifest_path.name}.{uuid4().hex}.tmp"
+    )
+    try:
+        with temporary.open("w", encoding="utf-8") as handle:
+            handle.write(
+                _vs_canonical_json_text(manifest) + "\n"
+            )
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, manifest_path)
+    finally:
+        if temporary.exists():
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
+    return manifest
+
+
+def vs_load_raw_sidecars(
+    raw_dir: str | os.PathLike[str],
+    *,
+    checkpoint_path: str | os.PathLike[str] | None = None,
+    expected_signature_sha256: str | None = None,
+) -> tuple[dict[str, dict[str, Any]], str | None]:
+    directory = Path(raw_dir)
+    if not directory.is_dir():
+        return {}, None
+    manifest_path = directory / VS_RAW_MANIFEST_FILENAME
+    sidecar_files = sorted(
+        path
+        for path in directory.iterdir()
+        if path.is_file() and path.name != VS_RAW_MANIFEST_FILENAME
+    )
+    if not sidecar_files and not manifest_path.is_file():
+        return {}, None
+    if not manifest_path.is_file():
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            "raw sidecar manifest missing; refusing unverified .raw sidecars",
+        )
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            f"raw sidecar manifest unreadable: {exc}",
+        ) from exc
+    if not isinstance(manifest, Mapping) or manifest.get(
+        "schema_id"
+    ) != VS_RAW_MANIFEST_SCHEMA_ID:
+        raise _vs_contract_error(
+            "checkpoint_corrupted", "raw sidecar manifest schema mismatch"
+        )
+    entries = manifest.get("entries")
+    if not isinstance(entries, list) or manifest.get(
+        "manifest_sha256"
+    ) != vs_sha256_text(_vs_canonical_json_text(entries)):
+        raise _vs_contract_error(
+            "checkpoint_corrupted", "raw sidecar manifest hash mismatch"
+        )
+    header_schema, header_signature = _vs_read_checkpoint_header_identity(
+        checkpoint_path
+    )
+    if expected_signature_sha256 is None:
+        expected_signature_sha256 = header_signature
+    if expected_signature_sha256 is None and header_signature is not None:
+        expected_signature_sha256 = header_signature
+    manifest_signature = manifest.get("checkpoint_signature_sha256")
+    if (
+        expected_signature_sha256 is not None
+        and manifest_signature != expected_signature_sha256
+    ):
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            "raw sidecar manifest checkpoint signature mismatch",
+        )
+    manifest_schema = manifest.get("checkpoint_schema_id")
+    if (
+        header_schema is not None
+        and manifest_schema is not None
+        and manifest_schema != header_schema
+    ):
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            "raw sidecar manifest checkpoint schema mismatch",
+        )
+    expected_files: set[str] = set()
+    raw_results: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            raise _vs_contract_error(
+                "checkpoint_corrupted", "raw sidecar entry invalid"
+            )
+        case_id = entry.get("case_id")
+        filename = entry.get("filename")
+        result_sha = entry.get("result_sha256")
+        if (
+            not isinstance(case_id, str)
+            or not case_id
+            or not isinstance(filename, str)
+            or not filename
+            or "/" in filename
+            or "\\" in filename
+            or filename == VS_RAW_MANIFEST_FILENAME
+            or not isinstance(result_sha, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", result_sha)
+        ):
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                "raw sidecar manifest entry fields invalid",
+            )
+        if case_id in raw_results:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"duplicate raw sidecar case {case_id}",
+            )
+        expected_files.add(filename)
+        sidecar = directory / filename
+        if not sidecar.is_file():
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar missing for case {case_id}",
+            )
+        try:
+            payload = json.loads(sidecar.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar unreadable for case {case_id}: {exc}",
+            ) from exc
+        if not isinstance(payload, Mapping) or payload.get(
+            "schema_id"
+        ) != VS_RAW_SIDECAR_SCHEMA_ID:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar schema mismatch for case {case_id}",
+            )
+        result = payload.get("result")
+        if not isinstance(result, Mapping) or payload.get(
+            "case_id"
+        ) != case_id or payload.get("result_sha256") != result_sha:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar entry hash mismatch for case {case_id}",
+            )
+        if expected_signature_sha256 is not None and payload.get(
+            "checkpoint_signature_sha256"
+        ) != expected_signature_sha256:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar checkpoint binding mismatch for case {case_id}",
+            )
+        if vs_sha256_text(
+            _vs_canonical_json_text(result)
+        ) != result_sha:
+            raise _vs_contract_error(
+                "checkpoint_corrupted",
+                f"raw sidecar content hash mismatch for case {case_id}",
+            )
+        raw_results[case_id] = dict(result)
+    actual_files = {path.name for path in sidecar_files}
+    if actual_files != expected_files:
+        raise _vs_contract_error(
+            "checkpoint_corrupted",
+            "raw sidecar directory contains missing/unlisted files",
+        )
+    return raw_results, vs_sha256_text(
+        _vs_canonical_json_text(entries)
+    )
 
 
 def _scorer_v2_config_class() -> Any:
@@ -7465,6 +8281,8 @@ def run_hip_ils_docking_batch_pipeline(
     vs_hits_csv_path: str | os.PathLike[str] | None = None,
     enrichment_ready_path: str | os.PathLike[str] | None = None,
     vs_max_new_batches: int | None = None,
+    vs_store_top_pose_coords: bool = False,
+    vs_engine_build_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Run a real multi-ligand GPU HIP ILS batch via one batch entrypoint call.
 
@@ -7495,6 +8313,8 @@ def run_hip_ils_docking_batch_pipeline(
             or vs_max_new_batches < 1
         ):
             raise ValueError("vs_max_new_batches must be a positive integer")
+        if not isinstance(vs_store_top_pose_coords, bool):
+            raise ValueError("vs_store_top_pose_coords must be a bool")
         try:
             streamer_module = importlib.import_module(
                 "betelgeuze_engine_v2.docking.vs_batch_streamer"
@@ -7516,6 +8336,9 @@ def run_hip_ils_docking_batch_pipeline(
     if rescorer_model is not None and rescorer_model not in R4_RESCORER_CHOICES:
         raise ValueError("rescorer_model must be 'r35' or 'r4'")
     resolved_rescorer_model = "r4" if rescorer_model == "r4" else None
+    r4_weights_sha256: str | None = None
+    r4_feature_schema_version: str | None = None
+    r4_weights_path: Path | None = None
     if resolved_rescorer_model == "r4":
         if scorer_version != "v2":
             raise DockingPipelineError(
@@ -7524,6 +8347,11 @@ def run_hip_ils_docking_batch_pipeline(
                 error_code="rescorer_unavailable",
             )
         _load_r4_rescorer_runtime()
+        (
+            r4_weights_sha256,
+            r4_feature_schema_version,
+            r4_weights_path,
+        ) = vs_rescorer_checkpoint_identity("r4")
     if str(search_backend) != "hip_ils":
         raise DockingPipelineError(
             "hip_ils_unavailable: run_hip_ils_docking_batch_pipeline requires "
@@ -7849,6 +8677,7 @@ def run_hip_ils_docking_batch_pipeline(
             )
 
     stream_result: dict[str, Any] | None = None
+    stream_checkpoint_hashes: dict[str, Any] = {}
     if vs_streaming:
         provider_cases_all = [
             {
@@ -7882,44 +8711,89 @@ def run_hip_ils_docking_batch_pipeline(
         ]
         raw_results: dict[str, dict[str, Any]] = {}
         raw_dir = (
-            Path(str(checkpoint_path) + ".raw")
+            vs_raw_sidecar_dir(checkpoint_path)
             if checkpoint_path is not None
             else None
         )
-
-        def _json_safe_value(value: Any) -> Any:
-            if isinstance(value, Mapping):
-                return {
-                    str(key): _json_safe_value(item)
-                    for key, item in value.items()
-                }
-            if isinstance(value, (list, tuple)):
-                return [_json_safe_value(item) for item in value]
-            if hasattr(value, "tolist") and not isinstance(
-                value, (str, bytes)
+        raw_manifest_sha256: str | None = None
+        if raw_dir is not None and raw_dir.exists():
+            if not vs_resume:
+                try:
+                    if raw_dir.is_dir():
+                        shutil.rmtree(raw_dir)
+                    else:
+                        raw_dir.unlink()
+                except OSError as exc:
+                    raise DockingPipelineError(
+                        f"checkpoint_corrupted: unable to reset raw sidecars for non-resumed run: {exc}",
+                        error_code="checkpoint_corrupted",
+                    ) from exc
+            else:
+                try:
+                    raw_results, raw_manifest_sha256 = vs_load_raw_sidecars(
+                        raw_dir, checkpoint_path=checkpoint_path
+                    )
+                except Exception as exc:  # noqa: BLE001 - fail closed raw mismatch
+                    code = (
+                        vs_checkpoint_error_code(exc)
+                        or "checkpoint_corrupted"
+                    )
+                    raise DockingPipelineError(
+                        f"{code}: raw sidecar integrity failure: {exc}",
+                        error_code=code,
+                    ) from exc
+        ligand_manifest_pairs: list[tuple[str, str]] = []
+        for record_index in prepared_indices:
+            record = records[record_index]
+            case_id = str(record.get("job_id") or "")
+            digest = (record.get("inputs_sha256") or {}).get("ligand")
+            if not isinstance(digest, str) or not re.fullmatch(
+                r"[0-9a-f]{64}", digest
             ):
-                try:
-                    return _json_safe_value(value.tolist())
-                except Exception:  # noqa: BLE001
-                    pass
-            if isinstance(
-                value, (str, int, float, bool)
-            ) or value is None:
-                return value
-            return str(value)
+                ligand_file = Path(
+                    str(record["context"]["ligand_file"])
+                )
+                if not ligand_file.is_file():
+                    raise DockingPipelineError(
+                        "hip_ils_unavailable: ligand content hash missing "
+                        f"for case {case_id}; fail-closed",
+                        error_code="hip_ils_unavailable",
+                    )
+                digest = vs_sha256_file(ligand_file)
+            ligand_manifest_pairs.append((case_id, digest))
+        ligand_manifest_sha256 = vs_ligand_manifest_sha256(
+            ligand_manifest_pairs
+        )
+        pocket_center = [
+            float(value)
+            for value in pocket_definition.get("center", [])
+        ]
+        pocket_size = [
+            float(value)
+            for value in pocket_definition.get("size", [])
+        ]
+        stream_pocket = {
+            "center": pocket_center,
+            "size": pocket_size,
+        }
+        pocket_sha256 = vs_canonical_pocket_sha256(stream_pocket)
+        engine_build_sha256 = vs_compute_engine_build_sha256(
+            vs_engine_build_sha256,
+            streamer_module=streamer_module,
+        )
+        stream_checkpoint_hashes = {
+            "checkpoint_schema_id": VS_CHECKPOINT_SCHEMA_ID,
+            "checkpoint_format_version": VS_CHECKPOINT_FORMAT_VERSION,
+            "receptor_sha256": receptor_sha256,
+            "ligand_manifest_sha256": ligand_manifest_sha256,
+            "pocket_sha256": pocket_sha256,
+            "engine_build_sha256": engine_build_sha256,
+            "rescorer_weights_sha256": r4_weights_sha256,
+            "feature_schema_version": r4_feature_schema_version,
+            "store_top_pose_coords": bool(vs_store_top_pose_coords),
+            "raw_sidecar_manifest_sha256": raw_manifest_sha256,
+        }
 
-        if raw_dir is not None and raw_dir.is_dir():
-            for sidecar in sorted(raw_dir.glob("*.json")):
-                try:
-                    payload = json.loads(sidecar.read_text(encoding="utf-8"))
-                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-                    continue
-                if not isinstance(payload, Mapping):
-                    continue
-                case_id = str(payload.get("case_id") or "")
-                result_payload = payload.get("result")
-                if case_id and isinstance(result_payload, Mapping):
-                    raw_results[case_id] = dict(result_payload)
         provider_module = importlib.import_module(HIP_ILS_PROVIDER_MODULE)
         original_execute = getattr(
             provider_module, "execute_prepared_hip_ils", None
@@ -7933,45 +8807,94 @@ def run_hip_ils_docking_batch_pipeline(
                 if isinstance(output, Mapping)
                 else []
             )
+            new_entries: list[dict[str, Any]] = []
             for meta, result_item in zip(metas, results):
                 case_id = str(
                     meta.get("case_id") if isinstance(meta, Mapping) else ""
                 )
                 if not case_id or not isinstance(result_item, Mapping):
                     continue
-                safe_result = _json_safe_value(dict(result_item))
+                safe_result = _vs_json_safe_value(dict(result_item))
                 raw_results[case_id] = safe_result
                 if raw_dir is not None:
-                    raw_dir.mkdir(parents=True, exist_ok=True)
-                    sidecar = raw_dir / (
-                        sha256(case_id.encode("utf-8")).hexdigest() + ".json"
-                    )
-                    temporary = sidecar.with_name(
-                        f".{sidecar.name}.{uuid4().hex}.tmp"
-                    )
                     try:
-                        temporary.write_text(
-                            json.dumps(
-                                {
-                                    "case_id": case_id,
-                                    "result": safe_result,
-                                },
-                                ensure_ascii=False,
-                                sort_keys=True,
-                                allow_nan=False,
-                            )
-                            + "\n",
-                            encoding="utf-8",
+                        _sidecar, entry = vs_write_raw_sidecar(
+                            raw_dir,
+                            case_id,
+                            safe_result,
+                            checkpoint_path=checkpoint_path,
                         )
-                        os.replace(temporary, sidecar)
-                    finally:
-                        if temporary.exists():
-                            try:
-                                temporary.unlink()
-                            except OSError:
-                                pass
+                        new_entries.append(entry)
+                    except Exception as exc:  # noqa: BLE001 - fail closed
+                        code = (
+                            vs_checkpoint_error_code(exc)
+                            or "checkpoint_corrupted"
+                        )
+                        raise DockingPipelineError(
+                            f"{code}: raw sidecar write failure: {exc}",
+                            error_code=code,
+                        ) from exc
+            if raw_dir is not None and new_entries:
+                try:
+                    vs_update_raw_manifest(
+                        raw_dir,
+                        checkpoint_path=checkpoint_path,
+                        new_entries=new_entries,
+                    )
+                except Exception as exc:  # noqa: BLE001 - fail closed
+                    code = (
+                        vs_checkpoint_error_code(exc)
+                        or "checkpoint_corrupted"
+                    )
+                    raise DockingPipelineError(
+                        f"{code}: raw sidecar manifest failure: {exc}",
+                        error_code=code,
+                    ) from exc
             return output
 
+        def _stream_filtered_kwargs(
+            callable_obj: Any,
+            values: Mapping[str, Any],
+        ) -> dict[str, Any]:
+            return {
+                key: value
+                for key, value in values.items()
+                if _callable_accepts_keyword(callable_obj, key)
+            }
+
+        stream_kwargs: dict[str, Any] = {
+            "batch_size": int(vs_batch_size),
+            "exhaustiveness": int(ils_exhaustiveness),
+            "mc_steps": int(ils_mc_steps),
+            "n_polish": int(ils_n_polish),
+            "cluster_rmsd": 1.0,
+            "master_seed": int(SEARCH_SEED),
+            "grid_spacing": float(ils_grid_spacing),
+            "grid_margin": 3.0,
+            "grid_precision": str(grid_precision),
+            "thread_count": int(eff_threads),
+            "checkpoint_path": checkpoint_path,
+            "resume": bool(vs_resume),
+            "max_new_batches": vs_max_new_batches,
+            "store_top_k": max(1, int(top_k)),
+            "receptor_sha256": receptor_sha256,
+            "receptor_path": str(receptor_file),
+            "pocket": stream_pocket,
+            "pocket_sha256": pocket_sha256,
+            "ligand_manifest_sha256": ligand_manifest_sha256,
+            "engine_build_sha256": engine_build_sha256,
+            "store_top_pose_coords": bool(vs_store_top_pose_coords),
+        }
+        if r4_weights_path is not None:
+            stream_kwargs["rescorer_r4_weights_path"] = str(
+                r4_weights_path
+            )
+            stream_kwargs["feature_schema_version"] = (
+                r4_feature_schema_version
+            )
+        streamer_callable = getattr(
+            streamer_module, "stream_vs_batch", None
+        )
         try:
             with _VS_STREAM_PROVIDER_LOCK:
                 if callable(original_execute):
@@ -7981,22 +8904,11 @@ def run_hip_ils_docking_batch_pipeline(
                         _capture_execute,
                     )
                 try:
-                    stream_result = streamer_module.stream_vs_batch(
+                    stream_result = streamer_callable(
                         provider_cases_all,
-                        batch_size=int(vs_batch_size),
-                        exhaustiveness=int(ils_exhaustiveness),
-                        mc_steps=int(ils_mc_steps),
-                        n_polish=int(ils_n_polish),
-                        cluster_rmsd=1.0,
-                        master_seed=int(SEARCH_SEED),
-                        grid_spacing=float(ils_grid_spacing),
-                        grid_margin=3.0,
-                        grid_precision=str(grid_precision),
-                        thread_count=int(eff_threads),
-                        checkpoint_path=checkpoint_path,
-                        resume=bool(vs_resume),
-                        max_new_batches=vs_max_new_batches,
-                        store_top_k=max(1, int(top_k)),
+                        **_stream_filtered_kwargs(
+                            streamer_callable, stream_kwargs
+                        ),
                     )
                 finally:
                     if callable(original_execute):
@@ -8006,6 +8918,12 @@ def run_hip_ils_docking_batch_pipeline(
                             original_execute,
                         )
         except Exception as exc:  # noqa: BLE001 - fail closed
+            code = vs_checkpoint_error_code(exc)
+            if code is not None:
+                raise DockingPipelineError(
+                    f"{code}: VS batch streamer checkpoint error: {exc}",
+                    error_code=code,
+                ) from exc
             raise DockingPipelineError(
                 "hip_ils_unavailable: VS batch streamer failed: "
                 f"{type(exc).__name__}: {exc}; fail-closed; no CPU fallback",
@@ -8017,6 +8935,31 @@ def run_hip_ils_docking_batch_pipeline(
                 "non-mapping result; fail-closed",
                 error_code="hip_ils_unavailable",
             )
+        if raw_dir is not None and raw_dir.is_dir():
+            try:
+                validated_raw, raw_manifest_sha256 = (
+                    vs_load_raw_sidecars(
+                        raw_dir,
+                        checkpoint_path=checkpoint_path,
+                        expected_signature_sha256=stream_result.get(
+                            "signature_sha256"
+                        ),
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001 - fail closed
+                code = (
+                    vs_checkpoint_error_code(exc)
+                    or "checkpoint_corrupted"
+                )
+                raise DockingPipelineError(
+                    f"{code}: raw sidecar verification failure: {exc}",
+                    error_code=code,
+                ) from exc
+            if validated_raw:
+                raw_results = validated_raw
+            stream_checkpoint_hashes[
+                "raw_sidecar_manifest_sha256"
+            ] = raw_manifest_sha256
         stream_by_case = {
             str(record.get("case_id")): dict(record)
             for record in stream_result.get("results", [])
@@ -8208,6 +9151,7 @@ def run_hip_ils_docking_batch_pipeline(
                 "effective_batch_size": stream_result.get(
                     "effective_batch_size"
                 ),
+                **stream_checkpoint_hashes,
             },
         )
         provider_batch_info.update(
@@ -8233,6 +9177,7 @@ def run_hip_ils_docking_batch_pipeline(
                 "hits": list(stream_meta["hits"]),
                 "checkpoint_path": stream_meta["checkpoint_path"],
                 "checkpoint_sha256": stream_meta["checkpoint_sha256"],
+                **stream_checkpoint_hashes,
                 "vs_streaming": stream_meta,
             }
         )
