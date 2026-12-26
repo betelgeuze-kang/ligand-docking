@@ -1,0 +1,519 @@
+{
+  "G4_STATUS": "BLOCKED",
+  "G6_STATUS": "BLOCKED",
+  "STAGE2_TRAINING_AUTHORIZED": false,
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "cohort_diversity_contract": {
+    "cluster_attribution_policy": "binding_chain_anchored_5A_heavy_atom",
+    "hard_min_independent_clusters": 100,
+    "max_complexes_per_independent_cluster": 1,
+    "multi_cluster_interface_leakage_rule": "union_fail_closed_all_contacting_clusters",
+    "target_independent_clusters": 150
+  },
+  "frozen_structural_and_ligand_invariants": {
+    "allow_altloc": false,
+    "allow_covalent_struct_conn": false,
+    "complete_ccd_heavy_atoms_required": true,
+    "exptl_method": "X-RAY DIFFRACTION",
+    "heavy_atoms_max": 60,
+    "heavy_atoms_min": 10,
+    "mw_max_da": 750.0,
+    "mw_min_da": 150.0,
+    "occupancy_exact": 1.0,
+    "posebusters_configs": [
+      "dock",
+      "redock"
+    ],
+    "posebusters_pass_rate_required": 1.0,
+    "posebusters_version": "0.3.1",
+    "r_free_max": 0.28,
+    "require_fully_specified_stereo": true,
+    "require_single_fragment": true,
+    "resolution_max_angstrom": 2.5,
+    "rotatable_bonds_max": 15,
+    "rotatable_bonds_min": 0,
+    "single_binding_site_required": true,
+    "v1_alignment": "IDENTICAL_OR_TIGHTER_THAN_PROTOCOL_V1"
+  },
+  "frozen_zero_leakage_invariants": {
+    "binding_site_alignment_mode": "gapped_qaln_taln_residue_level",
+    "binding_site_contact_cutoff_angstrom": 5.0,
+    "binding_site_seq_identity_max": 0.4,
+    "exact_inchikey_overlap_allowed": 0,
+    "exact_pdb_overlap_allowed": 0,
+    "exact_smiles_overlap_allowed": 0,
+    "full_chain_canonical_span_rule": "min(qcov,tcov)>=0.80",
+    "full_chain_mandatory_sensitivity_analyses": [
+      "Span A (max-directional span coverage >=0.80)",
+      "local fident>=0.30"
+    ],
+    "full_chain_primary_span_rule": "Span B (bidirectional min(qcov,tcov)>=0.80)",
+    "full_chain_seq_identity_max": 0.3,
+    "g4_exclusion_scope_governing": "strict_current_g4_scope",
+    "g4_exclusion_scope_sensitivity": "verified_g4_scope",
+    "ligand_ecfp4_morgan_radius": 2,
+    "ligand_ecfp4_nbits": 2048,
+    "ligand_ecfp4_tanimoto_max": 0.85,
+    "mmseqs2_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+    "mmseqs2_version": "15-6f452",
+    "prior_cohorts_excluded": [
+      "R3.5-train-4269",
+      "Cluster-Val-534",
+      "CASF-2016-285",
+      "CASF-85",
+      "PoseBusters-120",
+      "PB-Unseen-100",
+      "Sealed-R3-180",
+      "Sealed-R4-Drug-120",
+      "LIT-PCBA-10",
+      "G4-BindingDB-pool"
+    ],
+    "require_p4_train_cross_leakage_gate_before_lock1": true,
+    "v1_alignment": "IDENTICAL_OR_TIGHTER_THAN_PROTOCOL_V1"
+  },
+  "generated_at_utc": "2026-12-26T18:11:40Z",
+  "locked_v1_exists": false,
+  "protocol_sha256": "ea65176a5e5e401003ad3859656a5ac0de5ad33a50095b72ee3d856548a04c34",
+  "protocol_version": "2.0.0-draft",
+  "require_lock1_freeze_before_r41_training": true,
+  "schema_id": "betelgeuze.sealed_r5_protocol_v2_contract/1.0.0",
+  "single_shot_lock2_auto_demotion": true,
+  "single_shot_lock2_auto_demotion_target": "historical_holdout_reassessment",
+  "stage": "STEP11_STAGE2_SEALED_R5_PROTOCOL_V2_CONTRACT",
+  "stage1_5_findings_resolution": {
+    "P1-02": {
+      "family_wise_alpha": 0.05,
+      "finding": "Primary vs multiplicity-corrected secondary statistical families were not pre-registered.",
+      "multiple_testing_correction": "holm_bonferroni",
+      "primary_endpoint": "1_complex_per_independent_binding_chain_cluster_top1_pb_valid_rmsd_le_2A",
+      "primary_endpoint_count": 1,
+      "resolution": "Single primary endpoint with zero multiple-testing penalty; secondary endpoint family controlled by Holm-Bonferroni at FWER 0.05."
+    },
+    "P1-04": {
+      "discordance_rate_grid": [
+        0.15,
+        0.2,
+        0.25,
+        0.3
+      ],
+      "finding": "Cluster-unit power/MDE for the Sealed-R5 clustered design was not reported.",
+      "implemented_by": "compute_mcnemar_power_and_mde",
+      "n_clusters_grid": [
+        100,
+        150,
+        180
+      ],
+      "resolution": "Cluster-unit primary analysis with exact McNemar power/MDE grid over N=100,150,180 independent clusters and discordance rates 0.15/0.20/0.25/0.30.",
+      "target_power": 0.8
+    },
+    "P2-01": {
+      "binding_site_contact_cutoff_angstrom": 5.0,
+      "cluster_attribution_policy": "binding_chain_anchored_5A_heavy_atom",
+      "finding": "Multi-cluster PDB attribution by lexicographic first target hash lacks biological binding-chain representativeness.",
+      "implemented_by": "assign_binding_chain_cluster",
+      "multi_cluster_interface_leakage_rule": "union_fail_closed_all_contacting_clusters",
+      "resolution": "Pre-register binding-chain-anchored 5 A heavy-atom cluster attribution with deterministic contact-based tie-break and fail-closed union leakage audit over all contacting clusters."
+    }
+  },
+  "stage2_training_authorized": false,
+  "statistical_analysis_plan": {
+    "affinity_kd_ki_pooling_prohibited": true,
+    "exploratory_only_claims_prohibited": true,
+    "family_wise_alpha": 0.05,
+    "mde_alpha": 0.05,
+    "mde_delta_grid_percent_points": [
+      5.0,
+      8.0,
+      10.0,
+      12.0,
+      15.0
+    ],
+    "mde_discordance_rate_grid": [
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "mde_discordance_sensitivity_grid": {
+      "100": {
+        "0.15": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 15,
+          "exact_enumeration_delta_fraction": 0.102848579003,
+          "exact_enumeration_delta_percent_points": 10.284858,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.108504796041,
+          "normal_approximation_delta_percent_points": 10.85048,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 20,
+          "exact_enumeration_delta_fraction": 0.11948817567,
+          "exact_enumeration_delta_percent_points": 11.948818,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.125290546406,
+          "normal_approximation_delta_percent_points": 12.529055,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 25,
+          "exact_enumeration_delta_fraction": 0.134840742384,
+          "exact_enumeration_delta_percent_points": 13.484074,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.140079089351,
+          "normal_approximation_delta_percent_points": 14.007909,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 30,
+          "exact_enumeration_delta_fraction": 0.149440015257,
+          "exact_enumeration_delta_percent_points": 14.944002,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.153448954144,
+          "normal_approximation_delta_percent_points": 15.344895,
+          "target_power": 0.8
+        }
+      },
+      "150": {
+        "0.15": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 22,
+          "exact_enumeration_delta_fraction": 0.095276282256,
+          "exact_enumeration_delta_percent_points": 9.527628,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.089594886588,
+          "normal_approximation_delta_percent_points": 8.959489,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 30,
+          "exact_enumeration_delta_fraction": 0.099626676838,
+          "exact_enumeration_delta_percent_points": 9.962668,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.102299302763,
+          "normal_approximation_delta_percent_points": 10.22993,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 38,
+          "exact_enumeration_delta_fraction": 0.115483719765,
+          "exact_enumeration_delta_percent_points": 11.548372,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.113619144726,
+          "normal_approximation_delta_percent_points": 11.361914,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 45,
+          "exact_enumeration_delta_fraction": 0.127138529542,
+          "exact_enumeration_delta_percent_points": 12.713853,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.125290546406,
+          "normal_approximation_delta_percent_points": 12.529055,
+          "target_power": 0.8
+        }
+      },
+      "180": {
+        "0.15": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 27,
+          "exact_enumeration_delta_fraction": 0.086193222574,
+          "exact_enumeration_delta_percent_points": 8.619322,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.080874699944,
+          "normal_approximation_delta_percent_points": 8.08747,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 36,
+          "exact_enumeration_delta_fraction": 0.096512438332,
+          "exact_enumeration_delta_percent_points": 9.651244,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.093386059567,
+          "normal_approximation_delta_percent_points": 9.338606,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 45,
+          "exact_enumeration_delta_fraction": 0.105948774619,
+          "exact_enumeration_delta_percent_points": 10.594877,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.104408788671,
+          "normal_approximation_delta_percent_points": 10.440879,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 54,
+          "exact_enumeration_delta_fraction": 0.114863431262,
+          "exact_enumeration_delta_percent_points": 11.486343,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.114374097514,
+          "normal_approximation_delta_percent_points": 11.43741,
+          "target_power": 0.8
+        }
+      }
+    },
+    "mde_n_clusters_grid": [
+      100,
+      150,
+      180
+    ],
+    "mde_target_power": 0.8,
+    "multiple_testing_correction": "holm_bonferroni",
+    "post_hoc_subgroup_promotion_prohibited": true,
+    "power_analysis_unit": "one complex per independent binding-chain cluster",
+    "power_and_mde_grid": {
+      "100": {
+        "alpha": 0.05,
+        "alternative_model": "K ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) with m = round(n_clusters * discordance_rate); exact two-sided McNemar rejection region at level alpha",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_rate": 0.25,
+        "discordant_pairs_m": 25,
+        "mde": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 25,
+          "exact_enumeration_delta_fraction": 0.134840742384,
+          "exact_enumeration_delta_percent_points": 13.484074,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.140079089351,
+          "normal_approximation_delta_percent_points": 14.007909,
+          "target_power": 0.8
+        },
+        "n_clusters": 100,
+        "power_by_delta": [
+          {
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.154757175259,
+            "normal_approximation_power": 0.170075045753,
+            "p_b_only_given_discordant": 0.6
+          },
+          {
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.344028733043,
+            "normal_approximation_power": 0.359622486261,
+            "p_b_only_given_discordant": 0.66
+          },
+          {
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.511866648452,
+            "normal_approximation_power": 0.516005273976,
+            "p_b_only_given_discordant": 0.7
+          },
+          {
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.685828909538,
+            "normal_approximation_power": 0.670050992883,
+            "p_b_only_given_discordant": 0.74
+          },
+          {
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.89087723306,
+            "normal_approximation_power": 0.850838768327,
+            "p_b_only_given_discordant": 0.8
+          }
+        ],
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      },
+      "150": {
+        "alpha": 0.05,
+        "alternative_model": "K ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) with m = round(n_clusters * discordance_rate); exact two-sided McNemar rejection region at level alpha",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_rate": 0.25,
+        "discordant_pairs_m": 38,
+        "mde": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 38,
+          "exact_enumeration_delta_fraction": 0.115483719765,
+          "exact_enumeration_delta_percent_points": 11.548372,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.113619144726,
+          "normal_approximation_delta_percent_points": 11.361914,
+          "target_power": 0.8
+        },
+        "n_clusters": 150,
+        "power_by_delta": [
+          {
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.186735580992,
+            "normal_approximation_power": 0.234292500649,
+            "p_b_only_given_discordant": 0.6
+          },
+          {
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.450147032515,
+            "normal_approximation_power": 0.505087905574,
+            "p_b_only_given_discordant": 0.66
+          },
+          {
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.658676143217,
+            "normal_approximation_power": 0.693506844087,
+            "p_b_only_given_discordant": 0.7
+          },
+          {
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.834432855329,
+            "normal_approximation_power": 0.841092126008,
+            "p_b_only_given_discordant": 0.74
+          },
+          {
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.971207893917,
+            "normal_approximation_power": 0.958954863387,
+            "p_b_only_given_discordant": 0.8
+          }
+        ],
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      },
+      "180": {
+        "alpha": 0.05,
+        "alternative_model": "K ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) with m = round(n_clusters * discordance_rate); exact two-sided McNemar rejection region at level alpha",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_rate": 0.25,
+        "discordant_pairs_m": 45,
+        "mde": {
+          "alpha": 0.05,
+          "discordant_pairs_m": 45,
+          "exact_enumeration_delta_fraction": 0.105948774619,
+          "exact_enumeration_delta_percent_points": 10.594877,
+          "exact_enumeration_power_at_mde": 0.8,
+          "normal_approximation_delta_fraction": 0.104408788671,
+          "normal_approximation_delta_percent_points": 10.440879,
+          "target_power": 0.8
+        },
+        "n_clusters": 180,
+        "power_by_delta": [
+          {
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.225174147823,
+            "normal_approximation_power": 0.268661823664,
+            "p_b_only_given_discordant": 0.6
+          },
+          {
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.531770350548,
+            "normal_approximation_power": 0.574056966547,
+            "p_b_only_given_discordant": 0.66
+          },
+          {
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.74621569007,
+            "normal_approximation_power": 0.765259320202,
+            "p_b_only_given_discordant": 0.7
+          },
+          {
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.899253503044,
+            "normal_approximation_power": 0.896160722667,
+            "p_b_only_given_discordant": 0.74
+          },
+          {
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.988995453261,
+            "normal_approximation_power": 0.980536531605,
+            "p_b_only_given_discordant": 0.8
+          }
+        ],
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      }
+    },
+    "primary_comparator_baseline": "smina --cpu 4",
+    "primary_endpoint": "1_complex_per_independent_binding_chain_cluster_top1_pb_valid_rmsd_le_2A",
+    "primary_endpoint_alpha": 0.05,
+    "primary_endpoint_count": 1,
+    "primary_endpoint_description": "Paired top-1 success (PoseBusters-valid and symmetry-corrected heavy-atom RMSD <= 2.0 A) on ONE complex per independent binding-chain cluster (N clusters).",
+    "primary_endpoint_test": "exact_two_sided_mcnemar",
+    "primary_endpoints": [
+      "1_complex_per_independent_binding_chain_cluster_top1_pb_valid_rmsd_le_2A"
+    ],
+    "primary_multiple_testing_adjustment": "none_single_primary_endpoint",
+    "primary_multiple_testing_penalty": 0.0,
+    "secondary_endpoint_count": 5,
+    "secondary_endpoints_family": [
+      "top3_pb_valid_rmsd_le_2A",
+      "cluster_macro_top1_rate",
+      "paired_cluster_bootstrap_95ci",
+      "single_cluster_pocket_only_sensitivity",
+      "ligand_flexibility_and_mw_strata"
+    ]
+  },
+  "status": "DRAFT_AWAITING_OWNER_APPROVAL",
+  "supersedes_v1_only_upon_owner_approval": true,
+  "temporal_window_policy": {
+    "allowed_candidate_windows": [
+      "2025-01-01",
+      "2024-01-01",
+      "2023-01-01",
+      "2022-01-01"
+    ],
+    "provisional_default_window_start_utc": "2023-01-01T00:00:00Z",
+    "provisional_pending_w1_feasibility_sync": true,
+    "rationale": "Protocol v1's frozen temporal cutoff (initial_release_date >= 2025-01-01T00:00:00Z) yields at most 66 independent span clusters under the strict current G4 scope (single-policy maximum Span B; 68 under the evaluated-policy union and 0 officially sealed because the hard minimum was not met). Adding the 2024 calendar year yields at most 65 novel prefilter-passing clusters in the Stage 1.5 metadata/sequence-only sensitivity (actual structure-level yield is not asserted). Therefore 2025 + 2024 alone has upper bound 66 + 65 = 131 < 150 target independent clusters (shortfall 19), which mathematically cannot satisfy N >= 150 even under 100% net pass rate. The provisional default window start is therefore extended to 2023-01-01T00:00:00Z, pending W1 feasibility sync and explicit owner approval; the window is open-ended after the start.",
+    "rcsb_release_date_field": "rcsb_accession_info.initial_release_date",
+    "window_end_utc": null,
+    "window_feasibility_bounds": {
+      "conclusion": "66 + 65 = 131 < 150: 2025 plus 2024 alone cannot satisfy N >= 150 independent clusters; provisional 2023-01-01 window start requires W1 feasibility sync and owner approval.",
+      "post_2024_max_novel_prefilter_passing_clusters": 65,
+      "post_2025_max_independent_clusters": 66,
+      "post_2025_plus_2024_upper_bound_clusters": 131,
+      "shortfall_vs_target": 19,
+      "target_independent_clusters": 150
+    },
+    "window_start_utc": "2023-01-01T00:00:00Z"
+  },
+  "v1_historical_record_preserved": true,
+  "v1_reference_doc": "docs/protocols/SEALED_R5_PREREGISTRATION.md",
+  "v2_spec_doc": "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
+  "vault_sealed": false
+}
