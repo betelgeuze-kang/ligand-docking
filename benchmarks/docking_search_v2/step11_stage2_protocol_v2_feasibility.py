@@ -22,12 +22,13 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Collection, Iterable, Mapping, Sequence
 
 _MODULE_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _MODULE_DIR.parents[1]
@@ -87,23 +88,76 @@ GRAPHQL_URL = "https://data.rcsb.org/graphql"
 TARGET_INDEPENDENT_CLUSTERS = 150
 HARD_MIN_INDEPENDENT_CLUSTERS = 100
 HARD_MIN_SAFETY_MARGIN = 0.20
-YEAR_RANGE = (2021, 2022, 2023, 2024, 2025)
-CORE_WINDOW_ORDER = ("2025_only", "2024_2025", "2023_2025", "2022_2025")
-WINDOW_ORDER = CORE_WINDOW_ORDER + ("2021_2025",)
+YEAR_RANGE = (2021, 2022, 2023, 2024, 2025, 2026)
+CALENDAR_YEAR_RANGE = (2021, 2022, 2023, 2024, 2025)
+SNAPSHOT_YEARS = (2025, 2026)
+CALENDAR_WINDOW_ORDER = (
+    "2025_calendar_only",
+    "2024_2025_calendar",
+    "2023_2025_calendar",
+    "2022_2025_calendar",
+    "2021_2025_calendar",
+)
+SNAPSHOT_WINDOW_ORDER = (
+    "2026_snapshot_only",
+    "2025_2026_snapshot",
+    "2024_2026_snapshot",
+    "2023_2026_snapshot",
+    "2022_2026_snapshot",
+    "2021_2026_snapshot",
+)
+WINDOW_ORDER = CALENDAR_WINDOW_ORDER + SNAPSHOT_WINDOW_ORDER
 WINDOW_YEARS = {
-    "2025_only": (2025,),
-    "2024_2025": (2024, 2025),
-    "2023_2025": (2023, 2024, 2025),
-    "2022_2025": (2022, 2023, 2024, 2025),
-    "2021_2025": (2021, 2022, 2023, 2024, 2025),
+    # True calendar-bounded windows: 2026 entries are excluded.
+    "2025_calendar_only": (2025,),
+    "2024_2025_calendar": (2024, 2025),
+    "2023_2025_calendar": (2023, 2024, 2025),
+    "2022_2025_calendar": (2022, 2023, 2024, 2025),
+    "2021_2025_calendar": (2021, 2022, 2023, 2024, 2025),
+    # Snapshot-inclusive windows: include the partial 2026 snapshot cache.
+    "2026_snapshot_only": (2026,),
+    "2025_2026_snapshot": (2025, 2026),
+    "2024_2026_snapshot": (2024, 2025, 2026),
+    "2023_2026_snapshot": (2023, 2024, 2025, 2026),
+    "2022_2026_snapshot": (2022, 2023, 2024, 2025, 2026),
+    "2021_2026_snapshot": (2021, 2022, 2023, 2024, 2025, 2026),
 }
 WINDOW_CUTOFF_LABEL = {
-    "2025_only": "2025-01-01T00:00:00Z",
-    "2024_2025": "2024-01-01T00:00:00Z",
-    "2023_2025": "2023-01-01T00:00:00Z",
-    "2022_2025": "2022-01-01T00:00:00Z",
-    "2021_2025": "2021-01-01T00:00:00Z",
+    "2025_calendar_only": "2025-01-01T00:00:00Z",
+    "2024_2025_calendar": "2024-01-01T00:00:00Z",
+    "2023_2025_calendar": "2023-01-01T00:00:00Z",
+    "2022_2025_calendar": "2022-01-01T00:00:00Z",
+    "2021_2025_calendar": "2021-01-01T00:00:00Z",
+    "2026_snapshot_only": "2026-01-01T00:00:00Z",
+    "2025_2026_snapshot": "2025-01-01T00:00:00Z",
+    "2024_2026_snapshot": "2024-01-01T00:00:00Z",
+    "2023_2026_snapshot": "2023-01-01T00:00:00Z",
+    "2022_2026_snapshot": "2022-01-01T00:00:00Z",
+    "2021_2026_snapshot": "2021-01-01T00:00:00Z",
 }
+WINDOW_KIND = {
+    **{window: "calendar_bounded" for window in CALENDAR_WINDOW_ORDER},
+    **{window: "snapshot_inclusive" for window in SNAPSHOT_WINDOW_ORDER},
+}
+CALENDAR_WINDOW_BY_START_YEAR = {
+    2025: "2025_calendar_only",
+    2024: "2024_2025_calendar",
+    2023: "2023_2025_calendar",
+    2022: "2022_2025_calendar",
+    2021: "2021_2025_calendar",
+}
+SNAPSHOT_WINDOW_BY_START_YEAR = {
+    2026: "2026_snapshot_only",
+    2025: "2025_2026_snapshot",
+    2024: "2024_2026_snapshot",
+    2023: "2023_2026_snapshot",
+    2022: "2022_2026_snapshot",
+    2021: "2021_2026_snapshot",
+}
+CALENDAR_WINDOW_END = "2025-12-31T23:59:59Z"
+RHOS = (0.0, 0.25, 0.50, 0.75, 1.0)
+YIELD_SCENARIOS = ("conservative", "empirical_median", "optimistic")
+TAIL_THRESHOLDS = (100, 120, 150)
 CUTOFF_2025 = "2025-01-01T00:00:00Z"
 YEAR_WINDOWS = {
     2025: {"from": CUTOFF_2025, "to": None},
@@ -1357,6 +1411,92 @@ def _finite_float(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+_ISO_RELEASE_DATE_RE = re.compile(
+    r"^(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})"
+    r"(?:[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$"
+)
+_RELEASE_YEAR_MIN = 1900
+_RELEASE_YEAR_MAX = 2100
+
+
+def extract_release_year_strict(
+    initial_release_date: str | None,
+    *,
+    allowed_years: Collection[int] | None = None,
+) -> int:
+    """Parse ISO-8601 ``YYYY-MM-DD...`` and return the release year.
+
+    Fails closed (``ValueError``) on missing, malformed, calendar-invalid, or
+    out-of-range dates.  When ``allowed_years`` is supplied, the parsed year
+    must also belong to that exact collection (fail-closed temporal routing).
+    """
+    if not isinstance(initial_release_date, str):
+        raise ValueError(
+            f"missing_or_nonstring_initial_release_date:"
+            f"{initial_release_date!r}"
+        )
+    text = initial_release_date.strip()
+    if not text:
+        raise ValueError("missing_initial_release_date")
+    match = _ISO_RELEASE_DATE_RE.match(text)
+    if match is None:
+        raise ValueError(f"malformed_initial_release_date:{initial_release_date!r}")
+    year = int(match.group("year"))
+    month = int(match.group("month"))
+    day = int(match.group("day"))
+    try:
+        datetime.date(year, month, day)
+    except ValueError as exc:
+        raise ValueError(
+            f"invalid_calendar_initial_release_date:{initial_release_date!r}"
+        ) from exc
+    if year < _RELEASE_YEAR_MIN or year > _RELEASE_YEAR_MAX:
+        raise ValueError(f"out_of_range_release_year:{year}")
+    if allowed_years is not None:
+        allowed = {int(value) for value in allowed_years}
+        if year not in allowed:
+            raise ValueError(
+                f"release_year_outside_allowed_years:{year} not in {sorted(allowed)}"
+            )
+    return year
+
+
+def partition_records_by_true_release_year(
+    records: Iterable[Mapping[str, Any]],
+    *,
+    allowed_years: Collection[int] | None = None,
+    declared_year: int | None = None,
+) -> dict[int, list[Mapping[str, Any]]]:
+    """Route records by true ``initial_release_date`` year, fail-closed.
+
+    If ``declared_year`` is given, every record must belong to that exact
+    calendar year (cross-year contamination raises ``ValueError``).  Otherwise
+    every record must parse to a year in ``allowed_years`` and is routed to its
+    true release-year bucket.
+    """
+    allowed = (
+        {int(declared_year)}
+        if declared_year is not None
+        else (None if allowed_years is None else {int(y) for y in allowed_years})
+    )
+    buckets: dict[int, list[Mapping[str, Any]]] = {}
+    for record in records:
+        pdb_id = str(record.get("pdb_id") or record.get("rcsb_id") or "?")
+        try:
+            year = extract_release_year_strict(
+                record.get("initial_release_date"), allowed_years=allowed
+            )
+        except ValueError as exc:
+            if declared_year is not None:
+                raise ValueError(
+                    f"year_contamination:declared={declared_year}:"
+                    f"pdb_id={pdb_id}:{exc}"
+                ) from exc
+            raise
+        buckets.setdefault(year, []).append(record)
+    return buckets
+
+
 def hit_matches_rule(
     hit: Mapping[str, Any],
     rule: str,
@@ -1495,9 +1635,7 @@ def cumulative_window_clusters(
     for item in entries:
         entries_by_year[int(item["year"])].append(str(item["pdb_id"]))
     out: dict[str, Any] = {}
-    for window_name in WINDOW_ORDER:
-        if window_name not in windows:
-            continue
+    for window_name in windows:
         years = set(int(y) for y in windows[window_name])
         candidate_entries = sorted(
             pdb_id
@@ -1534,6 +1672,158 @@ def cluster_success_probability(k: int, p_entry: float) -> float:
     if p == 1.0:
         return 1.0
     return 1.0 - (1.0 - p) ** k
+
+
+def cluster_survival_prob_betabinomial(
+    k: int, p_entry: float, rho: float
+) -> float:
+    """Exact Beta-Binomial within-cluster survival probability.
+
+    Models exchangeable entries inside a sequence cluster with marginal
+    per-entry pass probability ``p_entry`` and intra-cluster correlation
+    ``rho``:
+
+    * ``rho == 0``: independent entries, ``1 - (1 - p_entry) ** k``.
+    * ``rho == 1``: perfect correlation, cluster survives iff picked, ``p_entry``.
+    * ``0 < rho < 1``: Beta-Binomial with
+      ``alpha = p * (1 - rho) / rho`` and
+      ``beta = (1 - p) * (1 - rho) / rho``;
+      ``P(0 passes) = prod_{j=0}^{k-1} (beta + j) / (alpha + beta + j)``,
+      so survival is ``1 - P(0 passes)``.
+    """
+    if isinstance(k, bool) or not isinstance(k, int):
+        if isinstance(k, float) and math.isfinite(k) and int(k) == k:
+            k = int(k)
+        else:
+            raise ValueError(f"invalid_cluster_size:{k}")
+    if k < 1:
+        raise ValueError(f"invalid_cluster_size:{k}")
+    if isinstance(p_entry, bool):
+        raise ValueError(f"invalid_p_entry:{p_entry}")
+    if isinstance(rho, bool):
+        raise ValueError(f"invalid_rho:{rho}")
+    try:
+        p = float(p_entry)
+        r = float(rho)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"invalid_betabinomial_parameters:p={p_entry},rho={rho}"
+        ) from exc
+    if not math.isfinite(p) or p < 0.0 or p > 1.0:
+        raise ValueError(f"invalid_p_entry:{p_entry}")
+    if not math.isfinite(r) or r < 0.0 or r > 1.0:
+        raise ValueError(f"invalid_rho:{rho}")
+    if k == 1:
+        return p
+    if r == 0.0:
+        if p == 0.0:
+            return 0.0
+        if p == 1.0:
+            return 1.0
+        return 1.0 - (1.0 - p) ** k
+    if r == 1.0:
+        return p
+    alpha = p * (1.0 - r) / r
+    beta = (1.0 - p) * (1.0 - r) / r
+    if beta == 0.0:
+        return 1.0
+    if alpha == 0.0:
+        return 0.0
+    p_all_fail = 1.0
+    for j in range(k):
+        p_all_fail *= (beta + j) / (alpha + beta + j)
+    return 1.0 - p_all_fail
+
+
+def exact_poisson_binomial_summary(
+    cluster_probs: Sequence[float],
+) -> dict[str, Any]:
+    """Deterministic exact Poisson-Binomial PMF convolution + summary.
+
+    ``cluster_probs`` are independent cluster-survival probabilities
+    ``q_i = P(Y_i = 1)``; the number of realized independent clusters is
+    ``K = sum_i Y_i``.  The full PMF is computed by exact dynamic-programming
+    convolution (no Monte Carlo noise).  Discrete quantiles are the smallest
+    integer ``k`` with ``P(K <= k) >= target``.
+    """
+    probs: list[float] = []
+    for index, value in enumerate(cluster_probs):
+        if isinstance(value, bool):
+            raise ValueError(f"invalid_cluster_probability_at_{index}:{value!r}")
+        try:
+            q = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"invalid_cluster_probability_at_{index}:{value!r}"
+            ) from exc
+        if not math.isfinite(q) or q < 0.0 or q > 1.0:
+            raise ValueError(
+                f"invalid_cluster_probability_at_{index}:{value!r}"
+            )
+        probs.append(q)
+    n_clusters = len(probs)
+    pmf: list[float] = [1.0]
+    for q in probs:
+        if q == 0.0:
+            pmf.append(0.0)
+            continue
+        if q == 1.0:
+            pmf = [0.0] + pmf
+            continue
+        nq = 1.0 - q
+        new = [0.0] * (len(pmf) + 1)
+        new[0] = pmf[0] * nq
+        for k in range(1, len(pmf)):
+            new[k] = pmf[k] * nq + pmf[k - 1] * q
+        new[len(pmf)] = pmf[-1] * q
+        pmf = new
+    # Guard exact-PMF numerical hygiene without changing deterministic values.
+    pmf_sum = sum(pmf)
+    cdf: list[float] = []
+    running = 0.0
+    for value in pmf:
+        running += value
+        cdf.append(running)
+
+    def _discrete_quantile(target: float) -> int:
+        if n_clusters == 0:
+            return 0
+        if target <= 0.0:
+            return 0
+        if target >= 1.0:
+            return n_clusters
+        for k, cumulative in enumerate(cdf):
+            if cumulative >= target - 1e-15:
+                return k
+        return n_clusters
+
+    expected_k = sum(probs)
+    variance_k = sum(q * (1.0 - q) for q in probs)
+    std_k = math.sqrt(max(0.0, variance_k))
+    tail_probs: dict[str, float] = {}
+    for threshold in TAIL_THRESHOLDS:
+        threshold_int = int(threshold)
+        if threshold_int <= 0:
+            tail_probs[f"prob_ge_{threshold_int}"] = 1.0
+        elif n_clusters < threshold_int:
+            tail_probs[f"prob_ge_{threshold_int}"] = 0.0
+        else:
+            tail_probs[f"prob_ge_{threshold_int}"] = sum(
+                pmf[threshold_int:]
+            )
+    return {
+        "n_clusters": n_clusters,
+        "expected_k": expected_k,
+        "std_k": std_k,
+        "variance_k": variance_k,
+        "pi_95": [_discrete_quantile(0.025), _discrete_quantile(0.975)],
+        "median_k": _discrete_quantile(0.50),
+        "prob_ge_100": tail_probs.get("prob_ge_100", 0.0),
+        "prob_ge_120": tail_probs.get("prob_ge_120", 0.0),
+        "prob_ge_150": tail_probs.get("prob_ge_150", 0.0),
+        "pmf_sum": pmf_sum,
+        "pmf": pmf,
+    }
 
 
 def project_cluster_yield(
@@ -1934,7 +2224,13 @@ def load_frozen_bundle(
 
 
 def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[str, Any]]]:
-    """Build normalized prefilter-passing candidate records for all years."""
+    """Build normalized prefilter-passing candidate records for all true years.
+
+    The frozen ``>= 2025-01-01`` cache spans both 2025 and 2026 and is routed
+    strictly by each entry's true ``initial_release_date`` year.  The
+    2021/2022/2023/2024 caches are validated fail-closed for exact calendar-year
+    membership (any cross-year contamination raises ``ValueError``).
+    """
     data = bundle["data"]
     sets = bundle["sets"]
     universe = data["sequence_universe_2025"]
@@ -1945,17 +2241,46 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
     candidates: dict[int, list[dict[str, Any]]] = {
         year: [] for year in sorted(YEAR_RANGE, reverse=True)
     }
+
+    # Strict raw accounting/validation of the frozen >= 2025-01-01 cache.
+    raw_2025_2026 = data["graphql_raw_2025"]["entries"]
+    raw_year_by_pdb: dict[str, int] = {}
+    raw_counts_2025_2026: dict[int, int] = {2025: 0, 2026: 0}
+    for pdb_id, entry in raw_2025_2026.items():
+        if not isinstance(entry, Mapping):
+            raise ValueError(f"malformed_raw_graphql_entry:{pdb_id}")
+        release_date = (entry.get("rcsb_accession_info") or {}).get(
+            "initial_release_date"
+        )
+        year = extract_release_year_strict(
+            release_date, allowed_years=SNAPSHOT_YEARS
+        )
+        raw_year_by_pdb[str(pdb_id)] = year
+        raw_counts_2025_2026[year] += 1
+    prefilter_year_counts: dict[int, int] = {2025: 0, 2026: 0}
     for raw in prefilter_entries:
         pdb_id = str(raw["pdb_id"])
+        release_date = str(raw.get("initial_release_date") or "")
+        true_year = extract_release_year_strict(
+            release_date, allowed_years=SNAPSHOT_YEARS
+        )
+        if pdb_id in raw_year_by_pdb and raw_year_by_pdb[pdb_id] != true_year:
+            raise ValueError(
+                f"prefilter_raw_year_mismatch:{pdb_id}:"
+                f"{raw_year_by_pdb[pdb_id]}!={true_year}"
+            )
+        if pdb_id not in raw_year_by_pdb:
+            raise ValueError(f"prefilter_id_missing_from_raw_cache:{pdb_id}")
+        prefilter_year_counts[true_year] += 1
         meta = (universe.get("entries") or {}).get(pdb_id) or {}
         seqs = _normalize_sequence_list(
             seq_by_id[sid] for sid in owner_sequences.get(pdb_id, [])
         )
-        candidates[2025].append(
+        candidates[true_year].append(
             {
                 "pdb_id": pdb_id,
-                "year": 2025,
-                "initial_release_date": str(raw.get("initial_release_date") or ""),
+                "year": true_year,
+                "initial_release_date": release_date,
                 "resolution": raw.get("resolution"),
                 "r_free": raw.get("r_free"),
                 "chosen_ligand": dict(raw.get("chosen_ligand") or {}),
@@ -1978,17 +2303,32 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
                 ),
             }
         )
+
+    # Strict calendar-year validation for the 2024 frozen cache (all raw rows).
     metadata_2024 = data["metadata_2024_sensitivity"]
+    for raw in metadata_2024.get("entries") or []:
+        pdb_id = str(raw.get("pdb_id") or "?")
+        try:
+            extract_release_year_strict(
+                raw.get("initial_release_date"), allowed_years=(2024,)
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"year_contamination:declared=2024:pdb_id={pdb_id}:{exc}"
+            ) from exc
     passing_2024 = [
         item
         for item in (metadata_2024.get("entries") or [])
         if item.get("prefilter_passing")
     ]
     for raw in passing_2024:
+        true_year = extract_release_year_strict(
+            raw.get("initial_release_date"), allowed_years=(2024,)
+        )
         candidates[2024].append(
             {
                 "pdb_id": str(raw["pdb_id"]),
-                "year": 2024,
+                "year": true_year,
                 "initial_release_date": str(
                     raw.get("initial_release_date") or ""
                 ),
@@ -2004,6 +2344,8 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
                 "source_flags": {"source": "frozen_2024_sensitivity_cache"},
             }
         )
+
+    # Strict calendar-year validation for 2021/2022/2023 fetched caches.
     for year in FETCH_YEARS:
         meta_path = ANALYSIS_DIR / f"metadata_{year}_protocol_v2.json"
         if not meta_path.is_file():
@@ -2012,10 +2354,19 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
         if int(fetched.get("year") or 0) != int(year):
             raise RuntimeError(f"fetched_metadata_year_mismatch:{year}")
         for raw in fetched.get("entries") or []:
+            pdb_id = str(raw.get("pdb_id") or "?")
+            try:
+                true_year = extract_release_year_strict(
+                    raw.get("initial_release_date"), allowed_years=(year,)
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f"year_contamination:declared={year}:pdb_id={pdb_id}:{exc}"
+                ) from exc
             candidates[year].append(
                 {
-                    "pdb_id": str(raw["pdb_id"]),
-                    "year": int(year),
+                    "pdb_id": pdb_id,
+                    "year": true_year,
                     "initial_release_date": str(
                         raw.get("initial_release_date") or ""
                     ),
@@ -2032,7 +2383,25 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
                     "source_flags": {"source": f"fetched_{year}_protocol_v2"},
                 }
             )
-    expected = {2025: 3166, 2024: 1513, 2023: 1513, 2022: 1628}
+
+    expected = {
+        2026: 1701,
+        2025: 1465,
+        2024: 1513,
+        2023: 1513,
+        2022: 1628,
+        2021: 1303,
+    }
+    expected_raw_2025_2026 = {2025: 7151, 2026: 6995}
+    expected_prefilter_2025_2026 = {2025: 1465, 2026: 1701}
+    if raw_counts_2025_2026 != expected_raw_2025_2026:
+        raise RuntimeError(
+            f"raw_release_year_count_mismatch:{raw_counts_2025_2026}"
+        )
+    if prefilter_year_counts != expected_prefilter_2025_2026:
+        raise RuntimeError(
+            f"prefilter_release_year_count_mismatch:{prefilter_year_counts}"
+        )
     for year in sorted(YEAR_RANGE, reverse=True):
         count = len(candidates[year])
         if year in expected and count != expected[year]:
@@ -2051,7 +2420,335 @@ def build_candidate_universe(bundle: Mapping[str, Any]) -> dict[int, list[dict[s
                     f"candidate_missing_ligand_smiles:{year}:{record['pdb_id']}"
                 )
         candidates[year].sort(key=lambda item: item["pdb_id"])
+    seen_pdb_ids: set[str] = set()
+    for year in sorted(YEAR_RANGE, reverse=True):
+        for record in candidates[year]:
+            pdb_id = str(record["pdb_id"])
+            if pdb_id in seen_pdb_ids:
+                raise RuntimeError(f"duplicate_candidate_pdb_id:{pdb_id}")
+            seen_pdb_ids.add(pdb_id)
     return candidates
+
+
+def _load_cached_year_raw_metadata(
+    year: int,
+) -> tuple[dict[str, Any], dict[str, Mapping[str, Any]]]:
+    """Read persisted raw GraphQL pages for a fetched year with hash checks."""
+    meta_path = ANALYSIS_DIR / f"metadata_{year}_protocol_v2.json"
+    if not meta_path.is_file():
+        raise FileNotFoundError(f"missing_fetched_metadata_summary:{year}")
+    meta = _read_json(meta_path)
+    if int(meta.get("year") or 0) != int(year):
+        raise RuntimeError(f"fetched_metadata_year_mismatch:{year}")
+    manifest_path = Path(
+        str((meta.get("graphql_provenance") or {}).get("manifest_path") or "")
+    )
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            f"missing_graphql_cache_manifest:{year}:{manifest_path}"
+        )
+    manifest = _read_json(manifest_path)
+    entries: dict[str, Mapping[str, Any]] = {}
+    for page in manifest.get("pages") or []:
+        raw_path = Path(str(page.get("raw_path") or ""))
+        if not raw_path.is_file():
+            raise FileNotFoundError(
+                f"missing_graphql_cache_page:{year}:{raw_path}"
+            )
+        if _sha256_file(raw_path) != page.get("sha256"):
+            raise RuntimeError(
+                f"graphql_cache_page_sha_mismatch:{year}:{raw_path}"
+            )
+        response = _read_json(raw_path)
+        data = response.get("data") or {}
+        ids = list(page.get("ids") or [])
+        if len(ids) != int(page.get("n_ids") or -1):
+            raise RuntimeError(f"graphql_cache_page_id_count:{year}")
+        for index, pdb_id in enumerate(ids):
+            entry = data.get(f"e{index}")
+            if entry is not None:
+                entries[str(pdb_id)] = entry
+    expected_count = int((meta.get("counts") or {}).get("entries_fetched") or -1)
+    if expected_count >= 0 and len(entries) != expected_count:
+        raise RuntimeError(
+            f"graphql_cache_entry_count_mismatch:{year}:"
+            f"{len(entries)}!={expected_count}"
+        )
+    return meta, entries
+
+
+def compute_data_snapshot_metadata(
+    bundle: Mapping[str, Any],
+    *,
+    fetched_metadata: Mapping[int, Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Build fail-closed true-release-year accounting + snapshot freeze metadata."""
+    data = bundle["data"]
+    raw_counts: dict[int, int] = {}
+    prefilter_counts: dict[int, int] = {}
+    max_date_by_year: dict[int, str | None] = {}
+    raw_total_by_year: dict[int, int] = {}
+    checks: dict[str, Any] = {}
+    all_dates: list[str] = []
+
+    def _record_dates(year: int, records: Iterable[Mapping[str, Any]], date_key: str):
+        dates = [str(record.get(date_key) or "") for record in records]
+        dates = [date for date in dates if date]
+        if dates:
+            candidate_max = max(dates)
+            current = max_date_by_year.get(year)
+            if current is None or candidate_max > current:
+                max_date_by_year[year] = candidate_max
+            all_dates.extend(dates)
+
+    # 2021/2022/2023 raw GraphQL pages + prefilter summary records.
+    for year in sorted(FETCH_YEARS):
+        meta, raw_entries = _load_cached_year_raw_metadata(year)
+        raw_records: list[dict[str, Any]] = []
+        for pdb_id, entry in raw_entries.items():
+            release = (entry.get("rcsb_accession_info") or {}).get(
+                "initial_release_date"
+            )
+            try:
+                true_year = extract_release_year_strict(
+                    release, allowed_years=(year,)
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f"year_contamination:declared={year}:source=raw_graphql:"
+                    f"pdb_id={pdb_id}:{exc}"
+                ) from exc
+            raw_records.append(
+                {
+                    "pdb_id": str(pdb_id),
+                    "initial_release_date": str(release or ""),
+                    "true_year": true_year,
+                }
+            )
+        prefilter_records = [
+            dict(row) for row in (meta.get("entries") or [])
+        ]
+        for record in prefilter_records:
+            pdb_id = str(record.get("pdb_id") or "?")
+            try:
+                extract_release_year_strict(
+                    record.get("initial_release_date"), allowed_years=(year,)
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    f"year_contamination:declared={year}:source=prefilter:"
+                    f"pdb_id={pdb_id}:{exc}"
+                ) from exc
+        raw_counts[year] = len(raw_records)
+        prefilter_counts[year] = len(prefilter_records)
+        raw_total_by_year[year] = len(raw_records)
+        _record_dates(year, raw_records, "initial_release_date")
+        _record_dates(year, prefilter_records, "initial_release_date")
+        checks[str(year)] = {
+            "expected_release_year": year,
+            "sources": ["raw_graphql_pages", "prefilter_metadata_summary"],
+            "raw_records_checked": len(raw_records),
+            "prefilter_records_checked": len(prefilter_records),
+            "all_dates_match_declared_calendar_year": True,
+        }
+
+    # 2024 frozen sensitivity cache: validate every raw row, not only passing.
+    metadata_2024 = data["metadata_2024_sensitivity"]
+    entries_2024 = list(metadata_2024.get("entries") or [])
+    for record in entries_2024:
+        pdb_id = str(record.get("pdb_id") or "?")
+        try:
+            extract_release_year_strict(
+                record.get("initial_release_date"), allowed_years=(2024,)
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"year_contamination:declared=2024:source=frozen_2024_cache:"
+                f"pdb_id={pdb_id}:{exc}"
+            ) from exc
+    passing_2024 = [
+        record
+        for record in entries_2024
+        if record.get("prefilter_passing")
+    ]
+    raw_counts[2024] = len(entries_2024)
+    prefilter_counts[2024] = len(passing_2024)
+    raw_total_by_year[2024] = len(entries_2024)
+    _record_dates(2024, entries_2024, "initial_release_date")
+    _record_dates(2024, passing_2024, "initial_release_date")
+    checks["2024"] = {
+        "expected_release_year": 2024,
+        "sources": ["frozen_metadata_2024_sensitivity_cache"],
+        "raw_records_checked": len(entries_2024),
+        "prefilter_records_checked": len(passing_2024),
+        "all_dates_match_declared_calendar_year": True,
+    }
+
+    # Frozen >= 2025-01-01 cache: route every raw and prefilter entry by true year.
+    raw_entries_2025_2026 = data["graphql_raw_2025"]["entries"]
+    prefilter_entries_2025_2026 = list(
+        data["prefilter_passing2"]["entries"]
+    )
+    raw_year_by_pdb: dict[str, int] = {}
+    raw_split_records: dict[int, list[dict[str, Any]]] = {
+        2025: [],
+        2026: [],
+    }
+    for pdb_id, entry in raw_entries_2025_2026.items():
+        release = (entry.get("rcsb_accession_info") or {}).get(
+            "initial_release_date"
+        )
+        try:
+            true_year = extract_release_year_strict(
+                release, allowed_years=SNAPSHOT_YEARS
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"year_contamination:allowed={SNAPSHOT_YEARS}:"
+                f"source=post_2025_raw_cache:pdb_id={pdb_id}:{exc}"
+            ) from exc
+        raw_year_by_pdb[str(pdb_id)] = true_year
+        raw_split_records[true_year].append(
+            {
+                "pdb_id": str(pdb_id),
+                "initial_release_date": str(release or ""),
+                "true_year": true_year,
+            }
+        )
+    prefilter_split_records: dict[int, list[dict[str, Any]]] = {
+        2025: [],
+        2026: [],
+    }
+    for record in prefilter_entries_2025_2026:
+        pdb_id = str(record.get("pdb_id") or "?")
+        release = record.get("initial_release_date")
+        try:
+            true_year = extract_release_year_strict(
+                release, allowed_years=SNAPSHOT_YEARS
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"year_contamination:allowed={SNAPSHOT_YEARS}:"
+                f"source=post_2025_prefilter_cache:pdb_id={pdb_id}:{exc}"
+            ) from exc
+        if pdb_id not in raw_year_by_pdb:
+            raise ValueError(
+                f"post_2025_prefilter_missing_from_raw:pdb_id={pdb_id}"
+            )
+        if raw_year_by_pdb[pdb_id] != true_year:
+            raise ValueError(
+                f"post_2025_prefilter_raw_year_mismatch:pdb_id={pdb_id}"
+            )
+        prefilter_split_records[true_year].append(dict(record))
+    raw_total_2025_2026 = sum(
+        len(records) for records in raw_split_records.values()
+    )
+    prefilter_total_2025_2026 = sum(
+        len(records) for records in prefilter_split_records.values()
+    )
+    if raw_total_2025_2026 != len(raw_entries_2025_2026):
+        raise RuntimeError("post_2025_raw_total_mismatch")
+    if prefilter_total_2025_2026 != len(prefilter_entries_2025_2026):
+        raise RuntimeError("post_2025_prefilter_total_mismatch")
+    for year in SNAPSHOT_YEARS:
+        raw_counts[year] = len(raw_split_records[year])
+        prefilter_counts[year] = len(prefilter_split_records[year])
+        raw_total_by_year[year] = len(raw_split_records[year])
+        _record_dates(year, raw_split_records[year], "initial_release_date")
+        _record_dates(
+            year, prefilter_split_records[year], "initial_release_date"
+        )
+        checks[str(year)] = {
+            "allowed_release_years": list(SNAPSHOT_YEARS),
+            "true_release_year": year,
+            "sources": [
+                "frozen_post_2025_graphql_raw_cache",
+                "frozen_post_2025_prefilter_passing_cache",
+            ],
+            "raw_records_checked": len(raw_split_records[year]),
+            "prefilter_records_checked": len(
+                prefilter_split_records[year]
+            ),
+            "all_dates_route_to_true_release_year": True,
+        }
+    if len(raw_year_by_pdb) != raw_total_2025_2026:
+        raise RuntimeError("post_2025_raw_pdb_uniqueness_failure")
+    if not all_dates:
+        raise RuntimeError("missing_snapshot_release_dates")
+    snapshot_max_date = max(all_dates)
+    pct_2026_prefilter = round(
+        100.0 * prefilter_counts[2026] / prefilter_total_2025_2026, 4
+    )
+    pct_2026_raw = round(
+        100.0 * raw_counts[2026] / raw_total_2025_2026, 4
+    )
+    snapshot_metadata = {
+        "raw_counts_by_true_release_year": {
+            str(year): raw_counts[year] for year in sorted(YEAR_RANGE)
+        },
+        "prefilter_passing_counts_by_true_release_year": {
+            str(year): prefilter_counts[year] for year in sorted(YEAR_RANGE)
+        },
+        "prefilter_counts_by_true_release_year": {
+            str(year): prefilter_counts[year] for year in sorted(YEAR_RANGE)
+        },
+        "true_release_year_counts": {
+            str(year): {
+                "raw": raw_counts[year],
+                "prefilter_passing": prefilter_counts[year],
+            }
+            for year in sorted(YEAR_RANGE)
+        },
+        "post_2025_split": {
+            "2025": {
+                "raw": raw_counts[2025],
+                "prefilter_passing": prefilter_counts[2025],
+            },
+            "2026": {
+                "raw": raw_counts[2026],
+                "prefilter_passing": prefilter_counts[2026],
+            },
+            "total": {
+                "raw": raw_total_2025_2026,
+                "prefilter_passing": prefilter_total_2025_2026,
+            },
+            "pct_2026_of_post2025_prefilter": pct_2026_prefilter,
+        },
+        "post_2025_raw_cache": {
+            "raw_counts_by_true_release_year": {
+                "2025": raw_counts[2025],
+                "2026": raw_counts[2026],
+            },
+            "total_raw": raw_total_2025_2026,
+            "pct_2026_of_post2025_raw": pct_2026_raw,
+        },
+        "post_2025_prefilter_cache": {
+            "prefilter_passing_counts_by_true_release_year": {
+                "2025": prefilter_counts[2025],
+                "2026": prefilter_counts[2026],
+            },
+            "total_prefilter_passing": prefilter_total_2025_2026,
+            "pct_2026_of_post2025_prefilter": pct_2026_prefilter,
+        },
+        "post_2025_raw_total": raw_total_2025_2026,
+        "post_2025_prefilter_total": prefilter_total_2025_2026,
+        "pct_2026_of_post2025_prefilter": pct_2026_prefilter,
+        "max_initial_release_date_by_true_release_year": {
+            str(year): max_date_by_year.get(year)
+            for year in sorted(YEAR_RANGE)
+        },
+        "snapshot_max_initial_release_date": snapshot_max_date,
+        "snapshot_freeze_note": (
+            "2026 is a partial-year snapshot frozen at "
+            f"snapshot_max_initial_release_date={snapshot_max_date}; "
+            "snapshot-inclusive windows include every 2026 entry present in "
+            "the frozen >=2025-01-01 cache through this date and must not be "
+            "interpreted as complete calendar-year 2026 coverage. Calendar-"
+            "bounded *_calendar windows strictly exclude all 2026 entries."
+        ),
+        "year_contamination_checks": checks,
+    }
+    return snapshot_metadata
 
 
 def build_reference_variants(
@@ -2335,6 +3032,26 @@ def fetch_year_metadata(
     entries = graphql["entries"]
     missing_entries = sorted(str(pid) for pid in ids if str(pid) not in entries)
     window = YEAR_WINDOWS[year]
+    raw_release_year_counts: dict[str, int] = {}
+    raw_release_dates: list[str] = []
+    for pdb_id, entry in entries.items():
+        release = (entry.get("rcsb_accession_info") or {}).get(
+            "initial_release_date"
+        )
+        try:
+            true_year = extract_release_year_strict(
+                release, allowed_years=(year,)
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"year_contamination:declared={year}:source=graphql_fetch:"
+                f"pdb_id={pdb_id}:{exc}"
+            ) from exc
+        raw_release_year_counts[str(true_year)] = (
+            raw_release_year_counts.get(str(true_year), 0) + 1
+        )
+        if isinstance(release, str) and release:
+            raw_release_dates.append(release)
     prefilter_records: list[dict[str, Any]] = []
     release_dates: list[str] = []
     missing_required_fields = 0
@@ -2396,6 +3113,11 @@ def fetch_year_metadata(
         "missing_required_metadata_field_entries": missing_required_fields,
         "release_date_min": min(release_dates) if release_dates else None,
         "release_date_max": max(release_dates) if release_dates else None,
+        "raw_release_year_counts": raw_release_year_counts,
+        "raw_release_date_max": max(raw_release_dates)
+        if raw_release_dates
+        else None,
+        "release_year_strict_validation_passed": True,
         "entries_with_polymer_sequences": entries_with_sequences,
         "entries_without_polymer_sequences": entries_without_sequences,
         "raw_sequence_occurrences": raw_sequence_occurrences,
@@ -2840,6 +3562,243 @@ def compute_cluster_analysis(
     return cluster_summary, cluster_full
 
 
+def compute_per_year_cluster_contribution(
+    survivors: Mapping[str, Mapping[str, Sequence[Mapping[str, Any]]]],
+    edges_by_rule: Mapping[str, Iterable[tuple[str, str]]],
+    cluster_summary: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Standalone + snapshot/calendar marginal novel cluster yield per year."""
+    out: dict[str, Any] = {}
+    years_desc = sorted(YEAR_RANGE, reverse=True)
+    for variant in REFERENCE_VARIANTS:
+        out[variant] = {}
+        for rule in RULE_ORDER:
+            entries = list(survivors[variant][rule])
+            entry_sequences = {
+                str(record["pdb_id"]): [
+                    str(sequence) for sequence in record["sequences"]
+                ]
+                for record in entries
+            }
+            entries_by_year: dict[int, list[str]] = collections.defaultdict(
+                list
+            )
+            for record in entries:
+                entries_by_year[int(record["year"])].append(
+                    str(record["pdb_id"])
+                )
+            per_year: dict[str, Any] = {}
+            for year in years_desc:
+                standalone = cluster_entries_pure(
+                    entry_sequences,
+                    edges_by_rule[rule],
+                    candidate_entries=entries_by_year.get(year, []),
+                    cluster_id_prefix=f"standalone_{year}_{rule}",
+                )
+                snapshot_window = SNAPSHOT_WINDOW_BY_START_YEAR[year]
+                snapshot_current = cluster_summary[variant][
+                    snapshot_window
+                ][rule]
+                if year == 2026:
+                    snapshot_newer_clusters = 0
+                    snapshot_newer_entries = 0
+                else:
+                    newer_window = SNAPSHOT_WINDOW_BY_START_YEAR[year + 1]
+                    newer_summary = cluster_summary[variant][
+                        newer_window
+                    ][rule]
+                    snapshot_newer_clusters = int(newer_summary["n_clusters"])
+                    snapshot_newer_entries = int(newer_summary["n_entries"])
+                snapshot_marginal_clusters = (
+                    int(snapshot_current["n_clusters"])
+                    - snapshot_newer_clusters
+                )
+                snapshot_marginal_entries = (
+                    int(snapshot_current["n_entries"])
+                    - snapshot_newer_entries
+                )
+                if year == 2026:
+                    calendar_marginal_clusters = None
+                    calendar_marginal_entries = None
+                    calendar_standalone_clusters = None
+                else:
+                    calendar_window = CALENDAR_WINDOW_BY_START_YEAR[year]
+                    calendar_current = cluster_summary[variant][
+                        calendar_window
+                    ][rule]
+                    if year == 2025:
+                        calendar_newer_clusters = 0
+                        calendar_newer_entries = 0
+                    else:
+                        newer_calendar_window = (
+                            CALENDAR_WINDOW_BY_START_YEAR[year + 1]
+                        )
+                        newer_calendar = cluster_summary[variant][
+                            newer_calendar_window
+                        ][rule]
+                        calendar_newer_clusters = int(
+                            newer_calendar["n_clusters"]
+                        )
+                        calendar_newer_entries = int(
+                            newer_calendar["n_entries"]
+                        )
+                    calendar_marginal_clusters = (
+                        int(calendar_current["n_clusters"])
+                        - calendar_newer_clusters
+                    )
+                    calendar_marginal_entries = (
+                        int(calendar_current["n_entries"])
+                        - calendar_newer_entries
+                    )
+                    calendar_standalone_clusters = int(
+                        standalone["n_clusters"]
+                    )
+                per_year[str(year)] = {
+                    "true_release_year": year,
+                    "standalone_n_entries": int(standalone["n_entries"]),
+                    "standalone_n_clusters": int(standalone["n_clusters"]),
+                    "standalone_largest_cluster_size": int(
+                        standalone["largest_cluster_size"]
+                    ),
+                    "standalone_singleton_cluster_count": int(
+                        standalone["singleton_cluster_count"]
+                    ),
+                    "snapshot_marginal_n_entries_added": (
+                        snapshot_marginal_entries
+                    ),
+                    "snapshot_marginal_n_clusters_added": (
+                        snapshot_marginal_clusters
+                    ),
+                    "calendar_marginal_n_entries_added": (
+                        calendar_marginal_entries
+                    ),
+                    "calendar_marginal_n_clusters_added": (
+                        calendar_marginal_clusters
+                    ),
+                    "calendar_standalone_n_clusters": (
+                        calendar_standalone_clusters
+                    ),
+                }
+            out[variant][rule] = per_year
+    return out
+
+
+def validate_calendar_window_members(
+    cluster_full: Mapping[str, Any],
+    entry_year_map: Mapping[str, int],
+) -> dict[str, Any]:
+    """Fail-closed proof that no 2026 PDB enters any *_calendar window."""
+    calendar_windows = set(CALENDAR_WINDOW_ORDER)
+    checked_windows = 0
+    checked_components = 0
+    checked_members = 0
+    for variant, windows in cluster_full.items():
+        for window, per_rule in windows.items():
+            if window not in calendar_windows:
+                continue
+            checked_windows += 1
+            allowed_years = set(WINDOW_YEARS[window])
+            if 2026 in allowed_years:
+                raise RuntimeError(f"calendar_window_includes_2026:{window}")
+            for rule, components in per_rule.items():
+                for component in components:
+                    checked_components += 1
+                    for member in component["members"]:
+                        checked_members += 1
+                        year = entry_year_map.get(str(member))
+                        if year is None:
+                            raise RuntimeError(
+                                f"calendar_window_unknown_member:"
+                                f"{variant}:{window}:{rule}:{member}"
+                            )
+                        if int(year) == 2026 or int(year) not in allowed_years:
+                            raise RuntimeError(
+                                f"calendar_window_year_leak:"
+                                f"{variant}:{window}:{rule}:{member}:year={year}"
+                            )
+    return {
+        "calendar_windows_checked": checked_windows,
+        "calendar_window_components_checked": checked_components,
+        "calendar_window_members_checked": checked_members,
+        "no_2026_entries_in_calendar_windows": True,
+    }
+
+
+def _compact_yield_distribution_row(
+    rho: float, summary: Mapping[str, Any]
+) -> dict[str, Any]:
+    return {
+        "rho": float(rho),
+        "n_clusters": int(summary["n_clusters"]),
+        "expected_k": summary["expected_k"],
+        "std_k": summary["std_k"],
+        "pi_95": list(summary["pi_95"]),
+        "median_k": int(summary["median_k"]),
+        "prob_ge_100": summary["prob_ge_100"],
+        "prob_ge_120": summary["prob_ge_120"],
+        "prob_ge_150": summary["prob_ge_150"],
+        "pmf_sum": summary["pmf_sum"],
+    }
+
+
+def compute_yield_distribution_sensitivity(
+    cluster_summary: Mapping[str, Any],
+    empirical_rates: Mapping[str, Any],
+    *,
+    variants: Sequence[str] = PRIMARY_REFERENCE_VARIANTS,
+    rhos: Sequence[float] = RHOS,
+) -> dict[str, Any]:
+    """Exact Poisson-Binomial yield distribution across rho sensitivity grid."""
+    out: dict[str, Any] = {}
+    for variant in variants:
+        base_scope = (
+            "strict_current_g4_scope"
+            if variant.startswith("strict_current_g4_scope")
+            else "verified_g4_scope"
+        )
+        out[variant] = {}
+        for window in WINDOW_ORDER:
+            out[variant][window] = {}
+            for rule in RULE_ORDER:
+                hist = cluster_summary[variant][window][rule][
+                    "cluster_size_histogram"
+                ]
+                sizes = [
+                    int(k)
+                    for k, count in hist.items()
+                    for _ in range(int(count))
+                ]
+                per_scenario: dict[str, Any] = {}
+                for scenario in YIELD_SCENARIOS:
+                    p_entry = float(
+                        empirical_rates["scenarios"][base_scope][rule][
+                            scenario
+                        ]["p_entry"]
+                    )
+                    rows = []
+                    for rho in rhos:
+                        cluster_probs = [
+                            cluster_survival_prob_betabinomial(
+                                k, p_entry, float(rho)
+                            )
+                            for k in sizes
+                        ]
+                        summary = exact_poisson_binomial_summary(
+                            cluster_probs
+                        )
+                        rows.append(
+                            _compact_yield_distribution_row(
+                                float(rho), summary
+                            )
+                        )
+                    per_scenario[scenario] = {
+                        "p_entry": p_entry,
+                        "rho_sensitivity": rows,
+                    }
+                out[variant][window][rule] = per_scenario
+    return out
+
+
 def quantify_unaudited_327(
     candidates_by_year: Mapping[int, Sequence[Mapping[str, Any]]],
     sequence_assets: Mapping[str, Any],
@@ -2850,7 +3809,16 @@ def quantify_unaudited_327(
     bundle: Mapping[str, Any],
 ) -> dict[str, Any]:
     sets = bundle["sets"]
-    entries_2025 = list(candidates_by_year[2025])
+    # The frozen Stage-1.4 "2025" baseline pool was drawn from the >=2025-01-01
+    # cache and therefore actually spans true 2025 + 2026 entries.  Quantify
+    # the unaudited 327 on that exact frozen pool, with an explicit year split.
+    entries_2025 = list(candidates_by_year[2025]) + list(
+        candidates_by_year[2026]
+    )
+    entry_true_year = {
+        str(record["pdb_id"]): int(record["year"])
+        for record in entries_2025
+    }
     entry_sequences = {
         str(record["pdb_id"]): list(
             sequence_assets["entry_sids"][str(record["pdb_id"])]
@@ -2864,7 +3832,31 @@ def quantify_unaudited_327(
         | sets["reps39_ids"]
     )
     u327 = set(sets["unaudited_327_ids"])
+
+    def _split_by_true_year(ids: Iterable[str]) -> dict[str, int]:
+        counts = {"2025": 0, "2026": 0}
+        for pdb_id in ids:
+            year = entry_true_year.get(str(pdb_id))
+            if year is not None:
+                counts[str(year)] += 1
+        return counts
+
     out: dict[str, Any] = {
+        "frozen_2025_labeled_pool_true_release_year_split": {
+            "pool_definition": (
+                "Frozen Stage-1.4 '2025' baseline pool is the >=2025-01-01 "
+                "RCSB cache, which spans true 2025 and 2026 release years; "
+                "all counts below use that exact frozen pool."
+            ),
+            "all_prefilter_entries": _split_by_true_year(all_ids),
+            "prefilter_366": _split_by_true_year(
+                sets["prefilter_366_ids"]
+            ),
+            "existing772": _split_by_true_year(sets["existing772_ids"]),
+            "priority313": _split_by_true_year(sets["priority313_ids"]),
+            "reps39": _split_by_true_year(sets["reps39_ids"]),
+            "unaudited_327": _split_by_true_year(u327),
+        },
         "audited_baseline_union_count": len(baseline),
         "baseline_components": {
             "existing772": len(sets["existing772_ids"]),
@@ -2903,6 +3895,9 @@ def quantify_unaudited_327(
         rule_result: dict[str, Any] = {
             "all_2025_prefilter_entries": len(all_ids),
             "all_2025_clusters": len(components),
+            "frozen_pool_true_release_year_split": _split_by_true_year(
+                all_ids
+            ),
             "scopes": {},
         }
         for scope in PRIMARY_REFERENCE_VARIANTS:
@@ -3388,8 +4383,56 @@ def compute_window_projections(
 def derive_recommendation(
     projections: Mapping[str, Any],
     empirical_rates: Mapping[str, Any],
+    yield_sensitivity: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate target/hard-min reliability under strict_current_g4_scope."""
+    """Evaluate target/hard-min reliability with exact tails + rho sensitivity.
+
+    Expectation ``E[K] < 150`` is an expected-yield statement only and does
+    not mathematically rule out ``K >= 150``; exact tail probabilities and
+    within-cluster correlation sensitivity are reported alongside every
+    projected window.
+    """
+    selected_rhos = (0.0, 0.5, 1.0)
+
+    def _compact_rho_block(
+        variant: str, window: str, rule: str
+    ) -> dict[str, Any] | None:
+        if yield_sensitivity is None:
+            return None
+        block = (
+            (yield_sensitivity.get(variant) or {})
+            .get(window, {})
+            .get(rule)
+        )
+        if not block:
+            return None
+        compact: dict[str, Any] = {}
+        for scenario in YIELD_SCENARIOS:
+            scenario_block = block.get(scenario) or {}
+            rows = [
+                {
+                    key: row[key]
+                    for key in (
+                        "rho",
+                        "n_clusters",
+                        "expected_k",
+                        "std_k",
+                        "pi_95",
+                        "median_k",
+                        "prob_ge_100",
+                        "prob_ge_120",
+                        "prob_ge_150",
+                    )
+                }
+                for row in (scenario_block.get("rho_sensitivity") or [])
+                if float(row.get("rho", -1.0)) in selected_rhos
+            ]
+            compact[scenario] = {
+                "p_entry": scenario_block.get("p_entry"),
+                "rho_sensitivity": rows,
+            }
+        return compact
+
     table = {}
     for window in WINDOW_ORDER:
         per_rule = {}
@@ -3397,15 +4440,13 @@ def derive_recommendation(
             proj = projections["strict_current_g4_scope"][window][rule]
             per_rule[rule] = {
                 scenario: proj[scenario]["expected_realized_clusters"]
-                for scenario in (
-                    "conservative",
-                    "empirical_median",
-                    "optimistic",
-                )
+                for scenario in YIELD_SCENARIOS
             }
         span_b = per_rule[RULE_SPAN_B]
         table[window] = {
             "cutoff": WINDOW_CUTOFF_LABEL[window],
+            "window_kind": WINDOW_KIND[window],
+            "years": list(WINDOW_YEARS[window]),
             "projected_realized_clusters_strict_span_b": span_b,
             "reaches_150_conservative": span_b["conservative"] >= 150.0,
             "reaches_150_empirical_median": (
@@ -3420,18 +4461,23 @@ def derive_recommendation(
             ),
             "per_rule": per_rule,
         }
+        rho_block = _compact_rho_block(
+            "strict_current_g4_scope", window, RULE_SPAN_B
+        )
+        if rho_block is not None:
+            table[window][
+                "strict_span_b_exact_yield_by_rho"
+            ] = rho_block
     verified_table = {}
     for window in WINDOW_ORDER:
         proj = projections["verified_g4_scope"][window][RULE_SPAN_B]
         verified_table[window] = {
             "cutoff": WINDOW_CUTOFF_LABEL[window],
+            "window_kind": WINDOW_KIND[window],
+            "years": list(WINDOW_YEARS[window]),
             "projected_realized_clusters": {
                 scenario: proj[scenario]["expected_realized_clusters"]
-                for scenario in (
-                    "conservative",
-                    "empirical_median",
-                    "optimistic",
-                )
+                for scenario in YIELD_SCENARIOS
             },
             "reaches_150_empirical_median": (
                 proj["empirical_median"]["expected_realized_clusters"]
@@ -3441,10 +4487,22 @@ def derive_recommendation(
                 proj["optimistic"]["expected_realized_clusters"] >= 150.0
             ),
         }
+        rho_block_verified = _compact_rho_block(
+            "verified_g4_scope", window, RULE_SPAN_B
+        )
+        if rho_block_verified is not None:
+            verified_table[window][
+                "verified_span_b_exact_yield_by_rho"
+            ] = rho_block_verified
+
     selected_cutoff_for_150 = None
+    selected_window_for_150 = None
     selected_cutoff_for_100_margin_median = None
+    selected_window_for_100_margin_median = None
     selected_cutoff_for_100_margin_conservative = None
+    selected_window_for_100_margin_conservative = None
     selected_cutoff_for_100_margin_optimistic = None
+    selected_window_for_100_margin_optimistic = None
     criterion = None
     for window in WINDOW_ORDER:
         row = table[window]
@@ -3453,66 +4511,119 @@ def derive_recommendation(
             "reaches_150_empirical_median"
         ]:
             selected_cutoff_for_150 = row["cutoff"]
+            selected_window_for_150 = window
             criterion = (
                 "minimum window whose strict_current_g4_scope Span-B "
-                "empirical-median projected realized clusters >= 150"
+                "empirical-median expected realized clusters at rho=0 >= 150 "
+                "(expectation-only criterion; exact tails reported separately)"
             )
         if (
             selected_cutoff_for_100_margin_median is None
             and row["hard_min_100_margin_20pct_median"]
         ):
             selected_cutoff_for_100_margin_median = row["cutoff"]
+            selected_window_for_100_margin_median = window
         if (
             selected_cutoff_for_100_margin_conservative is None
             and row["hard_min_100_margin_20pct_conservative"]
         ):
             selected_cutoff_for_100_margin_conservative = row["cutoff"]
+            selected_window_for_100_margin_conservative = window
         if (
             selected_cutoff_for_100_margin_optimistic is None
             and p["optimistic"] >= 120.0
         ):
             selected_cutoff_for_100_margin_optimistic = row["cutoff"]
+            selected_window_for_100_margin_optimistic = window
     recommended_cutoff = selected_cutoff_for_100_margin_median
+
+    def _tail_text(window: str, scenario: str) -> str:
+        if yield_sensitivity is None:
+            return "unavailable"
+        rows = (
+            yield_sensitivity["strict_current_g4_scope"][window][
+                RULE_SPAN_B
+            ][scenario]["rho_sensitivity"]
+        )
+        by_rho = {round(float(row["rho"]), 2): row for row in rows}
+        r0 = by_rho.get(0.0)
+        r50 = by_rho.get(0.5)
+        r100 = by_rho.get(1.0)
+        if r0 is None or r50 is None or r100 is None:
+            return "unavailable"
+        return (
+            f"E[K]={r0['expected_k']:.3f}, PI95={r0['pi_95']}, "
+            f"P>=100/120/150={r0['prob_ge_100']:.5g}/"
+            f"{r0['prob_ge_120']:.5g}/{r0['prob_ge_150']:.5g} at rho=0.0; "
+            f"E[K]={r50['expected_k']:.3f}, "
+            f"P>=100/120/150={r50['prob_ge_100']:.5g}/"
+            f"{r50['prob_ge_120']:.5g}/{r50['prob_ge_150']:.5g} at rho=0.50; "
+            f"E[K]={r100['expected_k']:.3f}, "
+            f"P>=100/120/150={r100['prob_ge_100']:.5g}/"
+            f"{r100['prob_ge_120']:.5g}/{r100['prob_ge_150']:.5g} at rho=1.0"
+        )
+
+    tail_calendar = _tail_text("2021_2025_calendar", "empirical_median")
+    tail_snapshot = _tail_text("2021_2026_snapshot", "empirical_median")
+    correlation_caveat = (
+        "E[K] < 150 is an expectation-only shortfall and does NOT "
+        "mathematically rule out K >= 150; exact tail probabilities and 95% "
+        "prediction intervals are reported instead. Even the >=100 hard "
+        "minimum is NOT guaranteed under moderate-to-high intra-cluster "
+        "correlation (rho >= 0.50) for 2021-2025 calendar or 2021-2026 "
+        "snapshot: "
+        f"2021_2025_calendar strict Span-B empirical-median {tail_calendar}; "
+        f"2021_2026_snapshot strict Span-B empirical-median {tail_snapshot}."
+    )
     if selected_cutoff_for_150 is not None:
         verdict = (
-            "PROTOCOL_V2_MINIMUM_CUTOFF_"
-            + selected_cutoff_for_150[:4]
-            + "_REACHES_150_SPAN_B_EMPIRICAL_MEDIAN"
+            "PROTOCOL_V2_MINIMUM_WINDOW_"
+            + str(selected_window_for_150)
+            + "_HAS_RHO0_EXPECTED_EK_GE_150_SPAN_B_STRICT; "
+            "TAIL_PROBABILITIES_AND_RHO_SENSITIVITY_REPORTED_SEPARATELY"
         )
         reliability_note = (
-            "Selected cutoff reaches >=150 in the strict_current_g4_scope "
-            "Span-B empirical-median scenario."
+            "Selected window has rho=0 expected realized clusters >=150 in "
+            "the strict_current_g4_scope Span-B empirical-median scenario; "
+            "expectation is not a guarantee. " + correlation_caveat
         )
     elif recommended_cutoff is not None:
         verdict = (
-            "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; "
+            "PROTOCOL_V2_NO_WINDOW_THROUGH_2021_HAS_RHO0_EXPECTED_EK_GE_150_"
+            "SPAN_B_STRICT; 150_IS_NOT_MATHEMATICALLY_RULED_OUT; "
             + recommended_cutoff[:4]
-            + "_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY"
+            + "_SNAPSHOT_WINDOW_CLEARS_120_EXPECTED_YIELD_MARGIN_MEDIAN_ONLY"
         )
         reliability_note = (
-            "No evaluated cutoff through 2021 reaches >=150 projected "
-            "realized clusters under strict_current_g4_scope Span-B in any "
-            "scenario. "
-            f"{recommended_cutoff[:4]}-01-01 is the earliest cutoff that "
-            "clears the >=100 hard minimum with >20% margin (>=120) in the "
-            "empirical-median scenario, but it misses >=150 and misses >=120 "
-            "in the conservative scenario; a still-earlier cutoff or a "
-            "different source/protocol (without threshold weakening) is "
-            "required for >=150."
+            "No evaluated window through 2021 has rho=0 expected realized "
+            "clusters >=150 under strict_current_g4_scope Span-B in any "
+            "scenario, but that expectation-only shortfall does not "
+            "mathematically rule out K >= 150 because the count distribution "
+            "has nonzero right tail. "
+            f"Earliest cutoff/window clearing the >=100 hard minimum with "
+            f">20% margin (E[K]>=120) in the empirical-median scenario is "
+            f"{recommended_cutoff} ({selected_window_for_100_margin_median}); "
+            "it still misses E[K]>=150 and misses E[K]>=120 in the "
+            "conservative scenario. "
+            + correlation_caveat
         )
     else:
         verdict = (
-            "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_CLEARS_100_MARGIN_SPAN_B_STRICT"
+            "PROTOCOL_V2_NO_WINDOW_THROUGH_2021_CLEARS_120_EXPECTED_YIELD_"
+            "MARGIN_SPAN_B_STRICT; 150_NOT_MATHEMATICALLY_RULED_OUT; "
+            "GE100_NOT_GUARANTEED_AT_RHO_GE_0.50"
         )
         reliability_note = (
-            "No evaluated cutoff through 2021 clears the >=100 hard minimum "
-            "with >20% margin under strict_current_g4_scope Span-B."
+            "No evaluated window through 2021 clears the >=100 hard minimum "
+            "with >20% expected-yield margin under strict_current_g4_scope "
+            "Span-B. " + correlation_caveat
         )
     if criterion is None:
         criterion = (
-            "no evaluated window through 2021 reaches >=150 projected "
-            "realized clusters under strict_current_g4_scope Span-B; "
-            "earliest >=100-with->20%-margin cutoff reported separately"
+            "no evaluated window through 2021 reaches rho=0 expected "
+            "realized clusters >=150 under strict_current_g4_scope Span-B; "
+            "earliest >=120 expected-yield margin window reported separately; "
+            "exact tails and rho sensitivity reported for all windows"
         )
     return {
         "governing_scope": "strict_current_g4_scope",
@@ -3520,6 +4631,8 @@ def derive_recommendation(
         "target_independent_clusters": TARGET_INDEPENDENT_CLUSTERS,
         "hard_min_independent_clusters": HARD_MIN_INDEPENDENT_CLUSTERS,
         "hard_min_with_20pct_margin": 120,
+        "expectation_is_not_proof_of_unattainability": True,
+        "intra_cluster_correlation_rho_grid": list(RHOS),
         "audited_v1_strict_span_b_clusters": empirical_rates[
             "stage1_5_unified_audited_baseline"
         ]["strict_current_g4_scope"]["span_b_single_policy_max_clusters"],
@@ -3531,15 +4644,26 @@ def derive_recommendation(
         "window_table_strict_span_b": table,
         "window_table_verified_scope_sensitivity_span_b": verified_table,
         "selected_cutoff": recommended_cutoff,
+        "selected_window": selected_window_for_100_margin_median,
         "selected_cutoff_for_150": selected_cutoff_for_150,
+        "selected_window_for_150": selected_window_for_150,
         "minimum_cutoff_100_hard_min_20pct_margin_empirical_median": (
             selected_cutoff_for_100_margin_median
+        ),
+        "minimum_window_100_hard_min_20pct_margin_empirical_median": (
+            selected_window_for_100_margin_median
         ),
         "minimum_cutoff_100_hard_min_20pct_margin_conservative": (
             selected_cutoff_for_100_margin_conservative
         ),
+        "minimum_window_100_hard_min_20pct_margin_conservative": (
+            selected_window_for_100_margin_conservative
+        ),
         "minimum_cutoff_100_hard_min_20pct_margin_optimistic": (
             selected_cutoff_for_100_margin_optimistic
+        ),
+        "minimum_window_100_hard_min_20pct_margin_optimistic": (
+            selected_window_for_100_margin_optimistic
         ),
         "selection_criterion": criterion,
         "reliability_note": reliability_note,
@@ -3653,6 +4777,10 @@ def assemble_evidence(
     empirical_rates: Mapping[str, Any],
     projections: Mapping[str, Any],
     recommendation: Mapping[str, Any],
+    data_snapshot_metadata: Mapping[str, Any] | None = None,
+    yield_sensitivity: Mapping[str, Any] | None = None,
+    per_year_cluster_contribution: Mapping[str, Any] | None = None,
+    calendar_window_validation: Mapping[str, Any] | None = None,
     hashes_after: Mapping[str, Any],
     guard_before: Mapping[str, Any],
     guard_after: Mapping[str, Any],
@@ -3666,8 +4794,29 @@ def assemble_evidence(
             before.get("sha256") is not None
             and before.get("sha256") == after.get("sha256")
         )
+    snapshot_metadata = (
+        dict(data_snapshot_metadata)
+        if data_snapshot_metadata is not None
+        else compute_data_snapshot_metadata(
+            bundle, fetched_metadata=fetched_metadata
+        )
+    )
+    snapshot_max_date = snapshot_metadata[
+        "snapshot_max_initial_release_date"
+    ]
+    ids_2026 = {
+        str(record["pdb_id"])
+        for record in (candidates_by_year.get(2026) or [])
+    }
     window_results = {}
     for window in WINDOW_ORDER:
+        window_kind = WINDOW_KIND[window]
+        includes_2026 = 2026 in WINDOW_YEARS[window]
+        window_end = (
+            CALENDAR_WINDOW_END
+            if window_kind == "calendar_bounded"
+            else snapshot_max_date
+        )
         per_variant = {}
         for variant in REFERENCE_VARIANTS:
             funnel_counts = _window_funnel_counts(
@@ -3680,6 +4829,22 @@ def assemble_evidence(
                     variant in PRIMARY_REFERENCE_VARIANTS
                     and rule == RULE_SPAN_B
                 )
+                compact_clusters = _compact_cluster_summary(
+                    summary, include_top=include_top
+                )
+                if window_kind == "calendar_bounded" and include_top:
+                    for top_cluster in compact_clusters.get(
+                        "top_clusters"
+                    ) or []:
+                        leaked = sorted(
+                            set(top_cluster.get("members_preview") or [])
+                            & ids_2026
+                        )
+                        if leaked:
+                            raise RuntimeError(
+                                f"calendar_window_top_cluster_2026_leak:"
+                                f"{window}:{variant}:{rule}:{leaked[:10]}"
+                            )
                 per_rule[rule] = {
                     "funnel": {
                         **funnel_counts["totals"],
@@ -3690,13 +4855,20 @@ def assemble_evidence(
                             "per_rule"
                         ][rule]["novel_prefilter_passing_entries"],
                     },
-                    "clusters": _compact_cluster_summary(
-                        summary, include_top=include_top
-                    ),
+                    "clusters": compact_clusters,
                     "projected_realized_clusters": projections[variant][
                         window
                     ][rule],
                 }
+                if (
+                    yield_sensitivity is not None
+                    and variant in yield_sensitivity
+                    and window in yield_sensitivity[variant]
+                    and rule in yield_sensitivity[variant][window]
+                ):
+                    per_rule[rule][
+                        "exact_yield_distribution_by_rho"
+                    ] = yield_sensitivity[variant][window][rule]
             per_variant[variant] = {
                 "reference_definition": {
                     "base_scope": reference_variants[variant]["base_scope"],
@@ -3713,6 +4885,12 @@ def assemble_evidence(
             }
         window_results[window] = {
             "cutoff": WINDOW_CUTOFF_LABEL[window],
+            "window_kind": window_kind,
+            "window_start": WINDOW_CUTOFF_LABEL[window],
+            "window_end": window_end,
+            "calendar_bounded": window_kind == "calendar_bounded",
+            "snapshot_inclusive": window_kind == "snapshot_inclusive",
+            "includes_2026": includes_2026,
             "years": list(WINDOW_YEARS[window]),
             "per_variant": per_variant,
         }
@@ -3869,12 +5047,34 @@ def assemble_evidence(
             "reference_variants": variant_definitions,
             "rule_definitions": RULE_DEFINITIONS,
             "years_covered": [
+                2026,
                 2025,
                 2024,
                 2023,
                 2022,
                 2021,
             ],
+            "calendar_bounded_windows": list(CALENDAR_WINDOW_ORDER),
+            "snapshot_inclusive_windows": list(SNAPSHOT_WINDOW_ORDER),
+            "window_definitions": {
+                window: {
+                    "kind": WINDOW_KIND[window],
+                    "years": list(WINDOW_YEARS[window]),
+                    "cutoff": WINDOW_CUTOFF_LABEL[window],
+                    "includes_2026": 2026 in WINDOW_YEARS[window],
+                }
+                for window in WINDOW_ORDER
+            },
+            "release_year_classification": (
+                "Every entry is classified by extract_release_year_strict() "
+                "parsing ISO-8601 initial_release_date; the frozen "
+                ">=2025-01-01 cache is split into true 2025 vs 2026 buckets "
+                "and 2021/2022/2023/2024 caches fail closed on any cross-year "
+                "contamination. Calendar-bounded *_calendar windows strictly "
+                "exclude 2026; snapshot-inclusive *_snapshot windows include "
+                "the frozen partial-2026 cache through "
+                "snapshot_max_initial_release_date."
+            ),
             "year_2021_extension_reason": (
                 "Requirement-4 fallback evaluation: 2022-2025 projected "
                 "yields remain below 150 under strict_current_g4_scope "
@@ -3902,6 +5102,27 @@ def assemble_evidence(
             "no_mmcif_downloads": True,
             "no_docking_training_inference_rmsd": True,
             "no_threshold_weakening": True,
+            "tail_probability_method": (
+                "Exact deterministic Poisson-Binomial DP convolution over "
+                "cluster survival probabilities; no Monte Carlo noise. "
+                "95% prediction intervals are exact discrete quantiles and "
+                "P(K>=100), P(K>=120), P(K>=150) are exact PMF tail sums."
+            ),
+            "within_cluster_correlation_model": (
+                "Beta-Binomial exchangeable cluster survival with marginal "
+                "entry probability p_entry and intra-cluster correlation rho: "
+                "rho=0 equals independent entries 1-(1-p)^k; rho=1 equals "
+                "perfect correlation where each cluster survives with "
+                "probability p regardless of k; intermediate rho uses "
+                "alpha=p*(1-rho)/rho, beta=(1-p)*(1-rho)/rho and "
+                "P(0 passes)=prod_j (beta+j)/(alpha+beta+j)."
+            ),
+            "expectation_not_proof_note": (
+                "E[K] < 150 is an expectation-only statement and does not "
+                "mathematically rule out K >= 150; exact tails, 95% "
+                "prediction intervals, and rho sensitivity are reported for "
+                "every window."
+            ),
         },
         "http_provenance": {
             "endpoints_used": [SEARCH_API_URL, GRAPHQL_URL],
@@ -3913,7 +5134,26 @@ def assemble_evidence(
         "frozen_2024_sensitivity_reference": bundle[
             "frozen_2024_reference"
         ],
+        "data_snapshot_metadata": snapshot_metadata,
+        "calendar_window_validation": (
+            dict(calendar_window_validation)
+            if calendar_window_validation is not None
+            else {
+                "preview_2026_exclusion_enforced_in_evidence_assembly": True
+            }
+        ),
         "per_year_funnel": per_year,
+        "per_year_cluster_contribution": (
+            dict(per_year_cluster_contribution)
+            if per_year_cluster_contribution is not None
+            else {}
+        ),
+        "intra_cluster_correlation_rho_grid": list(RHOS),
+        "exact_yield_distribution_results_location": (
+            "window_results[window].per_variant[strict_current_g4_scope|"
+            "verified_g4_scope].per_rule[rule].exact_yield_distribution_by_rho"
+            "[scenario].rho_sensitivity[]"
+        ),
         "window_results": window_results,
         "unaudited_327_quantification": unaudited_327,
         "empirical_attrition_and_projection_model": empirical_rates,
@@ -3925,11 +5165,24 @@ def assemble_evidence(
             "inference/RMSD, locked_v1 absent, vault unsealed, all five "
             "claim flags false, G4/G6 BLOCKED, stage2_training_authorized "
             "false.",
-            "Projected realized cluster yields use the cluster-level "
-            "formula 1-(1-p_entry)^k with empirical Stage-1.1/1.3/1.4 "
-            "structural, PoseBusters 0.3.1, and residual site/LIT attrition; "
-            "real-world within-cluster correlation is not modeled and can "
-            "make independent-entry projections optimistic.",
+            "Projected realized cluster expectations use cluster-level "
+            "1-(1-p_entry)^k at rho=0 (within-cluster independence) with "
+            "empirical Stage-1.1/1.3/1.4 structural, PoseBusters 0.3.1, and "
+            "residual site/LIT attrition. Exact Poisson-Binomial tails and a "
+            "Beta-Binomial intra-cluster correlation sensitivity grid rho in "
+            "{0.0,0.25,0.50,0.75,1.0} are reported for every cumulative "
+            "window and scenario; under moderate-to-high correlation "
+            "(rho>=0.50) even the >=100 hard minimum is not guaranteed for "
+            "2021-2025 calendar or 2021-2026 snapshot. E[K]<150 does not "
+            "mathematically rule out K>=150; exact tail probabilities are "
+            "reported instead.",
+            "2026 is a partial-year snapshot frozen at the observed maximum "
+            "initial_release_date across the local 2021-2026 caches; "
+            "snapshot-inclusive *_snapshot windows cover the frozen cache "
+            "through that date and are not complete calendar-year 2026 "
+            "coverage. The frozen >=2025-01-01 cache actually spans true "
+            "2025 (7151 raw / 1465 prefilter) and 2026 (6995 raw / 1701 "
+            "prefilter); all calendar-bounded windows exclude 2026.",
             "Binding-site 3D verification remains PARTIAL_3D_SITE_UNVERIFIED "
             "for the frozen prior/G4 reference fallback; only sequence-level "
             "site default survival is calibrated empirically and used in "
@@ -3937,9 +5190,10 @@ def assemble_evidence(
             "made.",
             "2025/2024 frozen caches are consumed read-only and hash-"
             "verified; 2023/2022 (and the 2021-01-01 requirement-4 fallback "
-            "extension) RCSB Search+GraphQL metadata are fetched with "
-            "provenance-bound cache keys (binding query SHA-256, field spec "
-            "SHA-256, schema v2_provenance_bound) and exact frozen prefilter.",
+            "extension) RCSB Search+GraphQL metadata are reused from "
+            "provenance-bound local caches (binding query SHA-256, field spec "
+            "SHA-256, schema v2_provenance_bound) with zero new network calls "
+            "and exact frozen prefilter.",
         ],
     }
     return evidence
@@ -3969,8 +5223,50 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     rec = evidence["recommendation"]
     lines.append(f"- **verdict:** `{rec['verdict']}`")
     lines.append(f"- **selected cutoff:** `{rec['selected_cutoff']}`")
+    lines.append(f"- **selected window:** `{rec.get('selected_window')}`")
     lines.append("")
-    lines.append("## 1. Frozen cache + fetched metadata provenance")
+    lines.append("## 1. Data snapshot metadata & true 2021–2026 release-year split")
+    snap = evidence["data_snapshot_metadata"]
+    raw_counts = snap["raw_counts_by_true_release_year"]
+    pre_counts = snap["prefilter_passing_counts_by_true_release_year"]
+    lines.append(
+        "| true release year | raw RCSB entries | prefilter-passing entries |"
+    )
+    lines.append("|---|---:|---:|")
+    for year in ("2021", "2022", "2023", "2024", "2025", "2026"):
+        lines.append(
+            f"| {year} | {raw_counts.get(year)} | {pre_counts.get(year)} |"
+        )
+    lines.append(
+        f"- post-2025 frozen cache (`>=2025-01-01`): "
+        f"2025 = `{raw_counts['2025']}` raw / `{pre_counts['2025']}` prefilter, "
+        f"2026 = `{raw_counts['2026']}` raw / `{pre_counts['2026']}` prefilter; "
+        f"total `{snap['post_2025_raw_total']}` raw / "
+        f"`{snap['post_2025_prefilter_total']}` prefilter; "
+        f"`pct_2026_of_post2025_prefilter` = "
+        f"`{snap['pct_2026_of_post2025_prefilter']}%`"
+    )
+    lines.append(
+        f"- `snapshot_max_initial_release_date`: "
+        f"`{snap['snapshot_max_initial_release_date']}`"
+    )
+    lines.append(f"- freeze note: {snap['snapshot_freeze_note']}")
+    checks = snap.get("year_contamination_checks") or {}
+    lines.append(
+        "- strict calendar-year contamination checks (fail-closed): "
+        + ", ".join(
+            f"{year}=raw:{row.get('raw_records_checked')}/"
+            f"prefilter:{row.get('prefilter_records_checked')}"
+            for year, row in sorted(checks.items())
+        )
+    )
+    cal_val = evidence.get("calendar_window_validation") or {}
+    lines.append(
+        "- calendar-window 2026 exclusion validation: "
+        f"`{cal_val}`"
+    )
+    lines.append("")
+    lines.append("## 2. Frozen cache + fetched metadata provenance")
     for key, row in evidence["provenance"]["frozen_caches"].items():
         lines.append(
             f"- `{key}`: sha256 `{row['sha256_before']}` "
@@ -3979,10 +5275,11 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     p2025 = evidence["provenance"]["prefilter_2025_verification"]
     p2024 = evidence["provenance"]["prefilter_2024_validation"]
     lines.append(
-        f"- 2025 prefilter recomputation matches frozen cache: "
+        f"- frozen >=2025-01-01 prefilter recomputation matches cache: "
         f"`{p2025['rules_match_cached_stage1_prefilter']}` "
         f"({p2025['computed_passing_entries']} entries, "
-        f"{p2025['computed_ligand_pass_total']} passing ligands)"
+        f"{p2025['computed_ligand_pass_total']} passing ligands across true "
+        "2025+2026)"
     )
     lines.append(
         f"- 2024 prefilter cache checks: "
@@ -3995,7 +5292,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         meta = evidence["provenance"]["fetched_metadata"][year]
         c = meta["counts"]
         lines.append(
-            f"- {year} fetched: search_total `{c['search_total_count']}`, "
+            f"- {year} cached metadata: search_total `{c['search_total_count']}`, "
             f"GraphQL `{c['entries_fetched']}` entries "
             f"({meta['graphql_provenance']['n_pages']} pages, "
             f"{meta['graphql_provenance']['total_response_bytes']} B), "
@@ -4013,29 +5310,32 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         f"threads `{mm['threads']}`; rows `{mm['rows']}`"
     )
     lines.append("")
-    lines.append("## 2. Cumulative multi-year window results")
+    lines.append("## 3. Cumulative multi-year window results (calendar vs snapshot)")
     lines.append(
-        "Primary reference variants use scope prior+G4 references only; "
-        "`*_plus_existing772_priority313` variants additionally treat the "
-        "already-audited 2025 pools as protected references. Projections "
-        "are cluster-level `sum(1-(1-p_entry)^k)` under strict/verified "
-        "scope scenarios."
+        "Calendar-bounded `*_calendar` windows strictly exclude 2026; "
+        "snapshot-inclusive `*_snapshot` windows include the frozen partial "
+        "2026 cache through `snapshot_max_initial_release_date`. "
+        "Projected values below are expected realized clusters `E[K]` at "
+        "`rho=0` (within-cluster independence); `E[K] < 150` is an "
+        "expectation-only statement and does NOT mathematically rule out "
+        "`K >= 150`. Exact tails and rho sensitivity follow in section 4."
     )
     lines.append("")
     lines.append(
-        "| window | scope (reference) | rule | novel entries | clusters | "
-        "conservative | empirical-median | optimistic |"
+        "| window | kind | scope (reference) | rule | novel entries | "
+        "clusters | E[K] conservative | E[K] empirical-median | "
+        "E[K] optimistic |"
     )
-    lines.append("|---|---|---|---:|---:|---:|---:|---:|")
+    lines.append("|---|---|---|---|---:|---:|---:|---:|---:|")
     for window in WINDOW_ORDER:
+        wmeta = evidence["window_results"][window]
         for variant in REFERENCE_VARIANTS:
             for rule in RULE_ORDER:
-                entry = evidence["window_results"][window][
-                    "per_variant"
-                ][variant]["per_rule"][rule]
+                entry = wmeta["per_variant"][variant]["per_rule"][rule]
                 proj = entry["projected_realized_clusters"]
                 lines.append(
-                    f"| `{window}` | `{variant}` | `{rule}` | "
+                    f"| `{window}` | `{wmeta['window_kind']}` | "
+                    f"`{variant}` | `{rule}` | "
                     f"{entry['clusters']['n_entries']} | "
                     f"{entry['clusters']['n_clusters']} | "
                     f"{proj['conservative']['expected_realized_clusters']} | "
@@ -4043,13 +5343,94 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
                     f"{proj['optimistic']['expected_realized_clusters']} |"
                 )
     lines.append("")
-    lines.append("## 3. Per-year leakage funnel (novel entries)")
+    lines.append(
+        "## 4. Exact yield distribution, tail probabilities & within-cluster "
+        "correlation sensitivity"
+    )
+    lines.append(
+        "Method: exact deterministic Poisson-Binomial DP convolution over "
+        "Beta-Binomial cluster survival probabilities with `rho` in "
+        "`[0.0, 0.25, 0.5, 0.75, 1.0]`; zero Monte Carlo noise. `rho=0.0` is "
+        "independent-entry optimistic (`1-(1-p)^k`); `rho=1.0` is perfect "
+        "within-cluster correlation (`P(cluster survives)=p` regardless of "
+        "k). 95% PIs are exact discrete quantiles."
+    )
+    lines.append(
+        "Even the `>=100` hard minimum is NOT guaranteed under moderate-to-"
+        "high intra-cluster correlation (`rho >= 0.50`) for `2021_2025_calendar` "
+        "or `2021_2026_snapshot`; exact probabilities are reported below and "
+        "in JSON for conservative, empirical-median, and optimistic p_entry."
+    )
+    lines.append("")
+    key_windows = ("2021_2025_calendar", "2021_2026_snapshot")
+    lines.append(
+        "### 4a. Key windows — Span B strict & verified, all scenarios, "
+        "`rho` 0.0 / 0.5 / 1.0"
+    )
+    lines.append(
+        "| window | scope | scenario | rho | entries | clusters | E[K] | "
+        "95% PI | P(K>=100) | P(K>=120) | P(K>=150) |"
+    )
+    lines.append(
+        "|---|---|---|---:|---:|---:|---:|---|---:|---:|---:|"
+    )
+    for window in key_windows:
+        wmeta = evidence["window_results"][window]
+        for variant in PRIMARY_REFERENCE_VARIANTS:
+            entry = wmeta["per_variant"][variant]["per_rule"][RULE_SPAN_B]
+            n_entries = entry["clusters"]["n_entries"]
+            sens = entry["exact_yield_distribution_by_rho"]
+            for scenario in YIELD_SCENARIOS:
+                rows = {
+                    round(float(row["rho"]), 2): row
+                    for row in sens[scenario]["rho_sensitivity"]
+                }
+                for rho in (0.0, 0.5, 1.0):
+                    row = rows[rho]
+                    lines.append(
+                        f"| `{window}` | `{variant}` | `{scenario}` | "
+                        f"{rho:.1f} | {n_entries} | {row['n_clusters']} | "
+                        f"{row['expected_k']:.4f} | `{row['pi_95']}` | "
+                        f"{row['prob_ge_100']:.6g} | "
+                        f"{row['prob_ge_120']:.6g} | "
+                        f"{row['prob_ge_150']:.6g} |"
+                    )
+    lines.append("")
+    lines.append(
+        "### 4b. All windows — Span B empirical-median scenario, "
+        "`rho` 0.0 / 0.5 / 1.0"
+    )
+    lines.append(
+        "| window | kind | scope | rho | E[K] | 95% PI | P(K>=100) | "
+        "P(K>=120) | P(K>=150) |"
+    )
+    lines.append("|---|---|---|---:|---:|---|---:|---:|---:|")
+    for window in WINDOW_ORDER:
+        wmeta = evidence["window_results"][window]
+        for variant in PRIMARY_REFERENCE_VARIANTS:
+            entry = wmeta["per_variant"][variant]["per_rule"][RULE_SPAN_B]
+            rows = {
+                round(float(row["rho"]), 2): row
+                for row in entry["exact_yield_distribution_by_rho"][
+                    "empirical_median"
+                ]["rho_sensitivity"]
+            }
+            for rho in (0.0, 0.5, 1.0):
+                row = rows[rho]
+                lines.append(
+                    f"| `{window}` | `{wmeta['window_kind']}` | "
+                    f"`{variant}` | {rho:.1f} | {row['expected_k']:.4f} | "
+                    f"`{row['pi_95']}` | {row['prob_ge_100']:.6g} | "
+                    f"{row['prob_ge_120']:.6g} | {row['prob_ge_150']:.6g} |"
+                )
+    lines.append("")
+    lines.append("## 5. Per-year leakage funnel (novel entries)")
     lines.append(
         "| year | scope (reference) | prefilter | pre-ligand | post-ligand | "
         "Span B novel | Span A novel | Local novel |"
     )
     lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
-    for year in (2025, 2024, 2023, 2022, 2021):
+    for year in (2026, 2025, 2024, 2023, 2022, 2021):
         for variant in REFERENCE_VARIANTS:
             row = evidence["per_year_funnel"][variant][str(year)]
             rules = row["per_rule"]
@@ -4063,12 +5444,49 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
                 f"{rules['local_strict']['novel_prefilter_passing_entries']} |"
             )
     lines.append("")
-    lines.append("## 4. Unaudited 327 / 366 2025 quantification")
+    lines.append("## 6. Per-year standalone & marginal novel cluster contribution")
+    lines.append(
+        "Standalone = clustering only that true release year's novel entries. "
+        "Snapshot marginal = cluster-count delta when adding that year to all "
+        "later years in the snapshot-inclusive line (2026 alone -> +2025 -> "
+        "... -> +2021); calendar marginal = same delta along the calendar-"
+        "bounded 2025-only -> 2021-2025 line (2026 has no calendar value)."
+    )
+    lines.append("")
+    lines.append(
+        "| year | scope (reference) | rule | standalone entries | "
+        "standalone clusters | snapshot marginal clusters | "
+        "calendar marginal clusters |"
+    )
+    lines.append("|---|---|---|---:|---:|---:|---:|")
+    for year in (2026, 2025, 2024, 2023, 2022, 2021):
+        for variant in PRIMARY_REFERENCE_VARIANTS:
+            for rule in RULE_ORDER:
+                row = evidence["per_year_cluster_contribution"][variant][
+                    rule
+                ][str(year)]
+                lines.append(
+                    f"| {year} | `{variant}` | `{rule}` | "
+                    f"{row['standalone_n_entries']} | "
+                    f"{row['standalone_n_clusters']} | "
+                    f"{row['snapshot_marginal_n_clusters_added']} | "
+                    f"{row['calendar_marginal_n_clusters_added']} |"
+                )
+    lines.append("")
+    lines.append("## 7. Unaudited 327 / 366 2025-labeled baseline quantification")
     u = evidence["unaudited_327_quantification"]
+    split = u.get("frozen_2025_labeled_pool_true_release_year_split") or {}
     lines.append(
         f"- audited baseline union `772 ∪ 313 ∪ 39 reps` = "
         f"`{u['audited_baseline_union_count']}` PDBs; "
-        f"unaudited 2025 prefilter entries = `{u['unaudited_327_count']}`"
+        f"frozen '2025'-labeled unaudited 327 entries = "
+        f"`{u['unaudited_327_count']}` "
+        f"(true release-year split: `{split.get('unaudited_327')}`)"
+    )
+    lines.append(
+        f"- frozen '2025' prefilter-366 true release-year split: "
+        f"`{split.get('prefilter_366')}`; all prefilter entries: "
+        f"`{split.get('all_prefilter_entries')}`"
     )
     for rule in RULE_ORDER:
         for scope in PRIMARY_REFERENCE_VARIANTS:
@@ -4084,7 +5502,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
                 f"`{row['u327_entries_surviving_scope_metadata_filters']}`"
             )
     lines.append("")
-    lines.append("## 5. Audited Protocol v1 baseline + attrition model")
+    lines.append("## 8. Audited Protocol v1 baseline + attrition model")
     base = evidence["empirical_attrition_and_projection_model"][
         "stage1_5_unified_audited_baseline"
     ]
@@ -4102,7 +5520,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     )
     scen = evidence["empirical_attrition_and_projection_model"]["scenarios"]
     for scope in SCOPE_ORDER:
-        for scenario in ("conservative", "empirical_median", "optimistic"):
+        for scenario in YIELD_SCENARIOS:
             row = scen[scope][RULE_SPAN_B][scenario]
             lines.append(
                 f"- {scope} Span-B {scenario}: p_struct="
@@ -4112,14 +5530,16 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
                 f"p_entry={row['p_entry']}"
             )
     lines.append("")
-    lines.append("## 6. Recommendation")
+    lines.append("## 9. Recommendation")
     lines.append(f"- verdict: `{rec['verdict']}`")
     lines.append(f"- selected cutoff: `{rec['selected_cutoff']}`")
+    lines.append(f"- selected window: `{rec.get('selected_window')}`")
     lines.append(
-        f"- selected cutoff for >=150: `{rec['selected_cutoff_for_150']}`"
+        f"- selected cutoff for >=150 (rho=0 expectation): "
+        f"`{rec['selected_cutoff_for_150']}`"
     )
     lines.append(
-        "- minimum cutoff for >=100 with >20% margin (>=120): "
+        "- minimum cutoff for >=100 with >20% margin (>=120, rho=0 expectation): "
         f"empirical-median `{rec['minimum_cutoff_100_hard_min_20pct_margin_empirical_median']}`, "
         f"conservative `{rec['minimum_cutoff_100_hard_min_20pct_margin_conservative']}`, "
         f"optimistic `{rec['minimum_cutoff_100_hard_min_20pct_margin_optimistic']}`"
@@ -4127,7 +5547,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     lines.append(f"- criterion: `{rec['selection_criterion']}`")
     lines.append(f"- reliability note: {rec['reliability_note']}")
     lines.append("")
-    lines.append("## 7. Limitations / unknowns")
+    lines.append("## 10. Limitations / unknowns")
     for limitation in evidence["limitations"]:
         lines.append(f"- {limitation}")
     lines.append("")
@@ -4177,6 +5597,14 @@ def run_pipeline(
             year, action_log=action_log
         )
     candidates_by_year = build_candidate_universe(bundle)
+    data_snapshot_metadata = compute_data_snapshot_metadata(
+        bundle, fetched_metadata=fetched_metadata
+    )
+    entry_year_map = {
+        str(record["pdb_id"]): int(year)
+        for year, records in candidates_by_year.items()
+        for record in records
+    }
     reference_variants = build_reference_variants(bundle)
     ligand_result = screen_ligands_against_reference_variants(
         candidates_by_year, reference_variants, action_log=action_log
@@ -4203,6 +5631,14 @@ def run_pipeline(
     cluster_summary, cluster_full = compute_cluster_analysis(
         funnel_result["survivors"], self_hit_result["edges_by_rule"]
     )
+    calendar_window_validation = validate_calendar_window_members(
+        cluster_full, entry_year_map
+    )
+    per_year_cluster_contribution = compute_per_year_cluster_contribution(
+        funnel_result["survivors"],
+        self_hit_result["edges_by_rule"],
+        cluster_summary,
+    )
     unaudited_327 = quantify_unaudited_327(
         candidates_by_year,
         sequence_assets,
@@ -4216,7 +5652,12 @@ def run_pipeline(
     projections = compute_window_projections(
         cluster_summary, empirical_rates
     )
-    recommendation = derive_recommendation(projections, empirical_rates)
+    yield_sensitivity = compute_yield_distribution_sensitivity(
+        cluster_summary, empirical_rates
+    )
+    recommendation = derive_recommendation(
+        projections, empirical_rates, yield_sensitivity
+    )
     # Persist raw/large detailed analysis under PERSIST_ROOT only.
     ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
     _write_json_atomic(
@@ -4248,6 +5689,10 @@ def run_pipeline(
         empirical_rates=empirical_rates,
         projections=projections,
         recommendation=recommendation,
+        data_snapshot_metadata=data_snapshot_metadata,
+        yield_sensitivity=yield_sensitivity,
+        per_year_cluster_contribution=per_year_cluster_contribution,
+        calendar_window_validation=calendar_window_validation,
         hashes_after=hashes_after,
         guard_before=guard_before,
         guard_after=guard_after,
@@ -4273,6 +5718,12 @@ __all__ = [
     "SCOPE_ORDER",
     "WINDOW_ORDER",
     "WINDOW_YEARS",
+    "CALENDAR_WINDOW_ORDER",
+    "SNAPSHOT_WINDOW_ORDER",
+    "WINDOW_KIND",
+    "RHOS",
+    "extract_release_year_strict",
+    "partition_records_by_true_release_year",
     "query_payload_for_year",
     "build_search_cache_key",
     "build_graphql_provenance",
@@ -4289,7 +5740,13 @@ __all__ = [
     "cluster_entries_pure",
     "cumulative_window_clusters",
     "cluster_success_probability",
+    "cluster_survival_prob_betabinomial",
+    "exact_poisson_binomial_summary",
     "project_cluster_yield",
     "entry_probability_from_components",
+    "compute_data_snapshot_metadata",
+    "compute_yield_distribution_sensitivity",
+    "compute_per_year_cluster_contribution",
+    "validate_calendar_window_members",
     "verify_non_sealing_guard",
 ]
