@@ -224,6 +224,51 @@ LIGAND_METRIC_DEFINITIONS = {
         "exact non-empty Bemis-Murcko scaffold canonical SMILES match"
     ),
 }
+P5B_DEEP_AUDIT_ZERO_CHANNEL_DEFINITIONS = {
+    "exact_pdb_overlap": (
+        "P5b survivor PDB IDs present in the evaluation cohort PDB set"
+    ),
+    "exact_canonical_smiles": (
+        "P5b survivor train PDBs with an exact RDKit canonical isomeric "
+        "SMILES match to any ligand in the evaluation scope"
+    ),
+    "exact_inchikey": (
+        "P5b survivor train PDBs with an exact full InChIKey match to any "
+        "ligand in the evaluation scope"
+    ),
+    "ligand_ecfp4_ge_0_85": (
+        "P5b survivor train PDBs with Morgan ECFP4 (r=2, 2048-bit) "
+        "Tanimoto >= 0.85 to any ligand in the evaluation scope"
+    ),
+    "sequence_high_domain_ge_0_50_aln_ge_50": (
+        "P5b survivor train PDBs with any local sequence hit "
+        "fident >= 0.50 AND alnlen >= 50 in the evaluation scope"
+    ),
+    "unknown_role_train_pdbs": (
+        "P5b survivor train PDBs involved in unknown-chain-role RR7 pairs"
+    ),
+}
+P5B_DEEP_AUDIT_RESIDUAL_CHANNEL_DEFINITIONS = {
+    "ligand_ecfp4_in_0_70_0_85": (
+        "P5b survivor train PDBs with Morgan ECFP4 Tanimoto in [0.70, 0.85)"
+    ),
+    "ligand_exact_nonempty_murcko_scaffold": (
+        "P5b survivor train PDBs with an exact non-empty Bemis-Murcko "
+        "scaffold match"
+    ),
+    "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": (
+        "P5b survivor train PDBs with any local domain hit fident in "
+        "[0.30, 0.50) AND alnlen >= 50"
+    ),
+    "sequence_near_span_ge_0_30_max_cov_ge_0_50": (
+        "P5b survivor train PDBs with any local hit fident >= 0.30 AND "
+        "max(query_span_coverage, target_span_coverage) >= 0.50"
+    ),
+    "sequence_any_local_ge_0_30": (
+        "P5b survivor train PDBs with any local sequence hit fident >= 0.30 "
+        "(unrestricted alignment length/coverage)"
+    ),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -1980,6 +2025,202 @@ def evaluate_p5_policies(
     }
 
 
+def compute_p5b_residual_leakage_deep_audit(
+    *,
+    p4_survivors: Iterable[str],
+    p5b_survivors: Iterable[str],
+    ligand_sets: Mapping[str, Any],
+    seq_sets: Mapping[str, Any],
+    eval_cohort_pdbs: Mapping[str, set[str]],
+    unknown_role_train_pdbs: Iterable[str],
+    cohort_order: Sequence[str] = EVAL_COHORT_ORDER,
+    total_train_count: int | None = 4269,
+) -> dict[str, Any]:
+    """Quantify zero and remaining leakage channels on P5b survivors."""
+    p4 = {str(p) for p in p4_survivors}
+    p5b = {str(p) for p in p5b_survivors}
+    if not p5b <= p4:
+        raise RuntimeError(
+            "P5b survivors must be a subset of P4 survivors: "
+            f"{len(p5b - p4)} non-P4 PDBs"
+        )
+    unknown_role = {str(p) for p in unknown_role_train_pdbs}
+
+    def _get_set(scope: Mapping[str, Any], key: str) -> set[str]:
+        return {str(p) for p in scope.get(key, set())}
+
+    def _zero_block(
+        lig_scope: Mapping[str, Any],
+        seq_scope: Mapping[str, Any],
+        eval_pdbs: Iterable[str],
+    ) -> dict[str, Any]:
+        counts = {
+            "exact_pdb_overlap": len(
+                p5b & {str(p) for p in eval_pdbs}
+            ),
+            "exact_canonical_smiles": len(
+                p5b & _get_set(lig_scope, "exact_canonical_smiles")
+            ),
+            "exact_inchikey": len(
+                p5b & _get_set(lig_scope, "exact_inchikey")
+            ),
+            "ligand_ecfp4_ge_0_85": len(
+                p5b & _get_set(lig_scope, "ecfp4_ge_0_85")
+            ),
+            "sequence_high_domain_ge_0_50_aln_ge_50": len(
+                p5b
+                & _get_set(
+                    seq_scope, "high_domain_ge_0_50_aln_ge_50"
+                )
+            ),
+            "unknown_role_train_pdbs": len(p5b & unknown_role),
+        }
+        failing = {
+            key: value for key, value in counts.items() if value != 0
+        }
+        if failing:
+            raise RuntimeError(
+                f"P5b zero-leakage channel verification failed: {failing}"
+            )
+        return {**counts, "all_zero_verified": True}
+
+    def _residual_block(
+        lig_scope: Mapping[str, Any],
+        seq_scope: Mapping[str, Any],
+    ) -> dict[str, int]:
+        ecfp4_ge_0_70 = _get_set(lig_scope, "ecfp4_ge_0_70")
+        ecfp4_ge_0_85 = _get_set(lig_scope, "ecfp4_ge_0_85")
+        domain_broad = _get_set(
+            seq_scope, "domain_ge_0_30_aln_ge_50"
+        )
+        high_domain = _get_set(
+            seq_scope, "high_domain_ge_0_50_aln_ge_50"
+        )
+        if not high_domain <= domain_broad:
+            raise RuntimeError(
+                "high-domain set must be a subset of broad-domain set"
+            )
+        return {
+            "ligand_ecfp4_in_0_70_0_85": len(
+                p5b & (ecfp4_ge_0_70 - ecfp4_ge_0_85)
+            ),
+            "ligand_exact_nonempty_murcko_scaffold": len(
+                p5b & _get_set(lig_scope, "exact_murcko_scaffold")
+            ),
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": len(
+                p5b & (domain_broad - high_domain)
+            ),
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": len(
+                p5b
+                & _get_set(
+                    seq_scope, "near_span_ge_0_30_max_cov_ge_0_50"
+                )
+            ),
+            "sequence_any_local_ge_0_30": len(
+                p5b & _get_set(seq_scope, "any_local_ge_0_30")
+            ),
+        }
+
+    eval_union: set[str] = set()
+    for cohort in cohort_order:
+        if cohort not in eval_cohort_pdbs:
+            raise RuntimeError(f"missing eval cohort PDB set: {cohort}")
+        eval_union |= {str(p) for p in eval_cohort_pdbs[cohort]}
+
+    pooled_zero = _zero_block(
+        ligand_sets["pooled"], seq_sets["pooled"], eval_union
+    )
+    pooled_residual = _residual_block(
+        ligand_sets["pooled"], seq_sets["pooled"]
+    )
+    per_cohort: dict[str, Any] = {}
+    residual_any = False
+    for cohort in cohort_order:
+        per_cohort[cohort] = {
+            "zero_leakage_channels": _zero_block(
+                ligand_sets["per_cohort"][cohort],
+                seq_sets["per_cohort"][cohort],
+                eval_cohort_pdbs[cohort],
+            ),
+            "remaining_residual_channels": _residual_block(
+                ligand_sets["per_cohort"][cohort],
+                seq_sets["per_cohort"][cohort],
+            ),
+        }
+    for block in [pooled_residual] + [
+        entry["remaining_residual_channels"]
+        for entry in per_cohort.values()
+    ]:
+        if any(value > 0 for value in block.values()):
+            residual_any = True
+
+    return {
+        "P5B_ZERO_LEAKAGE_CERTIFIED": False,
+        "policy": "P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50",
+        "audit_unit": "distinct P5b-survivor train PDBs",
+        "definition": {
+            "zero_leakage_channels": dict(
+                P5B_DEEP_AUDIT_ZERO_CHANNEL_DEFINITIONS
+            ),
+            "remaining_residual_channels": dict(
+                P5B_DEEP_AUDIT_RESIDUAL_CHANNEL_DEFINITIONS
+            ),
+        },
+        "total_train_complex_count": total_train_count,
+        "p4_survivor_count": len(p4),
+        "p5b_survivor_count": len(p5b),
+        "p5b_removed_from_p4_count": len(p4 - p5b),
+        "p5b_survival_percent_of_total_train": (
+            round(100.0 * len(p5b) / total_train_count, 4)
+            if total_train_count
+            else None
+        ),
+        "p5b_survivor_pdb_ids_sha256": sha256_ids(p5b),
+        "eval_cohorts": list(cohort_order),
+        "eval_union_pdb_count": len(eval_union),
+        "zero_leakage_channels_verified_all_scopes": True,
+        "residual_channels_present_on_p5b_survivors": bool(
+            residual_any
+        ),
+        "pooled": {
+            "zero_leakage_channels": pooled_zero,
+            "remaining_residual_channels": pooled_residual,
+        },
+        "per_cohort": per_cohort,
+        "certification_blockers": [
+            (
+                "Moderate ligand similarity (ECFP4 Tanimoto in [0.70, 0.85)) "
+                "remains on P5b survivors."
+            ),
+            (
+                "Exact non-empty Bemis-Murcko scaffold matches remain on "
+                "P5b survivors."
+            ),
+            (
+                "Broad local domain homology (fident in [0.30, 0.50) AND "
+                "alnlen >= 50) remains on P5b survivors."
+            ),
+            (
+                "Near-span (fident >= 0.30 AND max(qcov, tcov) >= 0.50) and "
+                "any-local (fident >= 0.30) sequence hits remain on P5b "
+                "survivors."
+            ),
+            (
+                "Sealed-R5 Lock-1 has not been built/frozen and the "
+                "bidirectional Lock-1 <-> training-corpus cross-leakage "
+                "audit has not been run."
+            ),
+        ],
+        "priority_clean_training_candidate_status": (
+            "P5b is the priority clean training candidate ONLY after "
+            "Sealed-R5 Lock-1 is built, frozen, and passes the bidirectional "
+            "Lock-1 <-> training-corpus cross-leakage audit (Protocol v2 "
+            "§8.1 step 3); STAGE2_TRAINING_AUTHORIZED remains False."
+        ),
+        "STAGE2_TRAINING_AUTHORIZED": STAGE2_TRAINING_AUTHORIZED,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Main audit orchestration
 # ---------------------------------------------------------------------------
@@ -2397,6 +2638,71 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
         ligand_records=train_ligands,
         full_chain_edges=sorted(full_chain_edges),
     )
+    p5b_survivors = p4_survivors - (
+        ligand_overlap_p5a | high_domain_hits
+    )
+    if len(p5b_survivors) != 3413:
+        raise RuntimeError(
+            f"P5b survivor count changed: {len(p5b_survivors)}"
+        )
+    p5b_policy = policies["policies"]["P5b"]
+    if p5b_policy["surviving_complex_count"] != len(p5b_survivors):
+        raise RuntimeError(
+            "P5b deep-audit survivor count disagrees with P5b policy: "
+            f"{len(p5b_survivors)} != "
+            f"{p5b_policy['surviving_complex_count']}"
+        )
+    p5b_deep_audit = compute_p5b_residual_leakage_deep_audit(
+        p4_survivors=p4_survivors,
+        p5b_survivors=p5b_survivors,
+        ligand_sets={
+            "pooled": ligand_sets["pooled"],
+            "per_cohort": ligand_sets["per_cohort"],
+        },
+        seq_sets={
+            "pooled": seq_sets["pooled"],
+            "per_cohort": seq_sets["per_cohort"],
+        },
+        eval_cohort_pdbs={
+            cohort: eval_cohorts[cohort]["pdbs"]
+            for cohort in EVAL_COHORT_ORDER
+        },
+        unknown_role_train_pdbs=set(
+            unknown_dissection["unknown_pair_involved_train_pdbs"]
+        ),
+        cohort_order=EVAL_COHORT_ORDER,
+        total_train_count=len(all_train),
+    )
+    if (
+        p5b_deep_audit["p5b_survivor_pdb_ids_sha256"]
+        != p5b_policy["surviving_pdb_ids_sha256"]
+    ):
+        raise RuntimeError(
+            "P5b deep-audit survivor PDB-ID sha256 disagrees with policy"
+        )
+    p5b_deep_audit["policy_context"] = {
+        "policy": p5b_policy["policy"],
+        "rule": p5b_policy["rule"],
+        "surviving_complex_count": p5b_policy[
+            "surviving_complex_count"
+        ],
+        "removed_from_p4_count": p5b_policy["removed_from_p4_count"],
+        "retention_percent": p5b_policy["retention_percent"],
+        "unique_sequences": p5b_policy["unique_sequences"],
+        "mmseqs2_cluster_count": p5b_policy["mmseqs2_clusters"][
+            "cluster_count"
+        ],
+        "unique_ligands_canonical_smiles": p5b_policy[
+            "unique_ligands_canonical_smiles"
+        ],
+        "unique_ligands_inchikey": p5b_policy["unique_ligands_inchikey"],
+        "unique_murcko_scaffolds": p5b_policy[
+            "unique_murcko_scaffolds"
+        ],
+        "surviving_pdb_ids_sha256": p5b_policy[
+            "surviving_pdb_ids_sha256"
+        ],
+    }
     policies["p4_self_cluster_reproduction"] = {
         "mmseqs_span_cluster_count": _cluster_stats(
             {
@@ -2489,6 +2795,9 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
     }
     verdict = {
         "P4_ZERO_LEAKAGE_CERTIFIED": bool(p4_zero_leakage_certified),
+        "P5B_ZERO_LEAKAGE_CERTIFIED": bool(
+            p5b_deep_audit["P5B_ZERO_LEAKAGE_CERTIFIED"]
+        ),
         "STAGE2_TRAINING_AUTHORIZED": STAGE2_TRAINING_AUTHORIZED,
         "G4_STATUS": G4_STATUS,
         "G6_STATUS": G6_STATUS,
@@ -2502,6 +2811,22 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
             if not p4_zero_leakage_certified
             else "True: no residual ligand/local sequence overlap detected"
         ),
+        "p5b_zero_leakage_certified_explanation": (
+            "False: P5b removes ligand exact canonical SMILES/InChIKey/"
+            "ECFP4>=0.85 and high-identity domain (fident>=0.50, "
+            "alnlen>=50) overlap versus the 5 evaluation cohorts, leaving "
+            f"{p5b_deep_audit['p5b_survivor_count']:,} survivors on which "
+            "moderate ligand similarity ECFP4 [0.70, 0.85), exact "
+            "non-empty Bemis-Murcko scaffold matches, broad local domain "
+            "homology fident [0.30, 0.50) with alnlen>=50, near-span and "
+            "any-local sequence hits remain; the future Sealed-R5 Lock-1 "
+            "bidirectional cross-leakage audit also remains outstanding."
+        ),
+        "p5b_priority_clean_training_candidate": True,
+        "p5b_pending_lock1_freeze_and_bidirectional_cross_leakage_audit": (
+            True
+        ),
+        "p5b_survivor_count": p5b_deep_audit["p5b_survivor_count"],
         "p5_strictest_candidate": "P5c",
         "p5_strictest_survivors": policies["policies"]["P5c"][
             "surviving_complex_count"
@@ -2542,6 +2867,7 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
         "residual_ligand_scaffold_overlap_audit": ligand_summary,
         "residual_sequence_similarity_audit": seq_summary,
         "p4_vs_p5_candidate_policy_comparison": policies,
+        "p5b_residual_leakage_deep_audit": p5b_deep_audit,
         "verdict": verdict,
         "limitations": [
             (
@@ -2577,6 +2903,17 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
                 "STAGE2_TRAINING_AUTHORIZED remains False and locked_v1/ is "
                 "absent."
             ),
+            (
+                "P5b deep audit verifies zero exact PDB/SMILES/InChIKey/"
+                "ECFP4>=0.85/high-domain(0.50,50)/unknown-role overlap on "
+                "the 3,413 P5b survivors, but moderate ligand similarity "
+                "[0.70, 0.85), exact Murcko scaffold matches, broad local "
+                "domain homology [0.30, 0.50), and near-span/any-local "
+                "sequence hits remain; P5B_ZERO_LEAKAGE_CERTIFIED is False "
+                "and P5b is the priority clean training candidate only "
+                "after Lock-1 freeze and the bidirectional cross-leakage "
+                "audit."
+            ),
         ],
     }
     return evidence
@@ -2588,6 +2925,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     ligand = evidence["residual_ligand_scaffold_overlap_audit"]
     seq = evidence["residual_sequence_similarity_audit"]
     policies = evidence["p4_vs_p5_candidate_policy_comparison"]
+    p5b = evidence["p5b_residual_leakage_deep_audit"]
     verdict = evidence["verdict"]
     lines: list[str] = []
     lines.append(
@@ -2856,12 +3194,125 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         f"- P4 reproduction vs Stage 1.5: `{policies['p4_reproduction_checks']}`."
     )
     lines.append("")
-    lines.append("## 6. Verdict & Training Boundary")
+    lines.append(
+        "## 6. P5b Residual-Leakage Deep Audit (3,413 Survivors)"
+    )
+    lines.append("")
+    ctx = p5b["policy_context"]
+    lines.append(
+        f"- Policy: `{ctx['policy']}` — survivors "
+        f"**{ctx['surviving_complex_count']}** (removed from P4 "
+        f"**{ctx['removed_from_p4_count']}**; retention "
+        f"**{ctx['retention_percent']:.4f}%**); unique sequences "
+        f"**{ctx['unique_sequences']}**, MMseqs2 clusters "
+        f"**{ctx['mmseqs2_cluster_count']}**, unique canonical SMILES "
+        f"**{ctx['unique_ligands_canonical_smiles']}**, unique InChIKeys "
+        f"**{ctx['unique_ligands_inchikey']}**, unique Murcko scaffolds "
+        f"**{ctx['unique_murcko_scaffolds']}**; survivor PDB-ID sha256 "
+        f"`{p5b['p5b_survivor_pdb_ids_sha256']}`."
+    )
+    lines.append(
+        f"- **P5B_ZERO_LEAKAGE_CERTIFIED = "
+        f"`{p5b['P5B_ZERO_LEAKAGE_CERTIFIED']}`** — zero channels are "
+        "verified 0 on all 3,413 P5b survivors, but residual channels "
+        "remain and the Sealed-R5 Lock-1 bidirectional cross-leakage audit "
+        "is still pending."
+    )
+    lines.append("")
+    lines.append(
+        "### 6.1 Zero-Leakage Channel Verification (must all be 0)"
+    )
+    lines.append("")
+    lines.append(
+        "| Scope | exact PDB overlap | exact SMILES | exact InChIKey | ECFP4>=0.85 | high domain fident>=0.50 & alnlen>=50 | unknown-role train PDBs | all zero verified |"
+    )
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---|")
+
+    def _p5b_zero_row(label: str, block: Mapping[str, Any]) -> str:
+        return (
+            f"| {label} | {block['exact_pdb_overlap']} | "
+            f"{block['exact_canonical_smiles']} | "
+            f"{block['exact_inchikey']} | "
+            f"{block['ligand_ecfp4_ge_0_85']} | "
+            f"{block['sequence_high_domain_ge_0_50_aln_ge_50']} | "
+            f"{block['unknown_role_train_pdbs']} | "
+            f"{block['all_zero_verified']} |"
+        )
+
+    lines.append(
+        _p5b_zero_row(
+            "**Pooled 5 cohorts**",
+            p5b["pooled"]["zero_leakage_channels"],
+        )
+    )
+    for cohort in EVAL_COHORT_ORDER:
+        lines.append(
+            _p5b_zero_row(
+                cohort,
+                p5b["per_cohort"][cohort]["zero_leakage_channels"],
+            )
+        )
+    lines.append("")
+    lines.append(
+        "### 6.2 Remaining Residual Leakage Channels on P5b Survivors"
+    )
+    lines.append("")
+    lines.append(
+        "| Scope | moderate ligand ECFP4 [0.70, 0.85) | exact non-empty Murcko scaffold | broad local domain fident [0.30, 0.50) & alnlen>=50 | near-span fident>=0.30 & max(cov)>=0.50 | any local fident>=0.30 |"
+    )
+    lines.append("|---|---:|---:|---:|---:|---:|")
+
+    def _p5b_residual_row(
+        label: str, block: Mapping[str, Any]
+    ) -> str:
+        return (
+            f"| {label} | "
+            f"{block['ligand_ecfp4_in_0_70_0_85']} | "
+            f"{block['ligand_exact_nonempty_murcko_scaffold']} | "
+            f"{block['sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50']} | "
+            f"{block['sequence_near_span_ge_0_30_max_cov_ge_0_50']} | "
+            f"{block['sequence_any_local_ge_0_30']} |"
+        )
+
+    lines.append(
+        _p5b_residual_row(
+            "**Pooled 5 cohorts**",
+            p5b["pooled"]["remaining_residual_channels"],
+        )
+    )
+    for cohort in EVAL_COHORT_ORDER:
+        lines.append(
+            _p5b_residual_row(
+                cohort,
+                p5b["per_cohort"][cohort][
+                    "remaining_residual_channels"
+                ],
+            )
+        )
+    lines.append("")
+    lines.append(
+        "- Certification blockers: "
+        + " ".join(
+            f"({i + 1}) {item}"
+            for i, item in enumerate(p5b["certification_blockers"])
+        )
+    )
+    lines.append(
+        f"- Priority clean training candidate status: "
+        f"{p5b['priority_clean_training_candidate_status']}"
+    )
+    lines.append("")
+    lines.append("## 7. Verdict & Training Boundary")
     lines.append("")
     lines.append(
         f"- **P4_ZERO_LEAKAGE_CERTIFIED = "
         f"`{verdict['P4_ZERO_LEAKAGE_CERTIFIED']}`** — "
         f"{verdict['p4_zero_leakage_certified_explanation']}"
+    )
+    lines.append(
+        f"- **P5B_ZERO_LEAKAGE_CERTIFIED = "
+        f"`{verdict['P5B_ZERO_LEAKAGE_CERTIFIED']}`** — "
+        f"{verdict['p5b_zero_leakage_certified_explanation']}"
     )
     lines.append(
         f"- Residual channel counts on P4 survivors: "
@@ -2881,7 +3332,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         f"`{verdict['protocol_v2_draft_path']}`."
     )
     lines.append("")
-    lines.append("## 7. Limitations")
+    lines.append("## 8. Limitations")
     lines.append("")
     for item in evidence["limitations"]:
         lines.append(f"- {item}")
@@ -2926,6 +3377,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "schema_id": evidence["schema_id"],
                 "P4_ZERO_LEAKAGE_CERTIFIED": evidence["verdict"][
                     "P4_ZERO_LEAKAGE_CERTIFIED"
+                ],
+                "P5B_ZERO_LEAKAGE_CERTIFIED": evidence["verdict"][
+                    "P5B_ZERO_LEAKAGE_CERTIFIED"
                 ],
                 "survivors": {
                     k: v["surviving_complex_count"]

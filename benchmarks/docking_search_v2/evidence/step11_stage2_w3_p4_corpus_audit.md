@@ -98,18 +98,50 @@
 - Monotonicity: `P4 >= P5a >= P5b >= P5c` = **True** (`P4(3744) >= P5a(3493) >= P5b(3413) >= P5c(2062)`); nested removed/survivor sets: **True** / **True**.
 - P4 reproduction vs Stage 1.5: `{'unique_sequences_matches_stage1_5': True, 'mmseqs_clusters_matches_stage1_5': True, 'unique_inchikey_matches_stage1_5': True, 'unique_murcko_scaffolds_matches_stage1_5': True}`.
 
-## 6. Verdict & Training Boundary
+## 6. P5b Residual-Leakage Deep Audit (3,413 Survivors)
+
+- Policy: `P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50` — survivors **3413** (removed from P4 **331**; retention **79.9485%**); unique sequences **2350**, MMseqs2 clusters **1375**, unique canonical SMILES **2266**, unique InChIKeys **2243**, unique Murcko scaffolds **1270**; survivor PDB-ID sha256 `d09a93a10ac39877143b0bc4a7f055ae1e4185e68bd332d65262831531078617`.
+- **P5B_ZERO_LEAKAGE_CERTIFIED = `False`** — zero channels are verified 0 on all 3,413 P5b survivors, but residual channels remain and the Sealed-R5 Lock-1 bidirectional cross-leakage audit is still pending.
+
+### 6.1 Zero-Leakage Channel Verification (must all be 0)
+
+| Scope | exact PDB overlap | exact SMILES | exact InChIKey | ECFP4>=0.85 | high domain fident>=0.50 & alnlen>=50 | unknown-role train PDBs | all zero verified |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **Pooled 5 cohorts** | 0 | 0 | 0 | 0 | 0 | 0 | True |
+| CASF-85 | 0 | 0 | 0 | 0 | 0 | 0 | True |
+| PoseBusters-120 | 0 | 0 | 0 | 0 | 0 | 0 | True |
+| PB-Unseen-100 | 0 | 0 | 0 | 0 | 0 | 0 | True |
+| Sealed-R3-180 | 0 | 0 | 0 | 0 | 0 | 0 | True |
+| Sealed-R4-Drug-120 | 0 | 0 | 0 | 0 | 0 | 0 | True |
+
+### 6.2 Remaining Residual Leakage Channels on P5b Survivors
+
+| Scope | moderate ligand ECFP4 [0.70, 0.85) | exact non-empty Murcko scaffold | broad local domain fident [0.30, 0.50) & alnlen>=50 | near-span fident>=0.30 & max(cov)>=0.50 | any local fident>=0.30 |
+|---|---:|---:|---:|---:|---:|
+| **Pooled 5 cohorts** | 229 | 942 | 1351 | 188 | 3405 |
+| CASF-85 | 0 | 423 | 165 | 48 | 2171 |
+| PoseBusters-120 | 86 | 589 | 597 | 122 | 3185 |
+| PB-Unseen-100 | 131 | 650 | 566 | 91 | 3099 |
+| Sealed-R3-180 | 65 | 675 | 445 | 39 | 3126 |
+| Sealed-R4-Drug-120 | 17 | 246 | 379 | 107 | 2818 |
+
+- Certification blockers: (1) Moderate ligand similarity (ECFP4 Tanimoto in [0.70, 0.85)) remains on P5b survivors. (2) Exact non-empty Bemis-Murcko scaffold matches remain on P5b survivors. (3) Broad local domain homology (fident in [0.30, 0.50) AND alnlen >= 50) remains on P5b survivors. (4) Near-span (fident >= 0.30 AND max(qcov, tcov) >= 0.50) and any-local (fident >= 0.30) sequence hits remain on P5b survivors. (5) Sealed-R5 Lock-1 has not been built/frozen and the bidirectional Lock-1 <-> training-corpus cross-leakage audit has not been run.
+- Priority clean training candidate status: P5b is the priority clean training candidate ONLY after Sealed-R5 Lock-1 is built, frozen, and passes the bidirectional Lock-1 <-> training-corpus cross-leakage audit (Protocol v2 §8.1 step 3); STAGE2_TRAINING_AUTHORIZED remains False.
+
+## 7. Verdict & Training Boundary
 
 - **P4_ZERO_LEAKAGE_CERTIFIED = `False`** — False: P4 removes only the 525 train complexes participating in 597 RR7 span-overlap pairs; non-span residual ligand overlap and local protein homology remain on the 3,744 P4 survivors.
+- **P5B_ZERO_LEAKAGE_CERTIFIED = `False`** — False: P5b removes ligand exact canonical SMILES/InChIKey/ECFP4>=0.85 and high-identity domain (fident>=0.50, alnlen>=50) overlap versus the 5 evaluation cohorts, leaving 3,413 survivors on which moderate ligand similarity ECFP4 [0.70, 0.85), exact non-empty Bemis-Murcko scaffold matches, broad local domain homology fident [0.30, 0.50) with alnlen>=50, near-span and any-local sequence hits remain; the future Sealed-R5 Lock-1 bidirectional cross-leakage audit also remains outstanding.
 - Residual channel counts on P4 survivors: `{'ligand_exact_canonical_smiles_train_pdbs': 100, 'ligand_exact_inchikey_train_pdbs': 141, 'ligand_ecfp4_ge_0_85_train_pdbs': 251, 'ligand_ecfp4_ge_0_70_train_pdbs': 482, 'ligand_exact_murcko_scaffold_train_pdbs': 1136, 'ligand_any_audited_channel_union_train_pdbs': 1293, 'sequence_any_local_hit_ge_0_30_train_pdbs': 3733, 'sequence_domain_ge_0_30_aln_ge_50_train_pdbs': 1551, 'sequence_high_domain_ge_0_50_aln_ge_50_train_pdbs': 87, 'sequence_near_span_ge_0_30_max_cov_ge_0_50_train_pdbs': 222}`
 - **STAGE2_TRAINING_AUTHORIZED = `False`**; `G4_STATUS=BLOCKED`, `G6_STATUS=BLOCKED`, `locked_v1_exists=False`, `vault_sealed=False`.
 - **Training boundary:** R4.1 clean pose-ranker training STILL waits until Sealed-R5 Lock-1 is built, frozen, and cross-checked against the final training corpus (cross-leakage gate), followed by explicit owner authorization; STAGE2_TRAINING_AUTHORIZED is and remains False.
 - Protocol v2 preregistration draft: `docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md`.
 
-## 7. Limitations
+## 8. Limitations
 
 - Audit is strictly read-only discovery/evidence work: no network, mmCIF downloads, docking/scoring, model training or inference, GPU, or Torch were used.
 - P4 baseline removes only 597 span-pair train PDBs (525); non-span local homology, ligand/scaffold similarity, and the 15 unknown-chain-role RR7 pairs (all train PDBs involved are already in the 525 P4-removed set; 0 survive P4) are quantified here as residual leakage channels.
 - Evaluation cohorts audited are the five cohorts with paired local raw predictions: CASF-85, PoseBusters-120, PB-Unseen-100, Sealed-R3-180, Sealed-R4-Drug-120 (605 unique PDBs). CASF-2016-285 and LIT-PCBA-10 are outside this five-cohort residual audit except where their RR7 span-pair target hashes clarify an unknown-role pair.
 - Ligand ECFP4 is RDKit Morgan radius 2, 2048 bits; Murcko scaffold matching excludes empty acyclic scaffolds (reported separately). Missing/unparseable ligand SMILES are retained as UNKNOWN and excluded from positive match numerators.
 - P5a/P5b/P5c are candidate stricter purge policies evaluated in silico only; selecting any policy requires owner approval, Sealed-R5 Lock-1 freeze, and the cross-leakage gate. STAGE2_TRAINING_AUTHORIZED remains False and locked_v1/ is absent.
+- P5b deep audit verifies zero exact PDB/SMILES/InChIKey/ECFP4>=0.85/high-domain(0.50,50)/unknown-role overlap on the 3,413 P5b survivors, but moderate ligand similarity [0.70, 0.85), exact Murcko scaffold matches, broad local domain homology [0.30, 0.50), and near-span/any-local sequence hits remain; P5B_ZERO_LEAKAGE_CERTIFIED is False and P5b is the priority clean training candidate only after Lock-1 freeze and the bidirectional cross-leakage audit.

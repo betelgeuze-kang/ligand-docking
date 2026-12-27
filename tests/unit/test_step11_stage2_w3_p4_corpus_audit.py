@@ -721,6 +721,174 @@ def test_p5_policy_monotonicity_and_nesting_synthetic():
         )
 
 
+def test_p5b_residual_leakage_deep_audit_synthetic():
+    module = _load_module()
+    p4 = {f"t{i}" for i in range(1, 11)}
+    # P5b removes ligand exact/ECFP4>=0.85 (t1 exact SMILES, t2 exact IK,
+    # t9 ECFP4>=0.85) plus high-domain fident>=0.50 alnlen>=50 (t10).
+    ligand_removed = {"t1", "t2", "t9"}
+    high_domain_removed = {"t10"}
+    p5b = p4 - (ligand_removed | high_domain_removed)
+    assert p5b == {f"t{i}" for i in range(3, 9)}
+
+    pooled_ligand = {
+        "exact_canonical_smiles": {"t1"},
+        "exact_inchikey": {"t1", "t2"},
+        "ecfp4_ge_0_85": {"t1", "t9"},
+        "ecfp4_ge_0_70": {"t1", "t9", "t3", "t4", "t8"},
+        "exact_murcko_scaffold": {"t5", "t6"},
+    }
+    pooled_seq = {
+        "any_local_ge_0_30": {
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t10",
+        },
+        "domain_ge_0_30_aln_ge_50": {"t6", "t7", "t8", "t10"},
+        "high_domain_ge_0_50_aln_ge_50": {"t10"},
+        "near_span_ge_0_30_max_cov_ge_0_50": {"t3", "t7", "t10"},
+    }
+    per_cohort_ligand = {
+        "CA": {
+            "exact_canonical_smiles": {"t1"},
+            "exact_inchikey": {"t2"},
+            "ecfp4_ge_0_85": {"t9"},
+            "ecfp4_ge_0_70": {"t9", "t3", "t4"},
+            "exact_murcko_scaffold": {"t5"},
+        },
+        "CB": {
+            "exact_canonical_smiles": {"t1"},
+            "exact_inchikey": {"t2"},
+            "ecfp4_ge_0_85": {"t1", "t9"},
+            "ecfp4_ge_0_70": {"t1", "t9", "t8"},
+            "exact_murcko_scaffold": {"t6"},
+        },
+    }
+    per_cohort_seq = {
+        "CA": {
+            "any_local_ge_0_30": {"t3", "t6"},
+            "domain_ge_0_30_aln_ge_50": {"t6", "t10"},
+            "high_domain_ge_0_50_aln_ge_50": {"t10"},
+            "near_span_ge_0_30_max_cov_ge_0_50": {"t3"},
+        },
+        "CB": {
+            "any_local_ge_0_30": {"t4", "t5", "t7", "t8", "t10"},
+            "domain_ge_0_30_aln_ge_50": {"t7", "t8", "t10"},
+            "high_domain_ge_0_50_aln_ge_50": {"t10"},
+            "near_span_ge_0_30_max_cov_ge_0_50": {"t7", "t10"},
+        },
+    }
+    result = module.compute_p5b_residual_leakage_deep_audit(
+        p4_survivors=p4,
+        p5b_survivors=p5b,
+        ligand_sets={
+            "pooled": pooled_ligand,
+            "per_cohort": per_cohort_ligand,
+        },
+        seq_sets={"pooled": pooled_seq, "per_cohort": per_cohort_seq},
+        eval_cohort_pdbs={"CA": {"e_ca"}, "CB": {"e_cb"}},
+        unknown_role_train_pdbs=high_domain_removed,
+        cohort_order=("CA", "CB"),
+        total_train_count=10,
+    )
+    assert result["P5B_ZERO_LEAKAGE_CERTIFIED"] is False
+    assert result["STAGE2_TRAINING_AUTHORIZED"] is False
+    assert result["p5b_survivor_count"] == 6
+    assert result["p5b_removed_from_p4_count"] == 4
+    assert result["p5b_survival_percent_of_total_train"] == 60.0
+    assert result["pooled"]["zero_leakage_channels"] == {
+        "exact_pdb_overlap": 0,
+        "exact_canonical_smiles": 0,
+        "exact_inchikey": 0,
+        "ligand_ecfp4_ge_0_85": 0,
+        "sequence_high_domain_ge_0_50_aln_ge_50": 0,
+        "unknown_role_train_pdbs": 0,
+        "all_zero_verified": True,
+    }
+    assert result["pooled"]["remaining_residual_channels"] == {
+        "ligand_ecfp4_in_0_70_0_85": 3,
+        "ligand_exact_nonempty_murcko_scaffold": 2,
+        "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 3,
+        "sequence_near_span_ge_0_30_max_cov_ge_0_50": 2,
+        "sequence_any_local_ge_0_30": 6,
+    }
+    assert result["per_cohort"]["CA"][
+        "remaining_residual_channels"
+    ] == {
+        "ligand_ecfp4_in_0_70_0_85": 2,
+        "ligand_exact_nonempty_murcko_scaffold": 1,
+        "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 1,
+        "sequence_near_span_ge_0_30_max_cov_ge_0_50": 1,
+        "sequence_any_local_ge_0_30": 2,
+    }
+    assert result["per_cohort"]["CB"][
+        "remaining_residual_channels"
+    ] == {
+        "ligand_ecfp4_in_0_70_0_85": 1,
+        "ligand_exact_nonempty_murcko_scaffold": 1,
+        "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 2,
+        "sequence_near_span_ge_0_30_max_cov_ge_0_50": 1,
+        "sequence_any_local_ge_0_30": 4,
+    }
+    for scope in ("CA", "CB"):
+        zero = result["per_cohort"][scope]["zero_leakage_channels"]
+        assert zero["exact_pdb_overlap"] == 0
+        assert zero["exact_canonical_smiles"] == 0
+        assert zero["exact_inchikey"] == 0
+        assert zero["ligand_ecfp4_ge_0_85"] == 0
+        assert zero["sequence_high_domain_ge_0_50_aln_ge_50"] == 0
+        assert zero["unknown_role_train_pdbs"] == 0
+        assert zero["all_zero_verified"] is True
+
+    # Fail closed if a claimed P5b survivor still carries a removed channel.
+    with pytest.raises(RuntimeError):
+        module.compute_p5b_residual_leakage_deep_audit(
+            p4_survivors=p4,
+            p5b_survivors=p5b | {"t9"},
+            ligand_sets={
+                "pooled": pooled_ligand,
+                "per_cohort": per_cohort_ligand,
+            },
+            seq_sets={"pooled": pooled_seq, "per_cohort": per_cohort_seq},
+            eval_cohort_pdbs={"CA": {"e_ca"}, "CB": {"e_cb"}},
+            unknown_role_train_pdbs=high_domain_removed,
+            cohort_order=("CA", "CB"),
+            total_train_count=10,
+        )
+    with pytest.raises(RuntimeError):
+        module.compute_p5b_residual_leakage_deep_audit(
+            p4_survivors=p4,
+            p5b_survivors=p5b | {"t10"},
+            ligand_sets={
+                "pooled": pooled_ligand,
+                "per_cohort": per_cohort_ligand,
+            },
+            seq_sets={"pooled": pooled_seq, "per_cohort": per_cohort_seq},
+            eval_cohort_pdbs={"CA": {"e_ca"}, "CB": {"e_cb"}},
+            unknown_role_train_pdbs=high_domain_removed,
+            cohort_order=("CA", "CB"),
+            total_train_count=10,
+        )
+    with pytest.raises(RuntimeError):
+        module.compute_p5b_residual_leakage_deep_audit(
+            p4_survivors=p4,
+            p5b_survivors=p5b | {"not_in_p4"},
+            ligand_sets={
+                "pooled": pooled_ligand,
+                "per_cohort": per_cohort_ligand,
+            },
+            seq_sets={"pooled": pooled_seq, "per_cohort": per_cohort_seq},
+            eval_cohort_pdbs={"CA": {"e_ca"}, "CB": {"e_cb"}},
+            unknown_role_train_pdbs=high_domain_removed,
+            cohort_order=("CA", "CB"),
+            total_train_count=10,
+        )
+
+
 # ---------------------------------------------------------------------------
 # Provenance-bound MMseqs2 cache invalidation synthetic tests
 # ---------------------------------------------------------------------------
@@ -885,10 +1053,18 @@ def test_protocol_v2_structural_validation():
         "65",
         "131 < 150",
         "133 < 150",
-        "2022–2025",
-        "2021_2025",
+        "true calendar release years",
+        "2021–2025",
+        "2021–2026",
+        "frozen snapshot window",
+        "snapshot_max_initial_release_date",
+        "TBD_SYNC_S201_FROM_W1",
+        "TBD_SYNC_S201_FROM_W2",
+        "<!-- BEGIN TBD_SYNC_S201_FROM_W1 -->",
+        "<!-- END TBD_SYNC_S201_FROM_W1 -->",
+        "<!-- BEGIN TBD_SYNC_S201_FROM_W2 -->",
+        "<!-- END TBD_SYNC_S201_FROM_W2 -->",
         "2021-01-01T00:00:00Z",
-        "123.29",
         "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7",
         "strict_current_g4_scope",
         "verified_g4_scope",
@@ -906,12 +1082,34 @@ def test_protocol_v2_structural_validation():
         "Holm-Bonferroni",
         "alpha = 0.05",
         "historical_holdout_reassessment",
+        "BLOCKED_HARD_MIN_NOT_MET",
+        "HARD_MIN_MET_TARGET_NOT_MET",
+        "TARGET_MET_PENDING_OTHER_GATES",
+        "lock1_sealing_allowed",
+        "explicit signed protocol amendment with a new `protocol_sha256`",
+        "duplicate `auth_asym_id`",
+        "the same `seq_sha256` mapped to multiple `cluster_id` values",
+        "min_dist <= 5.0 Å",
+        "contact_atom_count == 0",
+        "NEVER silently ignored",
+        "UNKNOWN_BINDING_CHAIN_CLUSTER",
+        "### 7.4 Power Reality & Intended-Use Disclosure",
+        "11.5–12%p",
+        "2–3%p",
+        "2,181",
+        "4,907",
+        "`~785`",
+        "`~197`",
+        "`~88`",
+        "unbiased independent generalization estimation",
         "Protocol v2 Approval",
         "Sealed-R5 Lock-1 Build & Freeze",
         "Cross-Leakage Gate",
         "R4.1 Clean Training",
         "Single-Shot Lock-2 Eval",
         "P4_ZERO_LEAKAGE_CERTIFIED = false",
+        "P5B_ZERO_LEAKAGE_CERTIFIED = false",
+        "P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50",
         "3,744",
         "3,493",
         "3,413",
@@ -922,11 +1120,32 @@ def test_protocol_v2_structural_validation():
         "48.3017",
         "1,509",
         "899",
+        "1,375",
+        "1,270",
+        "| **Pooled 5 cohorts** | 229 | 942 | 1,351 | 188 | 3,405 |",
+        "| PoseBusters-120 | 86 | 589 | 597 | 122 | 3,185 |",
+        "| **Pooled 5 cohorts** | 0 | 0 | 0 | 0 | 0 | 0 |",
+        "priority clean training candidate",
         "locked_v1_exists = false",
         "vault_sealed = false",
     ]
     for phrase in required_phrases:
         assert phrase in text, f"missing required Protocol v2 phrase: {phrase!r}"
+    # Zero stale temporal-window contradictions and no legacy synced blocks.
+    assert "2022–2025" not in text
+    assert "2022-2025" not in text
+    assert "<!-- BEGIN SYNCED_FROM_W1 -->" not in text
+    assert "<!-- END SYNCED_FROM_W1 -->" not in text
+    assert "<!-- BEGIN SYNCED_FROM_W2 -->" not in text
+    assert "<!-- END SYNCED_FROM_W2 -->" not in text
+    assert "TBD_SYNC_FROM_W1" not in text
+    assert "TBD_SYNC_FROM_W2" not in text
+    assert text.index("<!-- BEGIN TBD_SYNC_S201_FROM_W1 -->") < text.index(
+        "<!-- END TBD_SYNC_S201_FROM_W1 -->"
+    )
+    assert text.index("<!-- BEGIN TBD_SYNC_S201_FROM_W2 -->") < text.index(
+        "<!-- END TBD_SYNC_S201_FROM_W2 -->"
+    )
     # No positive claim flag may appear in the draft.
     for key in CLAIM_KEYS:
         for truthy in ("true", "True", "1"):
@@ -944,14 +1163,8 @@ def test_protocol_v2_structural_validation():
         "## 9. Lock-2 Single-Shot Unlock",
     ):
         assert heading in text
-    # Synced W1/W2 blocks are present and zero TBD_SYNC placeholders remain.
-    assert "<!-- BEGIN SYNCED_FROM_W1 -->" in text
-    assert "<!-- END SYNCED_FROM_W1 -->" in text
-    assert "<!-- BEGIN SYNCED_FROM_W2 -->" in text
-    assert "<!-- END SYNCED_FROM_W2 -->" in text
-    assert "TBD_SYNC_FROM_W1" not in text
-    assert "TBD_SYNC_FROM_W2" not in text
-    # Cross-file digest consistency with committed W1 & W2 evidence JSONs.
+    # Cross-file consistency: the prior Stage 2.0 contract digest is retained
+    # only as explicitly superseded pending Stage 2.0.1 W2 regeneration.
     w2_contract = json.loads(
         (
             ROOT
@@ -960,24 +1173,20 @@ def test_protocol_v2_structural_validation():
         ).read_text(encoding="utf-8")
     )
     assert w2_contract["protocol_sha256"] in text
-    w1_json_path = (
+    assert "superseded" in text
+    assert (
         ROOT
         / "benchmarks/docking_search_v2/evidence/"
         "step11_stage2_w1_protocol_v2_feasibility.json"
-    )
-    w1_sha = hashlib.sha256(w1_json_path.read_bytes()).hexdigest()
-    assert w1_sha in text
-    assert (
-        w2_contract["temporal_window_policy"]["w1_feasibility_sync"][
-            "w1_evidence_json_sha256"
-        ]
-        == w1_sha
-    )
+    ).is_file()
     # 15 unknown-role pairs / P4/P5 table present in embedded boundary section.
     assert "15 unknown-chain-role RR7 pairs" in text
     assert "P5a_LIGAND_OVERLAP_VS_5_EVAL" in text
     assert "P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50" in text
     assert "P5c_LIGAND_OR_BROAD_DOMAIN_0_30_50" in text
+    # P5b deep-audit table values are embedded and certification stays false.
+    assert "P5B_ZERO_LEAKAGE_CERTIFIED = false" in text
+    assert "ONLY after Sealed-R5 Lock-1 is built, frozen" in text
 
 
 # ---------------------------------------------------------------------------
@@ -1175,8 +1384,122 @@ def test_committed_evidence_json_and_markdown_invariants():
     assert mono["all_monotonicity_checks_pass"] is True
     assert all(policies["p4_reproduction_checks"].values())
 
+    p5b = evidence["p5b_residual_leakage_deep_audit"]
+    assert p5b["P5B_ZERO_LEAKAGE_CERTIFIED"] is False
+    assert p5b["STAGE2_TRAINING_AUTHORIZED"] is False
+    assert p5b["policy"] == "P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50"
+    assert p5b["p5b_survivor_count"] == 3413
+    assert p5b["p5b_removed_from_p4_count"] == 331
+    assert p5b["p5b_survival_percent_of_total_train"] == 79.9485
+    assert p5b["total_train_complex_count"] == 4269
+    assert p5b["p5b_survivor_pdb_ids_sha256"] == (
+        policies["policies"]["P5b"]["surviving_pdb_ids_sha256"]
+    )
+    ctx = p5b["policy_context"]
+    assert ctx["surviving_complex_count"] == 3413
+    assert ctx["removed_from_p4_count"] == 331
+    assert ctx["unique_sequences"] == 2350
+    assert ctx["mmseqs2_cluster_count"] == 1375
+    assert ctx["unique_ligands_canonical_smiles"] == 2266
+    assert ctx["unique_ligands_inchikey"] == 2243
+    assert ctx["unique_murcko_scaffolds"] == 1270
+    zero_keys = (
+        "exact_pdb_overlap",
+        "exact_canonical_smiles",
+        "exact_inchikey",
+        "ligand_ecfp4_ge_0_85",
+        "sequence_high_domain_ge_0_50_aln_ge_50",
+        "unknown_role_train_pdbs",
+    )
+    zero_scopes = [
+        ("pooled", p5b["pooled"]["zero_leakage_channels"]),
+        *[
+            (
+                cohort,
+                p5b["per_cohort"][cohort]["zero_leakage_channels"],
+            )
+            for cohort in (
+                "CASF-85",
+                "PoseBusters-120",
+                "PB-Unseen-100",
+                "Sealed-R3-180",
+                "Sealed-R4-Drug-120",
+            )
+        ],
+    ]
+    for label, block in zero_scopes:
+        for key in zero_keys:
+            assert block[key] == 0, (label, key)
+        assert block["all_zero_verified"] is True, label
+    assert p5b["zero_leakage_channels_verified_all_scopes"] is True
+    assert p5b["residual_channels_present_on_p5b_survivors"] is True
+    assert p5b["pooled"]["remaining_residual_channels"] == {
+        "ligand_ecfp4_in_0_70_0_85": 229,
+        "ligand_exact_nonempty_murcko_scaffold": 942,
+        "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 1351,
+        "sequence_near_span_ge_0_30_max_cov_ge_0_50": 188,
+        "sequence_any_local_ge_0_30": 3405,
+    }
+    expected_p5b_residual_per_cohort = {
+        "CASF-85": {
+            "ligand_ecfp4_in_0_70_0_85": 0,
+            "ligand_exact_nonempty_murcko_scaffold": 423,
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 165,
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": 48,
+            "sequence_any_local_ge_0_30": 2171,
+        },
+        "PoseBusters-120": {
+            "ligand_ecfp4_in_0_70_0_85": 86,
+            "ligand_exact_nonempty_murcko_scaffold": 589,
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 597,
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": 122,
+            "sequence_any_local_ge_0_30": 3185,
+        },
+        "PB-Unseen-100": {
+            "ligand_ecfp4_in_0_70_0_85": 131,
+            "ligand_exact_nonempty_murcko_scaffold": 650,
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 566,
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": 91,
+            "sequence_any_local_ge_0_30": 3099,
+        },
+        "Sealed-R3-180": {
+            "ligand_ecfp4_in_0_70_0_85": 65,
+            "ligand_exact_nonempty_murcko_scaffold": 675,
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 445,
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": 39,
+            "sequence_any_local_ge_0_30": 3126,
+        },
+        "Sealed-R4-Drug-120": {
+            "ligand_ecfp4_in_0_70_0_85": 17,
+            "ligand_exact_nonempty_murcko_scaffold": 246,
+            "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": 379,
+            "sequence_near_span_ge_0_30_max_cov_ge_0_50": 107,
+            "sequence_any_local_ge_0_30": 2818,
+        },
+    }
+    for cohort, expected in expected_p5b_residual_per_cohort.items():
+        assert p5b["per_cohort"][cohort][
+            "remaining_residual_channels"
+        ] == expected, cohort
+    assert len(p5b["certification_blockers"]) == 5
+    assert "Lock-1" in p5b["priority_clean_training_candidate_status"]
+    assert (
+        "bidirectional"
+        in p5b["priority_clean_training_candidate_status"]
+    )
+    assert (
+        "cross-leakage audit"
+        in p5b["priority_clean_training_candidate_status"]
+    )
+
     verdict = evidence["verdict"]
     assert verdict["P4_ZERO_LEAKAGE_CERTIFIED"] is False
+    assert verdict["P5B_ZERO_LEAKAGE_CERTIFIED"] is False
+    assert verdict["p5b_priority_clean_training_candidate"] is True
+    assert verdict[
+        "p5b_pending_lock1_freeze_and_bidirectional_cross_leakage_audit"
+    ] is True
+    assert verdict["p5b_survivor_count"] == 3413
     assert verdict["STAGE2_TRAINING_AUTHORIZED"] is False
     assert verdict["G4_STATUS"] == "BLOCKED"
     assert verdict["G6_STATUS"] == "BLOCKED"
@@ -1196,11 +1519,23 @@ def test_committed_evidence_json_and_markdown_invariants():
     md = EVIDENCE_MD.read_text(encoding="utf-8")
     for phrase in (
         "P4_ZERO_LEAKAGE_CERTIFIED = `False`",
+        "P5B_ZERO_LEAKAGE_CERTIFIED = `False`",
         "STAGE2_TRAINING_AUTHORIZED = `False`",
         "Unknown-chain-role span pairs: **15**",
         "surviving P4",
         "P4(3744) >= P5a(3493) >= P5b(3413) >= P5c(2062)",
         "`P5c_LIGAND_OR_BROAD_DOMAIN_0_30_50`",
+        "## 6. P5b Residual-Leakage Deep Audit (3,413 Survivors)",
+        "### 6.1 Zero-Leakage Channel Verification",
+        "### 6.2 Remaining Residual Leakage Channels on P5b Survivors",
+        "| **Pooled 5 cohorts** | 0 | 0 | 0 | 0 | 0 | 0 | True |",
+        "| **Pooled 5 cohorts** | 229 | 942 | 1351 | 188 | 3405 |",
+        "| CASF-85 | 0 | 423 | 165 | 48 | 2171 |",
+        "| PoseBusters-120 | 86 | 589 | 597 | 122 | 3185 |",
+        "| PB-Unseen-100 | 131 | 650 | 566 | 91 | 3099 |",
+        "| Sealed-R3-180 | 65 | 675 | 445 | 39 | 3126 |",
+        "| Sealed-R4-Drug-120 | 17 | 246 | 379 | 107 | 2818 |",
+        "Priority clean training candidate status:",
         "no_true_ligand_ccd_selected",
         "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
     ):
@@ -1419,6 +1754,7 @@ def test_local_audit_recompute_matches_committed_evidence():
         "residual_ligand_scaffold_overlap_audit",
         "residual_sequence_similarity_audit",
         "p4_vs_p5_candidate_policy_comparison",
+        "p5b_residual_leakage_deep_audit",
         "verdict",
     ):
         if key == "residual_sequence_similarity_audit":
