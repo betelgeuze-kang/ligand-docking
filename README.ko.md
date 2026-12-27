@@ -1,235 +1,81 @@
-# 리간드 도킹 및 분자동역학 납품 엔진
+# Betelgeuze | 분자 도킹
 
-[English README](README.md)
+[English](README.md) · [빠른 시작](docs/QUICKSTART.md) · [벤치마크](BENCHMARK_CARD.md) · [변경 이력](CHANGELOG.md)
 
-이 저장소는 의도적으로 분리된 두 표면을 포함합니다.
+**v0.13.0-beta · 공개 베타** — 단백질의 지정한 결합 부위에서 리간드 포즈를 생성하고, 순위를 매겨 구조를 확인할 수 있습니다. 기본 CPU 설정(`v2+ils+r35`)은 Rust 반복 국소 탐색과 물리 기반 점수 계산, R3.5-MC-B0 신경망 잔차 모델을 결합합니다. CPU 추론에는 GPU와 PyTorch가 필요하지 않습니다.
 
-1. **Independent Engine v2** — 버전형 분자 계약, 제한된 희소 기하,
-   CPU 기준 AI·물리 합성 primitive, 엄격한 checkpoint, 제한형 PDB/SDF
-   입력, 도킹 검색 scaffold, 실패 행을 보존하는 benchmark ledger입니다.
-2. **레거시·제품 납품 스택** — validated runner, evidence gate, API,
-   wetlab packet, CASP/CAMEO 준비, 제한형 로컬 납품 도구입니다.
+> **연구용입니다.** 점수는 포즈 순위를 정하는 데 사용합니다. 실험 결합 친화도와 결합 자유에너지 예측, 독립 표적에 대한 성능은 검증되지 않았습니다. [#656까지 main에 반영된](https://github.com/betelgeuze-kang/ligand-docking/pull/656) 최근 작업은 평가 데이터 감사입니다. 배포 모델과 가중치는 그대로입니다.
 
-V2 단거리 기하 경로는 밀도·cutoff·이웃/셀 용량·모델 폭·후보 예산이
-고정될 때의 **조건부 제한 차수 `O(N)` 알고리즘 계약**을 갖습니다. 이는
-저장소 전체나 장거리 물리의 실측 end-to-end `O(N)` 증거가 아닙니다.
+## 현재 사용할 수 있는 기능
 
-## Engine v2 현재 상태
+| 작업 | 사용 경로 | 범위 |
+|---|---|---|
+| 입력 준비 및 도킹 | `betelgeuze prepare`, `betelgeuze dock` | PDB 수용체와 SDF 리간드 또는 SMILES를 받습니다. SMILES의 양성자화 상태는 경험 규칙으로 추정합니다. |
+| 결과 확인 | `top_poses.sdf`, `betelgeuze report`, [3D 뷰어](viewer/index.html) | 좌표와 점수를 검토합니다. 화학적 유효성만으로 포즈 정확도를 판단할 수 없습니다. |
+| 작업 제출 및 가상 스크리닝 | `api.commercial_app`, [REST 예제](docs/QUICKSTART.md) | 일반 배치는 최대 100개입니다. `vs_streaming=true`로 요청당 최대 5,000개, 체크포인트 v2 및 `vs_hits.csv` 출력을 사용합니다. |
+| 대안 모델로 재채점 | `--rescorer-model r4` | R4-PoseVS 가중치가 필요합니다. `predicted_pKd`와 `vs_rank_score`는 보정되지 않은 연구용 출력입니다. |
 
-현재 구현 단계:
+[Phase A 테스트](benchmarks/docking_search_v2/evidence/step10_waveC_integrated_phaseA_scorecard.md)는 작업 중단, 워커·서버 재시작과 상태 손상을 다룹니다. API 상한은 요청을 받을 때 적용합니다. GPU에서 5,000개 전체를 처리하는 장시간 실행과 반복 배치 부하 시험은 미실시 상태입니다.
 
-```text
-v2_ao_native_cpu_scorer_contract_rc5
-```
+## CPU에서 처음 실행하기
 
-구현되어 GitHub-hosted CPU CI로 검증되는 범위:
-
-- 정규 all-atom 상태, 검증 단계, SHA-256 identity
-- 고정 용량 희소 radius geometry와 periodic image-shift gradient
-- 정확한 좌표 미분을 갖는 scalar-energy AI 기준 모델
-- matrix-free projection, torsion, temporal, physics gate primitive
-- fail-closed CPU 오케스트레이터와 엄격한 runtime/checkpoint fingerprint
-- Python 3.10–3.12용 독립 `betelgeuze-engine-v2` wheel
-- 단일 모델 PDB와 단일 분자 SDF V2000 제한형 파서
-- 독립 physics term registry 계약
-- failure row와 exact checkpoint/restart identity를 보존하는 bounded
-  deterministic CPU `float64` reference minimization; 과학·제품 승격은 없음
-- 모든 perturbation을 보존하는 bounded component-energy central-difference
-  force와 non-periodic configurational virial diagnostics; periodic virial은 fail-closed
-- 별도 versioned reference-forcefield 확장에 ordered-star harmonic out-of-plane
-  improper energy·force와 bounded deterministic symmetric degree-relaxed
-  equal-weight distance-constraint projection, tangent-force 수렴과 exact
-  checkpoint/restart를 갖는 projected Armijo minimization을 구현; mass weighting·
-  과학 검증·제품 활성화는 없음
-- caller-supplied fixed effective Born radius를 사용하는 bounded non-periodic
-  CPU `float64` polar Generalized Born transfer energy·exact force와 v2 결합
-  evaluator, solvation parameter identity를 결속한 optional constrained
-  minimization·exact checkpoint/restart를 구현; radius 추정·nonpolar·salt/ion·
-  periodic solvent·독립 검증·과학/제품 승격은 없음
-- unsolvated·constrained·fixed-Born constrained·checkpoint·fail-closed 범위의
-  ordered 14-case와 사전 10개 metric, 전 case failure denominator, exact 구현 source
-  identity와 independent-reference 요구사항을 결과 전에 고정한 execution-disabled
-  CPU minimization validation protocol, 그리고 11개 fixture·14개 case를 실제 CPU
-  float64 v1/v2/fixed-Born runtime input·checkpoint pause plan·failure injection으로
-  투영하되 physics를 평가하거나 결과를 수집하지 않는 exact materializer, 그리고
-  constraint/tangent-force projection·fixed-Born·bounded backtracking·fail-closed
-  identity·exact checkpoint/restart를 별도로 구현하고 source/import 경계를 고정한
-  표준 라이브러리 독립 reference; test-only 비교는 구현 검증일 뿐 validation 결과가
-  아니며, author/reviewer identity 분리·ordered review check와 limitation 확인·외부
-  trusted reviewer 공개키·bounded freshness를 요구하는 Ed25519 독립 review
-  attestation 계약, single-run authorization, local POSIX one-time nonce reservation,
-  그리고 raw signed chain·durable nonce·실제 CPU-only deterministic process·network
-  namespace를 다시 검증하고 최대 5분 operator-signed network-isolation attestation을
-  확인한 뒤 별도 private root에 canonical mode-0600 secret-free 환경 receipt 하나를
-  원자적으로 기록하는 run-start primitive, failure-inclusive bounded runner와 result
-  writer까지 구현됨. stdlib-only bootstrap은 Engine v2/Torch/NumPy import 전에 Python
-  executable·stdlib·OpenSSL·cryptography·NumPy·Torch의 실제 payload byte를 측정하고,
-  run-start와 runner가 exact 6개 signed identity를 다시 측정함. 실제 attestation·trusted
-  key·production root/receipt·승인된 실행·독립 result review·과학 승격은 없음
-- exact synthetic case identity·사전 허용오차·failure row를 고정하고 실행 및
-  parameter fitting 승인 gate를 닫아 둔 CPU reference energy/force 검증 protocol,
-  그리고 결과를 수집하지 않는 exact fixture materializer와 source-bound
-  표준 라이브러리 전용 analytic oracle, 구현 작성자/독립 reviewer identity 분리와
-  외부 trusted reviewer key를 요구하지만 실제 review는 포함하지 않는 signed
-  independent-review attestation 계약, 별도 operator identity·24시간 만료·외부
-  revocation 목록·one-time nonce를 요구하지만 receipt는 포함하지 않는 single-run
-  execution-authorization 계약, 그리고 27개 case·59개 variant 전체의 CPU 실행 환경과
-  failure-inclusive 결과 receipt 형식을 고정하고 raw signed artifact 두 개를 다시 검증한 뒤
-  POSIX `O_EXCL`/`fsync`로 one-time nonce를 로컬에서 소비하는 primitive, 이어서 전체
-  chain과 실제 CPU-only deterministic process를 다시 검증하고 짧은 수명의 operator-signed
-  network-isolation attestation을 확인한 뒤 secret-free 환경 receipt를 원자적으로 기록하는
-  run-start primitive, 이어서 그 receipt와 exact code·source·dependency·artifact binding을
-  다시 확인하고 one-time runner-start marker를 원자적으로 소비한 뒤 120초 평가 예산 안에서
-  27개 case·59개 variant의 성공과 실패를 빠짐없이 메모리에 보존하는 제한형 CPU float64
-  runner, 이어서 raw signed chain·live environment receipt·runner-start marker·exact
-  observation을 다시 검증하고 private artifact root에 canonical mode-0600 receipt 하나를
-  원자적으로 기록하는 failure-inclusive result writer. reader는 외부 exact receipt hash와
-  revocation/supersession 입력을 요구하며 변경된 content는 외부 hash로 탐지하지만 receipt
-  signature나 same-UID pathname/inode replacement resistance는 주장하지 않음. direct CLI는
-  닫혀 있음. 실제 trusted key, production receipt·reservation/
-  artifact root·production nonce reservation·production 환경 receipt·runner start/result
-  receipt·승인된 production 실행·independent result review·과학 acceptance는 포함하지 않음
-- 결정론적 제한형 torsion/rigid 도킹 후보·검색 scaffold
-- 입력 case마다 정확히 하나의 성공/실패 행을 갖는 benchmark manifest
-
-이 표면은 calibrated docking, MD, free energy, GPU 또는 고객 제품 기능이
-아닙니다. 현재 모든 V2 capability는 `claim_safe=false`,
-`customer_execution_enabled=false` 상태입니다.
-
-먼저 읽을 문서:
-
-- [2026-10-16 분자 실험 결과: 수렴·실패·기하·결정 포즈·비용](docs/research/molecular-experiments-20261016.ko.md) — 외부 연구 기록 169행·조건부 물 회전 정지성·고정 리간드 힘 진단, 제품 승격 없음
-- `docs/engine_v2_status.md`
-- `docs/engine_v2_public_api.md`
-- `config/independent_engine_v2_capabilities.yaml`
-- `docs/entrypoints.md`
-
-## 저장소 구성
-
-| 영역 | 역할 |
-| --- | --- |
-| `betelgeuze_engine_v2/` | 독립 V2 계약, 분자 상태, 희소 기하, AI·수학 primitive, strict ingest, physics registry, 도킹·benchmark scaffold |
-| `packaging/engine-v2/` | 독립 `betelgeuze-engine-v2` 배포 metadata |
-| `core/`, `betelgeuze_engine/` | 레거시 물리·runtime·호환 표면. V2 wheel이 암묵적으로 import하지 않습니다. |
-| `api/`, `betelgeuze_product/` | validated-runner 제품 API와 납품 orchestration |
-| `tools/` | gate, manifest, bundle, benchmark/accounting, 운영 command |
-| `tests/` | V2, 레거시 runtime, API, evidence, 납품 gate 테스트 |
-| `config/` | capability 정책, target preset, threshold, runtime profile, gate 설정 |
-| `docs/` | 아키텍처, 주장 경계, reviewer entrypoint, 납품 runbook, wetlab 문서, roadmap |
-| `casp17/` | CASP17 로컬 operator/review scaffold와 상태 문서 |
-
-## Independent Engine v2 빠른 시작
+Linux x86-64 환경의 저장소 루트에서 Docker로 [CPU 이미지](Dockerfile.product)를 빌드합니다. 이 과정에서 Rust 네이티브 확장을 빌드하고 CLI를 함께 설치합니다. Python 환경에서는 [설치 안내](docs/QUICKSTART.md)를 따르고 네이티브 확장 사용 가능 여부를 확인하세요.
 
 ```bash
-python3 -m venv .venv-v2
-source .venv-v2/bin/activate
-python -m pip install --upgrade pip
-python -m pip install "build>=1.2,<2" numpy==1.26.4
-python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-python tools/build_engine_v2_wheel.py --output-dir dist-engine-v2
-python -m pip install --no-deps dist-engine-v2/*.whl
-python -m pip check
+docker build -f Dockerfile.product -t betelgeuze:cpu .
+docker run --rm betelgeuze:cpu betelgeuze doctor --json
 ```
 
-기계 판독 가능 상태 확인:
+`runtime_capabilities.rust_native_cpu.available` 값이 `true`인지 확인하세요. API 프로세스가 정상이어도 네이티브 엔진이 준비되지 않았을 수 있습니다. 아래 예제는 작은 테스트 입력과 제한된 탐색 설정으로 파일 출력을 확인합니다.
 
 ```bash
-python - <<'PY'
-from betelgeuze_engine_v2.capabilities import capability_snapshot
-import json
-print(json.dumps(capability_snapshot(), indent=2, sort_keys=True))
-PY
+mkdir -p out
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/tests/fixtures/prepared_peptide_v1:/inputs:ro" \
+  -v "$PWD/out:/out" betelgeuze:cpu \
+  betelgeuze dock --receptor /inputs/asg_heavy.pdb \
+  --ligand /inputs/ethanol_explicit.sdf --out-dir /out \
+  --pocket '{"center":[0,0,0],"size":[12,12,12]}' \
+  --top-k 2 --conformers 2 \
+  --ils-exhaustiveness 1 --ils-n-polish 2 --ils-thread-count 1
+test -s out/top_poses.sdf
 ```
 
-루트 API는 `ENGINE_API_VERSION`으로 관리됩니다. V2-G의 `io`, `docking`,
-`benchmark`, registry, runtime submodule은 배포 버전 `1.0.0` 전까지
-provisional입니다. 자세한 정책은 `docs/engine_v2_public_api.md`에 있습니다.
+JSON의 `status=ok`와 비어 있지 않은 `out/top_poses.sdf`를 확인하세요. 실제 분석에서는 두 입력을 교체하고 수용체 좌표계에 맞춰 포켓 중심과 크기를 Å 단위로 지정하세요. 예제에서 탐색량을 줄이기 위해 넣은 옵션은 일반 실행에서 제거하세요.
 
-## 모노레포 개발 환경
+## 벤치마크 해석
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
-```
+**통합 결과에서 smina 대비 통계적 우위는 확인되지 않았습니다.** [Stage 1.5 재평가](benchmarks/docking_search_v2/evidence/step11_stage1_5_r35_overlap_summary.md)는 평가 구조의 결합 체인을 R3.5 학습 복합체 4,269건과 대조했습니다. 아래 표는 결합 체인 중복이 검출되지 않은 `BB_OVERLAP_NOT_DETECTED` 집단만 집계합니다. 체인 역할 미확인 건은 별도로 분류했습니다. 이 검사만으로 결합 부위·스캐폴드의 유사성이나 모델 선택의 영향을 배제할 수 없습니다.
 
-표준 V2 집중 테스트:
+Top-1 성공은 첫 번째 포즈가 PoseBusters 검사를 통과하고 RMSD ≤ 2.0 Å를 만족하는 경우입니다. 각 행은 동일 사례의 두 결과를 양측 정확 McNemar 검정으로 비교합니다. 행 사이에 중복 사례가 있습니다.
 
-```bash
-python -m pytest -q \
-  tests/unit/test_engine_v2_contracts_molecular.py \
-  tests/unit/test_engine_v2_sparse_geometry_features.py \
-  tests/unit/test_engine_v2_ai_core.py \
-  tests/unit/test_engine_v2_periodic_energy.py \
-  tests/unit/test_engine_v2_orchestrator_contract.py \
-  tests/unit/test_engine_v2_runtime_checkpoint_contracts.py \
-  tests/unit/test_engine_v2_packaging_guards.py \
-  tests/unit/test_engine_v2_bounded_scaffolds.py \
-  tests/unit/test_engine_v2_post_merge_state.py
-```
+| 평가군 | R3.5-MC-B0 | smina --cpu 4 | 차이 | p |
+|---|---:|---:|---:|---:|
+| Drug-like | 166/269 (61.71%) | 158/269 (58.74%) | +2.97%p | 0.403 |
+| 4개 평가군 전체 | 186/356 (52.25%) | 177/356 (49.72%) | +2.53%p | 0.374 |
+| PB-Unseen-100 | 27/56 (48.21%) | 27/56 (48.21%) | 0.00%p | 1.000 |
+| Sealed-R4-Drug | 40/77 (51.95%) | 30/77 (38.96%) | +12.99%p | 0.0213 |
 
-`.github/workflows/ci-engine-v2-main.yml`은 관련 PR과 V2 관련 `main` push에서
-Python 3.10, 3.11, 3.12로 같은 계약을 재검증합니다.
+PB-Unseen-100의 우위 주장은 철회했습니다. Sealed-R4-Drug는 과거 데이터를 다시 평가한 결과입니다. 사후 분석에서 관찰한 차이는 탐색적 결과입니다(5개 평가군 보정 p = 0.10635).
 
-## 제품 API (`/simulate`)
+[중복 분류 전 기록](BENCHMARK_CARD.md)에서 약물 유사 화합물 N=398은 253/398 (63.6%), 전체 N=485는 273/485 (56.3%)였습니다. 약물 유사 집합에서는 Source C 단편 87건을 제외했습니다. CASF-85에서는 45/85 (52.9%)로 smina의 47/85 (55.3%)보다 낮았습니다(−2.4%p). 이 비교로 상용 소프트웨어와의 동등성을 판단할 수 없습니다.
 
-HTTP 제품 표면은 **validated-runner ligand HTVS와 backmapping scoring만**
-지원합니다. 범용 MD 및 Engine v2 고객 실행은 의도적으로 지원하지 않습니다.
+## Step 11 · 평가 데이터와 남은 과제
 
-```bash
-pip install -r requirements-api.txt
-uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
+| main에 반영된 근거 | 현재 판정 |
+|---|---|
+| [G4 · BindingDB 감사](benchmarks/docking_search_v2/evidence/step11_stage1_4_w1_g4_full_ccby_audit.md) | **BLOCKED.** CC BY 전체 감사에서 엄격한 Tier A 독립 평가군으로 배정될 그룹은 Kd 0개, Ki 2개로 추산돼 기준 200개에 미달했습니다. 3D 결합 부위 확인도 미완료입니다. |
+| [학습 데이터 감사](benchmarks/docking_search_v2/evidence/step11_stage2_protocol_v2_summary.md) | 제안된 P5b 필터를 적용하면 4,269건 중 3,413건이 남습니다. 스캐폴드와 국소 도메인 유사성이 남아 있습니다. 누수 없음 인증과 R4.1 재학습은 진행하지 않았습니다. |
+| [G6 · Sealed-R5 프로토콜 초안](docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md) | **BLOCKED.** 독립 결합 체인 군집당 복합체 1개를 선정합니다. 최소 100개, 목표 150개 군집입니다. 수량만으로 봉인을 승인할 수 없습니다. 봉인된 R5 평가 결과는 없습니다. |
+| [Stage 2.1 · 기간 확장](benchmarks/docking_search_v2/evidence/step11_stage2_1_option_a.md) | 2015년부터 2026년 12월 23일 공개분까지 검색해 1,801건을 예비 군집 479개로 분류했습니다. 구조 검토 후보이며, 예상 수율과 실제 적격 군집 수는 구별해야 합니다. |
 
-승인된 `runner_profile_id`가 없으면 요청은 fail-closed 됩니다.
+**main 반영 전 검토 사항입니다.** 구조 검사, 결합 체인 귀속, 후보 노출 이력을 검토 중입니다. 서열 비교 범위를 넓히면서 초기 검사에서 놓친 일치 쌍을 발견했습니다. 예비 집계 101개와 이를 바탕으로 한 추정치로 최소 기준 충족을 주장할 수 없습니다. 과거 연도 추가 후보도 별도 검증이 필요합니다.
 
-## 로컬 evidence와 납품
+`claim_safe=False` · `calibrated=False` · `scientifically_validated=False` · `scientific_validity_green=False` · `product_qualified=False`
 
-`data/`, `runs/`, trajectory, checkpoint, 로컬 bundle, log, cache 같은 생성·민감
-산출물은 GitHub에서 제외됩니다. Clean clone에는 소스, 테스트, schema,
-lightweight figure, template이 들어 있지만 로컬 evidence gate나 과학 성능을
-증명하지는 않습니다.
+## 실행 환경과 개발 참고 자료
 
-제한형 납품 검토는 다음 문서부터 시작합니다.
-
-- `docs/local_delivery_runbook.md`
-- `docs/local_delivery_claim_policy.md`
-- `docs/local_delivery_bundle_schema.md`
-- `docs/broad_claim_unlock_roadmap.md`
-
-필요한 산출물이 재생성되거나 검토된 bundle로 제공되기 전까지 로컬 evidence
-validator는 의도적으로 fail-closed 됩니다.
-
-## CASP17 및 운영 lane
-
-변경 가능성이 큰 CASP17 상세 상태는 다음 문서에서 관리합니다.
-
-- `casp17/WORKBENCH.md`
-- `casp17/CASP17_CURRENT_STATUS_REPORT.md`
-- `casp17/CASP17_WIN_TIER_GOAL.md`
-
-이들은 로컬 준비·operator review 표면이며 제출, leaderboard, win-tier 증거가
-아닙니다.
-
-## 주장 경계
-
-현재 허용되는 표현:
-
-- V2-G 제한형 CPU 기준 계약과 scaffold가 구현되고 테스트됐습니다.
-- 독립 wheel은 Python 3.10–3.12의 clean environment에서 설치됩니다.
-- strict ingest는 source hash를 기록하고 화학을 조용히 추론하지 않습니다.
-- docking·benchmark ledger는 실패 candidate/case를 제거하지 않고 보존합니다.
-- 제한형 로컬 납품 주장은 별도의 evidence gate와 검토된 로컬 산출물을 따릅니다.
-
-추가 증거 없이 허용되지 않는 표현:
-
-- calibrated docking 정확도 또는 광범위한 virtual screening 성능
-- 검증된 force field, MD, MM/GBSA, FEP, binding free energy
-- CUDA/ROCm/HIP parity 또는 가속
-- wetlab-proven hit
-- 자동 scorer/router/platform 승격
-- 광범위한 상업용 신약개발 플랫폼
-
-구현, 과학 검증, 공개 benchmark, 제품 qualification은 서로 다른 단계입니다.
-소스 수준 테스트가 green이라고 해서 이 단계들이 하나로 합쳐지지 않습니다.
+- **CPU와 GPU.** [패키지 의존성](requirements-package.txt)에서 PyTorch를 [requirements-torch.txt](requirements-torch.txt)로 분리했습니다. 선택 기능인 `hip_batch` 채점기(`hip_affinity_provider`, `hip_safe` / `hip_fast`, `BG_ENABLE_HIP=ON`)는 격자 점수 계산만 일괄 처리합니다. 사용할 수 없으면 CPU로 자동 전환하지 않고 중단합니다. 하드웨어와 커널별 범위는 [ROCm 지원 표](docs/ROCM_SUPPORT_MATRIX.md)를 참고하세요.
+- **실험 옵션.** [v0.7.0-beta 이력](CHANGELOG.md)의 `guided_seeds`와 `post_relax`는 기본적으로 꺼져 있습니다. GBSA 근삿값은 보정되지 않았습니다. 금속 배위, 물 분자 네트워크, 보조인자는 사례별 검토가 필요합니다.
+- **운영.** [API 이미지](Dockerfile.product)의 기본 설정에서는 인증이 꺼져 있습니다. 로컬 외부로 공개하기 전에 인증을 설정하세요. 복구 절차와 결과 파일은 [운영 안내서](docs/OPERATIONS_RUNBOOK.md)를 참고하세요.
+- **독립 Engine v2.** 별도 패키지 `betelgeuze-engine-v2`의 [개발 상태](docs/engine_v2_status.md)와 [API 정책](docs/engine_v2_public_api.md)을 확인하세요. 단거리 기하 계산의 조건부 제한 차수 `O(N)`은 밀도·절단 거리·용량 등이 고정된 경우에 적용됩니다. 전체 실행 시간의 선형 확장성은 입증되지 않았습니다. 과거 300건은 개발 과정에서 오염된 데이터입니다. 신규 홀드아웃 128건은 아직 평가하지 않았습니다. 현재 사용하는 리파이너는 v7입니다. 제품 승격과 검증 완료에 대한 대외 발표는 허용되지 않습니다.
