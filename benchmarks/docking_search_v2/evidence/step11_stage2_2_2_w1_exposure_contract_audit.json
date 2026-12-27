@@ -3267,6 +3267,10 @@
       },
       "repo_evidence_json_scan": {
         "directory": "benchmarks/docking_search_v2/evidence",
+        "excluded_derived_outputs": [
+          "step11_stage2_2_2_w1_exposure_contract_audit.json",
+          "step11_stage2_2_eligibility_summary.json"
+        ],
         "files": [
           {
             "bytes": 9929,
@@ -8698,7 +8702,7 @@
             "structured_pdb_id_count": 12
           },
           {
-            "bytes": 17713,
+            "bytes": 1404675,
             "is_step11_stage1_or_stage2_json": true,
             "overlap_counts_by_set": {
               "affected_87_external_targets": {
@@ -8706,8 +8710,8 @@
                 "structured_count": 0
               },
               "affected_87_pb_pass_candidates": {
-                "raw_token_count": 0,
-                "structured_count": 0
+                "raw_token_count": 52,
+                "structured_count": 52
               },
               "external_existing772_non1801": {
                 "raw_token_count": 0,
@@ -8722,12 +8726,124 @@
                 "structured_count": 0
               }
             },
+            "overlap_pdb_ids_by_set": {
+              "affected_87_pb_pass_candidates": {
+                "raw_token_pdb_ids": [
+                  "13SF",
+                  "13TC",
+                  "13TF",
+                  "13TQ",
+                  "13TR",
+                  "13TU",
+                  "13UA",
+                  "13UB",
+                  "13UC",
+                  "13UG",
+                  "13UH",
+                  "13UJ",
+                  "13UM",
+                  "13UO",
+                  "13US",
+                  "13UU",
+                  "13UW",
+                  "13UX",
+                  "13UY",
+                  "13UZ",
+                  "13VA",
+                  "5AI6",
+                  "5AI9",
+                  "5AIB",
+                  "5AIC",
+                  "5AK5",
+                  "5AKE",
+                  "5AKH",
+                  "5AKI",
+                  "5AKL",
+                  "5AKX",
+                  "5ALD",
+                  "5ALE",
+                  "5ALH",
+                  "5ALJ",
+                  "5ALK",
+                  "5ALN",
+                  "5ALT",
+                  "5ALW",
+                  "5ALY",
+                  "5AM0",
+                  "5AM4",
+                  "5FP0",
+                  "6N5F",
+                  "7L5E",
+                  "8HQ5",
+                  "8HUG",
+                  "8QVG",
+                  "8QVK",
+                  "9QZR",
+                  "9QZU",
+                  "9QZV"
+                ],
+                "structured_pdb_ids": [
+                  "13SF",
+                  "13TC",
+                  "13TF",
+                  "13TQ",
+                  "13TR",
+                  "13TU",
+                  "13UA",
+                  "13UB",
+                  "13UC",
+                  "13UG",
+                  "13UH",
+                  "13UJ",
+                  "13UM",
+                  "13UO",
+                  "13US",
+                  "13UU",
+                  "13UW",
+                  "13UX",
+                  "13UY",
+                  "13UZ",
+                  "13VA",
+                  "5AI6",
+                  "5AI9",
+                  "5AIB",
+                  "5AIC",
+                  "5AK5",
+                  "5AKE",
+                  "5AKH",
+                  "5AKI",
+                  "5AKL",
+                  "5AKX",
+                  "5ALD",
+                  "5ALE",
+                  "5ALH",
+                  "5ALJ",
+                  "5ALK",
+                  "5ALN",
+                  "5ALT",
+                  "5ALW",
+                  "5ALY",
+                  "5AM0",
+                  "5AM4",
+                  "5FP0",
+                  "6N5F",
+                  "7L5E",
+                  "8HQ5",
+                  "8HUG",
+                  "8QVG",
+                  "8QVK",
+                  "9QZR",
+                  "9QZU",
+                  "9QZV"
+                ]
+              }
+            },
             "parsed": true,
-            "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_eligibility_summary.json",
+            "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_2_w2_global_pairwise_audit.json",
             "role": "stage11_structural_pb_leakage_or_contract_evidence",
-            "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0",
-            "sha256": "11fc731fd4c81c73a83dd76a01d4a00eaad6e4b53297ab044551151549890022",
-            "structured_pdb_id_count": 0
+            "schema_id": "betelgeuze.step11_stage2_2_2_w2_global_pairwise_audit/1.0.0",
+            "sha256": "f0e17502bd995756d1cc83fd69617ea125ef1039119b6c7a88687a16381bc792",
+            "structured_pdb_id_count": 277
           },
           {
             "bytes": 53670,
@@ -9190,7 +9306,7 @@
             "structured_pdb_id_count": 1813
           },
           {
-            "bytes": 783017,
+            "bytes": 795882,
             "is_step11_stage1_or_stage2_json": true,
             "overlap_counts_by_set": {
               "affected_87_external_targets": {
@@ -9488,7 +9604,7 @@
             "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
             "role": "stage11_structural_pb_leakage_or_contract_evidence",
             "schema_id": "betelgeuze.step11_stage2_2_leakage_and_attribution/1.0.0",
-            "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495",
+            "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1",
             "structured_pdb_id_count": 1991
           },
           {
@@ -10371,6 +10487,16 @@
           {
             "overlap_counts_by_set": {
               "affected_87_pb_pass_candidates": {
+                "raw_token_count": 52,
+                "structured_count": 52
+              }
+            },
+            "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_2_w2_global_pairwise_audit.json",
+            "role": "stage11_structural_pb_leakage_or_contract_evidence"
+          },
+          {
+            "overlap_counts_by_set": {
+              "affected_87_pb_pass_candidates": {
                 "raw_token_count": 87,
                 "structured_count": 87
               }
@@ -10902,7 +11028,7 @@
             "rmsd_evaluations_executed": 0,
             "zero_torch_runtime": true
           },
-          "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495",
+          "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1",
           "stage": "stage2_2_w3_leakage_and_attribution"
         }
       ]
@@ -10943,7 +11069,7 @@
       "zero_exposure_claim_verified": false
     }
   },
-  "generated_at_utc": "2026-12-27T07:35:41Z",
+  "generated_at_utc": "2026-12-27T07:49:08Z",
   "guard": {
     "G4_STATUS": "BLOCKED",
     "G6_STATUS": "BLOCKED",
@@ -11103,9 +11229,9 @@
     },
     "vault_locked_v1_path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1",
     "w3_evidence": {
-      "bytes": 783017,
+      "bytes": 795882,
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
-      "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495"
+      "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1"
     }
   },
   "label": "RESEARCH_DISCOVERY_ONLY_ZERO_TRAINING_NO_SEAL",

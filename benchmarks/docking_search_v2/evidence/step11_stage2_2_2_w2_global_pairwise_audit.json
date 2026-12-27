@@ -1,7 +1,7 @@
 {
   "schema_id": "betelgeuze.step11_stage2_2_2_w2_global_pairwise_audit/1.0.0",
   "stage": "STEP11_STAGE2_2_2_W2_GLOBAL_PAIRWISE_COMPLETENESS_AUDIT",
-  "generated_at_utc": "2026-12-27T07:36:07Z",
+  "generated_at_utc": "2026-12-27T07:38:01Z",
   "base_commit": "6d52776d884b91d8237614a467182ded1644a40f",
   "branch": "feat/step11-s222-w2-global-pairwise-completeness",
   "version": "v0.14.0-beta",
@@ -98,9 +98,9 @@
   },
   "input_provenance": {
     "w3_evidence": {
-      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
-      "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495",
-      "bytes": 783017,
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
+      "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1",
+      "bytes": 795882,
       "schema_id": "betelgeuze.step11_stage2_2_leakage_and_attribution/1.0.0"
     },
     "w2_detail": {
@@ -4464,7 +4464,7 @@
     "category_sum_check_clean": true,
     "category_sum_check_representatives": true,
     "exhaustive_remaining_selected": false,
-    "estimated_exhaustive_runtime_sec": 585.983,
+    "estimated_exhaustive_runtime_sec": 594.788,
     "exhaustive_runtime_limit_sec": 90.0,
     "remaining_unscreened_pairs": 608937,
     "mode": "deterministic_stratified_sample",

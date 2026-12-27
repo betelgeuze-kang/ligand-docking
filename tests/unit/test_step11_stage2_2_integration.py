@@ -1,4 +1,4 @@
-"""CI-safe cross-worker integration tests for Step 11 Stage 2.2 / 2.2.1."""
+"""CI-safe cross-worker integration tests for Step 11 Stage 2.2 through 2.2.2."""
 
 from __future__ import annotations
 
@@ -55,6 +55,21 @@ def test_stage2_2_central_summary_builds_and_passes_all_checks(tmp_path):
     assert summary["G4_STATUS"] == "BLOCKED"
     assert summary["G6_STATUS"] == "BLOCKED"
     assert summary["claim_flags"] == mod.EXPECTED_CLAIM_FLAGS
+
+    assert summary["lock1_scope"] == "prescreened_global_pairwise"
+    assert summary["lock1_sealing_allowed"] is False
+    findings = summary["stage2_2_2_critical_audit_findings"]
+    exposure = findings["p1_08_exposure_history_audit"]
+    assert exposure["full_external_pool_875_training_overlaps"] == 8
+    assert exposure["full_external_pool_875_eval_canonical_overlaps"] == 16
+    assert exposure["full_external_pool_875_strict_prior_g4_overlaps"] == 68
+    assert exposure["owner_decision_required_before_lock1"] is True
+    audit = findings["p1_06_global_pairwise_completeness_audit"]
+    assert audit["exhaustive_all_pairs"] is False
+    assert audit["total_unique_discovered_missed_pairs"] == 1566
+    assert audit["remaining_after_discovered_hits"] == 137
+    assert audit["recomputed_K_after_discovered_misses"] == 40
+    assert audit["diagnostic_count_status"] == "BLOCKED_HARD_MIN_NOT_MET"
 
     f = summary["end_to_end_funnel"]
     assert f["frozen_option_a_entries"] == 1801
@@ -130,6 +145,11 @@ def test_committed_stage2_2_summary_matches_live_rebuild(tmp_path):
 
     committed = json.loads(committed_json.read_text(encoding="utf-8"))
     rebuilt = mod.build_stage2_2_summary(vault_root=tmp_path / "nonexistent_vault")
+    assert committed["stage"] == rebuilt["stage"] == "step11_stage2_2_2"
+    assert committed["central_verification_checks"] == rebuilt["central_verification_checks"]
+    key = "stage2_2_2_critical_audit_findings"
+    assert committed[key] == rebuilt[key]
+    assert committed_md.read_text(encoding="utf-8") == mod.render_stage2_2_summary_markdown(committed)
     assert committed["protocol_bindings"] == rebuilt["protocol_bindings"]
     assert committed["worker_evidence_provenance"] == rebuilt["worker_evidence_provenance"]
     assert committed["end_to_end_funnel"] == rebuilt["end_to_end_funnel"]
@@ -161,7 +181,7 @@ def test_stage2_2_central_summary_fails_closed_if_locked_v1_exists(tmp_path):
 def test_stage2_2_zero_torch_import_isolation():
     assert "torch" not in sys.modules
     mod = _load_summary_module()
-    assert mod.SCHEMA_ID == "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0"
+    assert mod.SCHEMA_ID == "betelgeuze.step11_stage2_2_eligibility_summary/1.2.0"
     assert "torch" not in sys.modules
 
 
@@ -184,7 +204,7 @@ def test_tamper_duplicate_representative_pdb_fails_closed(tmp_path):
         rep["pdb_id"] = first_pdb
     assert len({rep["pdb_id"] for rep in reps}) == 1
     bad_w3 = _write_json(tmp_path / "w3_duplicate_primary_reps.json", mutated)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_representative_pdb_ids_and_cluster_ids_unique"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_w3, vault_root=vault
         )
@@ -200,7 +220,7 @@ def test_tamper_duplicate_representative_pdb_fails_closed(tmp_path):
     bad_w3_tier = _write_json(
         tmp_path / "w3_duplicate_tier_reps.json", mutated_tier
     )
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_tier_representative_ids_unique"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_w3_tier, vault_root=vault
         )
@@ -218,7 +238,7 @@ def test_tamper_wiped_global_pairwise_ids_fails_closed(tmp_path):
     bad_channel = _write_json(
         tmp_path / "w3_wiped_channel_global.json", mutated_channel
     )
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_strict_global_pairwise_channel_matches_scope_ids"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_channel, vault_root=vault
         )
@@ -231,7 +251,7 @@ def test_tamper_wiped_global_pairwise_ids_fails_closed(tmp_path):
     bad_scope = _write_json(
         tmp_path / "w3_wiped_scope_global.json", mutated_scope
     )
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_strict_governing_full_chain_union_exact"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_scope, vault_root=vault
         )
@@ -249,7 +269,7 @@ def test_tamper_lock1_status_for_k101_fails_closed(tmp_path):
     bad_primary = _write_json(
         tmp_path / "w3_bad_lock1_primary.json", mutated_primary
     )
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_lock1_status_matches_independent_k_recomputation"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_primary, vault_root=vault
         )
@@ -260,7 +280,7 @@ def test_tamper_lock1_status_for_k101_fails_closed(tmp_path):
         "strict_protocol_v2_verbatim"
     ]["lock1_status"] = "TARGET_MET_PENDING_OTHER_GATES"
     bad_tier = _write_json(tmp_path / "w3_bad_lock1_tier.json", mutated_tier)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="w3_tier_lock1_statuses_match_independent_recomputation"):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_tier, vault_root=vault
         )
@@ -277,7 +297,7 @@ def test_tamper_w3_contract_hash_zeros_fails_closed(tmp_path):
         mutated = _read_json(W3_LEAKAGE_JSON)
         mutated["lock1_classification"][field] = "0" * 64
         bad_w3 = _write_json(tmp_path / f"w3_zero_{name}.json", mutated)
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match="w3_lock1_protocol"):
             mod.build_stage2_2_summary(
                 w3_leakage_path=bad_w3, vault_root=vault
             )
@@ -294,7 +314,7 @@ def test_tamper_w1_v2_1_contract_hash_zeros_fails_closed(tmp_path):
         mutated = _read_json(W1_CONTRACT_JSON)
         mutated[field] = "0" * 64
         bad_w1 = _write_json(tmp_path / f"w1_zero_{name}.json", mutated)
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match="contract canonical validation failed"):
             mod.build_stage2_2_summary(
                 w1_contract_path=bad_w1, vault_root=vault
             )
@@ -339,3 +359,34 @@ def test_tamper_local_detail_sha256_mismatch_fails_closed(tmp_path):
         mod.build_stage2_2_summary(
             w3_leakage_path=bad_w3, vault_root=vault
         )
+
+
+@pytest.mark.parametrize(
+    "worker,field,value,check",
+    [
+        ("w1", "input_provenance.w3_evidence.sha256", "0" * 64, "w1_bound"),
+        ("w2", "input_provenance.w3_evidence.sha256", "0" * 64, "w2_bound"),
+        ("w1", "protocol_v2_1_contract_binding.binding_record.binding_valid", "true", "contract_lineage"),
+        ("w1", "exposure_history_audit.zero_exposure_claim_verdict.observed_overlap_counts_external_non1801_union.training", 0, "union_counts"),
+        ("w2", "honest_scope_classification.exhaustive_all_pairs", True, "completeness_scope"),
+        ("w2", "missed_hits_analysis.total_unique_hit_pairs", 1, "cluster_impact"),
+        ("w2", "missed_hits_analysis.cluster_impact_recomputation.remaining_after_discovered_miss_rejections.recomputed_K_realized", 101, "cluster_impact"),
+    ],
+)
+def test_s222_audit_tampering(tmp_path, worker, field, value, check):
+    mod = _load_summary_module()
+    inputs = {
+        "w1": ("s222_w1_exposure_path", mod.DEFAULT_S222_W1_EXPOSURE_PATH),
+        "w2": ("s222_w2_global_pw_path", mod.DEFAULT_S222_W2_GLOBAL_PW_PATH),
+    }
+    arg, source = inputs[worker]
+    payload = _read_json(source)
+    node = payload
+    *parents, key = field.split(".")
+    for parent in parents:
+        node = node[parent]
+    assert key in node
+    node[key] = value
+    path = _write_json(tmp_path / "altered.json", payload)
+    with pytest.raises(RuntimeError, match=check):
+        mod.build_stage2_2_summary(vault_root=tmp_path / "vault", **{arg: path})

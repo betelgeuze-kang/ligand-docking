@@ -1,7 +1,7 @@
 # Step 11 Stage 2.2.2 · W2 Global Pairwise Search Completeness & Pre-Screen Miss-Rate Audit (P1-06)
 
 - **Schema:** `betelgeuze.step11_stage2_2_2_w2_global_pairwise_audit/1.0.0`
-- **Generated (UTC):** `2026-12-27T07:36:07Z`
+- **Generated (UTC):** `2026-12-27T07:38:01Z`
 - **Branch / base commit:** `feat/step11-s222-w2-global-pairwise-completeness` / `6d52776d884b91d8237614a467182ded1644a40f`
 - **Status / label:** `COMPLETED` / `RESEARCH_DISCOVERY_ONLY_ZERO_TRAINING_NO_SEAL`
 - **Guards:** `locked_v1_exists=False`, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`, `G4_STATUS=BLOCKED`, `G6_STATUS=BLOCKED`; all five claim flags `False`.
@@ -11,7 +11,7 @@
 
 | Input | Records | SHA-256 | Path |
 |---|---:|---|---|
-| W3 evidence JSON | n/a | `d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495` | `/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json` |
+| W3 evidence JSON | n/a | `4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1` | `/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json` |
 | W2 detail JSON | 1,801 | `36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93` | `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w2_structural_pb_1801_detail.json` |
 | frozen 1801 manifest | 1,801 | `a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b` | `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/frozen_population_1801_manifest.json` |
 | Option A unique sequences FASTA | 5,907 | `d08fcb62acf5c509a429a497c153edf676c09d81fc8407d8d5bd183e8356d4c9` | `/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_protocol_v2/option_a/fasta/all_years_prefilter_unique_sequences.fasta` |
@@ -52,7 +52,7 @@
 
 - Raw composition-bound pruned pairs (before category precedence): clean 2,345, representatives 2,089.
 - Category partition conservation: clean `true`, representatives `true`.
-- Remaining unscreened population: **608,937** pairs. Pilot-estimated exhaustive runtime: `585.983` s (exhaustive selected: `false`; limit `90` s).
+- Remaining unscreened population: **608,937** pairs. Pilot-estimated exhaustive runtime: `594.788` s (exhaustive selected: `false`; limit `90` s).
 - Sample mode: deterministic stratified — top-UB `5,000` pairs (`1,372` hits, empirical rate `0.2744`) + uniform random `2,000` pairs (seed `20261227`, `71` hits, empirical rate `0.0355`); union `6,982` aligned pairs, `1,436` unique hits.
 - Clopper-Pearson one-sided 95% upper bound on residual miss rate (uniform random stratum): **0.043082385219**; projected residual missed pairs upper bound: **26,235** (point estimate `21617.263`); unscreened pairs not aligned: **601,955**.
 

@@ -1,8 +1,10 @@
 {
-  "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0",
-  "stage": "step11_stage2_2_1",
-  "generated_at_utc": "2026-12-27T07:28:02.896529Z",
+  "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.2.0",
+  "stage": "step11_stage2_2_2",
+  "generated_at_utc": "2026-12-27T07:49:09.340689Z",
   "status": "COMPLETED_NON_SEALING",
+  "lock1_scope": "prescreened_global_pairwise",
+  "lock1_sealing_allowed": false,
   "claim_flags": {
     "claim_safe": false,
     "calibrated": false,
@@ -53,6 +55,16 @@
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
       "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1",
       "bytes": 795882
+    },
+    "s222_w1_exposure_contract_audit": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_2_w1_exposure_contract_audit.json",
+      "sha256": "27fe3b5e9a6b68598dafe9833cbbb767eaa535ff9a95810b885170c76b0ac9b8",
+      "bytes": 350311
+    },
+    "s222_w2_global_pairwise_audit": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_2_w2_global_pairwise_audit.json",
+      "sha256": "f0e17502bd995756d1cc83fd69617ea125ef1039119b6c7a88687a16381bc792",
+      "bytes": 1404675
     },
     "frozen_population_1801_manifest_sha256": "a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b",
     "w2_persistent_detail_sha256": "36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93",
@@ -156,7 +168,7 @@
       "span_b_intra_1801_sibling_only_count": 162,
       "span_b_external_non1801_count": 87,
       "rebuilt_K_if_excluding_external_non1801": 96,
-      "resolution": "P1-04 RESOLVED: exact self-comparisons and intra-1801 pool siblings are separated from unsealed non-1801 discovery pool entries (existing772/priority313, 0 training/docking/eval exposure), with an explicit rebuilt diagnostic tier (K=96)."
+      "resolution": "P1-04 RESOLVED: exact self-comparisons and intra-1801 pool siblings are separated from unsealed non-1801 discovery pool entries (existing772/priority313, prior exposure detected; see P1-08), with an explicit rebuilt diagnostic tier (K=96)."
     }
   },
   "policy_graph_rebuild_matrix": {
@@ -389,6 +401,35 @@
       }
     }
   },
+  "stage2_2_2_critical_audit_findings": {
+    "p1_08_exposure_history_audit": {
+      "status": "COMPLETED_NON_SEALING_EXPOSURE_DETECTED_FAIL_CLOSED",
+      "zero_exposure_claim_verdict": "ZERO_EXPOSURE_CLAIM_REFUTED_FOR_FULL_EXTERNAL_POOL_FAIL_CLOSED",
+      "full_external_pool_875_training_overlaps": 8,
+      "full_external_pool_875_eval_canonical_overlaps": 16,
+      "full_external_pool_875_strict_prior_g4_overlaps": 68,
+      "affected_87_candidates_training_overlaps": 0,
+      "affected_87_candidates_eval_canonical_overlaps": 0,
+      "affected_87_candidates_strict_prior_g4_overlaps": 0,
+      "matched_external_targets_in_strict_prior_g4": 7,
+      "reconciliation_verdict": "OWNER_POLICY_DECISION_REQUIRED_LOCK1_NOT_SEALABLE",
+      "owner_decision_required_before_lock1": true
+    },
+    "p1_06_global_pairwise_completeness_audit": {
+      "w3_prior_claim_boundary": "prescreened_global_pairwise",
+      "audit_scope_label": "expanded_permissive_and_composition_audited",
+      "exhaustive_all_pairs": false,
+      "residual_unscreened_pairs": 601955,
+      "total_unique_discovered_missed_pairs": 1566,
+      "affected_clean_structures_out_of_277": 140,
+      "affected_representatives_out_of_101": 62,
+      "remaining_after_discovered_hits": 137,
+      "recomputed_K_after_discovered_misses": 40,
+      "diagnostic_count_status": "BLOCKED_HARD_MIN_NOT_MET",
+      "uniform_random_stratum_empirical_miss_rate": 0.0355,
+      "clopper_pearson_95_upper_miss_rate": 0.043082385219
+    }
+  },
   "central_verification_checks": {
     "zero_torch_runtime": true,
     "locked_v1_absent": true,
@@ -440,7 +481,20 @@
     "w3_lock1_parent_protocol_v2_sha256_binds_w1_contract": true,
     "w3_lock1_protocol_sha256_equals_v2_1_digest": true,
     "w3_lock1_protocol_version_is_v2_1": true,
-    "evidence_json_sizes_under_2mib": true
+    "evidence_json_sizes_under_2mib": true,
+    "s222_w1_bound_and_non_sealing": true,
+    "s222_w1_guards": true,
+    "s222_w2_bound_and_non_sealing": true,
+    "s222_w2_guards": true,
+    "s222_w1_contract_lineage": true,
+    "s222_w1_scan_binds_w2": true,
+    "s222_w1_p1_08_exposure_gate_honestly_reported": true,
+    "s222_w1_external_non1801_union_counts": true,
+    "s222_w1_affected_87_pb_pass_candidates_counts": true,
+    "s222_w1_affected_87_external_targets_counts": true,
+    "s222_w1_exposure_disposition": true,
+    "s222_w2_p1_06_completeness_scope_honestly_reported": true,
+    "s222_w2_discovered_hits_and_cluster_impact": true
   },
   "all_central_checks_passed": true
 }

@@ -897,10 +897,12 @@ def test_committed_evidence_provenance_hashes_are_real(
     scan = exposure["source_artifacts"][
         "repo_evidence_json_scan"
     ]
+    derived = {OUTPUT_JSON.name, "step11_stage2_2_eligibility_summary.json"}
+    assert scan["excluded_derived_outputs"] == sorted(derived)
     expected_files = sorted(
         path
         for path in EVIDENCE_DIR.glob("*.json")
-        if path.name != OUTPUT_JSON.name
+        if path.name not in derived
     )
     assert scan["n_json_files_scanned"] == len(expected_files)
     scanned_names = {

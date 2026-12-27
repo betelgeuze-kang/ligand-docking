@@ -2070,18 +2070,21 @@ def build_audit_evidence(
         if set(targets) & strict_prior_g4
     )
 
-    # Repo evidence JSON scans.
+    # The downstream summary binds this audit's digest. Including it here
+    # would invalidate the audit every time the summary is regenerated.
+    derived = (OUTPUT_JSON, EVIDENCE_DIR / "step11_stage2_2_eligibility_summary.json")
     artifact_scan = scan_evidence_json_artifacts(
         EVIDENCE_DIR,
         audited_sets,
-        exclude_names={OUTPUT_JSON.name},
+        exclude_names={path.name for path in derived},
     )
     repo_scan = scan_repo_wide_json_overlaps(
         audited_sets,
         evidence_dir=EVIDENCE_DIR,
-        exclude_paths=(OUTPUT_JSON,),
+        exclude_paths=derived,
     )
 
+    artifact_scan["excluded_derived_outputs"] = sorted(path.name for path in derived)
     docking_role_aggregate = artifact_scan[
         "historical_docking_role_aggregate_overlaps"
     ]["raw_token_union_by_set"]
@@ -3256,6 +3259,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         f"(absent = `{sources['sealed_r5_vault_locked_v1']['absent']}`) |"
     )
     add("")
+    add("- Both JSON scans exclude this audit and its downstream eligibility summary to avoid circular hashes.")
     add(
         f"- **Repo evidence JSON scan:** `{artifact_scan['n_json_files_scanned']}` "
         f"files under `{artifact_scan['directory']}`; role counts = "

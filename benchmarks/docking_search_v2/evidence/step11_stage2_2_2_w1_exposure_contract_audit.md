@@ -2,7 +2,7 @@
 
 - **Schema:** `betelgeuze.step11_stage2_2_2_w1_exposure_contract_audit/1.0.0`
 - **Stage:** `STEP11_STAGE2_2_2_W1_PROTOCOL_V2_1_BINDING_AND_P1_08_EXPOSURE_AUDIT`
-- **Generated (UTC):** `2026-12-27T07:35:41Z`
+- **Generated (UTC):** `2026-12-27T07:49:08Z`
 - **Base commit / branch:** `6d52776d884b91d8237614a467182ded1644a40f` / `feat/step11-s222-w1-v21-exposure`
 - **Status:** `COMPLETED_NON_SEALING_EXPOSURE_DETECTED_FAIL_CLOSED`
 - **Guards:** `locked_v1_exists=False`, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`, `G4_STATUS=BLOCKED`, `G6_STATUS=BLOCKED`, `lock1_sealing_allowed=False`
@@ -92,7 +92,8 @@
 | Wave 4 ablation outcomes | `benchmarks/docking_search_v2/evidence/wave4_ablation_outcomes.json` | `7eba0a77376261a263c3479739cadfa65be4d20c95d2f0acd1bbbc915ac74a97` | 272 case IDs / 272 with RMSD |
 | Sealed-R5 `locked_v1` | `/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1` | n/a | exists = `False` (absent = `True`) |
 
-- **Repo evidence JSON scan:** `70` files under `benchmarks/docking_search_v2/evidence`; role counts = `{'historical_docking_rmsd_or_model_evidence': 31, 'stage11_evaluation_overlap_or_outcome_audit': 6, 'stage11_structural_pb_leakage_or_contract_evidence': 33}`; files with any overlap = `20`.
+- Both JSON scans exclude this audit and its downstream eligibility summary to avoid circular hashes.
+- **Repo evidence JSON scan:** `70` files under `benchmarks/docking_search_v2/evidence`; role counts = `{'historical_docking_rmsd_or_model_evidence': 31, 'stage11_evaluation_overlap_or_outcome_audit': 6, 'stage11_structural_pb_leakage_or_contract_evidence': 33}`; files with any overlap = `21`.
 - **Repo-wide JSON scan:** `508` JSON files scanned (`438` outside evidence); outside-evidence JSON hits = `0`.
 - **Historical docking-role artifacts audited:** `development-evidence.json`, `development-result.json`, `step10_waveA_flex_ils_and_streamer.json`, `step10_waveA_lit_pcba_uncapped.json`, `step10_waveA_metal_proximal_30.json`, `step10_waveA_ops_rocm_ci.json`, `step10_waveA_ranking_gap_audit.json`, `step10_waveA_vs_casf2016_baseline.json`, `step10_waveB_api_ci_docker.json`, `step10_waveB_metal_v2_ab.json`, `step10_waveB_native_flex_speed.json`, `step10_waveB_r4_pose_vs_report.json`, `step10_waveC_checkpoint_v2_contract.json`, `step10_waveC_integrated_phaseA_scorecard.json`, `step10_waveC_w1_data_qualification.json`, `step10_waveC_w1_eval_audit.json`, `step10_waveC_w2_ci_baseline.json`, `step10_waveC_w2_ops_recovery_ci.json`, `step10_waveC_w3_checkpoint_native.json`, `step8_p1_post_relax_pb_regression.json`, `step9_waveA_cpu_kernel_speedup.json`, `step9_waveA_guided_e16_report.json`, `step9_waveA_post_relax_internal.json`, `step9_waveB_gpu_ils_rocm_report.json`, `step9_waveB_metal_water_ab.json`, `step9_waveC_flex_water_ab.json`, `step9_waveC_gpu_ils_speedup.json`, `vs_enrichment_report.json`, `wave4_ablation_outcomes.json`, `wave4_ablation_report.json`, `wave4_hip_rocm_report.json`.
 
@@ -114,6 +115,7 @@
 | `step11_stage1_5_w2_r35_stratification.json` | `stage11_evaluation_overlap_or_outcome_audit` | `{'external_existing772_non1801': {'raw': 12, 'structured': 12}, 'external_non1801_union': {'raw': 16, 'structured': 16}, 'external_priority313_non1801': {'raw': 4, 'structured': 4}}` |
 | `step11_stage1_5_w3_train_purge_g6_union.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_external_targets': {'raw': 17, 'structured': 17}, 'affected_87_pb_pass_candidates': {'raw': 46, 'structured': 46}, 'external_existing772_non1801': {'raw': 178, 'structured': 178}, 'external_non1801_union': {'raw': 355, 'structured': 355}, 'external_priority313_non1801': {'raw': 177, 'structured': 177}}` |
 | `step11_stage1_w3_g6_sealed_r5_lock1.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_pb_pass_candidates': {'raw': 23, 'structured': 23}, 'external_existing772_non1801': {'raw': 1, 'structured': 1}, 'external_non1801_union': {'raw': 1, 'structured': 1}}` |
+| `step11_stage2_2_2_w2_global_pairwise_audit.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_pb_pass_candidates': {'raw': 52, 'structured': 52}}` |
 | `step11_stage2_2_w1_population_freeze.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_pb_pass_candidates': {'raw': 87, 'structured': 87}}` |
 | `step11_stage2_2_w2_structural_pb_audit.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_pb_pass_candidates': {'raw': 87, 'structured': 87}}` |
 | `step11_stage2_2_w3_leakage_and_attribution.json` | `stage11_structural_pb_leakage_or_contract_evidence` | `{'affected_87_external_targets': {'raw': 10, 'structured': 10}, 'affected_87_pb_pass_candidates': {'raw': 87, 'structured': 87}, 'external_existing772_non1801': {'raw': 7, 'structured': 7}, 'external_non1801_union': {'raw': 11, 'structured': 11}, 'external_priority313_non1801': {'raw': 4, 'structured': 4}}` |

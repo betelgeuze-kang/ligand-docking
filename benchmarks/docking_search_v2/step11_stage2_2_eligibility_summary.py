@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Step 11 Stage 2.2.1 Central Independent Verification & Integrated Summary.
+"""Step 11 Stage 2.2.2 Central Independent Verification & Integrated Summary.
 
-Aggregates and cross-verifies the committed evidence outputs of Stage 2.2 / 2.2.1:
+Aggregates and cross-verifies the committed evidence outputs of Stage 2.2 through 2.2.2:
   - W1: Protocol v2.1 amendment contract & 1,801-candidate / 479-cluster freeze
   - W2: Full 1,801-candidate structural, crystallography & PoseBusters 0.3.1 audit
   - W3: Full 573-PB binding-chain attribution, Protocol v2 §5.2/§5.3 verbatim
-        zero-leakage, LIT-PCBA 1.56M scan, independent post-eligibility cluster
+        prescreen, LIT-PCBA 1.56M scan, independent post-eligibility cluster
         graph rebuilds across ALL 8 policy combinations, P1-04 self-vs-external
         protected pool separation, and bidirectional P4/P5b cross-audit.
 
@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-SCHEMA_ID = "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0"
+SCHEMA_ID = "betelgeuze.step11_stage2_2_eligibility_summary/1.2.0"
 MAX_SUMMARY_BYTES = 2 * 1024 * 1024
 
 _MODULE_DIR = Path(__file__).resolve().parent
@@ -44,6 +44,12 @@ DEFAULT_W1_CONTRACT_PATH = _EVIDENCE_DIR / "step11_stage2_2_w1_protocol_v2_1_con
 DEFAULT_W1_FREEZE_PATH = _EVIDENCE_DIR / "step11_stage2_2_w1_population_freeze.json"
 DEFAULT_W2_AUDIT_PATH = _EVIDENCE_DIR / "step11_stage2_2_w2_structural_pb_audit.json"
 DEFAULT_W3_LEAKAGE_PATH = _EVIDENCE_DIR / "step11_stage2_2_w3_leakage_and_attribution.json"
+DEFAULT_S222_W1_EXPOSURE_PATH = (
+    _EVIDENCE_DIR / "step11_stage2_2_2_w1_exposure_contract_audit.json"
+)
+DEFAULT_S222_W2_GLOBAL_PW_PATH = (
+    _EVIDENCE_DIR / "step11_stage2_2_2_w2_global_pairwise_audit.json"
+)
 DEFAULT_OPTION_A_PATH = _EVIDENCE_DIR / "step11_stage2_1_option_a.json"
 DEFAULT_PARENT_CONTRACT_PATH = (
     _EVIDENCE_DIR / "step11_stage2_sealed_r5_protocol_v2_contract.json"
@@ -425,6 +431,8 @@ def build_stage2_2_summary(
     w1_freeze_path: Path = DEFAULT_W1_FREEZE_PATH,
     w2_audit_path: Path = DEFAULT_W2_AUDIT_PATH,
     w3_leakage_path: Path = DEFAULT_W3_LEAKAGE_PATH,
+    s222_w1_exposure_path: Path = DEFAULT_S222_W1_EXPOSURE_PATH,
+    s222_w2_global_pw_path: Path = DEFAULT_S222_W2_GLOBAL_PW_PATH,
     option_a_path: Path = DEFAULT_OPTION_A_PATH,
     v1_prereg_path: Path = V1_PREREG_PATH,
     v2_prereg_path: Path = V2_PREREG_PATH,
@@ -552,8 +560,8 @@ def build_stage2_2_summary(
             "resolution": (
                 "P1-04 RESOLVED: exact self-comparisons and intra-1801 pool "
                 "siblings are separated from unsealed non-1801 discovery pool "
-                "entries (existing772/priority313, 0 training/docking/eval "
-                "exposure), with an explicit rebuilt diagnostic tier (K=96)."
+                "entries (existing772/priority313, prior exposure detected; "
+                "see P1-08), with an explicit rebuilt diagnostic tier (K=96)."
             ),
         },
     }
@@ -1123,18 +1131,185 @@ def build_stage2_2_summary(
                 w1_freeze_path,
                 w2_audit_path,
                 w3_leakage_path,
+                s222_w1_exposure_path,
+                s222_w2_global_pw_path,
             )
         ),
     }
-    _verify_all_true(checks, "Stage 2.2.1 central verification")
+
+    # Keep the historical W3 denominators, but qualify their scope with both audits.
+    _verify_all_true(checks, "Stage 2.2.2 central verification")
+    s222_w1 = read_json(s222_w1_exposure_path)
+    s222_w2 = read_json(s222_w2_global_pw_path)
+    for worker, audit, schema in (
+        ("w1", s222_w1, "w1_exposure_contract_audit"),
+        ("w2", s222_w2, "w2_global_pairwise_audit"),
+    ):
+        checks[f"s222_{worker}_bound_and_non_sealing"] = (
+            audit["input_provenance"]["w3_evidence"]["sha256"]
+            == sha256_file(w3_leakage_path)
+            and audit["schema_id"] == f"betelgeuze.step11_stage2_2_2_{schema}/1.0.0"
+        )
+        checks[f"s222_{worker}_guards"] = (
+            audit["locked_v1_exists"] is False
+            and audit["vault_sealed"] is False
+            and audit["STAGE2_TRAINING_AUTHORIZED"] is False
+            and audit["G4_STATUS"] == audit["G6_STATUS"] == "BLOCKED"
+            and audit["claim_flags"] == EXPECTED_CLAIM_FLAGS
+            and all(v is False for v in audit["claim_flags"].values())
+        )
+    binding = s222_w1["protocol_v2_1_contract_binding"]["binding_record"]
+    checks["s222_w1_contract_lineage"] = (
+        s222_w1["lock1_sealing_allowed"] is False
+        and s222_w1["stage2_training_authorized"] is False
+        and binding["binding_valid"] is True
+        and binding["lock1_sealing_allowed"] is False
+        and binding["n_independent_clusters"] == final_k_realized
+        and binding["protocol_v2_1_contract_file_sha256"]
+        == sha256_file(w1_contract_path)
+        and binding["parent_protocol_v2_contract_file_sha256"]
+        == sha256_file(parent_contract_path)
+        and binding["protocol_v2_1_sha256"]
+        == s222_w1["protocol_v2_1_sha256"]
+        == EXPECTED_PROTOCOL_V2_1_SHA256
+        and binding["parent_protocol_v2_sha256"]
+        == s222_w1["parent_protocol_v2_sha256"]
+        == EXPECTED_PARENT_PROTOCOL_V2_SHA256
+    )
+    exposure = s222_w1["exposure_history_audit"]
+    scan = exposure["source_artifacts"]["repo_evidence_json_scan"]
+    checks["s222_w1_scan_binds_w2"] = (
+        scan["excluded_derived_outputs"] == sorted(
+            [DEFAULT_S222_W1_EXPOSURE_PATH.name, DEFAULT_SUMMARY_JSON.name]
+        )
+        and [row["sha256"] for row in scan["files"]
+             if row["path"] == _display_repo_path(DEFAULT_S222_W2_GLOBAL_PW_PATH)]
+        == [sha256_file(s222_w2_global_pw_path)]
+    )
+    verdict = exposure["zero_exposure_claim_verdict"]
+    reconciliation = s222_w1["protocol_v2_section_5_1_reconciliation"]
+    policy = reconciliation["policy_decision_dependency"]
+    checks["s222_w1_p1_08_exposure_gate_honestly_reported"] = (
+        verdict["verdict"]
+        == "ZERO_EXPOSURE_CLAIM_REFUTED_FOR_FULL_EXTERNAL_POOL_FAIL_CLOSED"
+        and verdict["zero_exposure_claim_verified"] is False
+        and verdict["fail_closed_gate_triggered"] is True
+        and policy["owner_decision_required_before_lock1"] is True
+        and policy["strict_protocol_v2_verbatim_K_realized"] == final_k_realized
+        and policy["K_if_external_non1801_excluded"]
+        == rebuilds["strict_protocol_v2_verbatim_excl_external_non1801"][
+            "rebuilt_K_realized"
+        ]
+        and set(exposure["audited_sets"]["affected_87_pb_pass_candidates"]["pdb_ids"])
+        == ext_non1801_reject
+        and reconciliation["reconciliation_verdict"]
+        == "OWNER_POLICY_DECISION_REQUIRED_LOCK1_NOT_SEALABLE"
+    )
+    for group, suffix, size in (
+        ("external_non1801_union", "external_non1801_union", 875),
+        ("affected_87_pb_pass_candidates", "affected_87_candidates", 87),
+        ("affected_87_external_targets", "external_targets_21", 21),
+    ):
+        ids = set(exposure["audited_sets"][group]["pdb_ids"])
+        matrix = exposure["exposure_matrix_by_audited_set"][group]
+        counts = verdict["observed_overlap_counts_" + suffix]
+        checks[f"s222_w1_{group}_counts"] = len(ids) == size == matrix[
+            "set_size"
+        ] and all(
+            counts[key]
+            == row["count"]
+            == len(set(row["pdb_ids"]))
+            == len(row["pdb_ids"])
+            and set(row["pdb_ids"]) <= ids
+            for key, source in (
+                ("training", "training_manifest_4269"),
+                ("eval5_canonical", "eval_canonical_900_cases"),
+                ("strict_prior_g4_21548", "strict_prior_g4_scope_21548"),
+                (
+                    "historical_docking_rmsd_outcome_metrics",
+                    "historical_docking_rmsd_outcome_metrics",
+                ),
+                ("locked_v1_sealed_runs", "locked_v1_sealed_runs"),
+            )
+            for row in [matrix["source_overlaps"][source]]
+        )
+    external = verdict["observed_overlap_counts_external_non1801_union"]
+    candidates = verdict["observed_overlap_counts_affected_87_candidates"]
+    targets = verdict["observed_overlap_counts_external_targets_21"]
+    checks["s222_w1_exposure_disposition"] = (
+        any(external.values())
+        and external["locked_v1_sealed_runs"] == 0
+        and not any(candidates.values())
+        and targets["strict_prior_g4_21548"] > 0
+        and exposure["prior_w3_note_refuted_for_full_external_pool"] is True
+    )
+    miss = s222_w2["missed_hits_analysis"]
+    scope = s222_w2["honest_scope_classification"]
+    layer = s222_w2["layer2_composition_audit"]
+    impact = miss["cluster_impact_recomputation"]
+    remaining = impact["remaining_after_discovered_miss_rejections"]
+    hits = miss["all_discovered_hit_pairs"]
+    affected = {pid for hit in hits for pid in hit["pdb_ids"]}
+    affected_reps = affected & set(rep_pdbs)
+    checks["s222_w2_p1_06_completeness_scope_honestly_reported"] = (
+        scope["w3_prior_claim_boundary"] == "prescreened_global_pairwise"
+        and scope["certified_scope_label"]
+        == "expanded_permissive_and_composition_audited"
+        and scope["exhaustive_all_pairs"] is False
+        and scope["w3_original_claim_still_valid"] is False
+        and scope["residual_unscreened_pairs"]
+        == layer["unscreened_pairs_not_aligned"]
+        > 0
+        and layer["remaining_unscreened_pairs"] - layer["union_sample_aligned"]
+        == scope["residual_unscreened_pairs"]
+        and layer["uniform_random_sample_aligned"] > 0
+        and 0
+        <= layer["uniform_random_sample_hits"] / layer["uniform_random_sample_aligned"]
+        == layer["uniform_random_sample_empirical_miss_rate"]
+        <= scope["clopper_pearson_one_sided_95_upper_miss_rate"]
+        == layer["clopper_pearson_one_sided_95_upper_miss_rate"]
+        <= 1
+    )
+    checks["s222_w2_discovered_hits_and_cluster_impact"] = (
+        len({(h["query_sha256"], h["target_sha256"]) for h in hits})
+        == len(hits)
+        == miss["total_unique_hit_pairs"]
+        > 0
+        and all(0.30 <= h["identity"] <= 1 for h in hits)
+        and affected == set(miss["affected_clean_pdb_ids"]) <= clean_set
+        and affected_reps
+        == {pid for hit in hits for pid in hit["representative_pdb_ids"]}
+        and len(clean_set) == miss["original_clean_structure_count"]
+        and final_k_realized == miss["original_representative_count"]
+        and affected_reps == set(miss["affected_representative_pdb_ids"])
+        and len(affected) == miss["newly_rejected_clean_structure_count"]
+        and len(affected_reps) == miss["newly_rejected_representative_count"]
+        and clean_set - affected == set(miss["remaining_clean_pdb_ids"])
+        and len(clean_set - affected)
+        == remaining["clean_structure_count"]
+        == miss["remaining_clean_structure_count"]
+        and impact["full_277_w3_reproduction_check"]["computed_K_realized"]
+        == final_k_realized
+        and set(remaining["representative_pdb_ids"]) <= clean_set - affected
+        and len(remaining["representative_pdb_ids"])
+        == len(remaining["final_cluster_ids"])
+        == remaining["recomputed_K_realized"]
+        and remaining["recomputed_K_realized"]
+        == len(set(remaining["representative_pdb_ids"]))
+        == len(set(remaining["final_cluster_ids"]))
+        == final_k_realized + remaining["delta_K_vs_w3_101"]
+    )
+    _verify_all_true(checks, "Stage 2.2.2 central verification")
 
     summary = {
         "schema_id": SCHEMA_ID,
-        "stage": "step11_stage2_2_1",
+        "stage": "step11_stage2_2_2",
         "generated_at_utc": datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%S.%fZ"
         ),
         "status": "COMPLETED_NON_SEALING",
+        "lock1_scope": scope["w3_prior_claim_boundary"],
+        "lock1_sealing_allowed": False,
         "claim_flags": dict(EXPECTED_CLAIM_FLAGS),
         "G4_STATUS": "BLOCKED",
         "G6_STATUS": "BLOCKED",
@@ -1180,6 +1355,16 @@ def build_stage2_2_summary(
                 "sha256": sha256_file(w3_leakage_path),
                 "bytes": w3_leakage_path.stat().st_size,
             },
+            "s222_w1_exposure_contract_audit": {
+                "path": _display_repo_path(s222_w1_exposure_path),
+                "sha256": sha256_file(s222_w1_exposure_path),
+                "bytes": s222_w1_exposure_path.stat().st_size,
+            },
+            "s222_w2_global_pairwise_audit": {
+                "path": _display_repo_path(s222_w2_global_pw_path),
+                "sha256": sha256_file(s222_w2_global_pw_path),
+                "bytes": s222_w2_global_pw_path.stat().st_size,
+            },
             "frozen_population_1801_manifest_sha256": manifest_sha_w1,
             "w2_persistent_detail_sha256": w2_detail_sha_w2,
             "w3_full_candidate_detail_sha256": w3_leakage["input_provenance"][
@@ -1224,9 +1409,7 @@ def build_stage2_2_summary(
             "clean_eligible_structures_extended_span_b": int(
                 extended_sb_block["clean_structure_count"]
             ),
-            "K_realized_extended_span_b": int(
-                extended_sb_block["rebuilt_K_realized"]
-            ),
+            "K_realized_extended_span_b": int(extended_sb_block["rebuilt_K_realized"]),
             "reference_linked_final_clusters": int(
                 w3_final["reference_linked_final_cluster_count"]
             ),
@@ -1236,9 +1419,7 @@ def build_stage2_2_summary(
                 ]
             ),
             "final_clusters_merging_multiple_preliminary": int(
-                w3_prelim[
-                    "final_clusters_merging_multiple_preliminary_clusters_count"
-                ]
+                w3_prelim["final_clusters_merging_multiple_preliminary_clusters_count"]
             ),
         },
         "lock1_classification": dict(w3_lock1),
@@ -1323,6 +1504,55 @@ def build_stage2_2_summary(
                 for name in ("P4", "P5b")
             },
         },
+        "stage2_2_2_critical_audit_findings": {
+            "p1_08_exposure_history_audit": {
+                "status": s222_w1["status"],
+                "zero_exposure_claim_verdict": verdict["verdict"],
+                "full_external_pool_875_training_overlaps": external["training"],
+                "full_external_pool_875_eval_canonical_overlaps": external[
+                    "eval5_canonical"
+                ],
+                "full_external_pool_875_strict_prior_g4_overlaps": external[
+                    "strict_prior_g4_21548"
+                ],
+                "affected_87_candidates_training_overlaps": candidates["training"],
+                "affected_87_candidates_eval_canonical_overlaps": candidates[
+                    "eval5_canonical"
+                ],
+                "affected_87_candidates_strict_prior_g4_overlaps": candidates[
+                    "strict_prior_g4_21548"
+                ],
+                "matched_external_targets_in_strict_prior_g4": targets[
+                    "strict_prior_g4_21548"
+                ],
+                "reconciliation_verdict": reconciliation["reconciliation_verdict"],
+                "owner_decision_required_before_lock1": policy[
+                    "owner_decision_required_before_lock1"
+                ],
+            },
+            "p1_06_global_pairwise_completeness_audit": {
+                "w3_prior_claim_boundary": scope["w3_prior_claim_boundary"],
+                "audit_scope_label": scope["certified_scope_label"],
+                "exhaustive_all_pairs": scope["exhaustive_all_pairs"],
+                "residual_unscreened_pairs": scope["residual_unscreened_pairs"],
+                "total_unique_discovered_missed_pairs": len(hits),
+                "affected_clean_structures_out_of_277": len(affected),
+                "affected_representatives_out_of_101": len(affected_reps),
+                "remaining_after_discovered_hits": remaining["clean_structure_count"],
+                "recomputed_K_after_discovered_misses": remaining[
+                    "recomputed_K_realized"
+                ],
+                "diagnostic_count_status": _expected_lock1_status(
+                    remaining["recomputed_K_realized"]
+                ),
+                "uniform_random_stratum_empirical_miss_rate": layer[
+                    "uniform_random_sample_empirical_miss_rate"
+                ],
+                "clopper_pearson_95_upper_miss_rate": scope[
+                    "clopper_pearson_one_sided_95_upper_miss_rate"
+                ],
+            },
+        },
         "central_verification_checks": checks,
         "all_central_checks_passed": True,
     }
@@ -1341,8 +1571,15 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
     non_prior = summary["protocol_v2_rule_consistency_audit"][
         "protocol_v2_sec5_1_non_prior_g4_protected_pool"
     ]
+    s222 = summary["stage2_2_2_critical_audit_findings"]
+    p108 = s222["p1_08_exposure_history_audit"]
+    p106 = s222["p1_06_global_pairwise_completeness_audit"]
     lines = [
-        "# Step 11 Stage 2.2.1 · Integrated Eligibility Audit & Central Verification Summary",
+        "# Step 11 Stage 2.2.2 · Integrated Eligibility Audit & Central Verification Summary",
+        "",
+        f"**Lock-1 remains blocked.** W3 classified the prescreen only. After rejecting newly discovered hits, "
+        f"the diagnostic rebuild yields **{p106['recomputed_K_after_discovered_misses']} clusters** "
+        f"(`{p106['diagnostic_count_status']}`). The remaining pairs have not been exhaustively checked.",
         "",
         f"- **Schema:** `{summary['schema_id']}`",
         f"- **Generated (UTC):** `{summary['generated_at_utc']}`",
@@ -1365,8 +1602,8 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
         f"| Crystallography & ligand quality gate | **{f['cryst_passed']:,}** | cryst_failed = `{f['cryst_failed']:,}` (`34.59%` pass) |",
         f"| External PoseBusters 0.3.1 (`dock & redock`) | **{f['pb_passed']:,}** | pb_failed = `{f['pb_failed']}` (`91.97%` conditional, **`196 / 479`** prelim clusters; **{f['clusters_rescued_via_non_first_sorted_entry']}** rescued by non-first sorted entry) |",
         f"| Binding-chain attribution (`<= 5.0 A`) | **{f['pb_binding_chain_assigned']:,}** | unknown = `{f['pb_binding_chain_unknown']}` |",
-        f"| **Primary Governing Zero-Leakage (Protocol v2 §5.2+§5.3 Verbatim)** | **{f['clean_eligible_structures_strict_v2_verbatim']:,}** | rejected union = `{f['governing_leakage_rejected_union']}` (global pairwise `{f['governing_rejection_channels']['full_chain_global_pairwise_strict_current_g4_scope']}`, verbatim site `{site['verbatim_rejected_union']}`, LIT-PCBA `{f['governing_rejection_channels']['lit_pcba_ligand_overlap']}`, Span B `0`, strict ligand `0`, PDB `0`) |",
-        f"| **Primary Rebuilt Independent Clusters (`strict_protocol_v2_verbatim`)** | **{f['K_realized_strict_v2_verbatim']:,}** | `0` reference-linked, `0` final unknown -> **`{lock1['status']}`** |",
+        f"| **W3 prescreen only (Protocol v2 §5.2+§5.3 Verbatim)** | **{f['clean_eligible_structures_strict_v2_verbatim']:,}** | rejected union = `{f['governing_leakage_rejected_union']}` (global pairwise `{f['governing_rejection_channels']['full_chain_global_pairwise_strict_current_g4_scope']}`, verbatim site `{site['verbatim_rejected_union']}`, LIT-PCBA `{f['governing_rejection_channels']['lit_pcba_ligand_overlap']}`, Span B `0`, strict ligand `0`, PDB `0`) |",
+        f"| **W3 prescreened clusters (`strict_protocol_v2_verbatim`)** | **{f['K_realized_strict_v2_verbatim']:,}** | `0` reference-linked, `0` final unknown -> **`{lock1['status']}`** |",
         f"| Extended Exploratory Tier (`span_b_plus_stage15_site_cov`) | **{f['clean_eligible_structures_extended_span_b']:,} / {f['K_realized_extended_span_b']:,}** | Omits §5.2 global pairwise & adds Stage 1.5 site coverage; requires explicit owner protocol amendment if adopted |",
         "",
         "## 2. Independent Post-Eligibility Graph Rebuild Matrix (All 8 Policy Tiers — P1-02 Resolved)",
@@ -1395,10 +1632,10 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
             "",
             f"- Stage 2.1 median forecast (`empirical rho = {fc['stage2_1_empirical_rho']:.4f}`, modeled on Span B + Stage 1.5 site rule): **{fc['predicted_median_expected_K']:.2f}** clusters (`95% PI = {fc['predicted_median_95_pi']}`, `P(K >= 150) = {fc['predicted_p_ge_150']*100:.2f}%`, `P(K >= 100) = {fc['predicted_p_ge_100']*100:.2f}%`)",
             f"- Extended Span B apples-to-apples realized yield: **{fc['stage2_2_realized_K_extended_span_b']}** clusters (error `{fc['extended_span_b_prediction_error']:+.2f}`, inside 95% PI = **`{fc['extended_span_b_inside_stage2_1_95_pi']}`**)",
-            f"- Strict Protocol v2 verbatim realized yield (includes §5.2 global pairwise + §5.3 verbatim site): **{fc['stage2_2_realized_K_strict_protocol_v2_verbatim']}** clusters (inside Span-B-modeled 95% PI = `{fc['strict_verbatim_inside_stage2_1_95_pi']}`)",
+            f"- W3 prescreened Protocol v2 yield (includes §5.2 global pairwise + §5.3 verbatim site): **{fc['stage2_2_realized_K_strict_protocol_v2_verbatim']}** clusters (inside Span-B-modeled 95% PI = `{fc['strict_verbatim_inside_stage2_1_95_pi']}`)",
             f"- Stage 2.2 empirical within-cluster structural+PB correlation: `pair_weighted_rho = {fc['stage2_2_realized_structural_pb_rho']:.4f}`",
             "",
-            "## 4. Bidirectional P4 / P5b Training Corpus Cross-Leakage Audit (277 Strict Verbatim Clean Pool)",
+            "## 4. Bidirectional P4 / P5b Training Corpus Cross-Leakage Audit (277 W3 prescreen survivors)",
             "",
             "| Corpus | Train PDBs | Exact PDB | Exact SMILES | Exact InChIKey | ECFP4>=0.85 | Span B (fwd/rev) | Local>=0.30 | Domain>=0.30 (aln>=50) | High-Domain>=0.50 (aln>=50) |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -1416,9 +1653,17 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 5. Central Independent Verification Checks",
+            "## 5. Stage 2.2.2 Critical Audit Findings (P1-08 Exposure & P1-06 Global Pairwise Completeness)",
             "",
-            f"- All **{len(summary['central_verification_checks'])} / {len(summary['central_verification_checks'])}** cross-worker provenance, denominator conservation, Protocol v2 verbatim compliance, 8-tier independent graph rebuild, Stage 2.1 forecast non-null validation, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.",
+            f"- **P1-08 Machine-Verifiable Exposure Audit (`{p108['zero_exposure_claim_verdict']}`):** "
+            f"The 87 affected PB-passing candidates have `{p108['affected_87_candidates_training_overlaps']}` training / `{p108['affected_87_candidates_eval_canonical_overlaps']}` eval / `{p108['affected_87_candidates_strict_prior_g4_overlaps']}` strict `prior_g4` overlaps, "
+            f"but the full 875 non-1,801 `existing772`/`priority313` pool has **`{p108['full_external_pool_875_training_overlaps']}` training, `{p108['full_external_pool_875_eval_canonical_overlaps']}` eval canonical (with RMSD outcomes), and `{p108['full_external_pool_875_strict_prior_g4_overlaps']}` strict `prior_g4`** overlaps (`{p108['matched_external_targets_in_strict_prior_g4']}`/21 matched external targets inside `prior_g4`). Verdict: **`{p108['reconciliation_verdict']}`**.",
+            f"- **P1-06 Global Pairwise Completeness Audit (`{p106['audit_scope_label']}`):** "
+            f"W3's `K=101` certifies **`{p106['w3_prior_claim_boundary']}`** ONLY. Expanded permissive MMseqs2 + stratified composition-bounded Biopython alignment discovered **`{p106['total_unique_discovered_missed_pairs']:,}` missed `global_pairwise >= 0.30` pairs** affecting **`{p106['affected_clean_structures_out_of_277']}/277`** clean structures and **`{p106['affected_representatives_out_of_101']}/101`** representatives (diagnostic rebuild on {p106['remaining_after_discovered_hits']} survivors **`K = {p106['recomputed_K_after_discovered_misses']}`**; uniform-random empirical miss rate `{p106['uniform_random_stratum_empirical_miss_rate']*100:.2f}%`, CP95 upper bound `{p106['clopper_pearson_95_upper_miss_rate']*100:.2f}%`). {p106['residual_unscreened_pairs']:,} pairs remain unaligned. This is not an exhaustive result.",
+            "",
+            "## 6. Central Independent Verification Checks",
+            "",
+            f"- All **{len(summary['central_verification_checks'])} / {len(summary['central_verification_checks'])}** cross-worker provenance, denominator conservation, Protocol v2 prescreen consistency, 8-tier independent graph rebuild, Stage 2.1 forecast non-null/probability-bound validation, Stage 2.2.2 W1/W2 binding, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.",
             "",
         ]
     )
@@ -1433,7 +1678,7 @@ def write_summary(
 ) -> dict[str, Any]:
     json_text = json.dumps(summary, indent=2) + "\n"
     if len(json_text.encode("utf-8")) >= MAX_SUMMARY_BYTES:
-        raise RuntimeError("Stage 2.2.1 summary JSON exceeds 2 MiB limit")
+        raise RuntimeError("Stage 2.2.2 summary JSON exceeds 2 MiB limit")
     md_text = render_stage2_2_summary_markdown(summary)
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json_text, encoding="utf-8")
@@ -1450,7 +1695,7 @@ def write_summary(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build and verify Step 11 Stage 2.2.1 integrated eligibility summary."
+        description="Build and verify Step 11 Stage 2.2.2 integrated eligibility summary."
     )
     parser.add_argument("--output-json", type=Path, default=DEFAULT_SUMMARY_JSON)
     parser.add_argument("--output-md", type=Path, default=DEFAULT_SUMMARY_MD)
@@ -1469,6 +1714,9 @@ def main(argv: list[str] | None = None) -> int:
                 "K_realized_extended_span_b": summary["end_to_end_funnel"][
                     "K_realized_extended_span_b"
                 ],
+                "lock1_scope": summary["lock1_scope"],
+                "lock1_sealing_allowed": summary["lock1_sealing_allowed"],
+                "diagnostic_after_misses": summary["stage2_2_2_critical_audit_findings"]["p1_06_global_pairwise_completeness_audit"],
                 "lock1_status": summary["lock1_classification"]["status"],
                 "checks_passed": len(summary["central_verification_checks"]),
                 "written": written,
