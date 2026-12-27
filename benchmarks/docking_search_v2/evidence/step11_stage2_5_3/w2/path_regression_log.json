@@ -1,0 +1,187 @@
+{
+  "schema_id": "stage253_path_regression_log_v1",
+  "generated_at_utc": "2026-12-27T21:59:14Z",
+  "mode": "internal_parent",
+  "status": "PASS",
+  "old_bug_reproduction": {
+    "command": "s252.build_manifest('/tmp/s252_external_probe_jgfygmsq', fresh_pre, fresh_hash_map)",
+    "external_path": "/tmp/s252_external_probe_jgfygmsq",
+    "raised": true,
+    "exception_type": "ValueError",
+    "message": "'/tmp/s252_external_probe_jgfygmsq/probe.txt' is not in the subpath of '/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2' OR one path is relative and the other is absolute.",
+    "file": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_2_w2_pocket_audit.py",
+    "line": 2048,
+    "function": "build_manifest",
+    "source_line": "\"path\": str(path.relative_to(ROOT)),",
+    "traceback_tail": [
+      {
+        "file": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_3_w2_multisite_cache_audit.py",
+        "line": 3787,
+        "function": "reproduce_old_external_path_bug",
+        "source": "s252.build_manifest(external, fresh_pre, fresh_hash_map)"
+      },
+      {
+        "file": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_2_w2_pocket_audit.py",
+        "line": 2048,
+        "function": "build_manifest",
+        "source": "\"path\": str(path.relative_to(ROOT)),"
+      },
+      {
+        "file": "/usr/lib/python3.10/pathlib.py",
+        "line": 818,
+        "function": "relative_to",
+        "source": "raise ValueError(\"{!r} is not in the subpath of {!r}\""
+      }
+    ]
+  },
+  "new_path_rule": "manifest path serialization uses ROOT-relative only when path is under repo ROOT, otherwise absolute POSIX plus path_scope=absolute_external; never calls relative_to on external paths without is_relative_to",
+  "internal_external_equivalence": {
+    "external_path": "/tmp/step253_external_evidence_s0xlr6ym",
+    "external_path_resolved": "/tmp/step253_external_evidence_s0xlr6ym",
+    "child_execution": {
+      "command": [
+        "/usr/bin/python3",
+        "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_3_w2_multisite_cache_audit.py",
+        "--evidence-dir",
+        "/tmp/step253_external_evidence_s0xlr6ym",
+        "--work-dir",
+        "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w2",
+        "--max-workers",
+        "4",
+        "--regression-child"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 11.013,
+      "stdout_tail": "",
+      "stderr_tail": ""
+    },
+    "external_output_filenames": [
+      "REPORT.ko.md",
+      "alt_mapping_cache_audit.json",
+      "cache_integrity_tests.json",
+      "control_link_table.tsv",
+      "duplicate_position_report.json",
+      "ligand_position_decision_changes.tsv",
+      "ligand_position_inventory.tsv",
+      "path_regression_log.json",
+      "pocket_audit_summary.json",
+      "position_candidate_calls.tsv"
+    ],
+    "internal_output_filenames": [
+      "REPORT.ko.md",
+      "alt_mapping_cache_audit.json",
+      "cache_integrity_tests.json",
+      "control_link_table.tsv",
+      "duplicate_position_report.json",
+      "ligand_position_decision_changes.tsv",
+      "ligand_position_inventory.tsv",
+      "path_regression_log.json",
+      "pocket_audit_summary.json",
+      "position_candidate_calls.tsv"
+    ],
+    "same_output_filenames": true,
+    "internal_exit_code": 0,
+    "external_exit_code": 0,
+    "decision_tables": {
+      "ligand_position_inventory.tsv": {
+        "internal_sha256": "c1725a817eba275ecad1f69ce5fec7eafc675546bb58516b7eb8e1650f504a38",
+        "external_sha256": "c1725a817eba275ecad1f69ce5fec7eafc675546bb58516b7eb8e1650f504a38",
+        "byte_identical": true
+      },
+      "position_candidate_calls.tsv": {
+        "internal_sha256": "6258a16decd162c51888e864029ba4a42507486a7e6cbe482be7485cec1d1a1a",
+        "external_sha256": "6258a16decd162c51888e864029ba4a42507486a7e6cbe482be7485cec1d1a1a",
+        "byte_identical": true
+      },
+      "ligand_position_decision_changes.tsv": {
+        "internal_sha256": "10bf7308b9d46b9fe0cefac5517046b9b4761f5432626fb85a14c677447dc6fa",
+        "external_sha256": "10bf7308b9d46b9fe0cefac5517046b9b4761f5432626fb85a14c677447dc6fa",
+        "byte_identical": true
+      },
+      "control_link_table.tsv": {
+        "internal_sha256": "29b7fee3e1797c0f469b8ff93eb14884042abedaaee52f703cf0b6b5f553dd67",
+        "external_sha256": "29b7fee3e1797c0f469b8ff93eb14884042abedaaee52f703cf0b6b5f553dd67",
+        "byte_identical": true
+      }
+    },
+    "decision_tables_byte_identical": true,
+    "internal_manifest_verification": {
+      "ok": true,
+      "mismatch_count": 0,
+      "missing_count": 0,
+      "extra_count": 0,
+      "checked_files": 2266,
+      "checked_bytes": 810345301,
+      "section_counts": {
+        "files": 12,
+        "frozen_inputs": 14,
+        "control_cifs": 60,
+        "frozen_alt_cifs": 2179,
+        "work_artifacts": 1
+      },
+      "mismatches": [],
+      "missing": [],
+      "extra": []
+    },
+    "external_manifest_verification": {
+      "ok": true,
+      "mismatch_count": 0,
+      "missing_count": 0,
+      "extra_count": 0,
+      "checked_files": 2264,
+      "checked_bytes": 810308615,
+      "section_counts": {
+        "files": 10,
+        "frozen_inputs": 14,
+        "control_cifs": 60,
+        "frozen_alt_cifs": 2179,
+        "work_artifacts": 1
+      },
+      "mismatches": [],
+      "missing": [],
+      "extra": []
+    },
+    "external_manifest_sha256": "423f91388a7559b83b5f92a4a976889ad51bb74e166a98114917b41768441f9c"
+  },
+  "decision_table_sha256_pairs": {
+    "ligand_position_inventory.tsv": {
+      "internal_sha256": "c1725a817eba275ecad1f69ce5fec7eafc675546bb58516b7eb8e1650f504a38",
+      "external_sha256": "c1725a817eba275ecad1f69ce5fec7eafc675546bb58516b7eb8e1650f504a38",
+      "byte_identical": true
+    },
+    "position_candidate_calls.tsv": {
+      "internal_sha256": "6258a16decd162c51888e864029ba4a42507486a7e6cbe482be7485cec1d1a1a",
+      "external_sha256": "6258a16decd162c51888e864029ba4a42507486a7e6cbe482be7485cec1d1a1a",
+      "byte_identical": true
+    },
+    "ligand_position_decision_changes.tsv": {
+      "internal_sha256": "10bf7308b9d46b9fe0cefac5517046b9b4761f5432626fb85a14c677447dc6fa",
+      "external_sha256": "10bf7308b9d46b9fe0cefac5517046b9b4761f5432626fb85a14c677447dc6fa",
+      "byte_identical": true
+    },
+    "control_link_table.tsv": {
+      "internal_sha256": "29b7fee3e1797c0f469b8ff93eb14884042abedaaee52f703cf0b6b5f553dd67",
+      "external_sha256": "29b7fee3e1797c0f469b8ff93eb14884042abedaaee52f703cf0b6b5f553dd67",
+      "byte_identical": true
+    }
+  },
+  "manifest_verification": {
+    "self_excluded": true,
+    "verification_phase": "provisional_before_external_child",
+    "checked_files": 2266,
+    "checked_bytes": 810345301,
+    "section_counts": {
+      "files": 12,
+      "frozen_inputs": 14,
+      "control_cifs": 60,
+      "frozen_alt_cifs": 2179,
+      "work_artifacts": 1
+    },
+    "mismatch_count": 0,
+    "missing_count": 0,
+    "extra_count": 0,
+    "ok": true,
+    "note": "provisional manifest verification performed before launching the external child; the final sha256_manifest.json is rebuilt and verified after the path log and report are finalized, with the final receipt stored in work_dir/manifest_verification_final.json and CLI output"
+  },
+  "elapsed_seconds": 22.967
+}
