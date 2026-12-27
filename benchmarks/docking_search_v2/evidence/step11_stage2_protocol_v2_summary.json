@@ -1,0 +1,189 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_protocol_v2_summary/1.2.0",
+  "stage": "STEP11_STAGE2_0_2_PROTOCOL_V2_ADVERSARIAL_CORRECTION",
+  "base_commit": "c4e2d263c9d88db1d0509fb85e7424ba37f46f72",
+  "branch": "feat/step11-stage2-sealed-r5-protocol-v2",
+  "generated_at_utc": "2026-12-27T02:54:28Z",
+  "status": "DRAFT_PROPOSAL_SYNCED_STAGE2_0_2_PENDING_OWNER_POLICY_DECISION",
+  "G4_STATUS": "BLOCKED",
+  "G6_STATUS": "BLOCKED",
+  "STAGE2_TRAINING_AUTHORIZED": false,
+  "locked_v1_exists": false,
+  "vault_sealed": false,
+  "docking_runs_executed": 0,
+  "model_inferences_executed": 0,
+  "rmsd_evaluations_executed": 0,
+  "training_runs_executed": 0,
+  "mmcif_downloads_executed": 0,
+  "gpu_jobs_executed": 0,
+  "zero_torch_verified": true,
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "adversarial_review_fixes_verified": {
+    "P0-01_2025_2026_year_split": {
+      "status": "FIXED_AND_INDEPENDENTLY_VERIFIED",
+      "post_2025_raw_split": {
+        "2025": 7151,
+        "2026": 6995,
+        "total": 14146
+      },
+      "post_2025_prefilter_split": {
+        "2025": 1465,
+        "2026": 1701,
+        "total": 3166,
+        "pct_2026": 53.7271
+      },
+      "snapshot_max_initial_release_date": "2026-12-23T00:00:00Z",
+      "no_2026_entries_in_calendar_windows": true
+    },
+    "P1-01_correlation_and_tail_probabilities": {
+      "status": "FIXED_AND_VERIFIED",
+      "model": "exact_betabinomial_cluster_survival_plus_exact_poisson_binomial_dp",
+      "rho_grid": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "strict_span_b_2021_2025_calendar": {
+        "novel_entries": 829,
+        "novel_clusters": 262,
+        "median_rho_0_0": {
+          "ek": 99.9557,
+          "pi_95": [
+            87,
+            114
+          ],
+          "p_ge_100": 0.52353,
+          "p_ge_120": 0.00272898,
+          "p_ge_150": 2.3489e-12
+        },
+        "median_rho_0_5": {
+          "ek": 76.584,
+          "pi_95": [
+            63,
+            91
+          ],
+          "p_ge_100": 0.000899659
+        },
+        "median_rho_1_0": {
+          "ek": 57.9982,
+          "pi_95": [
+            45,
+            71
+          ],
+          "p_ge_100": 3.3529e-09
+        }
+      },
+      "strict_span_b_2021_2026_snapshot": {
+        "novel_entries": 1079,
+        "novel_clusters": 311,
+        "median_rho_0_0": {
+          "ek": 123.2852,
+          "pi_95": [
+            109,
+            138
+          ],
+          "p_ge_100": 0.999355,
+          "p_ge_120": 0.690745,
+          "p_ge_150": 0.000307513
+        },
+        "optimistic_rho_0_0": {
+          "ek": 132.907,
+          "pi_95": [
+            118,
+            148
+          ],
+          "p_ge_100": 0.999996,
+          "p_ge_120": 0.961296,
+          "p_ge_150": 0.0155478
+        },
+        "median_rho_0_5": {
+          "ek": 92.9681,
+          "pi_95": [
+            78,
+            109
+          ],
+          "p_ge_100": 0.202316
+        },
+        "median_rho_1_0": {
+          "ek": 68.8451,
+          "pi_95": [
+            55,
+            83
+          ],
+          "p_ge_100": 2.96248e-05
+        }
+      }
+    },
+    "P1-02_binding_chain_contradiction_guard": "FIXED_AND_COUNTEREXAMPLES_VERIFIED",
+    "P1-03_three_state_lock1_and_doc_consistency": "FIXED_AND_VERIFIED",
+    "P2-01_sap_semantic_validation_and_unconditional_mcnemar": "FIXED_AND_COUNTEREXAMPLES_VERIFIED",
+    "W3_P5b_residual_leakage_deep_audit": {
+      "p5b_survivors": 3413,
+      "p5b_retention_pct": 79.9485,
+      "p5b_zero_leakage_certified": false,
+      "zero_channels_verified": true,
+      "remaining_pooled_counts": {
+        "ecfp4_0_70_to_0_85": 229,
+        "murcko_scaffold": 942,
+        "broad_domain_0_30_to_0_50_50": 1351,
+        "near_span": 188
+      }
+    },
+    "P1_04_identifier_binding": "CANONICAL_PDB_AND_SEQUENCE_DIGEST_CONFLICT_CHECKS",
+    "P1_05_p5b_evidence": "REQUIRED_CHANNELS_AND_POOLED_UNION_CHECKS",
+    "P2_02_lock1_thresholds": "VALIDATED_CONTRACT_ONLY",
+    "P2_03_projection_scope": "MODEL_CONDITIONAL_ON_FIXED_INPUTS_AND_ASSUMPTIONS"
+  },
+  "artifacts_provenance": {
+    "w1_feasibility_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w1_protocol_v2_feasibility.json",
+      "bytes": 1265108,
+      "sha256": "ae8a49caf3c2df647e47ba04d605bcbe54fbc0cd72f6bfb0699dd189e405bc01"
+    },
+    "w2_contract_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json",
+      "bytes": 54230,
+      "sha256": "c4f2dcdaf1b5fbdc0047ee4be624cd62121a7e58667de84307f2cb0384c0ea54",
+      "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
+    },
+    "w3_p4_audit_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w3_p4_corpus_audit.json",
+      "bytes": 175741,
+      "sha256": "422e943d66e5e1b8e5346ed7a19e47088e15247e6cbed3c02114ca486346f6ed"
+    },
+    "v1_preregistration_md_untouched": {
+      "path": "docs/protocols/SEALED_R5_PREREGISTRATION.md",
+      "bytes": 8275,
+      "sha256": "6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195"
+    },
+    "v2_preregistration_md_synced": {
+      "path": "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
+      "bytes": 58099,
+      "sha256": "2654269a6fe06a42503c4c4d9993042898239c9c5483706500d1cf0af7740cba"
+    }
+  },
+  "w2_mcnemar_mde_80pct_d0_25_pp": {
+    "N100": {
+      "conditional": 13.484074,
+      "unconditional": 14.42057
+    },
+    "N150": {
+      "conditional": 11.548372,
+      "unconditional": 11.783622
+    },
+    "N180": {
+      "conditional": 10.594877,
+      "unconditional": 10.708249
+    }
+  },
+  "recommended_next_step": "Review Stage 2.0.2 correction package, then evaluate Option A (pre-2021 temporal extension under non-weakened strict_current_g4_scope) before any Lock-1 approval or R4.1 retraining.",
+  "previous_protocol_sha256": "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2"
+}
