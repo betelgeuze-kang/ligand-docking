@@ -223,6 +223,200 @@ def test_cluster_success_probability_and_yield_math():
         module.entry_probability_from_components(1.1, 0.9, 0.8)
 
 
+def test_extract_release_year_strict_rejects_missing_malformed_out_of_range():
+    module = _load_module()
+    assert module.extract_release_year_strict("2025-01-01") == 2025
+    assert (
+        module.extract_release_year_strict("2025-12-31T23:59:59Z") == 2025
+    )
+    # 13XL was previously mislabeled 2025; true release year is 2026.
+    assert (
+        module.extract_release_year_strict("2026-03-18T00:00:00Z") == 2026
+    )
+    assert (
+        module.extract_release_year_strict(
+            "2026-03-18T00:00:00Z", allowed_years=(2025, 2026)
+        )
+        == 2026
+    )
+    with pytest.raises(ValueError):
+        module.extract_release_year_strict(
+            "2026-03-18T00:00:00Z", allowed_years=(2025,)
+        )
+    for bad in (
+        None,
+        "",
+        "   ",
+        "not-a-date",
+        "2025/01/01",
+        "2025-1-1",
+        "2025-13-01",
+        "2025-02-30",
+        "2025-01-01garbage",
+        "1800-01-01",
+        "2205-01-01",
+    ):
+        with pytest.raises(ValueError):
+            module.extract_release_year_strict(bad)
+
+
+def test_year_contamination_fails_closed_and_2026_routed_to_snapshot():
+    module = _load_module()
+    entry_2026 = {
+        "pdb_id": "13XL",
+        "initial_release_date": "2026-03-18T00:00:00Z",
+    }
+    # Injected into a 2025-only declared bucket -> fail closed.
+    with pytest.raises(ValueError, match="year_contamination"):
+        module.partition_records_by_true_release_year(
+            [entry_2026], declared_year=2025
+        )
+    # Routed strictly to true 2026 when both post-2025 years are allowed.
+    routed = module.partition_records_by_true_release_year(
+        [
+            {"pdb_id": "A", "initial_release_date": "2025-06-01"},
+            entry_2026,
+        ],
+        allowed_years=(2025, 2026),
+    )
+    assert [row["pdb_id"] for row in routed[2025]] == ["A"]
+    assert [row["pdb_id"] for row in routed[2026]] == ["13XL"]
+    with pytest.raises(ValueError):
+        module.partition_records_by_true_release_year(
+            [entry_2026], allowed_years=(2025,)
+        )
+    # A 2026 entry must never enter a calendar-bounded cumulative window.
+    entries = [
+        {"pdb_id": "A", "year": 2025, "sequences": ["s1"]},
+        {"pdb_id": "B", "year": 2026, "sequences": ["s2"]},
+    ]
+    result = module.cumulative_window_clusters(
+        entries,
+        {"span_b": [("s1", "s2")]},
+        windows=module.WINDOW_YEARS,
+        rules=("span_b",),
+    )
+    calendar_only_2025 = result["2025_calendar_only"]["per_rule"]["span_b"]
+    assert calendar_only_2025["n_entries"] == 1
+    assert calendar_only_2025["components"][0]["members"] == ["A"]
+    calendar_2021_2025 = result["2021_2025_calendar"]["per_rule"]["span_b"]
+    assert calendar_2021_2025["n_entries"] == 1
+    assert calendar_2021_2025["components"][0]["members"] == ["A"]
+    snapshot_2026 = result["2026_snapshot_only"]["per_rule"]["span_b"]
+    assert snapshot_2026["n_entries"] == 1
+    assert snapshot_2026["components"][0]["members"] == ["B"]
+    snapshot_2025_2026 = result["2025_2026_snapshot"]["per_rule"]["span_b"]
+    assert snapshot_2025_2026["n_entries"] == 2
+    assert snapshot_2025_2026["n_clusters"] == 1
+    # Fail-closed validation rejects a leaked 2026 member in a calendar window.
+    with pytest.raises(RuntimeError, match="calendar_window_year_leak"):
+        module.validate_calendar_window_members(
+            {
+                "strict_current_g4_scope": {
+                    "2025_calendar_only": {
+                        "span_b": [
+                            {
+                                "cluster_id": "cl_x",
+                                "size": 2,
+                                "members": ["A", "B"],
+                            }
+                        ]
+                    }
+                }
+            },
+            {"A": 2025, "B": 2026},
+        )
+
+
+def test_cluster_survival_prob_betabinomial_boundaries_and_monotonicity():
+    module = _load_module()
+    for k in (1, 2, 3, 7, 25):
+        assert module.cluster_survival_prob_betabinomial(
+            k, 0.3, 0.0
+        ) == pytest.approx(1.0 - 0.7**k)
+        assert module.cluster_survival_prob_betabinomial(
+            k, 0.3, 1.0
+        ) == pytest.approx(0.3)
+    # k == 1 equals p for all rho (single-entry cluster).
+    for rho in module.RHOS:
+        assert module.cluster_survival_prob_betabinomial(
+            1, 0.2, rho
+        ) == pytest.approx(0.2)
+    # Strictly monotone non-increasing in rho for k >= 2.
+    for k in (2, 5, 20):
+        vals = [
+            module.cluster_survival_prob_betabinomial(k, 0.2, rho)
+            for rho in module.RHOS
+        ]
+        assert all(
+            vals[i] >= vals[i + 1] - 1e-12
+            for i in range(len(vals) - 1)
+        )
+        assert vals[0] > vals[-1]
+    # Beta-Binomial closed form spot checks.
+    assert module.cluster_survival_prob_betabinomial(
+        2, 0.2, 0.5
+    ) == pytest.approx(0.28)
+    assert module.cluster_survival_prob_betabinomial(
+        1, 0.0, 0.5
+    ) == 0.0
+    assert module.cluster_survival_prob_betabinomial(
+        5, 1.0, 0.5
+    ) == 1.0
+    for kwargs in (
+        {"k": 0, "p_entry": 0.2, "rho": 0.5},
+        {"k": -1, "p_entry": 0.2, "rho": 0.5},
+        {"k": 1.5, "p_entry": 0.2, "rho": 0.5},
+        {"k": 2, "p_entry": -0.1, "rho": 0.5},
+        {"k": 2, "p_entry": 1.1, "rho": 0.5},
+        {"k": 2, "p_entry": float("nan"), "rho": 0.5},
+        {"k": 2, "p_entry": 0.2, "rho": -0.1},
+        {"k": 2, "p_entry": 0.2, "rho": 1.1},
+        {"k": 2, "p_entry": 0.2, "rho": float("nan")},
+    ):
+        with pytest.raises(ValueError):
+            module.cluster_survival_prob_betabinomial(**kwargs)
+
+
+def test_exact_poisson_binomial_summary_exact_moments_and_tails():
+    module = _load_module()
+    probs = [0.1, 0.2, 0.3, 0.4, 0.5]
+    summary = module.exact_poisson_binomial_summary(probs)
+    pmf = summary["pmf"]
+    assert len(pmf) == len(probs) + 1
+    assert sum(pmf) == pytest.approx(1.0, abs=1e-12)
+    assert summary["pmf_sum"] == pytest.approx(1.0, abs=1e-12)
+    assert summary["expected_k"] == pytest.approx(sum(probs), abs=1e-12)
+    variance = sum(q * (1.0 - q) for q in probs)
+    assert summary["variance_k"] == pytest.approx(variance, abs=1e-12)
+    assert summary["std_k"] == pytest.approx(
+        variance**0.5, abs=1e-12
+    )
+    # Exact small-case PMF: two Bernoulli(0.5) -> [0.25, 0.5, 0.25].
+    small = module.exact_poisson_binomial_summary([0.5, 0.5])
+    assert small["pmf"] == pytest.approx([0.25, 0.5, 0.25])
+    assert small["pi_95"] == [0, 2]
+    assert small["median_k"] == 1
+    assert small["prob_ge_100"] == 0.0
+    # Degenerate probabilities.
+    deg = module.exact_poisson_binomial_summary([0.0, 1.0])
+    assert sum(deg["pmf"]) == pytest.approx(1.0)
+    assert deg["expected_k"] == pytest.approx(1.0)
+    assert deg["variance_k"] == pytest.approx(0.0)
+    # Nonzero tails monotone: P(K>=100) >= P(K>=120) >= P(K>=150).
+    larger = [0.55] * 190
+    tail = module.exact_poisson_binomial_summary(larger)
+    assert sum(tail["pmf"]) == pytest.approx(1.0, abs=1e-12)
+    assert tail["prob_ge_100"] > 0.0
+    assert (
+        tail["prob_ge_100"]
+        >= tail["prob_ge_120"]
+        >= tail["prob_ge_150"]
+    )
+    assert tail["pi_95"][0] <= tail["median_k"] <= tail["pi_95"][1]
+    for bad in ([-0.1], [1.1], [float("nan")], [True]):
+        with pytest.raises(ValueError):
+            module.exact_poisson_binomial_summary(bad)
 def test_provenance_bound_cache_keys_and_invalidation(tmp_path, monkeypatch):
     module = _load_module()
     query_payload = module.query_payload_for_year(2023)
@@ -694,15 +888,31 @@ def test_evidence_artifact_safety_and_consistency():
     assert provenance["mmseqs2_self_search"]["target_fasta_sha256"] == (
         provenance["mmseqs2_self_search"]["query_fasta_sha256"]
     )
-    # Required four core windows plus 2021 extension, both scopes/rules.
-    for window in (
-        "2025_only",
-        "2024_2025",
-        "2023_2025",
-        "2022_2025",
-        "2021_2025",
-    ):
+    # Calendar-bounded + snapshot-inclusive windows, both scopes/rules.
+    expected_windows = [
+        "2025_calendar_only",
+        "2024_2025_calendar",
+        "2023_2025_calendar",
+        "2022_2025_calendar",
+        "2021_2025_calendar",
+        "2026_snapshot_only",
+        "2025_2026_snapshot",
+        "2024_2026_snapshot",
+        "2023_2026_snapshot",
+        "2022_2026_snapshot",
+        "2021_2026_snapshot",
+    ]
+    for window in expected_windows:
         assert window in evidence["window_results"]
+        wmeta = evidence["window_results"][window]
+        is_calendar = window.endswith("_calendar") or "_calendar_" in window
+        assert wmeta["window_kind"] == (
+            "calendar_bounded" if is_calendar else "snapshot_inclusive"
+        )
+        assert wmeta["calendar_bounded"] is is_calendar
+        assert wmeta["snapshot_inclusive"] is not is_calendar
+        assert wmeta["includes_2026"] is (not is_calendar)
+        assert (2026 in wmeta["years"]) is (not is_calendar)
         for scope in (
             "strict_current_g4_scope",
             "verified_g4_scope",
@@ -736,6 +946,29 @@ def test_evidence_artifact_safety_and_consistency():
                     assert scenario in entry[
                         "projected_realized_clusters"
                     ]
+                    sens = entry["exact_yield_distribution_by_rho"][
+                        scenario
+                    ]
+                    rhos = [
+                        float(row["rho"])
+                        for row in sens["rho_sensitivity"]
+                    ]
+                    assert rhos == [0.0, 0.25, 0.5, 0.75, 1.0]
+                    for row in sens["rho_sensitivity"]:
+                        assert (
+                            row["prob_ge_100"]
+                            >= row["prob_ge_120"]
+                            >= row["prob_ge_150"]
+                        )
+                if is_calendar:
+                    top = clusters.get("top_clusters") or []
+                    for cluster in top:
+                        preview = set(cluster.get("members_preview") or [])
+                        assert not (
+                            preview
+                            & {"13XL", "13XM", "13XS", "13XU"}
+                        )
+    assert len(expected_windows) == 11
     unaudited = evidence["unaudited_327_quantification"]
     assert unaudited["unaudited_327_count"] == 327
     assert unaudited["prefilter_366_count"] == 366
@@ -768,7 +1001,10 @@ def test_evidence_artifact_safety_and_consistency():
     )
     assert rec["audited_v1_strict_span_b_clusters"] == 66
     assert rec["audited_v1_strict_union_clusters"] == 68
-    emergency_span = rec["window_table_strict_span_b"]["2022_2025"][
+    assert rec["selected_window"] == "2021_2026_snapshot"
+    emergency_span = rec["window_table_strict_span_b"][
+        "2022_2026_snapshot"
+    ][
         "projected_realized_clusters_strict_span_b"
     ]
     assert emergency_span["empirical_median"] < 150.0
@@ -776,6 +1012,152 @@ def test_evidence_artifact_safety_and_consistency():
     assert rec["verdict"] in markdown
     assert "Unaudited 327 / 366" in markdown
     assert "locked_v1_exists=false" in markdown
+
+
+def test_committed_evidence_year_split_tail_probabilities_and_wording():
+    evidence = json.loads(EVIDENCE_JSON.read_text(encoding="utf-8"))
+    snap = evidence["data_snapshot_metadata"]
+    raw = snap["raw_counts_by_true_release_year"]
+    pre = snap["prefilter_passing_counts_by_true_release_year"]
+    assert raw == {
+        "2021": 6284,
+        "2022": 6938,
+        "2023": 6817,
+        "2024": 6426,
+        "2025": 7151,
+        "2026": 6995,
+    }
+    assert pre == {
+        "2021": 1303,
+        "2022": 1628,
+        "2023": 1513,
+        "2024": 1513,
+        "2025": 1465,
+        "2026": 1701,
+    }
+    assert snap["post_2025_raw_total"] == 14146
+    assert snap["post_2025_prefilter_total"] == 3166
+    assert snap["pct_2026_of_post2025_prefilter"] == pytest.approx(
+        53.7271, abs=1e-4
+    )
+    snapshot_max = snap["snapshot_max_initial_release_date"]
+    assert isinstance(snapshot_max, str)
+    assert snapshot_max.startswith("2026-")
+    assert "2026" in snap["snapshot_freeze_note"]
+    assert snapshot_max in snap["snapshot_freeze_note"]
+    assert "partial-year" in snap["snapshot_freeze_note"]
+    assert all(
+        row["all_dates_match_declared_calendar_year"]
+        for row in snap["year_contamination_checks"].values()
+        if "all_dates_match_declared_calendar_year" in row
+    )
+    assert evidence["calendar_window_validation"][
+        "no_2026_entries_in_calendar_windows"
+    ] is True
+    assert evidence["intra_cluster_correlation_rho_grid"] == [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0,
+    ]
+    # No 2026 PDB in any *_calendar window preview or years list.
+    known_2026 = {"13XL", "13XM", "13XS", "13XU"}
+    for window, wmeta in evidence["window_results"].items():
+        if wmeta["window_kind"] != "calendar_bounded":
+            continue
+        assert 2026 not in wmeta["years"]
+        for scope in ("strict_current_g4_scope", "verified_g4_scope"):
+            clusters = wmeta["per_variant"][scope]["per_rule"][
+                "span_b"
+            ]["clusters"]
+            for cluster in clusters.get("top_clusters") or []:
+                assert not (
+                    set(cluster["members_preview"]) & known_2026
+                )
+    # 2025 vs 2026 split is visible in per-year funnel and contribution.
+    funnel_2025 = evidence["per_year_funnel"]["strict_current_g4_scope"][
+        "2025"
+    ]
+    funnel_2026 = evidence["per_year_funnel"]["strict_current_g4_scope"][
+        "2026"
+    ]
+    assert funnel_2025["prefilter_passing_entries"] == 1465
+    assert funnel_2026["prefilter_passing_entries"] == 1701
+    contrib = evidence["per_year_cluster_contribution"][
+        "strict_current_g4_scope"
+    ]["span_b"]
+    assert set(contrib) == {
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+    }
+    assert contrib["2026"]["snapshot_marginal_n_clusters_added"] == (
+        contrib["2026"]["standalone_n_clusters"]
+    )
+    assert contrib["2026"]["calendar_marginal_n_clusters_added"] is None
+    # Exact tail probability grid for the two headline windows.
+    for window in ("2021_2025_calendar", "2021_2026_snapshot"):
+        for scope in (
+            "strict_current_g4_scope",
+            "verified_g4_scope",
+        ):
+            entry = evidence["window_results"][window][
+                "per_variant"
+            ][scope]["per_rule"]["span_b"]
+            sens = entry["exact_yield_distribution_by_rho"]
+            for scenario in (
+                "conservative",
+                "empirical_median",
+                "optimistic",
+            ):
+                rows = sens[scenario]["rho_sensitivity"]
+                assert [row["rho"] for row in rows] == [
+                    0.0,
+                    0.25,
+                    0.5,
+                    0.75,
+                    1.0,
+                ]
+                by_rho = {row["rho"]: row for row in rows}
+                # rho=0 E[K] matches the legacy expectation projection.
+                assert by_rho[0.0]["expected_k"] == pytest.approx(
+                    entry["projected_realized_clusters"][scenario][
+                        "expected_realized_clusters"
+                    ],
+                    abs=1e-4,
+                )
+                # High correlation cannot increase E[K] (k>=1 clusters).
+                assert (
+                    by_rho[0.0]["expected_k"]
+                    >= by_rho[0.5]["expected_k"]
+                    >= by_rho[1.0]["expected_k"]
+                )
+                for row in rows:
+                    assert 0.0 <= row["prob_ge_150"] <= row["prob_ge_120"]
+                    assert row["prob_ge_120"] <= row["prob_ge_100"] <= 1.0
+                    assert (
+                        row["pi_95"][0]
+                        <= row["median_k"]
+                        <= row["pi_95"][1]
+                    )
+    # Wording: expectations are not unattainability proofs; rho>=0.50 caveat.
+    rec = evidence["recommendation"]
+    assert rec["expectation_is_not_proof_of_unattainability"] is True
+    assert "NOT guaranteed" in rec["reliability_note"]
+    assert "rho >= 0.50" in rec["reliability_note"]
+    assert "150" in rec["reliability_note"]
+    assert "mathematically prove" not in rec["verdict"].lower()
+    assert "impossible" not in rec["verdict"].lower()
+    markdown = EVIDENCE_MD.read_text(encoding="utf-8")
+    assert "snapshot_max_initial_release_date" in markdown
+    assert "7151" in markdown and "6995" in markdown
+    assert "1465" in markdown and "1701" in markdown
+    assert "rho >= 0.50" in markdown
+    assert "NOT guaranteed" in markdown
 
 
 def test_local_frozen_caches_load_and_hash_verify_when_present():
@@ -794,3 +1176,55 @@ def test_local_frozen_caches_load_and_hash_verify_when_present():
         for row in bundle["frozen_hash_checks"].values()
     )
     assert len(bundle["sets"]["unaudited_327_ids"]) == 327
+    candidates = module.build_candidate_universe(bundle)
+    assert len(candidates[2026]) == 1701
+    assert len(candidates[2025]) == 1465
+    assert len(candidates[2024]) == 1513
+    assert len(candidates[2023]) == 1513
+    assert len(candidates[2022]) == 1628
+    assert len(candidates[2021]) == 1303
+    ids_2025 = {row["pdb_id"] for row in candidates[2025]}
+    ids_2026 = {row["pdb_id"] for row in candidates[2026]}
+    assert "13XL" in ids_2026 and "13XL" not in ids_2025
+    entry_13xl = next(
+        row for row in candidates[2026] if row["pdb_id"] == "13XL"
+    )
+    assert entry_13xl["year"] == 2026
+    assert entry_13xl["initial_release_date"].startswith("2026-03-18")
+    snapshot = module.compute_data_snapshot_metadata(bundle)
+    assert snapshot["raw_counts_by_true_release_year"]["2025"] == 7151
+    assert snapshot["raw_counts_by_true_release_year"]["2026"] == 6995
+    assert (
+        snapshot["prefilter_passing_counts_by_true_release_year"]["2025"]
+        == 1465
+    )
+    assert (
+        snapshot["prefilter_passing_counts_by_true_release_year"]["2026"]
+        == 1701
+    )
+    assert snapshot["pct_2026_of_post2025_prefilter"] == pytest.approx(
+        53.7271, abs=1e-4
+    )
+    assert snapshot["snapshot_max_initial_release_date"].startswith("2026-")
+    # Cross-check committed evidence calendar previews against true 2026 IDs.
+    evidence = json.loads(EVIDENCE_JSON.read_text(encoding="utf-8"))
+    all_candidate_ids = {
+        str(row["pdb_id"])
+        for rows in candidates.values()
+        for row in rows
+    }
+    assert (ids_2025 | ids_2026) <= all_candidate_ids
+    for window, wmeta in evidence["window_results"].items():
+        if wmeta["window_kind"] != "calendar_bounded":
+            continue
+        for variant in (
+            "strict_current_g4_scope",
+            "verified_g4_scope",
+        ):
+            clusters = wmeta["per_variant"][variant]["per_rule"][
+                "span_b"
+            ]["clusters"]
+            for cluster in clusters.get("top_clusters") or []:
+                assert not (
+                    set(cluster["members_preview"]) & ids_2026
+                )
