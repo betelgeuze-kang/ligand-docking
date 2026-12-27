@@ -77,9 +77,62 @@
     "require_p4_train_cross_leakage_gate_before_lock1": true,
     "v1_alignment": "IDENTICAL_OR_TIGHTER_THAN_PROTOCOL_V1"
   },
-  "generated_at_utc": "2026-12-26T18:42:26Z",
+  "generated_at_utc": "2026-12-27T02:35:17Z",
+  "lock1_approval_state_machine": {
+    "hard_min": 100,
+    "hard_min_independent_clusters": 100,
+    "provisional_n_130_status": "HARD_MIN_MET_TARGET_NOT_MET",
+    "sealing_requires_all_gates": true,
+    "sealing_requires_other_gates": [
+      "posebusters_100pct_gate",
+      "zero_leakage_all_channels_gate",
+      "provenance_and_manifest_gate",
+      "owner_approval"
+    ],
+    "state_order": [
+      "BLOCKED_HARD_MIN_NOT_MET",
+      "HARD_MIN_MET_TARGET_NOT_MET",
+      "TARGET_MET_PENDING_OTHER_GATES"
+    ],
+    "states": {
+      "BLOCKED_HARD_MIN_NOT_MET": {
+        "cluster_count_gate_passed": false,
+        "lock1_sealing_allowed": false,
+        "n_clusters_condition": "n_independent_clusters < 100",
+        "pending_other_gates": [],
+        "reason": "n_independent_clusters=0 < hard_min=100; Lock-1 is blocked and must not be sealed or weakened",
+        "requires_protocol_amendment_with_new_digest": false,
+        "status": "BLOCKED_HARD_MIN_NOT_MET"
+      },
+      "HARD_MIN_MET_TARGET_NOT_MET": {
+        "cluster_count_gate_passed": false,
+        "lock1_sealing_allowed": false,
+        "n_clusters_condition": "100 <= n_independent_clusters < 150",
+        "pending_other_gates": [],
+        "reason": "hard_min=100 <= n_independent_clusters=100 < target=150; hard minimum is met but target is not, so Lock-1 remains blocked unless an explicit owner-approved protocol amendment with a new digest is pre-registered",
+        "requires_protocol_amendment_with_new_digest": true,
+        "status": "HARD_MIN_MET_TARGET_NOT_MET"
+      },
+      "TARGET_MET_PENDING_OTHER_GATES": {
+        "cluster_count_gate_passed": true,
+        "lock1_sealing_allowed": false,
+        "n_clusters_condition": "n_independent_clusters >= 150",
+        "pending_other_gates": [
+          "posebusters_100pct_gate",
+          "zero_leakage_all_channels_gate",
+          "provenance_and_manifest_gate",
+          "owner_approval"
+        ],
+        "reason": "n_independent_clusters=150 >= target=150; cluster-count gate passed but Lock-1 sealing remains disallowed until all other PoseBusters, leakage, provenance, and owner gates pass",
+        "requires_protocol_amendment_with_new_digest": false,
+        "status": "TARGET_MET_PENDING_OTHER_GATES"
+      }
+    },
+    "target": 150,
+    "target_independent_clusters": 150
+  },
   "locked_v1_exists": false,
-  "protocol_sha256": "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7",
+  "protocol_sha256": "cfa4790191a8069dace7843b7f5cf8de87e2ed808cd0e0a39bf3ba5558904d86",
   "protocol_version": "2.0.0-draft",
   "require_lock1_freeze_before_r41_training": true,
   "schema_id": "betelgeuze.sealed_r5_protocol_v2_contract/1.0.0",
@@ -102,15 +155,19 @@
         0.25,
         0.3
       ],
+      "effect_size_power_reality_disclosure_embedded": true,
       "finding": "Cluster-unit power/MDE for the Sealed-R5 clustered design was not reported.",
       "implemented_by": "compute_mcnemar_power_and_mde",
+      "implemented_by_required_n": "compute_required_n_for_effect_grid",
+      "implemented_by_unconditional": "compute_unconditional_mcnemar_power_and_mde",
       "n_clusters_grid": [
         100,
         150,
         180
       ],
       "resolution": "Cluster-unit primary analysis with exact McNemar power/MDE grid over N=100,150,180 independent clusters and discordance rates 0.15/0.20/0.25/0.30.",
-      "target_power": 0.8
+      "target_power": 0.8,
+      "unconditional_mde_grid_embedded": true
     },
     "P2-01": {
       "binding_site_contact_cutoff_angstrom": 5.0,
@@ -124,8 +181,132 @@
   "stage2_training_authorized": false,
   "statistical_analysis_plan": {
     "affinity_kd_ki_pooling_prohibited": true,
+    "effect_size_power_reality_disclosure": {
+      "alpha": 0.05,
+      "discordance_rate": 0.25,
+      "exact_conditional_mde_at_target_percent_points": 11.548372,
+      "exact_note": "Normal-approximation required-N values are for transparent sample-size disclosure only. Exact deterministic enumeration at N=150, d=0.25 gives conditional fixed-m MDE=11.548372 pp and unconditional MDE=11.783622 pp; exact asymmetry/discreteness can shift exact required N modestly, and full exact search at N>2000 is intentionally not claimed here.",
+      "exact_unconditional_mde_at_target_percent_points": 11.783622,
+      "interpretation": "At d=0.25, alpha=0.05, and 80% power, N=150 independent binding-chain clusters is powered only for large effects (>= ~11.5-12 percentage points; exact conditional/unconditional MDEs are 11.548372 / 11.783622 pp). It is NOT powered for 2-3 percentage-point differences, which require ~2,180-4,900 independent clusters under the normal approximation. N=150 therefore supports unbiased generalization estimation for large effects, not small-effect superiority claims.",
+      "large_effect_floor_percent_points": 11.783622,
+      "n_clusters_at_target": 150,
+      "normal_approximation_formula": "N = ceil((z_{1-alpha/2}*sqrt(d) + z_{1-power}*sqrt(d - delta^2))^2 / delta^2)",
+      "power_analysis_unit": "independent_binding_chain_cluster",
+      "required_n_clusters_by_delta_pp": {
+        "10.0": 194,
+        "12.0": 134,
+        "15.0": 85,
+        "2.0": 4904,
+        "3.0": 2178,
+        "5.0": 783
+      },
+      "rows": [
+        {
+          "delta_fraction": 0.02,
+          "delta_pp": 2.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 4903.1913,
+          "required_n_clusters": 4904,
+          "required_n_clusters_normal_approximation": 4904
+        },
+        {
+          "delta_fraction": 0.03,
+          "delta_pp": 3.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 2177.88501,
+          "required_n_clusters": 2178,
+          "required_n_clusters_normal_approximation": 2178
+        },
+        {
+          "delta_fraction": 0.05,
+          "delta_pp": 5.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 782.525955,
+          "required_n_clusters": 783,
+          "required_n_clusters_normal_approximation": 783
+        },
+        {
+          "delta_fraction": 0.1,
+          "delta_pp": 10.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 193.847286,
+          "required_n_clusters": 194,
+          "required_n_clusters_normal_approximation": 194
+        },
+        {
+          "delta_fraction": 0.12,
+          "delta_pp": 12.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 133.882936,
+          "required_n_clusters": 134,
+          "required_n_clusters_normal_approximation": 134
+        },
+        {
+          "delta_fraction": 0.15,
+          "delta_pp": 15.0,
+          "exact_note": "normal approximation; exact enumeration boundary is disclosed for N=100/150/180 grids and is not a substitute for full exact search at very large N",
+          "normal_approximation_n_float": 84.813016,
+          "required_n_clusters": 85,
+          "required_n_clusters_normal_approximation": 85
+        }
+      ],
+      "target_power": 0.8
+    },
     "exploratory_only_claims_prohibited": true,
     "family_wise_alpha": 0.05,
+    "lock1_approval_state_machine": {
+      "hard_min": 100,
+      "hard_min_independent_clusters": 100,
+      "provisional_n_130_status": "HARD_MIN_MET_TARGET_NOT_MET",
+      "sealing_requires_all_gates": true,
+      "sealing_requires_other_gates": [
+        "posebusters_100pct_gate",
+        "zero_leakage_all_channels_gate",
+        "provenance_and_manifest_gate",
+        "owner_approval"
+      ],
+      "state_order": [
+        "BLOCKED_HARD_MIN_NOT_MET",
+        "HARD_MIN_MET_TARGET_NOT_MET",
+        "TARGET_MET_PENDING_OTHER_GATES"
+      ],
+      "states": {
+        "BLOCKED_HARD_MIN_NOT_MET": {
+          "cluster_count_gate_passed": false,
+          "lock1_sealing_allowed": false,
+          "n_clusters_condition": "n_independent_clusters < 100",
+          "pending_other_gates": [],
+          "reason": "n_independent_clusters=0 < hard_min=100; Lock-1 is blocked and must not be sealed or weakened",
+          "requires_protocol_amendment_with_new_digest": false,
+          "status": "BLOCKED_HARD_MIN_NOT_MET"
+        },
+        "HARD_MIN_MET_TARGET_NOT_MET": {
+          "cluster_count_gate_passed": false,
+          "lock1_sealing_allowed": false,
+          "n_clusters_condition": "100 <= n_independent_clusters < 150",
+          "pending_other_gates": [],
+          "reason": "hard_min=100 <= n_independent_clusters=100 < target=150; hard minimum is met but target is not, so Lock-1 remains blocked unless an explicit owner-approved protocol amendment with a new digest is pre-registered",
+          "requires_protocol_amendment_with_new_digest": true,
+          "status": "HARD_MIN_MET_TARGET_NOT_MET"
+        },
+        "TARGET_MET_PENDING_OTHER_GATES": {
+          "cluster_count_gate_passed": true,
+          "lock1_sealing_allowed": false,
+          "n_clusters_condition": "n_independent_clusters >= 150",
+          "pending_other_gates": [
+            "posebusters_100pct_gate",
+            "zero_leakage_all_channels_gate",
+            "provenance_and_manifest_gate",
+            "owner_approval"
+          ],
+          "reason": "n_independent_clusters=150 >= target=150; cluster-count gate passed but Lock-1 sealing remains disallowed until all other PoseBusters, leakage, provenance, and owner gates pass",
+          "requires_protocol_amendment_with_new_digest": false,
+          "status": "TARGET_MET_PENDING_OTHER_GATES"
+        }
+      },
+      "target": 150,
+      "target_independent_clusters": 150
+    },
     "mde_alpha": 0.05,
     "mde_delta_grid_percent_points": [
       5.0,
@@ -276,7 +457,7 @@
     "mde_target_power": 0.8,
     "multiple_testing_correction": "holm_bonferroni",
     "post_hoc_subgroup_promotion_prohibited": true,
-    "power_analysis_unit": "one complex per independent binding-chain cluster",
+    "power_analysis_unit": "independent_binding_chain_cluster",
     "power_and_mde_grid": {
       "100": {
         "alpha": 0.05,
@@ -486,7 +667,464 @@
       "paired_cluster_bootstrap_95ci",
       "single_cluster_pocket_only_sensitivity",
       "ligand_flexibility_and_mw_strata"
-    ]
+    ],
+    "unconditional_mde_discordance_sensitivity_grid": {
+      "100": {
+        "0.15": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 15,
+          "conditional_fixed_m_exact_delta_fraction": 0.102848579003,
+          "conditional_fixed_m_exact_delta_percent_points": 10.284858,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.15,
+          "exact_unconditional_delta_fraction": 0.109965808427,
+          "exact_unconditional_delta_percent_points": 10.996581,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 100,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 20,
+          "conditional_fixed_m_exact_delta_fraction": 0.11948817567,
+          "conditional_fixed_m_exact_delta_percent_points": 11.948818,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.2,
+          "exact_unconditional_delta_fraction": 0.127724957476,
+          "exact_unconditional_delta_percent_points": 12.772496,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 100,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 25,
+          "conditional_fixed_m_exact_delta_fraction": 0.134840742384,
+          "conditional_fixed_m_exact_delta_percent_points": 13.484074,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.144205702117,
+          "exact_unconditional_delta_percent_points": 14.42057,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 100,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 30,
+          "conditional_fixed_m_exact_delta_fraction": 0.149440015257,
+          "conditional_fixed_m_exact_delta_percent_points": 14.944002,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.3,
+          "exact_unconditional_delta_fraction": 0.158531618674,
+          "exact_unconditional_delta_percent_points": 15.853162,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 100,
+          "target_power": 0.8
+        }
+      },
+      "150": {
+        "0.15": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 22,
+          "conditional_fixed_m_exact_delta_fraction": 0.095276282256,
+          "conditional_fixed_m_exact_delta_percent_points": 9.527628,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.15,
+          "exact_unconditional_delta_fraction": 0.090931394982,
+          "exact_unconditional_delta_percent_points": 9.093139,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 150,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 30,
+          "conditional_fixed_m_exact_delta_fraction": 0.099626676838,
+          "conditional_fixed_m_exact_delta_percent_points": 9.962668,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.2,
+          "exact_unconditional_delta_fraction": 0.105831813953,
+          "exact_unconditional_delta_percent_points": 10.583181,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 150,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 38,
+          "conditional_fixed_m_exact_delta_fraction": 0.115483719765,
+          "conditional_fixed_m_exact_delta_percent_points": 11.548372,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.11783621858,
+          "exact_unconditional_delta_percent_points": 11.783622,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 150,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 45,
+          "conditional_fixed_m_exact_delta_fraction": 0.127138529542,
+          "conditional_fixed_m_exact_delta_percent_points": 12.713853,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.3,
+          "exact_unconditional_delta_fraction": 0.128417579648,
+          "exact_unconditional_delta_percent_points": 12.841758,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 150,
+          "target_power": 0.8
+        }
+      },
+      "180": {
+        "0.15": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 27,
+          "conditional_fixed_m_exact_delta_fraction": 0.086193222574,
+          "conditional_fixed_m_exact_delta_percent_points": 8.619322,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.15,
+          "exact_unconditional_delta_fraction": 0.083586611732,
+          "exact_unconditional_delta_percent_points": 8.358661,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 180,
+          "target_power": 0.8
+        },
+        "0.20": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 36,
+          "conditional_fixed_m_exact_delta_fraction": 0.096512438332,
+          "conditional_fixed_m_exact_delta_percent_points": 9.651244,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.2,
+          "exact_unconditional_delta_fraction": 0.096396039283,
+          "exact_unconditional_delta_percent_points": 9.639604,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 180,
+          "target_power": 0.8
+        },
+        "0.25": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 45,
+          "conditional_fixed_m_exact_delta_fraction": 0.105948774619,
+          "conditional_fixed_m_exact_delta_percent_points": 10.594877,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.107082488545,
+          "exact_unconditional_delta_percent_points": 10.708249,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 180,
+          "target_power": 0.8
+        },
+        "0.30": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 54,
+          "conditional_fixed_m_exact_delta_fraction": 0.114863431262,
+          "conditional_fixed_m_exact_delta_percent_points": 11.486343,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.3,
+          "exact_unconditional_delta_fraction": 0.117210412924,
+          "exact_unconditional_delta_percent_points": 11.721041,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 180,
+          "target_power": 0.8
+        }
+      }
+    },
+    "unconditional_power_and_mde_grid": {
+      "100": {
+        "alpha": 0.05,
+        "alternative_model": "M ~ Binomial(N, discordance_rate) discordant cluster pairs; given M=m, B ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) and exact two-sided McNemar rejection region at level alpha; exact unconditional power = sum_{m=1}^{N} P(M=m) * P_exact_reject(m, p_b_given_m, alpha)",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_distribution_total_probability": 1.0,
+        "discordance_rate": 0.25,
+        "mde": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 25,
+          "conditional_fixed_m_exact_delta_fraction": 0.134840742384,
+          "conditional_fixed_m_exact_delta_percent_points": 13.484074,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.144205702117,
+          "exact_unconditional_delta_percent_points": 14.42057,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 100,
+          "target_power": 0.8
+        },
+        "n_clusters": 100,
+        "power_by_delta": [
+          {
+            "conditional_fixed_m_exact_power": 0.154757175259,
+            "conditional_fixed_m_normal_approximation_power": 0.170075045753,
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.119196871857,
+            "exact_unconditional_power": 0.119196871857,
+            "p_b_only": 0.6,
+            "p_s_only": 0.1,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.119196871857
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.344028733043,
+            "conditional_fixed_m_normal_approximation_power": 0.359622486261,
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.283809446492,
+            "exact_unconditional_power": 0.283809446492,
+            "p_b_only": 0.66,
+            "p_s_only": 0.085,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.283809446492
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.511866648452,
+            "conditional_fixed_m_normal_approximation_power": 0.516005273976,
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.439918349001,
+            "exact_unconditional_power": 0.439918349001,
+            "p_b_only": 0.7,
+            "p_s_only": 0.075,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.439918349001
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.685828909538,
+            "conditional_fixed_m_normal_approximation_power": 0.670050992883,
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.612100023048,
+            "exact_unconditional_power": 0.612100023048,
+            "p_b_only": 0.74,
+            "p_s_only": 0.065,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.612100023048
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.89087723306,
+            "conditional_fixed_m_normal_approximation_power": 0.850838768327,
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.836735121156,
+            "exact_unconditional_power": 0.836735121156,
+            "p_b_only": 0.8,
+            "p_s_only": 0.05,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.836735121156
+          }
+        ],
+        "power_model": "exact_unconditional_integration_over_M_Binomial(N,discordance_rate)",
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      },
+      "150": {
+        "alpha": 0.05,
+        "alternative_model": "M ~ Binomial(N, discordance_rate) discordant cluster pairs; given M=m, B ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) and exact two-sided McNemar rejection region at level alpha; exact unconditional power = sum_{m=1}^{N} P(M=m) * P_exact_reject(m, p_b_given_m, alpha)",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_distribution_total_probability": 1.0,
+        "discordance_rate": 0.25,
+        "mde": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 38,
+          "conditional_fixed_m_exact_delta_fraction": 0.115483719765,
+          "conditional_fixed_m_exact_delta_percent_points": 11.548372,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.11783621858,
+          "exact_unconditional_delta_percent_points": 11.783622,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 150,
+          "target_power": 0.8
+        },
+        "n_clusters": 150,
+        "power_by_delta": [
+          {
+            "conditional_fixed_m_exact_power": 0.186735580992,
+            "conditional_fixed_m_normal_approximation_power": 0.234292500649,
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.184038250441,
+            "exact_unconditional_power": 0.184038250441,
+            "p_b_only": 0.6,
+            "p_s_only": 0.1,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.184038250441
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.450147032515,
+            "conditional_fixed_m_normal_approximation_power": 0.505087905574,
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.440365078505,
+            "exact_unconditional_power": 0.440365078505,
+            "p_b_only": 0.66,
+            "p_s_only": 0.085,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.440365078505
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.658676143217,
+            "conditional_fixed_m_normal_approximation_power": 0.693506844087,
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.642891933309,
+            "exact_unconditional_power": 0.642891933309,
+            "p_b_only": 0.7,
+            "p_s_only": 0.075,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.642891933309
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.834432855329,
+            "conditional_fixed_m_normal_approximation_power": 0.841092126008,
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.816067947415,
+            "exact_unconditional_power": 0.816067947415,
+            "p_b_only": 0.74,
+            "p_s_only": 0.065,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.816067947415
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.971207893917,
+            "conditional_fixed_m_normal_approximation_power": 0.958954863387,
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.960062707668,
+            "exact_unconditional_power": 0.960062707668,
+            "p_b_only": 0.8,
+            "p_s_only": 0.05,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.960062707668
+          }
+        ],
+        "power_model": "exact_unconditional_integration_over_M_Binomial(N,discordance_rate)",
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      },
+      "180": {
+        "alpha": 0.05,
+        "alternative_model": "M ~ Binomial(N, discordance_rate) discordant cluster pairs; given M=m, B ~ Binomial(m, 0.5 + delta / (2 * discordance_rate)) and exact two-sided McNemar rejection region at level alpha; exact unconditional power = sum_{m=1}^{N} P(M=m) * P_exact_reject(m, p_b_given_m, alpha)",
+        "delta_grid_percent_points": [
+          5.0,
+          8.0,
+          10.0,
+          12.0,
+          15.0
+        ],
+        "discordance_distribution_total_probability": 1.0,
+        "discordance_rate": 0.25,
+        "mde": {
+          "alpha": 0.05,
+          "conditional_fixed_m_discordant_pairs_m": 45,
+          "conditional_fixed_m_exact_delta_fraction": 0.105948774619,
+          "conditional_fixed_m_exact_delta_percent_points": 10.594877,
+          "conditional_fixed_m_exact_power_at_mde": 0.8,
+          "discordance_distribution_total_probability": 1.0,
+          "discordance_rate": 0.25,
+          "exact_unconditional_delta_fraction": 0.107082488545,
+          "exact_unconditional_delta_percent_points": 10.708249,
+          "exact_unconditional_power_at_mde": 0.8,
+          "n_clusters": 180,
+          "target_power": 0.8
+        },
+        "n_clusters": 180,
+        "power_by_delta": [
+          {
+            "conditional_fixed_m_exact_power": 0.225174147823,
+            "conditional_fixed_m_normal_approximation_power": 0.268661823664,
+            "delta_fraction": 0.05,
+            "delta_pp": 5.0,
+            "exact_power": 0.22472327576,
+            "exact_unconditional_power": 0.22472327576,
+            "p_b_only": 0.6,
+            "p_s_only": 0.1,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.22472327576
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.531770350548,
+            "conditional_fixed_m_normal_approximation_power": 0.574056966547,
+            "delta_fraction": 0.08,
+            "delta_pp": 8.0,
+            "exact_power": 0.527225602604,
+            "exact_unconditional_power": 0.527225602604,
+            "p_b_only": 0.66,
+            "p_s_only": 0.085,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.527225602604
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.74621569007,
+            "conditional_fixed_m_normal_approximation_power": 0.765259320202,
+            "delta_fraction": 0.1,
+            "delta_pp": 10.0,
+            "exact_power": 0.737626527045,
+            "exact_unconditional_power": 0.737626527045,
+            "p_b_only": 0.7,
+            "p_s_only": 0.075,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.737626527045
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.899253503044,
+            "conditional_fixed_m_normal_approximation_power": 0.896160722667,
+            "delta_fraction": 0.12,
+            "delta_pp": 12.0,
+            "exact_power": 0.889530211203,
+            "exact_unconditional_power": 0.889530211203,
+            "p_b_only": 0.74,
+            "p_s_only": 0.065,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.889530211203
+          },
+          {
+            "conditional_fixed_m_exact_power": 0.988995453261,
+            "conditional_fixed_m_normal_approximation_power": 0.980536531605,
+            "delta_fraction": 0.15,
+            "delta_pp": 15.0,
+            "exact_power": 0.984645558002,
+            "exact_unconditional_power": 0.984645558002,
+            "p_b_only": 0.8,
+            "p_s_only": 0.05,
+            "p_tie": 0.75,
+            "unconditional_exact_power": 0.984645558002
+          }
+        ],
+        "power_model": "exact_unconditional_integration_over_M_Binomial(N,discordance_rate)",
+        "target_power": 0.8,
+        "test": "exact_two_sided_mcnemar"
+      }
+    }
   },
   "status": "DRAFT_AWAITING_OWNER_APPROVAL",
   "supersedes_v1_only_upon_owner_approval": true,
@@ -498,10 +1136,17 @@
       "2022-01-01",
       "2021-01-01"
     ],
+    "allowed_window_boundary_modes": [
+      "snapshot_inclusive",
+      "calendar_bounded"
+    ],
     "provisional_default_window_start_utc": "2021-01-01T00:00:00Z",
     "provisional_pending_w1_feasibility_sync": false,
+    "provisional_pending_w1_s201_sync": true,
     "rationale": "Protocol v1's frozen temporal cutoff (initial_release_date >= 2025-01-01T00:00:00Z) yields at most 66 independent span clusters under the strict current G4 scope (single-policy maximum Span B; 68 under the evaluated-policy union and 0 officially sealed because the hard minimum was not met). Adding the 2024 calendar year yields at most 65 novel prefilter-passing clusters in the Stage 1.5 metadata/sequence-only sensitivity (actual structure-level yield is not asserted). Therefore 2025 + 2024 alone has upper bound 66 + 65 = 131 < 150 target independent clusters (shortfall 19), which mathematically cannot satisfy N >= 150 even under 100% net pass rate. W1 multi-year RCSB metadata+sequence feasibility audit (2021-2025) further proves that no cutoff through 2021-01-01T00:00:00Z projects >= 150 realized clusters under governing strict_current_g4_scope Span B (2021-2025 projected realized: 110.94 conservative / 123.29 empirical-median / 132.91 optimistic; verified_g4_scope sensitivity: 132.75 / 147.27 / 155.41), though 2021-01-01T00:00:00Z clears the >= 100 hard minimum in all scenarios and >= 120 in median/optimistic. Owner policy decision and approval are required before any Lock-1 build.",
     "rcsb_release_date_field": "rcsb_accession_info.initial_release_date",
+    "snapshot_freeze_utc": "2026-12-26T00:00:00Z",
+    "snapshot_max_initial_release_date": "2026-12-26",
     "w1_feasibility_sync": {
       "earliest_cutoff_evaluated": "2021-01-01T00:00:00Z",
       "hard_min_100_met_strict_scope_2021_all_scenarios": true,
@@ -523,6 +1168,19 @@
       "w1_evidence_json_sha256": "2628862c1322e964cf0a4a5d7a13da10194df9cec8168d697fd6a2f1102c9836",
       "w1_verdict": "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; 2021_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY"
     },
+    "w1_s201_sync": {
+      "note": "Stage 2.0.1 is provisionally pending coordinator sync of W1's exact 2021-2025 and 2021-2026 projected realized cluster counts and the authoritative snapshot_max_initial_release_date; no Lock-1 seal is allowed while this flag is True.",
+      "pending_year_spans": [
+        "2021-2025",
+        "2021-2026"
+      ],
+      "provisional_pending": true,
+      "snapshot_max_initial_release_date": "2026-12-26",
+      "status": "PENDING_COORDINATOR_SYNC",
+      "synced_2021_2025_projected_realized_clusters": null,
+      "synced_2021_2026_projected_realized_clusters": null
+    },
+    "window_boundary_mode": "snapshot_inclusive",
     "window_end_utc": null,
     "window_feasibility_bounds": {
       "conclusion": "66 + 65 = 131 < 150: 2025 plus 2024 alone cannot satisfy N >= 150 independent clusters; W1 2021-2025 feasibility audit confirms 2021-01-01 clears >= 100 hard-min (110.94-132.91 strict Span B) but still does not project >= 150 under strict_current_g4_scope.",

@@ -959,8 +959,14 @@ def test_assign_homodimer_same_cluster_aggregates() -> None:
 
 def test_assign_multi_cluster_tie_break_by_residue_count() -> None:
     chains = [
-        _chain("A", "cluster_a", residues=11, atoms=100, distance=1.0),
-        _chain("B", "cluster_b", residues=15, atoms=10, distance=3.5),
+        _chain(
+            "A", "cluster_a", residues=11, atoms=100, distance=1.0,
+            seq="1" * 64,
+        ),
+        _chain(
+            "B", "cluster_b", residues=15, atoms=15, distance=3.5,
+            seq="2" * 64,
+        ),
     ]
     result = protocol.assign_binding_chain_cluster("9MULT", chains)
     assert result["status"] == "ASSIGNED"
@@ -988,8 +994,14 @@ def test_assign_multi_cluster_tie_break_by_residue_count() -> None:
 
 def test_assign_multi_cluster_tie_break_by_atom_count() -> None:
     chains = [
-        _chain("A", "cluster_a", residues=10, atoms=41, distance=4.0),
-        _chain("B", "cluster_b", residues=10, atoms=25, distance=2.0),
+        _chain(
+            "A", "cluster_a", residues=10, atoms=41, distance=4.0,
+            seq="1" * 64,
+        ),
+        _chain(
+            "B", "cluster_b", residues=10, atoms=25, distance=2.0,
+            seq="2" * 64,
+        ),
     ]
     result = protocol.assign_binding_chain_cluster("9ATOM", chains)
     assert result["assigned_cluster_id"] == "cluster_a"
@@ -1003,8 +1015,14 @@ def test_assign_multi_cluster_tie_break_by_atom_count() -> None:
 
 def test_assign_multi_cluster_tie_break_by_min_distance() -> None:
     chains = [
-        _chain("A", "cluster_a", residues=10, atoms=30, distance=4.0),
-        _chain("B", "cluster_b", residues=10, atoms=30, distance=2.5),
+        _chain(
+            "A", "cluster_a", residues=10, atoms=30, distance=4.0,
+            seq="1" * 64,
+        ),
+        _chain(
+            "B", "cluster_b", residues=10, atoms=30, distance=2.5,
+            seq="2" * 64,
+        ),
     ]
     result = protocol.assign_binding_chain_cluster("9DIST", chains)
     assert result["assigned_cluster_id"] == "cluster_b"
@@ -1045,10 +1063,22 @@ def test_assign_multi_cluster_final_lexicographic_tie_break() -> None:
 
 def test_assign_multi_cluster_union_of_all_contacting_clusters() -> None:
     chains = [
-        _chain("A", "cluster_3", residues=4, atoms=10, distance=4.5),
-        _chain("B", "cluster_1", residues=20, atoms=90, distance=1.5),
-        _chain("C", "cluster_2", residues=8, atoms=30, distance=3.0),
-        _chain("D", "cluster_3", residues=6, atoms=20, distance=3.5),
+        _chain(
+            "A", "cluster_3", residues=4, atoms=10, distance=4.5,
+            seq="3" * 64,
+        ),
+        _chain(
+            "B", "cluster_1", residues=20, atoms=90, distance=1.5,
+            seq="1" * 64,
+        ),
+        _chain(
+            "C", "cluster_2", residues=8, atoms=30, distance=3.0,
+            seq="2" * 64,
+        ),
+        _chain(
+            "D", "cluster_3", residues=6, atoms=20, distance=3.5,
+            seq="3" * 64,
+        ),
     ]
     result = protocol.assign_binding_chain_cluster("9UNION", chains)
     assert result["status"] == "ASSIGNED"
@@ -1072,7 +1102,10 @@ def test_assign_multi_cluster_union_of_all_contacting_clusters() -> None:
 
 def test_assign_contact_cutoff_boundary_and_filters() -> None:
     at_cutoff = _chain("A", "cluster_edge", distance=5.0)
-    just_outside = _chain("B", "cluster_out", distance=5.0001)
+    just_outside = _chain(
+        "B", "cluster_out", residues=0, atoms=0, distance=5.0001,
+        seq="b" * 64,
+    )
     result = protocol.assign_binding_chain_cluster(
         "9EDGE", [at_cutoff, just_outside]
     )
@@ -1080,8 +1113,14 @@ def test_assign_contact_cutoff_boundary_and_filters() -> None:
     assert result["assigned_cluster_id"] == "cluster_edge"
     assert result["all_contacting_cluster_ids"] == ["cluster_edge"]
 
-    zero_residue = _chain("C", "cluster_zero_res", residues=0, distance=1.0)
-    zero_atoms = _chain("D", "cluster_zero_atoms", atoms=0, distance=1.0)
+    zero_residue = _chain(
+        "C", "cluster_zero_res", residues=0, atoms=0, distance=5.5,
+        seq="c" * 64,
+    )
+    zero_atoms = _chain(
+        "D", "cluster_zero_atoms", residues=0, atoms=0, distance=6.0,
+        seq="d" * 64,
+    )
     result = protocol.assign_binding_chain_cluster(
         "9FILTER", [at_cutoff, zero_residue, zero_atoms]
     )
@@ -1109,15 +1148,30 @@ def test_assign_fail_closed_when_no_contacting_chain() -> None:
     no_contacts = protocol.assign_binding_chain_cluster(
         "9NOCONTACT",
         [
-            _chain("A", "cluster_a", residues=0, distance=1.0),
-            _chain("B", "cluster_b", atoms=0, distance=1.0),
-            _chain("C", "cluster_c", distance=6.0),
+            _chain(
+                "A", "cluster_a", residues=0, atoms=0, distance=6.0,
+                seq="a" * 64,
+            ),
+            _chain(
+                "B", "cluster_b", residues=0, atoms=0, distance=6.0,
+                seq="b" * 64,
+            ),
+            _chain(
+                "C", "cluster_c", residues=0, atoms=0, distance=6.0,
+                seq="c" * 64,
+            ),
         ],
     )
     assert no_contacts["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
     assert no_contacts["assigned_cluster_id"] is None
     assert no_contacts["is_usable_for_sealed_r5"] is False
     assert no_contacts["fail_closed_reason"]
+    assert no_contacts["validation_errors"] == []
+    assert no_contacts["observed_raw_cluster_ids"] == [
+        "cluster_a",
+        "cluster_b",
+        "cluster_c",
+    ]
     assert no_contacts["leakage_audit_cluster_ids"] == []
 
 
@@ -1163,10 +1217,12 @@ def test_assign_fail_closed_when_contacting_chain_lacks_metadata() -> None:
 
 def test_assign_ignores_noncontacting_chain_missing_metadata() -> None:
     outsider_missing = _chain(
-        "B", "", residues=10, atoms=20, distance=5.5
+        "B", "", residues=0, atoms=0, distance=5.5,
+        seq="b" * 64,
     )
     zero_residue_missing = _chain(
-        "C", "", residues=0, atoms=20, distance=1.0
+        "C", "", residues=0, atoms=0, distance=6.0,
+        seq="c" * 64,
     )
     result = protocol.assign_binding_chain_cluster(
         "9IGNORE",
@@ -1216,17 +1272,34 @@ def test_assign_malformed_entries_and_invalid_arguments() -> None:
 
 def test_batch_assign_summary_counts_and_inputs() -> None:
     assignments = {
-        "9SINGLE": [_chain("A", "cluster_single", distance=2.0)],
+        "9SINGLE": [
+            _chain(
+                "A", "cluster_single", distance=2.0, seq="1" * 64
+            )
+        ],
         "9HOMO": [
-            _chain("A", "cluster_homo", distance=2.0),
-            _chain("B", "cluster_homo", distance=3.0),
+            _chain(
+                "A", "cluster_homo", distance=2.0, seq="2" * 64
+            ),
+            _chain(
+                "B", "cluster_homo", distance=3.0, seq="2" * 64
+            ),
         ],
         "9MULTI": [
-            _chain("A", "cluster_m1", residues=20, distance=2.0),
-            _chain("B", "cluster_m2", residues=5, distance=1.0),
+            _chain(
+                "A", "cluster_m1", residues=20, distance=2.0,
+                seq="3" * 64,
+            ),
+            _chain(
+                "B", "cluster_m2", residues=5, distance=1.0,
+                seq="4" * 64,
+            ),
         ],
         "9UNKNOWN": [
-            _chain("A", "cluster_single", residues=0, distance=2.0)
+            _chain(
+                "A", "cluster_single", residues=0, atoms=0,
+                distance=6.0, seq="1" * 64,
+            )
         ],
     }
     summary = protocol.assign_binding_chain_clusters_batch(assignments)
@@ -1657,6 +1730,1012 @@ def test_evaluate_sap_rejects_missing_holm_and_bad_grid(
     result = protocol.evaluate_preregistered_sap_contract(None)  # type: ignore[arg-type]
     assert result["valid"] is False
     assert result["errors"]
+# ---------------------------------------------------------------------------
+# P1-02 strict fail-closed chain input consistency guard tests
+# ---------------------------------------------------------------------------
+
+
+def test_p1_02_duplicate_auth_and_conflicting_seq_bypass_fails_closed() -> None:
+    chains = [
+        _chain(
+            "A", "cluster_1", residues=10, atoms=30, distance=3.0,
+            seq="s" * 64,
+        ),
+        _chain(
+            "A", "cluster_2", residues=10, atoms=30, distance=3.0,
+            seq="s" * 64,
+        ),
+    ]
+    result = protocol.assign_binding_chain_cluster("9DUP", chains)
+    assert result["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert result["assigned_cluster_id"] is None
+    assert result["is_usable_for_sealed_r5"] is False
+    assert result["fail_closed_reason"]
+    errors = result["validation_errors"]
+    assert errors
+    assert any("duplicate_auth_asym_id:A" in e for e in errors), errors
+    assert any(
+        "conflicting_cluster_id_for_seq_sha256" in e for e in errors
+    ), errors
+    assert result["observed_raw_cluster_ids"] == [
+        "cluster_1",
+        "cluster_2",
+    ]
+    assert result["leakage_audit_cluster_ids"] == [
+        "cluster_1",
+        "cluster_2",
+    ]
+
+
+def test_p1_02_zero_atom_contradictory_chain_never_silently_dropped() -> None:
+    chains = [
+        _chain(
+            "A", "cluster_good", residues=10, atoms=30, distance=3.0,
+            seq="a" * 64,
+        ),
+        _chain(
+            "B", "cluster_bad", residues=4, atoms=0, distance=3.0,
+            seq="b" * 64,
+        ),
+    ]
+    result = protocol.assign_binding_chain_cluster("9ZERO", chains)
+    assert result["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert result["assigned_cluster_id"] is None
+    assert result["is_usable_for_sealed_r5"] is False
+    assert result["fail_closed_reason"]
+    assert result["validation_errors"]
+    assert result["observed_raw_cluster_ids"] == [
+        "cluster_bad",
+        "cluster_good",
+    ]
+    assert result["leakage_audit_cluster_ids"] == [
+        "cluster_bad",
+        "cluster_good",
+    ]
+    assert any(
+        "within_contact_cutoff_with_zero_contacts:B" in e
+        or "contact_residue_count_positive_with_zero_contact_atom_count:B"
+        in e
+        for e in result["validation_errors"]
+    ), result["validation_errors"]
+
+
+@pytest.mark.parametrize(
+    "bad_chain",
+    [
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=4, atoms=3, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="atoms_lt_residues",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=4, atoms=10, distance=5.5,
+                seq="b" * 64,
+            ),
+            id="positive_contacts_beyond_cutoff",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=0, atoms=0, distance=5.0,
+                seq="b" * 64,
+            ),
+            id="within_cutoff_zero_contacts_at_boundary",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=0, atoms=10, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="atoms_without_residues",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=10, atoms=30, distance=0.0,
+                seq="b" * 64,
+            ),
+            id="zero_distance",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=10, atoms=30,
+                distance=float("nan"), seq="b" * 64,
+            ),
+            id="nan_distance",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=10, atoms=30,
+                distance=float("inf"), seq="b" * 64,
+            ),
+            id="inf_distance",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=True, atoms=30, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="bool_residue_count",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=10, atoms=True, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="bool_atom_count",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=-1, atoms=30, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="negative_residue_count",
+        ),
+        pytest.param(
+            _chain(
+                "B", "cluster_bad", residues=10, atoms=-1, distance=3.0,
+                seq="b" * 64,
+            ),
+            id="negative_atom_count",
+        ),
+        pytest.param(
+            {
+                "auth_asym_id": "B",
+                "cluster_id": "cluster_bad",
+                "seq_sha256": "b" * 64,
+                "contact_residue_count": 10,
+                "min_heavy_atom_distance_angstrom": 3.0,
+            },
+            id="missing_atom_count",
+        ),
+        pytest.param(
+            {
+                "auth_asym_id": "B",
+                "cluster_id": "cluster_bad",
+                "seq_sha256": "b" * 64,
+                "contact_atom_count": 30,
+                "min_heavy_atom_distance_angstrom": 3.0,
+            },
+            id="missing_residue_count",
+        ),
+        pytest.param(
+            {
+                "auth_asym_id": "B",
+                "cluster_id": "cluster_bad",
+                "seq_sha256": "b" * 64,
+                "contact_residue_count": 10,
+                "contact_atom_count": 30,
+            },
+            id="missing_distance",
+        ),
+    ],
+)
+def test_p1_02_logical_contradictions_fail_closed(bad_chain: dict) -> None:
+    good = _chain(
+        "A", "cluster_good", residues=10, atoms=30, distance=3.0,
+        seq="a" * 64,
+    )
+    result = protocol.assign_binding_chain_cluster(
+        "9CON", [good, bad_chain]
+    )
+    assert result["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert result["assigned_cluster_id"] is None
+    assert result["is_usable_for_sealed_r5"] is False
+    assert result["validation_errors"]
+    assert "cluster_good" in result["observed_raw_cluster_ids"]
+    assert "cluster_good" in result["leakage_audit_cluster_ids"]
+    if bad_chain.get("cluster_id") == "cluster_bad":
+        assert "cluster_bad" in result["observed_raw_cluster_ids"]
+        assert "cluster_bad" in result["leakage_audit_cluster_ids"]
+
+
+def test_p1_02_missing_auth_and_duplicate_auth_fail_closed() -> None:
+    good = _chain(
+        "A", "cluster_good", residues=10, atoms=30, distance=3.0,
+        seq="a" * 64,
+    )
+    missing_auth = _chain(
+        "", "cluster_bad", residues=10, atoms=30, distance=3.0,
+        seq="b" * 64,
+    )
+    result = protocol.assign_binding_chain_cluster(
+        "9AUTH", [good, missing_auth]
+    )
+    assert result["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert result["is_usable_for_sealed_r5"] is False
+    assert any(
+        "missing_auth_asym_id_for_contacting_chain" in e
+        for e in result["validation_errors"]
+    ), result["validation_errors"]
+    assert result["observed_raw_cluster_ids"] == [
+        "cluster_bad",
+        "cluster_good",
+    ]
+    assert result["leakage_audit_cluster_ids"] == [
+        "cluster_bad",
+        "cluster_good",
+    ]
+
+    duplicate = protocol.assign_binding_chain_cluster(
+        "9DUPID",
+        [
+            _chain(
+                "A", "cluster_good", residues=4, atoms=10, distance=4.0,
+                seq="a" * 64,
+            ),
+            _chain(
+                "A", "cluster_good", residues=4, atoms=10, distance=4.0,
+                seq="a" * 64,
+            ),
+        ],
+    )
+    assert duplicate["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert duplicate["is_usable_for_sealed_r5"] is False
+    assert any(
+        "duplicate_auth_asym_id:A" in e
+        for e in duplicate["validation_errors"]
+    )
+
+
+def test_p1_02_same_seq_conflicting_cluster_in_pdb_and_consistent_allowed() -> None:
+    conflict = protocol.assign_binding_chain_cluster(
+        "9SEQ",
+        [
+            _chain(
+                "A", "cluster_1", residues=10, atoms=30, distance=3.0,
+                seq="s" * 64,
+            ),
+            _chain(
+                "B", "cluster_2", residues=10, atoms=30, distance=3.0,
+                seq="s" * 64,
+            ),
+        ],
+    )
+    assert conflict["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert conflict["is_usable_for_sealed_r5"] is False
+    assert any(
+        "conflicting_cluster_id_for_seq_sha256" in e
+        for e in conflict["validation_errors"]
+    )
+    assert conflict["observed_raw_cluster_ids"] == [
+        "cluster_1",
+        "cluster_2",
+    ]
+
+    consistent = protocol.assign_binding_chain_cluster(
+        "9SEQOK",
+        [
+            _chain(
+                "A", "cluster_1", residues=10, atoms=30, distance=3.0,
+                seq="s" * 64,
+            ),
+            _chain(
+                "B", "cluster_1", residues=5, atoms=15, distance=4.0,
+                seq="s" * 64,
+            ),
+        ],
+    )
+    assert consistent["status"] == "ASSIGNED"
+    assert consistent["assigned_cluster_id"] == "cluster_1"
+    assert consistent["is_usable_for_sealed_r5"] is True
+
+
+def test_p1_02_batch_cross_pdb_seq_cluster_conflict_fails_closed() -> None:
+    summary = protocol.assign_binding_chain_clusters_batch(
+        {
+            "9AAA": [
+                _chain(
+                    "A", "cluster_1", residues=10, atoms=30, distance=3.0,
+                    seq="s" * 64,
+                )
+            ],
+            "9BBB": [
+                _chain(
+                    "B", "cluster_2", residues=10, atoms=30, distance=3.0,
+                    seq="s" * 64,
+                )
+            ],
+            "9CCC": [
+                _chain(
+                    "C", "cluster_3", residues=10, atoms=30, distance=3.0,
+                    seq="t" * 64,
+                )
+            ],
+        }
+    )
+    by_pdb = {row["pdb_id"]: row for row in summary["results"]}
+    assert by_pdb["9AAA"]["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert by_pdb["9BBB"]["status"] == "UNKNOWN_BINDING_CHAIN_CLUSTER"
+    assert by_pdb["9AAA"]["assigned_cluster_id"] is None
+    assert by_pdb["9BBB"]["assigned_cluster_id"] is None
+    assert by_pdb["9AAA"]["is_usable_for_sealed_r5"] is False
+    assert by_pdb["9BBB"]["is_usable_for_sealed_r5"] is False
+    assert by_pdb["9CCC"]["status"] == "ASSIGNED"
+    assert by_pdb["9CCC"]["is_usable_for_sealed_r5"] is True
+    assert summary["assigned_count"] == 1
+    assert summary["fail_closed_unknown_count"] == 2
+    assert summary["validation_errors"]
+    assert "s" * 64 in summary["cross_pdb_seq_cluster_conflicts"]
+    assert summary["leakage_audit_unique_cluster_ids"] == [
+        "cluster_1",
+        "cluster_2",
+        "cluster_3",
+    ]
+    for pdb_id in ("9AAA", "9BBB"):
+        assert by_pdb[pdb_id]["validation_errors"]
+        assert by_pdb[pdb_id]["observed_raw_cluster_ids"] == [
+            "cluster_1",
+            "cluster_2",
+        ]
+        assert by_pdb[pdb_id]["leakage_audit_cluster_ids"] == [
+            "cluster_1",
+            "cluster_2",
+        ]
+
+    consistent = protocol.assign_binding_chain_clusters_batch(
+        {
+            "9AAA": [
+                _chain(
+                    "A", "cluster_1", residues=10, atoms=30, distance=3.0,
+                    seq="s" * 64,
+                )
+            ],
+            "9BBB": [
+                _chain(
+                    "B", "cluster_1", residues=10, atoms=30, distance=3.0,
+                    seq="s" * 64,
+                )
+            ],
+        }
+    )
+    assert consistent["assigned_count"] == 2
+    assert consistent["fail_closed_unknown_count"] == 0
+    assert consistent["validation_errors"] == []
+
+
+# ---------------------------------------------------------------------------
+# P1-03 three-state lock-1 approval machine & snapshot-bounded temporal policy
+# ---------------------------------------------------------------------------
+
+
+def test_p1_03_lock1_three_state_classification() -> None:
+    for n in (0, 50, 99):
+        result = protocol.classify_lock1_cluster_count_status(n)
+        assert result["status"] == "BLOCKED_HARD_MIN_NOT_MET"
+        assert result["lock1_sealing_allowed"] is False
+        assert result["cluster_count_gate_passed"] is False
+        assert (
+            result["requires_protocol_amendment_with_new_digest"] is False
+        )
+    for n in (100, 130, 149):
+        result = protocol.classify_lock1_cluster_count_status(n)
+        assert result["status"] == "HARD_MIN_MET_TARGET_NOT_MET"
+        assert result["lock1_sealing_allowed"] is False
+        assert result["cluster_count_gate_passed"] is False
+        assert (
+            result["requires_protocol_amendment_with_new_digest"] is True
+        )
+    for n in (150, 180):
+        result = protocol.classify_lock1_cluster_count_status(n)
+        assert result["status"] == "TARGET_MET_PENDING_OTHER_GATES"
+        assert result["lock1_sealing_allowed"] is False
+        assert result["cluster_count_gate_passed"] is True
+        assert (
+            result["requires_protocol_amendment_with_new_digest"] is False
+        )
+        assert result["pending_other_gates"]
+    for bad_n in (-1, True, 1.5, "130", None):
+        with pytest.raises(ValueError):
+            protocol.classify_lock1_cluster_count_status(bad_n)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        protocol.classify_lock1_cluster_count_status(100, hard_min=151)
+    with pytest.raises(ValueError):
+        protocol.classify_lock1_cluster_count_status(100, target=0)
+
+
+def test_p1_03_state_machine_embedded_and_tamper_fail_closed(
+    contract: dict,
+) -> None:
+    machine = contract["lock1_approval_state_machine"]
+    assert machine["hard_min"] == 100
+    assert machine["target"] == 150
+    assert machine["state_order"] == [
+        "BLOCKED_HARD_MIN_NOT_MET",
+        "HARD_MIN_MET_TARGET_NOT_MET",
+        "TARGET_MET_PENDING_OTHER_GATES",
+    ]
+    states = machine["states"]
+    assert sorted(states) == sorted(machine["state_order"])
+    for state in states.values():
+        assert state["lock1_sealing_allowed"] is False
+    assert (
+        states["HARD_MIN_MET_TARGET_NOT_MET"]["lock1_sealing_allowed"]
+        is False
+    )
+    assert (
+        states["HARD_MIN_MET_TARGET_NOT_MET"][
+            "requires_protocol_amendment_with_new_digest"
+        ]
+        is True
+    )
+    assert (
+        states["TARGET_MET_PENDING_OTHER_GATES"][
+            "cluster_count_gate_passed"
+        ]
+        is True
+    )
+    assert (
+        machine["provisional_n_130_status"]
+        == "HARD_MIN_MET_TARGET_NOT_MET"
+    )
+    assert contract[SAP]["lock1_approval_state_machine"] == machine
+
+    vectors = [
+        (("lock1_approval_state_machine", "hard_min"), 99),
+        (("lock1_approval_state_machine", "target"), 149),
+        (
+            (
+                "lock1_approval_state_machine",
+                "states",
+                "HARD_MIN_MET_TARGET_NOT_MET",
+                "lock1_sealing_allowed",
+            ),
+            True,
+        ),
+        (
+            (
+                "lock1_approval_state_machine",
+                "states",
+                "BLOCKED_HARD_MIN_NOT_MET",
+                "lock1_sealing_allowed",
+            ),
+            True,
+        ),
+        (
+            (SAP, "lock1_approval_state_machine", "hard_min"),
+            99,
+        ),
+        (
+            (
+                SAP,
+                "lock1_approval_state_machine",
+                "states",
+                "TARGET_MET_PENDING_OTHER_GATES",
+                "cluster_count_gate_passed",
+            ),
+            False,
+        ),
+    ]
+    for path, value in vectors:
+        mutated = _tamper(contract, path, value)
+        result = protocol.validate_protocol_v2_contract(mutated)
+        assert result["valid"] is False, path
+        assert result["digest_verified"] is True
+
+
+def test_p1_03_temporal_snapshot_bound_policy_and_tamper(
+    contract: dict,
+) -> None:
+    policy = contract["temporal_window_policy"]
+    assert policy["window_boundary_mode"] == "snapshot_inclusive"
+    assert policy["window_boundary_mode"] in (
+        protocol.ALLOWED_WINDOW_BOUNDARY_MODES
+    )
+    assert policy["allowed_window_boundary_modes"] == [
+        "snapshot_inclusive",
+        "calendar_bounded",
+    ]
+    assert policy["snapshot_freeze_utc"] == (
+        protocol.PROVISIONAL_SNAPSHOT_FREEZE_UTC
+    )
+    assert isinstance(policy["snapshot_freeze_utc"], str)
+    assert policy["snapshot_freeze_utc"] != ""
+    assert policy["snapshot_max_initial_release_date"] == (
+        protocol.PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE
+    )
+    assert policy["provisional_pending_w1_s201_sync"] is True
+    sync = policy["w1_s201_sync"]
+    assert sync["status"] == "PENDING_COORDINATOR_SYNC"
+    assert sync["provisional_pending"] is True
+    assert sync["pending_year_spans"] == ["2021-2025", "2021-2026"]
+    assert sync["synced_2021_2025_projected_realized_clusters"] is None
+    assert sync["synced_2021_2026_projected_realized_clusters"] is None
+    assert sync["snapshot_max_initial_release_date"] == (
+        policy["snapshot_max_initial_release_date"]
+    )
+    assert protocol.validate_protocol_v2_contract(contract)["valid"] is True
+
+    vectors = [
+        (
+            (
+                "temporal_window_policy",
+                "window_boundary_mode",
+            ),
+            "calendar_bounded",
+        ),
+        (
+            ("temporal_window_policy", "snapshot_freeze_utc"),
+            None,
+        ),
+        (
+            ("temporal_window_policy", "snapshot_freeze_utc"),
+            "2030-01-01T00:00:00Z",
+        ),
+        (
+            (
+                "temporal_window_policy",
+                "snapshot_max_initial_release_date",
+            ),
+            "2030-01-01",
+        ),
+        (
+            (
+                "temporal_window_policy",
+                "provisional_pending_w1_s201_sync",
+            ),
+            False,
+        ),
+        (
+            (
+                "temporal_window_policy",
+                "w1_s201_sync",
+                "status",
+            ),
+            "SYNCED",
+        ),
+    ]
+    for path, value in vectors:
+        mutated = _tamper(contract, path, value)
+        result = protocol.validate_protocol_v2_contract(mutated)
+        assert result["valid"] is False, path
+        assert result["digest_verified"] is True
+    for field in (
+        "window_boundary_mode",
+        "snapshot_freeze_utc",
+        "snapshot_max_initial_release_date",
+        "provisional_pending_w1_s201_sync",
+        "w1_s201_sync",
+    ):
+        mutated = _delete(contract, ("temporal_window_policy", field))
+        result = protocol.validate_protocol_v2_contract(mutated)
+        assert result["valid"] is False, field
+
+
+# ---------------------------------------------------------------------------
+# P2-01 SAP semantic loopholes, unconditional exact power, effect disclosure
+# ---------------------------------------------------------------------------
+
+
+def test_p2_01_contract_sap_new_exact_fields(contract: dict) -> None:
+    sap = contract[SAP]
+    assert sap["power_analysis_unit"] == (
+        "independent_binding_chain_cluster"
+    )
+    assert sap["mde_target_power"] == 0.80
+    assert sap["mde_alpha"] == 0.05
+    assert sap["mde_delta_grid_percent_points"] == [
+        5.0,
+        8.0,
+        10.0,
+        12.0,
+        15.0,
+    ]
+    assert sap["mde_discordance_rate_grid"] == [0.15, 0.2, 0.25, 0.3]
+    assert "unconditional_mde_discordance_sensitivity_grid" in sap
+    assert "unconditional_power_and_mde_grid" in sap
+    assert "effect_size_power_reality_disclosure" in sap
+
+
+SAP_SEMANTIC_TAMPERS = [
+    pytest.param(("mde_target_power",), 0.2, id="mde_target_power_0.2"),
+    pytest.param(("mde_target_power",), 0.9, id="mde_target_power_0.9"),
+    pytest.param(("mde_alpha",), 0.10, id="mde_alpha_0.10"),
+    pytest.param(("power_analysis_unit",), "atom", id="unit_atom"),
+    pytest.param(
+        ("power_analysis_unit",),
+        "one complex per independent binding-chain cluster",
+        id="unit_old_string",
+    ),
+    pytest.param(
+        ("mde_delta_grid_percent_points",),
+        [5.0, 8.0, 10.0, 12.0],
+        id="delta_grid_missing",
+    ),
+    pytest.param(
+        ("mde_delta_grid_percent_points",),
+        [1.0, 5.0, 8.0, 10.0, 12.0, 15.0],
+        id="delta_grid_extra",
+    ),
+    pytest.param(
+        ("mde_discordance_rate_grid",),
+        [0.15, 0.25, 0.30],
+        id="discordance_grid_missing",
+    ),
+    pytest.param(
+        ("mde_n_clusters_grid",),
+        [100, 150],
+        id="n_grid_missing",
+    ),
+    pytest.param(
+        ("primary_endpoint_description",),
+        "weaker endpoint description",
+        id="primary_description",
+    ),
+    pytest.param(
+        ("primary_multiple_testing_adjustment",),
+        "none",
+        id="primary_adjustment",
+    ),
+    pytest.param(
+        ("power_and_mde_grid", "100", "alpha"),
+        0.10,
+        id="grid_alpha",
+    ),
+    pytest.param(
+        ("power_and_mde_grid", "150", "target_power"),
+        0.90,
+        id="grid_target_power",
+    ),
+    pytest.param(
+        ("power_and_mde_grid", "150", "test"),
+        "fisher_exact",
+        id="grid_test",
+    ),
+    pytest.param(
+        ("power_and_mde_grid", "150", "n_clusters"),
+        149,
+        id="grid_n_clusters",
+    ),
+    pytest.param(
+        (
+            "power_and_mde_grid",
+            "150",
+            "mde",
+            "exact_enumeration_delta_percent_points",
+        ),
+        99.0,
+        id="grid_mde_percent_points",
+    ),
+    pytest.param(
+        (
+            "power_and_mde_grid",
+            "150",
+            "mde",
+            "exact_enumeration_delta_fraction",
+        ),
+        0.5,
+        id="grid_mde_fraction",
+    ),
+    pytest.param(
+        (
+            "power_and_mde_grid",
+            "100",
+            "power_by_delta",
+            0,
+            "exact_power",
+        ),
+        0.999,
+        id="grid_power_row",
+    ),
+    pytest.param(
+        (
+            "mde_discordance_sensitivity_grid",
+            "150",
+            "0.25",
+            "target_power",
+        ),
+        0.2,
+        id="sensitivity_target_power",
+    ),
+    pytest.param(
+        (
+            "mde_discordance_sensitivity_grid",
+            "150",
+            "0.25",
+            "alpha",
+        ),
+        0.1,
+        id="sensitivity_alpha",
+    ),
+    pytest.param(
+        (
+            "mde_discordance_sensitivity_grid",
+            "180",
+            "0.30",
+            "exact_enumeration_delta_percent_points",
+        ),
+        99.0,
+        id="sensitivity_mde",
+    ),
+    pytest.param(
+        (
+            "unconditional_mde_discordance_sensitivity_grid",
+            "180",
+            "0.30",
+            "exact_unconditional_delta_percent_points",
+        ),
+        99.0,
+        id="unconditional_sensitivity_mde",
+    ),
+    pytest.param(
+        (
+            "unconditional_power_and_mde_grid",
+            "150",
+            "mde",
+            "exact_unconditional_delta_fraction",
+        ),
+        0.5,
+        id="unconditional_grid_mde",
+    ),
+    pytest.param(
+        (
+            "effect_size_power_reality_disclosure",
+            "rows",
+            0,
+            "required_n_clusters",
+        ),
+        10,
+        id="effect_disclosure_required_n",
+    ),
+    pytest.param(
+        (
+            "effect_size_power_reality_disclosure",
+            "alpha",
+        ),
+        0.10,
+        id="effect_disclosure_alpha",
+    ),
+]
+
+
+@pytest.mark.parametrize(("path", "value"), SAP_SEMANTIC_TAMPERS)
+def test_p2_01_sap_semantic_tamper_rejected_even_with_recomputed_digest(
+    contract: dict, path: tuple, value: object
+) -> None:
+    mutated = _tamper(contract, (SAP,) + path, value)
+    result = protocol.validate_protocol_v2_contract(mutated)
+    assert result["valid"] is False, path
+    assert result["digest_verified"] is True
+    sap_result = protocol.evaluate_preregistered_sap_contract(
+        mutated[SAP]
+    )
+    assert sap_result["valid"] is False, path
+    assert sap_result["errors"]
+
+
+def test_p2_01_missing_or_unexpected_sap_keys_fail_closed(contract: dict) -> None:
+    missing = _delete(contract, (SAP, "power_analysis_unit"))
+    assert protocol.validate_protocol_v2_contract(missing)["valid"] is False
+    missing_disclosure = _delete(
+        contract, (SAP, "effect_size_power_reality_disclosure")
+    )
+    assert (
+        protocol.validate_protocol_v2_contract(missing_disclosure)["valid"]
+        is False
+    )
+    extra = _tamper(contract, (SAP, "unvalidated_semantic_knob"), 123)
+    result = protocol.validate_protocol_v2_contract(extra)
+    assert result["valid"] is False
+    assert any(
+        "unvalidated_semantic_knob" in error for error in result["errors"]
+    )
+    extra_top = _tamper(contract, ("unvalidated_top_level_knob",), True)
+    assert protocol.validate_protocol_v2_contract(extra_top)["valid"] is False
+
+
+def test_p2_01_unconditional_mcnemar_power_exact_and_monotone(
+    contract: dict,
+) -> None:
+    # Exact M distribution probabilities sum to 1.
+    n_check = 150
+    d_check = 0.25
+    total_prob = sum(
+        math.comb(n_check, m)
+        * (d_check**m)
+        * ((1.0 - d_check) ** (n_check - m))
+        for m in range(n_check + 1)
+    )
+    assert total_prob == pytest.approx(1.0, abs=1e-12)
+
+    # Independent direct joint-enumeration check of one unconditional cell.
+    n_direct = 100
+    d_direct = 0.25
+    delta_direct = 0.10
+    alpha = 0.05
+    p_b_given_m = 0.5 + delta_direct / (2.0 * d_direct)
+    direct_power = 0.0
+    for m in range(1, n_direct + 1):
+        prob_m = (
+            math.comb(n_direct, m)
+            * (d_direct**m)
+            * ((1.0 - d_direct) ** (n_direct - m))
+        )
+        reject_prob = 0.0
+        for b in range(m + 1):
+            if protocol.exact_mcnemar_two_sided_p(b, m - b) <= alpha + 1e-12:
+                reject_prob += (
+                    math.comb(m, b)
+                    * (p_b_given_m**b)
+                    * ((1.0 - p_b_given_m) ** (m - b))
+                )
+        direct_power += prob_m * reject_prob
+    function_power = protocol.exact_unconditional_mcnemar_power(
+        n_direct, d_direct, delta_direct, alpha
+    )
+    assert function_power == pytest.approx(direct_power, abs=1e-12)
+
+    for n in (100, 150, 180):
+        result = protocol.compute_unconditional_mcnemar_power_and_mde(
+            n,
+            discordance_rate=0.25,
+            alpha=0.05,
+            target_power=0.80,
+        )
+        assert result["n_clusters"] == n
+        assert result["discordance_rate"] == 0.25
+        assert result["alpha"] == 0.05
+        assert result["target_power"] == 0.8
+        assert result["test"] == "exact_two_sided_mcnemar"
+        assert result["discordance_distribution_total_probability"] == (
+            pytest.approx(1.0, abs=1e-12)
+        )
+        rows = result["power_by_delta"]
+        assert [row["delta_pp"] for row in rows] == [
+            5.0,
+            8.0,
+            10.0,
+            12.0,
+            15.0,
+        ]
+        powers = [row["exact_power"] for row in rows]
+        assert powers == sorted(powers)
+        assert all(0.0 <= power <= 1.0 for power in powers)
+        for row in rows:
+            assert row["exact_power"] == row["exact_unconditional_power"]
+            assert 0.0 <= row["conditional_fixed_m_exact_power"] <= 1.0
+            assert row["p_b_only"] == pytest.approx(0.5 + (
+                row["delta_pp"] / 100.0
+            ) / 0.5, abs=1e-9)
+        mde = result["mde"]
+        assert mde["target_power"] == 0.8
+        assert mde["alpha"] == 0.05
+        assert mde["n_clusters"] == n
+        assert mde["discordance_rate"] == 0.25
+        assert 0.0 < mde["exact_unconditional_delta_fraction"] < 0.25
+        assert mde["exact_unconditional_delta_percent_points"] == (
+            pytest.approx(
+                mde["exact_unconditional_delta_fraction"] * 100.0,
+                abs=1e-5,
+            )
+        )
+        assert mde["exact_unconditional_power_at_mde"] == pytest.approx(
+            0.80, abs=1e-6
+        )
+        # At the conditional fixed-m MDE, unconditional power is <= the
+        # conditional fixed-m power (integrating over random M costs power).
+        conditional = protocol.compute_mcnemar_power_and_mde(
+            n, discordance_rate=0.25, alpha=0.05, target_power=0.80
+        )
+        cond_mde = conditional["mde"]["exact_enumeration_delta_fraction"]
+        at_cond_mde = protocol.compute_unconditional_mcnemar_power_and_mde(
+            n,
+            discordance_rate=0.25,
+            alpha=0.05,
+            target_power=0.80,
+            delta=cond_mde,
+        )
+        unconditional_at_cond = at_cond_mde["requested_delta"][
+            "exact_unconditional_power"
+        ]
+        assert unconditional_at_cond <= (
+            conditional["mde"]["exact_enumeration_power_at_mde"] + 1e-12
+        )
+        assert unconditional_at_cond <= 0.80 + 1e-9
+
+    # Monotone MDE improvements with N and degradation with d.
+    for rate in (0.15, 0.20, 0.25, 0.30):
+        values = [
+            protocol.compute_unconditional_mcnemar_power_and_mde(
+                n, discordance_rate=rate
+            )["mde"]["exact_unconditional_delta_fraction"]
+            for n in (100, 150, 180)
+        ]
+        assert values[0] > values[1] > values[2]
+    for n in (100, 150, 180):
+        values = [
+            protocol.compute_unconditional_mcnemar_power_and_mde(
+                n, discordance_rate=rate
+            )["mde"]["exact_unconditional_delta_fraction"]
+            for rate in (0.15, 0.20, 0.25, 0.30)
+        ]
+        assert values == sorted(values)
+        assert values[0] < values[-1]
+
+    # Embedded contract unconditional sensitivity grid matches recomputation.
+    sap = contract[SAP]
+    for n in (100, 150, 180):
+        for rate in (0.15, 0.20, 0.25, 0.30):
+            cell = sap["unconditional_mde_discordance_sensitivity_grid"][
+                str(n)
+            ][f"{rate:.2f}"]
+            expected = _unconditional_mde(protocol, n, rate)
+            assert cell["exact_unconditional_delta_fraction"] == (
+                pytest.approx(
+                    expected["exact_unconditional_delta_fraction"],
+                    abs=1e-9,
+                )
+            )
+            assert cell["target_power"] == 0.8
+            assert cell["alpha"] == 0.05
+
+    for bad_n in (0, -1, True, 1.5):
+        with pytest.raises(ValueError):
+            protocol.compute_unconditional_mcnemar_power_and_mde(bad_n)  # type: ignore[arg-type]
+    for bad_d in (0.0, -0.1, 1.1, float("nan")):
+        with pytest.raises(ValueError):
+            protocol.compute_unconditional_mcnemar_power_and_mde(
+                100, discordance_rate=bad_d  # type: ignore[arg-type]
+            )
+    with pytest.raises(ValueError):
+        protocol.compute_unconditional_mcnemar_power_and_mde(
+            100, discordance_rate=0.25, delta=0.30
+        )
+    with pytest.raises(ValueError):
+        protocol.compute_unconditional_mcnemar_power_and_mde(
+            100, discordance_rate=0.25, delta=-0.01
+        )
+
+
+def _unconditional_mde(module: object, n: int, rate: float) -> dict:
+    return module.compute_unconditional_mcnemar_power_and_mde(  # type: ignore[attr-defined]
+        n, discordance_rate=rate, alpha=0.05, target_power=0.80
+    )["mde"]
+
+
+def test_p2_01_required_n_effect_size_disclosure(contract: dict) -> None:
+    disclosure = protocol.compute_required_n_for_effect_grid()
+    assert contract[SAP]["effect_size_power_reality_disclosure"] == disclosure
+    rows = {row["delta_pp"]: row for row in disclosure["rows"]}
+    assert sorted(rows) == [2.0, 3.0, 5.0, 10.0, 12.0, 15.0]
+    assert rows[2.0]["required_n_clusters"] >= 4000
+    assert rows[2.0]["required_n_clusters"] <= 5000
+    assert rows[3.0]["required_n_clusters"] >= 2000
+    assert rows[3.0]["required_n_clusters"] <= 2300
+    assert 150 <= rows[10.0]["required_n_clusters"] <= 250
+    assert rows[15.0]["required_n_clusters"] < rows[10.0][
+        "required_n_clusters"
+    ]
+    ordered = [
+        rows[delta]["required_n_clusters"]
+        for delta in (2.0, 3.0, 5.0, 10.0, 12.0, 15.0)
+    ]
+    assert ordered == sorted(ordered, reverse=True)
+    assert disclosure["required_n_clusters_by_delta_pp"] == {
+        "2.0": rows[2.0]["required_n_clusters"],
+        "3.0": rows[3.0]["required_n_clusters"],
+        "5.0": rows[5.0]["required_n_clusters"],
+        "10.0": rows[10.0]["required_n_clusters"],
+        "12.0": rows[12.0]["required_n_clusters"],
+        "15.0": rows[15.0]["required_n_clusters"],
+    }
+    assert disclosure["n_clusters_at_target"] == 150
+    assert disclosure["exact_conditional_mde_at_target_percent_points"] == (
+        pytest.approx(11.548372, abs=1e-6)
+    )
+    assert disclosure["exact_unconditional_mde_at_target_percent_points"] > (
+        disclosure["exact_conditional_mde_at_target_percent_points"]
+    )
+    assert disclosure["power_analysis_unit"] == (
+        "independent_binding_chain_cluster"
+    )
+    assert "2,180-4,900" in disclosure["interpretation"]
+    assert "11.5-12" in disclosure["interpretation"]
+    assert "exact" in disclosure["exact_note"].lower()
+    assert all("normal approximation" in row["exact_note"] for row in disclosure["rows"])
+
+
 # ---------------------------------------------------------------------------
 # Committed evidence JSON and CLI
 # ---------------------------------------------------------------------------
