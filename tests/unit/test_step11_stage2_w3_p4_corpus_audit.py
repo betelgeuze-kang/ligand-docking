@@ -1058,14 +1058,19 @@ def test_protocol_v2_structural_validation():
         "2021–2026",
         "frozen snapshot window",
         "snapshot_max_initial_release_date",
-        "TBD_SYNC_S201_FROM_W1",
-        "TBD_SYNC_S201_FROM_W2",
-        "<!-- BEGIN TBD_SYNC_S201_FROM_W1 -->",
-        "<!-- END TBD_SYNC_S201_FROM_W1 -->",
-        "<!-- BEGIN TBD_SYNC_S201_FROM_W2 -->",
-        "<!-- END TBD_SYNC_S201_FROM_W2 -->",
+        "2026-12-23T00:00:00Z",
+        "<!-- BEGIN SYNCED_S201_FROM_W1 -->",
+        "<!-- END SYNCED_S201_FROM_W1 -->",
+        "<!-- BEGIN SYNCED_S201_FROM_W2 -->",
+        "<!-- END SYNCED_S201_FROM_W2 -->",
         "2021-01-01T00:00:00Z",
-        "cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7",
+        "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2",
+        "14.42%p",
+        "11.78%p",
+        "7,151",
+        "1,465",
+        "6,995",
+        "1,701",
         "strict_current_g4_scope",
         "verified_g4_scope",
         "Span B",
@@ -1140,11 +1145,35 @@ def test_protocol_v2_structural_validation():
     assert "<!-- END SYNCED_FROM_W2 -->" not in text
     assert "TBD_SYNC_FROM_W1" not in text
     assert "TBD_SYNC_FROM_W2" not in text
-    assert text.index("<!-- BEGIN TBD_SYNC_S201_FROM_W1 -->") < text.index(
-        "<!-- END TBD_SYNC_S201_FROM_W1 -->"
+    assert "TBD_SYNC_S201_FROM_W1" not in text
+    assert "TBD_SYNC_S201_FROM_W2" not in text
+    assert text.index("<!-- BEGIN SYNCED_S201_FROM_W1 -->") < text.index(
+        "<!-- END SYNCED_S201_FROM_W1 -->"
     )
-    assert text.index("<!-- BEGIN TBD_SYNC_S201_FROM_W2 -->") < text.index(
-        "<!-- END TBD_SYNC_S201_FROM_W2 -->"
+    assert text.index("<!-- BEGIN SYNCED_S201_FROM_W2 -->") < text.index(
+        "<!-- END SYNCED_S201_FROM_W2 -->"
+    )
+    # Cross-file SHA-256 & digest consistency across W1 + W2 + Protocol v2 doc.
+    w2_contract = json.loads(
+        (
+            ROOT
+            / "benchmarks/docking_search_v2/evidence/"
+            "step11_stage2_sealed_r5_protocol_v2_contract.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert w2_contract["protocol_sha256"] in text
+    w1_json_path = (
+        ROOT
+        / "benchmarks/docking_search_v2/evidence/"
+        "step11_stage2_w1_protocol_v2_feasibility.json"
+    )
+    w1_sha = hashlib.sha256(w1_json_path.read_bytes()).hexdigest()
+    assert w1_sha in text
+    assert (
+        w2_contract["temporal_window_policy"]["w1_feasibility_sync"][
+            "w1_evidence_json_sha256"
+        ]
+        == w1_sha
     )
     # No positive claim flag may appear in the draft.
     for key in CLAIM_KEYS:

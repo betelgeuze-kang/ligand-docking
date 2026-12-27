@@ -2,13 +2,13 @@
 
 - **Status:** `DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL`
 - **Lock-1:** **NOT sealed**; `locked_v1/` **does not exist** (`locked_v1_exists = false`); `vault_sealed = false`; `sealed_r5_manifest_sha256 = null`.
-- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, integrated branch `feat/step11-stage2-sealed-r5-protocol-v2` combining W1 + W2 + W3).
-- **Canonical Contract Digest:** Stage 2.0.1 W2 regeneration pending. The prior Stage 2.0 draft digest `protocol_sha256 = cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` (`benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json`, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`) is **superseded** and must not be cited as canonical; the Stage 2.0.1 regenerated `protocol_sha256` is to be injected in §7.3 `TBD_SYNC_S201_FROM_W2`.
+- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, Stage 2.0.1 integrated branch `feat/step11-stage2-sealed-r5-protocol-v2` combining W1 + W2 + W3).
+- **Canonical Contract Digest (Stage 2.0.1):** `protocol_sha256 = 08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2` (`benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json`, file SHA-256 `4101317a9b9c21ffd3f6cba614ec8ca91031d15e2a02dbe3bf10cd0e2759c964`, 54,124 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`). The prior Stage 2.0 draft digest `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` is **superseded**.
 - **Historical v1 record (preserved 100% untouched):** `docs/protocols/SEALED_R5_PREREGISTRATION.md` (SHA-256 `6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195`, 8,275 bytes). This v2 draft does **not** modify v1 or any Stage 1.4/1.5 evidence/cache; v1 remains the frozen historical record of the `BLOCKED_HARD_MIN_NOT_MET` result.
 - **Claim flags (all `False`):** `claim_safe = false`, `calibrated = false`, `scientifically_validated = false`, `scientific_validity_green = false`, `product_qualified = false`.
 - **Governance status:** `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`, `STAGE2_TRAINING_AUTHORIZED = false`.
-- **Zero-run / non-sealing guard:** no Sealed-R5 docking, rescoring, model training, model inference, RMSD evaluation, GPU job, mmCIF download, Torch import, or vault seal was performed to draft this protocol. W1 fetched RCSB Search API v2 + GraphQL metadata-only in Stage 2.0 (2023/2022/2021, 0 mmCIF downloads) and ran local MMseqs2 `15-6f452` (`<= 2` threads); W2 ran pure-stdlib contract/SAP verification; W3 ran read-only local MMseqs2 `15-6f452` (`<= 2` threads) + RDKit P4/P5 residual-leakage audit, and Stage 2.0.1 W3 adds the P5b residual-leakage deep audit from frozen local caches with 0 network calls.
-- **Approval gate:** this document is a proposal, not a seal. The Stage 2.0.1 W1/W2 sync blocks are marked `TBD_SYNC_S201_FROM_W1` / `TBD_SYNC_S201_FROM_W2` and must be replaced with exact SHA-256-bound values before approval; the prior Stage 2.0 copies are superseded. Explicit **owner policy decision & approval** is required before any Lock-1 build or training action because the Stage 2.0 W1 feasibility audit found that no temporal window through `2021-01-01T00:00:00Z` reached `>= 150` projected realized clusters under governing `strict_current_g4_scope` Span B without weakening filters (Stage 2.0.1 frozen-snapshot/calendar-year sensitivity pending §4.2 W1 sync).
+- **Zero-run / non-sealing guard:** no Sealed-R5 docking, rescoring, model training, model inference, RMSD evaluation, GPU job, mmCIF download, Torch import, or vault seal was performed to draft this protocol. W1 reused frozen local RCSB metadata + MMseqs2 `15-6f452` (`<= 2` threads) caches with 0 network calls; W2 ran pure-stdlib contract/SAP verification; W3 ran read-only local MMseqs2 `15-6f452` (`<= 2` threads) + RDKit P4/P5b residual-leakage audit.
+- **Approval gate:** this document is a proposal, not a seal. Stage 2.0.1 W1, W2, and W3 sync blocks are now injected and SHA-256-verified. Explicit **owner policy decision & approval** is required before any Lock-1 build or training action because W1 Stage 2.0.1 proved that neither true calendar `2021–2025` nor snapshot-inclusive `2021–2026` reaches expected `E[K] >= 150` under governing `strict_current_g4_scope` Span B, and even `K >= 100` is not guaranteed under moderate-to-high within-cluster correlation (`rho >= 0.50`).
 
 ---
 
@@ -76,7 +76,7 @@ Every v1 invariant below is carried into v2 **100% identical** (or stricter wher
 | 2 | Experimental method | `exptl.method == "X-RAY DIFFRACTION"` | Identical | identical |
 | 3 | Resolution | `rcsb_entry_info.resolution_combined <= 2.5` Å | Identical | identical |
 | 4 | Non-polymer presence | `rcsb_entry_info.nonpolymer_entity_count >= 1` | Identical | identical |
-| 5 | Temporal cutoff | `rcsb_accession_info.initial_release_date >= 2025-01-01T00:00:00Z` | Two-level window never conflated (see §4): **true calendar release years `2021–2025`** (`initial_release_date >= 2021-01-01T00:00:00Z` AND `< 2026-01-01T00:00:00Z`) audited separately from the **frozen snapshot window `2021–2026`** (`initial_release_date >= 2021-01-01T00:00:00Z` through the frozen `snapshot_max_initial_release_date`); `2026` entries are never conflated into `2025`; selected lower-bound cutoff `selected_cutoff` frozen once (W1 Stage 2.0.1 sync `TBD_SYNC_S201_FROM_W1`; owner decision required for `>= 150`) | **only temporal relaxation** |
+| 5 | Temporal cutoff | `rcsb_accession_info.initial_release_date >= 2025-01-01T00:00:00Z` | Two-level window never conflated (see §4): **true calendar release years `2021–2025`** (`initial_release_date >= 2021-01-01T00:00:00Z` AND `< 2026-01-01T00:00:00Z`) audited separately from the **frozen snapshot window `2021–2026`** (`initial_release_date >= 2021-01-01T00:00:00Z` through frozen `snapshot_max_initial_release_date = 2026-12-23T00:00:00Z`); `2026` entries are never conflated into `2025`; selected lower-bound cutoff `selected_cutoff` frozen once (synced in §4.2; owner decision required for `>= 150`) | **only temporal relaxation** |
 | 6 | R-free | `R_free <= 0.28`; missing/unparseable R_free fails closed | Identical | identical |
 | 7 | Ligand identity | CCD non-polymer entity, RDKit-valid, single fragment | Identical | identical |
 | 8 | Ligand size/rotors | Heavy atoms 10–60; MW 150–750 Da; rotatable bonds 0–15 | Identical | identical |
@@ -123,19 +123,35 @@ Protocol v2 replaces the single-year v1 cutoff with a **pre-registered multi-yea
 
 - `100 <= N < 150` must never be reported as `BLOCKED_HARD_MIN_NOT_MET`, never as ready to seal, and `N < 100` must never be reported as target-not-met-only. Lock-1 evidence records the status string verbatim together with `N`, `TARGET_N = 150`, `HARD_MIN_N = 100`, and `lock1_sealing_allowed`.
 
-### 4.2 W1 multi-year feasibility evidence (TBD_SYNC_S201_FROM_W1)
+### 4.2 W1 multi-year feasibility evidence (SYNCED — Stage 2.0.1)
 
-<!-- BEGIN TBD_SYNC_S201_FROM_W1 -->
-**TBD — coordinator to inject exact Stage 2.0.1 W1 feasibility evidence here; the prior Stage 2.0 W1 sync block is stale and removed.**
+<!-- BEGIN SYNCED_S201_FROM_W1 -->
+Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_w1_protocol_v2_feasibility.json` (SHA-256 `ae8a49caf3c2df647e47ba04d605bcbe54fbc0cd72f6bfb0699dd189e405bc01`, 1,265,108 B) and `.md` (SHA-256 `478860bd54510967741d4eec6d519c99a2042aa7423218b2e06f05cfbd2d14bb`), pinned MMseqs2 `15-6f452` (binary SHA-256 `190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7`, `<= 2` threads, 0 mmCIF downloads, 0 network calls on Stage 2.0.1 local cache recomputation).
 
-The injected block must include at minimum:
+#### True `initial_release_date` year split & frozen snapshot boundary (P0-01 resolved)
+- **`snapshot_max_initial_release_date`:** `2026-12-23T00:00:00Z` (`no_2026_entries_in_calendar_windows = true`; 2026 entries such as `13XL`, `13XM`, `13XS`, `13XU` are strictly routed to `2026` and excluded from all `*_calendar` windows).
+- **Post-2025 frozen cache split:** **`2025` = 7,151 raw / 1,465 prefilter-passing**; **`2026` = 6,995 raw / 1,701 prefilter-passing** (`53.7271%` of post-2025 prefilter pool); total `14,146` raw / `3,166` prefilter-passing.
+- **Per-year true release counts (raw / prefilter-passing):** `2021`: `6,284 / 1,303`; `2022`: `6,938 / 1,628`; `2023`: `6,817 / 1,513`; `2024`: `6,426 / 1,513`; `2025`: `7,151 / 1,465`; `2026` (snapshot through `2026-12-23`): `6,995 / 1,701`.
+- **Unaudited 327/366 post-2025 entries:** **0** novel independent clusters under governing `strict_current_g4_scope` Span B (**1** under `verified_g4_scope`).
 
-- exact provenance (paths, byte sizes, SHA-256s, pinned MMseqs2 `15-6f452` binary SHA-256, frozen metadata snapshot SHA-256 and frozen `snapshot_max_initial_release_date`, 0 mmCIF downloads);
-- exact `2025` vs `2026` split in the frozen metadata cache/snapshot (entries, prefilter-passing entries/ligands, unique sequences, novel clusters) proving `2026` entries are never conflated into `2025`;
-- exact cumulative novel prefilter-passing independent clusters, projected realized yields, and rule/scope breakdowns under **true calendar-bounded `2021–2025`** versus **frozen snapshot window `2021–2026`**;
-- exact `rho = 0..1` sensitivity grid and `P(K >= 100 / 120 / 150)` feasibility tables;
-- W1 verdict/recommendation bound to the above values.
-<!-- END TBD_SYNC_S201_FROM_W1 -->
+#### Calendar-bounded (`2021–2025`) vs Snapshot-inclusive (`2021–2026`) exact yield distribution & correlation sensitivity (P1-01 resolved)
+Computed via exact deterministic Beta-Binomial cluster survival `q_i(rho)` + exact Poisson-Binomial DP convolution (no Monte Carlo noise) across intra-cluster correlation `rho in {0.0, 0.25, 0.50, 0.75, 1.0}` (`p_entry` strict Span B: `0.1899` cons. / `0.2214` median / `0.2473` opt.).
+
+| Window | Scope (Span B) | Novel entries / clusters | Scenario | `rho = 0.0` `E[K]` (95% PI) | `rho = 0.0` `P(K>=100 / 120 / 150)` | `rho = 0.5` `E[K]` (95% PI) | `rho = 0.5` `P(K>=100)` | `rho = 1.0` `E[K]` (95% PI) |
+|---|---|---:|---|---|---|---:|---:|---|
+| **`2021_2025_calendar`** | `strict_current_g4_scope` | 829 / **262** | conservative | 89.61 `[77, 103]` | 0.0729 / 8.5e-06 / 1.6e-17 | 66.62 `[53, 80]` | 2.3e-06 | 49.75 `[38, 62]` |
+| **`2021_2025_calendar`** | `strict_current_g4_scope` | 829 / **262** | empirical-median | **99.96 `[87, 114]`** | **0.5235 / 0.0027 / 2.3e-12** | **76.58 `[63, 91]`** | **0.00090** | **58.00 `[45, 71]`** |
+| **`2021_2025_calendar`** | `strict_current_g4_scope` | 829 / **262** | optimistic | 108.05 `[94, 122]` | 0.8882 / 0.0528 / 4.4e-09 | 84.61 `[70, 99]` | 0.0228 | 64.80 `[51, 79]` |
+| `2021_2025_calendar` | `verified_g4_scope` (sens.) | 939 / 299 | empirical-median | 118.85 `[104, 134]` | 0.9956 / 0.4634 / 2.9e-05 | 90.79 `[76, 106]` | 0.1313 | 68.21 `[54, 83]` |
+| **`2021_2026_snapshot`** | `strict_current_g4_scope` | 1,079 / **311** | conservative | 110.94 `[97, 125]` | 0.9413 / 0.1227 / 1.8e-07 | 80.96 `[66, 96]` | 0.0080 | 59.05 `[46, 73]` |
+| **`2021_2026_snapshot`** | `strict_current_g4_scope` | 1,079 / **311** | empirical-median | **123.29 `[109, 138]`** | **0.9994 / 0.6907 / 0.00031** | **92.97 `[78, 109]`** | **0.2023** | **68.85 `[55, 83]`** |
+| **`2021_2026_snapshot`** | `strict_current_g4_scope` | 1,079 / **311** | optimistic | 132.91 `[118, 148]` | 1.0000 / 0.9613 / 0.0155 | 102.61 `[87, 119]` | 0.6480 | 76.92 `[62, 92]` |
+| `2021_2026_snapshot` | `verified_g4_scope` (sens.) | 1,249 / 353 | empirical-median | 147.27 `[132, 163]` | 1.0000 / 0.9998 / 0.3897 | 110.26 `[94, 127]` | 0.8987 | 80.53 `[66, 96]` |
+
+- **W1 Stage 2.0.1 Verdict (`PROTOCOL_V2_NO_WINDOW_THROUGH_2021_HAS_RHO0_EXPECTED_EK_GE_150_SPAN_B_STRICT; 150_IS_NOT_MATHEMATICALLY_RULED_OUT; 2021_SNAPSHOT_WINDOW_CLEARS_120_EXPECTED_YIELD_MARGIN_MEDIAN_ONLY`):**
+  - Neither calendar `2021–2025` nor snapshot-inclusive `2021–2026` reaches expected `E[K] >= 150` under governing `strict_current_g4_scope` Span B (`P(K>=150) = 0.00031` median / `0.0155` optimistic at `rho=0` for `2021_2026_snapshot`). Expected yield `E[K] < 150` does **not** mathematically rule out `K >= 150`, and conversely **even `K >= 100` is NOT guaranteed under moderate-to-high intra-cluster correlation (`rho >= 0.50`)** (`P(K>=100) = 20.2%` median for `2021_2026_snapshot`, `0.09%` for `2021_2025_calendar`).
+  - Therefore **Option A (extending temporal window pre-2021 under strict non-weakened filters and zero-leakage)** is the primary candidate to evaluate next before deciding Lock-1 approval.
+<!-- END SYNCED_S201_FROM_W1 -->
 
 ---
 
@@ -236,20 +252,30 @@ P2-01 found 42 multi-cluster evaluation PDBs whose deterministic SHA-256 lexicog
 - Additional descriptive diagnostics (`Top-5 PB-Valid & RMSD <= 2.0 Å`, `Top-1 PB-Valid` alone, `Top-1 RMSD <= 2.0 Å` alone) are reported as non-claim descriptive breakdowns alongside the secondary family. Each hypothesis test uses exact two-sided McNemar pairing against frozen `smina --cpu 4`; Holm-Bonferroni adjusted p-values are computed in deterministic sorted order (ties broken lexicographically by endpoint ID). Any additional exploratory stratum (e.g., `BB_OVERLAP_NOT_DETECTED` vs `BB_OVERLAP`, affinity/ranking) is a **distinct exploratory family** with its own explicit `m` and multiplicity statement, never pooled into the primary or secondary claim. Affinity/ranking claims, if any, may use only assay-type-separated Kd or Ki (never pooled, no surrogate fallback), remain exploratory, and all claim flags remain `False` unless separately qualified.
 - No alpha spending, no optional stopping, no interim peeking on Sealed-R5; the evaluation is single-shot.
 
-### 7.3 W2 protocol digest and exact McNemar power/MDE tables (TBD_SYNC_S201_FROM_W2)
+### 7.3 W2 protocol digest and exact McNemar power/MDE tables (SYNCED — Stage 2.0.1)
 
-<!-- BEGIN TBD_SYNC_S201_FROM_W2 -->
-**TBD — coordinator to inject exact Stage 2.0.1 W2 contract evidence here; the prior Stage 2.0 W2 sync block is stale and removed.**
+<!-- BEGIN SYNCED_S201_FROM_W2 -->
+Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json` (file SHA-256 `4101317a9b9c21ffd3f6cba614ec8ca91031d15e2a02dbe3bf10cd0e2759c964`, 54,124 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`):
 
-The injected block must include at minimum:
+- **`protocol_sha256` (Stage 2.0.1 canonical):** `08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2` (supersedes Stage 2.0 `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7`)
+- **`W2_power_table_sha256`:** `8606ead5bed6a9922442bc71bcb366a3e160b544fd635e32e02b2c9b4608b2ca`
+- **Design assumptions:** `power_analysis_unit = independent_binding_chain_cluster` (1 complex per independent binding-chain cluster), exact two-sided McNemar test vs `smina --cpu 4`, `alpha = 0.05`, `target_power = 0.80`, zero multiplicity penalty on the single primary endpoint, Holm-Bonferroni FWER `0.05` on the `m = 5` secondary family, all failures counted as 0. Both **conditional** (fixed `m = round(N * d)`) and **unconditional** (integrating over random `M ~ Binomial(N, d)`) exact MDEs are reported below:
 
-- regenerated Stage 2.0.1 canonical `protocol_sha256`, contract file SHA-256/byte size/schema, and `valid = true` / `digest_verified = true` status;
-- exact **unconditional** exact-McNemar 80%-power MDE table across `N`, discordance rate `d`, and target power/alpha assumptions, with `m = round(N * d)` and normal-approximation comparison;
-- exact **conditional** exact-McNemar MDE/power tables (clearly labeled with conditioning variables and conditioning procedure);
-- design assumptions for the single primary endpoint (`alpha = 0.05`, two-sided exact McNemar, one complex per independent binding-chain cluster) and Holm-Bonferroni FWER `0.05` on the `m = 5` secondary family.
-
-Until injected and SHA-256-verified, the prior Stage 2.0 power table and `protocol_sha256 = cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` are superseded and must not be cited as Stage 2.0.1 canonical.
-<!-- END TBD_SYNC_S201_FROM_W2 -->
+| N (independent clusters) | Discordance `d` | Fixed `m = round(N*d)` | Conditional exact 80% MDE (`delta_pp`) | Unconditional exact 80% MDE (`M ~ Bin(N,d)`) | Normal-approx 80% MDE (`delta_pp`) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 0.15 | 15 | 10.28%p | 11.00%p | 10.85%p |
+| 100 | 0.20 | 20 | 11.95%p | 12.77%p | 12.53%p |
+| 100 | 0.25 | 25 | 13.48%p | 14.42%p | 14.01%p |
+| 100 | 0.30 | 30 | 14.94%p | 15.85%p | 15.34%p |
+| **150** | 0.15 | 22 | 9.53%p | 9.09%p | 8.96%p |
+| **150** | 0.20 | 30 | 9.96%p | 10.58%p | 10.23%p |
+| **150** | **0.25** | **38** | **11.55%p** | **11.78%p** | **11.36%p** |
+| **150** | 0.30 | 45 | 12.71%p | 12.84%p | 12.53%p |
+| 180 | 0.15 | 27 | 8.62%p | 8.36%p | 8.09%p |
+| 180 | 0.20 | 36 | 9.65%p | 9.64%p | 9.34%p |
+| 180 | 0.25 | 45 | 10.59%p | 10.71%p | 10.44%p |
+| 180 | 0.30 | 54 | 11.49%p | 11.72%p | 11.44%p |
+<!-- END SYNCED_S201_FROM_W2 -->
 
 ### 7.4 Power Reality & Intended-Use Disclosure
 
@@ -263,7 +289,7 @@ Until injected and SHA-256-verified, the prior Stage 2.0 power table and `protoc
 
 ### 8.1 Mandatory ordered gates (no gate may be skipped or reordered)
 
-1. **Protocol v2 Approval** — Stage 2.0.1 W1/W2 sync blocks (`TBD_SYNC_S201_FROM_W1`, `TBD_SYNC_S201_FROM_W2`) replaced with exact SHA-256-bound values; canonical Stage 2.0.1 `protocol_sha256` recorded; owner signs off this draft (`DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL` -> approved); v1 remains untouched. Lock-1 not yet sealed; `locked_v1/` absent.
+1. **Protocol v2 Approval** — Stage 2.0.1 W1/W2/W3 sync blocks are injected and SHA-256-verified; canonical Stage 2.0.1 `protocol_sha256` (`08ae6241...`) recorded; owner decides on the pre-2021 Option A feasibility extension / policy and signs off this draft (`DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL` -> approved); v1 remains untouched. Lock-1 not yet sealed; `locked_v1/` absent.
 2. **Sealed-R5 Lock-1 Build & Freeze** — execute the frozen multi-year query, v1-identical prefilter/crystallography/PoseBusters 0.3.1, full zero-leakage gates, binding-chain-anchored attribution, and one-complex-per-independent-binding-chain-cluster selection. Count `N` = independent novel binding-chain clusters under `strict_current_g4_scope` and apply the §4.1.1 3-state approval gate verbatim: `N < 100` → `BLOCKED_HARD_MIN_NOT_MET` (`lock1_sealing_allowed = false`); `100 <= N < 150` → `HARD_MIN_MET_TARGET_NOT_MET` (`lock1_sealing_allowed = false` under default `TARGET_N = 150`; sealing requires an explicit signed protocol amendment with a new `protocol_sha256`); `N >= 150` → `TARGET_MET_PENDING_OTHER_GATES` (eligible to seal only once all crystallography, PoseBusters 0.3.1, zero-leakage, binding-chain attribution, and provenance gates pass). Do **not** seal in either non-target-met state and do **not** weaken filters. Only in `TARGET_MET_PENDING_OTHER_GATES` with all other gates passing, freeze `locked_v1/` read-only, record manifest + all SHA-256s and `sealed_r5_manifest_sha256`; no evaluation yet.
 3. **Cross-Leakage Gate vs Training Corpus** — after Lock-1 freeze and **before** any R4.1 training, run a bidirectional cross-leakage audit between the frozen Sealed-R5 Lock-1 and the proposed clean training corpus (P4 or selected P5 policy): PDB exact overlap = 0; ligand exact SMILES/InChIKey = 0 and ECFP4 Tanimoto `< 0.85` (report all bands/scaffold diagnostics); full-chain MMseqs2 Span B `< 0.30` + local sensitivity; gapped binding-site `< 0.40`; both directions (Lock-1 vs training and training vs Lock-1). Any overlap is fail-closed: remediate the **training corpus** (remove offending complexes) or block training; never remove/alter sealed Lock-1 entries. Record gate report SHA-256.
 4. **R4.1 Clean Training** — only after gates 1–3 pass and explicit owner authorization flips the training authorization record (`STAGE2_TRAINING_AUTHORIZED = false` remains until then). Train on the approved clean corpus with deterministic seeds/checkpoint provenance recorded. No training on P4/P5 data with unresolved residual leakage or before Lock-1 freeze.
@@ -353,8 +379,8 @@ Per-cohort residual ligand overlap on P4 survivors (train PDB counts; exact SMIL
 
 | Gate / sync item | Owner | Status |
 |---|---|---|
-| W1 multi-year feasibility (`2025` vs `2026` split, `2021–2025` calendar vs `2021–2026` snapshot, `rho`/`P(K>=100/120/150)`) | W1 | **TBD_SYNC_S201_FROM_W1** (pending coordinator injection) |
-| W2 Stage 2.0.1 canonical `protocol_sha256` & conditional/unconditional exact McNemar MDE tables | W2 | **TBD_SYNC_S201_FROM_W2** (pending coordinator injection) |
+| W1 multi-year feasibility (`2025` vs `2026` split, `2021–2025` calendar vs `2021–2026` snapshot, `rho`/`P(K>=100/120/150)`) | W1 | **SYNCED** (`ae8a49ca...`) |
+| W2 Stage 2.0.1 canonical `protocol_sha256` & conditional/unconditional exact McNemar MDE tables | W2 | **SYNCED** (`08ae6241...`) |
 | W3 Stage 2.0.1 P5b residual-leakage deep audit + P4/P5 & 15 unknown-role pair audit | W3 | **SYNCED** (`44cc8e19...`) |
 | Owner policy decision on `>= 150` gap (pre-2021 cutoff vs `2021` `>=100` target vs `verified_g4_scope` / homomer rule) & Protocol v2 sign-off | Owner | **PENDING** |
 | Sealed-R5 Lock-1 build & freeze | Authorized Stage-2 execution (not started) | **BLOCKED / NOT RUN** |

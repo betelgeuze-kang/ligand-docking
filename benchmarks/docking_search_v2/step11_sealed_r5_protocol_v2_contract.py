@@ -78,24 +78,27 @@ EVIDENCE_JSON = (
 # ---------------------------------------------------------------------------
 
 DEFAULT_WINDOW_START_UTC = "2021-01-01T00:00:00Z"
-WINDOW_END_UTC = None
+WINDOW_END_UTC = "2026-12-23T00:00:00Z"
 WINDOW_BOUNDARY_MODE_SNAPSHOT_INCLUSIVE = "snapshot_inclusive"
 WINDOW_BOUNDARY_MODE_CALENDAR_BOUNDED = "calendar_bounded"
 ALLOWED_WINDOW_BOUNDARY_MODES: list[str] = [
     WINDOW_BOUNDARY_MODE_SNAPSHOT_INCLUSIVE,
     WINDOW_BOUNDARY_MODE_CALENDAR_BOUNDED,
 ]
-PROVISIONAL_SNAPSHOT_FREEZE_UTC = "2026-12-26T00:00:00Z"
-PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE = "2026-12-26"
-PROVISIONAL_PENDING_W1_S201_SYNC = True
+PROVISIONAL_SNAPSHOT_FREEZE_UTC = "2026-12-23T00:00:00Z"
+PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE = "2026-12-23T00:00:00Z"
+PROVISIONAL_PENDING_W1_S201_SYNC = False
 PROVISIONAL_PENDING_W1_FEASIBILITY_SYNC = False
 W1_S201_SYNC_STATUS_PENDING = "PENDING_COORDINATOR_SYNC"
-W1_S201_PENDING_YEAR_SPANS: list[str] = ["2021-2025", "2021-2026"]
+W1_S201_SYNC_STATUS = "SYNCED"
+W1_S201_PENDING_YEAR_SPANS: list[str] = []
 W1_S201_SYNC_NOTE = (
-    "Stage 2.0.1 is provisionally pending coordinator sync of W1's exact "
-    "2021-2025 and 2021-2026 projected realized cluster counts and the "
-    "authoritative snapshot_max_initial_release_date; no Lock-1 seal is "
-    "allowed while this flag is True."
+    "Stage 2.0.1 synced with W1 evidence (true 2025 vs 2026 split, "
+    "calendar-bounded 2021-2025 vs snapshot-inclusive 2021-2026 through "
+    "frozen snapshot_max_initial_release_date=2026-12-23T00:00:00Z, and "
+    "Beta-Binomial / Poisson-Binomial correlation sensitivity rho=0..1). "
+    "Owner policy decision and explicit approval remain required before any "
+    "Lock-1 build or seal."
 )
 ALLOWED_CANDIDATE_WINDOWS: list[str] = [
     "2025-01-01",
@@ -114,31 +117,31 @@ W1_EVIDENCE_JSON_PATH = (
     "step11_stage2_w1_protocol_v2_feasibility.json"
 )
 W1_EVIDENCE_JSON_SHA256 = (
-    "2628862c1322e964cf0a4a5d7a13da10194df9cec8168d697fd6a2f1102c9836"
+    "ae8a49caf3c2df647e47ba04d605bcbe54fbc0cd72f6bfb0699dd189e405bc01"
 )
 W1_FEASIBILITY_VERDICT = (
-    "PROTOCOL_V2_NO_CUTOFF_THROUGH_2021_REACHES_150_SPAN_B_STRICT; "
-    "2021_CLEARS_100_HARD_MIN_WITH_20PCT_MARGIN_MEDIAN_ONLY"
+    "PROTOCOL_V2_NO_WINDOW_THROUGH_2021_HAS_RHO0_EXPECTED_EK_GE_150_SPAN_B_STRICT; "
+    "150_IS_NOT_MATHEMATICALLY_RULED_OUT; "
+    "2021_SNAPSHOT_WINDOW_CLEARS_120_EXPECTED_YIELD_MARGIN_MEDIAN_ONLY"
 )
 TEMPORAL_RATIONALE = (
     "Protocol v1's frozen temporal cutoff (initial_release_date >= "
-    "2025-01-01T00:00:00Z) yields at most 66 independent span clusters under "
-    "the strict current G4 scope (single-policy maximum Span B; 68 under the "
-    "evaluated-policy union and 0 officially sealed because the hard minimum "
-    "was not met). Adding the 2024 calendar year yields at most 65 novel "
-    "prefilter-passing clusters in the Stage 1.5 metadata/sequence-only "
-    "sensitivity (actual structure-level yield is not asserted). Therefore "
-    "2025 + 2024 alone has upper bound 66 + 65 = 131 < 150 target independent "
-    "clusters (shortfall 19), which mathematically cannot satisfy N >= 150 "
-    "even under 100% net pass rate. W1 multi-year RCSB metadata+sequence "
-    "feasibility audit (2021-2025) further proves that no cutoff through "
-    "2021-01-01T00:00:00Z projects >= 150 realized clusters under governing "
-    "strict_current_g4_scope Span B (2021-2025 projected realized: "
-    "110.94 conservative / 123.29 empirical-median / 132.91 optimistic; "
-    "verified_g4_scope sensitivity: 132.75 / 147.27 / 155.41), though "
-    "2021-01-01T00:00:00Z clears the >= 100 hard minimum in all scenarios "
-    "and >= 120 in median/optimistic. Owner policy decision and approval "
-    "are required before any Lock-1 build."
+    "2025-01-01T00:00:00Z, actually spanning 2025 + 2026 through "
+    "2026-12-23T00:00:00Z: 7,151 raw / 1,465 prefilter in 2025 and "
+    "6,995 raw / 1,701 prefilter in 2026) yields at most 66 independent "
+    "span clusters under strict_current_g4_scope (Span B single-policy max; "
+    "68 union; 0 officially sealed). Adding calendar year 2024 yields at "
+    "most 65 novel prefilter-passing clusters (66 + 65 = 131 < 150 target "
+    "N >= 150, shortfall 19). W1 Stage 2.0.1 separates true calendar-bounded "
+    "2021-2025 (262 strict Span B novel prefilter clusters; rho=0 E[K]="
+    "89.61/99.96/108.05, rho=0.5 E[K]=66.62/76.58/84.61) from the frozen "
+    "snapshot-inclusive 2021-2026 window through 2026-12-23T00:00:00Z "
+    "(311 clusters; rho=0 E[K]=110.94/123.29/132.91, P(K>=150)=0.0003 "
+    "median / 0.0155 optimistic; rho=0.5 E[K]=80.96/92.97/102.61, "
+    "P(K>=100)=0.202 median). Expected yield E[K] < 150 does not "
+    "mathematically rule out K >= 150, and even K >= 100 is not guaranteed "
+    "under moderate-to-high intra-cluster correlation. Owner policy decision "
+    "and explicit approval are required before any Lock-1 build."
 )
 
 # ---------------------------------------------------------------------------
@@ -1967,14 +1970,84 @@ def _build_temporal_window_policy(window: str) -> dict[str, Any]:
             PROVISIONAL_PENDING_W1_S201_SYNC
         ),
         "w1_s201_sync": {
-            "status": W1_S201_SYNC_STATUS_PENDING,
+            "status": W1_S201_SYNC_STATUS,
             "provisional_pending": PROVISIONAL_PENDING_W1_S201_SYNC,
             "pending_year_spans": list(W1_S201_PENDING_YEAR_SPANS),
             "snapshot_max_initial_release_date": (
                 PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE
             ),
-            "synced_2021_2025_projected_realized_clusters": None,
-            "synced_2021_2026_projected_realized_clusters": None,
+            "post_2025_true_year_split": {
+                "2025_raw": 7151,
+                "2025_prefilter": 1465,
+                "2026_raw": 6995,
+                "2026_prefilter": 1701,
+                "pct_2026_of_post2025_prefilter": 53.7271,
+            },
+            "synced_2021_2025_projected_realized_clusters": {
+                "strict_span_b_novel_entries": 829,
+                "strict_span_b_novel_clusters": 262,
+                "strict_span_b_rho_0_0_ek": {
+                    "conservative": 89.6128,
+                    "empirical_median": 99.9557,
+                    "optimistic": 108.0476,
+                },
+                "strict_span_b_rho_0_5_ek": {
+                    "conservative": 66.618,
+                    "empirical_median": 76.584,
+                    "optimistic": 84.6051,
+                },
+                "strict_span_b_rho_1_0_ek": {
+                    "conservative": 49.7488,
+                    "empirical_median": 57.9982,
+                    "optimistic": 64.8041,
+                },
+                "strict_span_b_median_prob_ge_100_by_rho": {
+                    "0.0": 0.52353,
+                    "0.5": 0.000899659,
+                    "1.0": 3.3529e-09,
+                },
+                "verified_span_b_novel_clusters": 299,
+                "verified_span_b_rho_0_0_ek": {
+                    "conservative": 106.5633,
+                    "empirical_median": 118.8529,
+                    "optimistic": 125.777,
+                },
+            },
+            "synced_2021_2026_projected_realized_clusters": {
+                "strict_span_b_novel_entries": 1079,
+                "strict_span_b_novel_clusters": 311,
+                "strict_span_b_rho_0_0_ek": {
+                    "conservative": 110.9389,
+                    "empirical_median": 123.2852,
+                    "optimistic": 132.907,
+                },
+                "strict_span_b_rho_0_5_ek": {
+                    "conservative": 80.964,
+                    "empirical_median": 92.9681,
+                    "optimistic": 102.6088,
+                },
+                "strict_span_b_rho_1_0_ek": {
+                    "conservative": 59.053,
+                    "empirical_median": 68.8451,
+                    "optimistic": 76.924,
+                },
+                "strict_span_b_median_prob_ge_100_by_rho": {
+                    "0.0": 0.999355,
+                    "0.5": 0.202316,
+                    "1.0": 2.96248e-05,
+                },
+                "strict_span_b_rho_0_0_prob_ge_150": {
+                    "conservative": 1.78478e-07,
+                    "empirical_median": 0.000307513,
+                    "optimistic": 0.0155478,
+                },
+                "verified_span_b_novel_clusters": 353,
+                "verified_span_b_rho_0_0_ek": {
+                    "conservative": 132.7498,
+                    "empirical_median": 147.2718,
+                    "optimistic": 155.4146,
+                },
+            },
             "note": W1_S201_SYNC_NOTE,
         },
         "allowed_candidate_windows": list(ALLOWED_CANDIDATE_WINDOWS),
@@ -1988,20 +2061,29 @@ def _build_temporal_window_policy(window: str) -> dict[str, Any]:
             "w1_evidence_json_sha256": W1_EVIDENCE_JSON_SHA256,
             "w1_verdict": W1_FEASIBILITY_VERDICT,
             "earliest_cutoff_evaluated": "2021-01-01T00:00:00Z",
+            "snapshot_max_initial_release_date": (
+                PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE
+            ),
             "unaudited_327_2025_novel_clusters_strict_span_b": 0,
-            "strict_span_b_2021_2025_novel_prefilter_clusters": 311,
-            "strict_span_b_2021_2025_projected_realized_clusters": {
+            "strict_span_b_2021_2025_calendar_novel_prefilter_clusters": 262,
+            "strict_span_b_2021_2025_calendar_projected_realized_rho0": {
+                "conservative": 89.6128,
+                "empirical_median": 99.9557,
+                "optimistic": 108.0476,
+            },
+            "strict_span_b_2021_2026_snapshot_novel_prefilter_clusters": 311,
+            "strict_span_b_2021_2026_snapshot_projected_realized_rho0": {
                 "conservative": 110.9389,
                 "empirical_median": 123.2852,
                 "optimistic": 132.907,
             },
-            "verified_span_b_2021_2025_projected_realized_clusters": {
+            "verified_span_b_2021_2026_snapshot_projected_realized_rho0": {
                 "conservative": 132.7498,
                 "empirical_median": 147.2718,
                 "optimistic": 155.4146,
             },
             "target_150_met_strict_scope_through_2021": False,
-            "hard_min_100_met_strict_scope_2021_all_scenarios": True,
+            "hard_min_100_guaranteed_under_correlation": False,
             "owner_decision_required_for_target_150": True,
         },
         "window_feasibility_bounds": {
@@ -2019,11 +2101,12 @@ def _build_temporal_window_policy(window: str) -> dict[str, Any]:
             ),
             "shortfall_vs_target": TEMPORAL_SHORTFALL_VS_TARGET,
             "conclusion": (
-                "66 + 65 = 131 < 150: 2025 plus 2024 alone cannot "
-                "satisfy N >= 150 independent clusters; W1 2021-2025 "
-                "feasibility audit confirms 2021-01-01 clears >= 100 "
-                "hard-min (110.94-132.91 strict Span B) but still does "
-                "not project >= 150 under strict_current_g4_scope."
+                "66 + 65 = 131 < 150: post-2025 (2025+2026 snapshot) plus "
+                "2024 alone cannot reach N >= 150 independent clusters; W1 "
+                "Stage 2.0.1 shows calendar 2021-2025 E[K]=89.6-108.0 "
+                "(rho=0) / 66.6-84.6 (rho=0.5) and snapshot 2021-2026 "
+                "E[K]=110.9-132.9 (rho=0) / 81.0-102.6 (rho=0.5) under "
+                "strict_current_g4_scope Span B; owner decision required."
             ),
         },
     }
@@ -2549,7 +2632,9 @@ def _validate_temporal_policy(
                 f"candidate windows {ALLOWED_CANDIDATE_WINDOWS}, "
                 f"got {window_start!r}"
             )
-    _expect_exact(errors, section, section_name, "window_end_utc", None)
+    _expect_exact(
+        errors, section, section_name, "window_end_utc", WINDOW_END_UTC
+    )
     _expect_exact(
         errors,
         section,

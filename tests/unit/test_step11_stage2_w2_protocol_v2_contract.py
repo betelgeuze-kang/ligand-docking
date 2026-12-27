@@ -203,7 +203,7 @@ def test_contract_governance_and_status(contract: dict) -> None:
 def test_contract_temporal_window_policy(contract: dict) -> None:
     policy = contract["temporal_window_policy"]
     assert policy["window_start_utc"] == "2021-01-01T00:00:00Z"
-    assert policy["window_end_utc"] is None
+    assert policy["window_end_utc"] == "2026-12-23T00:00:00Z"
     assert policy["provisional_pending_w1_feasibility_sync"] is False
     assert policy["allowed_candidate_windows"] == [
         "2025-01-01",
@@ -215,7 +215,7 @@ def test_contract_temporal_window_policy(contract: dict) -> None:
     w1_sync = policy["w1_feasibility_sync"]
     assert w1_sync["w1_evidence_json_sha256"] == protocol.W1_EVIDENCE_JSON_SHA256
     assert w1_sync["target_150_met_strict_scope_through_2021"] is False
-    assert w1_sync["hard_min_100_met_strict_scope_2021_all_scenarios"] is True
+    assert w1_sync["hard_min_100_guaranteed_under_correlation"] is False
     assert w1_sync["owner_decision_required_for_target_150"] is True
     rationale = policy["rationale"]
     assert "2025-01-01" in rationale
@@ -2235,13 +2235,17 @@ def test_p1_03_temporal_snapshot_bound_policy_and_tamper(
     assert policy["snapshot_max_initial_release_date"] == (
         protocol.PROVISIONAL_SNAPSHOT_MAX_INITIAL_RELEASE_DATE
     )
-    assert policy["provisional_pending_w1_s201_sync"] is True
+    assert policy["provisional_pending_w1_s201_sync"] is False
     sync = policy["w1_s201_sync"]
-    assert sync["status"] == "PENDING_COORDINATOR_SYNC"
-    assert sync["provisional_pending"] is True
-    assert sync["pending_year_spans"] == ["2021-2025", "2021-2026"]
-    assert sync["synced_2021_2025_projected_realized_clusters"] is None
-    assert sync["synced_2021_2026_projected_realized_clusters"] is None
+    assert sync["status"] == "SYNCED"
+    assert sync["provisional_pending"] is False
+    assert sync["pending_year_spans"] == []
+    assert sync["synced_2021_2025_projected_realized_clusters"][
+        "strict_span_b_novel_clusters"
+    ] == 262
+    assert sync["synced_2021_2026_projected_realized_clusters"][
+        "strict_span_b_novel_clusters"
+    ] == 311
     assert sync["snapshot_max_initial_release_date"] == (
         policy["snapshot_max_initial_release_date"]
     )
@@ -2275,7 +2279,7 @@ def test_p1_03_temporal_snapshot_bound_policy_and_tamper(
                 "temporal_window_policy",
                 "provisional_pending_w1_s201_sync",
             ),
-            False,
+            True,
         ),
         (
             (
@@ -2283,7 +2287,7 @@ def test_p1_03_temporal_snapshot_bound_policy_and_tamper(
                 "w1_s201_sync",
                 "status",
             ),
-            "SYNCED",
+            "PENDING_COORDINATOR_SYNC",
         ),
     ]
     for path, value in vectors:
