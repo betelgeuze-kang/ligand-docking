@@ -1,0 +1,4621 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_4_w2_independent_panel_preregistration/1.0.0",
+ "project": "Step11 Stage 2.5.4 W2 P0-02 independent multi-position ligand-position control validation",
+ "created_at_utc": "2026-12-27T23:30:05Z",
+ "branch": "codex/step11-s25-w2-pockets-followup",
+ "start_head": "96429536e5e8872785c7482566414d287478a433",
+ "task_request_ref": "m06653",
+ "preregistration_status": "FROZEN_BEFORE_EVALUATION",
+ "independent_validation": true,
+ "exploratory_scope": "candidate inventory/structure selection only; no outcome evaluation before pre-registration commit",
+ "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+ "counts": {
+  "pairs": 17,
+  "unique_pdbs": 20,
+  "query_pdbs": 12,
+  "reference_pdbs": 13,
+  "groups": {
+   "multi_position_positive_site_matched": 6,
+   "annotation_selected_unique_site_positive": 1,
+   "single_position_positive": 3,
+   "ambiguous_multi_position": 2,
+   "domain_matched_pocket_discordant_negative": 3,
+   "nonhomolog_negative": 2
+  },
+  "multi_position_site_combinations_total": 96,
+  "query_site_instances_total": 43,
+  "reference_site_instances_total": 33,
+  "observed_site_counts": {
+   "P_01": {
+    "query": 4,
+    "reference": 2
+   },
+   "P_02": {
+    "query": 2,
+    "reference": 5
+   },
+   "P_03": {
+    "query": 2,
+    "reference": 2
+   },
+   "P_04": {
+    "query": 2,
+    "reference": 2
+   },
+   "P_05": {
+    "query": 4,
+    "reference": 4
+   },
+   "P_06": {
+    "query": 4,
+    "reference": 4
+   },
+   "P_07": {
+    "query": 2,
+    "reference": 1
+   },
+   "S_01": {
+    "query": 1,
+    "reference": 1
+   },
+   "S_02": {
+    "query": 1,
+    "reference": 1
+   },
+   "S_03": {
+    "query": 1,
+    "reference": 1
+   },
+   "A_01": {
+    "query": 4,
+    "reference": 1
+   },
+   "A_02": {
+    "query": 4,
+    "reference": 2
+   },
+   "N_01": {
+    "query": 1,
+    "reference": 1
+   },
+   "N_02": {
+    "query": 1,
+    "reference": 1
+   },
+   "N_03": {
+    "query": 1,
+    "reference": 1
+   },
+   "N_04": {
+    "query": 5,
+    "reference": 2
+   },
+   "N_05": {
+    "query": 4,
+    "reference": 2
+   }
+  }
+ },
+ "panel_roster": [
+  {
+   "pair_id": "P_01",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1AQW",
+   "reference_pdb": "1GSY",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1AQW_A_209",
+   "reference_sequence_id": "1GSY_A_209",
+   "query_sequence_length": 209,
+   "reference_sequence_length": 209,
+   "query_sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "reference_sequence_sha256": "2c494dfcebb28c3c77a9a8eabcc634bb6d925ab4a0c676b56045d32c301fc15b",
+   "query_target_ligand_ccd": "GSH",
+   "reference_target_ligand_ccd": "GSH",
+   "query_site_count": 4,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "1AQW|0|A|E|GSH|2201||blank",
+    "1AQW|0|B|G|GSH|2101||blank",
+    "1AQW|0|C|I|GSH|2401||blank",
+    "1AQW|0|D|K|GSH|2301||blank"
+   ],
+   "reference_site_keys": [
+    "1GSY|0|A|C|GSH|210||blank",
+    "1GSY|0|B|D|GSH|210||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 178,
+    "min_len": 209,
+    "max_len": 209,
+    "identity_fraction": 0.851675,
+    "aligned_columns": 209,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_02",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1BIR",
+   "reference_pdb": "1I0X",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1BIR_A_104",
+   "reference_sequence_id": "1I0X_A_104",
+   "query_sequence_length": 104,
+   "reference_sequence_length": 104,
+   "query_sequence_sha256": "a03e85ba6dbb48d45e672273ba2ecd44f1cf3042bfa6da4390e099086ce00646",
+   "reference_sequence_sha256": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "query_target_ligand_ccd": "2GP",
+   "reference_target_ligand_ccd": "2GP",
+   "query_site_count": 2,
+   "reference_site_count": 5,
+   "query_site_keys": [
+    "1BIR|0|A|D|2GP|106||blank",
+    "1BIR|0|B|F|2GP|107||blank"
+   ],
+   "reference_site_keys": [
+    "1I0X|0|A|E|2GP|601||blank",
+    "1I0X|0|B|H|2GP|602||blank",
+    "1I0X|0|C|J|2GP|603||blank",
+    "1I0X|0|C|K|2GP|604||blank",
+    "1I0X|0|D|N|2GP|605||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 103,
+    "min_len": 104,
+    "max_len": 104,
+    "identity_fraction": 0.990385,
+    "aligned_columns": 104,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_03",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1AXW",
+   "reference_pdb": "1KCE",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1AXW_A_264",
+   "reference_sequence_id": "1KCE_A_264",
+   "query_sequence_length": 264,
+   "reference_sequence_length": 264,
+   "query_sequence_sha256": "ca530340b80f99c2e9a083fdc60f66eefcced0e6dfc0bd5cefb8d5d6453c1162",
+   "reference_sequence_sha256": "2c4d822a2f8e83acc500f482e29d6244fd37c106af2938165d8ff3dc25caf531",
+   "query_target_ligand_ccd": "UMP",
+   "reference_target_ligand_ccd": "UMP",
+   "query_site_count": 2,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "1AXW|0|A|C|UMP|603||blank",
+    "1AXW|0|B|E|UMP|604||blank"
+   ],
+   "reference_site_keys": [
+    "1KCE|0|A|C|UMP|301||blank",
+    "1KCE|0|B|E|UMP|301||blank"
+   ],
+   "query_structural_annotation_site_ids": [
+    "AC2",
+    "AC4"
+   ],
+   "reference_structural_annotation_site_ids": [
+    "AC2",
+    "AC4"
+   ],
+   "query_annotation_count": 2,
+   "reference_annotation_count": 2,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 263,
+    "min_len": 264,
+    "max_len": 264,
+    "identity_fraction": 0.996212,
+    "aligned_columns": 264,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_04",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1ETA",
+   "reference_pdb": "1F86",
+   "query_chain": "1",
+   "reference_chain": "A",
+   "query_sequence_id": "1ETA_1_128",
+   "reference_sequence_id": "1F86_A_115",
+   "query_sequence_length": 128,
+   "reference_sequence_length": 115,
+   "query_sequence_sha256": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "reference_sequence_sha256": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 2,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "1ETA|0|1|C|T44|128||blank",
+    "1ETA|0|2|D|T44|129||blank"
+   ],
+   "reference_site_keys": [
+    "1F86|0|A|C|T44|428||blank",
+    "1F86|0|B|D|T44|528||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 114,
+    "min_len": 115,
+    "max_len": 128,
+    "identity_fraction": 0.991304,
+    "aligned_columns": 128,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_05",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1HK1",
+   "reference_pdb": "1HK2",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1HK1_A_553",
+   "reference_sequence_id": "1HK2_A_560",
+   "query_sequence_length": 553,
+   "reference_sequence_length": 560,
+   "query_sequence_sha256": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "reference_sequence_sha256": "3017d0177a6e87ee74d95df96705533c50fa00505fed45774b1ad07980776cc6",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 4,
+   "reference_site_count": 4,
+   "query_site_keys": [
+    "1HK1|0|A|B|T44|3001||blank",
+    "1HK1|0|A|C|T44|3002||blank",
+    "1HK1|0|A|D|T44|3003||blank",
+    "1HK1|0|A|E|T44|3004||blank"
+   ],
+   "reference_site_keys": [
+    "1HK2|0|A|B|T44|3001||blank",
+    "1HK2|0|A|C|T44|3002||blank",
+    "1HK2|0|A|D|T44|3003||blank",
+    "1HK2|0|A|E|T44|3004||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 552,
+    "min_len": 553,
+    "max_len": 560,
+    "identity_fraction": 0.998192,
+    "aligned_columns": 560,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_06",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "multi_position_positive_site_matched",
+   "pair_type": "same_ccd_multi_position_positive",
+   "query_pdb": "1AQW",
+   "reference_pdb": "6Y1E",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1AQW_A_209",
+   "reference_sequence_id": "6Y1E_A_209",
+   "query_sequence_length": 209,
+   "reference_sequence_length": 209,
+   "query_sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "reference_sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "query_target_ligand_ccd": "GSH",
+   "reference_target_ligand_ccd": "GSH",
+   "query_site_count": 4,
+   "reference_site_count": 4,
+   "query_site_keys": [
+    "1AQW|0|A|E|GSH|2201||blank",
+    "1AQW|0|B|G|GSH|2101||blank",
+    "1AQW|0|C|I|GSH|2401||blank",
+    "1AQW|0|D|K|GSH|2301||blank"
+   ],
+   "reference_site_keys": [
+    "6Y1E|0|A|E|GSH|301||blank",
+    "6Y1E|0|B|H|GSH|301||blank",
+    "6Y1E|0|C|L|GSH|301||blank",
+    "6Y1E|0|D|O|GSH|301||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "multiposition_positive_support",
+   "global_panel_alignment_identity": {
+    "identities": 209,
+    "min_len": 209,
+    "max_len": 209,
+    "identity_fraction": 1.0,
+    "aligned_columns": 209,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "P_07",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "annotation_selected_unique_site_positive",
+   "pair_type": "same_ccd_annotation_selected_positive",
+   "query_pdb": "2BXQ",
+   "reference_pdb": "2BXK",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "2BXQ_A_582",
+   "reference_sequence_id": "2BXK_A_582",
+   "query_sequence_length": 582,
+   "reference_sequence_length": 582,
+   "query_sequence_sha256": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "reference_sequence_sha256": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "query_target_ligand_ccd": "IMN",
+   "reference_target_ligand_ccd": "IMN",
+   "query_site_count": 2,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "2BXQ|0|A|H|IMN|2001||blank",
+    "2BXQ|0|A|J|IMN|2003||blank"
+   ],
+   "reference_site_keys": [
+    "2BXK|0|A|H|IMN|2001||blank"
+   ],
+   "query_structural_annotation_site_ids": [
+    "AC8"
+   ],
+   "reference_structural_annotation_site_ids": [
+    "AC8"
+   ],
+   "query_annotation_count": 1,
+   "reference_annotation_count": 1,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 582,
+    "min_len": 582,
+    "max_len": 582,
+    "identity_fraction": 1.0,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "S_01",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "single_position_positive",
+   "pair_type": "same_ccd_unambiguous_control",
+   "query_pdb": "1HK4",
+   "reference_pdb": "1HK5",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1HK4_A_582",
+   "reference_sequence_id": "1HK5_A_582",
+   "query_sequence_length": 582,
+   "reference_sequence_length": 582,
+   "query_sequence_sha256": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "reference_sequence_sha256": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "1HK4|0|A|I|T44|1008||blank"
+   ],
+   "reference_site_keys": [
+    "1HK5|0|A|I|T44|1008||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 581,
+    "min_len": 582,
+    "max_len": 582,
+    "identity_fraction": 0.998282,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "S_02",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "single_position_positive",
+   "pair_type": "same_ccd_unambiguous_control",
+   "query_pdb": "4ZBR",
+   "reference_pdb": "5DBY",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "4ZBR_A_580",
+   "reference_sequence_id": "5DBY_A_580",
+   "query_sequence_length": 580,
+   "reference_sequence_length": 580,
+   "query_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "reference_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "query_target_ligand_ccd": "DIF",
+   "reference_target_ligand_ccd": "DIF",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "4ZBR|0|A|B|DIF|601||blank"
+   ],
+   "reference_site_keys": [
+    "5DBY|0|A|B|DIF|601||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [
+    "AD3"
+   ],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 1,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 580,
+    "min_len": 580,
+    "max_len": 580,
+    "identity_fraction": 1.0,
+    "aligned_columns": 580,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "S_03",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "single_position_positive",
+   "pair_type": "same_ccd_unambiguous_control",
+   "query_pdb": "2VDB",
+   "reference_pdb": "5DBY",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "2VDB_A_574",
+   "reference_sequence_id": "5DBY_A_580",
+   "query_sequence_length": 574,
+   "reference_sequence_length": 580,
+   "query_sequence_sha256": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "reference_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "query_target_ligand_ccd": "NPS",
+   "reference_target_ligand_ccd": "NPS",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "2VDB|0|A|I|NPS|1591||blank"
+   ],
+   "reference_site_keys": [
+    "5DBY|0|A|C|NPS|602||blank"
+   ],
+   "query_structural_annotation_site_ids": [
+    "AC1"
+   ],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 1,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 439,
+    "min_len": 574,
+    "max_len": 580,
+    "identity_fraction": 0.764808,
+    "aligned_columns": 581,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "A_01",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "ambiguous_multi_position",
+   "pair_type": "same_ccd_ambiguous_position",
+   "query_pdb": "1HK1",
+   "reference_pdb": "1HK4",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1HK1_A_553",
+   "reference_sequence_id": "1HK4_A_582",
+   "query_sequence_length": 553,
+   "reference_sequence_length": 582,
+   "query_sequence_sha256": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "reference_sequence_sha256": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 4,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "1HK1|0|A|B|T44|3001||blank",
+    "1HK1|0|A|C|T44|3002||blank",
+    "1HK1|0|A|D|T44|3003||blank",
+    "1HK1|0|A|E|T44|3004||blank"
+   ],
+   "reference_site_keys": [
+    "1HK4|0|A|I|T44|1008||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 553,
+    "min_len": 553,
+    "max_len": 582,
+    "identity_fraction": 1.0,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "A_02",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "ambiguous_multi_position",
+   "pair_type": "same_ccd_ambiguous_position",
+   "query_pdb": "4Z69",
+   "reference_pdb": "4ZBQ",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "4Z69_A_581",
+   "reference_sequence_id": "4ZBQ_A_580",
+   "query_sequence_length": 581,
+   "reference_sequence_length": 580,
+   "query_sequence_sha256": "c9d4785b599fa34b84da22faf0f93935d6a0f4eac426002a3dec0f7e0e70ab0f",
+   "reference_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "query_target_ligand_ccd": "DIF",
+   "reference_target_ligand_ccd": "DIF",
+   "query_site_count": 4,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "4Z69|0|A|H|DIF|1006||blank",
+    "4Z69|0|A|I|DIF|1007||blank",
+    "4Z69|0|A|J|DIF|1008||blank",
+    "4Z69|0|I|P|DIF|1006||blank"
+   ],
+   "reference_site_keys": [
+    "4ZBQ|0|A|B|DIF|601||blank",
+    "4ZBQ|0|A|C|DIF|602||blank"
+   ],
+   "query_structural_annotation_site_ids": [
+    "AC1"
+   ],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 1,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 445,
+    "min_len": 580,
+    "max_len": 581,
+    "identity_fraction": 0.767241,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "N_01",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "domain_matched_pocket_discordant_negative",
+   "pair_type": "domain_aligned_pocket_mismatch",
+   "query_pdb": "4ZBR",
+   "reference_pdb": "5DBY",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "4ZBR_A_580",
+   "reference_sequence_id": "5DBY_A_580",
+   "query_sequence_length": 580,
+   "reference_sequence_length": 580,
+   "query_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "reference_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "query_target_ligand_ccd": "DIF",
+   "reference_target_ligand_ccd": "NPS",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "4ZBR|0|A|B|DIF|601||blank"
+   ],
+   "reference_site_keys": [
+    "5DBY|0|A|C|NPS|602||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 580,
+    "min_len": 580,
+    "max_len": 580,
+    "identity_fraction": 1.0,
+    "aligned_columns": 580,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "N_02",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "domain_matched_pocket_discordant_negative",
+   "pair_type": "domain_aligned_pocket_mismatch",
+   "query_pdb": "1HK4",
+   "reference_pdb": "2VDB",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1HK4_A_582",
+   "reference_sequence_id": "2VDB_A_574",
+   "query_sequence_length": 582,
+   "reference_sequence_length": 574,
+   "query_sequence_sha256": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "reference_sequence_sha256": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "NPS",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "1HK4|0|A|I|T44|1008||blank"
+   ],
+   "reference_site_keys": [
+    "2VDB|0|A|I|NPS|1591||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [
+    "AC1"
+   ],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 1,
+   "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 574,
+    "min_len": 574,
+    "max_len": 582,
+    "identity_fraction": 1.0,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "N_03",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "domain_matched_pocket_discordant_negative",
+   "pair_type": "domain_aligned_pocket_mismatch",
+   "query_pdb": "1HK5",
+   "reference_pdb": "5DBY",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1HK5_A_582",
+   "reference_sequence_id": "5DBY_A_580",
+   "query_sequence_length": 582,
+   "reference_sequence_length": 580,
+   "query_sequence_sha256": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "reference_sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "NPS",
+   "query_site_count": 1,
+   "reference_site_count": 1,
+   "query_site_keys": [
+    "1HK5|0|A|I|T44|1008||blank"
+   ],
+   "reference_site_keys": [
+    "5DBY|0|A|C|NPS|602||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 444,
+    "min_len": 580,
+    "max_len": 582,
+    "identity_fraction": 0.765517,
+    "aligned_columns": 582,
+    "global_pairwise_rejection_threshold_0_30": true
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "N_04",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "nonhomolog_negative",
+   "pair_type": "nonhomolog_sequence_negative",
+   "query_pdb": "1I0X",
+   "reference_pdb": "1F86",
+   "query_chain": "A",
+   "reference_chain": "A",
+   "query_sequence_id": "1I0X_A_104",
+   "reference_sequence_id": "1F86_A_115",
+   "query_sequence_length": 104,
+   "reference_sequence_length": 115,
+   "query_sequence_sha256": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "reference_sequence_sha256": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "query_target_ligand_ccd": "2GP",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 5,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "1I0X|0|A|E|2GP|601||blank",
+    "1I0X|0|B|H|2GP|602||blank",
+    "1I0X|0|C|J|2GP|603||blank",
+    "1I0X|0|C|K|2GP|604||blank",
+    "1I0X|0|D|N|2GP|605||blank"
+   ],
+   "reference_site_keys": [
+    "1F86|0|A|C|T44|428||blank",
+    "1F86|0|B|D|T44|528||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "NO_DOMAIN_HIT",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 18,
+    "min_len": 104,
+    "max_len": 115,
+    "identity_fraction": 0.173077,
+    "aligned_columns": 125,
+    "global_pairwise_rejection_threshold_0_30": false
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  },
+  {
+   "pair_id": "N_05",
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "group": "nonhomolog_negative",
+   "pair_type": "nonhomolog_sequence_negative",
+   "query_pdb": "1AQW",
+   "reference_pdb": "1ETA",
+   "query_chain": "A",
+   "reference_chain": "1",
+   "query_sequence_id": "1AQW_A_209",
+   "reference_sequence_id": "1ETA_1_128",
+   "query_sequence_length": 209,
+   "reference_sequence_length": 128,
+   "query_sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "reference_sequence_sha256": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "query_target_ligand_ccd": "GSH",
+   "reference_target_ligand_ccd": "T44",
+   "query_site_count": 4,
+   "reference_site_count": 2,
+   "query_site_keys": [
+    "1AQW|0|A|E|GSH|2201||blank",
+    "1AQW|0|B|G|GSH|2101||blank",
+    "1AQW|0|C|I|GSH|2401||blank",
+    "1AQW|0|D|K|GSH|2301||blank"
+   ],
+   "reference_site_keys": [
+    "1ETA|0|1|C|T44|128||blank",
+    "1ETA|0|2|D|T44|129||blank"
+   ],
+   "query_structural_annotation_site_ids": [],
+   "reference_structural_annotation_site_ids": [],
+   "query_annotation_count": 0,
+   "reference_annotation_count": 0,
+   "expected_primary_call": "NO_DOMAIN_HIT",
+   "success_rule_id": "exact_expected_call",
+   "global_panel_alignment_identity": {
+    "identities": 21,
+    "min_len": 128,
+    "max_len": 209,
+    "identity_fraction": 0.164062,
+    "aligned_columns": 209,
+    "global_pairwise_rejection_threshold_0_30": false
+   },
+   "unit_of_analysis_primary": "pair_consensus (derived solely from deterministic position-level evaluation; all sites are evaluated and reported)",
+   "no_outcome_tiebreak": true,
+   "site_selection_rule": "reuse frozen Stage 2.5.3 site-selection/duplicate/annotation rules without modification"
+  }
+ ],
+ "site_inventory": {
+  "1AQW": {
+   "GSH": [
+    {
+     "site_id_tuple": [
+      "1AQW",
+      0,
+      "A",
+      "E",
+      "GSH",
+      "2201",
+      "",
+      "blank"
+     ],
+     "site_key": "1AQW|0|A|E|GSH|2201||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "E",
+     "ccd": "GSH",
+     "auth_seq_id": "2201",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AQW",
+      0,
+      "A",
+      "E",
+      "GSH",
+      "2201",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AQW|0|A|E|GSH|2201||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1AQW",
+      0,
+      "B",
+      "G",
+      "GSH",
+      "2101",
+      "",
+      "blank"
+     ],
+     "site_key": "1AQW|0|B|G|GSH|2101||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "G",
+     "ccd": "GSH",
+     "auth_seq_id": "2101",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AQW",
+      0,
+      "B",
+      "G",
+      "GSH",
+      "2101",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AQW|0|B|G|GSH|2101||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1AQW",
+      0,
+      "C",
+      "I",
+      "GSH",
+      "2401",
+      "",
+      "blank"
+     ],
+     "site_key": "1AQW|0|C|I|GSH|2401||blank",
+     "model_index": 0,
+     "auth_asym_id": "C",
+     "label_asym_id": "I",
+     "ccd": "GSH",
+     "auth_seq_id": "2401",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AQW",
+      0,
+      "C",
+      "I",
+      "GSH",
+      "2401",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AQW|0|C|I|GSH|2401||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1AQW",
+      0,
+      "D",
+      "K",
+      "GSH",
+      "2301",
+      "",
+      "blank"
+     ],
+     "site_key": "1AQW|0|D|K|GSH|2301||blank",
+     "model_index": 0,
+     "auth_asym_id": "D",
+     "label_asym_id": "K",
+     "ccd": "GSH",
+     "auth_seq_id": "2301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AQW",
+      0,
+      "D",
+      "K",
+      "GSH",
+      "2301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AQW|0|D|K|GSH|2301||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1AXW": {
+   "UMP": [
+    {
+     "site_id_tuple": [
+      "1AXW",
+      0,
+      "A",
+      "C",
+      "UMP",
+      "603",
+      "",
+      "blank"
+     ],
+     "site_key": "1AXW|0|A|C|UMP|603||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "UMP",
+     "auth_seq_id": "603",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AXW",
+      0,
+      "A",
+      "C",
+      "UMP",
+      "603",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AXW|0|A|C|UMP|603||blank"
+     ],
+     "annotation_site_ids": [
+      "AC2"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE MTX A 732"
+     ],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1AXW",
+      0,
+      "B",
+      "E",
+      "UMP",
+      "604",
+      "",
+      "blank"
+     ],
+     "site_key": "1AXW|0|B|E|UMP|604||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "E",
+     "ccd": "UMP",
+     "auth_seq_id": "604",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1AXW",
+      0,
+      "B",
+      "E",
+      "UMP",
+      "604",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1AXW|0|B|E|UMP|604||blank"
+     ],
+     "annotation_site_ids": [
+      "AC4"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE MTX B 733"
+     ],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1BIR": {
+   "2GP": [
+    {
+     "site_id_tuple": [
+      "1BIR",
+      0,
+      "A",
+      "D",
+      "2GP",
+      "106",
+      "",
+      "blank"
+     ],
+     "site_key": "1BIR|0|A|D|2GP|106||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "D",
+     "ccd": "2GP",
+     "auth_seq_id": "106",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1BIR",
+      0,
+      "A",
+      "D",
+      "2GP",
+      "106",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1BIR|0|A|D|2GP|106||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1BIR",
+      0,
+      "B",
+      "F",
+      "2GP",
+      "107",
+      "",
+      "blank"
+     ],
+     "site_key": "1BIR|0|B|F|2GP|107||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "F",
+     "ccd": "2GP",
+     "auth_seq_id": "107",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1BIR",
+      0,
+      "B",
+      "F",
+      "2GP",
+      "107",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1BIR|0|B|F|2GP|107||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1ETA": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1ETA",
+      0,
+      "1",
+      "C",
+      "T44",
+      "128",
+      "",
+      "blank"
+     ],
+     "site_key": "1ETA|0|1|C|T44|128||blank",
+     "model_index": 0,
+     "auth_asym_id": "1",
+     "label_asym_id": "C",
+     "ccd": "T44",
+     "auth_seq_id": "128",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.13,
+     "occupancy_max": 0.13,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1ETA",
+      0,
+      "1",
+      "C",
+      "T44",
+      "128",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1ETA|0|1|C|T44|128||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1ETA",
+      0,
+      "2",
+      "D",
+      "T44",
+      "129",
+      "",
+      "blank"
+     ],
+     "site_key": "1ETA|0|2|D|T44|129||blank",
+     "model_index": 0,
+     "auth_asym_id": "2",
+     "label_asym_id": "D",
+     "ccd": "T44",
+     "auth_seq_id": "129",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.13,
+     "occupancy_max": 0.13,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1ETA",
+      0,
+      "2",
+      "D",
+      "T44",
+      "129",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1ETA|0|2|D|T44|129||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1F86": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1F86",
+      0,
+      "A",
+      "C",
+      "T44",
+      "428",
+      "",
+      "blank"
+     ],
+     "site_key": "1F86|0|A|C|T44|428||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "T44",
+     "auth_seq_id": "428",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.25,
+     "occupancy_max": 0.25,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1F86",
+      0,
+      "A",
+      "C",
+      "T44",
+      "428",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1F86|0|A|C|T44|428||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1F86",
+      0,
+      "B",
+      "D",
+      "T44",
+      "528",
+      "",
+      "blank"
+     ],
+     "site_key": "1F86|0|B|D|T44|528||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "D",
+     "ccd": "T44",
+     "auth_seq_id": "528",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.25,
+     "occupancy_max": 0.25,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1F86",
+      0,
+      "B",
+      "D",
+      "T44",
+      "528",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1F86|0|B|D|T44|528||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1GSY": {
+   "GSH": [
+    {
+     "site_id_tuple": [
+      "1GSY",
+      0,
+      "A",
+      "C",
+      "GSH",
+      "210",
+      "",
+      "blank"
+     ],
+     "site_key": "1GSY|0|A|C|GSH|210||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "GSH",
+     "auth_seq_id": "210",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1GSY",
+      0,
+      "A",
+      "C",
+      "GSH",
+      "210",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1GSY|0|A|C|GSH|210||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1GSY",
+      0,
+      "B",
+      "D",
+      "GSH",
+      "210",
+      "",
+      "blank"
+     ],
+     "site_key": "1GSY|0|B|D|GSH|210||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "D",
+     "ccd": "GSH",
+     "auth_seq_id": "210",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1GSY",
+      0,
+      "B",
+      "D",
+      "GSH",
+      "210",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1GSY|0|B|D|GSH|210||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1HK1": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1HK1",
+      0,
+      "A",
+      "B",
+      "T44",
+      "3001",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK1|0|A|B|T44|3001||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "B",
+     "ccd": "T44",
+     "auth_seq_id": "3001",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.46,
+     "occupancy_max": 0.46,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK1",
+      0,
+      "A",
+      "B",
+      "T44",
+      "3001",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK1|0|A|B|T44|3001||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK1",
+      0,
+      "A",
+      "C",
+      "T44",
+      "3002",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK1|0|A|C|T44|3002||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "T44",
+     "auth_seq_id": "3002",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.58,
+     "occupancy_max": 0.58,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK1",
+      0,
+      "A",
+      "C",
+      "T44",
+      "3002",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK1|0|A|C|T44|3002||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK1",
+      0,
+      "A",
+      "D",
+      "T44",
+      "3003",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK1|0|A|D|T44|3003||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "D",
+     "ccd": "T44",
+     "auth_seq_id": "3003",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK1",
+      0,
+      "A",
+      "D",
+      "T44",
+      "3003",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK1|0|A|D|T44|3003||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK1",
+      0,
+      "A",
+      "E",
+      "T44",
+      "3004",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK1|0|A|E|T44|3004||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "E",
+     "ccd": "T44",
+     "auth_seq_id": "3004",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.97,
+     "occupancy_max": 0.97,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK1",
+      0,
+      "A",
+      "E",
+      "T44",
+      "3004",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK1|0|A|E|T44|3004||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1HK2": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1HK2",
+      0,
+      "A",
+      "B",
+      "T44",
+      "3001",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK2|0|A|B|T44|3001||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "B",
+     "ccd": "T44",
+     "auth_seq_id": "3001",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.92,
+     "occupancy_max": 0.92,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK2",
+      0,
+      "A",
+      "B",
+      "T44",
+      "3001",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK2|0|A|B|T44|3001||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK2",
+      0,
+      "A",
+      "C",
+      "T44",
+      "3002",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK2|0|A|C|T44|3002||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "T44",
+     "auth_seq_id": "3002",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.52,
+     "occupancy_max": 0.52,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK2",
+      0,
+      "A",
+      "C",
+      "T44",
+      "3002",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK2|0|A|C|T44|3002||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK2",
+      0,
+      "A",
+      "D",
+      "T44",
+      "3003",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK2|0|A|D|T44|3003||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "D",
+     "ccd": "T44",
+     "auth_seq_id": "3003",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK2",
+      0,
+      "A",
+      "D",
+      "T44",
+      "3003",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK2|0|A|D|T44|3003||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1HK2",
+      0,
+      "A",
+      "E",
+      "T44",
+      "3004",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK2|0|A|E|T44|3004||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "E",
+     "ccd": "T44",
+     "auth_seq_id": "3004",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.8,
+     "occupancy_max": 0.8,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK2",
+      0,
+      "A",
+      "E",
+      "T44",
+      "3004",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK2|0|A|E|T44|3004||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1HK4": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1HK4",
+      0,
+      "A",
+      "I",
+      "T44",
+      "1008",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK4|0|A|I|T44|1008||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "I",
+     "ccd": "T44",
+     "auth_seq_id": "1008",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.28,
+     "occupancy_max": 0.28,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK4",
+      0,
+      "A",
+      "I",
+      "T44",
+      "1008",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK4|0|A|I|T44|1008||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1HK5": {
+   "T44": [
+    {
+     "site_id_tuple": [
+      "1HK5",
+      0,
+      "A",
+      "I",
+      "T44",
+      "1008",
+      "",
+      "blank"
+     ],
+     "site_key": "1HK5|0|A|I|T44|1008||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "I",
+     "ccd": "T44",
+     "auth_seq_id": "1008",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 0.28,
+     "occupancy_max": 0.28,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1HK5",
+      0,
+      "A",
+      "I",
+      "T44",
+      "1008",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1HK5|0|A|I|T44|1008||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1I0X": {
+   "2GP": [
+    {
+     "site_id_tuple": [
+      "1I0X",
+      0,
+      "A",
+      "E",
+      "2GP",
+      "601",
+      "",
+      "blank"
+     ],
+     "site_key": "1I0X|0|A|E|2GP|601||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "E",
+     "ccd": "2GP",
+     "auth_seq_id": "601",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1I0X",
+      0,
+      "A",
+      "E",
+      "2GP",
+      "601",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1I0X|0|A|E|2GP|601||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1I0X",
+      0,
+      "B",
+      "H",
+      "2GP",
+      "602",
+      "",
+      "blank"
+     ],
+     "site_key": "1I0X|0|B|H|2GP|602||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "H",
+     "ccd": "2GP",
+     "auth_seq_id": "602",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1I0X",
+      0,
+      "B",
+      "H",
+      "2GP",
+      "602",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1I0X|0|B|H|2GP|602||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1I0X",
+      0,
+      "C",
+      "J",
+      "2GP",
+      "603",
+      "",
+      "blank"
+     ],
+     "site_key": "1I0X|0|C|J|2GP|603||blank",
+     "model_index": 0,
+     "auth_asym_id": "C",
+     "label_asym_id": "J",
+     "ccd": "2GP",
+     "auth_seq_id": "603",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1I0X",
+      0,
+      "C",
+      "J",
+      "2GP",
+      "603",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1I0X|0|C|J|2GP|603||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1I0X",
+      0,
+      "C",
+      "K",
+      "2GP",
+      "604",
+      "",
+      "blank"
+     ],
+     "site_key": "1I0X|0|C|K|2GP|604||blank",
+     "model_index": 0,
+     "auth_asym_id": "C",
+     "label_asym_id": "K",
+     "ccd": "2GP",
+     "auth_seq_id": "604",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1I0X",
+      0,
+      "C",
+      "K",
+      "2GP",
+      "604",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1I0X|0|C|K|2GP|604||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1I0X",
+      0,
+      "D",
+      "N",
+      "2GP",
+      "605",
+      "",
+      "blank"
+     ],
+     "site_key": "1I0X|0|D|N|2GP|605||blank",
+     "model_index": 0,
+     "auth_asym_id": "D",
+     "label_asym_id": "N",
+     "ccd": "2GP",
+     "auth_seq_id": "605",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 24,
+     "primary_heavy_atom_count": 24,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1I0X",
+      0,
+      "D",
+      "N",
+      "2GP",
+      "605",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1I0X|0|D|N|2GP|605||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "1KCE": {
+   "UMP": [
+    {
+     "site_id_tuple": [
+      "1KCE",
+      0,
+      "A",
+      "C",
+      "UMP",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "1KCE|0|A|C|UMP|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "UMP",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1KCE",
+      0,
+      "A",
+      "C",
+      "UMP",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1KCE|0|A|C|UMP|301||blank"
+     ],
+     "annotation_site_ids": [
+      "AC2"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE CB3 A 300"
+     ],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "1KCE",
+      0,
+      "B",
+      "E",
+      "UMP",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "1KCE|0|B|E|UMP|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "E",
+     "ccd": "UMP",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "1KCE",
+      0,
+      "B",
+      "E",
+      "UMP",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "1KCE|0|B|E|UMP|301||blank"
+     ],
+     "annotation_site_ids": [
+      "AC4"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE CB3 B 300"
+     ],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "2BXK": {
+   "IMN": [
+    {
+     "site_id_tuple": [
+      "2BXK",
+      0,
+      "A",
+      "H",
+      "IMN",
+      "2001",
+      "",
+      "blank"
+     ],
+     "site_key": "2BXK|0|A|H|IMN|2001||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "H",
+     "ccd": "IMN",
+     "auth_seq_id": "2001",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 25,
+     "primary_heavy_atom_count": 25,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "2BXK",
+      0,
+      "A",
+      "H",
+      "IMN",
+      "2001",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "2BXK|0|A|H|IMN|2001||blank"
+     ],
+     "annotation_site_ids": [
+      "AC8"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE AZQ A2002"
+     ],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "2BXQ": {
+   "IMN": [
+    {
+     "site_id_tuple": [
+      "2BXQ",
+      0,
+      "A",
+      "H",
+      "IMN",
+      "2001",
+      "",
+      "blank"
+     ],
+     "site_key": "2BXQ|0|A|H|IMN|2001||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "H",
+     "ccd": "IMN",
+     "auth_seq_id": "2001",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 25,
+     "primary_heavy_atom_count": 25,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "2BXQ",
+      0,
+      "A",
+      "H",
+      "IMN",
+      "2001",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "2BXQ|0|A|H|IMN|2001||blank"
+     ],
+     "annotation_site_ids": [
+      "AC8"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE P1Z A2002"
+     ],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "2BXQ",
+      0,
+      "A",
+      "J",
+      "IMN",
+      "2003",
+      "",
+      "blank"
+     ],
+     "site_key": "2BXQ|0|A|J|IMN|2003||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "J",
+     "ccd": "IMN",
+     "auth_seq_id": "2003",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 25,
+     "primary_heavy_atom_count": 25,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "2BXQ",
+      0,
+      "A",
+      "J",
+      "IMN",
+      "2003",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "2BXQ|0|A|J|IMN|2003||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "2VDB": {
+   "NPS": [
+    {
+     "site_id_tuple": [
+      "2VDB",
+      0,
+      "A",
+      "I",
+      "NPS",
+      "1591",
+      "",
+      "blank"
+     ],
+     "site_key": "2VDB|0|A|I|NPS|1591||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "I",
+     "ccd": "NPS",
+     "auth_seq_id": "1591",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 17,
+     "primary_heavy_atom_count": 17,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "2VDB",
+      0,
+      "A",
+      "I",
+      "NPS",
+      "1591",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "2VDB|0|A|I|NPS|1591||blank"
+     ],
+     "annotation_site_ids": [
+      "AC1"
+     ],
+     "annotation_details": [
+      "BINDING SITE FOR RESIDUE DKA A1585"
+     ],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "4Z69": {
+   "DIF": [
+    {
+     "site_id_tuple": [
+      "4Z69",
+      0,
+      "A",
+      "H",
+      "DIF",
+      "1006",
+      "",
+      "blank"
+     ],
+     "site_key": "4Z69|0|A|H|DIF|1006||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "H",
+     "ccd": "DIF",
+     "auth_seq_id": "1006",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4Z69",
+      0,
+      "A",
+      "H",
+      "DIF",
+      "1006",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4Z69|0|A|H|DIF|1006||blank"
+     ],
+     "annotation_site_ids": [
+      "AC1"
+     ],
+     "annotation_details": [
+      "binding site for residue F15 A 1001"
+     ],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "4Z69",
+      0,
+      "A",
+      "I",
+      "DIF",
+      "1007",
+      "",
+      "blank"
+     ],
+     "site_key": "4Z69|0|A|I|DIF|1007||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "I",
+     "ccd": "DIF",
+     "auth_seq_id": "1007",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4Z69",
+      0,
+      "A",
+      "I",
+      "DIF",
+      "1007",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4Z69|0|A|I|DIF|1007||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "4Z69",
+      0,
+      "A",
+      "J",
+      "DIF",
+      "1008",
+      "",
+      "blank"
+     ],
+     "site_key": "4Z69|0|A|J|DIF|1008||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "J",
+     "ccd": "DIF",
+     "auth_seq_id": "1008",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4Z69",
+      0,
+      "A",
+      "J",
+      "DIF",
+      "1008",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4Z69|0|A|J|DIF|1008||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "4Z69",
+      0,
+      "I",
+      "P",
+      "DIF",
+      "1006",
+      "",
+      "blank"
+     ],
+     "site_key": "4Z69|0|I|P|DIF|1006||blank",
+     "model_index": 0,
+     "auth_asym_id": "I",
+     "label_asym_id": "P",
+     "ccd": "DIF",
+     "auth_seq_id": "1006",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4Z69",
+      0,
+      "I",
+      "P",
+      "DIF",
+      "1006",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4Z69|0|I|P|DIF|1006||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "4ZBQ": {
+   "DIF": [
+    {
+     "site_id_tuple": [
+      "4ZBQ",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "site_key": "4ZBQ|0|A|B|DIF|601||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "B",
+     "ccd": "DIF",
+     "auth_seq_id": "601",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4ZBQ",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4ZBQ|0|A|B|DIF|601||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "4ZBQ",
+      0,
+      "A",
+      "C",
+      "DIF",
+      "602",
+      "",
+      "blank"
+     ],
+     "site_key": "4ZBQ|0|A|C|DIF|602||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "DIF",
+     "auth_seq_id": "602",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4ZBQ",
+      0,
+      "A",
+      "C",
+      "DIF",
+      "602",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4ZBQ|0|A|C|DIF|602||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "4ZBR": {
+   "DIF": [
+    {
+     "site_id_tuple": [
+      "4ZBR",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "site_key": "4ZBR|0|A|B|DIF|601||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "B",
+     "ccd": "DIF",
+     "auth_seq_id": "601",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "4ZBR",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "4ZBR|0|A|B|DIF|601||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "5DBY": {
+   "DIF": [
+    {
+     "site_id_tuple": [
+      "5DBY",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "site_key": "5DBY|0|A|B|DIF|601||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "B",
+     "ccd": "DIF",
+     "auth_seq_id": "601",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 19,
+     "primary_heavy_atom_count": 19,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "5DBY",
+      0,
+      "A",
+      "B",
+      "DIF",
+      "601",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "5DBY|0|A|B|DIF|601||blank"
+     ],
+     "annotation_site_ids": [
+      "AD3"
+     ],
+     "annotation_details": [
+      "binding site for residue ACT A 613"
+     ],
+     "physical_site_flags": []
+    }
+   ],
+   "NPS": [
+    {
+     "site_id_tuple": [
+      "5DBY",
+      0,
+      "A",
+      "C",
+      "NPS",
+      "602",
+      "",
+      "blank"
+     ],
+     "site_key": "5DBY|0|A|C|NPS|602||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "C",
+     "ccd": "NPS",
+     "auth_seq_id": "602",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 17,
+     "primary_heavy_atom_count": 17,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "5DBY",
+      0,
+      "A",
+      "C",
+      "NPS",
+      "602",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "5DBY|0|A|C|NPS|602||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  },
+  "6Y1E": {
+   "GSH": [
+    {
+     "site_id_tuple": [
+      "6Y1E",
+      0,
+      "A",
+      "E",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "6Y1E|0|A|E|GSH|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "A",
+     "label_asym_id": "E",
+     "ccd": "GSH",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "6Y1E",
+      0,
+      "A",
+      "E",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "6Y1E|0|A|E|GSH|301||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "6Y1E",
+      0,
+      "B",
+      "H",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "6Y1E|0|B|H|GSH|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "B",
+     "label_asym_id": "H",
+     "ccd": "GSH",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "6Y1E",
+      0,
+      "B",
+      "H",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "6Y1E|0|B|H|GSH|301||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "6Y1E",
+      0,
+      "C",
+      "L",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "6Y1E|0|C|L|GSH|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "C",
+     "label_asym_id": "L",
+     "ccd": "GSH",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "6Y1E",
+      0,
+      "C",
+      "L",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "6Y1E|0|C|L|GSH|301||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    },
+    {
+     "site_id_tuple": [
+      "6Y1E",
+      0,
+      "D",
+      "O",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "site_key": "6Y1E|0|D|O|GSH|301||blank",
+     "model_index": 0,
+     "auth_asym_id": "D",
+     "label_asym_id": "O",
+     "ccd": "GSH",
+     "auth_seq_id": "301",
+     "ins_code": "",
+     "altloc_set": "blank",
+     "primary_altloc": "",
+     "occupancy_min": 1.0,
+     "occupancy_max": 1.0,
+     "heavy_atom_count": 20,
+     "primary_heavy_atom_count": 20,
+     "has_carbon": true,
+     "duplicate_flags": [],
+     "canonical_group_id": [
+      "6Y1E",
+      0,
+      "D",
+      "O",
+      "GSH",
+      "301",
+      "",
+      "blank"
+     ],
+     "member_keys": [
+      "6Y1E|0|D|O|GSH|301||blank"
+     ],
+     "annotation_site_ids": [],
+     "annotation_details": [],
+     "physical_site_flags": []
+    }
+   ]
+  }
+ },
+ "parser_notes": [
+  {
+   "pdb_id": "1AQW",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 8
+  },
+  {
+   "pdb_id": "1AXW",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 4
+  },
+  {
+   "pdb_id": "1BIR",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 2
+  },
+  {
+   "pdb_id": "1ETA",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 2
+  },
+  {
+   "pdb_id": "1F86",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 2
+  },
+  {
+   "pdb_id": "1GSY",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 2
+  },
+  {
+   "pdb_id": "1HK1",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 4
+  },
+  {
+   "pdb_id": "1HK2",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 4
+  },
+  {
+   "pdb_id": "1HK4",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 8
+  },
+  {
+   "pdb_id": "1HK5",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 8
+  },
+  {
+   "pdb_id": "1I0X",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 5
+  },
+  {
+   "pdb_id": "1KCE",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 4
+  },
+  {
+   "pdb_id": "2BXK",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 8
+  },
+  {
+   "pdb_id": "2BXQ",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 9
+  },
+  {
+   "pdb_id": "2VDB",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 7
+  },
+  {
+   "pdb_id": "4Z69",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 14
+  },
+  {
+   "pdb_id": "4ZBQ",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 5
+  },
+  {
+   "pdb_id": "4ZBR",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 7
+  },
+  {
+   "pdb_id": "5DBY",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 9
+  },
+  {
+   "pdb_id": "6Y1E",
+   "model_count": 1,
+   "multi_model": false,
+   "annotation_available": true,
+   "annotation_error": null,
+   "raw_instances": 12
+  }
+ ],
+ "candidate_cif_files": {
+  "1AQW": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1AQW.cif.gz",
+   "sha256": "0a7e70d62aefb46729187e323fd63e46c8632a4cc167a7e9e64eaee8c42addd1",
+   "bytes": 190138,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1AXW": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1AXW.cif.gz",
+   "sha256": "1fbf1c28c70d7e4b868578aaa1a131e45428ff22e7fa824eb2d61cb926462dfa",
+   "bytes": 121084,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1BIR": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1BIR.cif.gz",
+   "sha256": "0f4e63a059257827c19ec9aace87e1fa12f496d678a4d4dc0750055b940598ad",
+   "bytes": 57310,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1ETA": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1ETA.cif.gz",
+   "sha256": "f507dbc0fd9c6428e03ada41fe7337dd184a155fdf68896f1f1e5954885e197f",
+   "bytes": 70837,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1F86": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1F86.cif.gz",
+   "sha256": "ca43275a81335c1037e6a5a26f2f4b5147ff5884a28efcc755a76a83f5a3b381",
+   "bytes": 68058,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1GSY": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1GSY.cif.gz",
+   "sha256": "5344ceed13f49c42386dcaa51f89dd1b30e164fab670ef2eec873d59bb454c0f",
+   "bytes": 99532,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1HK1": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK1.cif.gz",
+   "sha256": "e75e8f3460cd7be80fbda5df343a41ce322eb62072a119517d2f01373c161a5b",
+   "bytes": 126182,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1HK2": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK2.cif.gz",
+   "sha256": "e6cfc7733c2b399e2d73b4af1fcfa9a7c8232c935137e73cf2d59954b0484601",
+   "bytes": 126298,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1HK4": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK4.cif.gz",
+   "sha256": "20662f954cc11983f550da27701a76ec06351a18379032a88c9a5359f33b148d",
+   "bytes": 131552,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1HK5": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK5.cif.gz",
+   "sha256": "22a7ba1aa69c41ea6943edf776b40c2ef77194bdb1cb15910f99231df136ec6d",
+   "bytes": 131891,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1I0X": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1I0X.cif.gz",
+   "sha256": "e745fae43cb2b3f1d909c0ac03510d3f3fd55be60a77dd1ee1f5eada5cc4a896",
+   "bytes": 109327,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "1KCE": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1KCE.cif.gz",
+   "sha256": "07416546be40b6dbea694ccbbab412f1d15547e80e8abb10a9381a79359ea461",
+   "bytes": 127606,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "2BXK": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2BXK.cif.gz",
+   "sha256": "b0b1ac70ea788c5b0fb0c493402aa9813987d2275364e149cdc1c42f1f11c483",
+   "bytes": 131928,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "2BXQ": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2BXQ.cif.gz",
+   "sha256": "4e42a8e44eb990813f285d8a18553ddf8f411459d6514c064dff34c1d52bede0",
+   "bytes": 132399,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "2VDB": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2VDB.cif.gz",
+   "sha256": "16cedf7411648dd747d033eeefc0d4071da44ec9b80a42761d4c8dcee0c21c44",
+   "bytes": 139834,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "4Z69": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4Z69.cif.gz",
+   "sha256": "8bb15d8f2e42540e4f5a56f39e0345c46be38c93289be799225fac3d70d22b53",
+   "bytes": 467634,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "4ZBQ": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4ZBQ.cif.gz",
+   "sha256": "88ea7afe3ee3bcfff06544e1816ab49a0bb00a0c3dd6fadd7ab52a322a87b1a4",
+   "bytes": 251241,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "4ZBR": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4ZBR.cif.gz",
+   "sha256": "f7b09a97f76115dcda1b76d0ca3fa4d48ba0604b94815ba01d06267fb91d9abe",
+   "bytes": 252475,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "5DBY": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/5DBY.cif.gz",
+   "sha256": "df51f14b880d60a3ca24edc3e2d4a78575b4b7e24072df1ed71625452e80c47e",
+   "bytes": 252596,
+   "resolved_source": "rcsb_pdb_public_download"
+  },
+  "6Y1E": {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/6Y1E.cif.gz",
+   "sha256": "16f1b2a52d583bec77787457dbfc675703d4561140a4703e47e026d2be278d1d",
+   "bytes": 204700,
+   "resolved_source": "rcsb_pdb_public_download"
+  }
+ },
+ "candidate_metadata": {
+  "1AQW": {
+   "title": "GLUTATHIONE S-TRANSFERASE IN COMPLEX WITH GLUTATHIONE",
+   "resolution": 1.8,
+   "citation_title": "Structures of class pi glutathione S-transferase from human placenta in complex with substrate, transition-state analogue and inhibitor.",
+   "pubmed_id": 9351803,
+   "citation_year": 1997,
+   "struct_keywords": null
+  },
+  "1AXW": {
+   "title": "E. COLI THYMIDYLATE SYNTHASE IN COMPLEX WITH METHOTREXATE (MTX) AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "resolution": 1.7,
+   "citation_title": "Discovery of Thymidylate Synthase Inhibitors Using Flexible Docking and an Empirically Tuned Scoring Function",
+   "pubmed_id": null,
+   "citation_year": null,
+   "struct_keywords": null
+  },
+  "1BIR": {
+   "title": "RIBONUCLEASE T1, PHE 100 TO ALA MUTANT COMPLEXED WITH 2' GMP",
+   "resolution": 1.8,
+   "citation_title": "A catalytic function for the structurally conserved residue Phe 100 of ribonuclease T1.",
+   "pubmed_id": 8844843,
+   "citation_year": 1996,
+   "struct_keywords": null
+  },
+  "1ETA": {
+   "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+   "resolution": 1.7,
+   "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution.",
+   "pubmed_id": 8428915,
+   "citation_year": 1993,
+   "struct_keywords": null
+  },
+  "1F86": {
+   "title": "TRANSTHYRETIN THR119MET PROTEIN STABILISATION",
+   "resolution": 1.1,
+   "citation_title": "Transthyretin stability as a key factor in amyloidogenesis: X-ray analysis at atomic resolution.",
+   "pubmed_id": 11243784,
+   "citation_year": 2001,
+   "struct_keywords": null
+  },
+  "1GSY": {
+   "title": "GLUTATHIONE S-TRANSFERASE YFYF, CLASS PI, COMPLEXED WITH GLUTATHIONE",
+   "resolution": 2.44,
+   "citation_title": "The three-dimensional structure of a class-Pi glutathione S-transferase complexed with glutathione: the active-site hydration provides insights into the reaction mechanism.",
+   "pubmed_id": 9677344,
+   "citation_year": 1998,
+   "struct_keywords": null
+  },
+  "1HK1": {
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "resolution": 2.65,
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia",
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "struct_keywords": null
+  },
+  "1HK2": {
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "resolution": 2.8,
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia",
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "struct_keywords": null
+  },
+  "1HK4": {
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "resolution": 2.4,
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia",
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "struct_keywords": null
+  },
+  "1HK5": {
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "resolution": 2.7,
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia",
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "struct_keywords": null
+  },
+  "1I0X": {
+   "title": "RIBONUCLEASE T1 IN COMPLEX WITH 2'GMP (FORM II CRYSTAL)",
+   "resolution": 1.65,
+   "citation_title": "The contribution of metal ions to the conformational stability of ribonuclease T1: crystal versus solution.",
+   "pubmed_id": 11453993,
+   "citation_year": 2001,
+   "struct_keywords": null
+  },
+  "1KCE": {
+   "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT E58Q IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "resolution": 2.0,
+   "citation_title": "An essential role for water in an enzyme reaction mechanism: the crystal structure of the thymidylate synthase mutant E58Q.",
+   "pubmed_id": 8973201,
+   "citation_year": 1996,
+   "struct_keywords": null
+  },
+  "2BXK": {
+   "title": "Human serum albumin complexed with myristate, azapropazone and indomethacin",
+   "resolution": 2.4,
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin.",
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "struct_keywords": null
+  },
+  "2BXQ": {
+   "title": "Human serum albumin complexed with myristate, phenylbutazone and indomethacin",
+   "resolution": 2.6,
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin.",
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "struct_keywords": null
+  },
+  "2VDB": {
+   "title": "Structure of human serum albumin with S-naproxen and the GA module",
+   "resolution": 2.52,
+   "citation_title": "Structural Basis for the Binding of Naproxen to Human Serum Albumin in the Presence of Fatty Acids and the Ga Module.",
+   "pubmed_id": 18259051,
+   "citation_year": 2008,
+   "struct_keywords": null
+  },
+  "4Z69": {
+   "title": "Human serum albumin complexed with palmitic acid and diclofenac",
+   "resolution": 2.187,
+   "citation_title": "Structural basis of non-steroidal anti-inflammatory drug diclofenac binding to human serum albumin.",
+   "pubmed_id": 25958880,
+   "citation_year": 2015,
+   "struct_keywords": null
+  },
+  "4ZBQ": {
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac",
+   "resolution": 1.92,
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin.",
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "struct_keywords": null
+  },
+  "4ZBR": {
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac and Naproxen",
+   "resolution": 2.19,
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin.",
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "struct_keywords": null
+  },
+  "5DBY": {
+   "title": "Crystal Structure of Equine Serum Albumin in Complex with Diclofenac and Naproxen Obtained in Displacement Experiment",
+   "resolution": 2.35,
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin.",
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "struct_keywords": null
+  },
+  "6Y1E": {
+   "title": "Crystal structure of human glutathione transferase P1-1 (hGSTP1-1) that was co-crystallised in the presence of indanyloxyacetic acid-94 (IAA-94)",
+   "resolution": 1.402,
+   "citation_title": "The interaction of IAA-94 with the soluble conformation of the CLIC1 protein and its structural homolog hGSTP1-1",
+   "pubmed_id": null,
+   "citation_year": null,
+   "struct_keywords": null
+  }
+ },
+ "panel_sequences": {
+  "1AQW": {
+   "chain_id": "1AQW_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "sequence": "PPYTVVYFPVRGRCAALRMLLADQGQSWKEEVVTVETWQEGSLKASCLYGQLPKFQDGDLTLYQSNTILRHLGRTLGLYGKDQQEAALVDMVNDGVEDLRCKYISLIYTNYEAGKDDYVKALPGQLKPFETLLSQNQGGKTFIVGDQISFADYNLLDLLLIHEVLAPGCLDAFPLLSAYVGRLSARPKLKAFLASPEYVNLPINGNGKQ"
+  },
+  "1AXW": {
+   "chain_id": "1AXW_A_264",
+   "length": 264,
+   "sha256_text": "ca530340b80f99c2e9a083fdc60f66eefcced0e6dfc0bd5cefb8d5d6453c1162",
+   "sequence": "MKQYLELMQKVLDEGTQKNDRTGTGTLSIFGHQMRFNLQDGFPLVTTKRCHLRSIIHELLWFLQGDTNIAYLHENNVTIWDEWADENGDLGPVYGKQWRAWPTPDGRHIDQITTVLNQLKNDPDSRRIIVSAWNVGELDKMALAPCHAFFQFYVADGKLSCQLYQRSCDVFLGLPFNIASYALLVHMMAQQCDLEVGDFVWTGGDTHLYSNHMDQTHLQLSREPRPLPKLIIKRKPESIFDYRFEDFEIEGYDPHPGIKAPVAI"
+  },
+  "1BIR": {
+   "chain_id": "1BIR_A_104",
+   "length": 104,
+   "sha256_text": "a03e85ba6dbb48d45e672273ba2ecd44f1cf3042bfa6da4390e099086ce00646",
+   "sequence": "ACDYTCGSNCYSSSDVSTAQAAGYKLHEDGETVGSNSYPHKYNNYEGFDFSVSSPYYEWPILSSGDVYSGGSPGADRVVFNENNQLAGVITHTGASGNNAVECT"
+  },
+  "1ETA": {
+   "chain_id": "1ETA_1_128",
+   "length": 128,
+   "sha256_text": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "sequence": "GPTGTGESKCPLMVKVLDAVRGSPAINVAMVHVFRKAADDTWEPFASGKTSESGELHGLTTEEEFVEGIYKVEIDTKSYWKALGISPFHEHAEVVFTANDSGPRRYTIAALLSPYSYSTTAVVTNPKE"
+  },
+  "1F86": {
+   "chain_id": "1F86_A_115",
+   "length": 115,
+   "sha256_text": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "sequence": "CPLMVKVLDAVRGSPAINVAVHVFRKAADDTWEPFASGKTSESGELHGLTTEEEFVEGIYKVEIDTKSYWKALGISPFHEHAEVVFTANDSGPRRYTIAALLSPYSYSTMAVVTN"
+  },
+  "1GSY": {
+   "chain_id": "1GSY_A_209",
+   "length": 209,
+   "sha256_text": "2c494dfcebb28c3c77a9a8eabcc634bb6d925ab4a0c676b56045d32c301fc15b",
+   "sequence": "PPYTIVYFPVRGRCEAMRMLLADQGQSWKEEVVTIDTWMQGLLKPTCLYGQLPKFEDGDLTLYQSNAILRHLGRSLGLYGKNQREAAQMDMVNDGVEDLRGKYVTLIYTNYENGKNDYVKALPGHLKPFETLLSQNQGGKAFIVGDQISFADYNLLDLLLIHQVLAPGCLDNFPLLSAYVARLSARPKIKAFLSSPEHVNRPINGNGKQ"
+  },
+  "1HK1": {
+   "chain_id": "1HK1_A_553",
+   "length": 553,
+   "sha256_text": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "sequence": "SEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTDCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFA"
+  },
+  "1HK2": {
+   "chain_id": "1HK2_A_560",
+   "length": 560,
+   "sha256_text": "3017d0177a6e87ee74d95df96705533c50fa00505fed45774b1ad07980776cc6",
+   "sequence": "SEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTDCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVAHLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLV"
+  },
+  "1HK4": {
+   "chain_id": "1HK4_A_582",
+   "length": 582,
+   "sha256_text": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "sequence": "HKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALG"
+  },
+  "1HK5": {
+   "chain_id": "1HK5_A_582",
+   "length": 582,
+   "sha256_text": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "sequence": "HKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVAHLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALG"
+  },
+  "1I0X": {
+   "chain_id": "1I0X_A_104",
+   "length": 104,
+   "sha256_text": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "sequence": "ACDYTCGSNCYSSSDVSTAQAAGYKLHEDGETVGSNSYPHKYNNYEGFDFSVSSPYYEWPILSSGDVYSGGSPGADRVVFNENNQLAGVITHTGASGNNFVECT"
+  },
+  "1KCE": {
+   "chain_id": "1KCE_A_264",
+   "length": 264,
+   "sha256_text": "2c4d822a2f8e83acc500f482e29d6244fd37c106af2938165d8ff3dc25caf531",
+   "sequence": "mKQYLELMQKVLDEGTQKNDRTGTGTLSIFGHQMRFNLQDGFPLVTTKRCHLRSIIHELLWFLQGDTNIAYLHENNVTIWDEWADENGDLGPVYGKQWRAWPTPDGRHIDQITTVLNQLKNDPDSRRIIVSAWNVGELDKMALAPCHAFFQFYVADGKLSCQLYQRSCDVFLGLPFNIASYALLVHMMAQQCDLEVGDFVWTGGDTHLYSNHMDQTHLQLSREPRPLPKLIIKRKPESIFDYRFEDFEIEGYDPHPGIKAPVAI"
+  },
+  "2BXK": {
+   "chain_id": "2BXK_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "sequence": "HKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKEEQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALG"
+  },
+  "2BXQ": {
+   "chain_id": "2BXQ_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "sequence": "HKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKEEQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALG"
+  },
+  "2VDB": {
+   "chain_id": "2VDB_A_574",
+   "length": 574,
+   "sha256_text": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "sequence": "EVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAALG"
+  },
+  "4Z69": {
+   "chain_id": "4Z69_A_581",
+   "length": 581,
+   "sha256_text": "c9d4785b599fa34b84da22faf0f93935d6a0f4eac426002a3dec0f7e0e70ab0f",
+   "sequence": "HKSEVAHRFKDLGEENFKALVLIAFAQYLQQCPFEDHVKLVNEVTEFAKTCVADESAENCDKSLHTLFGDKLCTVATLRETYGEMADCCAKQEPERNECFLQHKDDNPNLPRLVRPEVDVMCTAFHDNEETFLKKYLYEIARRHPYFYAPELLFFAKRYKAAFTECCQAADKAACLLPKLDELRDEGKASSAKQRLKCASLQKFGERAFKAWAVARLSQRFPKAEFAEVSKLVTDLTKVHTECCHGDLLECADDRADLAKYICENQDSISSKLKECCEKPLLEKSHCIAEVENDEMPADLPSLAADFVESKDVCKNYAEAKDVFLGMFLYEYARRHPDYSVVLLLRLAKTYETTLEKCCAAADPHECYAKVFDEFKPLVEEPQNLIKQNCELFEQLGEYKFQNALLVRYTKKVPQVSTPTLVEVSRNLGKVGSKCCKHPEAKRMPCAEDYLSVVLNQLCVLHEKTPVSDRVTKCCTESLVNRRPCFSALEVDETYVPKEFNAETFTFHADICTLSEKERQIKKQTALVELVKHKPKATKEQLKAVMDDFAAFVEKCCKADDKETCFAEEGKKLVAASQAAL"
+  },
+  "4ZBQ": {
+   "chain_id": "4ZBQ_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "sequence": "KSEIAHRFNDLGEKHFKGLVLVAFSQYLQQCPFEDHVKLVNEVTEFAKKCAADESAENCDKSLHTLFGDKLCTVATLRATYGELADCCEKQEPERNECFLTHKDDHPNLPKLKPEPDAQCAAFQEDPDKFLGKYLYEVARRHPYFYGPELLFHAEEYKADFTECCPADDKAGCLIPKLDALKERILLSSAKERLKCSSFQNFGERAVKAWSVARLSQKFPKADFAEVSKIVTDLTKVHKECCHGDLLECADDRADLAKYICEHQDSISGKLKACCDKPLLQKSHCIAEVKEDDLPSDLPALAADFAEDKEICKHYKDAKDVFLGTFLYEYSRRHPDYSVSLLLRIAKTYEATLEKCCAEADPPACYATVFDQFTPLVEEPKSLVKKNCDLFEEVGEYDFQNALIVRYTKKAPQVSTPTLVEIGRTLGKVGSRCCKLPESERLPCSENHLALALNRLCVLHEKTPVSEKITKCCTDSLAERRPCFSALELDEGYVPKEFKAETFTFHADICTLPEDEKQIKKQSALAELVKHKPKATKEQLKTVLGNFSAFVAKCCGAEDKEACFAEEGPKLVASSQLALA"
+  },
+  "4ZBR": {
+   "chain_id": "4ZBR_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "sequence": "KSEIAHRFNDLGEKHFKGLVLVAFSQYLQQCPFEDHVKLVNEVTEFAKKCAADESAENCDKSLHTLFGDKLCTVATLRATYGELADCCEKQEPERNECFLTHKDDHPNLPKLKPEPDAQCAAFQEDPDKFLGKYLYEVARRHPYFYGPELLFHAEEYKADFTECCPADDKAGCLIPKLDALKERILLSSAKERLKCSSFQNFGERAVKAWSVARLSQKFPKADFAEVSKIVTDLTKVHKECCHGDLLECADDRADLAKYICEHQDSISGKLKACCDKPLLQKSHCIAEVKEDDLPSDLPALAADFAEDKEICKHYKDAKDVFLGTFLYEYSRRHPDYSVSLLLRIAKTYEATLEKCCAEADPPACYATVFDQFTPLVEEPKSLVKKNCDLFEEVGEYDFQNALIVRYTKKAPQVSTPTLVEIGRTLGKVGSRCCKLPESERLPCSENHLALALNRLCVLHEKTPVSEKITKCCTDSLAERRPCFSALELDEGYVPKEFKAETFTFHADICTLPEDEKQIKKQSALAELVKHKPKATKEQLKTVLGNFSAFVAKCCGAEDKEACFAEEGPKLVASSQLALA"
+  },
+  "5DBY": {
+   "chain_id": "5DBY_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "sequence": "KSEIAHRFNDLGEKHFKGLVLVAFSQYLQQCPFEDHVKLVNEVTEFAKKCAADESAENCDKSLHTLFGDKLCTVATLRATYGELADCCEKQEPERNECFLTHKDDHPNLPKLKPEPDAQCAAFQEDPDKFLGKYLYEVARRHPYFYGPELLFHAEEYKADFTECCPADDKAGCLIPKLDALKERILLSSAKERLKCSSFQNFGERAVKAWSVARLSQKFPKADFAEVSKIVTDLTKVHKECCHGDLLECADDRADLAKYICEHQDSISGKLKACCDKPLLQKSHCIAEVKEDDLPSDLPALAADFAEDKEICKHYKDAKDVFLGTFLYEYSRRHPDYSVSLLLRIAKTYEATLEKCCAEADPPACYATVFDQFTPLVEEPKSLVKKNCDLFEEVGEYDFQNALIVRYTKKAPQVSTPTLVEIGRTLGKVGSRCCKLPESERLPCSENHLALALNRLCVLHEKTPVSEKITKCCTDSLAERRPCFSALELDEGYVPKEFKAETFTFHADICTLPEDEKQIKKQSALAELVKHKPKATKEQLKTVLGNFSAFVAKCCGAEDKEACFAEEGPKLVASSQLALA"
+  },
+  "6Y1E": {
+   "chain_id": "6Y1E_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "sequence": "PPYTVVYFPVRGRCAALRMLLADQGQSWKEEVVTVETWQEGSLKASCLYGQLPKFQDGDLTLYQSNTILRHLGRTLGLYGKDQQEAALVDMVNDGVEDLRCKYISLIYTNYEAGKDDYVKALPGQLKPFETLLSQNQGGKTFIVGDQISFADYNLLDLLLIHEVLAPGCLDAFPLLSAYVGRLSARPKLKAFLASPEYVNLPINGNGKQ"
+  }
+ },
+ "frozen_inputs": [
+  {
+   "path": "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+   "sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec",
+   "bytes": 159228,
+   "role": "frozen_old_engine_module"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/step11_stage2_5_1_w2_followup.py",
+   "sha256": "2b57a0c06933f310a476d84e584137521c1be39a7e1f8e5114375935f5b28b35",
+   "bytes": 151659,
+   "role": "frozen_followup_module"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/step11_stage2_5_2_w2_pocket_audit.py",
+   "sha256": "a76675a1edafb499e3d0232727f9c5ece49bdf57efc84143bef2f76b6c64fabd",
+   "bytes": 130355,
+   "role": "frozen_s252_module"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+   "sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec",
+   "bytes": 159228,
+   "role": "frozen_old_engine_module"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+   "sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd",
+   "bytes": 5429,
+   "role": "frozen_old13_controls"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+   "sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+   "bytes": 5421,
+   "role": "frozen_new9_controls"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/new_control_results.tsv",
+   "sha256": "3543f2fb13b0cf3d3171451599024c2b40857862722154327c12d555eece8ac8",
+   "bytes": 7340,
+   "role": "frozen_fresh9_controls"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/control_registry.tsv",
+   "sha256": "71fa1201e148c544c1787185103a79d7ca7768efa33ed7ff445e2ce86f8400a7",
+   "bytes": 16310,
+   "role": "frozen_control_registry"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/pre_registration.json",
+   "sha256": "73abae3d1420ef6c11fdb146bb7b5b008c6f82c3179da428800c76b0b87d91aa",
+   "bytes": 24462,
+   "role": "frozen_s253_pre_registration"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/REPORT.ko.md",
+   "sha256": "49061df4ebef9baae138e16c7e4b38933c925095a0bb4266a3412c2c79d9c70f",
+   "bytes": 55390,
+   "role": "frozen_s253_report"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/sha256_manifest.json",
+   "sha256": "b71ec0eb6dc648433663193c034d75706221b4e46f8c98bcbc10e52b0618bcf9",
+   "bytes": 816766,
+   "role": "frozen_s253_manifest"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/pocket_audit_summary.json",
+   "sha256": "b4f15b58d1ee43c7433b6a71f7d8821328c8eda6c8ce01c304f0b7e169043056",
+   "bytes": 76211,
+   "role": "frozen_s253_summary"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/control_link_table.tsv",
+   "sha256": "29b7fee3e1797c0f469b8ff93eb14884042abedaaee52f703cf0b6b5f553dd67",
+   "bytes": 18949,
+   "role": "frozen_s253_control_link"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/ligand_position_inventory.tsv",
+   "sha256": "c1725a817eba275ecad1f69ce5fec7eafc675546bb58516b7eb8e1650f504a38",
+   "bytes": 35859,
+   "role": "frozen_s253_ligand_inventory"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/position_candidate_calls.tsv",
+   "sha256": "6258a16decd162c51888e864029ba4a42507486a7e6cbe482be7485cec1d1a1a",
+   "bytes": 90081,
+   "role": "frozen_s253_candidate_calls"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w2/ligand_position_decision_changes.tsv",
+   "sha256": "10bf7308b9d46b9fe0cefac5517046b9b4761f5432626fb85a14c677447dc6fa",
+   "bytes": 21138,
+   "role": "frozen_s253_decision_changes"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/domain_review_97.tsv",
+   "sha256": "26293d471595d83f667fc3b3f234c6e5f8fec9ff948bb9fe8c05fa8ff6814499",
+   "bytes": 3115,
+   "role": "frozen_domain_review_97"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/strict_277.tsv",
+   "sha256": "68378ef59cebe74c8d942c31426181c9bade5bf98926dfb0202cef298b98399c",
+   "bytes": 5808,
+   "role": "frozen_strict_277"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/all_573.tsv",
+   "sha256": "e1fe64876f949bbfefa3587b4467bd4a85591da06336ad73818ae73d16fec6e2",
+   "bytes": 43543,
+   "role": "frozen_all_573"
+  },
+  {
+   "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv",
+   "sha256": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc",
+   "bytes": 4946312,
+   "role": "frozen_prior_alt_results"
+  },
+  {
+   "path": "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s253/central-1798409234/REVIEW.ko.md",
+   "sha256": "1c32e7970a5151b7ec5471c357495719cac2097e9b63e8d5f6ff77dc20e53422",
+   "bytes": 3444,
+   "role": "central_review_reference"
+  },
+  {
+   "path": "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s253/central-1798409234/probe.py",
+   "sha256": "3cec7a52088142fa5b1278599d7a1e26c248ab04185f7601e4f7901a11fe5f39",
+   "bytes": 1085,
+   "role": "central_review_reference"
+  },
+  {
+   "path": "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s253/central-1798409234/check.py",
+   "sha256": "8f8325b16b3e308f69724faaf556d3901fa2aae38018d10f8a61821c9821dfa6",
+   "bytes": 2336,
+   "role": "central_review_reference"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_ca_metadata.json",
+   "sha256": "b8772c035bf2cd378a0ada0c5fac42af6d335c7da77d114e7be88ba260d0082b",
+   "bytes": 577712,
+   "role": "candidate_metadata_cache_explore_ca_metadata"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_gstp_metadata.json",
+   "sha256": "1da620fb50018679f07224bda6c4ec69a9e0fe44f86cd539b1331124abf0941d",
+   "bytes": 597634,
+   "role": "candidate_metadata_cache_explore_gstp_metadata"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_hsp90_metadata.json",
+   "sha256": "2dcf9f4996d8cb6b9bb8d5abdeefe0a217bead1a1e53ef4888fc8583b90fea05",
+   "bytes": 550964,
+   "role": "candidate_metadata_cache_explore_hsp90_metadata"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_rnase_metadata.json",
+   "sha256": "61e99d7aa93bd4be0ce148653fbad77e7768860c061ea90123812f86fad8677d",
+   "bytes": 570958,
+   "role": "candidate_metadata_cache_explore_rnase_metadata"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_ts_metadata.json",
+   "sha256": "645f3efa0c9cb6f39b08dda214e1f41c8c9ac2e692ca40fcc535107e734a601d",
+   "bytes": 623630,
+   "role": "candidate_metadata_cache_explore_ts_metadata"
+  },
+  {
+   "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/explore_ttr_metadata.json",
+   "sha256": "2ebabb2517c7d3c107f9ab633066d786bbe27aa651b9e09d24d69862534fa8b0",
+   "bytes": 430152,
+   "role": "candidate_metadata_cache_explore_ttr_metadata"
+  }
+ ],
+ "independence_audit": {
+  "candidate_roster_pdbs": 20,
+  "old31_unique_pdbs": 60,
+  "old31_pdb_overlap": [],
+  "domain_review_97_count": 97,
+  "domain_review_97_pdb_overlap": [],
+  "strict277_count": 277,
+  "strict277_pdb_overlap": [],
+  "all573_count": 573,
+  "all573_pdb_overlap": [],
+  "prior_alt_rows": 7233,
+  "prior_alt_unique_pdbs": 2179,
+  "prior_alt_pdb_overlap": [],
+  "prior_local_cif_files_scanned": 2487,
+  "prior_local_cif_unique_pdbs": 2413,
+  "prior_local_cif_pdb_overlap": [],
+  "prior_reference_fasta_sequences": 4775,
+  "prior_reference_fasta_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+  "old31_control_cif_files_resolved": 82,
+  "old31_control_sequences_hashed": 104,
+  "candidate_PDB_pair_overlap_with_old31_pairs": 0,
+  "old31_pair_count": 31,
+  "old31_pairs": [
+   {
+    "panel": "old13",
+    "pair_id": "P_01",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1A0J"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_02",
+    "query_pdb": "4DFR",
+    "reference_pdb": "1RX2"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_03",
+    "query_pdb": "1M17",
+    "reference_pdb": "4HJO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_04",
+    "query_pdb": "1HSG",
+    "reference_pdb": "4PHV"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_05",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1DWB"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_06",
+    "query_pdb": "1DWB",
+    "reference_pdb": "1F0R"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_01",
+    "query_pdb": "1STP",
+    "reference_pdb": "1MBN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_02",
+    "query_pdb": "1FKB",
+    "reference_pdb": "7TIM"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_03",
+    "query_pdb": "1RBP",
+    "reference_pdb": "1CYO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_04",
+    "query_pdb": "1GKY",
+    "reference_pdb": "1BLS"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_05",
+    "query_pdb": "1K3U",
+    "reference_pdb": "1AKE"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_06",
+    "query_pdb": "4MDH",
+    "reference_pdb": "1KZN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_07",
+    "query_pdb": "2BXD",
+    "reference_pdb": "2BXG"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_07",
+    "query_pdb": "1BN1",
+    "reference_pdb": "2H15"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_08",
+    "query_pdb": "1U72",
+    "reference_pdb": "4M6J"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_09",
+    "query_pdb": "4EY6",
+    "reference_pdb": "4EY5"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_10",
+    "query_pdb": "1ATP",
+    "reference_pdb": "1Q8W"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_11",
+    "query_pdb": "1EC0",
+    "reference_pdb": "1HVR"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_08",
+    "query_pdb": "1A6M",
+    "reference_pdb": "1GX8"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_09",
+    "query_pdb": "1PRO",
+    "reference_pdb": "5CYT"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_10",
+    "query_pdb": "3CS9",
+    "reference_pdb": "1OPL"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_11",
+    "query_pdb": "1H9Z",
+    "reference_pdb": "1N5U"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_12",
+    "query_pdb": "1CIM",
+    "reference_pdb": "2WEJ"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_13",
+    "query_pdb": "1CX2",
+    "reference_pdb": "3LN1"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_14",
+    "query_pdb": "1D4S",
+    "reference_pdb": "1HXW"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_15",
+    "query_pdb": "1ERE",
+    "reference_pdb": "1ERR"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_12",
+    "query_pdb": "1HHO",
+    "reference_pdb": "1B8Y"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_13",
+    "query_pdb": "1H4W",
+    "reference_pdb": "2ZJM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_14",
+    "query_pdb": "1BZP",
+    "reference_pdb": "1S3V"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_15",
+    "query_pdb": "1HA2",
+    "reference_pdb": "2BXM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_16",
+    "query_pdb": "2BXC",
+    "reference_pdb": "2BXF"
+   }
+  ],
+  "forbidden_observed_case_ids_not_reused": [
+   "N_15",
+   "P_09",
+   "P_15",
+   "P_02"
+  ],
+  "old_failures_preserved": [
+   "P_02",
+   "P_03",
+   "N_10",
+   "N_15"
+  ]
+ },
+ "sequence_overlap_audit": {
+  "1AQW": {
+   "chain_id": "1AQW_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1AXW": {
+   "chain_id": "1AXW_A_264",
+   "length": 264,
+   "sha256_text": "ca530340b80f99c2e9a083fdc60f66eefcced0e6dfc0bd5cefb8d5d6453c1162",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1BIR": {
+   "chain_id": "1BIR_A_104",
+   "length": 104,
+   "sha256_text": "a03e85ba6dbb48d45e672273ba2ecd44f1cf3042bfa6da4390e099086ce00646",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1ETA": {
+   "chain_id": "1ETA_1_128",
+   "length": 128,
+   "sha256_text": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1F86": {
+   "chain_id": "1F86_A_115",
+   "length": 115,
+   "sha256_text": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1GSY": {
+   "chain_id": "1GSY_A_209",
+   "length": 209,
+   "sha256_text": "2c494dfcebb28c3c77a9a8eabcc634bb6d925ab4a0c676b56045d32c301fc15b",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1HK1": {
+   "chain_id": "1HK1_A_553",
+   "length": 553,
+   "sha256_text": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK2": {
+   "chain_id": "1HK2_A_560",
+   "length": 560,
+   "sha256_text": "3017d0177a6e87ee74d95df96705533c50fa00505fed45774b1ad07980776cc6",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK4": {
+   "chain_id": "1HK4_A_582",
+   "length": 582,
+   "sha256_text": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [
+    [
+     "2BXM",
+     "A",
+     582
+    ]
+   ],
+   "old31_control_exact_match_count": 1,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK5": {
+   "chain_id": "1HK5_A_582",
+   "length": 582,
+   "sha256_text": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1I0X": {
+   "chain_id": "1I0X_A_104",
+   "length": 104,
+   "sha256_text": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1KCE": {
+   "chain_id": "1KCE_A_264",
+   "length": 264,
+   "sha256_text": "2c4d822a2f8e83acc500f482e29d6244fd37c106af2938165d8ff3dc25caf531",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2BXK": {
+   "chain_id": "2BXK_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2BXQ": {
+   "chain_id": "2BXQ_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2VDB": {
+   "chain_id": "2VDB_A_574",
+   "length": 574,
+   "sha256_text": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4Z69": {
+   "chain_id": "4Z69_A_581",
+   "length": 581,
+   "sha256_text": "c9d4785b599fa34b84da22faf0f93935d6a0f4eac426002a3dec0f7e0e70ab0f",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4ZBQ": {
+   "chain_id": "4ZBQ_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4ZBR": {
+   "chain_id": "4ZBR_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "5DBY": {
+   "chain_id": "5DBY_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "6Y1E": {
+   "chain_id": "6Y1E_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  }
+ },
+ "ligand_overlap_audit": {
+  "panel_target_ccds": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "IMN",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "old31_target_ccds_by_panel": {
+   "old13": [
+    "815",
+    "AQ4",
+    "BEN",
+    "IBP",
+    "MK1",
+    "MTX",
+    "NAP",
+    "RWF",
+    "VAC"
+   ],
+   "new9": [
+    "A88",
+    "AL5",
+    "ATP",
+    "B19",
+    "BED",
+    "GNT",
+    "HEC",
+    "HEM",
+    "HUP",
+    "M77",
+    "MYR",
+    "NDP",
+    "NIL",
+    "RTL",
+    "RWF",
+    "XK2"
+   ],
+   "fresh9": [
+    "BEN",
+    "CEL",
+    "DZP",
+    "EST",
+    "F1M",
+    "FB2",
+    "HEM",
+    "IMN",
+    "IN7",
+    "P1Z",
+    "PTS",
+    "RAL",
+    "RIT",
+    "S58",
+    "SWF",
+    "TPV",
+    "TQD"
+   ]
+  },
+  "direct_target_ccd_overlap_with_old31": [
+   "IMN"
+  ],
+  "notes": [
+   "IMN is present in old observed N_15 (2BXM reference; 1HA2 SWF query) but the 2.5.4 pair P_07 uses distinct PDBs 2BXQ/2BXK and is pre-registered before outcome evaluation; report this explicit ligand overlap and do not claim ligand-level novelty.",
+   "All 17 pairs use PDBs absent from old 31 controls, 97 boundary cases, 277/573 sets and prior alt table/CIF inventories; sequence-level exact matches to prior pools are reported separately."
+  ]
+ },
+ "literature_overlap_audit": {
+  "1AQW": {
+   "pubmed_id": 9351803,
+   "citation_year": 1997,
+   "title": "GLUTATHIONE S-TRANSFERASE IN COMPLEX WITH GLUTATHIONE",
+   "citation_title": "Structures of class pi glutathione S-transferase from human placenta in complex with substrate, transition-state analogue and inhibitor."
+  },
+  "1AXW": {
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "E. COLI THYMIDYLATE SYNTHASE IN COMPLEX WITH METHOTREXATE (MTX) AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "Discovery of Thymidylate Synthase Inhibitors Using Flexible Docking and an Empirically Tuned Scoring Function"
+  },
+  "1BIR": {
+   "pubmed_id": 8844843,
+   "citation_year": 1996,
+   "title": "RIBONUCLEASE T1, PHE 100 TO ALA MUTANT COMPLEXED WITH 2' GMP",
+   "citation_title": "A catalytic function for the structurally conserved residue Phe 100 of ribonuclease T1."
+  },
+  "1ETA": {
+   "pubmed_id": 8428915,
+   "citation_year": 1993,
+   "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+   "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution."
+  },
+  "1F86": {
+   "pubmed_id": 11243784,
+   "citation_year": 2001,
+   "title": "TRANSTHYRETIN THR119MET PROTEIN STABILISATION",
+   "citation_title": "Transthyretin stability as a key factor in amyloidogenesis: X-ray analysis at atomic resolution."
+  },
+  "1GSY": {
+   "pubmed_id": 9677344,
+   "citation_year": 1998,
+   "title": "GLUTATHIONE S-TRANSFERASE YFYF, CLASS PI, COMPLEXED WITH GLUTATHIONE",
+   "citation_title": "The three-dimensional structure of a class-Pi glutathione S-transferase complexed with glutathione: the active-site hydration provides insights into the reaction mechanism."
+  },
+  "1HK1": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK2": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK4": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK5": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1I0X": {
+   "pubmed_id": 11453993,
+   "citation_year": 2001,
+   "title": "RIBONUCLEASE T1 IN COMPLEX WITH 2'GMP (FORM II CRYSTAL)",
+   "citation_title": "The contribution of metal ions to the conformational stability of ribonuclease T1: crystal versus solution."
+  },
+  "1KCE": {
+   "pubmed_id": 8973201,
+   "citation_year": 1996,
+   "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT E58Q IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "An essential role for water in an enzyme reaction mechanism: the crystal structure of the thymidylate synthase mutant E58Q."
+  },
+  "2BXK": {
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, azapropazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  "2BXQ": {
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, phenylbutazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  "2VDB": {
+   "pubmed_id": 18259051,
+   "citation_year": 2008,
+   "title": "Structure of human serum albumin with S-naproxen and the GA module",
+   "citation_title": "Structural Basis for the Binding of Naproxen to Human Serum Albumin in the Presence of Fatty Acids and the Ga Module."
+  },
+  "4Z69": {
+   "pubmed_id": 25958880,
+   "citation_year": 2015,
+   "title": "Human serum albumin complexed with palmitic acid and diclofenac",
+   "citation_title": "Structural basis of non-steroidal anti-inflammatory drug diclofenac binding to human serum albumin."
+  },
+  "4ZBQ": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "4ZBR": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac and Naproxen",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "5DBY": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in Complex with Diclofenac and Naproxen Obtained in Displacement Experiment",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "6Y1E": {
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Crystal structure of human glutathione transferase P1-1 (hGSTP1-1) that was co-crystallised in the presence of indanyloxyacetic acid-94 (IAA-94)",
+   "citation_title": "The interaction of IAA-94 with the soluble conformation of the CLIC1 protein and its structural homolog hGSTP1-1"
+  }
+ },
+ "forbidden_reuse_checks": {
+  "observed_failure_pair_ids_excluded_from_new_panel": [
+   "N_15",
+   "P_09",
+   "P_15",
+   "P_02"
+  ],
+  "old31_pair_intersection": [],
+  "old31_pdb_intersection": [],
+  "old31_accession_pair_overlap_count": 0,
+  "n_15_1HA2_2BXM_excluded": true,
+  "note": "New candidate PDBs are disjoint from old PDB rosters; IMN ligand class overlap is disclosed and not treated as independent ligand novelty."
+ },
+ "selection_protocol": {
+  "version": "1.0.0",
+  "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+  "independent_validation_scope": "new PDB structures and new query/reference pairs not present in old 31 controls or prior alternative/reference rosters; exploratory candidate discovery preceded pre-registration, but all candidate evaluation outcomes were uncomputed at freeze time.",
+  "selection_order": [
+   "1. Download/inspect public candidate structures in target families related to known control proteins (GST, RNase, TS, TTR, serum albumin) using local candidate CIF collection; no contact/alignment/overlap/RMSD evaluation was computed for candidate pairs before freeze.",
+   "2. Exclude any candidate PDB appearing in old 31 controls, 97 boundary cases, 277/573 sets, prior alt result table/CIF inventory, or prior reference FASTA (PDB-ID/sequence audit in independence_audit/sequence_overlap_audit).",
+   "3. Enumerate model0 non-void target-CCD sites using frozen Stage 2.5.3 parser/duplicate rules; record site keys, occupancy/altloc, annotations and primary heavy atom counts.",
+   "4. Choose 17 pairs (7 same-CCD multi-position positives including one annotation-selected positive, 3 single-position positives, 2 ambiguous-position pairs, 3 domain-aligned/pocket-discordant negatives, 2 nonhomolog negatives) using only structure identity/site annotations and target-CCD/group design, before any outcome computation.",
+   "5. Freeze this roster, expected calls, success rules, denominators, and evaluation protocol; commit this file alone before running the evaluator."
+  ],
+  "exclusions": {
+   "forbidden_reuse_cases": [
+    "N_15",
+    "P_09",
+    "P_15",
+    "P_02"
+   ],
+   "old_pdb_overlap_policy": "zero PDB-ID overlap with old31/97/277/573/prior alt/prior CIF inventory; any overlap would be dropped before freeze",
+   "pair_duplication_policy": "no pair duplicate allowed by unordered (query_pdb, reference_pdb, query_ccd, reference_ccd)",
+   "ligand_overlap_policy": "do not exclude based on ligand identity alone; document overlap and do not claim ligand novelty"
+  },
+  "expected_call_definitions": {
+   "SUPPORTED_DOMAIN_POCKET_OVERLAP": "frozen Stage 2.5.3 pair-level classification with strong domain support and pocket overlap >= .50",
+   "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": "frozen Stage 2.5.3 classification with strong domain support and pocket overlap < .20",
+   "NO_DOMAIN_HIT": "no domain-qualifying alignment hit; pair-level non-domain category",
+   "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": "deterministic position consensus differs (selected site-pair calls not unanimous); no post-hoc position selection",
+   "OTHER_UNKNOWN": "any frozen UNKNOWN_* status retained as failure/indeterminate and reported with reason"
+  },
+  "position_level_score": {
+   "contact_cutoff_angstrom": 5.0,
+   "pocket_radius_angstrom": 3.0,
+   "pocket_overlap_supported": 0.5,
+   "pocket_overlap_partial": 0.2,
+   "min_chain_alignment_fraction": 0.5,
+   "min_ca_rmsd_angstrom": 4.0,
+   "min_ca_within_5_fraction": 0.6,
+   "minimum_domain_aligned_residues": 50,
+   "mmseqs_min_fident": 0.3,
+   "mmseqs_no_identity_threshold_for_eval": "use pinned MMseqs2 alignment pre-screen and frozen Stage 2.5.3 classification unchanged; no threshold changes",
+   "primary_conformer_rule": "model0 only; heavy atoms occupancy > 0; altloc with highest summed heavy occupancy, tie lexicographic; all-zero occupancy preserved as UNKNOWN_ALL_ZERO_OCCUPANCY",
+   "duplicate_policy": "same-CCD model0 spatial duplicates >=80% smaller heavy atoms within 1.0 Å union-find collapsed to one physical site; report all flags"
+  },
+  "tie_and_ambiguity_rules": {
+   "site_selection": "unique physical site -> evaluate it; exactly one structurally annotated site among multiple -> evaluate every physical site and select annotated site for primary; otherwise evaluate all physical sites; no geometric/outcome tie-break.",
+   "cross_side_consensus": "if all selected site-pair calls are identical -> that call; if any differ -> UNKNOWN_AMBIGUOUS_LIGAND_POSITION; retain per-position calls all sites.",
+   "chain_pairing": "all self-mapped chains evaluated using frozen ranking; tied-best differing calls -> UNKNOWN_CHAIN_PAIRING_AMBIGUOUS unless frozen chain pair exists; report all candidates.",
+   "missing_data": "missing CIF = UNKNOWN_MISSING_COORDINATES; parse error = UNKNOWN_PARSE_FAILURE; no target ligand = UNKNOWN_NO_TARGET_LIGAND_POSITION; all-zero occupancy = UNKNOWN_ALL_ZERO_OCCUPANCY; no self-mapped chain = UNKNOWN_NO_POLYMER_CHAIN_SELF_MAP; ambiguous chain pairing = UNKNOWN_CHAIN_PAIRING_AMBIGUOUS."
+  },
+  "success_criteria": {
+   "denominator": "all 17 pre-registered pairs; primary denominator also all 7 same-CCD multi-position positive pairs; single-position controls 3; ambiguous 2; domain-discordant 3; nonhomolog 2.",
+   "overall_primary_gate": "all 17 pairs pass their pre-registered pair success rule (reported honestly; no replacement of failed pairs or threshold changes).",
+   "reporting": "report exact numerator/denominator per group and overall, full vs evaluable counts, all expected vs observed calls, all failures and UNKNOWN reasons.",
+   "sensitivity": "report strict exact-expected match and the pre-registered multi-position positive support rule separately so ambiguous positions are never treated as confirmed site matches."
+  },
+  "sample_size_limits": [
+   "Panel is a small curated 17-pair panel selected from 54 downloaded candidate CIFs; no statistical generalization beyond these target families/structures.",
+   "Panel composition is engineering-controlled (not a random sample); results are a pre-registered structural control audit, not population prevalence.",
+   "Some ligands/structures belong to related protein families represented in old controls; independence is structure/pair-level, and ligand IMN/CCD/sequence overlap is disclosed rather than excluded post hoc.",
+   "Outcome evaluation is deterministic frozen Stage 2.5.3 classification; uncertainty is limited to parser/chain alignment rules; no docking or model inference is performed."
+  ],
+  "model_chain_ligand_roster_fields": [
+   "pair_id",
+   "panel_id",
+   "query_pdb",
+   "reference_pdb",
+   "query_chain",
+   "reference_chain",
+   "query_target_ligand_ccd",
+   "reference_target_ligand_ccd",
+   "site_keys",
+   "annotation_site_ids"
+  ],
+  "w3_contract": {
+   "composite_pair_key": [
+    "panel_id",
+    "pair_id"
+   ],
+   "position_key": "site_key = pdb_id|model_index|auth_asym_id|label_asym_id|ccd|auth_seq_id|ins_code|altloc_set",
+   "required_columns": [
+    "panel_id",
+    "pair_id",
+    "pair_position_id",
+    "query_site_key",
+    "reference_site_key",
+    "query_pdb",
+    "reference_pdb",
+    "position_status",
+    "position_primary_call",
+    "position_observed_call",
+    "position_reason",
+    "pair_observed_call",
+    "gate_pass",
+    "frozen_baseline_preserved"
+   ],
+   "backward_compatibility": "never rewrite old 31-pair/22-row and fresh9 evidence; new rows only use panel_id prefix and extend schema; old evidence hashes must remain unchanged.",
+   "legacy_baseline_must_remain": [
+    "27/31 controls pass",
+    "P_02/P_03/N_10/N_15 failures",
+    "old 31-pair expected/observed calls"
+   ]
+  },
+  "no_post_hoc_policy": [
+   "No threshold, site-selection, classification, or denominator changes after result inspection.",
+   "No deletion/replacement of failed or UNKNOWN pairs; all outcomes reported.",
+   "No post-hoc choice among multiple ligand sites; all sites enumerated and consensus reported.",
+   "No unblinding-based re-selection of candidate panel before evaluator run; pre-registration commit+hash precedes evaluation."
+  ],
+  "pre_registration_checkpoint": {
+   "freeze_announcement": "All fields in this file are frozen before the evaluator is written/run for outcome metrics.",
+   "commit_required_before_evaluation": true,
+   "evaluation_started_before_commit": false
+  },
+  "reporting_requirements": [
+   "W3 report must state expected/observed calls, gate outcomes, full/evaluable denominators, per-position results, failures and UNKNOWN reasons, exact sequence/target/literature overlaps, and limitations.",
+   "Do not claim independent external replication or central acceptance; this is W2 independent-panel audit evidence for central review."
+  ]
+ },
+ "evaluation_protocol": {
+  "engine": "reuse frozen Stage 2.5.3 parser/site logic and Stage 2.5 old module evaluation functions; alignment via pinned MMseqs2 old pipeline on candidate full chain sequences",
+  "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+  "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+  "mmseqs_threads": 2,
+  "aligner": "frozen old module run_mmseqs_easy_search and extension logic; no parameters changed",
+  "site_evaluation": "for every pre-registered site pair on both sides, evaluate deterministic combination with frozen contact/domain/overlap classification; aggregate position and pair consensus exactly as frozen Stage2.5.3 rules",
+  "per_position_denominator": "every combinatorially enumerated pair of (query physical site, reference physical site) for each of the 17 frozen pairs; report all including non-contact/weak/unknown",
+  "pair_primary_denominator": "all 17 pre-registered pairs; all must be attempted and reported; expected-call gate checked with pre-registered rule",
+  "unknown_handling": "never drop UNKNOWN; preserve status/reason in position and pair tables; classify as not pass when expected explicit call is not observed",
+  "candidate_data_paths": {
+   "candidate_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif",
+   "candidate_chains_fasta": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/selection_cache/candidate_chains.fasta"
+  }
+ },
+ "no_post_hoc_rules": [
+  "No threshold, site-selection, classification, or denominator changes after result inspection.",
+  "No deletion/replacement of failed or UNKNOWN pairs; all outcomes reported.",
+  "No post-hoc choice among multiple ligand sites; all sites enumerated and consensus reported.",
+  "No unblinding-based re-selection of candidate panel before evaluator run; pre-registration commit+hash precedes evaluation."
+ ],
+ "expected_group_counts": {
+  "multi_position_positive_site_matched": 6,
+  "annotation_selected_unique_site_positive": 1,
+  "single_position_positive": 3,
+  "ambiguous_multi_position": 2,
+  "domain_matched_pocket_discordant_negative": 3,
+  "nonhomolog_negative": 2
+ }
+}
