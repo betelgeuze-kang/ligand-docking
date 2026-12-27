@@ -24,6 +24,7 @@ import io
 import json
 import math
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -2278,7 +2279,81 @@ def build_evidence(
     return evidence
 
 
-def verify_committed_evidence(output_dir: str | Path = DEFAULT_EVIDENCE_DIR) -> dict[str, Any]:
+def _render_expected_tsv_bytes(columns: Sequence[str], rows: Sequence[Mapping[str, Any]]) -> bytes:
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=list(columns), delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k: row.get(k) for k in columns})
+    return buf.getvalue().encode("utf-8")
+
+
+def _recompute_verification_context(w2_repo: str | Path) -> dict[str, Any]:
+    snapshot = load_panel_snapshot(w2_repo)
+    panel_audit = verify_panels(snapshot)
+    invariants = verify_w3_invariants()
+    roster_path = REPO_ROOT / EV_W3_252 / "early_candidates_293_corrected.tsv"
+    roster_bytes = roster_path.read_bytes()
+    _, roster_rows = parse_tsv(roster_bytes, "early_candidates_293_corrected.tsv")
+    roster_ids = sorted(r["pdb_id"] for r in roster_rows)
+    entrypoints = verify_existing_entrypoints(roster_ids)
+    real_dataset = dict(panel_audit)
+    real_dataset["target_set_sha256"] = canonical_sha256(roster_ids)
+    real_dataset["target_count"] = len(roster_ids)
+    real_dataset["synthetic_fixture"] = False
+    real_dataset["failure_ids"] = EXPECTED_FAILURES["combined_all_31"]
+    real_gate = evaluate_three_panel_approval_gate(real_dataset)
+    synthetic = build_synthetic_positive_fixture()
+    real_with_fake_gate = evaluate_three_panel_approval_gate(
+        real_dataset,
+        synthetic["approval_bundle"],
+        trusted_anchor=synthetic["trusted_anchor"],
+        allow_synthetic=True,
+    )
+    bools_only = {
+        "controls_complete": True,
+        "controls_pass": True,
+        "pocket_verification_complete": True,
+        "pocket_verification_pass": True,
+        "central_approval_received": True,
+        "new_criterion_application_authorized": True,
+    }
+    bool_gate = evaluate_three_panel_approval_gate(
+        synthetic["dataset"], bools_only, trusted_anchor=bools_only, allow_synthetic=True
+    )
+    _require(real_gate["approved"] is False and real_gate["new_criterion_application_authorized"] is False
+             and real_gate["actual_control_failures"] == EXPECTED_FAILURES["combined_all_31"],
+             "recomputed real-data gate did not block on actual control failures")
+    _require(real_with_fake_gate["approved"] is False
+             and real_with_fake_gate["new_criterion_application_authorized"] is False,
+             "recomputed real data was authorized by system/synthetic approval")
+    _require(bool_gate["approved"] is False, "recomputed booleans-only approval was accepted")
+    return {
+        "snapshot": snapshot,
+        "panel_audit": panel_audit,
+        "invariants": invariants,
+        "roster_bytes": roster_bytes,
+        "roster_ids": roster_ids,
+        "entrypoints": entrypoints,
+        "real_gate": real_gate,
+        "bool_gate": bool_gate,
+        "synthetic": synthetic,
+    }
+
+
+def verify_committed_evidence(
+    output_dir: str | Path = DEFAULT_EVIDENCE_DIR,
+    *,
+    w2_repo: str | Path = DEFAULT_W2_REPO,
+) -> dict[str, Any]:
+    """Verify committed evidence by independent recomputation from pinned W2 objects.
+
+    The submitted JSON/TSV/MD/panel_hashes files are never trusted on their own
+    digests: every control row, panel summary, failure list, hash binding and
+    approval state is regenerated from the fixed W2 commits and preregistrations
+    and compared exactly. Any mutation, deletion, duplicate key, malformed value
+    or approval reuse fails closed with AuditError (CLI exit code 1).
+    """
     out_dir = Path(output_dir)
     json_path = out_dir / "three_panel_control_audit.json"
     md_path = out_dir / "three_panel_control_audit.md"
@@ -2286,52 +2361,255 @@ def verify_committed_evidence(output_dir: str | Path = DEFAULT_EVIDENCE_DIR) -> 
     hashes_path = out_dir / "panel_hashes.json"
     for p in (json_path, md_path, tsv_path, hashes_path):
         _require(p.is_file(), f"committed Stage 2.5.3 evidence missing: {p}")
-    evidence = json.loads(json_path.read_text(encoding="utf-8"))
-    _require(evidence.get("status") == "READY_FOR_CENTRAL_REVIEW", "committed evidence status altered")
     _require(json_path.stat().st_size < 2 * 1024 * 1024, "committed evidence JSON exceeds 2 MiB")
+    evidence = parse_json_bytes(json_path.read_bytes(), "three_panel_control_audit.json")
+    panel_hashes_loaded = parse_json_bytes(hashes_path.read_bytes(), "panel_hashes.json")
+    _require(isinstance(evidence, dict), "committed evidence JSON must be an object")
+    _require(isinstance(panel_hashes_loaded, dict), "committed panel_hashes.json must be an object")
+    required_top = {
+        "schema_id", "stage", "label", "status", "central_acceptance",
+        "protocol_reference", "target_set_binding", "non_sealing_guards",
+        "source_commits", "input_hashes", "manifest_verification",
+        "panel_summary", "control_ledger", "approval_verification",
+        "invariants", "blockers", "limitations", "outputs",
+    }
+    missing_top = sorted(required_top - set(evidence))
+    _require(not missing_top, f"committed evidence JSON missing required keys: {missing_top}")
+    for key in (
+        "protocol_reference", "target_set_binding", "non_sealing_guards",
+        "source_commits", "input_hashes", "manifest_verification",
+        "panel_summary", "control_ledger", "approval_verification",
+        "invariants", "outputs",
+    ):
+        _require(isinstance(evidence[key], dict), f"committed evidence {key} must be an object")
+    rows_in_json = evidence["control_ledger"].get("rows")
+    _require(isinstance(rows_in_json, list), "committed evidence control_ledger.rows must be a list")
+    outputs = evidence["outputs"]
+    _require(isinstance(outputs.get("ledger_tsv_sha256"), str)
+             and isinstance(outputs.get("panel_hashes_json_sha256"), str)
+             and isinstance(outputs.get("evidence_md_sha256"), str)
+             and isinstance(evidence["control_ledger"].get("ledger_tsv_sha256"), str),
+             "committed evidence output hashes missing or malformed")
+    _require(evidence.get("schema_id") == "betelgeuze.step11_stage2_5_3.w3.audit/1.0.0",
+             "committed evidence schema_id altered")
+    _require(evidence.get("stage") == "step11_stage2_5_3_w3"
+             and evidence.get("label") == "Stage 2.5.3 W3 31-pair three-panel control recomputation and central approval verifier",
+             "committed evidence stage/label altered")
+    _require(evidence.get("status") == "READY_FOR_CENTRAL_REVIEW", "committed evidence status altered")
+    _require(evidence.get("central_acceptance") == "SEPARATE_NOT_ASSUMED",
+             "committed evidence central_acceptance altered")
     _require(sha256_file(tsv_path) == evidence["control_ledger"]["ledger_tsv_sha256"],
              "committed ledger TSV SHA mismatch")
-    _require(sha256_file(hashes_path) == evidence["outputs"]["panel_hashes_json_sha256"],
+    _require(sha256_file(hashes_path) == outputs["panel_hashes_json_sha256"],
              "committed panel_hashes.json SHA mismatch")
-    _require(sha256_file(md_path) == evidence["outputs"]["evidence_md_sha256"],
+    _require(sha256_file(md_path) == outputs["evidence_md_sha256"],
              "committed evidence MD SHA mismatch")
-    _require(evidence["approval_verification"]["real_data_gate"]["approved"] is False,
-             "committed evidence wrongly authorizes real data")
-    _require(evidence["non_sealing_guards"]["G4_STATUS"] == "BLOCKED"
-             and evidence["non_sealing_guards"]["G6_STATUS"] == "BLOCKED"
-             and evidence["non_sealing_guards"]["STAGE2_TRAINING_AUTHORIZED"] is False
-             and evidence["non_sealing_guards"]["vault_sealed"] is False,
-             "committed evidence non-sealing guards altered")
-    _require(evidence["protocol_reference"]["protocol_sha256"] == PROTOCOL_SHA256
-             and evidence["protocol_reference"]["official_K_preserved"] == 101
-             and evidence["protocol_reference"]["new_criterion_application_authorized"] is False
-             and evidence["non_sealing_guards"]["official_K_preserved"] == 101
-             and evidence["non_sealing_guards"]["real_approval_issued"] is False
-             and all(v is False for v in evidence["non_sealing_guards"]["claim_flags"].values()),
-             "committed evidence official K or non-sealing claim flags altered")
-    roster_path = REPO_ROOT / EV_W3_252 / "early_candidates_293_corrected.tsv"
-    roster_bytes = roster_path.read_bytes()
-    _, roster_rows = parse_tsv(roster_bytes, "early_candidates_293_corrected.tsv")
-    roster_ids = sorted(r["pdb_id"] for r in roster_rows)
-    binding = evidence["target_set_binding"]
-    _require(len(roster_ids) == 293 and binding["roster_count"] == 293
-             and binding["roster_file_sha256"] == sha256_bytes(roster_bytes)
-             and binding["roster_canonical_ids_sha256"] == canonical_sha256(roster_ids)
-             and binding["protocol_sha256"] == PROTOCOL_SHA256
-             and binding["central_approval_evidence_status"] == "ABSENT"
-             and binding["central_approval_file_emitted"] is False,
+
+    ctx = _recompute_verification_context(w2_repo)
+    pa = ctx["panel_audit"]
+    inv = ctx["invariants"]
+    roster_ids = ctx["roster_ids"]
+    roster_bytes = ctx["roster_bytes"]
+    entrypoints = ctx["entrypoints"]
+    synthetic = ctx["synthetic"]
+    expected_guards = {
+        "G4_STATUS": "BLOCKED",
+        "G6_STATUS": "BLOCKED",
+        "STAGE2_TRAINING_AUTHORIZED": False,
+        "vault_sealed": False,
+        "locked_v1_exists": (REPO_ROOT / "locked_v1").exists(),
+        "official_K_preserved": 101,
+        "new_criterion_applied": False,
+        "new_criterion_application_authorized": False,
+        "sealing_allowed": False,
+        "training_allowed": False,
+        "inference_allowed": False,
+        "docking_allowed": False,
+        "official_K_change_allowed": False,
+        "real_approval_issued": False,
+        "claim_flags": {
+            "sealing_allowed": False,
+            "training_allowed": False,
+            "inference_allowed": False,
+            "docking_allowed": False,
+            "official_K_change_allowed": False,
+        },
+        "purpose": "w3_pre_review_recomputation_and_approval_gate_only_not_admission",
+    }
+    _require(not (REPO_ROOT / "locked_v1").exists(), "locked_v1 must remain absent")
+    _require(evidence["non_sealing_guards"] == expected_guards,
+             "committed non-sealing guards altered: mismatch with expected non-sealing invariants")
+    expected_protocol_reference = {
+        "protocol": "SEALED_R5_PROTOCOL_V2_2.md",
+        "protocol_version": "2.2-frozen",
+        "protocol_sha256": PROTOCOL_SHA256,
+        "official_K_preserved": 101,
+        "official_K_changed": False,
+        "new_criterion_applied": False,
+        "new_criterion_application_authorized": False,
+    }
+    _require(evidence["protocol_reference"] == expected_protocol_reference,
+             "committed protocol reference altered")
+    expected_binding = {
+        "roster_count": len(roster_ids),
+        "roster_file_sha256": sha256_bytes(roster_bytes),
+        "roster_canonical_ids_sha256": canonical_sha256(roster_ids),
+        "four_hp7_excluded_unknown": True,
+        "protocol_sha256": PROTOCOL_SHA256,
+        "central_approval_evidence_status": "ABSENT",
+        "central_approval_file_emitted": False,
+    }
+    _require(len(roster_ids) == 293 and evidence["target_set_binding"] == expected_binding,
              "committed evidence target/protocol binding altered")
-    followup = evidence["input_hashes"]["followup_tables"]
-    _require(followup["updated_case_results"]["rows"] == 97
-             and followup["updated_hit_calls"]["rows"] == 431
-             and followup["updated_cluster_results"]["rows"] == 53
-             and followup["updated_case_results"]["sha256"]
-             == "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5"
-             and followup["updated_hit_calls"]["sha256"]
-             == "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
-             and followup["updated_cluster_results"]["sha256"]
-             == "ff5b90623c6bfe991b245b5e2615d4915090b811d15edb680c7b539d08d324a0",
-             "committed followup 97/431/53 table binding altered")
+    _require(evidence["source_commits"] == pa["source_commits"],
+             "committed source_commits altered")
+    expected_followup = pa["followup_tables"]
+    _require(expected_followup["updated_case_results"]["rows"] == 97
+             and expected_followup["updated_hit_calls"]["rows"] == 431
+             and expected_followup["updated_cluster_results"]["rows"] == 53,
+             "recomputed followup table counts 97/431/53 mismatch")
+    expected_input_hashes = {
+        "panel_hashes": pa["panel_hashes"],
+        "followup_tables": expected_followup,
+        "registry_sha256": pa["registry_sha256"],
+        "denominators_sha256": pa["denominators_sha256"],
+        "fresh_summary_sha256": pa["fresh_summary_sha256"],
+        "fresh_pocket_summary_sha256": ctx["snapshot"]["files"]["fresh_pocket_summary"]["expected_sha256"],
+        "manifest_sha256": pa["manifest_verification"]["manifest_sha256"],
+        "w3_252_evidence_sha256": inv["prior_files_sha256"],
+    }
+    _require(evidence["input_hashes"] == expected_input_hashes,
+             "committed input hashes altered: mismatch with pinned W2 commits and tables")
+    expected_manifest = {
+        k: v for k, v in pa["manifest_verification"].items() if k != "entries_by_path"
+    }
+    _require(evidence["manifest_verification"] == expected_manifest,
+             "committed manifest verification altered")
+    expected_panel_summary = {
+        "panels": pa["panels"],
+        "combined": pa["combined"],
+        "by_group_all": pa["by_group_all"],
+        "all_31_pairs_explicitly_combined_by_composite_key": True,
+        "old_22_reported_separately_not_double_counted": True,
+        "new_panel_required_for_approval": True,
+        "panel_denominators_preserved": True,
+    }
+    _require(evidence["panel_summary"] == expected_panel_summary,
+             "committed panel summary altered: does not match independently recomputed 11/13, 8/9, 8/9")
+    expected_tsv_bytes = _render_expected_tsv_bytes(pa["ledger_columns"], pa["ledger_export"])
+    expected_tsv_sha = sha256_bytes(expected_tsv_bytes)
+    _require(tsv_path.read_bytes() == expected_tsv_bytes,
+             "committed ledger TSV SHA mismatch or bytes do not match recomputed 31-row ledger")
+    expected_control_ledger = {
+        "row_count": 31,
+        "columns": pa["ledger_columns"],
+        "canonical_sha256": pa["ledger_canonical_sha256"],
+        "ledger_canonical_sha256": pa["ledger_canonical_sha256"],
+        "ledger_tsv_sha256": expected_tsv_sha,
+        "rows": pa["ledger_export"],
+        "failure_diagnostics": pa["failure_diagnostics"],
+        "failures_vs_missing_inputs": pa["failures_vs_missing_inputs"],
+        "n15_alternate_position": pa["n15_alternate_position"],
+    }
+    _require(evidence["control_ledger"] == expected_control_ledger,
+             "committed control ledger altered: JSON rows/counts/hashes do not match independently recomputed 31-row ledger")
+    fields, tsv_rows = parse_tsv(tsv_path.read_bytes(), "committed ledger TSV")
+    _require(fields == pa["ledger_columns"], "committed ledger TSV columns altered")
+    _require(len(tsv_rows) == 31, "committed ledger TSV must contain exactly 31 rows")
+    _require(len({r["control_uid"] for r in tsv_rows}) == 31
+             and len({(r["panel_id"], r["pair_id"]) for r in tsv_rows}) == 31,
+             "committed ledger TSV duplicate or missing composite key")
+    expected_tsv_rows = [
+        {c: "" if row.get(c) is None else str(row.get(c)) for c in pa["ledger_columns"]}
+        for row in pa["ledger_export"]
+    ]
+    _require(tsv_rows == expected_tsv_rows,
+             "committed ledger TSV rows altered: values or composite keys differ from recomputed ledger")
+    _require(evidence["control_ledger"]["rows"] == pa["ledger_export"],
+             "committed control ledger JSON rows altered")
+    expected_panel_hashes_payload = {
+        "schema_id": "betelgeuze.step11_stage2_5_3.w3.panel_hashes/1.0.0",
+        "protocol_sha256": PROTOCOL_SHA256,
+        "source_commits": pa["source_commits"],
+        "panel_hashes": pa["panel_hashes"],
+        "followup_tables": pa["followup_tables"],
+        "target_set_sha256": canonical_sha256(roster_ids),
+        "registry_sha256": pa["registry_sha256"],
+        "denominators_sha256": pa["denominators_sha256"],
+        "fresh_summary_sha256": pa["fresh_summary_sha256"],
+        "manifest_sha256": pa["manifest_verification"]["manifest_sha256"],
+        "manifest_verification": expected_manifest,
+        "w3_252_evidence_sha256": inv["prior_files_sha256"],
+    }
+    _require(panel_hashes_loaded == expected_panel_hashes_payload,
+             "committed panel_hashes.json altered: does not match independently recomputed hashes")
+    expected_panel_hashes_bytes = (
+        json.dumps(expected_panel_hashes_payload, indent=2, sort_keys=True) + "\n"
+    ).encode("utf-8")
+    _require(hashes_path.read_bytes() == expected_panel_hashes_bytes,
+             "committed panel_hashes.json bytes altered")
+    expected_approval = {
+        "schema_id": APPROVAL_SCHEMA_ID,
+        "production_policy_allows_synthetic": False,
+        "real_data_gate": ctx["real_gate"],
+        "real_data_gate_with_any_supplied_bundle_remains_blocked": True,
+        "booleans_only_approval_rejected": ctx["bool_gate"],
+        "actual_control_failures_vs_missing_approval_distinguished": True,
+        "failure_classes": {
+            "actual_control_failures": ["P_02", "P_03", "N_10", "N_15"],
+            "missing_panel_inputs": [],
+            "missing_central_approval": True,
+            "tampering_duplicate_id_swap_mixed_version_hash_mismatch_reuse": "FAIL_CLOSED",
+        },
+        "synthetic_positive_fixture": {
+            "isolated_from_real_w2_evidence": True,
+            "positive_status": synthetic["positive_gate"]["status"],
+            "positive_approved": synthetic["positive_gate"]["approved"],
+            "positive_scope": synthetic["positive_gate"],
+            "production_rejection_status": synthetic["production_rejection_gate"]["status"],
+            "production_rejection_approved": synthetic["production_rejection_gate"]["approved"],
+            "replay_rejected": synthetic["replay_gate"]["approved"] is False,
+            "missing_approval_blocked": synthetic["missing_approval_gate"]["approved"] is False,
+            "trusted_anchor_sha256": synthetic["trusted_anchor_sha256"],
+        },
+        "real_approval_issued": False,
+        "official_approval_file_written": False,
+        "single_use_nonce_ledger_supported": True,
+    }
+    _require(evidence["approval_verification"] == expected_approval,
+             "committed approval verification altered: does not match independently recomputed approval gate")
+    expected_invariants = {
+        **inv,
+        "existing_entrypoints_approval_consistency": entrypoints,
+        "two_existing_w3_entrypoints_same_approval_state": entrypoints["all_identical_blocked"],
+    }
+    _require(evidence["invariants"] == expected_invariants,
+             "committed W3 invariants altered: does not match recomputed 293/219/198/51/37/82 invariants")
+    expected_blockers = [
+        "ACTUAL_CONTROL_FAILURES:P_02,P_03,N_10,N_15",
+        "OLD_W2_CONTROLS_FAILED_11_OF_13_P_02_P_03",
+        "FOLLOWUP_W2_CONTROLS_FAILED_8_OF_9_N_10",
+        "FRESH_W2_CONTROLS_FAILED_8_OF_9_N_15",
+        "CENTRAL_APPROVAL_ABSENT_AND_NOT_ISSUED_BY_W3",
+        "OFFICIAL_K_101_PRESERVED_NEW_CRITERION_NOT_APPLIED",
+    ]
+    expected_limitations = [
+        "No official central approval was generated or consumed; real evidence remains blocked.",
+        "27/31 is technical reporting only; any failure blocks the approval gate.",
+        "N_15 alternate position overlap 0 is diagnostic only and cannot substitute the registered failure.",
+        "Fresh W2 workstream completion is not waited on or assumed beyond the three pinned commits.",
+    ]
+    _require(evidence["blockers"] == expected_blockers, "committed blockers altered")
+    _require(evidence["limitations"] == expected_limitations, "committed limitations altered")
+    _require(outputs.get("ledger_tsv_sha256") == expected_tsv_sha,
+             "committed evidence outputs ledger_tsv_sha256 altered")
+    _require(outputs.get("panel_hashes_json_sha256") == sha256_bytes(expected_panel_hashes_bytes),
+             "committed evidence outputs panel_hashes_json_sha256 altered")
+    expected_md = _render_markdown(evidence)
+    _require(md_path.read_text(encoding="utf-8") == expected_md,
+             "committed evidence MD altered: does not match canonical rendered evidence")
+    _require(outputs.get("evidence_md_sha256") == sha256_bytes(expected_md.encode("utf-8")),
+             "committed evidence outputs evidence_md_sha256 altered")
     _require(evidence["approval_verification"]["real_data_gate"]["approved"] is False
              and evidence["approval_verification"]["real_data_gate"]["new_criterion_application_authorized"] is False
              and evidence["approval_verification"]["real_approval_issued"] is False
@@ -2349,7 +2627,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--w2-repo", default=str(DEFAULT_W2_REPO))
     args = parser.parse_args(argv)
     if args.verify_only:
-        evidence = verify_committed_evidence(args.output_dir)
+        try:
+            evidence = verify_committed_evidence(args.output_dir, w2_repo=args.w2_repo)
+        except AuditError as exc:
+            print(f"AuditError: {exc}", file=sys.stderr)
+            return 1
         evidence_json_path = Path(args.output_dir) / "three_panel_control_audit.json"
         print(json.dumps({
             "status": evidence["status"],

@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "bytes": 5062,
+      "name": "counterexample_ledger.tsv",
+      "sha256": "c0998ec245804307a27bbc790e0cbbc263ff45c6097ff0e904359f9dd42440f8"
+    },
+    {
+      "bytes": 19449,
+      "name": "position_link_table.tsv",
+      "sha256": "710d743111bf1b12b3c3d2ddca540150eccb7ec69da720fa8d9ea0a543d03ac8"
+    },
+    {
+      "bytes": 107391,
+      "name": "position_uncertainty_audit.json",
+      "sha256": "6508f832765422b3c0ee22cf69b41e90dcb6a7b99e1da42a0ea1e01490526e3f"
+    },
+    {
+      "bytes": 3447,
+      "name": "position_uncertainty_audit.md",
+      "sha256": "2d509e0822151159a2821de6d45dd5a05a9262119b6edf02fafba6a496f34e7b"
+    }
+  ],
+  "schema_id": "betelgeuze.step11_stage2_5_4.w3.sha256_manifest/1.0.0",
+  "self_excluded": true
+}
