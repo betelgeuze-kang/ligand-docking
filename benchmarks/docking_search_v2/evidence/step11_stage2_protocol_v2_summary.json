@@ -156,8 +156,8 @@
     },
     "w3_p4_audit_json": {
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w3_p4_corpus_audit.json",
-      "bytes": 175768,
-      "sha256": "44cc8e19356369bfd5e4100bbee69436089a6fa0ca74122bd4495fabe2be6022"
+      "bytes": 175741,
+      "sha256": "422e943d66e5e1b8e5346ed7a19e47088e15247e6cbed3c02114ca486346f6ed"
     },
     "v1_preregistration_md_untouched": {
       "path": "docs/protocols/SEALED_R5_PREREGISTRATION.md",
@@ -167,7 +167,7 @@
     "v2_preregistration_md_synced": {
       "path": "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
       "bytes": 58099,
-      "sha256": "d098d7bebc26e5ed989f60a45ac45f0161657f6d545060708788854fe4360a8c"
+      "sha256": "2654269a6fe06a42503c4c4d9993042898239c9c5483706500d1cf0af7740cba"
     }
   },
   "w2_mcnemar_mde_80pct_d0_25_pp": {

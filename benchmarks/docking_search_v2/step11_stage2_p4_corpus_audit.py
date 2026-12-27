@@ -1115,6 +1115,8 @@ def compute_sequence_similarity_summary(
     eval_seq_to_pdbs: Mapping[str, set[str]],
     cohort_order: Sequence[str] = EVAL_COHORT_ORDER,
     *,
+    eval_seq_to_cohort_pdbs: Mapping[str, Mapping[str, set[str]]] | None = None,
+    cohort_to_eval_pdbs: Mapping[str, set[str]] | None = None,
     top_k: int = 20,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     metric_names = tuple(SEQ_METRIC_DEFINITIONS)
@@ -1214,11 +1216,23 @@ def compute_sequence_similarity_summary(
             for cohort in cohorts:
                 if cohort not in per_cohort:
                     continue
+                if eval_seq_to_cohort_pdbs is not None:
+                    cohort_eval_pdbs = set(
+                        eval_seq_to_cohort_pdbs.get(target, {}).get(
+                            cohort, set()
+                        )
+                    )
+                elif cohort_to_eval_pdbs is not None:
+                    cohort_eval_pdbs = eval_pdbs & set(
+                        cohort_to_eval_pdbs.get(cohort, set())
+                    )
+                else:
+                    cohort_eval_pdbs = eval_pdbs
                 c = per_cohort[cohort][metric]
                 c["train_pdbs"].update(train_pdbs)
                 c["train_sequences"].add(query)
                 c["eval_sequences"].add(target)
-                c["eval_pdbs"].update(eval_pdbs)
+                c["eval_pdbs"].update(cohort_eval_pdbs)
                 c["hit_rows"] += 1
                 c["max_fident"] = (
                     fident
@@ -2536,6 +2550,9 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
             seq_text_by_id[seq_id] = str(seq_text).strip().upper()
     eval_seq_to_cohorts: dict[str, set[str]] = collections.defaultdict(set)
     eval_seq_to_pdbs: dict[str, set[str]] = collections.defaultdict(set)
+    eval_seq_to_cohort_pdbs: dict[str, dict[str, set[str]]] = (
+        collections.defaultdict(lambda: collections.defaultdict(set))
+    )
     for cohort in EVAL_COHORT_ORDER:
         info = eval_cohorts[cohort]
         if info["missing_sequence_pdbs"]:
@@ -2550,6 +2567,7 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
                 seq_id = f"ev_{h}"
                 eval_seq_to_cohorts[seq_id].add(cohort)
                 eval_seq_to_pdbs[seq_id].add(pdb)
+                eval_seq_to_cohort_pdbs[seq_id][cohort].add(pdb)
                 if seq_id in seq_text_by_id and seq_text_by_id[seq_id] != seq_upper:
                     raise RuntimeError(f"sequence text mismatch for {seq_id}")
                 seq_text_by_id[seq_id] = seq_upper
@@ -2595,7 +2613,16 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
         eval_seq_to_cohorts,
         eval_seq_to_pdbs,
         EVAL_COHORT_ORDER,
+        eval_seq_to_cohort_pdbs=eval_seq_to_cohort_pdbs,
     )
+    for cohort in EVAL_COHORT_ORDER:
+        cohort_size = len(eval_cohorts[cohort]["pdbs"])
+        for metric, mstats in seq_summary["per_cohort"][cohort].items():
+            if mstats["eval_pdbs_hit"] > cohort_size:
+                raise RuntimeError(
+                    f"per-cohort eval_pdbs_hit {mstats['eval_pdbs_hit']} "
+                    f"exceeds cohort size {cohort_size} for {cohort}/{metric}"
+                )
     seq_summary["mmseqs_search_provenance"] = {
         "schema": search_meta["schema"],
         "provenance": search_meta["provenance"],

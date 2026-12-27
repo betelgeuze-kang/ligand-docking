@@ -355,11 +355,13 @@ def exact_mcnemar_two_sided_p(n_b_only: int, n_s_only: int) -> float:
     if n == 0:
         return 1.0
     k = min(b, c)
-    if n <= 2000:
+    if n <= 1000:
         tail = sum(math.comb(n, i) for i in range(k + 1))
         p_value = (2.0 * tail) / (1 << n)
         return min(1.0, max(0.0, float(p_value)))
     log_tail = _log_binomial_tail_sum(n, k)
+    if log_tail < -745.0:
+        return 0.0
     return min(1.0, 2.0 * math.exp(log_tail))
 
 
@@ -443,8 +445,9 @@ def _binomial_cdf_le(m: int, k: int, p: float) -> float:
         return 1.0
     if p >= 1.0:
         return 0.0
-    if m <= 2000:
-        term = (1.0 - p) ** m
+    log_p0 = float(m) * math.log1p(-p)
+    if m <= 500 and log_p0 > -700.0:
+        term = math.exp(log_p0)
         total = 0.0
         ratio = p / (1.0 - p)
         for i in range(k + 1):
@@ -452,7 +455,7 @@ def _binomial_cdf_le(m: int, k: int, p: float) -> float:
             if i < k:
                 term *= ((m - i) / (i + 1)) * ratio
         return min(1.0, max(0.0, total))
-    log_term = float(m) * math.log1p(-p)
+    log_term = log_p0
     log_sum = log_term
     log_ratio = math.log(p) - math.log1p(-p)
     for i in range(k):
@@ -465,21 +468,43 @@ def _binomial_cdf_le(m: int, k: int, p: float) -> float:
     return min(1.0, max(0.0, math.exp(log_sum)))
 
 
-@functools.lru_cache(maxsize=1024)
+@functools.lru_cache(maxsize=4096)
 def _mcnemar_rejection_max_low(m: int, alpha: float) -> int:
     """Largest k <= m//2 rejected by exact two-sided McNemar at alpha."""
     if m <= 0:
         return -1
-    lo, hi = 0, m // 2
+    half = m // 2
+    threshold = (alpha + 1e-12) * 0.5
+    if threshold <= 0.0:
+        return -1
+    if m <= 1000:
+        limit = threshold * float(1 << m)
+        term = 1
+        cum = 1
+        best = -1
+        for k in range(half + 1):
+            if k > 0:
+                term = (term * (m - k + 1)) // k
+                cum += term
+            if float(cum) <= limit:
+                best = k
+            else:
+                break
+        return best
+    log_limit = math.log(threshold)
+    log_term = -float(m) * math.log(2.0)
+    log_cum = log_term
     best = -1
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        p_value = exact_mcnemar_two_sided_p(mid, m - mid)
-        if p_value <= alpha + 1e-12:
-            best = mid
-            lo = mid + 1
+    for k in range(half + 1):
+        if k > 0:
+            log_term += math.log(m - k + 1) - math.log(k)
+            hi = max(log_cum, log_term)
+            lo = min(log_cum, log_term)
+            log_cum = hi + math.log1p(math.exp(lo - hi))
+        if log_cum <= log_limit:
+            best = k
         else:
-            hi = mid - 1
+            break
     return best
 
 
@@ -688,22 +713,27 @@ def _mcnemar_rejection_bounds(
 def _binomial_distribution_probabilities(
     n: int, p: float
 ) -> list[float]:
-    """Exact pmf ``P(X = m)`` for X ~ Binomial(n, p), m=0..n."""
+    """Exact pmf ``P(X = m)`` for X ~ Binomial(n, p), m=0..n (log-space)."""
     if n < 0:
         raise ValueError("n must be non-negative")
     if p <= 0.0:
         return [1.0] + [0.0] * n
     if p >= 1.0:
         return [0.0] * n + [1.0]
-    one_minus_p = 1.0 - p
-    return [
-        float(
-            math.comb(n, m)
-            * (p**m)
-            * (one_minus_p ** (n - m))
+    log_p = math.log(p)
+    log_1mp = math.log1p(-p)
+    lgamma_n1 = math.lgamma(n + 1)
+    probs: list[float] = []
+    for m in range(n + 1):
+        log_pmf = (
+            lgamma_n1
+            - math.lgamma(m + 1)
+            - math.lgamma(n - m + 1)
+            + m * log_p
+            + (n - m) * log_1mp
         )
-        for m in range(n + 1)
-    ]
+        probs.append(0.0 if log_pmf < -745.0 else math.exp(log_pmf))
+    return probs
 
 
 def _unconditional_power_core(
@@ -712,7 +742,7 @@ def _unconditional_power_core(
     delta: float,
     alpha: float,
     m_probabilities: Sequence[float],
-    rejection_bounds: Sequence[int],
+    rejection_bounds: Sequence[int] | None = None,
 ) -> float:
     p_b_given_m = 0.5 + delta / (2.0 * discordance_rate)
     p_b_given_m = min(1.0, max(0.0, p_b_given_m))
@@ -721,7 +751,11 @@ def _unconditional_power_core(
         prob_m = float(m_probabilities[m])
         if prob_m == 0.0:
             continue
-        k_low = int(rejection_bounds[m])
+        k_low = (
+            int(rejection_bounds[m])
+            if rejection_bounds is not None
+            else _mcnemar_rejection_max_low(m, alpha)
+        )
         if k_low < 0:
             continue
         lower_tail = _binomial_cdf_le(m, k_low, p_b_given_m)
@@ -767,14 +801,13 @@ def exact_unconditional_mcnemar_power(
         raise ValueError("alpha must be a number in (0, 1)")
     n = int(n_clusters)
     m_probabilities = _binomial_distribution_probabilities(n, d)
-    rejection_bounds = _mcnemar_rejection_bounds(n, alpha_value)
     return _unconditional_power_core(
         n,
         d,
         delta_value,
         alpha_value,
         m_probabilities,
-        rejection_bounds,
+        None,
     )
 
 
@@ -784,7 +817,7 @@ def _solve_unconditional_delta_for_power(
     alpha: float,
     target_power: float,
     m_probabilities: Sequence[float],
-    rejection_bounds: Sequence[int],
+    rejection_bounds: Sequence[int] | None = None,
 ) -> float | None:
     def power_at(delta: float) -> float:
         return _unconditional_power_core(
@@ -824,7 +857,7 @@ def _compute_unconditional_mcnemar_cached(
     power_target = float(target_power)
     m_probabilities = _binomial_distribution_probabilities(n, d)
     total_m_probability = sum(m_probabilities)
-    rejection_bounds = _mcnemar_rejection_bounds(n, alpha_value)
+    rejection_bounds = None
     fixed_m = int(round(n * d))
     power_rows: list[dict[str, Any]] = []
     for delta_pp in DELTA_GRID_PERCENT_POINTS:

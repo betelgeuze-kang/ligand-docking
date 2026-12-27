@@ -2857,3 +2857,30 @@ def test_cli_main_writes_atomic_valid_json(tmp_path: Path) -> None:
     # Atomic writer leaves no temporary file behind.
     leftovers = list(tmp_path.glob(".*tmp*"))
     assert leftovers == []
+
+
+def test_large_cohort_exact_mcnemar_and_unconditional_power_overflow_safe() -> None:
+    """PR #655 Codex P2: large N > 1024 must not raise OverflowError."""
+    # exact_mcnemar_two_sided_p above 1,024 discordant pairs.
+    assert protocol.exact_mcnemar_two_sided_p(550, 550) == pytest.approx(1.0)
+    assert protocol.exact_mcnemar_two_sided_p(1000, 1000) == pytest.approx(1.0)
+    p_asym = protocol.exact_mcnemar_two_sided_p(400, 700)
+    assert 0.0 < p_asym < 1e-15
+
+    # Log-space binomial PMF above 1,024 trials sums to 1.0 without overflow.
+    pmf = protocol._binomial_distribution_probabilities(1100, 0.25)
+    assert len(pmf) == 1101
+    assert sum(pmf) == pytest.approx(1.0, abs=1e-9)
+
+    # Exact unconditional power at N=1100 and N=2000 (default d=0.25).
+    p_null = protocol.exact_unconditional_mcnemar_power(n_clusters=1100)
+    assert 0.0 < p_null <= 0.055
+    p_1100 = protocol.exact_unconditional_mcnemar_power(
+        n_clusters=1100, discordance_rate=0.25, delta=0.05
+    )
+    assert 0.85 < p_1100 < 0.99
+    p_2000 = protocol.exact_unconditional_mcnemar_power(
+        n_clusters=2000, discordance_rate=0.25, delta=0.05
+    )
+    assert p_2000 > p_1100
+    assert 0.98 < p_2000 <= 1.0

@@ -1937,3 +1937,60 @@ def test_local_audit_recompute_matches_committed_evidence(monkeypatch):
             assert ev == cm, key
         else:
             assert evidence[key] == committed[key], key
+
+
+def test_sequence_summary_restricts_eval_pdbs_hit_to_current_cohort() -> None:
+    """PR #655 Codex P2: shared eval sequences must not inflate per-cohort eval_pdbs_hit."""
+    audit = _load_module()
+    hits = [
+        {
+            "query": "tr_1",
+            "target": "ev_shared",
+            "fident": 0.45,
+            "alnlen": 60,
+            "qlen": 120,
+            "tlen": 120,
+            "qstart": 1,
+            "qend": 60,
+            "tstart": 1,
+            "tend": 60,
+        }
+    ]
+    train_seq_to_pdbs = {"tr_1": {"t001"}}
+    eval_seq_to_cohorts = {"ev_shared": {"CASF-85", "PoseBusters-120"}}
+    eval_seq_to_pdbs = {"ev_shared": {"e_casf1", "e_pb1", "e_pb2"}}
+    eval_seq_to_cohort_pdbs = {
+        "ev_shared": {
+            "CASF-85": {"e_casf1"},
+            "PoseBusters-120": {"e_pb1", "e_pb2"},
+        }
+    }
+    summary, _ = audit.compute_sequence_similarity_summary(
+        hits,
+        train_seq_to_pdbs,
+        eval_seq_to_cohorts,
+        eval_seq_to_pdbs,
+        ("CASF-85", "PoseBusters-120"),
+        eval_seq_to_cohort_pdbs=eval_seq_to_cohort_pdbs,
+    )
+    assert summary["pooled"]["any_local_ge_0_30"]["eval_pdbs_hit"] == 3
+    assert summary["per_cohort"]["CASF-85"]["any_local_ge_0_30"]["eval_pdbs_hit"] == 1
+    assert summary["per_cohort"]["PoseBusters-120"]["any_local_ge_0_30"]["eval_pdbs_hit"] == 2
+
+
+def test_committed_w3_eval_pdbs_hit_never_exceeds_cohort_size() -> None:
+    """Committed per-cohort sequence eval_pdbs_hit must never exceed cohort cardinality."""
+    committed = json.loads(EVIDENCE_JSON.read_text(encoding="utf-8"))
+    cohort_sizes = {
+        "CASF-85": 85,
+        "PoseBusters-120": 120,
+        "PB-Unseen-100": 100,
+        "Sealed-R3-180": 180,
+        "Sealed-R4-Drug-120": 120,
+    }
+    per_cohort = committed["residual_sequence_similarity_audit"]["per_cohort"]
+    for cohort, max_size in cohort_sizes.items():
+        for metric, stats in per_cohort[cohort].items():
+            assert stats["eval_pdbs_hit"] <= max_size, (
+                f"{cohort}/{metric} eval_pdbs_hit={stats['eval_pdbs_hit']} > {max_size}"
+            )

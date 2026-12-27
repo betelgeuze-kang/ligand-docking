@@ -1,7 +1,7 @@
 {
   "schema_id": "betelgeuze.step11_stage2_w3_p4_corpus_audit/1.0.0",
   "stage": "STEP11_STAGE2_P4_CORPUS_RESIDUAL_LEAKAGE_AUDIT",
-  "generated_at_utc": "2026-12-27T02:26:28Z",
+  "generated_at_utc": "2026-12-27T03:20:29Z",
   "base_commit": "c4e2d263c9d88db1d0509fb85e7424ba37f46f72",
   "branch": "feat/step11-s2-w3-p4-corpus-audit-and-doc",
   "version": "v0.13.0-beta",
@@ -60,7 +60,7 @@
   "input_provenance": {
     "primary_inputs": {
       "stage1_5_train_purge_script": {
-        "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/step11_stage1_5_train_purge_and_g6_union.py",
+        "path": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/benchmarks/docking_search_v2/step11_stage1_5_train_purge_and_g6_union.py",
         "exists": true,
         "bytes": 188463,
         "sha256": "68cd28fef6da4089b4dc812fe6c06ff0c99c45c6ddc45c54ebdcd3a3edcdc84f"
@@ -4093,7 +4093,7 @@
           "train_pdbs_hit": 2420,
           "train_sequences_hit": 1657,
           "eval_sequences_hit": 68,
-          "eval_pdbs_hit": 91,
+          "eval_pdbs_hit": 85,
           "hit_rows": 4385,
           "max_fident": 1.0,
           "max_alnlen": 247
@@ -4102,7 +4102,7 @@
           "train_pdbs_hit": 221,
           "train_sequences_hit": 135,
           "eval_sequences_hit": 43,
-          "eval_pdbs_hit": 65,
+          "eval_pdbs_hit": 61,
           "hit_rows": 177,
           "max_fident": 0.596,
           "max_alnlen": 247
@@ -4120,7 +4120,7 @@
           "train_pdbs_hit": 50,
           "train_sequences_hit": 24,
           "eval_sequences_hit": 13,
-          "eval_pdbs_hit": 23,
+          "eval_pdbs_hit": 21,
           "hit_rows": 29,
           "max_fident": 0.6,
           "max_alnlen": 247
@@ -4131,7 +4131,7 @@
           "train_pdbs_hit": 3502,
           "train_sequences_hit": 2354,
           "eval_sequences_hit": 132,
-          "eval_pdbs_hit": 123,
+          "eval_pdbs_hit": 120,
           "hit_rows": 10092,
           "max_fident": 1.0,
           "max_alnlen": 302
@@ -4140,7 +4140,7 @@
           "train_pdbs_hit": 710,
           "train_sequences_hit": 456,
           "eval_sequences_hit": 108,
-          "eval_pdbs_hit": 108,
+          "eval_pdbs_hit": 106,
           "hit_rows": 564,
           "max_fident": 1.0,
           "max_alnlen": 302
@@ -4158,7 +4158,7 @@
           "train_pdbs_hit": 134,
           "train_sequences_hit": 59,
           "eval_sequences_hit": 29,
-          "eval_pdbs_hit": 29,
+          "eval_pdbs_hit": 28,
           "hit_rows": 86,
           "max_fident": 1.0,
           "max_alnlen": 302
@@ -4169,7 +4169,7 @@
           "train_pdbs_hit": 3406,
           "train_sequences_hit": 2277,
           "eval_sequences_hit": 112,
-          "eval_pdbs_hit": 105,
+          "eval_pdbs_hit": 100,
           "hit_rows": 8639,
           "max_fident": 1.0,
           "max_alnlen": 317
@@ -4178,7 +4178,7 @@
           "train_pdbs_hit": 660,
           "train_sequences_hit": 381,
           "eval_sequences_hit": 96,
-          "eval_pdbs_hit": 93,
+          "eval_pdbs_hit": 90,
           "hit_rows": 441,
           "max_fident": 0.981,
           "max_alnlen": 317
@@ -4196,7 +4196,7 @@
           "train_pdbs_hit": 108,
           "train_sequences_hit": 37,
           "eval_sequences_hit": 18,
-          "eval_pdbs_hit": 18,
+          "eval_pdbs_hit": 17,
           "hit_rows": 51,
           "max_fident": 0.981,
           "max_alnlen": 317
@@ -4207,7 +4207,7 @@
           "train_pdbs_hit": 3435,
           "train_sequences_hit": 2324,
           "eval_sequences_hit": 122,
-          "eval_pdbs_hit": 188,
+          "eval_pdbs_hit": 180,
           "hit_rows": 9670,
           "max_fident": 1.0,
           "max_alnlen": 289
@@ -4216,7 +4216,7 @@
           "train_pdbs_hit": 524,
           "train_sequences_hit": 374,
           "eval_sequences_hit": 96,
-          "eval_pdbs_hit": 135,
+          "eval_pdbs_hit": 129,
           "hit_rows": 438,
           "max_fident": 0.64,
           "max_alnlen": 289
@@ -4245,7 +4245,7 @@
           "train_pdbs_hit": 3088,
           "train_sequences_hit": 2069,
           "eval_sequences_hit": 103,
-          "eval_pdbs_hit": 128,
+          "eval_pdbs_hit": 120,
           "hit_rows": 8193,
           "max_fident": 1.0,
           "max_alnlen": 346
@@ -4254,7 +4254,7 @@
           "train_pdbs_hit": 439,
           "train_sequences_hit": 273,
           "eval_sequences_hit": 84,
-          "eval_pdbs_hit": 103,
+          "eval_pdbs_hit": 95,
           "hit_rows": 416,
           "max_fident": 1.0,
           "max_alnlen": 346

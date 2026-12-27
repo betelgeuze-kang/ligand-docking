@@ -386,7 +386,7 @@ Per-cohort residual ligand overlap on P4 survivors (train PDB counts; exact SMIL
 |---|---|---|
 | W1 multi-year feasibility (`2025` vs `2026` split, `2021–2025` calendar vs `2021–2026` snapshot, `rho`/`P(K>=100/120/150)`) | W1 | **SYNCED** (`ae8a49ca...`) |
 | W2 Stage 2.0.2 canonical `protocol_sha256` & conditional/unconditional exact McNemar MDE tables | W2 | **SYNCED** (`fd2f031a...`) |
-| W3 Stage 2.0.1 P5b residual-leakage deep audit + P4/P5 & 15 unknown-role pair audit | W3 | **SYNCED** (`44cc8e19...`) |
+| W3 Stage 2.0.1 P5b residual-leakage deep audit + P4/P5 & 15 unknown-role pair audit | W3 | **SYNCED** (`422e943d...`) |
 | Owner policy decision on `>= 150` gap (pre-2021 cutoff vs `2021` `>=100` target vs `verified_g4_scope` / homomer rule) & Protocol v2 sign-off | Owner | **PENDING** |
 | Sealed-R5 Lock-1 build & freeze | Authorized Stage-2 execution (not started) | **BLOCKED / NOT RUN** |
 | Cross-leakage gate vs clean training corpus (`P4`/`P5b`) | Post-Lock-1 gate (not started) | **BLOCKED / NOT RUN** |
