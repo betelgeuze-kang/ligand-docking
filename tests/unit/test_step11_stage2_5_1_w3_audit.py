@@ -475,3 +475,162 @@ def test_committed_stage251_evidence_is_non_sealing_and_separates_counts():
     assert guards["G4_STATUS"] == "BLOCKED"
     assert guards["G6_STATUS"] == "BLOCKED"
     assert all(value is False for value in guards["claim_flags"].values())
+
+
+def test_prior_clear_requires_three_explicit_false_flags_and_excludes_short_hold():
+    base = {
+        "diagnostic_sequence_exclusion": False,
+        "diagnostic_short_hold": True,
+        "diagnostic_ligand_exclusion": False,
+    }
+    flags = audit._prior_clear_flags(base, base, "3AJK")
+    assert flags["diagnostic_short_hold"] is True
+    # Legacy formula (only sequence+ligand) wrongly returned True for 21 rows.
+    assert not (
+        (not flags["diagnostic_sequence_exclusion"])
+        and (not flags["diagnostic_short_hold"])
+        and (not flags["diagnostic_ligand_exclusion"])
+    )
+    missing = {
+        "diagnostic_sequence_exclusion": False,
+        "diagnostic_ligand_exclusion": False,
+    }
+    with pytest.raises(audit.ApprovalGateError):
+        audit._prior_clear_flags(missing, missing, "3AJK")
+    invalid = dict(base, diagnostic_short_hold="maybe")
+    with pytest.raises(audit.ApprovalGateError):
+        audit._prior_clear_flags(invalid, invalid, "3AJK")
+
+
+def test_prior_clear_ledger_rejects_duplicate_missing_and_inconsistent_flags():
+    prior = audit._verify_prior_inputs()
+    evidence = prior["evidence"]
+    roster_rows = prior["roster_rows"]
+    rows, flags = audit._validate_prior_clear_ledger(evidence, roster_rows)
+    assert len(rows) == 293 and len(flags) == 293
+    assert flags["3AJK"]["diagnostic_short_hold"] is True
+    assert flags["3AJK"]["diagnostic_sequence_exclusion"] is False
+    assert flags["3AJK"]["diagnostic_ligand_exclusion"] is False
+
+    duplicate = copy.deepcopy(evidence)
+    duplicate["candidate_results"][1]["pdb_id"] = duplicate[
+        "candidate_results"
+    ][0]["pdb_id"]
+    with pytest.raises(audit.ApprovalGateError):
+        audit._validate_prior_clear_ledger(duplicate, roster_rows)
+
+    missing = copy.deepcopy(evidence)
+    missing["candidate_results"].pop()
+    with pytest.raises(audit.ApprovalGateError):
+        audit._validate_prior_clear_ledger(missing, roster_rows)
+
+    bad_flag = copy.deepcopy(evidence)
+    for row in bad_flag["candidate_results"]:
+        if row["pdb_id"] == "3AJK":
+            row.pop("diagnostic_short_hold")
+    with pytest.raises(audit.ApprovalGateError):
+        audit._validate_prior_clear_ledger(bad_flag, roster_rows)
+
+    bad_roster = copy.deepcopy(roster_rows)
+    bad_roster[0]["diagnostic_short_hold"] = ""
+    with pytest.raises(audit.ApprovalGateError):
+        audit._validate_prior_clear_ledger(evidence, bad_roster)
+
+
+def test_corrected_stage252_evidence_counts_dual_w2_and_span_scenarios():
+    evidence_path = (
+        ROOT
+        / "benchmarks"
+        / "docking_search_v2"
+        / "evidence"
+        / "step11_stage2_5_2"
+        / "w3"
+        / "central_and_structure_audit.json"
+    )
+    if not evidence_path.is_file():
+        pytest.skip("Stage 2.5.2 evidence not generated yet")
+    assert evidence_path.stat().st_size < 2 * 1024 * 1024
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    correction = evidence["prior_clear_correction"]
+    counts = correction["counts"]
+    assert counts["legacy_reported_clear_219"] == 219
+    assert counts["corrected_clear_198"] == 198
+    assert counts["wrongly_included_21"] == 21
+    assert counts["wrongly_included_and_pb_pass_14"] == 14
+    assert counts["legacy_reported_clear_and_pb_pass_51"] == 51
+    assert counts["corrected_clear_and_pb_pass_37"] == 37
+    assert set(
+        correction["removed_wrongly_included_structural_pb_pass_ids"]
+    ) == {
+        "3AJK",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4BE2",
+        "4FXM",
+        "4IJ0",
+        "4ITD",
+        "4NCW",
+        "4O5W",
+        "4O5X",
+    }
+    structural = evidence["structural_pb_audit"]
+    assert structural["crystallography_pass_count"] == 87
+    assert structural["posebusters_pass_count"] == 82
+    assert structural["structural_pb_pass_count"] == 82
+    assert structural["denominator"] == 293
+    assert structural["coordinate_present_count"] == 293
+    assert evidence["four_hp7_unknown"]["status"] == "UNKNOWN_NO_POLYMER_SEQUENCE"
+
+    w2 = evidence["w2_controls_and_pockets_gate"]
+    p0 = evidence["p0_central_verifier"]
+    assert p0["old_w2_controls_passed"] is False
+    assert p0["old_w2_control_failure_ids"] == ["P_02", "P_03"]
+    assert w2["old_w2_controls_recomputed"]["n_pass"] == 11
+    assert p0["followup_w2_controls_passed"] is False
+    assert p0["followup_w2_control_failure_ids"] == ["N_10"]
+    assert w2["followup_w2_controls_recomputed"]["n_pass"] == 8
+    assert w2["followup_w2_controls_recomputed"]["n_total"] == 9
+    assert w2["dual_w2_verification"]["hardened_approval_gate"]["approved"] is False
+    assert w2["central_approval_received"] is False
+    assert w2["new_criterion_application_authorized"] is False
+
+    scenarios = evidence["corrected_span_b_sensitivity"]["scenarios"]
+    assert scenarios["baseline_573_only"]["cluster_count"] == 197
+    assert scenarios["all_early_293_added"]["cluster_count"] == 303
+    assert scenarios["structural_pb_pass_early_added"]["cluster_count"] == 228
+    assert scenarios["reported_clear_structural_pb_pass_added"]["cluster_count"] == 215
+    assert scenarios["corrected_clear_structural_pb_pass_added"]["cluster_count"] == 212
+    assert (
+        scenarios["corrected_clear_structural_pb_pass_added"][
+            "new_only_cluster_count"
+        ]
+        == 15
+    )
+    assert evidence["corrected_span_b_sensitivity"]["official_primary_K_remains"] == 101
+    assert evidence["corrected_span_b_sensitivity"]["official_K_changed"] is False
+    assert evidence["corrected_span_b_sensitivity"]["new_criterion_applied"] is False
+
+    tsv_path = evidence_path.parent / "early_candidates_293_structure.tsv"
+    diff_path = evidence_path.parent / "prior_clear_correction_diff.tsv"
+    tsv_rows = list(csv.DictReader(tsv_path.open(encoding="utf-8"), delimiter="\t"))
+    diff_rows = list(csv.DictReader(diff_path.open(encoding="utf-8"), delimiter="\t"))
+    assert len(tsv_rows) == 293
+    assert sum(1 for r in tsv_rows if r["prior_clear_198_corrected"] == "True") == 198
+    assert sum(1 for r in tsv_rows if r["prior_clear_198_legacy_reported"] == "True") == 219
+    assert sum(1 for r in tsv_rows if r["prior_clear_198"] == "True") == 198
+    assert (
+        sum(
+            1
+            for r in tsv_rows
+            if r["prior_clear_198_corrected"] == "True"
+            and r["structural_pb_pass"] == "True"
+        )
+        == 37
+    )
+    assert len(diff_rows) == 21
+    assert sum(1 for r in diff_rows if r["structural_pb_pass"] == "True") == 14
+    assert audit.sha256_file(diff_path) == correction["diff_tsv_sha256"]

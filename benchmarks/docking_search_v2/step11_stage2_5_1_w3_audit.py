@@ -41,7 +41,11 @@ from typing import Any, Mapping, Sequence
 
 _MODULE_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _MODULE_DIR.parents[1]
-_EVIDENCE_DIR = _MODULE_DIR / "evidence" / "step11_stage2_5_1" / "w3"
+_EVIDENCE_DIR = _MODULE_DIR / "evidence" / "step11_stage2_5_2" / "w3"
+_PRIOR_STRUCTURE_EVIDENCE_DIR = (
+    _MODULE_DIR / "evidence" / "step11_stage2_5_1" / "w3"
+)
+_W3_252_MODULE_PATH = _MODULE_DIR / "step11_stage2_5_2_w3_audit.py"
 _DEFAULT_WORK_ROOT = (
     Path.home() / ".betelgeuze" / "benchmarks" / "step11_stage2_5_1" / "w3"
 )
@@ -1340,6 +1344,94 @@ def _read_roster_tsv(path: Path) -> list[dict[str, str]]:
     return rows
 
 
+def _w3_252_module() -> Any:
+    require(
+        _W3_252_MODULE_PATH.is_file(),
+        f"Stage 2.5.2 W3 helper module missing: {_W3_252_MODULE_PATH}",
+    )
+    return _load_module(_W3_252_MODULE_PATH, "step11_stage2_5_2_w3_audit")
+
+
+def _strict_flag_value(value: Any, label: str) -> bool:
+    """Require an explicit boolean (or exact TSV true/false spelling).
+
+    Missing values, None, numeric 0/1, empty strings and arbitrary truthy
+    values are rejected.  This is deliberately stricter than bool(value) so a
+    missing diagnostic flag can never silently pass the prior_clear filter.
+    """
+
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered == "false":
+            return False
+        if lowered == "true":
+            return True
+    raise ApprovalGateError(f"missing/malformed explicit flag: {label}")
+
+
+def _prior_clear_flags(
+    prior_row: Mapping[str, Any], roster_row: Mapping[str, Any], pdb_id: str
+) -> dict[str, bool]:
+    keys = (
+        "diagnostic_sequence_exclusion",
+        "diagnostic_short_hold",
+        "diagnostic_ligand_exclusion",
+    )
+    flags: dict[str, bool] = {}
+    for key in keys:
+        prior_value = _strict_flag_value(
+            prior_row.get(key), f"prior_evidence:{pdb_id}:{key}"
+        )
+        roster_value = _strict_flag_value(
+            roster_row.get(key), f"prior_roster_tsv:{pdb_id}:{key}"
+        )
+        if prior_value is not roster_value:
+            raise ApprovalGateError(
+                f"prior flag source mismatch for {pdb_id}:{key} "
+                f"(evidence={prior_value}, roster_tsv={roster_value})"
+            )
+        flags[key] = prior_value
+    return flags
+
+
+def _validate_prior_clear_ledger(
+    prior_evidence: Mapping[str, Any], roster_rows: Sequence[Mapping[str, Any]]
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, bool]]]:
+    """Validate 293-ID ledger and exact 3-flag prior_clear inputs."""
+
+    roster_ids = [str(row.get("pdb_id", "")) for row in roster_rows]
+    if len(roster_ids) != 293 or len(set(roster_ids)) != 293:
+        raise ApprovalGateError("prior roster ledger is not 293 unique IDs")
+    roster_by_id = {str(row["pdb_id"]): row for row in roster_rows}
+    raw_candidates = prior_evidence.get("candidate_results")
+    if not isinstance(raw_candidates, list) or len(raw_candidates) != 293:
+        raise ApprovalGateError(
+            "prior evidence candidate_results ledger is missing or not 293 rows"
+        )
+    candidate_ids = [str(row.get("pdb_id", "")) for row in raw_candidates]
+    if len(set(candidate_ids)) != 293 or len(candidate_ids) != 293:
+        raise ApprovalGateError(
+            "prior evidence candidate_results contains duplicate or missing IDs"
+        )
+    if set(candidate_ids) != set(roster_ids):
+        raise ApprovalGateError(
+            "prior evidence candidate_results IDs do not match the 293 roster ledger"
+        )
+    rows_by_id: dict[str, dict[str, Any]] = {}
+    flags_by_id: dict[str, dict[str, bool]] = {}
+    for raw in raw_candidates:
+        pdb_id = str(raw.get("pdb_id", ""))
+        if pdb_id not in roster_by_id or pdb_id in rows_by_id:
+            raise ApprovalGateError(f"prior ledger duplicate/unknown ID: {pdb_id}")
+        rows_by_id[pdb_id] = dict(raw)
+        flags_by_id[pdb_id] = _prior_clear_flags(raw, roster_by_id[pdb_id], pdb_id)
+    if set(rows_by_id) != set(roster_ids):
+        raise ApprovalGateError("prior ledger IDs do not match the roster set")
+    return rows_by_id, flags_by_id
+
+
 def _context_for_p1() -> tuple[Any, dict[str, Any], dict[str, dict[str, Any]]]:
     prior = _prior_w3_module()
     paths = prior.EnginePaths()
@@ -1855,6 +1947,40 @@ def _post_structural_cluster_sensitivity(
         }
 
 
+def _compact_span_sensitivity(span: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep scalar scenario accounting in git evidence; full rows stay private."""
+
+    scenarios: dict[str, Any] = {}
+    for name, scenario in (span.get("scenarios") or {}).items():
+        if not isinstance(scenario, Mapping):
+            continue
+        scenarios[name] = {
+            "baseline_structures": scenario.get("baseline_structures"),
+            "early_structures_added": scenario.get("early_structures_added"),
+            "structure_count": scenario.get("structure_count"),
+            "selected_sequence_count": scenario.get("selected_sequence_count"),
+            "cluster_count": scenario.get("cluster_count"),
+            "delta_vs_baseline_573": scenario.get("delta_vs_baseline_573"),
+            "new_only_cluster_count": scenario.get("new_only_cluster_count"),
+            "new_only_early_member_count": scenario.get(
+                "new_only_early_member_count"
+            ),
+            "early_added_pdb_ids": scenario.get("early_added_pdb_ids", []),
+            "official_K_changed": scenario.get("official_K_changed"),
+            "new_criterion_applied": scenario.get("new_criterion_applied"),
+        }
+    return {
+        "method": span.get("method"),
+        "span_b_edge_count": span.get("span_b_edge_count"),
+        "official_K_changed": span.get("official_K_changed"),
+        "official_primary_K_remains": span.get("official_primary_K_remains"),
+        "new_criterion_applied": span.get("new_criterion_applied"),
+        "regression_comparison": span.get("regression_comparison"),
+        "scenarios": scenarios,
+        "full_rows_location": "private_detail.corrected_span_b_sensitivity_full",
+    }
+
+
 def _status_from_worker(
     coord: Mapping[str, Any],
     worker: Mapping[str, Any] | None,
@@ -1931,6 +2057,25 @@ def build_evidence(
         git_cache_dir=work_dir / "w2_git_evidence",
     )
     w2_audit = audit_w2_evidence(w2_bundle, DEFAULT_POLICY)
+    w3_252 = _w3_252_module()
+    try:
+        old_bundle_252, followup_bundle_252, prior_plan_252 = (
+            w3_252.load_w2_dual_bundles()
+        )
+        w2_dual_audit = w3_252.verify_w2_dual(
+            old_bundle_252, followup_bundle_252, prior_plan_252
+        )
+        hardened_approval_gate = w3_252.evaluate_central_approval_gate(
+            w2_dual_audit
+        )
+    except Exception as exc:
+        raise ApprovalGateError(
+            f"dual W2 verification failed closed: {type(exc).__name__}: {exc}"
+        ) from exc
+    if w2_dual_audit.get("pocket_integrity_pass") is not True:
+        raise ApprovalGateError("dual W2 pocket integrity verification failed")
+    followup_controls = w2_dual_audit["followup"]["new_controls"]
+    old_controls_dual = w2_dual_audit["old"]["controls"]
     approval_gate = evaluate_central_approval_gate(
         roster_ids,
         w2_bundle,
@@ -1968,6 +2113,69 @@ def build_evidence(
             "failures": w2_audit["controls"]["failures"],
             "by_group": w2_audit["controls"]["by_group"],
         },
+        "old_w2_controls_recomputed": {
+            "commit": w2_dual_audit["old"]["source_commit"],
+            "n_total": old_controls_dual["n_total"],
+            "n_pass": old_controls_dual["n_pass"],
+            "panel_gate_pass": old_controls_dual["panel_gate_pass"],
+            "failure_ids": old_controls_dual["failure_ids"],
+            "failures": old_controls_dual["failures"],
+            "by_group": old_controls_dual["by_group"],
+        },
+        "followup_w2_controls_recomputed": {
+            "commit": w2_dual_audit["followup"]["source_commit"],
+            "n_total": followup_controls["n_total"],
+            "n_pass": followup_controls["n_pass"],
+            "panel_gate_pass": followup_controls["panel_gate_pass"],
+            "failure_ids": followup_controls["failure_ids"],
+            "failures": followup_controls["failures"],
+            "by_group": followup_controls["by_group"],
+        },
+        "dual_w2_verification": {
+            "schema_id": w2_dual_audit["schema_id"],
+            "old_w2_commit": w2_dual_audit["old"]["source_commit"],
+            "followup_w2_commit": w2_dual_audit["followup"]["source_commit"],
+            "old_bundle_sha256": w2_dual_audit["old"]["bundle_sha256"],
+            "followup_bundle_sha256": w2_dual_audit["followup"]["bundle_sha256"],
+            "old_controls_pass": w2_dual_audit["old_controls_pass"],
+            "followup_controls_pass": w2_dual_audit["followup_controls_pass"],
+            "all_controls_pass": w2_dual_audit["all_controls_pass"],
+            "pocket_integrity_pass": w2_dual_audit["pocket_integrity_pass"],
+            "old_w2_commit_verified": w2_dual_audit["w2_old_commit_verified"],
+            "followup_w2_commit_verified": w2_dual_audit[
+                "w2_followup_commit_verified"
+            ],
+            "old_counts": {
+                "n_cases": w2_dual_audit["old"]["n_cases"],
+                "n_hits": w2_dual_audit["old"]["n_hits"],
+                "n_clusters": w2_dual_audit["old"]["n_clusters"],
+                "affected": w2_dual_audit["old"]["affected"],
+                "losing_all_members": w2_dual_audit["old"][
+                    "losing_all_members"
+                ],
+            },
+            "followup_counts": {
+                "n_alt_hits": w2_dual_audit["followup"]["n_alt_hits"],
+                "n_alt_pdbs": w2_dual_audit["followup"]["n_alt_pdbs"],
+                "n_alt_ref_rows": w2_dual_audit["followup"]["n_alt_ref_rows"],
+                "n_updated_cases": w2_dual_audit["followup"]["n_updated_cases"],
+                "n_updated_hits": w2_dual_audit["followup"]["n_updated_hits"],
+                "n_updated_clusters": w2_dual_audit["followup"]["n_updated_clusters"],
+                "updated_case_calls": w2_dual_audit["followup"][
+                    "updated_case_calls"
+                ],
+            },
+            "hardened_approval_gate": hardened_approval_gate,
+            "verifier_contract": {
+                "old_schema_family": "wall_clock_period_pocket_audit",
+                "followup_schema_family": "alternative_hit_results_v1",
+                "both_commits_pinned_by_git_sha": True,
+                "new_controls_required_in_addition_to_old": True,
+                "old_plan_sha256_verified": True,
+                "booleans_only_insufficient": True,
+                "local_control_positions_required": True,
+            },
+        },
         "pocket_verification_complete": True,
         "pocket_verification_consistency_verified": bool(
             w2_audit["pocket_verification_pass"]
@@ -1979,7 +2187,13 @@ def build_evidence(
         },
         "w2_source": w2_bundle["source"],
         "w2_commit": w2_bundle["source_commit"],
+        "w2_old_commit": w2_dual_audit["old"]["source_commit"],
+        "w2_followup_commit": w2_dual_audit["followup"]["source_commit"],
         "w2_bundle_sha256": w2_bundle["bundle_sha256"],
+        "w2_dual_bundle_sha256": {
+            "old": w2_dual_audit["old"]["bundle_sha256"],
+            "followup": w2_dual_audit["followup"]["bundle_sha256"],
+        },
         "w2_file_hashes": w2_audit["file_hashes"],
         "verifier_contract": {
             "trusted_protocol_sha256": DEFAULT_POLICY["protocol_sha256"],
@@ -2021,7 +2235,7 @@ def build_evidence(
         "merge_or_push_performed": False,
     }
     evidence: dict[str, Any] = {
-        "schema_id": "betelgeuze.step11_stage2_5_1.w3_central_and_structure_audit/1.0.0",
+        "schema_id": "betelgeuze.step11_stage2_5_2.w3_central_and_structure_audit/1.0.0",
         "generated_at_utc": utc_now(),
         "base_commit": _BASE_COMMIT,
         "branch": "codex/step11-s25-w3-early",
@@ -2092,8 +2306,9 @@ def build_evidence(
         workers=workers,
         force=force_structure,
     )
-    prior_candidates = prior_evidence.get("candidate_results", [])
-    prior_by_id = {str(r["pdb_id"]): r for r in prior_candidates}
+    prior_by_id, prior_clear_flags_by_id = _validate_prior_clear_ledger(
+        prior_evidence, roster_rows
+    )
     candidate_rows: list[dict[str, Any]] = []
     for row in sorted(
         roster_rows, key=lambda r: (int(r.get("year", 0)), r["pdb_id"])
@@ -2104,11 +2319,14 @@ def build_evidence(
         coord = download["files"][pdb_id]
         worker = structural_results.get(pdb_id, {})
         status = _status_from_worker(coord, worker)
-        prior_row = prior_by_id.get(pdb_id, {})
+        flags = prior_clear_flags_by_id[pdb_id]
+        prior_sequence_clear = not flags["diagnostic_sequence_exclusion"]
+        prior_short_hold = flags["diagnostic_short_hold"]
+        prior_ligand_clear = not flags["diagnostic_ligand_exclusion"]
         prior_clear = (
-            prior_row.get("diagnostic_sequence_exclusion") is False
-            and prior_row.get("diagnostic_ligand_exclusion") is False
+            prior_sequence_clear and not prior_short_hold and prior_ligand_clear
         )
+        legacy_reported_clear = prior_sequence_clear and prior_ligand_clear
         compact = {
             "pdb_id": pdb_id,
             "year": int(row.get("year", entry.get("year", 0))),
@@ -2127,15 +2345,111 @@ def build_evidence(
             "posebusters_reason": status["posebusters_reason"],
             "structural_pb_pass": status["structural_pb_pass"],
             "final_status": status["final_status"],
-            "prior_sequence_clear": prior_row.get("diagnostic_sequence_exclusion") is False,
-            "prior_ligand_clear": prior_row.get("diagnostic_ligand_exclusion") is False,
+            "diagnostic_sequence_exclusion": flags[
+                "diagnostic_sequence_exclusion"
+            ],
+            "diagnostic_short_hold": prior_short_hold,
+            "diagnostic_ligand_exclusion": flags[
+                "diagnostic_ligand_exclusion"
+            ],
+            "prior_sequence_clear": prior_sequence_clear,
+            "prior_ligand_clear": prior_ligand_clear,
+            "prior_short_hold": prior_short_hold,
             "prior_clear_198": prior_clear,
+            "prior_clear_198_corrected": prior_clear,
+            "prior_clear_198_legacy_reported": legacy_reported_clear,
         }
         candidate_rows.append(compact)
 
     structural_pass_ids = [
         r["pdb_id"] for r in candidate_rows if r["structural_pb_pass"] is True
     ]
+    reported_clear_ids = sorted(
+        r["pdb_id"] for r in candidate_rows if r["prior_clear_198_legacy_reported"]
+    )
+    corrected_clear_ids = sorted(
+        r["pdb_id"] for r in candidate_rows if r["prior_clear_198_corrected"]
+    )
+    reported_clear_pb_pass_ids = sorted(
+        r["pdb_id"]
+        for r in candidate_rows
+        if r["prior_clear_198_legacy_reported"] and r["structural_pb_pass"]
+    )
+    corrected_clear_pb_pass_ids = sorted(
+        r["pdb_id"]
+        for r in candidate_rows
+        if r["prior_clear_198_corrected"] and r["structural_pb_pass"]
+    )
+    wrongly_included_ids = sorted(
+        set(reported_clear_ids) - set(corrected_clear_ids)
+    )
+    wrongly_included_pb_pass_ids = sorted(
+        set(wrongly_included_ids) & set(structural_pass_ids)
+    )
+    w3_252_context = w3_252.load_w3_correction_context()
+    w3_252_span = w3_252.build_span_b_sensitivity(w3_252_context)
+    expected_correction_counts = w3_252_context["counts"]
+    computed_correction_counts = {
+        "roster_total": len(candidate_rows),
+        "reported_sequence_clear": sum(
+            1 for r in candidate_rows if r["prior_sequence_clear"]
+        ),
+        "corrected_sequence_clear": sum(
+            1
+            for r in candidate_rows
+            if not r["diagnostic_sequence_exclusion"]
+            and not r["diagnostic_short_hold"]
+            and not r["diagnostic_ligand_exclusion"]
+        ),
+        "reported_ligand_clear": sum(
+            1 for r in candidate_rows if r["prior_ligand_clear"]
+        ),
+        "legacy_reported_clear_219": len(reported_clear_ids),
+        "corrected_clear_198": len(corrected_clear_ids),
+        "structural_pb_pass": len(structural_pass_ids),
+        "legacy_reported_clear_and_pb_pass_51": len(reported_clear_pb_pass_ids),
+        "corrected_clear_and_pb_pass_37": len(corrected_clear_pb_pass_ids),
+        "wrongly_included_21": len(wrongly_included_ids),
+        "wrongly_included_and_pb_pass_14": len(wrongly_included_pb_pass_ids),
+    }
+    for key in (
+        "legacy_reported_clear_219",
+        "corrected_clear_198",
+        "legacy_reported_clear_and_pb_pass_51",
+        "corrected_clear_and_pb_pass_37",
+        "wrongly_included_21",
+        "wrongly_included_and_pb_pass_14",
+    ):
+        counterpart = {
+            "legacy_reported_clear_219": "reported_clear_198_field",
+            "corrected_clear_198": "corrected_clear_198",
+            "legacy_reported_clear_and_pb_pass_51": (
+                "reported_clear_and_pb_pass_51"
+            ),
+            "corrected_clear_and_pb_pass_37": "corrected_clear_and_pb_pass_37",
+            "wrongly_included_21": "wrongly_included_21",
+            "wrongly_included_and_pb_pass_14": (
+                "wrongly_included_and_pb_pass_14"
+            ),
+        }[key]
+        if computed_correction_counts[key] != int(
+            expected_correction_counts[counterpart]
+        ):
+            raise ApprovalGateError(
+                f"independent prior_clear count mismatch for {key}: "
+                f"old={computed_correction_counts[key]} "
+                f"new={expected_correction_counts[counterpart]}"
+            )
+    if wrongly_included_ids != sorted(w3_252_context["wrongly_included_ids"]):
+        raise ApprovalGateError(
+            "independent prior_clear wrongly-included IDs disagree with 2.5.2 audit"
+        )
+    if wrongly_included_pb_pass_ids != sorted(
+        w3_252_context["wrongly_included_and_pb_pass_ids"]
+    ):
+        raise ApprovalGateError(
+            "independent prior_clear wrongly-included PB-pass IDs disagree"
+        )
     crystal_pass_count = sum(
         1 for r in candidate_rows if r["crystallography_status"] == "pass"
     )
@@ -2185,9 +2499,38 @@ def build_evidence(
                 for r in candidate_rows
                 if r["prior_clear_198"] and r["structural_pb_pass"]
             ),
+            "corrected_clear_198_structural_pb_pass": len(
+                corrected_clear_pb_pass_ids
+            ),
             "all_293_denominator_preserved": True,
         },
+        "prior_clear_correction": {
+            "legacy_reported_clear_count_219": len(reported_clear_ids),
+            "corrected_clear_count_198": len(corrected_clear_ids),
+            "removed_wrongly_included_count_21": len(wrongly_included_ids),
+            "removed_wrongly_included_ids": wrongly_included_ids,
+            "removed_wrongly_included_structural_pb_pass_count_14": len(
+                wrongly_included_pb_pass_ids
+            ),
+            "removed_wrongly_included_structural_pb_pass_ids": (
+                wrongly_included_pb_pass_ids
+            ),
+            "legacy_reported_clear_and_structural_pb_pass_count_51": len(
+                reported_clear_pb_pass_ids
+            ),
+            "corrected_clear_and_structural_pb_pass_count_37": len(
+                corrected_clear_pb_pass_ids
+            ),
+            "prior_clear_rule": (
+                "diagnostic_sequence_exclusion is False AND "
+                "diagnostic_short_hold is False AND "
+                "diagnostic_ligand_exclusion is False; all three flags must be "
+                "explicit booleans in both prior evidence and roster TSV"
+            ),
+            "counts": computed_correction_counts,
+        },
         "post_structural_sequence_cluster_sensitivity": post_cluster,
+        "corrected_span_b_sensitivity": _compact_span_sensitivity(w3_252_span),
         "official_K_changed": False,
         "official_primary_K_remains": 101,
         "final_new_eligible_count": None,
@@ -2269,13 +2612,33 @@ def build_evidence(
                 else "BLOCKED_CENTRAL_APPROVAL_AND_CONTROLS_FAILED"
             ),
             "label": (
-                "W2 controls failed (11/13); central approval absent; 293 structural "
-                "and PoseBusters audit executed separately; no new eligibility/K."
+                "W2 old controls failed 11/13 (P_02,P_03) and followup controls "
+                "failed 8/9 (N_10); central approval absent; 293 structural/PB "
+                "audit preserved with corrected 219->198 and 51->37 counts; no "
+                "new eligibility/K applied."
             ),
             "p0_central_verifier": {
                 "status": w2_gate["status"],
                 "controls_passed": False,
                 "controls_failed_ids": w2_audit["controls"]["failure_ids"],
+                "old_w2_controls_passed": bool(
+                    w2_dual_audit["old_controls_pass"]
+                ),
+                "old_w2_control_failure_ids": old_controls_dual["failure_ids"],
+                "followup_w2_controls_passed": bool(
+                    w2_dual_audit["followup_controls_pass"]
+                ),
+                "followup_w2_control_failure_ids": followup_controls[
+                    "failure_ids"
+                ],
+                "dual_w2_commits_verified": bool(
+                    w2_dual_audit["w2_old_commit_verified"]
+                    and w2_dual_audit["w2_followup_commit_verified"]
+                ),
+                "hardened_approval_status": hardened_approval_gate["status"],
+                "booleans_only_insufficient": bool(
+                    hardened_approval_gate["booleans_only_insufficient"]
+                ),
                 "pockets_internally_verified": True,
                 "central_approval_received": False,
                 "new_criterion_application_authorized": False,
@@ -2323,9 +2686,14 @@ def build_evidence(
                 },
             },
             "post_structural_diagnostic": post_structural,
+            "prior_clear_correction": post_structural["prior_clear_correction"],
+            "corrected_span_b_sensitivity": _compact_span_sensitivity(
+                w3_252_span
+            ),
             "r41_readiness": r41_readiness,
             "limitations": [
-                "W2 controls failed 11/13 (P_02, P_03); no central approval was issued or verified; new criteria are blocked.",
+                "W2 old controls failed 11/13 (P_02, P_03) and followup controls failed 8/9 (N_10); both pinned commits were independently recomputed and no central approval was issued or verified; new criteria remain blocked.",
+                "Prior clear corrected from 219 to 198 (21 removed, 14 structural/PB-pass) and intersection 51->37; 4HP7 remains outside the 293 denominator; 87 crystallography / 82 structural+PB pass / 5 PB rejects are preserved.",
                 "All 293 early candidates are retained in the structural audit denominator, including coordinate download failures and PoseBusters/crystallography rejects.",
                 "4HP7 remains a separate UNKNOWN_NO_POLYMER_SEQUENCE row outside the definable 293 and was not promoted.",
                 "Prior 197->303 is a sequence-only preliminary cluster impact; post-structural cluster sensitivity is diagnostic and is not an official K.",
@@ -2349,12 +2717,13 @@ def build_evidence(
         "structural final status accounting is not 293",
     )
     detail = {
-        "schema_id": "betelgeuze.step11_stage2_5_1.w3_detail/1.0.0",
+        "schema_id": "betelgeuze.step11_stage2_5_2.w3_detail/1.0.0",
         "generated_at_utc": evidence["generated_at_utc"],
         "prior_w3_evidence": prior_inputs["evidence"],
         "download": download,
         "structural_results": structural_results,
         "w2_audit": w2_audit,
+        "corrected_span_b_sensitivity_full": w3_252_span,
         "candidate_rows": candidate_rows,
     }
     return evidence, detail
@@ -2368,7 +2737,7 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
     unknown = evidence.get("four_hp7_unknown", {})
     guards = evidence["non_sealing_guards"]
     lines = [
-        "# Stage 2.5.1 W3 — Central-Approval Hardening and 293-Candidate Structure Audit",
+        "# Stage 2.5.2 W3 — P0 Corrections (219→198, 51→37), Dual-W2 Gate and 293-Candidate Structure Audit",
         "",
         f"- **Status:** `{evidence['status']}` — {evidence['label']}",
         f"- **Base protocol commit:** `{evidence['base_commit']}`; prior W3 commit `{evidence['prior_w3_commit']}`",
@@ -2380,9 +2749,19 @@ def render_markdown(evidence: Mapping[str, Any]) -> str:
         "",
         f"- W2 evidence source: `{w2['w2_source']}`; bundle SHA-256 `{w2['w2_bundle_sha256']}`",
         f"- Recomputed W2 controls: **{w2['controls_recomputed']['n_pass']}/{w2['controls_recomputed']['n_total']}**; panel gate `{w2['controls_recomputed']['panel_gate_pass']}`; failures `{','.join(w2['controls_recomputed']['failure_ids'])}`",
+        f"- Recomputed W2 followup controls: **{w2['followup_w2_controls_recomputed']['n_pass']}/{w2['followup_w2_controls_recomputed']['n_total']}**; failures `{','.join(w2['followup_w2_controls_recomputed']['failure_ids'])}`",
+        f"- Dual W2 commits: old `{w2['w2_old_commit']}` (11/13) and followup `{w2['w2_followup_commit']}` (8/9) both recomputed from raw TSVs; hardened approval gate `{w2['dual_w2_verification']['hardened_approval_gate']['status']}`",
         f"- Recomputed W2 pockets: {w2['pockets_recomputed']['hits_total']} hit instances / {w2['pockets_recomputed']['cases_total']} cases; affected clusters {w2['pockets_recomputed']['affected_clusters']}, losing all {w2['pockets_recomputed']['losing_clusters']}, supported clusters {w2['pockets_recomputed']['supported_clusters']}",
         "- Verifier rejects missing evidence, booleans-only receipts, hash/protocol/target-set/W2-bundle mismatches, tampered control/pocket rows, missing trusted central anchor, and replayed approval IDs/nonces.",
         f"- Blocked reason: {w2['blocked_reason']}",
+        "- Prior-clear correction: legacy reported 219 → corrected 198; 21 removed (14 structural/PB pass); legacy intersection 51 → corrected 37; 4HP7 remains separate UNKNOWN; crystallography pass 87, structural/PB pass 82, PB rejects 5",
+        "- Corrected Span B diagnostic scenarios (official K=101 unchanged): "
+        + ", ".join(
+            f"{name}={scenario.get('cluster_count')} (new_only={scenario.get('new_only_cluster_count')})"
+            for name, scenario in (
+                post.get("corrected_span_b_sensitivity", {}).get("scenarios", {})
+            ).items()
+        ),
         "",
         "### W2 control failures",
         "",
@@ -2471,9 +2850,15 @@ def write_candidate_tsv(path: Path, evidence: Mapping[str, Any], detail: Mapping
         "posebusters_redock_all_pass",
         "structural_pb_pass",
         "final_status",
+        "diagnostic_sequence_exclusion",
+        "diagnostic_short_hold",
+        "diagnostic_ligand_exclusion",
         "prior_sequence_clear",
         "prior_ligand_clear",
         "prior_clear_198",
+        "prior_clear_198_corrected",
+        "prior_clear_198_legacy_reported",
+        "prior_clear_correction_applied",
         "provenance",
         "limitation",
     ]
@@ -2511,11 +2896,61 @@ def write_candidate_tsv(path: Path, evidence: Mapping[str, Any], detail: Mapping
             (pb.get("redock") or {}).get("all_pass") if isinstance(pb.get("redock"), Mapping) else None,
             row.get("structural_pb_pass"),
             row.get("final_status"),
+            row.get("diagnostic_sequence_exclusion"),
+            row.get("diagnostic_short_hold"),
+            row.get("diagnostic_ligand_exclusion"),
             row.get("prior_sequence_clear"),
             row.get("prior_ligand_clear"),
             row.get("prior_clear_198"),
+            row.get("prior_clear_198_corrected"),
+            row.get("prior_clear_198_legacy_reported"),
+            True,
             f"RCSB public https; cache={coord.get('cache_path')}; fetched={coord.get('fetched_at_utc')}; frozen procedure SHA-bound via prior W3 evidence",
             "Technical crystal/PB self-check only; no new pocket criterion, no official K, no independent pose/affinity claim.",
+        ]
+        buff.append("\t".join(_clean_tsv(v) for v in values))
+    return write_text_atomic(path, "\n".join(buff) + "\n")
+
+
+def write_correction_diff_tsv(
+    path: Path, evidence: Mapping[str, Any]
+) -> str:
+    """Write only the 21 rows removed by the corrected prior_clear rule."""
+
+    correction = evidence.get("prior_clear_correction") or {}
+    removed = set(correction.get("removed_wrongly_included_ids") or [])
+    rows = [
+        row
+        for row in evidence.get("structural_pb_audit", {}).get("candidate_rows", [])
+        if row.get("pdb_id") in removed
+    ]
+    columns = [
+        "pdb_id",
+        "year",
+        "diagnostic_sequence_exclusion",
+        "diagnostic_short_hold",
+        "diagnostic_ligand_exclusion",
+        "prior_clear_198_legacy_reported",
+        "prior_clear_198_corrected",
+        "structural_pb_pass",
+        "final_status",
+        "removed_from_legacy_reported_clear_219",
+        "removed_from_legacy_intersection_51",
+    ]
+    buff = ["\t".join(columns)]
+    for row in sorted(rows, key=lambda r: (int(r.get("year", 0)), r["pdb_id"])):
+        values = [
+            row.get("pdb_id"),
+            row.get("year"),
+            row.get("diagnostic_sequence_exclusion"),
+            row.get("diagnostic_short_hold"),
+            row.get("diagnostic_ligand_exclusion"),
+            True,
+            False,
+            row.get("structural_pb_pass"),
+            row.get("final_status"),
+            True,
+            row.get("structural_pb_pass"),
         ]
         buff.append("\t".join(_clean_tsv(v) for v in values))
     return write_text_atomic(path, "\n".join(buff) + "\n")
@@ -2569,6 +3004,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         evidence["structural_pb_audit"]["candidate_tsv_sha256"] = tsv_sha
         evidence["structural_pb_audit"]["candidate_tsv_rows"] = 293
+        diff_path = out_dir / "prior_clear_correction_diff.tsv"
+        diff_sha = write_correction_diff_tsv(diff_path, evidence)
+        evidence["prior_clear_correction"]["diff_tsv_path"] = str(
+            diff_path.relative_to(_REPO_ROOT)
+            if diff_path.is_relative_to(_REPO_ROOT)
+            else diff_path
+        )
+        evidence["prior_clear_correction"]["diff_tsv_sha256"] = diff_sha
+        evidence["prior_clear_correction"]["diff_tsv_rows"] = 21
     json_sha = write_json_atomic(evidence_json, evidence)
     if args.p0_only:
         p0_md = "\n".join(
@@ -2587,7 +3031,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         md_sha = write_text_atomic(evidence_md, render_markdown(evidence))
     detail_sha = write_json_atomic(detail_path, detail)
     manifest = {
-        "schema_id": "betelgeuze.step11_stage2_5_1.w3_run_manifest/1.0.0",
+        "schema_id": "betelgeuze.step11_stage2_5_2.w3_run_manifest/1.0.0",
         "generated_at_utc": utc_now(),
         "evidence_json": str(evidence_json),
         "evidence_json_sha256": json_sha,
@@ -2596,6 +3040,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "candidate_tsv": str(tsv_path) if not args.p0_only else None,
         "candidate_tsv_sha256": (
             evidence.get("structural_pb_audit", {}).get("candidate_tsv_sha256")
+            if not args.p0_only
+            else None
+        ),
+        "prior_clear_diff_tsv": (
+            evidence.get("prior_clear_correction", {}).get("diff_tsv_path")
+            if not args.p0_only
+            else None
+        ),
+        "prior_clear_diff_tsv_sha256": (
+            evidence.get("prior_clear_correction", {}).get("diff_tsv_sha256")
             if not args.p0_only
             else None
         ),
