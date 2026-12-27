@@ -1,0 +1,3706 @@
+{
+  "audit_status": "READY_FOR_CENTRAL_REVIEW",
+  "base_commit": "71db2b8c1bec9a2f7f64f7605d07cacc2f1f6ec7",
+  "branch": "codex/step11-s25-w1-g4",
+  "claim_flags": {
+    "calibrated": false,
+    "claim_safe": false,
+    "product_qualified": false,
+    "scientific_validity_green": false,
+    "scientifically_validated": false
+  },
+  "elapsed_sec": 49.49,
+  "evidence_outputs": {
+    "g4_entry_conditions_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/g4_entry_conditions.csv",
+    "json": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/step11_stage2_5_3_w1_p0_p1_audit.json",
+    "md": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/step11_stage2_5_3_w1_p0_p1_audit.md",
+    "out_of_whitelist_source_change_proposal_md": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/out_of_whitelist_source_change_proposal.md",
+    "p0_counterexamples_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p0_counterexamples.csv",
+    "p0_rows_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p0_row_stereochemistry_comparison.csv",
+    "p0_stereochemistry_counterexamples_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p0_stereochemistry_counterexamples.csv",
+    "p1_activity_multi_reason_ledger_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p1_activity_multi_reason_ledger.csv",
+    "p1_activity_reason_ledger_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p1_activity_reason_ledger.csv",
+    "p1_scenarios_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p1_scenarios.csv",
+    "p1_source_comparison_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p1_source_comparison.csv",
+    "source_provenance_csv": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/p0_source_provenance.csv"
+  },
+  "frozen_invariants": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "claim_flags_all_false": true,
+    "locked_v1_exists": false,
+    "official_K": 101,
+    "p0_fail_closed_pass": true,
+    "p1_fail_closed_pass": true,
+    "vault_sealed": false
+  },
+  "g4_gate_result": "BLOCKED",
+  "g6_status": "BLOCKED",
+  "generated_at_utc": "2026-12-27T20:40:50Z",
+  "head_at_run": "9e79ed0c569924983018fcbdc0e0cdcfeae404e5",
+  "kind": "stage11_stage2_5_3_w1_p0_p1_audit",
+  "limitations": [
+    "Primary article full text/supplement unavailable (publisher 403 Cloudflare; EuropePMC inPMC/hasPDF/hasSuppl all N); row 410527 1d label not confirmed from paper.",
+    "Official BindingDB semantics of CXSMILES |r| not documented in retrieved BindingDB materials; conclusion rests on RDKit 2022.09.5 parsing, CCD/PDB 3D, PubChem and population analysis.",
+    "Out-of-whitelist sources were only terms/source reviewed; no extraction or promotion was performed; some endpoints returned anomaly/404/login pages.",
+    "All 93,088 population rows were string/key classified; RDKit key comparison was limited to |r| rows and selected counterexamples, not a full 93k RDKit re-parse."
+  ],
+  "non_sealing_zero_torch_zero_network": {
+    "claim_flags_all_false": true,
+    "docking_run": false,
+    "gpu_used": false,
+    "locked_v1_exists": false,
+    "non_sealing": true,
+    "sealing_run": false,
+    "training_run": false,
+    "vault_sealed": false,
+    "zero_network_runtime": true,
+    "zero_torch": true
+  },
+  "p0_audit": {
+    "conclusion": {
+      "provenance_verification_kind": "structure-derived / external-database / RDKit decomposition; primary article not accessed",
+      "rdkit_version": "2022.09.5",
+      "summary": "Both BindingDB rows carry CXSMILES `|r|` while the provided InChIKey has an unspecified stereo layer (`-UHFFFAOYSA-N`). RDKit 2022.09.5 ignores `|r|` on parse and yields the specified S InChIKey; the 3D CCD/PDB coordinates and PubChem CIDs independently yield the same S InChIKey. Thus the data support S at the alpha-carbon, and the BindingDB provided keys are stereo-suppressed relative to RDKit/3D/PubChem. The 1d label in the BindingDB ligand name and 2a/L-257 label in row 410529 remain to be confirmed against the inaccessible primary article; this audit does not claim to have read the paper.",
+      "verdict": "DETECTED_PROVIDED_KEY_VS_RDKIT_AND_3D_AND_PUBCHEM_DIVERGENCE"
+    },
+    "counterexamples": [
+      {
+        "category": "r_group_provided_key_unspecified_but_stereo_smiles",
+        "dimension": "same_SMILES_form_with_r / provided_key_unspecified",
+        "mechanism": "relative marker `|r|` coexists with supplied stereo SMILES but provided key is stereo-unspecified",
+        "observed_fields": "raw SMILES contains `|r|` and `@`; provided key ends -UHFFFAOYSA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "410527",
+        "row_number": 410527,
+        "smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_unspecified_but_stereo_smiles",
+        "dimension": "same_SMILES_form_with_r / provided_key_unspecified",
+        "mechanism": "relative marker `|r|` coexists with supplied stereo SMILES but provided key is stereo-unspecified",
+        "observed_fields": "raw SMILES contains `|r|` and `@`; provided key ends -UHFFFAOYSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "410529",
+        "row_number": 410529,
+        "smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_unspecified_but_stereo_smiles",
+        "dimension": "same_SMILES_form_with_r / provided_key_unspecified",
+        "mechanism": "relative marker `|r|` coexists with supplied stereo SMILES but provided key is stereo-unspecified",
+        "observed_fields": "raw SMILES contains `|r|` and `@`; provided key ends -UHFFFAOYSA-N",
+        "provided_inchikey": "DXYJAAZPNMQYKU-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "99",
+        "row_number": 99,
+        "smiles": "O[C@@H]1[C@@H](O)[C@@H](Cc2ccccc2)N(C[C@@H]2C[C@H]2c2ccccc2)C(=O)N(C[C@H]2C[C@@H]2c2ccccc2)[C@@H]1Cc1ccccc1 |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_unspecified_but_stereo_smiles",
+        "dimension": "same_SMILES_form_with_r / provided_key_unspecified",
+        "mechanism": "relative marker `|r|` coexists with supplied stereo SMILES but provided key is stereo-unspecified",
+        "observed_fields": "raw SMILES contains `|r|` and `@`; provided key ends -UHFFFAOYSA-N",
+        "provided_inchikey": "ZGLNLADIKLQLDI-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "169",
+        "row_number": 169,
+        "smiles": "OCc1ccc(CN2[C@H](Cc3ccccc3)[C@H](O)CN(Cc3ccccc3)N(Cc3ccc(CO)cc3)C2=O)cc1 |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_without_r_rdkit_generates_stereo_key",
+        "dimension": "same_topology_with_and_without_r / RDKit_key",
+        "mechanism": "RDKit ignores `|r|`; same topology without `|r|` produces a stereospecific InChIKey layer while the provided key is unspecified",
+        "observed_fields": "rdkit key without |r|=ZYIBCZWVLDODOL-LURJTMIESA-N; rdkit key=ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "rdkit_key": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "record_identity": "410527",
+        "row_number": 410527,
+        "smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": "ZYIBCZWVLDODOL-LURJTMIESA-N"
+      },
+      {
+        "category": "r_group_without_r_rdkit_generates_stereo_key",
+        "dimension": "same_topology_with_and_without_r / RDKit_key",
+        "mechanism": "RDKit ignores `|r|`; same topology without `|r|` produces a stereospecific InChIKey layer while the provided key is unspecified",
+        "observed_fields": "rdkit key without |r|=XMBSMMCPKFDGEO-ZETCQYMHSA-N; rdkit key=XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "rdkit_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "record_identity": "410529",
+        "row_number": 410529,
+        "smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N"
+      },
+      {
+        "category": "r_group_without_r_rdkit_generates_stereo_key",
+        "dimension": "same_topology_with_and_without_r / RDKit_key",
+        "mechanism": "RDKit ignores `|r|`; same topology without `|r|` produces a stereospecific InChIKey layer while the provided key is unspecified",
+        "observed_fields": "rdkit key without |r|=DXYJAAZPNMQYKU-ACYUNPMUSA-N; rdkit key=DXYJAAZPNMQYKU-ACYUNPMUSA-N",
+        "provided_inchikey": "DXYJAAZPNMQYKU-UHFFFAOYSA-N",
+        "rdkit_key": "DXYJAAZPNMQYKU-ACYUNPMUSA-N",
+        "record_identity": "99",
+        "row_number": 99,
+        "smiles": "O[C@@H]1[C@@H](O)[C@@H](Cc2ccccc2)N(C[C@@H]2C[C@H]2c2ccccc2)C(=O)N(C[C@H]2C[C@@H]2c2ccccc2)[C@@H]1Cc1ccccc1 |r|",
+        "stripped_r_rdkit_key": "DXYJAAZPNMQYKU-ACYUNPMUSA-N"
+      },
+      {
+        "category": "r_group_without_r_rdkit_generates_stereo_key",
+        "dimension": "same_topology_with_and_without_r / RDKit_key",
+        "mechanism": "RDKit ignores `|r|`; same topology without `|r|` produces a stereospecific InChIKey layer while the provided key is unspecified",
+        "observed_fields": "rdkit key without |r|=ZGLNLADIKLQLDI-CZNDPXEESA-N; rdkit key=ZGLNLADIKLQLDI-CZNDPXEESA-N",
+        "provided_inchikey": "ZGLNLADIKLQLDI-UHFFFAOYSA-N",
+        "rdkit_key": "ZGLNLADIKLQLDI-CZNDPXEESA-N",
+        "record_identity": "169",
+        "row_number": 169,
+        "smiles": "OCc1ccc(CN2[C@H](Cc3ccccc3)[C@H](O)CN(Cc3ccccc3)N(Cc3ccc(CO)cc3)C2=O)cc1 |r|",
+        "stripped_r_rdkit_key": "ZGLNLADIKLQLDI-CZNDPXEESA-N"
+      },
+      {
+        "category": "no_r_control_provided_key_unspecified",
+        "dimension": "control_no_r / provided_key_unspecified",
+        "mechanism": "control: no `|r|`, no stereo marker, provided key unspecified (consistent)",
+        "observed_fields": "no `@` and no `|r|`; provided key -UHFFFAOYSA-N",
+        "provided_inchikey": "HPYCGBSIYDCTOZ-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "442",
+        "row_number": 442,
+        "smiles": "CC(C)C1(CCc2ccc(O)cc2)CC(=O)C(Sc2cc(C)c(N)cc2C(C)(C)C)C(=O)O1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "no_r_control_provided_key_unspecified",
+        "dimension": "control_no_r / provided_key_unspecified",
+        "mechanism": "control: no `|r|`, no stereo marker, provided key unspecified (consistent)",
+        "observed_fields": "no `@` and no `|r|`; provided key -UHFFFAOYSA-N",
+        "provided_inchikey": "LKQLSTRUEQYVIV-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "443",
+        "row_number": 443,
+        "smiles": "CC(C)C1(CCc2ccc(O)cc2)CC(=O)C(Sc2cc(C)c(NS(C)(=O)=O)cc2C(C)(C)C)C(=O)O1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "no_r_control_provided_key_unspecified",
+        "dimension": "control_no_r / provided_key_unspecified",
+        "mechanism": "control: no `|r|`, no stereo marker, provided key unspecified (consistent)",
+        "observed_fields": "no `@` and no `|r|`; provided key -UHFFFAOYSA-N",
+        "provided_inchikey": "OPLZOZKKMATPRR-UHFFFAOYSA-N",
+        "rdkit_key": "",
+        "record_identity": "444",
+        "row_number": 444,
+        "smiles": "CC(C)C1(CCc2ccc(O)cc2)CC(=O)C(Sc2cc(C)c(NS(=O)(=O)c3ccccc3)cc2C(C)(C)C)C(=O)O1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "no_r_control_provided_stereo_specified_matches_rdkit",
+        "dimension": "control_no_r / RDKit_matches_provided_stereo_key",
+        "mechanism": "control: no `|r|`, RDKit key equals provided stereo-specific key",
+        "observed_fields": "provided == rdkit key YIXGYTVGAPWXES-RPWUZVMVSA-N",
+        "provided_inchikey": "YIXGYTVGAPWXES-RPWUZVMVSA-N",
+        "rdkit_key": "YIXGYTVGAPWXES-RPWUZVMVSA-N",
+        "record_identity": "60697",
+        "row_number": 60697,
+        "smiles": "OC[C@@H](Cc1ccccc1)NC(=O)N1CCCC[C@H]1C(=O)OCCCCc1ccccc1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "no_r_control_provided_stereo_specified_matches_rdkit",
+        "dimension": "control_no_r / RDKit_matches_provided_stereo_key",
+        "mechanism": "control: no `|r|`, RDKit key equals provided stereo-specific key",
+        "observed_fields": "provided == rdkit key WOEWYIHKJKVSDB-RPWUZVMVSA-N",
+        "provided_inchikey": "WOEWYIHKJKVSDB-RPWUZVMVSA-N",
+        "rdkit_key": "WOEWYIHKJKVSDB-RPWUZVMVSA-N",
+        "record_identity": "60698",
+        "row_number": 60698,
+        "smiles": "OP(O)(=O)OC[C@@H](Cc1ccccc1)NC(=O)N1CCCC[C@H]1C(=O)OCCCCc1ccccc1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "no_r_control_provided_stereo_specified_matches_rdkit",
+        "dimension": "control_no_r / RDKit_matches_provided_stereo_key",
+        "mechanism": "control: no `|r|`, RDKit key equals provided stereo-specific key",
+        "observed_fields": "provided == rdkit key VTJHQOJTLYMMRY-VTIYRKAUSA-N",
+        "provided_inchikey": "VTJHQOJTLYMMRY-VTIYRKAUSA-N",
+        "rdkit_key": "VTJHQOJTLYMMRY-VTIYRKAUSA-N",
+        "record_identity": "60699",
+        "row_number": 60699,
+        "smiles": "OS(=O)(=O)OC[C@@H](Cc1ccccc1)NC(=O)N1CCCC[C@H]1C(=O)OC(CCCc1ccccc1)CCCc1ccccc1",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_vs_rdkit_key_mismatch",
+        "dimension": "provided_key_vs_RDKit_key",
+        "mechanism": "provided key differs from RDKit-generated key in stereo layer; supplied SMILES has `|r|`",
+        "observed_fields": "provided=ZYIBCZWVLDODOL-UHFFFAOYSA-N; rdkit=ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "rdkit_key": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "record_identity": "410527",
+        "row_number": 410527,
+        "smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_vs_rdkit_key_mismatch",
+        "dimension": "provided_key_vs_RDKit_key",
+        "mechanism": "provided key differs from RDKit-generated key in stereo layer; supplied SMILES has `|r|`",
+        "observed_fields": "provided=XMBSMMCPKFDGEO-UHFFFAOYSA-N; rdkit=XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "rdkit_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "record_identity": "410529",
+        "row_number": 410529,
+        "smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "stripped_r_rdkit_key": ""
+      },
+      {
+        "category": "r_group_provided_key_vs_rdkit_key_mismatch",
+        "dimension": "provided_key_vs_RDKit_key",
+        "mechanism": "provided key differs from RDKit-generated key in stereo layer; supplied SMILES has `|r|`",
+        "observed_fields": "provided=DXYJAAZPNMQYKU-UHFFFAOYSA-N; rdkit=DXYJAAZPNMQYKU-ACYUNPMUSA-N",
+        "provided_inchikey": "DXYJAAZPNMQYKU-UHFFFAOYSA-N",
+        "rdkit_key": "DXYJAAZPNMQYKU-ACYUNPMUSA-N",
+        "record_identity": "99",
+        "row_number": 99,
+        "smiles": "O[C@@H]1[C@@H](O)[C@@H](Cc2ccccc2)N(C[C@@H]2C[C@H]2c2ccccc2)C(=O)N(C[C@H]2C[C@@H]2c2ccccc2)[C@@H]1Cc1ccccc1 |r|",
+        "stripped_r_rdkit_key": ""
+      }
+    ],
+    "cross_identification_table": [
+      {
+        "bindingdb_entry_doi": "10.7270/Q24B3064",
+        "bindingdb_ligand_name": "(S)-2-Amino-5-propionimidamidopentanoic acid (8)::hDDAH inhibitor, 1d",
+        "bindingdb_monomer_id": "152699",
+        "comp_id": "LN5",
+        "doi": "10.3109/14756366.2011.573480",
+        "ki_nM_normalized": 145000.0,
+        "ki_nm_original": "1.45e+5",
+        "paper_compound_label": "1d / (8)",
+        "pdb_citation_doi": "10.1021/bi9007098",
+        "pdb_citation_pmid": "19663506",
+        "pdb_id": "3I4A",
+        "pdb_title": "'Crystal structure of dimethylarginine dimethylaminohydrolase-1 (DDAH-1) in complex with N5-(1-iminopropyl)-L-ornithine'",
+        "ph_original": "7.4000",
+        "pmid": "21740101",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "pubchem_aid": "aid1803038",
+        "pubchem_cid": 44593548,
+        "pubchem_sid": "252826949",
+        "raw_tsv_line_number": 410528,
+        "raw_tsv_row_sha256": "669b1ec63b22832ebb4744dc40205dd100ce969ddd7cc9161b40dffb3418dc23",
+        "reactant_set_id": 410527,
+        "row_number": 410527,
+        "row_verdict": "UNKNOWN",
+        "target_name": "N(G),N(G)-dimethylarginine dimethylaminohydrolase 1",
+        "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+        "temp_c_original": "37.00 C",
+        "uniprot_primary_id": "O94760"
+      },
+      {
+        "bindingdb_entry_doi": "10.7270/Q24B3064",
+        "bindingdb_ligand_name": "hDDAH inhibitor, 2a::US8921421, L-257",
+        "bindingdb_monomer_id": "141899",
+        "comp_id": "D20",
+        "doi": "10.3109/14756366.2011.573480",
+        "ki_nM_normalized": 13000.0,
+        "ki_nm_original": "1.3e+4",
+        "paper_compound_label": "2a / L-257",
+        "pdb_citation_doi": "10.1038/nm1543",
+        "pdb_citation_pmid": "17273169",
+        "pdb_id": "2JAJ",
+        "pdb_title": "'DDAH1 complexed with L-257'",
+        "ph_original": "7.4000",
+        "pmid": "21740101",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "pubchem_aid": "aid1803038",
+        "pubchem_cid": 11413609,
+        "pubchem_sid": "251911201",
+        "raw_tsv_line_number": 410530,
+        "raw_tsv_row_sha256": "a46d15a535abdebd757d0ea7d1ea43270e7ce1e12839a71b1bffd05766b79e2b",
+        "reactant_set_id": 410529,
+        "row_number": 410529,
+        "row_verdict": "UNKNOWN",
+        "target_name": "N(G),N(G)-dimethylarginine dimethylaminohydrolase 1",
+        "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+        "temp_c_original": "37.00 C",
+        "uniprot_primary_id": "O94760"
+      }
+    ],
+    "p0_checks": {
+      "bdb_raw_archive_sha256_matches": true,
+      "bdb_raw_header_640_columns": true,
+      "bdb_raw_rows_both_found": true,
+      "counterexamples_17_rows_5_categories": true,
+      "cross_id_row_410527_doi_pmid_target_ki_pdb": true,
+      "cross_id_row_410527_pdb_title_and_citation_present": true,
+      "cross_id_row_410529_doi_pmid_target_ki_pdb": true,
+      "cross_id_row_410529_pdb_title_and_citation_present": true,
+      "cross_id_two_rows_present": true,
+      "population_13014_with_r_provided_unspecified": true,
+      "population_13796_with_r_has_at": true,
+      "population_13796_with_r_marker": true,
+      "population_782_with_r_provided_stereo": true,
+      "population_93088_direct_rows": true,
+      "population_with_r_rdkit_key_evaluated_all": true,
+      "primary_article_inaccessible_without_false_claim": true,
+      "pubchem_410527_cid_matches": true,
+      "pubchem_410527_formula_matches": true,
+      "pubchem_410527_key_matches": true,
+      "pubchem_410529_cid_matches": true,
+      "pubchem_410529_formula_matches": true,
+      "pubchem_410529_key_matches": true,
+      "regression_preservation_p0_to_p1": true,
+      "row_410527_all_three_3d_chain_keys_match_S": true,
+      "row_410527_direct_ccby_row_matches_raw": true,
+      "row_410527_explicit_mismatch_and_access_block_recorded_separately": true,
+      "row_410527_provided_key_unspecified": true,
+      "row_410527_raw_contains_r_marker": true,
+      "row_410527_raw_identity": true,
+      "row_410527_rdkit_2d_key_matches_stereo": true,
+      "row_410527_rdkit_no_stereo_key_matches_provided": true,
+      "row_410527_rdkit_retains_r_marker": true,
+      "row_410527_rdkit_version_and_pre_post_normalization_recorded": true,
+      "row_410527_stripped_r_same_rdkit_key": true,
+      "row_410527_target_sequence_hash": true,
+      "row_410527_verdict_unknown_not_match_or_false_conflict": true,
+      "row_410529_all_three_3d_chain_keys_match_S": true,
+      "row_410529_direct_ccby_row_matches_raw": true,
+      "row_410529_explicit_mismatch_and_access_block_recorded_separately": true,
+      "row_410529_provided_key_unspecified": true,
+      "row_410529_raw_contains_r_marker": true,
+      "row_410529_raw_identity": true,
+      "row_410529_rdkit_2d_key_matches_stereo": true,
+      "row_410529_rdkit_no_stereo_key_matches_provided": true,
+      "row_410529_rdkit_retains_r_marker": true,
+      "row_410529_rdkit_version_and_pre_post_normalization_recorded": true,
+      "row_410529_stripped_r_same_rdkit_key": true,
+      "row_410529_target_sequence_hash": true,
+      "row_410529_verdict_unknown_not_match_or_false_conflict": true,
+      "stereo_counterexample_row_410527_opposite_key_R_expected": true,
+      "stereo_counterexample_row_410527_opposite_stereo_epimer_synthetic_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410527_relative_r_marker_observed": true,
+      "stereo_counterexample_row_410527_relative_stereo_marker_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410527_same_connectivity_three_stereo_forms_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410527_unspecified_stereo_key_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410529_opposite_key_R_expected": true,
+      "stereo_counterexample_row_410529_opposite_stereo_epimer_synthetic_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410529_relative_r_marker_observed": true,
+      "stereo_counterexample_row_410529_relative_stereo_marker_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410529_same_connectivity_three_stereo_forms_connectivity_and_R_flag": true,
+      "stereo_counterexample_row_410529_unspecified_stereo_key_connectivity_and_R_flag": true,
+      "stereo_counterexamples_8_rows_4_categories": true,
+      "structure_410527_C_formula_matches": true,
+      "structure_410527_C_inchikey_matches_expected": true,
+      "structure_410527_C_rdkit_build_ok": true,
+      "structure_410527_C_stereo_S_present": true,
+      "structure_410527_D_formula_matches": true,
+      "structure_410527_D_inchikey_matches_expected": true,
+      "structure_410527_D_rdkit_build_ok": true,
+      "structure_410527_D_stereo_S_present": true,
+      "structure_410527_ccd_formula_matches": true,
+      "structure_410527_ccd_found": true,
+      "structure_410527_ccd_inchikey_matches": true,
+      "structure_410527_has_two_ligand_chains": true,
+      "structure_410527_no_hydrogens_in_ligand": true,
+      "structure_410527_pdb_cif_present": true,
+      "structure_410529_C_formula_matches": true,
+      "structure_410529_C_inchikey_matches_expected": true,
+      "structure_410529_C_rdkit_build_ok": true,
+      "structure_410529_C_stereo_S_present": true,
+      "structure_410529_D_formula_matches": true,
+      "structure_410529_D_inchikey_matches_expected": true,
+      "structure_410529_D_rdkit_build_ok": true,
+      "structure_410529_D_stereo_S_present": true,
+      "structure_410529_ccd_formula_matches": true,
+      "structure_410529_ccd_found": true,
+      "structure_410529_ccd_inchikey_matches": true,
+      "structure_410529_has_two_ligand_chains": true,
+      "structure_410529_no_hydrogens_in_ligand": true,
+      "structure_410529_pdb_cif_present": true
+    },
+    "p0_fail_closed_pass": true,
+    "p0_failures": [],
+    "population_and_counterexample_audit": {
+      "counterexample_dimensions": [
+        "same raw SMILES form and `|r|` marker",
+        "provided InChIKey stereo layer (unspecified vs specified)",
+        "same topology with and without `|r|` under RDKit",
+        "RDKit-generated key vs provided key",
+        "external 3D/CCD/PubChem stereo-supporting key for the two P0 rows"
+      ],
+      "counterexample_target_per_category": {
+        "no_r_control_provided_key_unspecified": 3,
+        "no_r_control_provided_stereo_specified_matches_rdkit": 3,
+        "r_group_provided_key_unspecified_but_stereo_smiles": 4,
+        "r_group_provided_key_vs_rdkit_key_mismatch": 3,
+        "r_group_without_r_rdkit_generates_stereo_key": 4
+      },
+      "total_direct_rows": 93088,
+      "with_r_and_at_rows": 13796,
+      "with_r_marker_rows": 13796,
+      "with_r_provided_stereo_specified_rows": 782,
+      "with_r_provided_unspecified_rows": 13014,
+      "with_r_rdkit_key_evaluated_rows": 13796,
+      "with_r_rdkit_key_match_rows": 0,
+      "with_r_rdkit_key_mismatch_rows": 13796,
+      "without_r_no_at_provided_unspecified_rows": 65182,
+      "without_r_provided_stereo_specified_rows": 3554,
+      "without_r_provided_unspecified_rows": 75738
+    },
+    "primary_article_access_attempts": [
+      {
+        "attempt_id": "pubmed_efetch",
+        "result": "200 metadata + abstract cached",
+        "supports": "2a, L-257 identified; 1d not named in abstract; does not resolve row 410527 labeling",
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=21740101&retmode=text&rettype=abstract"
+      },
+      {
+        "attempt_id": "europepmc_availability",
+        "result": "isOpenAccess=N; inEPMC=N; inPMC=N; hasPDF=N; hasSuppl=N; license=None",
+        "supports": "primary full text/supplement not available through EuropePMC cache",
+        "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:21740101%20AND%20SRC:MED&format=json&resultType=core"
+      },
+      {
+        "attempt_id": "openalex",
+        "result": "bronze OA publisher PDF URL; license=None; no repository fulltext",
+        "supports": "publisher-hosted bronze access only; not license-open",
+        "url": "https://api.openalex.org/works/https://doi.org/10.3109/14756366.2011.573480"
+      },
+      {
+        "attempt_id": "unpaywall",
+        "result": "is_oa=true; oa_status=bronze; license=None",
+        "supports": "no open license; bronze publisher page",
+        "url": "https://api.unpaywall.org/v2/10.3109/14756366.2011.573480?email=audit@example.invalid"
+      },
+      {
+        "attempt_id": "crossref",
+        "result": "metadata only; license=None; publisher=Informa UK Limited",
+        "supports": "bibliographic provenance only",
+        "url": "https://api.crossref.org/works/10.3109/14756366.2011.573480"
+      },
+      {
+        "attempt_id": "publisher_pdf",
+        "result": "HTTP 403 Cloudflare; no PDF/full text cached",
+        "supports": "primary paper unavailable in this audit; Table/compound 1d assignment remains unverified from primary full text",
+        "url": "https://www.tandfonline.com/doi/pdf/10.3109/14756366.2011.573480?needAccess=true&role=button"
+      },
+      {
+        "attempt_id": "supplement_search",
+        "result": "not present via EuropePMC (hasSuppl=N); publisher access blocked (403)",
+        "supports": "no supplementary resource available",
+        "url": "https://www.tandfonline.com/doi/suppl/10.3109/14756366.2011.573480"
+      }
+    ],
+    "publication_evidence": {
+      "abstract": {
+        "exact_quote_2a": "N(ω)-(2-methoxyethyl)-l-arginine (2a, L-257)",
+        "mentions_1d": false,
+        "mentions_2a_L257": true,
+        "present": true
+      },
+      "crossref_doi.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/crossref_doi.json",
+        "present": true,
+        "sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384"
+      },
+      "europepmc_search.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/europepmc_search.json",
+        "present": true,
+        "sha256": "eb442578e18a2d498e67ab50f5a059372d448c02fd2c59daec4ea9f2a8bbee38"
+      },
+      "openalex_doi.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/openalex_doi.json",
+        "present": true,
+        "sha256": "f0a7fbcefba9e4aee9142f215b83ce8a37f1ac74e32589ac9a983da45ffb0ff8"
+      },
+      "pubmed_summary.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubmed_summary.json",
+        "present": true,
+        "sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a"
+      },
+      "unpaywall_doi.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/unpaywall_doi.json",
+        "present": true,
+        "sha256": "d730ec8814fe4dbad2dd645d19497f428cb89d031afa0386817c0076eaeaa4c6"
+      }
+    },
+    "regression_preservation": {
+      "baseline_ki_2_kd_0_unchanged": true,
+      "checks": {
+        "baseline_tier_a_eval_ki_2_kd_0_unchanged": true,
+        "dedup_counts_unchanged": true,
+        "frozen_baseline_preserved_for_official_count": true,
+        "new2_exposure_zero_fail_closed": true,
+        "new2_split_remains_dev": true,
+        "new_formal_eval_increment_0": true,
+        "p0_two_rows_raw_checks_all_pass": true
+      },
+      "dedup_unchanged": true,
+      "exposure_unchanged_zero": true,
+      "official_eval_increment_zero": true,
+      "pass": true,
+      "raw_values_preserved": true,
+      "split_unchanged_dev": true
+    },
+    "rows": [
+      {
+        "access_unavailable_fields": [
+          "primary_article_pdf_http_403_cloudflare",
+          "primary_article_supplement_europepmc_hasSuppl_N_and_publisher_403",
+          "primary_article_compound_label_1d_not_in_pubmed_abstract"
+        ],
+        "checks": {
+          "row_410527_direct_ccby_row_matches_raw": true,
+          "row_410527_provided_key_unspecified": true,
+          "row_410527_raw_contains_r_marker": true,
+          "row_410527_raw_identity": true,
+          "row_410527_rdkit_2d_key_matches_stereo": true,
+          "row_410527_rdkit_no_stereo_key_matches_provided": true,
+          "row_410527_rdkit_retains_r_marker": true,
+          "row_410527_stripped_r_same_rdkit_key": true,
+          "row_410527_target_sequence_hash": true
+        },
+        "direct_ccby_row": {
+          "doi": "10.3109/14756366.2011.573480",
+          "ec50_raw": "",
+          "ic50_raw": "",
+          "kd_raw": "",
+          "ki_raw": " 1.45e+5",
+          "ligand_provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+          "ligand_smiles_raw": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "pdb_ids": [],
+          "pdb_parse_status": "empty",
+          "pdb_raw": "",
+          "ph_raw": "7.4000",
+          "pmid": "21740101",
+          "reactant_set_id": "410527",
+          "row_number": 410527,
+          "source_raw": "Curated from the literature by BindingDB",
+          "target_sequence_hashes": [
+            "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323"
+          ],
+          "temp_raw": "37.00 C",
+          "tier_conditions": "Tier-A_Strict"
+        },
+        "expected_comp_id": "LN5",
+        "expected_pdb": "3I4A",
+        "explicit_mismatch_fields": [
+          "provided_inchikey_unspecified_vs_rdkit_2d_S",
+          "provided_inchikey_unspecified_vs_CCD_PDB_3D_S",
+          "provided_inchikey_unspecified_vs_PubChem_S"
+        ],
+        "file_line_number": 410528,
+        "ligand_label_expected": "1d / (8)",
+        "paper_label_support": {
+          "quote": "",
+          "status": "NOT_IN_ABSTRACT_AND_FULLTEXT_BLOCKED",
+          "supports": "1d label and assignment not confirmed from primary paper"
+        },
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "provided_key_stereo_layer": "UHFFFAOYSA",
+        "pubchem_cache": {
+          "cid": 44593548,
+          "connectivity_smiles": "CCC(=NCCCC(C(=O)O)N)N",
+          "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_cid_410527.json",
+          "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+          "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "iupac_name": "(2S)-2-amino-5-(1-aminopropylideneamino)pentanoic acid",
+          "matches_expected_cid": true,
+          "matches_expected_formula": true,
+          "matches_expected_key": true,
+          "molecular_formula": "C8H17N3O2",
+          "sha256": "b616054577fbfd5b2a907de98cf2ed96bd29adbf4eba607ac2b0518ed0ddf9fd",
+          "smiles": "CCC(=NCCC[C@@H](C(=O)O)N)N"
+        },
+        "raw_fields": {
+          "article_doi": "10.3109/14756366.2011.573480",
+          "authors": "Kotthaus, J; Schade, D; Kotthaus, J; Clement, B",
+          "bindingdb_entry_doi": "10.7270/Q24B3064",
+          "bindingdb_ligand_name": "(S)-2-Amino-5-propionimidamidopentanoic acid (8)::hDDAH inhibitor, 1d",
+          "bindingdb_monomerid": "152699",
+          "curation_datasource": "Curated from the literature by BindingDB",
+          "date_in_bindingdb": "7/3/2017",
+          "file_line_number": 410528,
+          "ic50_nm": "",
+          "kd_nm": "",
+          "ki_nm": "1.45e+5",
+          "ligand_het_id": "",
+          "ligand_inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)",
+          "ligand_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+          "ligand_smiles_raw": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "link_ligand_bindingdb": "http://www.bindingdb.org/bind/chemsearch/marvin/MolStructure.jsp?monomerid=152699",
+          "link_pair_bindingdb": "http://www.bindingdb.org/rwd/jsp/dbsearch/PrimarySearch_ki.jsp?energyterm=kJ/mole&tag=r21&monomerid=152699&enzyme=N%28G%29%2CN%28G%29-dimethylarginine+dimethylaminohydrolase+1&column=ki&startPg=0&Increment=50&submit=Search",
+          "pdb_ids_raw": "",
+          "ph": "7.4000",
+          "pmid": "21740101",
+          "pubchem_aid": "aid1803038",
+          "pubchem_cid": "44593548",
+          "pubchem_sid": "252826949",
+          "publication_date": "2/28/2012",
+          "raw_tsv_columns": 640,
+          "raw_tsv_row_sha256": "669b1ec63b22832ebb4744dc40205dd100ce969ddd7cc9161b40dffb3418dc23",
+          "reactant_set_id": 410527,
+          "target_chain_1_pdb_ids": "7ULX,7ULV,7ULU,6DGE,3P8E,3I4A,3I2E,2JAJ,2JAI,6SZQ,6SZP,7USZ,7UT0",
+          "target_chain_sequence_1": "MAGLGHPAAFGRATHAVVRALPESLGQHALRSAKGEEVDVARAERQHQLYVGVLGSKLGLQVVELPADESLPDCVFVEDVAVVCEETALITRPGAPSRRKEVDMMKEALEKLQLNIVEMKDENATLDGGDVLFTGREFFVGLSKRTNQRGAEILADTFKDYAVSTVPVADGLHLKSFCSMAGPNLIAIGSSESAQKALKIMQQMSDHRYDKLTVPDDIAANCIYLNIPNKGHVLLHRTPEEYPESAKVYEKLKDHMLIPVSMSELEKVDGLLTCCSVLINKKVDS",
+          "target_name": "N(G),N(G)-dimethylarginine dimethylaminohydrolase 1",
+          "target_organism": "Homo sapiens",
+          "temp_c_raw": "37.00 C",
+          "uniprot_entry_name_1": "DDAH1_HUMAN",
+          "uniprot_primary_id_1": "O94760"
+        },
+        "raw_tsv_columns": 640,
+        "raw_tsv_row_sha256": "669b1ec63b22832ebb4744dc40205dd100ce969ddd7cc9161b40dffb3418dc23",
+        "rdkit_2d": {
+          "atom_chiral_tags": [
+            "CHI_TETRAHEDRAL_CCW"
+          ],
+          "cip_codes": [
+            "S"
+          ],
+          "cxsmiles_data": "|r|",
+          "has_cxsmiles_data": 1,
+          "normalization_post": {
+            "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+            "cip_codes": [
+              "S"
+            ],
+            "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+            "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+            "operation": "Chem.AssignStereochemistry(mol, cleanIt=True, force=True)"
+          },
+          "normalization_pre": {
+            "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+            "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+            "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N"
+          },
+          "parse_ok": true,
+          "parse_options": "Chem.MolFromSmiles(raw_smiles) default sanitize=True; no explicit parser parameters; CXSMILES |r| retained in _CXSMILES_Data",
+          "raw_input_before_normalization": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "rdkit_canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+          "rdkit_inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+          "rdkit_key": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "rdkit_key_without_stereo": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+          "rdkit_version": "2022.09.5",
+          "smiles_without_r": "CCC(=N)NCCC[C@H](N)C(O)=O",
+          "smiles_without_r_parse_ok": true,
+          "smiles_without_r_rdkit_key": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "smiles_without_r_rdkit_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+          "stereo_group_count": 0,
+          "stereo_group_types": []
+        },
+        "row_number": 410527,
+        "stereochemistry_layers": {
+          "bindingdb_ligand_name": "(S)-2-Amino-5-propionimidamidopentanoic acid (8)::hDDAH inhibitor, 1d",
+          "ccd_canonical_smiles_cactvs": "CCC(=N)NCCC[C@H](N)C(O)=O",
+          "ccd_canonical_smiles_openeye": "[H]/N=C(/CC)\\NCCC[C@@H](C(=O)O)N",
+          "ccd_comp_id": "LN5",
+          "ccd_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "opposite_R_observed": false,
+          "paper_compound_label": "1d / (8)",
+          "paper_label_support": {
+            "quote": "",
+            "status": "NOT_IN_ABSTRACT_AND_FULLTEXT_BLOCKED",
+            "supports": "1d label and assignment not confirmed from primary paper"
+          },
+          "pdb_3d_chain_keys": [
+            "ZYIBCZWVLDODOL-LURJTMIESA-N",
+            "ZYIBCZWVLDODOL-LURJTMIESA-N"
+          ],
+          "pdb_3d_cip_codes": [
+            [
+              "S"
+            ]
+          ],
+          "pdb_citation": {
+            "doi": "10.1021/bi9007098",
+            "journal": "Biochemistry",
+            "pmid": "19663506",
+            "title": ";Developing dual and specific inhibitors of dimethylarginine dimethylaminohydrolase-1 and nitric oxide synthase: toward a targeted polypharmacology to control nitric oxide. ;",
+            "year": "2009"
+          },
+          "pdb_id": "3I4A",
+          "pdb_title": "'Crystal structure of dimethylarginine dimethylaminohydrolase-1 (DDAH-1) in complex with N5-(1-iminopropyl)-L-ornithine'",
+          "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+          "provided_stereo_layer": "UHFFFAOYSA",
+          "provided_stereo_status": "unspecified",
+          "pubchem_cid": 44593548,
+          "pubchem_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "pubchem_iupac_name": "(2S)-2-amino-5-(1-aminopropylideneamino)pentanoic acid",
+          "raw_cxsmiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_cxsmiles_has_r_marker": true,
+          "raw_smiles_has_at_marker": true,
+          "rdkit_cip_codes": [
+            "S"
+          ],
+          "rdkit_cxsmiles_data": "|r|",
+          "rdkit_normalization_post": {
+            "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+            "cip_codes": [
+              "S"
+            ],
+            "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+            "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+            "operation": "Chem.AssignStereochemistry(mol, cleanIt=True, force=True)"
+          },
+          "rdkit_normalization_pre": {
+            "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+            "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+            "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N"
+          },
+          "rdkit_parse_options": "Chem.MolFromSmiles(raw_smiles) default sanitize=True; no explicit parser parameters; CXSMILES |r| retained in _CXSMILES_Data",
+          "rdkit_stereo_group_count": 0,
+          "rdkit_version": "2022.09.5"
+        },
+        "target_sequence_in_cache": true,
+        "target_sequence_length": 285,
+        "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+        "verdict": "UNKNOWN",
+        "verdict_components": {
+          "connectivity": "MATCH",
+          "experimental_vs_coordinate_stereochemistry": "UNKNOWN",
+          "opposite_R_observed": false,
+          "primary_source_absolute_stereo_label": "UNKNOWN_ACCESS_BLOCKED",
+          "provided_key_vs_rdkit_3d_pubchem": "FIELD_MISMATCH_UNSPECIFIED_VS_S"
+        },
+        "verdict_reason": "원본 제공 InChIKey는 stereo layer가 unspecified(-UHFFFAOYSA-N)이고 raw CXSMILES에는 상대입체 표기 |r|가 있다. RDKit 2D, CCD/PDB 3D, PubChem은 모두 S를 지지하며 반대 R은 어디에서도 관찰되지 않았다. 제공 키와 구조 키의 명시적 필드 불일치(unspecified vs S)는 CONFLICT(반대 입체 주장)가 아니나, 제공 키만으로 MATCH를 주장할 수 없고 원문 full text/보충자료가 HTTP 403으로 접근 불가하여 실험 화합물 라벨의 절대입체를 원문으로 확정할 수 없으므로 UNKNOWN으로 판정한다. 개발(dev) 후보로만 유지한다."
+      },
+      {
+        "access_unavailable_fields": [
+          "primary_article_pdf_http_403_cloudflare",
+          "primary_article_supplement_europepmc_hasSuppl_N_and_publisher_403",
+          "primary_article_compound_label_1d_not_in_pubmed_abstract"
+        ],
+        "checks": {
+          "row_410529_direct_ccby_row_matches_raw": true,
+          "row_410529_provided_key_unspecified": true,
+          "row_410529_raw_contains_r_marker": true,
+          "row_410529_raw_identity": true,
+          "row_410529_rdkit_2d_key_matches_stereo": true,
+          "row_410529_rdkit_no_stereo_key_matches_provided": true,
+          "row_410529_rdkit_retains_r_marker": true,
+          "row_410529_stripped_r_same_rdkit_key": true,
+          "row_410529_target_sequence_hash": true
+        },
+        "direct_ccby_row": {
+          "doi": "10.3109/14756366.2011.573480",
+          "ec50_raw": "",
+          "ic50_raw": "",
+          "kd_raw": "",
+          "ki_raw": " 1.3e+4",
+          "ligand_provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+          "ligand_smiles_raw": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "pdb_ids": [],
+          "pdb_parse_status": "empty",
+          "pdb_raw": "",
+          "ph_raw": "7.4000",
+          "pmid": "21740101",
+          "reactant_set_id": "410529",
+          "row_number": 410529,
+          "source_raw": "Curated from the literature by BindingDB",
+          "target_sequence_hashes": [
+            "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323"
+          ],
+          "temp_raw": "37.00 C",
+          "tier_conditions": "Tier-A_Strict"
+        },
+        "expected_comp_id": "D20",
+        "expected_pdb": "2JAJ",
+        "explicit_mismatch_fields": [
+          "provided_inchikey_unspecified_vs_rdkit_2d_S",
+          "provided_inchikey_unspecified_vs_CCD_PDB_3D_S",
+          "provided_inchikey_unspecified_vs_PubChem_S"
+        ],
+        "file_line_number": 410530,
+        "ligand_label_expected": "2a / L-257",
+        "paper_label_support": {
+          "quote": "N(ω)-(2-methoxyethyl)-l-arginine (2a, L-257)",
+          "status": "ABSTRACT_PARTIAL",
+          "supports": "2a is L-257 (L-arginine = S); full text/supplement still inaccessible"
+        },
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "provided_key_stereo_layer": "UHFFFAOYSA",
+        "pubchem_cache": {
+          "cid": 11413609,
+          "connectivity_smiles": "COCCNC(=NCCCC(C(=O)O)N)N",
+          "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_cid_410529.json",
+          "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+          "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "iupac_name": "(2S)-2-amino-5-[[amino-(2-methoxyethylamino)methylidene]amino]pentanoic acid",
+          "matches_expected_cid": true,
+          "matches_expected_formula": true,
+          "matches_expected_key": true,
+          "molecular_formula": "C9H20N4O3",
+          "sha256": "92743d978746e85fc273380b54c93c23ad16bb6eaaf32703e7380ee0ebae0255",
+          "smiles": "COCCNC(=NCCC[C@@H](C(=O)O)N)N"
+        },
+        "raw_fields": {
+          "article_doi": "10.3109/14756366.2011.573480",
+          "authors": "Kotthaus, J; Schade, D; Kotthaus, J; Clement, B",
+          "bindingdb_entry_doi": "10.7270/Q24B3064",
+          "bindingdb_ligand_name": "hDDAH inhibitor, 2a::US8921421, L-257",
+          "bindingdb_monomerid": "141899",
+          "curation_datasource": "Curated from the literature by BindingDB",
+          "date_in_bindingdb": "7/3/2017",
+          "file_line_number": 410530,
+          "ic50_nm": "",
+          "kd_nm": "",
+          "ki_nm": "1.3e+4",
+          "ligand_het_id": "",
+          "ligand_inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)",
+          "ligand_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+          "ligand_smiles_raw": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "link_ligand_bindingdb": "http://www.bindingdb.org/bind/chemsearch/marvin/MolStructure.jsp?monomerid=141899",
+          "link_pair_bindingdb": "http://www.bindingdb.org/rwd/jsp/dbsearch/PrimarySearch_ki.jsp?energyterm=kJ/mole&tag=r21&monomerid=141899&enzyme=N%28G%29%2CN%28G%29-dimethylarginine+dimethylaminohydrolase+1&column=ki&startPg=0&Increment=50&submit=Search",
+          "pdb_ids_raw": "",
+          "ph": "7.4000",
+          "pmid": "21740101",
+          "pubchem_aid": "aid1803038",
+          "pubchem_cid": "11413609",
+          "pubchem_sid": "251911201",
+          "publication_date": "2/28/2012",
+          "raw_tsv_columns": 640,
+          "raw_tsv_row_sha256": "a46d15a535abdebd757d0ea7d1ea43270e7ce1e12839a71b1bffd05766b79e2b",
+          "reactant_set_id": 410529,
+          "target_chain_1_pdb_ids": "7ULX,7ULV,7ULU,6DGE,3P8E,3I4A,3I2E,2JAJ,2JAI,6SZQ,6SZP,7USZ,7UT0",
+          "target_chain_sequence_1": "MAGLGHPAAFGRATHAVVRALPESLGQHALRSAKGEEVDVARAERQHQLYVGVLGSKLGLQVVELPADESLPDCVFVEDVAVVCEETALITRPGAPSRRKEVDMMKEALEKLQLNIVEMKDENATLDGGDVLFTGREFFVGLSKRTNQRGAEILADTFKDYAVSTVPVADGLHLKSFCSMAGPNLIAIGSSESAQKALKIMQQMSDHRYDKLTVPDDIAANCIYLNIPNKGHVLLHRTPEEYPESAKVYEKLKDHMLIPVSMSELEKVDGLLTCCSVLINKKVDS",
+          "target_name": "N(G),N(G)-dimethylarginine dimethylaminohydrolase 1",
+          "target_organism": "Homo sapiens",
+          "temp_c_raw": "37.00 C",
+          "uniprot_entry_name_1": "DDAH1_HUMAN",
+          "uniprot_primary_id_1": "O94760"
+        },
+        "raw_tsv_columns": 640,
+        "raw_tsv_row_sha256": "a46d15a535abdebd757d0ea7d1ea43270e7ce1e12839a71b1bffd05766b79e2b",
+        "rdkit_2d": {
+          "atom_chiral_tags": [
+            "CHI_TETRAHEDRAL_CCW"
+          ],
+          "cip_codes": [
+            "S"
+          ],
+          "cxsmiles_data": "|r|",
+          "has_cxsmiles_data": 1,
+          "normalization_post": {
+            "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+            "cip_codes": [
+              "S"
+            ],
+            "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+            "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+            "operation": "Chem.AssignStereochemistry(mol, cleanIt=True, force=True)"
+          },
+          "normalization_pre": {
+            "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+            "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+            "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N"
+          },
+          "parse_ok": true,
+          "parse_options": "Chem.MolFromSmiles(raw_smiles) default sanitize=True; no explicit parser parameters; CXSMILES |r| retained in _CXSMILES_Data",
+          "raw_input_before_normalization": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "rdkit_canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+          "rdkit_inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+          "rdkit_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "rdkit_key_without_stereo": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+          "rdkit_version": "2022.09.5",
+          "smiles_without_r": "COCCNC(=N)NCCC[C@H](N)C(O)=O",
+          "smiles_without_r_parse_ok": true,
+          "smiles_without_r_rdkit_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "smiles_without_r_rdkit_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+          "stereo_group_count": 0,
+          "stereo_group_types": []
+        },
+        "row_number": 410529,
+        "stereochemistry_layers": {
+          "bindingdb_ligand_name": "hDDAH inhibitor, 2a::US8921421, L-257",
+          "ccd_canonical_smiles_cactvs": "COCCNC(=N)NCCC[C@H](N)C(O)=O",
+          "ccd_canonical_smiles_openeye": "COCCNC(=N)NCCC[C@@H](C(=O)O)N",
+          "ccd_comp_id": "D20",
+          "ccd_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "opposite_R_observed": false,
+          "paper_compound_label": "2a / L-257",
+          "paper_label_support": {
+            "quote": "N(ω)-(2-methoxyethyl)-l-arginine (2a, L-257)",
+            "status": "ABSTRACT_PARTIAL",
+            "supports": "2a is L-257 (L-arginine = S); full text/supplement still inaccessible"
+          },
+          "pdb_3d_chain_keys": [
+            "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+            "XMBSMMCPKFDGEO-ZETCQYMHSA-N"
+          ],
+          "pdb_3d_cip_codes": [
+            [
+              "S"
+            ]
+          ],
+          "pdb_citation": {
+            "doi": "10.1038/nm1543",
+            "journal": "'Nat. Med.'",
+            "pmid": "17273169",
+            "title": "'Disruption of methylarginine metabolism impairs vascular homeostasis.'",
+            "year": "2007"
+          },
+          "pdb_id": "2JAJ",
+          "pdb_title": "'DDAH1 complexed with L-257'",
+          "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+          "provided_stereo_layer": "UHFFFAOYSA",
+          "provided_stereo_status": "unspecified",
+          "pubchem_cid": 11413609,
+          "pubchem_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "pubchem_iupac_name": "(2S)-2-amino-5-[[amino-(2-methoxyethylamino)methylidene]amino]pentanoic acid",
+          "raw_cxsmiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_cxsmiles_has_r_marker": true,
+          "raw_smiles_has_at_marker": true,
+          "rdkit_cip_codes": [
+            "S"
+          ],
+          "rdkit_cxsmiles_data": "|r|",
+          "rdkit_normalization_post": {
+            "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+            "cip_codes": [
+              "S"
+            ],
+            "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+            "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+            "operation": "Chem.AssignStereochemistry(mol, cleanIt=True, force=True)"
+          },
+          "rdkit_normalization_pre": {
+            "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+            "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+            "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N"
+          },
+          "rdkit_parse_options": "Chem.MolFromSmiles(raw_smiles) default sanitize=True; no explicit parser parameters; CXSMILES |r| retained in _CXSMILES_Data",
+          "rdkit_stereo_group_count": 0,
+          "rdkit_version": "2022.09.5"
+        },
+        "target_sequence_in_cache": true,
+        "target_sequence_length": 285,
+        "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+        "verdict": "UNKNOWN",
+        "verdict_components": {
+          "connectivity": "MATCH",
+          "experimental_vs_coordinate_stereochemistry": "UNKNOWN",
+          "opposite_R_observed": false,
+          "primary_source_absolute_stereo_label": "UNKNOWN_ACCESS_BLOCKED",
+          "provided_key_vs_rdkit_3d_pubchem": "FIELD_MISMATCH_UNSPECIFIED_VS_S"
+        },
+        "verdict_reason": "원본 제공 InChIKey는 stereo layer가 unspecified(-UHFFFAOYSA-N)이고 raw CXSMILES에는 상대입체 표기 |r|가 있다. RDKit 2D, CCD/PDB 3D, PubChem은 모두 S를 지지하며 반대 R은 어디에서도 관찰되지 않았다. 제공 키와 구조 키의 명시적 필드 불일치(unspecified vs S)는 CONFLICT(반대 입체 주장)가 아니나, 제공 키만으로 MATCH를 주장할 수 없고 원문 full text/보충자료가 HTTP 403으로 접근 불가하여 실험 화합물 라벨의 절대입체를 원문으로 확정할 수 없으므로 UNKNOWN으로 판정한다. 개발(dev) 후보로만 유지한다."
+      }
+    ],
+    "scan_meta": {
+      "expected_rows_found": 2,
+      "header_columns": 640,
+      "member": "BindingDB_All_202612.tsv",
+      "rows_seen": 410529
+    },
+    "stereochemistry_counterexamples": [
+      {
+        "category": "unspecified_stereo_key",
+        "ccd_descriptor_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "ZYIBCZWVLDODOL",
+          "opposite_r": "ZYIBCZWVLDODOL",
+          "provided": "ZYIBCZWVLDODOL",
+          "rdkit_s": "ZYIBCZWVLDODOL"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Provided key ends -UHFFFAOYSA-N (unspecified stereo) while raw SMILES, RDKit, CCD/PDB 3D and PubChem all specify S; same 14-char connectivity block.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "pubchem_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410527,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "ZYIBCZWVLDODOL-ZCFIWIBFSA-N",
+        "synthetic_opposite_r_smiles": "CCC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "provided BindingDB key has no stereo layer; it cannot confirm or refute S/R"
+      },
+      {
+        "category": "relative_stereo_marker",
+        "ccd_descriptor_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "ZYIBCZWVLDODOL",
+          "opposite_r": "ZYIBCZWVLDODOL",
+          "provided": "ZYIBCZWVLDODOL",
+          "rdkit_s": "ZYIBCZWVLDODOL"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Raw SMILES contains |r| plus @; RDKit preserves |r| in _CXSMILES_Data with stereo_group_count=0 and computes the S key from @; |r| alone does not establish an absolute R or S assignment.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "pubchem_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410527,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "ZYIBCZWVLDODOL-ZCFIWIBFSA-N",
+        "synthetic_opposite_r_smiles": "CCC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "raw CXSMILES |r| marks relative stereochemistry; absolute configuration needs external reference"
+      },
+      {
+        "category": "opposite_stereo_epimer_synthetic",
+        "ccd_descriptor_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "ZYIBCZWVLDODOL",
+          "opposite_r": "ZYIBCZWVLDODOL",
+          "provided": "ZYIBCZWVLDODOL",
+          "rdkit_s": "ZYIBCZWVLDODOL"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Inverting the sole tetrahedral center gives the R epimer InChIKey; R is not observed in the raw key, 3D CCD/PDB coordinates, or PubChem.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "pubchem_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410527,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "ZYIBCZWVLDODOL-ZCFIWIBFSA-N",
+        "synthetic_opposite_r_smiles": "CCC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "synthetic counterexample: inverting the alpha-carbon produces R with identical connectivity"
+      },
+      {
+        "category": "same_connectivity_three_stereo_forms",
+        "ccd_descriptor_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "ZYIBCZWVLDODOL",
+          "opposite_r": "ZYIBCZWVLDODOL",
+          "provided": "ZYIBCZWVLDODOL",
+          "rdkit_s": "ZYIBCZWVLDODOL"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Unspecified key, RDKit/3D/PubChem S key and synthetic R key all share the same first 14-character connectivity block; stereo identity must come from an explicit layer, not connectivity alone.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "pubchem_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410527,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "ZYIBCZWVLDODOL-ZCFIWIBFSA-N",
+        "synthetic_opposite_r_smiles": "CCC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "unspecified, observed S and synthetic R share one connectivity block"
+      },
+      {
+        "category": "unspecified_stereo_key",
+        "ccd_descriptor_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "XMBSMMCPKFDGEO",
+          "opposite_r": "XMBSMMCPKFDGEO",
+          "provided": "XMBSMMCPKFDGEO",
+          "rdkit_s": "XMBSMMCPKFDGEO"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Provided key ends -UHFFFAOYSA-N (unspecified stereo) while raw SMILES, RDKit, CCD/PDB 3D and PubChem all specify S; same 14-char connectivity block.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "pubchem_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410529,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "XMBSMMCPKFDGEO-SSDOTTSWSA-N",
+        "synthetic_opposite_r_smiles": "COCCNC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "provided BindingDB key has no stereo layer; it cannot confirm or refute S/R"
+      },
+      {
+        "category": "relative_stereo_marker",
+        "ccd_descriptor_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "XMBSMMCPKFDGEO",
+          "opposite_r": "XMBSMMCPKFDGEO",
+          "provided": "XMBSMMCPKFDGEO",
+          "rdkit_s": "XMBSMMCPKFDGEO"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Raw SMILES contains |r| plus @; RDKit preserves |r| in _CXSMILES_Data with stereo_group_count=0 and computes the S key from @; |r| alone does not establish an absolute R or S assignment.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "pubchem_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410529,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "XMBSMMCPKFDGEO-SSDOTTSWSA-N",
+        "synthetic_opposite_r_smiles": "COCCNC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "raw CXSMILES |r| marks relative stereochemistry; absolute configuration needs external reference"
+      },
+      {
+        "category": "opposite_stereo_epimer_synthetic",
+        "ccd_descriptor_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "XMBSMMCPKFDGEO",
+          "opposite_r": "XMBSMMCPKFDGEO",
+          "provided": "XMBSMMCPKFDGEO",
+          "rdkit_s": "XMBSMMCPKFDGEO"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Inverting the sole tetrahedral center gives the R epimer InChIKey; R is not observed in the raw key, 3D CCD/PDB coordinates, or PubChem.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "pubchem_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410529,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "XMBSMMCPKFDGEO-SSDOTTSWSA-N",
+        "synthetic_opposite_r_smiles": "COCCNC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "synthetic counterexample: inverting the alpha-carbon produces R with identical connectivity"
+      },
+      {
+        "category": "same_connectivity_three_stereo_forms",
+        "ccd_descriptor_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "connectivity_blocks": {
+          "ccd_3d_pubchem_s": "XMBSMMCPKFDGEO",
+          "opposite_r": "XMBSMMCPKFDGEO",
+          "provided": "XMBSMMCPKFDGEO",
+          "rdkit_s": "XMBSMMCPKFDGEO"
+        },
+        "connectivity_same_all_forms": true,
+        "mechanism": "Unspecified key, RDKit/3D/PubChem S key and synthetic R key all share the same first 14-character connectivity block; stereo identity must come from an explicit layer, not connectivity alone.",
+        "opposite_r_observed_in_source_or_3d_or_pubchem": false,
+        "pdb_3d_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "pubchem_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "raw_has_at_marker": true,
+        "raw_has_cxsmiles_r_marker": true,
+        "raw_smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+        "rdkit_cxsmiles_data": "|r|",
+        "rdkit_post_parse_key_s": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "rdkit_stereo_group_count": 0,
+        "row_number": 410529,
+        "source_or_synthetic": "mixed: observed fields + synthetic R epimer derived from raw connectivity",
+        "synthetic_opposite_r_cip": [
+          "R"
+        ],
+        "synthetic_opposite_r_key": "XMBSMMCPKFDGEO-SSDOTTSWSA-N",
+        "synthetic_opposite_r_smiles": "COCCNC(=N)NCCC[C@@H](N)C(=O)O",
+        "verdict_scope": "unspecified, observed S and synthetic R share one connectivity block"
+      }
+    ],
+    "structures": [
+      {
+        "altlocs": [
+          "False"
+        ],
+        "atoms_per_chain": {
+          "C": 13,
+          "D": 13
+        },
+        "ccd_descriptors": {
+          "cactvs_canonical_smiles": "CCC(=N)NCCC[C@H](N)C(O)=O",
+          "formula": "C8 H17 N3 O2",
+          "heavy_atom_count": 13,
+          "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+          "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "openeye_canonical_smiles": "[H]/N=C(/CC)\\NCCC[C@@H](C(=O)O)N"
+        },
+        "chain_ids": [
+          "C",
+          "D"
+        ],
+        "chain_results": [
+          {
+            "altloc_values": [
+              "False"
+            ],
+            "atom_count": 13,
+            "auth_asym_id": "A",
+            "chain_label_asym_id": "C",
+            "heavy_atom_count": 13,
+            "occupancies": [
+              1.0
+            ],
+            "rdkit_3d": {
+              "bond_count": 12,
+              "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+              "chiral_tags": [
+                "C8:CHI_TETRAHEDRAL_CCW"
+              ],
+              "cip_codes": [
+                "S"
+              ],
+              "coordinate_source": "PDB_CIF_heavy_atoms_mapped_to_CCD_bond_graph",
+              "formula": "C8H17N3O2",
+              "heavy_atom_count": 13,
+              "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+              "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+              "ok": true
+            }
+          },
+          {
+            "altloc_values": [
+              "False"
+            ],
+            "atom_count": 13,
+            "auth_asym_id": "B",
+            "chain_label_asym_id": "D",
+            "heavy_atom_count": 13,
+            "occupancies": [
+              1.0
+            ],
+            "rdkit_3d": {
+              "bond_count": 12,
+              "canonical_smiles": "CCC(=N)NCCC[C@H](N)C(=O)O",
+              "chiral_tags": [
+                "C8:CHI_TETRAHEDRAL_CCW"
+              ],
+              "cip_codes": [
+                "S"
+              ],
+              "coordinate_source": "PDB_CIF_heavy_atoms_mapped_to_CCD_bond_graph",
+              "formula": "C8H17N3O2",
+              "heavy_atom_count": 13,
+              "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+              "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+              "ok": true
+            }
+          }
+        ],
+        "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/3I4A.cif.gz",
+        "cif_sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71",
+        "comp_id": "LN5",
+        "heavy_atoms_per_chain": {
+          "C": 13,
+          "D": 13
+        },
+        "hydrogens_present": false,
+        "ligand_label": "1d / (8)",
+        "pdb_citation": {
+          "doi": "10.1021/bi9007098",
+          "journal": "Biochemistry",
+          "pmid": "19663506",
+          "title": ";Developing dual and specific inhibitors of dimethylarginine dimethylaminohydrolase-1 and nitric oxide synthase: toward a targeted polypharmacology to control nitric oxide. ;",
+          "year": "2009"
+        },
+        "pdb_id": "3I4A",
+        "pdb_title": "'Crystal structure of dimethylarginine dimethylaminohydrolase-1 (DDAH-1) in complex with N5-(1-iminopropyl)-L-ornithine'",
+        "row_number": 410527
+      },
+      {
+        "altlocs": [
+          "False"
+        ],
+        "atoms_per_chain": {
+          "C": 16,
+          "D": 16
+        },
+        "ccd_descriptors": {
+          "cactvs_canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(O)=O",
+          "formula": "C9 H20 N4 O3",
+          "heavy_atom_count": 16,
+          "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+          "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "openeye_canonical_smiles": "COCCNC(=N)NCCC[C@@H](C(=O)O)N"
+        },
+        "chain_ids": [
+          "C",
+          "D"
+        ],
+        "chain_results": [
+          {
+            "altloc_values": [
+              "False"
+            ],
+            "atom_count": 16,
+            "auth_asym_id": "A",
+            "chain_label_asym_id": "C",
+            "heavy_atom_count": 16,
+            "occupancies": [
+              1.0
+            ],
+            "rdkit_3d": {
+              "bond_count": 15,
+              "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+              "chiral_tags": [
+                "C1:CHI_TETRAHEDRAL_CCW"
+              ],
+              "cip_codes": [
+                "S"
+              ],
+              "coordinate_source": "PDB_CIF_heavy_atoms_mapped_to_CCD_bond_graph",
+              "formula": "C9H20N4O3",
+              "heavy_atom_count": 16,
+              "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+              "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+              "ok": true
+            }
+          },
+          {
+            "altloc_values": [
+              "False"
+            ],
+            "atom_count": 16,
+            "auth_asym_id": "B",
+            "chain_label_asym_id": "D",
+            "heavy_atom_count": 16,
+            "occupancies": [
+              1.0
+            ],
+            "rdkit_3d": {
+              "bond_count": 15,
+              "canonical_smiles": "COCCNC(=N)NCCC[C@H](N)C(=O)O",
+              "chiral_tags": [
+                "C1:CHI_TETRAHEDRAL_CCW"
+              ],
+              "cip_codes": [
+                "S"
+              ],
+              "coordinate_source": "PDB_CIF_heavy_atoms_mapped_to_CCD_bond_graph",
+              "formula": "C9H20N4O3",
+              "heavy_atom_count": 16,
+              "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+              "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+              "ok": true
+            }
+          }
+        ],
+        "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/2JAJ.cif.gz",
+        "cif_sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758",
+        "comp_id": "D20",
+        "heavy_atoms_per_chain": {
+          "C": 16,
+          "D": 16
+        },
+        "hydrogens_present": false,
+        "ligand_label": "2a / L-257",
+        "pdb_citation": {
+          "doi": "10.1038/nm1543",
+          "journal": "'Nat. Med.'",
+          "pmid": "17273169",
+          "title": "'Disruption of methylarginine metabolism impairs vascular homeostasis.'",
+          "year": "2007"
+        },
+        "pdb_id": "2JAJ",
+        "pdb_title": "'DDAH1 complexed with L-257'",
+        "row_number": 410529
+      }
+    ]
+  },
+  "p1_audit": {
+    "baseline_tier_a": {
+      "baseline_clean_ids": [
+        "G4GROUP:022f8df07e126fd62e1f",
+        "G4GROUP:0a35f66909bb21df54a0",
+        "G4GROUP:1d452c626f0e1310f807",
+        "G4GROUP:30f24d07aaf89e595dd6",
+        "G4GROUP:51fa9defa0c855f66c69",
+        "G4GROUP:5b523c5988826b7a08b9",
+        "G4GROUP:69ec12da00522297b97d",
+        "G4GROUP:6d3f793ad3a9df122ede",
+        "G4GROUP:7a5d18070d479c077282",
+        "G4GROUP:8272606133aa90d90d7d",
+        "G4GROUP:8324b2f09d78b8258f36",
+        "G4GROUP:9358c9ba87c324d9d628",
+        "G4GROUP:9e6c00c9512208340044",
+        "G4GROUP:c103d6c82d049c6dc290",
+        "G4GROUP:c1803404626272c0ea89",
+        "G4GROUP:cad266a28196c0d70821",
+        "G4GROUP:d13aa83286fc7a2f73d6",
+        "G4GROUP:ddb0ce878114bbb5fb7a"
+      ],
+      "eval_records": {
+        "Kd": 0,
+        "Ki": 2
+      },
+      "record_ids": [
+        "BDB:42188:Ki",
+        "BDB:42196:Ki",
+        "BDB:48497:Ki"
+      ],
+      "tier_a_clean_records": [
+        {
+          "assay_type": "Ki",
+          "dois": [
+            "10.1016/j.bmcl.2007.11.014"
+          ],
+          "group_id": "G4GROUP:8272606133aa90d90d7d",
+          "ligand_inchikey": "CARKQNSZFCLNKM-UHFFFAOYSA-N",
+          "median_nM": 10.0,
+          "pmids": [
+            "18054488"
+          ],
+          "record_ids": [
+            "BDB:48497:Ki"
+          ],
+          "split": "train",
+          "verified_pdb_ids": [
+            "3b92"
+          ]
+        },
+        {
+          "assay_type": "Ki",
+          "dois": [
+            "10.1016/j.bmc.2004.10.008"
+          ],
+          "group_id": "G4GROUP:c1803404626272c0ea89",
+          "ligand_inchikey": "LRFKWQGGENFBFO-IBGZPJMESA-N",
+          "median_nM": 2.1,
+          "pmids": [
+            "15598563"
+          ],
+          "record_ids": [
+            "BDB:42188:Ki"
+          ],
+          "split": "independent_eval",
+          "verified_pdb_ids": [
+            "7vif"
+          ]
+        },
+        {
+          "assay_type": "Ki",
+          "dois": [
+            "10.1016/j.bmc.2004.10.008"
+          ],
+          "group_id": "G4GROUP:cad266a28196c0d70821",
+          "ligand_inchikey": "LRFKWQGGENFBFO-IBGZPJMESA-N",
+          "median_nM": 5.9,
+          "pmids": [
+            "15598563"
+          ],
+          "record_ids": [
+            "BDB:42196:Ki"
+          ],
+          "split": "independent_eval",
+          "verified_pdb_ids": [
+            "7ew2"
+          ]
+        }
+      ],
+      "tier_a_group_count": 3,
+      "tier_a_group_ids": [
+        "G4GROUP:8272606133aa90d90d7d",
+        "G4GROUP:c1803404626272c0ea89",
+        "G4GROUP:cad266a28196c0d70821"
+      ],
+      "total_clean_groups": 18,
+      "unique_dois": [
+        "10.1016/j.bmc.2004.10.008",
+        "10.1016/j.bmcl.2007.11.014"
+      ],
+      "unique_ligands": 2,
+      "unique_pdbs": [
+        "3B92",
+        "7EW2",
+        "7VIF"
+      ],
+      "unique_pmids": [
+        "15598563",
+        "18054488"
+      ],
+      "unique_target_complexes": 3
+    },
+    "chembl_funnel": {
+      "accepted_ph_max": 7.8,
+      "accepted_ph_min": 7.2,
+      "accepted_strict_records": 406,
+      "accepted_temperature_c_max": 35.0,
+      "accepted_temperature_c_min": 5.0,
+      "accepted_type_counts": {
+        "Kd": 406
+      },
+      "clean_group_ids": [],
+      "clean_groups": 0,
+      "conflict_groups": 3,
+      "dedup_input_records": 37,
+      "dedup_unique_groups": 18,
+      "ic50_excluded_count": 660,
+      "kept_groups": 15,
+      "kept_target_names": [
+        "Coagulation factor X",
+        "Heat shock protein HSP 90-alpha"
+      ],
+      "kept_unique_documents": 1,
+      "kept_unique_ligands": 15,
+      "kept_unique_pmids": 0,
+      "kept_unique_targets": 2,
+      "leakage_flag_counts": {
+        "binding_site_sequence_identity_ge_0.40": 15,
+        "ligand_ecfp4_tanimoto_ge_0.85_with_prior_cohort": 1,
+        "ligand_exact_canonical_smiles_match_prior_cohort": 1,
+        "ligand_exact_inchikey_match_prior_cohort": 1,
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand": 15
+      },
+      "license_eligible_under_frozen_contract": false,
+      "new_eligible_addition": 0,
+      "note": "All 15 kept groups are flagged for binding-site sequence identity >=0.40; ChEMBL is also rejected by frozen license whitelist (CC BY-SA 3.0).",
+      "raw_activities": 2064,
+      "raw_assays": 48,
+      "raw_unique_assays": 27,
+      "raw_unique_documents": 1,
+      "raw_unique_ligand_inchikeys": 207,
+      "raw_unique_molecules": 207,
+      "raw_unique_targets": 7,
+      "strict_3d_all_hit_reason_counts": {
+        "ligand_element_composition_mismatch": 10,
+        "no_ligand_contacting_chain_sequence_match": 4,
+        "no_target_sequence_match_in_cif": 918,
+        "valid_strict_3d_ligand_target_contact": 37
+      },
+      "strict_3d_record_reason_counts": {
+        "ligand_element_composition_mismatch": 10,
+        "no_ligand_contacting_chain_sequence_match": 4,
+        "no_ligand_pdb_mapping": 246,
+        "no_target_sequence_match_in_cif": 907,
+        "valid": 37
+      },
+      "strict_3d_valid_ligand_inchikeys": 18,
+      "strict_3d_valid_pdbs": 18,
+      "strict_3d_valid_records": 37
+    },
+    "g4_entry_conditions": [
+      {
+        "condition": "Tier-A_Strict independent_eval >= 200 for Kd or Ki",
+        "current": "Ki 2/200, Kd 0/200",
+        "met": false
+      },
+      {
+        "condition": "Tier-A strict numeric Kd/Ki with direct source, conditions, 3D, dedup",
+        "current": "3 baseline Tier-A records (2 eval Ki, 1 train Ki); recovered 2 new Ki source-unverified/dev",
+        "met": false
+      },
+      {
+        "condition": "Zero leakage (full-chain/binding-site/ligand/PDB)",
+        "current": "baseline clean groups clean; ChEMBL 15/15 flagged; new2 clean for materialized flags but source-invariant gate unresolved",
+        "met": false
+      },
+      {
+        "condition": "License whitelist frozen contract",
+        "current": "only BindingDB_direct CC BY 4.0 and RCSB_PDB CC0 allowed",
+        "met": true
+      },
+      {
+        "condition": "Zero sealed/locked exposure and non-sealing guard",
+        "current": "locked_v1 absent; new2 PDBs exposure zero across training/eval/docking/scope/locked",
+        "met": true
+      },
+      {
+        "condition": "Official K=101 frozen",
+        "current": "K=101 remains",
+        "met": true
+      }
+    ],
+    "lit_pcba_exposure": {
+      "chembl_candidates": null,
+      "clean6_lit_pcba_note": {
+        "exposure_fail_closed_zero": true,
+        "failures": {},
+        "has_failures": false,
+        "overlap_counts": {
+          "eval_canonical_900_unique_pdb": 0,
+          "historical_docking_rmsd_models_union": 0,
+          "locked_v1_sealed_runs": 0,
+          "strict_prior_g4_scope_21548": 4,
+          "training_manifest_4269": 0
+        },
+        "strict_prior_g4_scope_overlap_count": 4
+      },
+      "datasets_scanned": "10 targets / 20 files / 1,565,523 ligands",
+      "recovered_bindingdb_candidates": {
+        "exact_hits": 482,
+        "new_clean2_exact_hits": 0,
+        "new_clean2_tanimoto_hits": 0,
+        "rescan": null,
+        "tanimoto_ge_0_85_hits": 643,
+        "unique_inchikeys": 320
+      },
+      "role": "leakage/exposure reference only; not an affinity source"
+    },
+    "out_of_contract_proposal": {
+      "expected_effect_if_approved": "No currently identified approved source closes the 198 Ki / 200 Kd shortfall; even upper-bound recovered new2 would leave Ki 4/200 (shortfall 196). G4 remains BLOCKED under all current scenarios.",
+      "owner_decision_items": [
+        "Whether to keep the frozen two-source whitelist strictly (default: yes) or approve an explicit amendment for any additional source; an amendment cannot retroactively change frozen Stage 2.5/2.5.2 baseline evidence.",
+        "If BindingDB row source-invariant verification is to be revisited, authorize primary paper access/institutional retrieval to confirm row 410527 (`1d`) and row 410529 (`2a`, L-257) ligand labels and stereochemistry; do not promote new2 before that.",
+        "Any future recovered-row acceptance must use a prospective, frozen split protocol; do not silently move dev rows into independent_eval.",
+        "Do not substitute IC50, non-numeric, censored, or non-whitelisted records."
+      ],
+      "policy": "Frozen Protocol v2.2 and G4 whitelist remain unchanged. No out-of-contract source is applied, merged, or promoted.",
+      "sources": [
+        {
+          "finding": "CC BY-SA 3.0 fails whitelist; even if license waived, 15/15 kept groups flagged; adds 0 clean Tier-A.",
+          "proposal_status": "DO_NOT_ADOPT",
+          "source": "ChEMBL_37"
+        },
+        {
+          "finding": "ODbL/CC BY-SA + registration/commercial fee; no data verified.",
+          "proposal_status": "OWNER_DECISION_REQUIRED_BEFORE_ANY_ACQUISITION",
+          "source": "GtoPdb"
+        },
+        {
+          "finding": "Academic/commercial license split; Open Data subset CC BY-NC/selected CC0; no data verified.",
+          "proposal_status": "OWNER_DECISION_REQUIRED_BEFORE_ANY_ACQUISITION",
+          "source": "DrugBank"
+        },
+        {
+          "finding": "Non-commercial research restriction and third-party aggregated provenance; no data verified.",
+          "proposal_status": "OWNER_DECISION_REQUIRED_BEFORE_ANY_ACQUISITION",
+          "source": "BioLiP"
+        },
+        {
+          "finding": "US Gov/third-party mixed policy; useful for P0 identity only, not new affinity rows.",
+          "proposal_status": "AUXILIARY_METADATA_ONLY",
+          "source": "PubChem"
+        },
+        {
+          "finding": "Endpoint/site anomaly or terms/data not verified; cannot support eligible increase.",
+          "proposal_status": "REJECT_OR_UNVERIFIED",
+          "source": "PDSP/BindingMOAD/HiQBind/PDBbind"
+        }
+      ]
+    },
+    "p1_activity_reason_ledger": {
+      "checks": {
+        "activity_reason_ledger_all_summary_total_1178": true,
+        "activity_reason_ledger_comparisons_969": true,
+        "activity_reason_ledger_invalid_369": true,
+        "activity_reason_ledger_invalid_summary_total_1167": true,
+        "activity_reason_ledger_multi_reason_5_activities": true,
+        "activity_reason_ledger_no_target_hit_split_valid_activity_11_invalid_907": true,
+        "activity_reason_ledger_no_target_hits_918_acts_129": true,
+        "activity_reason_ledger_no_target_summary_all_918_acts_129": true,
+        "activity_reason_ledger_no_target_summary_invalid_907_acts_119": true,
+        "activity_reason_ledger_no_target_valid_secondary_11_acts_10": true,
+        "activity_reason_ledger_nonvalid_hits_932": true,
+        "activity_reason_ledger_reason_combo_distribution": true,
+        "activity_reason_ledger_records_406": true,
+        "activity_reason_ledger_stored_hit_counts_match": true,
+        "activity_reason_ledger_stored_record_counts_match": true,
+        "activity_reason_ledger_valid_37": true,
+        "activity_reason_ledger_valid_hits_37": true
+      },
+      "failures": [],
+      "multi_reason_activities": [
+        {
+          "activity_id": "16914316",
+          "comparison_hit_count": 5,
+          "nonvalid_hit_count": 5,
+          "reason_kind_count": 2,
+          "reasons": {
+            "ligand_element_composition_mismatch": 2,
+            "no_target_sequence_match_in_cif": 3
+          },
+          "record_id": "CHEMBL-ACT:16914316",
+          "strict_3d_valid": false,
+          "summary_occurrences": 5,
+          "valid_hit_count": 0
+        },
+        {
+          "activity_id": "16914358",
+          "comparison_hit_count": 5,
+          "nonvalid_hit_count": 5,
+          "reason_kind_count": 2,
+          "reasons": {
+            "ligand_element_composition_mismatch": 2,
+            "no_target_sequence_match_in_cif": 3
+          },
+          "record_id": "CHEMBL-ACT:16914358",
+          "strict_3d_valid": false,
+          "summary_occurrences": 5,
+          "valid_hit_count": 0
+        },
+        {
+          "activity_id": "16914419",
+          "comparison_hit_count": 5,
+          "nonvalid_hit_count": 5,
+          "reason_kind_count": 2,
+          "reasons": {
+            "ligand_element_composition_mismatch": 2,
+            "no_target_sequence_match_in_cif": 3
+          },
+          "record_id": "CHEMBL-ACT:16914419",
+          "strict_3d_valid": false,
+          "summary_occurrences": 5,
+          "valid_hit_count": 0
+        },
+        {
+          "activity_id": "16914604",
+          "comparison_hit_count": 11,
+          "nonvalid_hit_count": 11,
+          "reason_kind_count": 2,
+          "reasons": {
+            "ligand_element_composition_mismatch": 2,
+            "no_target_sequence_match_in_cif": 9
+          },
+          "record_id": "CHEMBL-ACT:16914604",
+          "strict_3d_valid": false,
+          "summary_occurrences": 11,
+          "valid_hit_count": 0
+        },
+        {
+          "activity_id": "16915302",
+          "comparison_hit_count": 5,
+          "nonvalid_hit_count": 5,
+          "reason_kind_count": 2,
+          "reasons": {
+            "ligand_element_composition_mismatch": 2,
+            "no_target_sequence_match_in_cif": 3
+          },
+          "record_id": "CHEMBL-ACT:16915302",
+          "strict_3d_valid": false,
+          "summary_occurrences": 5,
+          "valid_hit_count": 0
+        }
+      ],
+      "nonvalid_hit_count_distribution": {
+        "invalid_activities": {
+          "0": 246,
+          "1": 53,
+          "10": 8,
+          "11": 1,
+          "15": 5,
+          "19": 5,
+          "2": 15,
+          "3": 2,
+          "35": 13,
+          "4": 7,
+          "5": 5,
+          "6": 2,
+          "7": 5,
+          "8": 2
+        },
+        "valid_activities": {
+          "0": 27,
+          "1": 9,
+          "2": 1
+        }
+      },
+      "p1_error_reconciliation": {
+        "conclusion_impact": {
+          "assessment": "Reporting-layer numerator/denominator error only. Correcting the ledger leaves all frozen counts, leakage verdicts, eligible addition=0, shortfalls, and G4_STATUS=BLOCKED unchanged.",
+          "changes_baseline_ki_2_of_200_or_kd_0_of_200": false,
+          "changes_chembl_dedup_15_kept_3_conflict_or_clean_0": false,
+          "changes_frozen_activity_counts": false,
+          "changes_g4_status_blocked": false,
+          "changes_strict_3d_valid_records_37_or_18_pdbs_or_18_inchikeys": false
+        },
+        "correct_separated_figures": {
+          "invalid_activity_denominator": 369,
+          "no_target_comparison_hit_occurrences": 918,
+          "no_target_comparison_hit_unique_activities": 129,
+          "no_target_secondary_occurrences_in_valid_activities": 11,
+          "no_target_secondary_unique_valid_activities": 10,
+          "no_target_summary_occurrences_all_activities": 918,
+          "no_target_summary_occurrences_invalid_only": 907,
+          "no_target_summary_unique_activities_all": 129,
+          "no_target_summary_unique_activities_invalid_only": 119,
+          "total_activity_denominator": 406,
+          "total_comparison_hit_denominator": 969
+        },
+        "explanation": "907 is not the count for all 406 activities and cannot be paired with 129 as the same population. 907/119 (invalid-only summary), 918/129 (all summary or comparison hits), 11/10 (valid-activity secondary non-valid hits) are distinct numerator/denominator pairs. Five invalid activities have two simultaneous reasons (element mismatch + no target sequence match) and 27 valid activities have no reason summary at all.",
+        "reported_in_stage251_compact_summary": {
+          "no_target_occurrences": 907,
+          "unique_activities": 129
+        }
+      },
+      "reason_combination_distribution": [
+        {
+          "activity_count": 27,
+          "activity_ids": [
+            "16914280",
+            "16914305",
+            "16914326",
+            "16914331",
+            "16914376",
+            "16914377",
+            "16914403",
+            "16914431",
+            "16914450",
+            "16914692",
+            "16914735",
+            "16914762",
+            "16914789",
+            "16915033",
+            "16915047",
+            "16915091",
+            "16915102",
+            "16915113",
+            "16915149",
+            "16915155",
+            "16915157",
+            "16915159",
+            "16915179",
+            "16915183",
+            "16915253",
+            "16915259",
+            "16915262"
+          ],
+          "ratio_of_all_activities_pct": 6.65,
+          "ratio_of_invalid_activities_pct": null,
+          "reason_combination": "(no reason summary)",
+          "reason_count": 0,
+          "validity": "valid"
+        },
+        {
+          "activity_count": 10,
+          "activity_ids": [
+            "16914290",
+            "16914296",
+            "16914346",
+            "16914363",
+            "16914414",
+            "16914461",
+            "16915122",
+            "16915164",
+            "16915252",
+            "16915304"
+          ],
+          "ratio_of_all_activities_pct": 2.463,
+          "ratio_of_invalid_activities_pct": null,
+          "reason_combination": "no_target_sequence_match_in_cif",
+          "reason_count": 1,
+          "validity": "valid"
+        },
+        {
+          "activity_count": 246,
+          "activity_ids": [
+            "16914139",
+            "16914142",
+            "16914152",
+            "16914164",
+            "16914262",
+            "16914267",
+            "16914268",
+            "16914269",
+            "16914275",
+            "16914276",
+            "16914285",
+            "16914292",
+            "16914294",
+            "16914297",
+            "16914321",
+            "16914324",
+            "16914330",
+            "16914332",
+            "16914333",
+            "16914336",
+            "16914339",
+            "16914360",
+            "16914365",
+            "16914378",
+            "16914381",
+            "16914391",
+            "16914393",
+            "16914400",
+            "16914401",
+            "16914406",
+            "16914411",
+            "16914421",
+            "16914429",
+            "16914433",
+            "16914434",
+            "16914438",
+            "16914442",
+            "16914447",
+            "16914449",
+            "16914458",
+            "16914459",
+            "16914463",
+            "16914464",
+            "16914468",
+            "16914477",
+            "16914478",
+            "16914490",
+            "16914500",
+            "16914503",
+            "16914510",
+            "16914512",
+            "16914513",
+            "16914514",
+            "16914515",
+            "16914518",
+            "16914521",
+            "16914522",
+            "16914525",
+            "16914526",
+            "16914528",
+            "16914531",
+            "16914534",
+            "16914535",
+            "16914541",
+            "16914543",
+            "16914545",
+            "16914548",
+            "16914554",
+            "16914559",
+            "16914560",
+            "16914563",
+            "16914567",
+            "16914572",
+            "16914577",
+            "16914579",
+            "16914581",
+            "16914593",
+            "16914598",
+            "16914603",
+            "16914615",
+            "16914624",
+            "16914644",
+            "16914649",
+            "16914655",
+            "16914660",
+            "16914664",
+            "16914666",
+            "16914671",
+            "16914679",
+            "16914680",
+            "16914681",
+            "16914688",
+            "16914693",
+            "16914695",
+            "16914700",
+            "16914701",
+            "16914704",
+            "16914708",
+            "16914710",
+            "16914712",
+            "16914714",
+            "16914721",
+            "16914723",
+            "16914726",
+            "16914728",
+            "16914729",
+            "16914731",
+            "16914740",
+            "16914758",
+            "16914759",
+            "16914761",
+            "16914763",
+            "16914764",
+            "16914768",
+            "16914769",
+            "16914770",
+            "16914772",
+            "16914774",
+            "16914779",
+            "16914784",
+            "16914788",
+            "16914790",
+            "16914791",
+            "16914827",
+            "16914830",
+            "16914843",
+            "16914844",
+            "16914856",
+            "16914864",
+            "16914878",
+            "16914892",
+            "16914902",
+            "16914903",
+            "16914905",
+            "16914906",
+            "16914916",
+            "16914927",
+            "16914929",
+            "16914950",
+            "16914955",
+            "16914965",
+            "16914970",
+            "16914975",
+            "16914977",
+            "16914981",
+            "16914985",
+            "16914988",
+            "16914992",
+            "16914995",
+            "16914997",
+            "16914999",
+            "16915006",
+            "16915007",
+            "16915008",
+            "16915010",
+            "16915011",
+            "16915016",
+            "16915018",
+            "16915022",
+            "16915023",
+            "16915024",
+            "16915025",
+            "16915026",
+            "16915030",
+            "16915035",
+            "16915040",
+            "16915042",
+            "16915046",
+            "16915051",
+            "16915061",
+            "16915063",
+            "16915068",
+            "16915071",
+            "16915074",
+            "16915075",
+            "16915082",
+            "16915086",
+            "16915088",
+            "16915089",
+            "16915090",
+            "16915093",
+            "16915094",
+            "16915095",
+            "16915098",
+            "16915101",
+            "16915103",
+            "16915116",
+            "16915123",
+            "16915130",
+            "16915132",
+            "16915135",
+            "16915138",
+            "16915143",
+            "16915145",
+            "16915152",
+            "16915153",
+            "16915170",
+            "16915176",
+            "16915180",
+            "16915181",
+            "16915189",
+            "16915194",
+            "16915216",
+            "16915222",
+            "16915227",
+            "16915231",
+            "16915236",
+            "16915239",
+            "16915240",
+            "16915242",
+            "16915244",
+            "16915269",
+            "16915270",
+            "16915272",
+            "16915274",
+            "16915275",
+            "16915277",
+            "16915278",
+            "16915279",
+            "16915291",
+            "16915297",
+            "16915298",
+            "16915301",
+            "16915303",
+            "16915305",
+            "16915306",
+            "16915390",
+            "16915393",
+            "16915396",
+            "16915398",
+            "16915399",
+            "16915401",
+            "16915404",
+            "16915416",
+            "16915417",
+            "16915429",
+            "16915434",
+            "16915436",
+            "16915437",
+            "16915445",
+            "16915449",
+            "16915450",
+            "16915452",
+            "16915454",
+            "16915458",
+            "16915460"
+          ],
+          "ratio_of_all_activities_pct": 60.591,
+          "ratio_of_invalid_activities_pct": 66.667,
+          "reason_combination": "no_ligand_pdb_mapping",
+          "reason_count": 1,
+          "validity": "invalid"
+        },
+        {
+          "activity_count": 114,
+          "activity_ids": [
+            "16914137",
+            "16914150",
+            "16914154",
+            "16914157",
+            "16914159",
+            "16914167",
+            "16914169",
+            "16914173",
+            "16914175",
+            "16914178",
+            "16914182",
+            "16914184",
+            "16914185",
+            "16914192",
+            "16914193",
+            "16914198",
+            "16914200",
+            "16914201",
+            "16914202",
+            "16914210",
+            "16914211",
+            "16914212",
+            "16914214",
+            "16914223",
+            "16914225",
+            "16914226",
+            "16914227",
+            "16914230",
+            "16914231",
+            "16914234",
+            "16914242",
+            "16914244",
+            "16914245",
+            "16914250",
+            "16914251",
+            "16914282",
+            "16914314",
+            "16914420",
+            "16914471",
+            "16914481",
+            "16914493",
+            "16914502",
+            "16914507",
+            "16914556",
+            "16914584",
+            "16914588",
+            "16914596",
+            "16914599",
+            "16914601",
+            "16914616",
+            "16914619",
+            "16914620",
+            "16914621",
+            "16914623",
+            "16914625",
+            "16914640",
+            "16914646",
+            "16914651",
+            "16914652",
+            "16914653",
+            "16914658",
+            "16914677",
+            "16914794",
+            "16914795",
+            "16914802",
+            "16914804",
+            "16914810",
+            "16914815",
+            "16914817",
+            "16914824",
+            "16914826",
+            "16914828",
+            "16914834",
+            "16914838",
+            "16914842",
+            "16914848",
+            "16914850",
+            "16914853",
+            "16914860",
+            "16914861",
+            "16914869",
+            "16914870",
+            "16914874",
+            "16914881",
+            "16914885",
+            "16914887",
+            "16914893",
+            "16914898",
+            "16914900",
+            "16914904",
+            "16914911",
+            "16914918",
+            "16914938",
+            "16914940",
+            "16914941",
+            "16914942",
+            "16914958",
+            "16914960",
+            "16914961",
+            "16914964",
+            "16914967",
+            "16914969",
+            "16915108",
+            "16915150",
+            "16915154",
+            "16915162",
+            "16915190",
+            "16915191",
+            "16915196",
+            "16915300",
+            "16915405",
+            "16915413",
+            "16915418",
+            "16915431"
+          ],
+          "ratio_of_all_activities_pct": 28.079,
+          "ratio_of_invalid_activities_pct": 30.894,
+          "reason_combination": "no_target_sequence_match_in_cif",
+          "reason_count": 1,
+          "validity": "invalid"
+        },
+        {
+          "activity_count": 5,
+          "activity_ids": [
+            "16914316",
+            "16914358",
+            "16914419",
+            "16914604",
+            "16915302"
+          ],
+          "ratio_of_all_activities_pct": 1.232,
+          "ratio_of_invalid_activities_pct": 1.355,
+          "reason_combination": "ligand_element_composition_mismatch + no_target_sequence_match_in_cif",
+          "reason_count": 2,
+          "validity": "invalid"
+        },
+        {
+          "activity_count": 4,
+          "activity_ids": [
+            "16914747",
+            "16914766",
+            "16915002",
+            "16915070"
+          ],
+          "ratio_of_all_activities_pct": 0.985,
+          "ratio_of_invalid_activities_pct": 1.084,
+          "reason_combination": "no_ligand_contacting_chain_sequence_match",
+          "reason_count": 1,
+          "validity": "invalid"
+        }
+      ],
+      "reason_ledger": [
+        {
+          "comparison_hit_ledger": {
+            "denominator_all_comparisons": 969,
+            "hit_occurrences": 918,
+            "hit_occurrences_from_invalid_activities": 907,
+            "hit_occurrences_from_valid_activities": 11,
+            "hit_occurrences_with_nonvalid_status": 918,
+            "hit_occurrences_with_valid_status": 0,
+            "unique_activities": 129
+          },
+          "reason": "no_target_sequence_match_in_cif",
+          "stored_all_hit_reason_counts": 918,
+          "stored_record_reason_counts": 907,
+          "summary_only": {
+            "denominator_all_activities": 406,
+            "denominator_invalid_only_activities": 369,
+            "occurrences_all_activities": 918,
+            "occurrences_invalid_only_activities": 907,
+            "occurrences_secondary_in_valid_activities": 11,
+            "unique_activities_all": 129,
+            "unique_activities_invalid_only": 119,
+            "unique_valid_activities_with_secondary_reason": 10
+          },
+          "validity_bucket": "invalid"
+        },
+        {
+          "comparison_hit_ledger": {
+            "denominator_all_comparisons": 969,
+            "hit_occurrences": 0,
+            "hit_occurrences_from_invalid_activities": 0,
+            "hit_occurrences_from_valid_activities": 0,
+            "hit_occurrences_with_nonvalid_status": 0,
+            "hit_occurrences_with_valid_status": 0,
+            "unique_activities": 0
+          },
+          "reason": "no_ligand_pdb_mapping",
+          "stored_all_hit_reason_counts": 0,
+          "stored_record_reason_counts": 246,
+          "summary_only": {
+            "denominator_all_activities": 406,
+            "denominator_invalid_only_activities": 369,
+            "occurrences_all_activities": 246,
+            "occurrences_invalid_only_activities": 246,
+            "occurrences_secondary_in_valid_activities": 0,
+            "unique_activities_all": 246,
+            "unique_activities_invalid_only": 246,
+            "unique_valid_activities_with_secondary_reason": 0
+          },
+          "validity_bucket": "invalid"
+        },
+        {
+          "comparison_hit_ledger": {
+            "denominator_all_comparisons": 969,
+            "hit_occurrences": 10,
+            "hit_occurrences_from_invalid_activities": 10,
+            "hit_occurrences_from_valid_activities": 0,
+            "hit_occurrences_with_nonvalid_status": 10,
+            "hit_occurrences_with_valid_status": 0,
+            "unique_activities": 5
+          },
+          "reason": "ligand_element_composition_mismatch",
+          "stored_all_hit_reason_counts": 10,
+          "stored_record_reason_counts": 10,
+          "summary_only": {
+            "denominator_all_activities": 406,
+            "denominator_invalid_only_activities": 369,
+            "occurrences_all_activities": 10,
+            "occurrences_invalid_only_activities": 10,
+            "occurrences_secondary_in_valid_activities": 0,
+            "unique_activities_all": 5,
+            "unique_activities_invalid_only": 5,
+            "unique_valid_activities_with_secondary_reason": 0
+          },
+          "validity_bucket": "invalid"
+        },
+        {
+          "comparison_hit_ledger": {
+            "denominator_all_comparisons": 969,
+            "hit_occurrences": 4,
+            "hit_occurrences_from_invalid_activities": 4,
+            "hit_occurrences_from_valid_activities": 0,
+            "hit_occurrences_with_nonvalid_status": 4,
+            "hit_occurrences_with_valid_status": 0,
+            "unique_activities": 4
+          },
+          "reason": "no_ligand_contacting_chain_sequence_match",
+          "stored_all_hit_reason_counts": 4,
+          "stored_record_reason_counts": 4,
+          "summary_only": {
+            "denominator_all_activities": 406,
+            "denominator_invalid_only_activities": 369,
+            "occurrences_all_activities": 4,
+            "occurrences_invalid_only_activities": 4,
+            "occurrences_secondary_in_valid_activities": 0,
+            "unique_activities_all": 4,
+            "unique_activities_invalid_only": 4,
+            "unique_valid_activities_with_secondary_reason": 0
+          },
+          "validity_bucket": "invalid"
+        },
+        {
+          "comparison_hit_ledger": {
+            "denominator_all_comparisons": 969,
+            "hit_occurrences": 37,
+            "hit_occurrences_from_invalid_activities": 0,
+            "hit_occurrences_from_valid_activities": 37,
+            "hit_occurrences_with_nonvalid_status": 0,
+            "hit_occurrences_with_valid_status": 37,
+            "unique_activities": 37
+          },
+          "reason": "valid_strict_3d_ligand_target_contact",
+          "stored_all_hit_reason_counts": 37,
+          "stored_record_reason_counts": 37,
+          "summary_only": {
+            "denominator_all_activities": 406,
+            "denominator_invalid_only_activities": 369,
+            "occurrences_all_activities": 0,
+            "occurrences_invalid_only_activities": 0,
+            "occurrences_secondary_in_valid_activities": 0,
+            "unique_activities_all": 0,
+            "unique_activities_invalid_only": 0,
+            "unique_valid_activities_with_secondary_reason": 0
+          },
+          "validity_bucket": "valid"
+        }
+      ],
+      "scope_note": "Activity denominators (all 406 = valid 37 + invalid 369) are reported separately from comparison/hit denominators (969 = valid 37 + non-valid 932) and from summary-only reasons (no_ligand_pdb_mapping has 246 activities / 0 comparison hits).",
+      "source_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w1/audit/chembl_strict_3d_full_records.json",
+      "source_present": true,
+      "source_sha256": "11c6b12e2d3b9453c40912302f7552684efd04d8de61b2b699f440776977a8c8",
+      "stored_ledgers": {
+        "all_hit_reason_counts_from_stage251": {
+          "ligand_element_composition_mismatch": 10,
+          "no_ligand_contacting_chain_sequence_match": 4,
+          "no_target_sequence_match_in_cif": 918,
+          "valid_strict_3d_ligand_target_contact": 37
+        },
+        "record_reason_counts_from_stage251": {
+          "ligand_element_composition_mismatch": 10,
+          "no_ligand_contacting_chain_sequence_match": 4,
+          "no_ligand_pdb_mapping": 246,
+          "no_target_sequence_match_in_cif": 907,
+          "valid": 37
+        }
+      },
+      "totals": {
+        "activities_invalid": 369,
+        "activities_total": 406,
+        "activities_valid": 37,
+        "comparison_hits_total": 969,
+        "multi_reason_activity_count": 5,
+        "nonvalid_hit_breakdown": {
+          "ligand_element_composition_mismatch": 10,
+          "no_ligand_contacting_chain_sequence_match": 4,
+          "no_target_sequence_match_in_cif": 918
+        },
+        "nonvalid_hits": 932,
+        "reason_summary_occurrences_all_activities": 1178,
+        "reason_summary_occurrences_invalid_only": 1167,
+        "reason_summary_occurrences_secondary_in_valid": 11,
+        "reason_summary_stored_record_counts_sum": 1204,
+        "records_with_any_reason_summary": 379,
+        "records_with_zero_reason_summary": 27,
+        "valid_hits": 37
+      },
+      "valid_hit_count_distribution": {
+        "1": 37
+      }
+    },
+    "p1_checks": {
+      "activity_reason_ledger_all_summary_total_1178": true,
+      "activity_reason_ledger_comparisons_969": true,
+      "activity_reason_ledger_invalid_369": true,
+      "activity_reason_ledger_invalid_summary_total_1167": true,
+      "activity_reason_ledger_multi_reason_5_activities": true,
+      "activity_reason_ledger_no_target_hit_split_valid_activity_11_invalid_907": true,
+      "activity_reason_ledger_no_target_hits_918_acts_129": true,
+      "activity_reason_ledger_no_target_summary_all_918_acts_129": true,
+      "activity_reason_ledger_no_target_summary_invalid_907_acts_119": true,
+      "activity_reason_ledger_no_target_valid_secondary_11_acts_10": true,
+      "activity_reason_ledger_nonvalid_hits_932": true,
+      "activity_reason_ledger_reason_combo_distribution": true,
+      "activity_reason_ledger_records_406": true,
+      "activity_reason_ledger_stored_hit_counts_match": true,
+      "activity_reason_ledger_stored_record_counts_match": true,
+      "activity_reason_ledger_valid_37": true,
+      "activity_reason_ledger_valid_hits_37": true,
+      "baseline_clean_groups_18": true,
+      "baseline_eval_Ki_2": true,
+      "baseline_evidence_present": true,
+      "baseline_g4_blocked": true,
+      "baseline_official_K_101": true,
+      "baseline_tier_a_groups_3": true,
+      "chembl_accepted_406": true,
+      "chembl_dedup_15_kept_3_conflicts": true,
+      "chembl_evidence_present": true,
+      "chembl_groups_binding_site_flagged_15": true,
+      "chembl_ic50_excluded_660": true,
+      "chembl_ic50_not_substituted": true,
+      "chembl_license_rejected": true,
+      "chembl_lit_scan_zero_hits": true,
+      "chembl_zero_clean_groups": true,
+      "recovery_baseline_clean18_exact": true,
+      "recovery_clean_6": true,
+      "recovery_evidence_present": true,
+      "recovery_exposure_new2_zero": true,
+      "recovery_formal_eval_increment_zero": true,
+      "recovery_locked_v1_absent": true,
+      "recovery_new2_dev": true,
+      "recovery_new2_ids": true,
+      "recovery_new2_pdbs_2jaj_3i4a": true,
+      "recovery_overlap_baseline4": true
+    },
+    "p1_fail_closed_pass": true,
+    "p1_failures": [],
+    "recovered_bindingdb": {
+      "candidate_pdbs": 565,
+      "candidate_rows": 568,
+      "candidate_triples": 1058,
+      "clean_group_count": 6,
+      "clean_groups_in_baseline": [
+        "G4GROUP:6d3f793ad3a9df122ede",
+        "G4GROUP:8272606133aa90d90d7d",
+        "G4GROUP:c1803404626272c0ea89",
+        "G4GROUP:cad266a28196c0d70821"
+      ],
+      "clean_groups_new": [
+        "G4GROUP:31649e5a97693745d6ff",
+        "G4GROUP:5cfd1e4fbce6190a2090"
+      ],
+      "dedup_conflict_groups": 14,
+      "dedup_endpoints": 552,
+      "dedup_kept_groups": 381,
+      "existing_pdb_metadata_rows": 1021,
+      "exposure_new2": {
+        "exposure_fail_closed_zero": true,
+        "failures": {},
+        "has_failures": false,
+        "overlap_counts": {
+          "eval_canonical_900_unique_pdb": 0,
+          "historical_docking_rmsd_models_union": 0,
+          "locked_v1_sealed_runs": 0,
+          "strict_prior_g4_scope_21548": 0,
+          "training_manifest_4269": 0
+        },
+        "strict_prior_g4_scope_overlap_count": 0
+      },
+      "exposure_new2_primary_source": {
+        "candidate_count": 2,
+        "fail_closed_pass": true,
+        "failures": [],
+        "overlap_counts": {
+          "eval_canonical_900_unique_pdb": 0,
+          "strict_prior_g4_scope_21548": 0,
+          "training_manifest_4269": 0
+        },
+        "overlap_ids": {
+          "eval_canonical_900_unique_pdb": [],
+          "strict_prior_g4_scope_21548": [],
+          "training_manifest_4269": []
+        }
+      },
+      "frozen_baseline_preserved_for_official_count": true,
+      "new2_ligands": [
+        {
+          "assay_type": "Ki",
+          "group_id": "G4GROUP:31649e5a97693745d6ff",
+          "ligand_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+          "median_nM": 145000.00000000012,
+          "record_ids": [
+            "BDB:410527:Ki"
+          ],
+          "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+          "verified_pdb_ids": [
+            "3I4A"
+          ]
+        },
+        {
+          "assay_type": "Ki",
+          "group_id": "G4GROUP:5cfd1e4fbce6190a2090",
+          "ligand_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+          "median_nM": 13000.000000000005,
+          "record_ids": [
+            "BDB:410529:Ki"
+          ],
+          "target_sequence_sha256": "2c53eba58f34bb04d399fdc340dffd55300d6c0334af7b7286539dbd62bb7323",
+          "verified_pdb_ids": [
+            "2JAJ"
+          ]
+        }
+      ],
+      "new_documents": 1,
+      "new_formal_eval_increment": 0,
+      "new_recovered_split": [
+        {
+          "assay_type": "Ki",
+          "combined_recomputed_split": "dev",
+          "frozen_split": null,
+          "group_id": "G4GROUP:31649e5a97693745d6ff",
+          "median_nM": 145000.00000000012,
+          "verified_pdb_ids": [
+            "3I4A"
+          ]
+        },
+        {
+          "assay_type": "Ki",
+          "combined_recomputed_split": "dev",
+          "frozen_split": null,
+          "group_id": "G4GROUP:5cfd1e4fbce6190a2090",
+          "median_nM": 13000.000000000005,
+          "verified_pdb_ids": [
+            "2JAJ"
+          ]
+        }
+      ],
+      "new_targets": 1,
+      "new_unique_ligands": 2,
+      "no_pdb_rows": 8946,
+      "raw_direct_rows": 93088,
+      "rcsb_entries_scanned": 74597,
+      "rcsb_entries_with_target_match": 3365,
+      "rdkit_invalid_rows": 32,
+      "rdkit_valid_rows": 9967,
+      "strict_invalid_records": 28,
+      "strict_synth_records": 581,
+      "strict_valid_hits": 1402,
+      "strict_valid_ligand_inchikeys": 329,
+      "strict_valid_pdbs": 540,
+      "strict_valid_records": 553,
+      "strict_valid_rows": 548,
+      "target_hashes_total": 654,
+      "tier_a_numeric_rows_raw": 9999
+    },
+    "remaining_shortfall": {
+      "chembl_after_license_waiver_clean_addition": 0,
+      "conclusion": "Even under most permissive counterfactual for recovered new2 and ChEMBL waiver, Ki max 4/200 and Kd 0/200; G4 remains BLOCKED. Real actionable shortfall under frozen split: Ki 198, Kd 200.",
+      "frozen_baseline": {
+        "Kd_eval": 0,
+        "Kd_shortfall": 200,
+        "Ki_eval": 2,
+        "Ki_shortfall": 198
+      },
+      "recovered_new2_best_case_if_counted_as_eval": {
+        "Kd_eval": 0,
+        "Kd_shortfall": 200,
+        "Ki_eval": 4,
+        "Ki_shortfall": 196
+      }
+    },
+    "scenarios": [
+      {
+        "description": "Frozen Stage 2.5/2.5.2 contract: existing 3 Tier-A groups, Ki eval 2/200, Kd 0/200; new2 recovered rows are source-unverified and dev; ChEMBL license rejected",
+        "evidence_basis": "frozen baseline + Stage2.5.2; contract whitelist unchanged",
+        "existing_eval_Kd": 0,
+        "existing_eval_Ki": 2,
+        "formal_eval_Kd_after": 0,
+        "formal_eval_Ki_after": 2,
+        "g4_status": "BLOCKED",
+        "new_eligible_Kd_records": 0,
+        "new_eligible_Ki_records": 0,
+        "scenario_id": "S0_frozen_contract_baseline",
+        "shortfall_Kd_to_200": 200,
+        "shortfall_Ki_to_200": 198
+      },
+      {
+        "description": "Best-case acceptance of two PKU-recovered BindingDB Ki rows as Tier-A if source invariant passes, but keeping frozen recovered split (new2 = dev, not independent_eval)",
+        "evidence_basis": "Stage2.5.2 clean6 new2 dev; even total not eval count",
+        "existing_eval_Kd": 0,
+        "existing_eval_Ki": 2,
+        "formal_eval_Kd_after": 0,
+        "formal_eval_Ki_after": 2,
+        "g4_status": "BLOCKED",
+        "new_eligible_Kd_records": 0,
+        "new_eligible_Ki_records": 2,
+        "scenario_id": "S1_recovered_new2_counted_total_not_formal_eval",
+        "shortfall_Kd_to_200": 200,
+        "shortfall_Ki_to_200": 198,
+        "total_tier_a_Ki_records": 5
+      },
+      {
+        "description": "Counterfactual upper bound if owner accepted new2 and reassigned both to independent_eval; still far below threshold",
+        "evidence_basis": "Stage2.5.2 best_case_upper_bound_if_all_new_clean_counted_as_tier_a_eval",
+        "existing_eval_Kd": 0,
+        "existing_eval_Ki": 2,
+        "formal_eval_Kd_after": 0,
+        "formal_eval_Ki_after": 4,
+        "g4_status": "BLOCKED",
+        "new_eligible_Kd_records": 0,
+        "new_eligible_Ki_records": 2,
+        "scenario_id": "S2_upper_bound_new2_all_moved_to_independent_eval",
+        "shortfall_Kd_to_200": 200,
+        "shortfall_Ki_to_200": 196
+      },
+      {
+        "description": "Counterfactual if owner waived ChEMBL CC BY-SA 3.0 license: all 15 kept groups still flagged binding-site leakage; clean new eligible remains 0",
+        "evidence_basis": "Stage2.5.1 15 kept groups, clean_group_count=0; ChEMBL license rejected",
+        "existing_eval_Kd": 0,
+        "existing_eval_Ki": 2,
+        "formal_eval_Kd_after": 0,
+        "formal_eval_Ki_after": 2,
+        "g4_status": "BLOCKED",
+        "new_eligible_Kd_records": 0,
+        "new_eligible_Ki_records": 0,
+        "scenario_id": "S3_waive_chembl_license_counterfactual",
+        "shortfall_Kd_to_200": 200,
+        "shortfall_Ki_to_200": 198
+      }
+    ],
+    "source_comparison": [
+      {
+        "affinity_evidence_status": "USABLE_WITH_ROW_LEVEL_VALIDATION",
+        "audit_confidence": "high",
+        "checked_at_utc": "2026-12-27/28 audit run; cached source manifest 2026-12-27",
+        "commercial_use": "allowed_for_direct_CC_BY_4.0",
+        "contract_whitelist_status": "ALLOWED (BindingDB_direct)",
+        "cost_effort": "자료 확보 비용 없음(이미 보유·검증); 원 논문 1d/2a 명칭 확인에는 기관/출판사 접근 비용",
+        "data_or_provenance_available": "raw archive + direct row ledger + target sequences + RCSB 3D pointers available",
+        "decision": "keep_only_after_source_invariant_qualification; 2 new rows are dev, not formal eval",
+        "expected_evidence_yield": "현 동결 split에서 공식 eval 증가 0; 회수 2건은 source-invariant 미확인/dev(최상한 가정 Ki 4/200, 그래도 196 부족)",
+        "license_or_terms": "Curated direct records: CC BY 4.0; page notes imported ChEMBL data CC BY-SA 3.0",
+        "observed_denominator": "93,088 direct rows; 9,999 Tier-A numeric rows; 9,967 RDKit-valid; 568 strict rows; 381 kept groups; 6 clean",
+        "observed_funnel": "93,088 direct rows -> 9,999 Tier-A numeric -> 9,967 RDKit-valid -> 568 strict-3D rows/565 PDBs -> 381 kept groups -> 6 clean (4 baseline overlap + 2 new)",
+        "official_url": "https://www.bindingdb.org/rwd/bind/info.jsp",
+        "reason": "Only whitelisted source with direct numeric Kd/Ki and usable CC BY 4.0 curated records; recovered 2 Ki rows fail source-invariant/regression checks and cannot raise official eval count.",
+        "recommendation": "whitelist 유지; 2건은 공식 승격 금지(prospective protocol/논문 확인 전 dev); 200건 전략은 별도 필요",
+        "risk": "원 논문·source invariant 미확인, dev split 고정, 200건 규모와 무관",
+        "sharealike_or_registration": "attribution required; no share-alike for direct CC BY 4.0",
+        "source_id": "BindingDB_direct",
+        "url_access_status": "info page 200 cached; raw archive cached and hash-verified",
+        "verification_scope": "raw archive rows+hash, direct CC-BY filter, 9,999 Tier-A numeric rows, strict-3D 568 rows, recovered groups/clean/exposure, P0 rows",
+        "version_or_release": "BindingDB_All_202612 TSV zip (SHA256 35d5...); curated direct CC-BY subset"
+      },
+      {
+        "affinity_evidence_status": "NOT_AN_AFFINITY_SOURCE; 3D structural verification only",
+        "audit_confidence": "high",
+        "checked_at_utc": "2026-12-27/28 audit run; CIF/CCD hashes verified locally",
+        "commercial_use": "allowed",
+        "contract_whitelist_status": "ALLOWED_STRUCTURE_ONLY (RCSB_PDB)",
+        "cost_effort": "저비용(CC0, 기존 cache 재사용)",
+        "data_or_provenance_available": "CIF + CCD + PDB structures available and hash-recorded",
+        "decision": "keep_as_3D_evidence_only",
+        "expected_evidence_yield": "친화도 0건(구조·3D 증거 전용); 기존 565 PDB 후보 검증에 기여",
+        "license_or_terms": "CC0 1.0",
+        "observed_denominator": "565 candidate PDBs; 581 synthetic records; 553 valid / 28 invalid; 548 valid rows; 540 PDBs; 329 IKs",
+        "observed_funnel": "565 candidate PDBs / 581 synthetic records / 553 valid records / 548 rows / 540 PDBs / 329 IKs",
+        "official_url": "https://www.rcsb.org/",
+        "reason": "Whitelisted CC0 source supports ligand/contact validation but carries no affinity measurements.",
+        "recommendation": "구조 증거로만 유지; affinity source로 확장 금지",
+        "risk": "매우 낮음(CC0)이나 친화도 수치 부재",
+        "sharealike_or_registration": "none",
+        "source_id": "RCSB_PDB",
+        "url_access_status": "local cache; CIF/CCD hashes verified",
+        "verification_scope": "CCD descriptors/formula/InChIKey + PDB ligand copies heavy-atom 3D + sequence/contact validation; no new affinity values",
+        "version_or_release": "PDB/CCD snapshot caches; components.cif.gz SHA256 25d21514...; 565 CIFs"
+      },
+      {
+        "affinity_evidence_status": "AUDITED_AND_REJECTED_BOTH_LICENSE_AND_EVIDENCE",
+        "audit_confidence": "high",
+        "checked_at_utc": "2026-12-27/28 audit run; license/status/api artifacts cached 2026-12-27",
+        "commercial_use": "allowed_with_sharealike_attribution_conditions",
+        "contract_whitelist_status": "REJECTED_BY_FROZEN_WHITELIST (ChEMBL is not allowed)",
+        "cost_effort": "추가 비용 없음(기수집); 재검증해도 실익 없음",
+        "data_or_provenance_available": "full raw activity cache + 65 CCD components + 174 PDB CIFs + MMseqs/LIT-PCBA scans available",
+        "decision": "do_not_use_under_frozen_contract; no owner-approved promotion",
+        "expected_evidence_yield": "라이선스 예외 시에도 clean 0(15/15 binding-site flagged); 적격 증가 0",
+        "license_or_terms": "CC BY-SA 3.0 Unported (ChEMBL about page cached); EBI Terms of Use",
+        "observed_denominator": "2,064 activities; 48 B assays; 406 Kd strict numeric; 37 strict valid records; 18 groups; 15 kept; 3 conflicts; 0 clean",
+        "observed_funnel": "2,064 activities / 48 assays / 207 IKs / 7 targets / 1 document -> 406 Kd strict numeric (Ki=0, IC50=660 excluded) -> 37 strict-3D records / 18 PDBs / 18 IKs -> 18 groups -> 15 kept / 3 conflicts -> 0 clean / 15 binding-site flagged",
+        "official_url": "https://www.ebi.ac.uk/chembl/",
+        "reason": "License CC BY-SA 3.0 fails frozen whitelist. Even if owner waived license, 15 kept groups all fail binding-site leakage identity >=0.40, so clean new eligible count remains 0.",
+        "recommendation": "DO_NOT_ADOPT; 종료",
+        "risk": "CC BY-SA 3.0 copyleft/whitelist 위반 + binding-site 누출",
+        "sharealike_or_registration": "share-alike/attribution required; no registration for public data",
+        "source_id": "ChEMBL_37",
+        "url_access_status": "API 200 / cached; license page cached",
+        "verification_scope": "raw activity filter 2,064 -> 406 Kd; strict-3D 406 -> 37 records/18 PDBs/18 IKs; dedup 18 -> 15+3 conflicts; leakage/clean/exposure; contract license check",
+        "version_or_release": "ChEMBL_37 (release 2026-05-01); cached API snapshot"
+      },
+      {
+        "affinity_evidence_status": "NOT_USED_FOR_AFFINITY_RECOVERY",
+        "audit_confidence": "medium",
+        "checked_at_utc": "2026-12-27/28 audit run; reused frozen cache (no new license fetch)",
+        "commercial_use": "unknown/not asserted",
+        "contract_whitelist_status": "NOT_AN_AFFINITY_SOURCE; used only as leakage reference in frozen audit",
+        "cost_effort": "저비용(기존 cache); 신규 라이선스 확인 필요",
+        "data_or_provenance_available": "local leak scan and cache provenance available; not added as G4 positive evidence",
+        "decision": "leakage_only_no_promotion",
+        "expected_evidence_yield": "친화도 0건(leakage reference 전용)",
+        "license_or_terms": "Public academic benchmark cache; no explicit commercial license confirmed in this run",
+        "observed_denominator": "10 targets, 20 files, 1,565,523 ligands; recovered scan 320 IKs -> 482 exact/643 Tanimoto; ChEMBL scan 15 IKs -> 0/0",
+        "observed_funnel": "10 targets, 20 files, 1,565,523 ligands; recovered BindingDB scan 482 exact / 643 Tanimoto>=0.85; ChEMBL scan 0 exact / 0 Tanimoto>=0.85 (max 0.7727)",
+        "official_url": "https://github.com/HY-Lee-Lab/LIT-PCBA",
+        "reason": "LIT-PCBA is a virtual-screening benchmark and is not a verified experimental Kd/Ki acquisition source; use only to flag leakage/exposure.",
+        "recommendation": "leakage reference로만 유지",
+        "risk": "학술용/명시 commercial license 미확인; affinity 증거 아님",
+        "sharealike_or_registration": "no registration observed; cite benchmark publication if used",
+        "source_id": "LIT-PCBA",
+        "url_access_status": "local cache from prior frozen audit; no new license fetch",
+        "verification_scope": "leakage-reference ligand scan only (ECFP4 Tanimoto >=0.85 and exact canonical SMILES/InChIKey); not affinity evidence",
+        "version_or_release": "Frozen local LIT-PCBA cache; 10 targets / 20 files"
+      },
+      {
+        "affinity_evidence_status": "NOT_VERIFIED_IN_THIS_RUN; official license terms checked",
+        "audit_confidence": "medium (terms checked; no data verification)",
+        "checked_at_utc": "2026-12-27 cached source inspection",
+        "commercial_use": "commercial use requires paid access/fee",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "cost_effort": "높음(등록/동의, commercial fee 가능, ligand/3D mapping 필요)",
+        "data_or_provenance_available": "official about/download pages cached; download flow gated",
+        "decision": "out_of_contract_proposal_only_no_application",
+        "expected_evidence_yield": "미확인(미수집); 정량 친화도 잠재력 있으나 라이선스/등록·유료 접근 선행 필요",
+        "license_or_terms": "Database ODbL 1.0; contents CC BY-SA 4.0; downloads require registration/agreement; commercial organisations pay access fees",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "not acquired / no activity ledger built",
+        "official_url": "https://www.guidetopharmacology.org/",
+        "reason": "Share-alike + commercial fee/registration terms require owner decision; no downloaded data to verify in this run.",
+        "recommendation": "OWNER_DECISION_REQUIRED; 명시 승인·라이선스 검토 전 수집·반입 금지",
+        "risk": "whitelist 밖(ODbL/CC BY-SA), 등록·요금, provenance/3D 누출 검증 부담",
+        "sharealike_or_registration": "registration + ODbL/CC BY-SA obligations",
+        "source_id": "Guide_to_Pharmacology_GtoPdb",
+        "url_access_status": "about 200; downloads page returned login",
+        "verification_scope": "license/terms page review only; no downloads, no affinity ledger",
+        "version_or_release": "Not acquired; terms/about page only"
+      },
+      {
+        "affinity_evidence_status": "NOT_VERIFIED_IN_THIS_RUN; terms checked",
+        "audit_confidence": "medium (terms checked; no data verification)",
+        "checked_at_utc": "2026-12-27 cached source inspection",
+        "commercial_use": "mostly restricted/non-commercial or paid",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "cost_effort": "높음(기관/상업 라이선스, 계정·등록)",
+        "data_or_provenance_available": "release/license page cached; academic downloads paused/not used",
+        "decision": "out_of_contract_proposal_only_no_application",
+        "expected_evidence_yield": "미확인(미수집); 약물-표적 정량 데이터 잠재력 있으나 대부분 라이선스 제한",
+        "license_or_terms": "Academic license free only for eligible academic users; commercial license paid; Open Data subset includes CC BY-NC 4.0 and selected CC0",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "not acquired / no activity ledger built",
+        "official_url": "https://go.drugbank.com/",
+        "reason": "Non-commercial/paid access and login restrictions incompatible with current whitelist and no verified affinity extraction.",
+        "recommendation": "OWNER_DECISION_REQUIRED; 낮은 우선순위(상업/재배포 제약)",
+        "risk": "Academic/commercial 라이선스 분리, Open subset도 CC BY-NC/부분 CC0",
+        "sharealike_or_registration": "login/agreement; academic eligibility; some CC0 subsets",
+        "source_id": "DrugBank",
+        "url_access_status": "license page 200; terms endpoint blocked",
+        "verification_scope": "license/terms page review only; no downloads, no affinity ledger",
+        "version_or_release": "Not acquired; license/terms page only"
+      },
+      {
+        "affinity_evidence_status": "NOT_VERIFIED_IN_THIS_RUN; content aggregates affinity records from other DBs",
+        "audit_confidence": "medium (terms checked; no data verification)",
+        "checked_at_utc": "2026-12-27 cached source inspection",
+        "commercial_use": "not allowed without separate permission",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "cost_effort": "중/고(비상업 조건·제3자 집계 provenance·3D mapping)",
+        "data_or_provenance_available": "official BioLiP3 page cached; no license permission for commercial reuse",
+        "decision": "out_of_contract_proposal_only_no_application",
+        "expected_evidence_yield": "미확인(미수집); 구조 기반 binding annotation 중심으로 정량 Kd/Ki 대규모 부족 가능",
+        "license_or_terms": "Free for non-commercial research use (cached BioLiP3 page)",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "not acquired / no activity ledger built",
+        "official_url": "https://zhanggroup.org/BioLiP/",
+        "reason": "Non-commercial restriction plus third-party aggregated affinity provenance must be resolved; not whitelisted.",
+        "recommendation": "OWNER_DECISION_REQUIRED; 낮은 우선순위(정량 affinity 원출처 아님)",
+        "risk": "비상업 연구 제한, 제3자 데이터 출처 혼재",
+        "sharealike_or_registration": "non-commercial academic restriction",
+        "source_id": "BioLiP",
+        "url_access_status": "200 cached",
+        "verification_scope": "terms page review only; no downloads, no affinity ledger",
+        "version_or_release": "BioLiP3 page inspected only (not acquired)"
+      },
+      {
+        "affinity_evidence_status": "AUXILIARY_STRUCTURE_IDENTITY_ONLY (CIDs verified for P0); not used for new affinity rows",
+        "audit_confidence": "medium",
+        "checked_at_utc": "2026-12-27",
+        "commercial_use": "case_by_case; third-party rights may restrict",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (auxiliary metadata only)",
+        "cost_effort": "저비용(이미 2 CID 메타데이터 캐시)",
+        "data_or_provenance_available": "CID JSON cached; policies page 404; SID endpoint BadRequest",
+        "decision": "metadata_auxiliary_only_no_whitelist_change",
+        "expected_evidence_yield": "보조 메타데이터만; 새 친화도 원장 0",
+        "license_or_terms": "NCBI policies: US Gov content public domain with attribution; site includes third-party copyrighted content with ownership restrictions",
+        "observed_denominator": "2 CIDs verified; 0 affinity records",
+        "observed_funnel": "P0 CIDs 44593548/11413609 metadata verified; SID endpoint errors",
+        "official_url": "https://pubchem.ncbi.nlm.nih.gov/",
+        "reason": "Useful for P0 chemical identity corroboration; not a clean standalone affinity source and policy evidence incomplete.",
+        "recommendation": "AUXILIARY_METADATA_ONLY; whitelist 변경 금지",
+        "risk": "미국 정부/제3자 혼재 정책, SID API 오류",
+        "sharealike_or_registration": "attribution; third-party permissions may be needed",
+        "source_id": "PubChem",
+        "url_access_status": "CID 200; policies cached 404 page; SID 400",
+        "verification_scope": "auxiliary CIDs 44593548/11413609 formula/SMILES/InChIKey/IUPAC only; SID endpoint errors; no affinity records",
+        "version_or_release": "PUG REST CID metadata snapshot 2026-12-27"
+      },
+      {
+        "affinity_evidence_status": "NOT_AVAILABLE_IN_THIS_RUN",
+        "audit_confidence": "low",
+        "checked_at_utc": "2026-12-27 attempt",
+        "commercial_use": "unknown",
+        "contract_whitelist_status": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+        "cost_effort": "미확인",
+        "data_or_provenance_available": "cached endpoint content is 16-byte File not found.",
+        "decision": "do_not_use",
+        "expected_evidence_yield": "미확인(접근 이상)",
+        "license_or_terms": "Not verified; access page unavailable",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "no data",
+        "official_url": "https://pdspdb.unc.edu/pdspWeb/",
+        "reason": "Endpoint unavailable; no license or data verified.",
+        "recommendation": "REJECT_OR_UNVERIFIED",
+        "risk": "접근/약관 미검증",
+        "sharealike_or_registration": "unknown",
+        "source_id": "PDSP",
+        "url_access_status": "not_found",
+        "verification_scope": "access/terms attempt only; no data",
+        "version_or_release": "Not verified; access page anomaly"
+      },
+      {
+        "affinity_evidence_status": "NOT_AVAILABLE_IN_THIS_RUN",
+        "audit_confidence": "low",
+        "checked_at_utc": "2026-12-27 attempt",
+        "commercial_use": "unknown",
+        "contract_whitelist_status": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+        "cost_effort": "미확인",
+        "data_or_provenance_available": "fetched URL returned unrelated BioStruct Explorer/Home content; cached anomaly",
+        "decision": "do_not_use",
+        "expected_evidence_yield": "미확인(접근 이상)",
+        "license_or_terms": "Not verified",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "no data",
+        "official_url": "https://bindingmoad.org/",
+        "reason": "Site identity/content anomaly; no reliable license or affinity data.",
+        "recommendation": "REJECT_OR_UNVERIFIED",
+        "risk": "접근/약관 미검증",
+        "sharealike_or_registration": "unknown",
+        "source_id": "Binding_MOAD",
+        "url_access_status": "unexpected_content",
+        "verification_scope": "access/terms attempt only; no data",
+        "version_or_release": "Not verified; endpoint anomaly"
+      },
+      {
+        "affinity_evidence_status": "NOT_VERIFIED",
+        "audit_confidence": "low",
+        "checked_at_utc": "not audited",
+        "commercial_use": "unknown",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (not audited)",
+        "cost_effort": "미확인",
+        "data_or_provenance_available": "not fetched",
+        "decision": "out_of_contract_proposal_only_no_application",
+        "expected_evidence_yield": "미확인(미감사)",
+        "license_or_terms": "Not verified in this run",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "none",
+        "official_url": "https://zhanggroup.org/HiQBind/",
+        "reason": "Not in frozen whitelist; no terms/data audited; cannot support an eligible increase.",
+        "recommendation": "OUT_OF_CONTRACT; 승인 전 미사용",
+        "risk": "whitelist 밖, 미검증",
+        "sharealike_or_registration": "unknown",
+        "source_id": "HiQBind",
+        "url_access_status": "not_attempted",
+        "verification_scope": "outside whitelist; not acquired",
+        "version_or_release": "Not audited"
+      },
+      {
+        "affinity_evidence_status": "NOT_VERIFIED",
+        "audit_confidence": "low",
+        "checked_at_utc": "not audited",
+        "commercial_use": "unknown (license terms must be fetched directly)",
+        "contract_whitelist_status": "OUTSIDE_FROZEN_WHITELIST (not audited)",
+        "cost_effort": "중/고(등록·라이선스·3D mapping)",
+        "data_or_provenance_available": "not fetched",
+        "decision": "out_of_contract_proposal_only_no_application",
+        "expected_evidence_yield": "미확인(미감사); 과거 academic/commercial 라이선스",
+        "license_or_terms": "Not verified in this run; historically academic registration/commercial licensing",
+        "observed_denominator": "0 records acquired",
+        "observed_funnel": "none",
+        "official_url": "http://www.pdbbind.org.cn/",
+        "reason": "Not in frozen whitelist and terms not verified; no eligible evidence.",
+        "recommendation": "OUT_OF_CONTRACT; 승인 전 미사용",
+        "risk": "whitelist 밖, 라이선스 미검증",
+        "sharealike_or_registration": "likely registration/agreement",
+        "source_id": "PDBbind",
+        "url_access_status": "not_attempted",
+        "verification_scope": "outside whitelist; not acquired",
+        "version_or_release": "Not audited"
+      }
+    ],
+    "source_hash_and_frozen_inputs": {
+      "baseline_json": {
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+        "sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e"
+      },
+      "chembl_full_records_json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w1/audit/chembl_strict_3d_full_records.json",
+        "sha256": "11c6b12e2d3b9453c40912302f7552684efd04d8de61b2b699f440776977a8c8"
+      },
+      "chembl_json": {
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+        "sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b"
+      },
+      "recovery_json": {
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+        "sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df"
+      }
+    }
+  },
+  "schema_id": "betelgeuze.stage11_stage2_5_3_w1_p0_p1_audit/1.0.0",
+  "source_provenance": [
+    {
+      "artifact_id": "bdb_info.html",
+      "artifact_kind": "cached_source",
+      "bytes": 24370,
+      "http_status": "200",
+      "license_or_terms": "CC BY 4.0 for curated direct records",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/bdb_info.html",
+      "notes": "BindingDB official info page; direct records CC BY 4.0, imported ChEMBL CC BY-SA 3.0",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "12585468950d0d8633fcd374c03bc7fcd84adcfabdf4f2e0614ec22886de6118",
+      "source_group": "BindingDB_direct",
+      "url": "https://www.bindingdb.org/rwd/bind/info.jsp"
+    },
+    {
+      "artifact_id": "bindingmoad.html",
+      "artifact_kind": "cached_source",
+      "bytes": 83124,
+      "http_status": "unexpected_content",
+      "license_or_terms": "Not verified",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/bindingmoad.html",
+      "notes": "Fetched site returned unrelated BioStruct Explorer/Home content; do not treat as Binding MOAD evidence",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "2ad57b6111607f675e0f9edf9fddfe1bd6973b0e9167d6237e0b425897914126",
+      "source_group": "BindingMOAD",
+      "url": "https://bindingmoad.org/"
+    },
+    {
+      "artifact_id": "biolip.html",
+      "artifact_kind": "cached_source",
+      "bytes": 29235,
+      "http_status": "200",
+      "license_or_terms": "Free for non-commercial research use",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/biolip.html",
+      "notes": "BioLiP protein-ligand interaction database page",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "07c972939e4e2618a3d268486fe8b6d3e5822bd58ae3cbb674796ee4298f3592",
+      "source_group": "BioLiP",
+      "url": "https://zhanggroup.org/BioLiP/"
+    },
+    {
+      "artifact_id": "chembl_about.html",
+      "artifact_kind": "cached_source",
+      "bytes": 400195,
+      "http_status": "200",
+      "license_or_terms": "CC BY-SA 3.0 Unported",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/chembl_about.html",
+      "notes": "ChEMBL official about/license page",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "bd7cf0b39e63e88d9c6719b00248387e78df553a1765da222bc0ecbf764ac08c",
+      "source_group": "ChEMBL_37",
+      "url": "https://www.ebi.ac.uk/chembl/"
+    },
+    {
+      "artifact_id": "crossref_doi.json",
+      "artifact_kind": "cached_source",
+      "bytes": 6488,
+      "http_status": "200",
+      "license_or_terms": "Bibliographic metadata",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/crossref_doi.json",
+      "notes": "Publisher=Informa UK Limited; published 2011-07-08; license metadata None",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384",
+      "source_group": "Crossref",
+      "url": "https://api.crossref.org/works/10.3109/14756366.2011.573480"
+    },
+    {
+      "artifact_id": "drugbank_license.html",
+      "artifact_kind": "cached_source",
+      "bytes": 184361,
+      "http_status": "200",
+      "license_or_terms": "Academic free (eligible); commercial paid; Open Data subset CC BY-NC 4.0 / selected CC0",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/drugbank_license.html",
+      "notes": "DrugBank release 5.1.22 page/license text",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "80704a11bdcf1f3013d373239b690eeeff33aebd6e6b8ba0ac137dd1db6c114d",
+      "source_group": "DrugBank",
+      "url": "https://go.drugbank.com/releases/latest"
+    },
+    {
+      "artifact_id": "drugbank_terms.html",
+      "artifact_kind": "cached_source",
+      "bytes": 550462,
+      "http_status": "challenge_or_blocked",
+      "license_or_terms": "Unusable cached page",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/drugbank_terms.html",
+      "notes": "Securing Connection page; not used as license evidence",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "eb0fde76798442384993698c3408ce600c399c337189ac6aea8c07d94c369cd1",
+      "source_group": "DrugBank",
+      "url": "https://www.drugbank.com/terms"
+    },
+    {
+      "artifact_id": "ebi_terms.html",
+      "artifact_kind": "cached_source",
+      "bytes": 30260,
+      "http_status": "200",
+      "license_or_terms": "EBI Terms of Use; third-party data rights apply",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/ebi_terms.html",
+      "notes": "EBI general terms; no removal of upstream restrictions",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "f0e32be0b599c81273f2197f5c2cf7a7d18ec2e8587e87ddd246b36b89100ab2",
+      "source_group": "EMBL_EBI",
+      "url": "https://www.ebi.ac.uk/about/terms-of-use"
+    },
+    {
+      "artifact_id": "europepmc_search.json",
+      "artifact_kind": "cached_source",
+      "bytes": 911,
+      "http_status": "200",
+      "license_or_terms": "Open-access availability/link check",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/europepmc_search.json",
+      "notes": "isOpenAccess=N, inEPMC=N, inPMC=N, hasPDF=N, hasSuppl=N",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "eb442578e18a2d498e67ab50f5a059372d448c02fd2c59daec4ea9f2a8bbee38",
+      "source_group": "EuropePMC",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:21740101%20AND%20SRC:MED&format=json&resultType=core"
+    },
+    {
+      "artifact_id": "gtop_about.html",
+      "artifact_kind": "cached_source",
+      "bytes": 40671,
+      "http_status": "200",
+      "license_or_terms": "Database ODbL 1.0; contents CC BY-SA 4.0",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/gtop_about.html",
+      "notes": "GtoPdb official about page; registration/commercial fee terms on downloads page",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "c844516d478202b751aa37ae5e614728757389c0e608f3d50d7e2420a4d7c5d4",
+      "source_group": "GtoPdb",
+      "url": "https://www.guidetopharmacology.org/about.jsp"
+    },
+    {
+      "artifact_id": "gtop_downloads.html",
+      "artifact_kind": "cached_source",
+      "bytes": 8830,
+      "http_status": "200",
+      "license_or_terms": "GtoPdb download terms (commercial fee/registration)",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/gtop_downloads.html",
+      "notes": "Returned GtoPdb Login page; download terms gated",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "30ca97b7f19821ec1f776c34969a4d3bb4a0964bdf3320b36735c4ba1e9cec38",
+      "source_group": "GtoPdb",
+      "url": "https://www.guidetopharmacology.org/download.jsp"
+    },
+    {
+      "artifact_id": "ncbi_policies.html",
+      "artifact_kind": "cached_source",
+      "bytes": 38974,
+      "http_status": "200",
+      "license_or_terms": "US Gov content public domain with attribution; third-party components may have restrictions",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/ncbi_policies.html",
+      "notes": "NCBI policies page; third-party rights explicitly preserved",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "c99a36bb9daa8c6d14dc505a11a860a8a9cca7a5c94bf5c3961542decf563dad",
+      "source_group": "NCBI_PubChem",
+      "url": "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    },
+    {
+      "artifact_id": "openalex_doi.json",
+      "artifact_kind": "cached_source",
+      "bytes": 20338,
+      "http_status": "200",
+      "license_or_terms": "Bibliographic metadata/OA location",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/openalex_doi.json",
+      "notes": "bronze OA publisher PDF; license=None; repository=False",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "f0a7fbcefba9e4aee9142f215b83ce8a37f1ac74e32589ac9a983da45ffb0ff8",
+      "source_group": "OpenAlex",
+      "url": "https://api.openalex.org/works/https://doi.org/10.3109/14756366.2011.573480"
+    },
+    {
+      "artifact_id": "pdsp.html",
+      "artifact_kind": "cached_source",
+      "bytes": 16,
+      "http_status": "not_found",
+      "license_or_terms": "Not verified",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pdsp.html",
+      "notes": "Cached content is 16-byte File not found.",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "8a482f2271a42c5f54c96e816a84340a6f2357a5b81f927d07d00788f5140a41",
+      "source_group": "PDSP",
+      "url": "https://pdspdb.unc.edu/pdspWeb/"
+    },
+    {
+      "artifact_id": "pubchem_cid_410527.json",
+      "artifact_kind": "cached_source",
+      "bytes": 485,
+      "http_status": "200",
+      "license_or_terms": "PubChem auxiliary chemical identity evidence",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_cid_410527.json",
+      "notes": "P0-03 row 410527 monomer structure identity",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "b616054577fbfd5b2a907de98cf2ed96bd29adbf4eba607ac2b0518ed0ddf9fd",
+      "source_group": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/44593548/property/MolecularFormula,SMILES,ConnectivitySMILES,InChI,InChIKey,IUPACName/JSON"
+    },
+    {
+      "artifact_id": "pubchem_cid_410529.json",
+      "artifact_kind": "cached_source",
+      "bytes": 526,
+      "http_status": "200",
+      "license_or_terms": "PubChem auxiliary chemical identity evidence",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_cid_410529.json",
+      "notes": "P0-03 row 410529 monomer structure identity",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "92743d978746e85fc273380b54c93c23ad16bb6eaaf32703e7380ee0ebae0255",
+      "source_group": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/11413609/property/MolecularFormula,SMILES,ConnectivitySMILES,InChI,InChIKey,IUPACName/JSON"
+    },
+    {
+      "artifact_id": "pubchem_policies.html",
+      "artifact_kind": "cached_source",
+      "bytes": 360460,
+      "http_status": "404",
+      "license_or_terms": "NCBI policies apply; third-party restrictions possible",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_policies.html",
+      "notes": "Cached page reports 404; PubChem policy unavailable directly",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "ced723fe046764ae484052d807e407657f985b61244b354b831c5c1763a03496",
+      "source_group": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/docs/policies"
+    },
+    {
+      "artifact_id": "pubchem_sid_410527.json",
+      "artifact_kind": "cached_source",
+      "bytes": 106,
+      "http_status": "400",
+      "license_or_terms": "Auxiliary evidence only",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_sid_410527.json",
+      "notes": "PUGREST BadRequest: unrecognized identifier namespace",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "56f3289c56ebbe7be0edc9df9b07f7d624263dd26ab8264793679ae3cbc21174",
+      "source_group": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/substance/sid/410527/JSON"
+    },
+    {
+      "artifact_id": "pubchem_sid_410529.json",
+      "artifact_kind": "cached_source",
+      "bytes": 106,
+      "http_status": "400",
+      "license_or_terms": "Auxiliary evidence only",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubchem_sid_410529.json",
+      "notes": "PUGREST BadRequest: unrecognized identifier namespace",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "56f3289c56ebbe7be0edc9df9b07f7d624263dd26ab8264793679ae3cbc21174",
+      "source_group": "PubChem",
+      "url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/substance/sid/410529/JSON"
+    },
+    {
+      "artifact_id": "pubmed_abstract.txt",
+      "artifact_kind": "cached_source",
+      "bytes": 1353,
+      "http_status": "200",
+      "license_or_terms": "PubMed record/abstract; citation metadata",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubmed_abstract.txt",
+      "notes": "PMID 21740101 abstract; explicitly names 2a, L-257",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "2be21d01eac0dff500b61b61980b1e535357fd241bd656df7df61308670183cb",
+      "source_group": "PubMed",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=21740101&retmode=text&rettype=abstract"
+    },
+    {
+      "artifact_id": "pubmed_summary.json",
+      "artifact_kind": "cached_source",
+      "bytes": 1724,
+      "http_status": "200",
+      "license_or_terms": "PubMed citation metadata",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/pubmed_summary.json",
+      "notes": "PMID 21740101 esummary",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a",
+      "source_group": "PubMed",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=21740101&retmode=json"
+    },
+    {
+      "artifact_id": "unpaywall_doi.json",
+      "artifact_kind": "cached_source",
+      "bytes": 3818,
+      "http_status": "200",
+      "license_or_terms": "Open-access status check",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/sources/unpaywall_doi.json",
+      "notes": "is_oa=true, oa_status=bronze, license=None",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "d730ec8814fe4dbad2dd645d19497f428cb89d031afa0386817c0076eaeaa4c6",
+      "source_group": "Unpaywall",
+      "url": "https://api.unpaywall.org/v2/10.3109/14756366.2011.573480?email=audit@example.invalid"
+    },
+    {
+      "artifact_id": "BindingDB-TSV-Format.pdf",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 286084,
+      "http_status": "200",
+      "license_or_terms": "BindingDB data format documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/BindingDB-TSV-Format.pdf",
+      "notes": "Format docs; no |r| interpretation found",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "4be3ee72304573c41a59e5894fa72bfacf0dd4f9da1e0e8b569bf0bab4bc517f",
+      "source_group": "BindingDB_docs",
+      "url": "https://www.bindingdb.org/rwd/bind/BindingDB-TSV-Format.pdf"
+    },
+    {
+      "artifact_id": "CXSmilesParse.cpp",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 14,
+      "http_status": "404",
+      "license_or_terms": "BSD-3-Clause (RDKit upstream)",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/CXSmilesParse.cpp",
+      "notes": "404 Not Found cached; CXSmilesOps source not available from this URL",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+      "source_group": "RDKit_docs",
+      "url": "https://raw.githubusercontent.com/rdkit/rdkit/master/Code/GraphMol/SmilesParse/CXSmilesOps.cpp"
+    },
+    {
+      "artifact_id": "FAQ2.jsp",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 30054,
+      "http_status": "200",
+      "license_or_terms": "BindingDB site documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/FAQ2.jsp",
+      "notes": "BindingDB FAQ page; no |r| definition",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "2f776c25cd90c1aa17bd3dc814f6956a3c1628acb6ff1510d8a2b80db6c25991",
+      "source_group": "BindingDB_docs",
+      "url": "https://www.bindingdb.org/rwd/bind/FAQ2.jsp"
+    },
+    {
+      "artifact_id": "SmilesParse.cpp",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 14,
+      "http_status": "404",
+      "license_or_terms": "BSD-3-Clause (RDKit upstream)",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/SmilesParse.cpp",
+      "notes": "404 Not Found cached; grammar source not available from this URL",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+      "source_group": "RDKit_docs",
+      "url": "https://raw.githubusercontent.com/rdkit/rdkit/master/Code/GraphMol/SmilesParse/SmilesParse.cpp"
+    },
+    {
+      "artifact_id": "aboutus.jsp",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 15811,
+      "http_status": "200",
+      "license_or_terms": "BindingDB site documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/aboutus.jsp",
+      "notes": "BindingDB about page",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "aac9e5c380a6227567efbae656b6fbd34290449a523c186592b20aa1432a04d4",
+      "source_group": "BindingDB_docs",
+      "url": "https://www.bindingdb.org/rwd/bind/aboutus.jsp"
+    },
+    {
+      "artifact_id": "bdb_info.html",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 24370,
+      "http_status": "200",
+      "license_or_terms": "CC BY 4.0 for curated direct records",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/bdb_info.html",
+      "notes": "BindingDB official info page; direct records CC BY 4.0, imported ChEMBL CC BY-SA 3.0",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "12585468950d0d8633fcd374c03bc7fcd84adcfabdf4f2e0614ec22886de6118",
+      "source_group": "BindingDB_direct",
+      "url": "https://www.bindingdb.org/rwd/bind/info.jsp"
+    },
+    {
+      "artifact_id": "bdb_mon.html",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 26337,
+      "http_status": "200",
+      "license_or_terms": "BindingDB monomer page",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/bdb_mon.html",
+      "notes": "BindingDB monomer page snapshot",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "182d31b15429dcbdb8a3f6961613d2336d33c3d0356442aeace5b183eb020a74",
+      "source_group": "BindingDB_docs",
+      "url": "https://www.bindingdb.org/rwd/bind/BindingDBMonomer.jsp"
+    },
+    {
+      "artifact_id": "glossary.jsp",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 16005,
+      "http_status": "200",
+      "license_or_terms": "BindingDB site documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/glossary.jsp",
+      "notes": "BindingDB glossary snapshot",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "1f7b0d06378dd3f8821b6ffe326d3ff7f767c56c92cefe0498ae77597435a25c",
+      "source_group": "BindingDB_docs",
+      "url": "https://www.bindingdb.org/rwd/bind/glossary.jsp"
+    },
+    {
+      "artifact_id": "rdkit_book.html",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 316388,
+      "http_status": "200",
+      "license_or_terms": "BSD-3-Clause / RDKit documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/rdkit_book.html",
+      "notes": "RDKit Book; CXSMILES extension section states RDKit ignores unknown |...| features with warning",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "035c3523c2c1357090601d8d4a1de26674f87ebf10a077c63d5a8ea4e989aa19",
+      "source_group": "RDKit_docs",
+      "url": "https://www.rdkit.org/docs/RDKit_Book.html"
+    },
+    {
+      "artifact_id": "rdkit_book.rst",
+      "artifact_kind": "cached_article_or_docs",
+      "bytes": 139690,
+      "http_status": "200",
+      "license_or_terms": "BSD-3-Clause / RDKit documentation",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w1/article/rdkit_book.rst",
+      "notes": "RDKit Book source snapshot",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "042e225618f65b32a7db11279a82f59a79dad0841c207d9120886e85fdd363a3",
+      "source_group": "RDKit_docs",
+      "url": "https://www.rdkit.org/docs/RDKit_Book.html"
+    },
+    {
+      "artifact_id": "BindingDB_direct_raw_archive",
+      "artifact_kind": "external_source",
+      "bytes": 594896669,
+      "expected_sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC BY 4.0 curated direct records",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/BindingDB_All_202612_tsv.zip",
+      "notes": "Primary raw BindingDB TSV archive; P0 row extraction + row-count provenance",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+      "sha256_matches_expected": true,
+      "source_group": "BindingDB_direct",
+      "url": "https://www.bindingdb.org/rwd/bind/BindingDB_All_202612_tsv.zip"
+    },
+    {
+      "artifact_id": "BindingDB_direct_ccby_rows",
+      "artifact_kind": "external_source",
+      "bytes": 57426292,
+      "expected_sha256": "7ee346214e4509d3fb0e4f6532cfa81561c54163b34b2eb112af60a6537386ae",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC BY 4.0 curated direct records",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/direct_ccby_rows.jsonl",
+      "notes": "93,088 direct CC-BY rows; population/funnel denominator",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "7ee346214e4509d3fb0e4f6532cfa81561c54163b34b2eb112af60a6537386ae",
+      "sha256_matches_expected": true,
+      "source_group": "BindingDB_direct",
+      "url": "internal derived from BindingDB_All_202612_tsv.zip"
+    },
+    {
+      "artifact_id": "BindingDB_target_sequences",
+      "artifact_kind": "external_source",
+      "bytes": 1558497,
+      "expected_sha256": "cdf3f31b4543a762272ab840b939a2585b5c1a9e30f4af3bbbbb5fb3f9c38110",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC BY 4.0 curated direct records",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/target_sequences_full_ccby.json",
+      "notes": "Target sequence hash lookup; DDAH1 target sequence verification",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "cdf3f31b4543a762272ab840b939a2585b5c1a9e30f4af3bbbbb5fb3f9c38110",
+      "sha256_matches_expected": true,
+      "source_group": "BindingDB_direct",
+      "url": "internal derived from BindingDB_All_202612_tsv.zip"
+    },
+    {
+      "artifact_id": "RCSB_CCD_archive",
+      "artifact_kind": "external_source",
+      "bytes": 121717739,
+      "expected_sha256": "25d21514bfe1785ca4f75db07a73dde29a93f4b6f0e648c2dd506b85485cdac7",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC0 1.0",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w1/rcsb/components.cif.gz",
+      "notes": "CCD LN5/D20 atom/bond/descriptor source",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "25d21514bfe1785ca4f75db07a73dde29a93f4b6f0e648c2dd506b85485cdac7",
+      "sha256_matches_expected": true,
+      "source_group": "RCSB_PDB",
+      "url": "https://files.rcsb.org/pub/pdb/data/monomers/components.cif.gz"
+    },
+    {
+      "artifact_id": "RCSB_3I4A_CIF",
+      "artifact_kind": "external_source",
+      "bytes": 121859,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC0 1.0",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/3I4A.cif.gz",
+      "notes": "3I4A crystal structure coordinates (LN5, DDAH1)",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71",
+      "sha256_matches_expected": null,
+      "source_group": "RCSB_PDB",
+      "url": "https://files.rcsb.org/download/3I4A.cif.gz"
+    },
+    {
+      "artifact_id": "RCSB_2JAJ_CIF",
+      "artifact_kind": "external_source",
+      "bytes": 123644,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "CC0 1.0",
+      "local_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/2JAJ.cif.gz",
+      "notes": "2JAJ crystal structure coordinates (D20, DDAH1)",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758",
+      "sha256_matches_expected": null,
+      "source_group": "RCSB_PDB",
+      "url": "https://files.rcsb.org/download/2JAJ.cif.gz"
+    },
+    {
+      "artifact_id": "Stage2_5_baseline_evidence",
+      "artifact_kind": "external_source",
+      "bytes": 224262,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "Frozen evidence (read-only)",
+      "local_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+      "notes": "Baseline 2/200 Ki; 3 Tier-A clean groups",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e",
+      "sha256_matches_expected": null,
+      "source_group": "Internal",
+      "url": "repo frozen Stage 2.5 baseline"
+    },
+    {
+      "artifact_id": "Stage2_5_baseline_script",
+      "artifact_kind": "external_source",
+      "bytes": 230493,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "Frozen evidence (read-only)",
+      "local_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/step11_stage2_5_w1_g4_affinity_audit.py",
+      "notes": "Baseline contract and recovery definitions",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "0954084f2363a918f5ebb2fe95be5e76f61b42354524710ac02dfd4d26eaf1b9",
+      "sha256_matches_expected": null,
+      "source_group": "Internal",
+      "url": "repo frozen Stage 2.5 script"
+    },
+    {
+      "artifact_id": "Stage2_5_2_recovery_evidence",
+      "artifact_kind": "external_source",
+      "bytes": 214440,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "Frozen evidence (read-only)",
+      "local_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+      "notes": "Recovered 6 clean groups (4 baseline overlap + 2 new); formal eval increment 0",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df",
+      "sha256_matches_expected": null,
+      "source_group": "Internal",
+      "url": "repo frozen Stage 2.5.2 evidence"
+    },
+    {
+      "artifact_id": "Stage2_5_2_recovery_script",
+      "artifact_kind": "external_source",
+      "bytes": 80006,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "Frozen evidence (read-only)",
+      "local_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/step11_stage2_5_2_w1_g4_recovery_audit.py",
+      "notes": "Recovered no-PDB strategy implementation",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "39cb86c05ed66c289b9235ddec6fc4b4df0fd48657dec320a1763d49a7d951b0",
+      "sha256_matches_expected": null,
+      "source_group": "Internal",
+      "url": "repo frozen Stage 2.5.2 script"
+    },
+    {
+      "artifact_id": "Stage2_5_1_chembl_evidence",
+      "artifact_kind": "external_source",
+      "bytes": 372399,
+      "expected_sha256": "",
+      "http_status": "LOCAL_CACHE",
+      "license_or_terms": "Frozen evidence (read-only)",
+      "local_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+      "notes": "ChEMBL 2064→406→37→18→15 kept→0 clean; license rejected",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b",
+      "sha256_matches_expected": null,
+      "source_group": "Internal",
+      "url": "repo frozen Stage 2.5.1 evidence"
+    },
+    {
+      "artifact_id": "pubmed_efetch",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "200 metadata + abstract cached",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "2a, L-257 identified; 1d not named in abstract; does not resolve row 410527 labeling",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=21740101&retmode=text&rettype=abstract"
+    },
+    {
+      "artifact_id": "europepmc_availability",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "isOpenAccess=N; inEPMC=N; inPMC=N; hasPDF=N; hasSuppl=N; license=None",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "primary full text/supplement not available through EuropePMC cache",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:21740101%20AND%20SRC:MED&format=json&resultType=core"
+    },
+    {
+      "artifact_id": "openalex",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "bronze OA publisher PDF URL; license=None; no repository fulltext",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "publisher-hosted bronze access only; not license-open",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://api.openalex.org/works/https://doi.org/10.3109/14756366.2011.573480"
+    },
+    {
+      "artifact_id": "unpaywall",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "is_oa=true; oa_status=bronze; license=None",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "no open license; bronze publisher page",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://api.unpaywall.org/v2/10.3109/14756366.2011.573480?email=audit@example.invalid"
+    },
+    {
+      "artifact_id": "crossref",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "metadata only; license=None; publisher=Informa UK Limited",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "bibliographic provenance only",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://api.crossref.org/works/10.3109/14756366.2011.573480"
+    },
+    {
+      "artifact_id": "publisher_pdf",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "HTTP 403 Cloudflare; no PDF/full text cached",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "primary paper unavailable in this audit; Table/compound 1d assignment remains unverified from primary full text",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://www.tandfonline.com/doi/pdf/10.3109/14756366.2011.573480?needAccess=true&role=button"
+    },
+    {
+      "artifact_id": "supplement_search",
+      "artifact_kind": "access_attempt",
+      "bytes": "",
+      "http_status": "not present via EuropePMC (hasSuppl=N); publisher access blocked (403)",
+      "license_or_terms": "Not open licensed / bronze or blocked",
+      "local_path": "",
+      "notes": "no supplementary resource available",
+      "retrieved_or_recorded_date": "2026-12-27",
+      "sha256": "",
+      "source_group": "Primary_article_access",
+      "url": "https://www.tandfonline.com/doi/suppl/10.3109/14756366.2011.573480"
+    }
+  ],
+  "stage": "2.5.3_W1",
+  "task": "Stage 2.5.3 W1 — P0-03 RDKit/CXSMILES stereochemistry strain test + P1-02 G4 affinity acquisition/recovery audit"
+}

@@ -1,0 +1,6 @@
+activity_id,record_id,strict_3d_valid,reasons_json,reason_kind_count,summary_occurrences,comparison_hit_count,valid_hit_count,nonvalid_hit_count
+16914316,CHEMBL-ACT:16914316,False,"{""ligand_element_composition_mismatch"": 2, ""no_target_sequence_match_in_cif"": 3}",2,5,5,0,5
+16914358,CHEMBL-ACT:16914358,False,"{""ligand_element_composition_mismatch"": 2, ""no_target_sequence_match_in_cif"": 3}",2,5,5,0,5
+16914419,CHEMBL-ACT:16914419,False,"{""ligand_element_composition_mismatch"": 2, ""no_target_sequence_match_in_cif"": 3}",2,5,5,0,5
+16914604,CHEMBL-ACT:16914604,False,"{""ligand_element_composition_mismatch"": 2, ""no_target_sequence_match_in_cif"": 9}",2,11,11,0,11
+16915302,CHEMBL-ACT:16915302,False,"{""ligand_element_composition_mismatch"": 2, ""no_target_sequence_match_in_cif"": 3}",2,5,5,0,5
