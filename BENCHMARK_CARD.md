@@ -4,7 +4,7 @@
 
 ## Step 11 · Full pairwise correction
 
-**Sealed-R5 remains blocked.** The 277-structure follow-up evaluated 639,850 pairs. The archived prescreen (101 clusters) and sample (40) were incomplete. Full legacy verification leaves **zero** eligible clusters. See the [v2.2 research protocol and correction](docs/protocols/SEALED_R5_PROTOCOL_V2_2.md). No docking results or product claims follow from this audit.
+**Sealed-R5 remains blocked.** The 277-structure follow-up evaluated 639,850 pairs. The archived prescreen (101 clusters) and sample (40) were incomplete. Full legacy verification leaves **zero** eligible clusters. See the [v2.2 research protocol and correction](docs/protocols/SEALED_R5_PROTOCOL_V2_2.md). [Full 573-case replay](benchmarks/docking_search_v2/evidence/step11_stage2_4/REPORT.ko.md) yields 227 structures in 101 research clusters under v2.2, falling to 52 clusters under the broader domain screen. No docking results or product claims follow from this audit.
 
 ## Step 11 Stage 1.5 Official Benchmark Correction & Overlap-Stratified Disclosure (historical sealed tables preserved unchanged)
 
