@@ -77,7 +77,7 @@
     "require_p4_train_cross_leakage_gate_before_lock1": true,
     "v1_alignment": "IDENTICAL_OR_TIGHTER_THAN_PROTOCOL_V1"
   },
-  "generated_at_utc": "2026-12-27T02:39:22Z",
+  "generated_at_utc": "2026-12-27T02:53:17Z",
   "lock1_approval_state_machine": {
     "hard_min": 100,
     "hard_min_independent_clusters": 100,
@@ -132,7 +132,7 @@
     "target_independent_clusters": 150
   },
   "locked_v1_exists": false,
-  "protocol_sha256": "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2",
+  "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
   "protocol_version": "2.0.0-draft",
   "require_lock1_freeze_before_r41_training": true,
   "schema_id": "betelgeuze.sealed_r5_protocol_v2_contract/1.0.0",
@@ -1143,7 +1143,7 @@
     "provisional_default_window_start_utc": "2021-01-01T00:00:00Z",
     "provisional_pending_w1_feasibility_sync": false,
     "provisional_pending_w1_s201_sync": false,
-    "rationale": "Protocol v1's frozen temporal cutoff (initial_release_date >= 2025-01-01T00:00:00Z, actually spanning 2025 + 2026 through 2026-12-23T00:00:00Z: 7,151 raw / 1,465 prefilter in 2025 and 6,995 raw / 1,701 prefilter in 2026) yields at most 66 independent span clusters under strict_current_g4_scope (Span B single-policy max; 68 union; 0 officially sealed). Adding calendar year 2024 yields at most 65 novel prefilter-passing clusters (66 + 65 = 131 < 150 target N >= 150, shortfall 19). W1 Stage 2.0.1 separates true calendar-bounded 2021-2025 (262 strict Span B novel prefilter clusters; rho=0 E[K]=89.61/99.96/108.05, rho=0.5 E[K]=66.62/76.58/84.61) from the frozen snapshot-inclusive 2021-2026 window through 2026-12-23T00:00:00Z (311 clusters; rho=0 E[K]=110.94/123.29/132.91, P(K>=150)=0.0003 median / 0.0155 optimistic; rho=0.5 E[K]=80.96/92.97/102.61, P(K>=100)=0.202 median). Expected yield E[K] < 150 does not mathematically rule out K >= 150, and even K >= 100 is not guaranteed under moderate-to-high intra-cluster correlation. Owner policy decision and explicit approval are required before any Lock-1 build.",
+    "rationale": "Protocol v1's frozen temporal cutoff (initial_release_date >= 2025-01-01T00:00:00Z, actually spanning 2025 + 2026 through 2026-12-23T00:00:00Z: 7,151 raw / 1,465 prefilter in 2025 and 6,995 raw / 1,701 prefilter in 2026) yielded 66 independent span clusters under strict_current_g4_scope (Span B single-policy max; 68 union; 0 officially sealed). Holding the audited pool, selection policy and cluster definitions fixed, the 2024 increment adds at most 65 novel prefilter-passing clusters (66 + 65 = 131 < 150 target N >= 150, shortfall 19). W1 Stage 2.0.1 separates true calendar-bounded 2021-2025 (262 strict Span B novel prefilter clusters; rho=0 E[K]=89.61/99.96/108.05, rho=0.5 E[K]=66.62/76.58/84.61) from the frozen snapshot-inclusive 2021-2026 window through 2026-12-23T00:00:00Z (311 clusters; rho=0 E[K]=110.94/123.29/132.91, P(K>=150)=0.0003 median / 0.0155 optimistic; rho=0.5 E[K]=80.96/92.97/102.61, P(K>=100)=0.202 median). Expected yield E[K] < 150 does not mathematically rule out K >= 150, and even K >= 100 is not guaranteed under moderate-to-high intra-cluster correlation. Owner policy decision and explicit approval are required before any Lock-1 build.",
     "rcsb_release_date_field": "rcsb_accession_info.initial_release_date",
     "snapshot_freeze_utc": "2026-12-23T00:00:00Z",
     "snapshot_max_initial_release_date": "2026-12-23T00:00:00Z",
@@ -1257,7 +1257,7 @@
     "window_boundary_mode": "snapshot_inclusive",
     "window_end_utc": "2026-12-23T00:00:00Z",
     "window_feasibility_bounds": {
-      "conclusion": "66 + 65 = 131 < 150: post-2025 (2025+2026 snapshot) plus 2024 alone cannot reach N >= 150 independent clusters; W1 Stage 2.0.1 shows calendar 2021-2025 E[K]=89.6-108.0 (rho=0) / 66.6-84.6 (rho=0.5) and snapshot 2021-2026 E[K]=110.9-132.9 (rho=0) / 81.0-102.6 (rho=0.5) under strict_current_g4_scope Span B; owner decision required.",
+      "conclusion": "66 + 65 = 131 < 150: post-2025 (2025+2026 snapshot) plus 2024 falls short for the fixed audited pool, 2024 increment, selection policy and cluster definitions. W1 Stage 2.0.1 shows calendar 2021-2025 E[K]=89.6-108.0 (rho=0) / 66.6-84.6 (rho=0.5) and snapshot 2021-2026 E[K]=110.9-132.9 (rho=0) / 81.0-102.6 (rho=0.5) under strict_current_g4_scope Span B; owner decision required.",
       "post_2024_max_novel_prefilter_passing_clusters": 65,
       "post_2025_max_independent_clusters": 66,
       "post_2025_plus_2024_upper_bound_clusters": 131,

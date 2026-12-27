@@ -2,13 +2,13 @@
 
 - **Status:** `DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL`
 - **Lock-1:** **NOT sealed**; `locked_v1/` **does not exist** (`locked_v1_exists = false`); `vault_sealed = false`; `sealed_r5_manifest_sha256 = null`.
-- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, Stage 2.0.1 integrated branch `feat/step11-stage2-sealed-r5-protocol-v2` combining W1 + W2 + W3).
-- **Canonical Contract Digest (Stage 2.0.1):** `protocol_sha256 = 08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2` (`benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json`, file SHA-256 `4101317a9b9c21ffd3f6cba614ec8ca91031d15e2a02dbe3bf10cd0e2759c964`, 54,124 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`). The prior Stage 2.0 draft digest `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` is **superseded**.
+- **Version:** Protocol v2 draft (`v0.13.0-beta` repo context; base commit `c4e2d263c9d88db1d0509fb85e7424ba37f46f72`, Stage 2.0.2 integrated branch `feat/step11-stage2-sealed-r5-protocol-v2` combining W1 + W2 + W3).
+- **Canonical Contract Digest (Stage 2.0.2):** `protocol_sha256 = fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1` (`benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json`, file SHA-256 `c4f2dcdaf1b5fbdc0047ee4be624cd62121a7e58667de84307f2cb0384c0ea54`, 54,230 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`). The Stage 2.0.1 draft digest `08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2` is superseded. The prior Stage 2.0 draft digest `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7` is **superseded**.
 - **Historical v1 record (preserved 100% untouched):** `docs/protocols/SEALED_R5_PREREGISTRATION.md` (SHA-256 `6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195`, 8,275 bytes). This v2 draft does **not** modify v1 or any Stage 1.4/1.5 evidence/cache; v1 remains the frozen historical record of the `BLOCKED_HARD_MIN_NOT_MET` result.
 - **Claim flags (all `False`):** `claim_safe = false`, `calibrated = false`, `scientifically_validated = false`, `scientific_validity_green = false`, `product_qualified = false`.
 - **Governance status:** `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`, `STAGE2_TRAINING_AUTHORIZED = false`.
 - **Zero-run / non-sealing guard:** no Sealed-R5 docking, rescoring, model training, model inference, RMSD evaluation, GPU job, mmCIF download, Torch import, or vault seal was performed to draft this protocol. W1 reused frozen local RCSB metadata + MMseqs2 `15-6f452` (`<= 2` threads) caches with 0 network calls; W2 ran pure-stdlib contract/SAP verification; W3 ran read-only local MMseqs2 `15-6f452` (`<= 2` threads) + RDKit P4/P5b residual-leakage audit.
-- **Approval gate:** this document is a proposal, not a seal. Stage 2.0.1 W1, W2, and W3 sync blocks are now injected and SHA-256-verified. Explicit **owner policy decision & approval** is required before any Lock-1 build or training action because W1 Stage 2.0.1 proved that neither true calendar `2021–2025` nor snapshot-inclusive `2021–2026` reaches expected `E[K] >= 150` under governing `strict_current_g4_scope` Span B, and even `K >= 100` is not guaranteed under moderate-to-high within-cluster correlation (`rho >= 0.50`).
+- **Approval gate:** this document is a proposal, not a seal. Stage 2.0.2 W1, W2, and W3 sync blocks are now injected and SHA-256-verified. Explicit **owner policy decision & approval** is required before any Lock-1 build or training action because W1 Stage 2.0.2 proved that neither true calendar `2021–2025` nor snapshot-inclusive `2021–2026` reaches expected `E[K] >= 150` under governing `strict_current_g4_scope` Span B, and even `K >= 100` is not guaranteed under moderate-to-high within-cluster correlation (`rho >= 0.50`).
 
 ---
 
@@ -44,7 +44,7 @@ Under the governing `strict_current_g4_scope` and the five evaluated selection p
 
 The 68-cluster union is an evaluated-policy union, **not** a single official protocol count; the single-policy maximum is 66. The audited pool is also incomplete at the structural level: only 39 representative structures of the 366 prefilter-passing undownloaded entries were downloaded/audited, leaving 327 entries without structural-level audit. Even the contract-change sensitivity `verified_g4_scope` (NOT applied; governing default remains `strict_current_g4_scope`) gives at most 74 span / 55 local clean clusters, still below 150.
 
-### 2.2 Recomputed 2024 temporal sensitivity proves temporal expansion beyond 2024 is mathematically required
+### 2.2 2024 sensitivity under the fixed v1 pool and evaluated policies
 
 The PR #654 Thread 4 recomputation (after fixing the 2024 query FASTA empty-sequence bug) of the metadata/sequence-only 2024 sensitivity produced:
 
@@ -54,15 +54,15 @@ The PR #654 Thread 4 recomputation (after fixing the 2024 query FASTA empty-sequ
 | 2024 prefilter-passing entries / ligands | 1,513 / 1,540 |
 | 2024 raw sequence occurrences / unique sequences | 8,482 / 3,958 (3,375 new vs 2025+prior) |
 | Novel independent 2024 clusters (total) | 759 |
-| Novel 2024 clusters with prefilter-passing entries (**strict upper bound on new clean clusters**) | **65** (106 entries) |
+| Novel 2024 clusters with prefilter-passing entries (potential additions) | **65** (106 entries) |
 
-Even under the impossible optimistic assumption that **all 65** prefilter-passing 2024 candidates pass every structural, crystallography, PoseBusters 0.3.1, and zero-leakage filter and yield 65 distinct novel clean clusters:
+The following **conditional upper bounds** apply only to the fixed audited 2025+ pool in §2.1 plus the fixed 2024 sensitivity pool, under `strict_current_g4_scope`. They hold the evaluated selection policies, reference universe, clustering and attribution rules fixed. Assume the baseline counts do not increase through reassignment and the only additions come from the 65 novel clusters represented by 106 entries. Counting at most one clean representative per cluster and allowing every cluster to survive gives
 
-- Span B maximum: **66 + 65 = 131 < 150**;
-- five-policy union: **68 + 65 = 133 < 150**;
-- required net pass rates from 2024 candidates alone: Span A `86/65 = 132.31%`, Span B `84/65 = 129.23%`, union `82/65 = 126.15%` — all **>100%**, i.e., mathematically impossible.
+- Span B maximum of **66 + 65 = 131 < 150**
+- five-policy union maximum of **68 + 65 = 133 < 150** (sensitivity only)
+- required fractions of the 65 clusters for Span A, Span B and the union of `86/65 = 132.31%`, `84/65 = 129.23%` and `82/65 = 126.15%`, respectively.
 
-The 65 candidates are metadata/sequence-level only (0 mmCIF downloads, no PoseBusters or leakage audit); the true achievable count is lower still. Therefore **temporal expansion beyond 2024 is mathematically required without weakening filters** (or a new authorized source/protocol). Protocol v2 provides that expansion by a pre-registered multi-year window, not by threshold relaxation.
+The 2024 sensitivity used metadata and sequences only (0 mmCIF downloads, no PoseBusters or leakage audit). Actual survival is unknown. Reaching 150 by adding only these clusters is impossible under the stated assumptions. Neither bound applies to a different pool, a new policy or a recomputed cluster graph. Protocol v2 evaluates earlier years while retaining the filters.
 
 ---
 
@@ -108,7 +108,8 @@ Protocol v2 replaces the single-year v1 cutoff with a **pre-registered multi-yea
 - The candidate query window is frozen by a single lower bound `selected_cutoff` on `rcsb_accession_info.initial_release_date` plus the frozen upper bound (`snapshot_max_initial_release_date`, no future entries; no per-outcome year cherry-picking). It is **selected once** before any Lock-1 build, based only on outcome-blind Stage 2.0.1 W1 metadata/sequence cluster feasibility, and recorded verbatim in the Lock-1 manifest and vault provenance.
 - All candidates inside the declared window are processed by the identical v1 non-temporal filters (Table §3). Years are **not** silently skipped or selectively re-downloaded after seeing leakage/PoseBusters outcomes; any re-query requires a new preregistration and new protocol hash.
 - The selected lower-bound cutoff must be one of the pre-declared candidate cutoffs evaluated in W1's Stage 2.0.1 feasibility table (`2025-01-01`, `2024-01-01`, `2023-01-01`, `2022-01-01`, `2021-01-01` as ISO release-date lower bounds), and must project **>= 150 independent binding-chain clusters** under default `TARGET_N = 150` and the governing `strict_current_g4_scope` with all v1 filters unweakened and the binding-chain-anchored attribution rule (§6). A projection that reaches 150 only under the non-governing `verified_g4_scope`, or only by weakening any filter or counting reference-linked clusters as novel, is **NOT acceptable**.
-- Feasibility projections are metadata/sequence-level upper bounds only; the actual count `N` is determined only by the full Lock-1 pipeline (prefilter → download → crystallography → PoseBusters 0.3.1 → zero-leakage → attribution → one-per-cluster selection). Hard minimum `N = 100` is necessary but **not sufficient** under the default target `150`; the preregistered target is never lowered post hoc.
+- W1 estimates of `E[K]`, 95% prediction intervals and tail probabilities are **conditional model projections**, not upper bounds on realized yield. Each scenario assumes a shared entry pass probability `p_entry`, a fixed within-cluster correlation `rho` and independent cluster survival events given those parameters and the observed cluster sizes. Exact convolution captures random survival under this model. The intervals omit parameter uncertainty, model misspecification and dependence across clusters. An expectation below 150 can coexist with positive `P(K>=150)`.
+- The actual count `N` is determined only by the full Lock-1 pipeline (prefilter → download → crystallography → PoseBusters 0.3.1 → zero-leakage → attribution → one-per-cluster selection). Hard minimum `N = 100` is necessary but **not sufficient** under the default target `150`; the preregistered target is never lowered post hoc.
 - If no evaluated cutoff projects `>= 150` clean independent binding-chain clusters under strict scope, Lock-1 cannot be sealed under the default policy (`lock1_sealing_allowed = false`); Protocol v2 does not authorize a weakened fallback. An owner may change the target only through an explicit signed protocol amendment with a new `protocol_sha256`.
 
 #### 4.1.1 Lock-1 3-state approval gate (never conflate `N < 100`, `100 <= N < 150`, `N >= 150`)
@@ -121,6 +122,7 @@ Protocol v2 replaces the single-year v1 cutoff with a **pre-registered multi-yea
 | `100 <= N < 150` | `HARD_MIN_MET_TARGET_NOT_MET` | `false` (under default `TARGET_N = 150`) | Hard minimum met but target not met; do not seal under the default target; sealing requires an explicit signed protocol amendment with a new `protocol_sha256` adopting a different target. |
 | `N >= 150` | `TARGET_MET_PENDING_OTHER_GATES` | eligible only after all other gates pass | Verify crystallography, PoseBusters 0.3.1 (`dock` and `redock` 100% PASS), zero-leakage, binding-chain attribution, and provenance gates; eligible to seal only if all pass. |
 
+- The count classifier validates the contract, reads both thresholds from it and records its digest. A caller cannot override either threshold. A changed target requires an amended contract and matching state machine.
 - `100 <= N < 150` must never be reported as `BLOCKED_HARD_MIN_NOT_MET`, never as ready to seal, and `N < 100` must never be reported as target-not-met-only. Lock-1 evidence records the status string verbatim together with `N`, `TARGET_N = 150`, `HARD_MIN_N = 100`, and `lock1_sealing_allowed`.
 
 ### 4.2 W1 multi-year feasibility evidence (SYNCED — Stage 2.0.1)
@@ -205,6 +207,7 @@ P2-01 found 42 multi-cluster evaluation PDBs whose deterministic SHA-256 lexicog
 
 ### 6.2 Deterministic attribution and tie-break
 
+- Compare PDB IDs after trimming and uppercasing, rejecting duplicate canonical IDs across the batch. Compare sequence SHA-256 values as 64 ASCII hexadecimal digits after trimming and lowercasing. Preserve the original PDB IDs and digest strings. Retain conflicting clusters for leakage review even when attribution fails.
 - If coordinates, ligand heavy atoms, chain IDs, or any contacting chain's `cluster_id` / `seq_sha256` are missing/unresolvable, or if `C` is empty, the attribution is **`UNKNOWN_BINDING_CHAIN_CLUSTER`** (`UNKNOWN`) and the candidate is **fail-closed excluded** from Lock-1 clean manifest (never silently assigned or defaulted to a lexicographic all-chain hash).
 - **Contradictory chain-contact inputs fail closed as `UNKNOWN_BINDING_CHAIN_CLUSTER`** and are **NEVER silently ignored**, deduplicated by last-write-wins, or defaulted. Any of the following individually forces `UNKNOWN_BINDING_CHAIN_CLUSTER` and exclusion from the clean manifest:
   - duplicate `auth_asym_id` among the candidate's contact records;
@@ -252,12 +255,12 @@ P2-01 found 42 multi-cluster evaluation PDBs whose deterministic SHA-256 lexicog
 - Additional descriptive diagnostics (`Top-5 PB-Valid & RMSD <= 2.0 Å`, `Top-1 PB-Valid` alone, `Top-1 RMSD <= 2.0 Å` alone) are reported as non-claim descriptive breakdowns alongside the secondary family. Each hypothesis test uses exact two-sided McNemar pairing against frozen `smina --cpu 4`; Holm-Bonferroni adjusted p-values are computed in deterministic sorted order (ties broken lexicographically by endpoint ID). Any additional exploratory stratum (e.g., `BB_OVERLAP_NOT_DETECTED` vs `BB_OVERLAP`, affinity/ranking) is a **distinct exploratory family** with its own explicit `m` and multiplicity statement, never pooled into the primary or secondary claim. Affinity/ranking claims, if any, may use only assay-type-separated Kd or Ki (never pooled, no surrogate fallback), remain exploratory, and all claim flags remain `False` unless separately qualified.
 - No alpha spending, no optional stopping, no interim peeking on Sealed-R5; the evaluation is single-shot.
 
-### 7.3 W2 protocol digest and exact McNemar power/MDE tables (SYNCED — Stage 2.0.1)
+### 7.3 W2 protocol digest and exact McNemar power/MDE tables (SYNCED — Stage 2.0.2)
 
 <!-- BEGIN SYNCED_S201_FROM_W2 -->
-Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json` (file SHA-256 `4101317a9b9c21ffd3f6cba614ec8ca91031d15e2a02dbe3bf10cd0e2759c964`, 54,124 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`):
+Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json` (file SHA-256 `c4f2dcdaf1b5fbdc0047ee4be624cd62121a7e58667de84307f2cb0384c0ea54`, 54,230 B, schema `betelgeuze.sealed_r5_protocol_v2_contract/1.0.0`, `valid = true`, `digest_verified = true`):
 
-- **`protocol_sha256` (Stage 2.0.1 canonical):** `08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2` (supersedes Stage 2.0 `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7`)
+- **`protocol_sha256` (Stage 2.0.2 canonical):** `fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1` (supersedes Stage 2.0 `cf8b1e26d19da27231cbb002fec1ba19b564296cef9bc7a44822bd6b32431da7`)
 - **`W2_power_table_sha256`:** `8606ead5bed6a9922442bc71bcb366a3e160b544fd635e32e02b2c9b4608b2ca`
 - **Design assumptions:** `power_analysis_unit = independent_binding_chain_cluster` (1 complex per independent binding-chain cluster), exact two-sided McNemar test vs `smina --cpu 4`, `alpha = 0.05`, `target_power = 0.80`, zero multiplicity penalty on the single primary endpoint, Holm-Bonferroni FWER `0.05` on the `m = 5` secondary family, all failures counted as 0. Both **conditional** (fixed `m = round(N * d)`) and **unconditional** (integrating over random `M ~ Binomial(N, d)`) exact MDEs are reported below:
 
@@ -289,7 +292,7 @@ Synced from `benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_proto
 
 ### 8.1 Mandatory ordered gates (no gate may be skipped or reordered)
 
-1. **Protocol v2 Approval** — Stage 2.0.1 W1/W2/W3 sync blocks are injected and SHA-256-verified; canonical Stage 2.0.1 `protocol_sha256` (`08ae6241...`) recorded; owner decides on the pre-2021 Option A feasibility extension / policy and signs off this draft (`DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL` -> approved); v1 remains untouched. Lock-1 not yet sealed; `locked_v1/` absent.
+1. **Protocol v2 Approval** — Stage 2.0.2 W1/W2/W3 sync blocks are injected and SHA-256-verified; canonical Stage 2.0.2 `protocol_sha256` (`fd2f031a...`) recorded; owner decides on the pre-2021 Option A feasibility extension / policy and signs off this draft (`DRAFT_PROPOSAL_PENDING_OWNER_APPROVAL` -> approved); v1 remains untouched. Lock-1 not yet sealed; `locked_v1/` absent.
 2. **Sealed-R5 Lock-1 Build & Freeze** — execute the frozen multi-year query, v1-identical prefilter/crystallography/PoseBusters 0.3.1, full zero-leakage gates, binding-chain-anchored attribution, and one-complex-per-independent-binding-chain-cluster selection. Count `N` = independent novel binding-chain clusters under `strict_current_g4_scope` and apply the §4.1.1 3-state approval gate verbatim: `N < 100` → `BLOCKED_HARD_MIN_NOT_MET` (`lock1_sealing_allowed = false`); `100 <= N < 150` → `HARD_MIN_MET_TARGET_NOT_MET` (`lock1_sealing_allowed = false` under default `TARGET_N = 150`; sealing requires an explicit signed protocol amendment with a new `protocol_sha256`); `N >= 150` → `TARGET_MET_PENDING_OTHER_GATES` (eligible to seal only once all crystallography, PoseBusters 0.3.1, zero-leakage, binding-chain attribution, and provenance gates pass). Do **not** seal in either non-target-met state and do **not** weaken filters. Only in `TARGET_MET_PENDING_OTHER_GATES` with all other gates passing, freeze `locked_v1/` read-only, record manifest + all SHA-256s and `sealed_r5_manifest_sha256`; no evaluation yet.
 3. **Cross-Leakage Gate vs Training Corpus** — after Lock-1 freeze and **before** any R4.1 training, run a bidirectional cross-leakage audit between the frozen Sealed-R5 Lock-1 and the proposed clean training corpus (P4 or selected P5 policy): PDB exact overlap = 0; ligand exact SMILES/InChIKey = 0 and ECFP4 Tanimoto `< 0.85` (report all bands/scaffold diagnostics); full-chain MMseqs2 Span B `< 0.30` + local sensitivity; gapped binding-site `< 0.40`; both directions (Lock-1 vs training and training vs Lock-1). Any overlap is fail-closed: remediate the **training corpus** (remove offending complexes) or block training; never remove/alter sealed Lock-1 entries. Record gate report SHA-256.
 4. **R4.1 Clean Training** — only after gates 1–3 pass and explicit owner authorization flips the training authorization record (`STAGE2_TRAINING_AUTHORIZED = false` remains until then). Train on the approved clean corpus with deterministic seeds/checkpoint provenance recorded. No training on P4/P5 data with unresolved residual leakage or before Lock-1 freeze.
@@ -315,6 +318,8 @@ Exact P4 vs candidate stricter P5 purge comparison (P5a removes ligand exact/ECF
 | `P5c_LIGAND_OR_BROAD_DOMAIN_0_30_50` | 1,682 | **2,062** | **48.3017%** | 1,415 | 899 | 1,433 | 1,420 | 805 |
 
 #### 8.2.1 P5b residual-leakage deep audit (`P5b_LIGAND_OR_HIGH_DOMAIN_0_50_50`, 3,413 survivors)
+
+Stage 2.0.2 requires every ligand and sequence channel in each cohort and in the pooled audit. Each pooled set must equal the union of its cohort sets. Missing evidence blocks verification. Descriptor and sequence coverage must be checked before reporting zero overlaps.
 
 On the **3,413 P5b survivors** (331 removed from P4; 79.9485% of 4,269 train complexes; 2,350 unique sequences, 1,375 MMseqs2 clusters, 2,266 unique canonical ligand SMILES, 2,243 unique InChIKeys, 1,270 unique Murcko scaffolds), W3's Stage 2.0.1 deep audit verifies that every remaining leakage gate is **0** both pooled across the 5 evaluation cohorts and per cohort (all counts are distinct P5b-survivor train PDBs; survivor PDB-ID set SHA-256 `d09a93a10ac39877143b0bc4a7f055ae1e4185e68bd332d65262831531078617`):
 
@@ -380,7 +385,7 @@ Per-cohort residual ligand overlap on P4 survivors (train PDB counts; exact SMIL
 | Gate / sync item | Owner | Status |
 |---|---|---|
 | W1 multi-year feasibility (`2025` vs `2026` split, `2021–2025` calendar vs `2021–2026` snapshot, `rho`/`P(K>=100/120/150)`) | W1 | **SYNCED** (`ae8a49ca...`) |
-| W2 Stage 2.0.1 canonical `protocol_sha256` & conditional/unconditional exact McNemar MDE tables | W2 | **SYNCED** (`08ae6241...`) |
+| W2 Stage 2.0.2 canonical `protocol_sha256` & conditional/unconditional exact McNemar MDE tables | W2 | **SYNCED** (`fd2f031a...`) |
 | W3 Stage 2.0.1 P5b residual-leakage deep audit + P4/P5 & 15 unknown-role pair audit | W3 | **SYNCED** (`44cc8e19...`) |
 | Owner policy decision on `>= 150` gap (pre-2021 cutoff vs `2021` `>=100` target vs `verified_g4_scope` / homomer rule) & Protocol v2 sign-off | Owner | **PENDING** |
 | Sealed-R5 Lock-1 build & freeze | Authorized Stage-2 execution (not started) | **BLOCKED / NOT RUN** |

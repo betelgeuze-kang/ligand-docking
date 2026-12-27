@@ -128,9 +128,10 @@ TEMPORAL_RATIONALE = (
     "Protocol v1's frozen temporal cutoff (initial_release_date >= "
     "2025-01-01T00:00:00Z, actually spanning 2025 + 2026 through "
     "2026-12-23T00:00:00Z: 7,151 raw / 1,465 prefilter in 2025 and "
-    "6,995 raw / 1,701 prefilter in 2026) yields at most 66 independent "
+    "6,995 raw / 1,701 prefilter in 2026) yielded 66 independent "
     "span clusters under strict_current_g4_scope (Span B single-policy max; "
-    "68 union; 0 officially sealed). Adding calendar year 2024 yields at "
+    "68 union; 0 officially sealed). Holding the audited pool, selection "
+    "policy and cluster definitions fixed, the 2024 increment adds at "
     "most 65 novel prefilter-passing clusters (66 + 65 = 131 < 150 target "
     "N >= 150, shortfall 19). W1 Stage 2.0.1 separates true calendar-bounded "
     "2021-2025 (262 strict Span B novel prefilter clusters; rho=0 E[K]="
@@ -1119,8 +1120,38 @@ def compute_required_n_for_effect_grid() -> dict[str, Any]:
 def classify_lock1_cluster_count_status(
     n_independent_clusters: int,
     *,
-    hard_min: int = HARD_MIN_INDEPENDENT_CLUSTERS,
-    target: int = TARGET_INDEPENDENT_CLUSTERS,
+    contract: Mapping[str, Any] | object = _MISSING,
+    hard_min: int | None = None,
+    target: int | None = None,
+) -> dict[str, Any]:
+    """Classify against a validated draft and record its digest, never authorize sealing.
+
+    Omitted contract selects the canonical draft. Legacy threshold arguments
+    may only confirm its exact values. State-machine construction uses the
+    private classifier to avoid recursively validating an unfinished contract.
+    """
+    if contract is _MISSING:
+        contract = build_protocol_v2_contract()
+    if not isinstance(contract, Mapping):
+        raise ValueError("a Protocol v2 contract mapping is required")
+    assert_valid_protocol_v2_contract(contract)
+    cohort = contract["cohort_diversity_contract"]
+    hard = cohort["hard_min_independent_clusters"]
+    goal = cohort["target_independent_clusters"]
+    for name, supplied, expected in (("hard_min", hard_min, hard), ("target", target, goal)):
+        if supplied is not None and (not _is_integer(supplied) or supplied != expected):
+            raise ValueError(f"{name} conflicts with the validated Protocol v2 contract")
+    return {
+        **_classify_lock1_count(n_independent_clusters, hard_min=hard, target=goal),
+        "protocol_sha256": contract["protocol_sha256"],
+    }
+
+
+def _classify_lock1_count(
+    n_independent_clusters: int,
+    *,
+    hard_min: int,
+    target: int,
 ) -> dict[str, Any]:
     """Three-state fail-closed Lock-1 cluster-count gate classification.
 
@@ -1189,16 +1220,16 @@ def classify_lock1_cluster_count_status(
 def build_lock1_approval_state_machine() -> dict[str, Any]:
     """Build the explicit three-state Lock-1 approval state machine."""
     sample_by_state = {
-        LOCK1_STATE_BLOCKED_HARD_MIN_NOT_MET: classify_lock1_cluster_count_status(
+        LOCK1_STATE_BLOCKED_HARD_MIN_NOT_MET: _classify_lock1_count(
             0, hard_min=HARD_MIN_INDEPENDENT_CLUSTERS,
             target=TARGET_INDEPENDENT_CLUSTERS,
         ),
-        LOCK1_STATE_HARD_MIN_MET_TARGET_NOT_MET: classify_lock1_cluster_count_status(
+        LOCK1_STATE_HARD_MIN_MET_TARGET_NOT_MET: _classify_lock1_count(
             HARD_MIN_INDEPENDENT_CLUSTERS,
             hard_min=HARD_MIN_INDEPENDENT_CLUSTERS,
             target=TARGET_INDEPENDENT_CLUSTERS,
         ),
-        LOCK1_STATE_TARGET_MET_PENDING_OTHER_GATES: classify_lock1_cluster_count_status(
+        LOCK1_STATE_TARGET_MET_PENDING_OTHER_GATES: _classify_lock1_count(
             TARGET_INDEPENDENT_CLUSTERS,
             hard_min=HARD_MIN_INDEPENDENT_CLUSTERS,
             target=TARGET_INDEPENDENT_CLUSTERS,
@@ -1241,8 +1272,9 @@ def build_lock1_approval_state_machine() -> dict[str, Any]:
         "states": states,
         "sealing_requires_all_gates": True,
         "sealing_requires_other_gates": list(LOCK1_PENDING_OTHER_GATES),
-        "provisional_n_130_status": classify_lock1_cluster_count_status(
-            130
+        "provisional_n_130_status": _classify_lock1_count(
+            130, hard_min=HARD_MIN_INDEPENDENT_CLUSTERS,
+            target=TARGET_INDEPENDENT_CLUSTERS,
         )["status"],
     }
 
@@ -1264,6 +1296,15 @@ def _is_integer(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _canonical_pdb_id(pdb_id: str) -> str:
+    return pdb_id.strip().upper()
+
+
+def _canonical_seq_sha256(value: Any) -> str:
+    digest = value.strip() if isinstance(value, str) else ""
+    return digest.lower() if re.fullmatch(r"[0-9a-fA-F]{64}", digest) else ""
+
+
 def _normalize_chain_entry(
     entry: Mapping[str, Any]
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -1281,7 +1322,7 @@ def _normalize_chain_entry(
     cluster_raw = entry.get("cluster_id")
     cluster_id = cluster_raw.strip() if isinstance(cluster_raw, str) else ""
     seq_raw = entry.get("seq_sha256")
-    seq_sha256 = seq_raw.strip() if isinstance(seq_raw, str) else ""
+    seq_sha256 = _canonical_seq_sha256(seq_raw)
     return (
         {
             "auth_asym_id": auth_asym_id,
@@ -1303,7 +1344,7 @@ def _extract_chain_raw_fields(entry: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "auth_asym_id": _text("auth_asym_id"),
         "cluster_id": _text("cluster_id"),
-        "seq_sha256": _text("seq_sha256"),
+        "seq_sha256": _canonical_seq_sha256(entry.get("seq_sha256")),
         "contact_residue_count": entry.get("contact_residue_count"),
         "contact_atom_count": entry.get("contact_atom_count"),
         "min_heavy_atom_distance_angstrom": entry.get(
@@ -1319,6 +1360,7 @@ def _check_contacting_metadata(
     auth_asym_id: str,
     cluster_id: str,
     seq_sha256: str,
+    invalid_digest: bool,
     label: str,
 ) -> None:
     if not auth_asym_id:
@@ -1329,7 +1371,7 @@ def _check_contacting_metadata(
         validation_errors.append(
             f"missing_cluster_id_for_contacting_chain:{label}"
         )
-    if not seq_sha256:
+    if not seq_sha256 and not invalid_digest:
         validation_errors.append(
             f"missing_seq_sha256_for_contacting_chain:{label}"
         )
@@ -1353,6 +1395,10 @@ def assign_binding_chain_cluster(
     within cutoff / reporting positive contacts. Contradictory rows are never
     silently dropped: all non-empty input cluster IDs remain visible in
     ``observed_raw_cluster_ids`` and ``leakage_audit_cluster_ids`` on failure.
+
+    Supplied sequence digests must contain exactly 64 ASCII hex digits
+    after trimming. Comparisons use lowercase digests. The output retains
+    input spelling in ``pdb_id`` and ``original_sequence_ids``.
 
     A valid contacting chain has ``contact_residue_count > 0``,
     ``contact_atom_count >= contact_residue_count``, and
@@ -1383,6 +1429,7 @@ def assign_binding_chain_cluster(
 
     validation_errors: list[str] = []
     observed_raw_cluster_ids: set[str] = set()
+    original_seq_ids: list[tuple[str, str]] = []
     auth_counts: dict[str, int] = {}
     seq_to_clusters: dict[str, set[str]] = {}
     contacting: list[dict[str, Any]] = []
@@ -1398,6 +1445,14 @@ def assign_binding_chain_cluster(
         cluster_id = raw["cluster_id"]
         seq_sha256 = raw["seq_sha256"]
         label = auth_asym_id or f"chain_{index}"
+        original_seq = entry.get("seq_sha256")
+        if isinstance(original_seq, str):
+            original_seq_ids.append((auth_asym_id, original_seq))
+        invalid_digest = not seq_sha256 and original_seq is not None and (
+            not isinstance(original_seq, str) or bool(original_seq.strip())
+        )
+        if invalid_digest:
+            validation_errors.append(f"invalid_seq_sha256:{label}")
         if cluster_id:
             observed_raw_cluster_ids.add(cluster_id)
         if auth_asym_id:
@@ -1440,6 +1495,7 @@ def assign_binding_chain_cluster(
                     auth_asym_id=auth_asym_id,
                     cluster_id=cluster_id,
                     seq_sha256=seq_sha256,
+                    invalid_digest=invalid_digest,
                     label=label,
                 )
             continue
@@ -1485,6 +1541,7 @@ def assign_binding_chain_cluster(
                 auth_asym_id=auth_asym_id,
                 cluster_id=cluster_id,
                 seq_sha256=seq_sha256,
+                invalid_digest=invalid_digest,
                 label=label,
             )
         if contradictory:
@@ -1522,6 +1579,11 @@ def assign_binding_chain_cluster(
 
     base_result: dict[str, Any] = {
         "pdb_id": pdb_id,
+        "canonical_pdb_id": _canonical_pdb_id(pdb_id),
+        "original_sequence_ids": [
+            {"auth_asym_id": auth, "seq_sha256": digest}
+            for auth, digest in sorted(original_seq_ids)
+        ],
         "contact_cutoff_angstrom": cutoff,
         "contacting_chain_count": len(contacting),
         "all_contacting_cluster_ids": contacting_clusters_sorted,
@@ -1675,6 +1737,9 @@ def assign_binding_chain_clusters_batch(
 ) -> dict[str, Any]:
     """Batch binding-chain cluster attribution with deterministic summary.
 
+    Both input forms reject duplicate PDB IDs after trimming and uppercasing.
+    Cross-PDB conflict reports use those canonical IDs.
+
     In addition to per-PDB validation, a cross-PDB consistency check fails
     closed every PDB whose input rows share a non-empty ``seq_sha256`` mapped
     to different non-empty ``cluster_id`` values in another PDB (never
@@ -1689,7 +1754,6 @@ def assign_binding_chain_clusters_batch(
     elif isinstance(assignments, Sequence) and not isinstance(
         assignments, (str, bytes, bytearray)
     ):
-        seen: set[str] = set()
         for index, item in enumerate(assignments):
             if not isinstance(item, Mapping):
                 raise TypeError(
@@ -1700,9 +1764,6 @@ def assign_binding_chain_clusters_batch(
                 raise ValueError(
                     f"batch assignment entry {index} missing pdb_id"
                 )
-            if pdb_id in seen:
-                raise ValueError(f"duplicate pdb_id in batch: {pdb_id!r}")
-            seen.add(pdb_id)
             chains = item.get(
                 "contacting_chains",
                 item.get("chains", _MISSING),
@@ -1719,7 +1780,19 @@ def assign_binding_chain_clusters_batch(
             "sequence of batch entries"
         )
 
-    sorted_records = sorted(records, key=lambda item: item[0])
+    original_ids: dict[str, str] = {}
+    for pdb_id, _ in records:
+        canonical = _canonical_pdb_id(pdb_id)
+        if canonical in original_ids:
+            raise ValueError(
+                f"duplicate pdb_id in batch: {original_ids[canonical]!r}, "
+                f"{pdb_id!r} normalize to {canonical!r}"
+            )
+        original_ids[canonical] = pdb_id
+    sorted_records = sorted(
+        ((_canonical_pdb_id(pdb_id), chains) for pdb_id, chains in records),
+        key=lambda item: item[0],
+    )
     seq_cluster_pdbs: dict[str, dict[str, set[str]]] = {}
     seq_pdbs: dict[str, set[str]] = {}
     for pdb_id, chains in sorted_records:
@@ -1769,7 +1842,7 @@ def assign_binding_chain_clusters_batch(
     batch_validation_errors: list[str] = []
     for pdb_id, chains in sorted_records:
         result = assign_binding_chain_cluster(
-            pdb_id,
+            original_ids[pdb_id],
             chains,
             contact_cutoff_angstrom=contact_cutoff_angstrom,
         )
@@ -2102,7 +2175,8 @@ def _build_temporal_window_policy(window: str) -> dict[str, Any]:
             "shortfall_vs_target": TEMPORAL_SHORTFALL_VS_TARGET,
             "conclusion": (
                 "66 + 65 = 131 < 150: post-2025 (2025+2026 snapshot) plus "
-                "2024 alone cannot reach N >= 150 independent clusters; W1 "
+                "2024 falls short for the fixed audited pool, 2024 increment, "
+                "selection policy and cluster definitions. W1 "
                 "Stage 2.0.1 shows calendar 2021-2025 E[K]=89.6-108.0 "
                 "(rho=0) / 66.6-84.6 (rho=0.5) and snapshot 2021-2026 "
                 "E[K]=110.9-132.9 (rho=0) / 81.0-102.6 (rho=0.5) under "
@@ -3056,6 +3130,7 @@ def _validate_cohort_diversity_contract(
         name,
         "hard_min_independent_clusters",
         minimum=HARD_MIN_INDEPENDENT_CLUSTERS,
+        maximum=HARD_MIN_INDEPENDENT_CLUSTERS,
     )
     _expect_int_range(
         errors,
@@ -3063,6 +3138,7 @@ def _validate_cohort_diversity_contract(
         name,
         "target_independent_clusters",
         minimum=TARGET_INDEPENDENT_CLUSTERS,
+        maximum=TARGET_INDEPENDENT_CLUSTERS,
     )
     _expect_exact(
         errors,

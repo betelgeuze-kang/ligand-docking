@@ -1,13 +1,22 @@
-# Step 11 Stage 2.0.1 Integrated Summary — Adversarial Correction & Protocol v2 Sync
+# Step 11 Stage 2.0.2 Integrated Summary — Adversarial Correction & Protocol v2 Sync
 
-- **Status:** `DRAFT_PROPOSAL_SYNCED_STAGE2_0_1_PENDING_OWNER_POLICY_DECISION`
+- **Status:** `DRAFT_PROPOSAL_SYNCED_STAGE2_0_2_PENDING_OWNER_POLICY_DECISION`
 - **Base commit:** `c4e2d263c9d88db1d0509fb85e7424ba37f46f72` (`main`)
 - **Branch:** `feat/step11-stage2-sealed-r5-protocol-v2`
-- **Canonical Stage 2.0.1 Contract Digest (`protocol_sha256`):** `08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2`
+- **Canonical Stage 2.0.2 Contract Digest (`protocol_sha256`):** `fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1`
 - **Guards:** `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`, `STAGE2_TRAINING_AUTHORIZED = false`, `locked_v1_exists = false`, `vault_sealed = false`, all 5 `claim_flags = false`, zero docking/training/inference/RMSD/mmCIF downloads/GPU/Torch.
 - **Historical v1 spec:** `docs/protocols/SEALED_R5_PREREGISTRATION.md` preserved 100% untouched (`sha256 6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195`).
 
-## 1. Adversarial Findings Resolution Matrix
+## Stage 2.0.2 review corrections
+
+- **P1-04** Reject duplicate PDB IDs after trimming and case normalization. Validate sequence digests and check cluster conflicts across the batch. Retain input identifiers.
+- **P1-05** Require complete ligand and sequence channels, source coverage and exact agreement between pooled sets and cohort unions. Only measured empty sets support zero counts.
+- **P2-02** Classify Lock-1 counts against the validated contract. A caller cannot lower the 150 target or override the 100 minimum. Count classification never authorizes sealing.
+- **P2-03** The historical 131/133 limits apply to fixed audited pools and selection rules. W1 projections depend on a shared entry pass rate, within-cluster correlation and independent cluster survival. They do not cap realized yield.
+
+The following Stage 2.0.1 results retain their original W1 and W3 evidence. This patch changes validation and interpretation. No new cohorts were added.
+
+## Stage 2.0.1 findings
 
 | Finding | Resolution & Central Verification |
 |---|---|

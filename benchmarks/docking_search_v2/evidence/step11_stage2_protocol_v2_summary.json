@@ -1,10 +1,10 @@
 {
-  "schema_id": "betelgeuze.step11_stage2_protocol_v2_summary/1.1.0",
-  "stage": "STEP11_STAGE2_0_1_PROTOCOL_V2_ADVERSARIAL_CORRECTION",
+  "schema_id": "betelgeuze.step11_stage2_protocol_v2_summary/1.2.0",
+  "stage": "STEP11_STAGE2_0_2_PROTOCOL_V2_ADVERSARIAL_CORRECTION",
   "base_commit": "c4e2d263c9d88db1d0509fb85e7424ba37f46f72",
   "branch": "feat/step11-stage2-sealed-r5-protocol-v2",
-  "generated_at_utc": "2026-12-27T02:42:24Z",
-  "status": "DRAFT_PROPOSAL_SYNCED_STAGE2_0_1_PENDING_OWNER_POLICY_DECISION",
+  "generated_at_utc": "2026-12-27T02:54:28Z",
+  "status": "DRAFT_PROPOSAL_SYNCED_STAGE2_0_2_PENDING_OWNER_POLICY_DECISION",
   "G4_STATUS": "BLOCKED",
   "G6_STATUS": "BLOCKED",
   "STAGE2_TRAINING_AUTHORIZED": false,
@@ -136,7 +136,11 @@
         "broad_domain_0_30_to_0_50_50": 1351,
         "near_span": 188
       }
-    }
+    },
+    "P1_04_identifier_binding": "CANONICAL_PDB_AND_SEQUENCE_DIGEST_CONFLICT_CHECKS",
+    "P1_05_p5b_evidence": "REQUIRED_CHANNELS_AND_POOLED_UNION_CHECKS",
+    "P2_02_lock1_thresholds": "VALIDATED_CONTRACT_ONLY",
+    "P2_03_projection_scope": "MODEL_CONDITIONAL_ON_FIXED_INPUTS_AND_ASSUMPTIONS"
   },
   "artifacts_provenance": {
     "w1_feasibility_json": {
@@ -146,9 +150,9 @@
     },
     "w2_contract_json": {
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_sealed_r5_protocol_v2_contract.json",
-      "bytes": 54124,
-      "sha256": "4101317a9b9c21ffd3f6cba614ec8ca91031d15e2a02dbe3bf10cd0e2759c964",
-      "protocol_sha256": "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2"
+      "bytes": 54230,
+      "sha256": "c4f2dcdaf1b5fbdc0047ee4be624cd62121a7e58667de84307f2cb0384c0ea54",
+      "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
     },
     "w3_p4_audit_json": {
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_w3_p4_corpus_audit.json",
@@ -162,8 +166,8 @@
     },
     "v2_preregistration_md_synced": {
       "path": "docs/protocols/SEALED_R5_PROTOCOL_V2_PREREGISTRATION.md",
-      "bytes": 56463,
-      "sha256": "ed6531f7d7278df87bf1c70a7e94be6799846fd160c0911cf9427e1ba367aabe"
+      "bytes": 58099,
+      "sha256": "d098d7bebc26e5ed989f60a45ac45f0161657f6d545060708788854fe4360a8c"
     }
   },
   "w2_mcnemar_mde_80pct_d0_25_pp": {
@@ -180,5 +184,6 @@
       "unconditional": 10.708249
     }
   },
-  "recommended_next_step": "Review Stage 2.0.1 correction package, then evaluate Option A (pre-2021 temporal extension under non-weakened strict_current_g4_scope) before any Lock-1 approval or R4.1 retraining."
+  "recommended_next_step": "Review Stage 2.0.2 correction package, then evaluate Option A (pre-2021 temporal extension under non-weakened strict_current_g4_scope) before any Lock-1 approval or R4.1 retraining.",
+  "previous_protocol_sha256": "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2"
 }

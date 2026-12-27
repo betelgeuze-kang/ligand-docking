@@ -721,6 +721,103 @@ def test_p5_policy_monotonicity_and_nesting_synthetic():
         )
 
 
+@pytest.fixture
+def measured_empty_p5b():
+    module = _load_module()
+
+    def channels(metrics):
+        return {
+            "pooled": {k: set() for k in metrics},
+            "per_cohort": {"A": {k: set() for k in metrics}},
+        }
+
+    return module.compute_p5b_residual_leakage_deep_audit, {
+        "p4_survivors": {"t"},
+        "p5b_survivors": {"t"},
+        "ligand_sets": channels(module.LIGAND_METRIC_DEFINITIONS),
+        "seq_sets": channels(module.SEQ_METRIC_DEFINITIONS),
+        "cohort_order": ("A",),
+        "eval_cohort_pdbs": {"A": {"e"}},
+        "unknown_role_train_pdbs": set(),
+        "total_train_count": 1,
+    }
+
+
+def test_p5b_complete_empty_channels(measured_empty_p5b):
+    audit, inputs = measured_empty_p5b
+    result = audit(**inputs)
+    assert result["zero_leakage_channels_verified_all_scopes"] is True
+    assert result["residual_channels_present_on_p5b_survivors"] is False
+    assert result["P5B_ZERO_LEAKAGE_CERTIFIED"] is False
+    assert result["STAGE2_TRAINING_AUTHORIZED"] is False
+
+
+@pytest.mark.parametrize("kind", ["ligand_sets", "seq_sets"])
+@pytest.mark.parametrize("scope", ["pooled", "cohort"])
+def test_p5b_requires_every_channel(measured_empty_p5b, kind, scope):
+    audit, inputs = measured_empty_p5b
+    sets = inputs[kind]
+    block = sets["pooled"] if scope == "pooled" else sets["per_cohort"]["A"]
+    for key in list(block):
+        del block[key]
+        with pytest.raises(RuntimeError, match="incomplete P5b"):
+            audit(**inputs)
+        block[key] = set()
+
+
+@pytest.mark.parametrize("bad", [None, [], "", {}, {1}, {""}, {" t"}, {"outside"}])
+def test_p5b_invalid_channel(measured_empty_p5b, bad):
+    audit, inputs = measured_empty_p5b
+    inputs["ligand_sets"]["pooled"]["exact_inchikey"] = bad
+    with pytest.raises(RuntimeError, match="PDB"):
+        audit(**inputs)
+
+
+@pytest.mark.parametrize("scope", ["pooled", "cohort"])
+def test_p5b_union_mismatch(measured_empty_p5b, scope):
+    audit, inputs = measured_empty_p5b
+    sets = inputs["seq_sets"]
+    block = sets["pooled"] if scope == "pooled" else sets["per_cohort"]["A"]
+    block["any_local_ge_0_30"].add("t")
+    with pytest.raises(RuntimeError, match="union mismatch"):
+        audit(**inputs)
+
+
+@pytest.mark.parametrize("key,bad", [
+    ("cohort_order", ()), ("cohort_order", ("A", "A")),
+    ("eval_cohort_pdbs", {}), ("eval_cohort_pdbs", {"A": set()}),
+    ("eval_cohort_pdbs", {"A": {"e"}, "B": {"e2"}}),
+    ("p4_survivors", set()), ("p5b_survivors", set()),
+    ("p4_survivors", "t"), ("p5b_survivors", [1]),
+    ("p4_survivors", {"T"}), ("p5b_survivors", {"T"}),
+    ("eval_cohort_pdbs", {"A": {"T"}}),
+    ("unknown_role_train_pdbs", {"T"}),
+    ("unknown_role_train_pdbs", []),
+    ("ligand_sets", {"per_cohort": {"A": {}}}),
+    ("seq_sets", {"pooled": {}, "per_cohort": {}}),
+])
+def test_p5b_invalid_scope(measured_empty_p5b, key, bad):
+    audit, inputs = measured_empty_p5b
+    inputs[key] = bad
+    with pytest.raises(RuntimeError, match="P5b"):
+        audit(**inputs)
+
+
+def test_p5b_incomplete_descriptor_coverage():
+    module = _load_module()
+    record = {
+        "status": "OK", "canonical_smiles": "C", "inchikey": "key",
+        "morgan_ecfp4_hex": "01", "murcko_scaffold": "",
+    }
+    coverage = module.ligand_coverage_stats([record])
+    module._require_ligand_coverage(coverage, 1, "A")
+    for field in ("unknown_count", "fingerprint_available", "inchikey_available"):
+        with pytest.raises(RuntimeError, match="coverage"):
+            module._require_ligand_coverage({**coverage, field: None}, 1, "A")
+    with pytest.raises(RuntimeError, match="coverage"):
+        module._require_ligand_coverage(coverage, 2, "A")
+
+
 def test_p5b_residual_leakage_deep_audit_synthetic():
     module = _load_module()
     p4 = {f"t{i}" for i in range(1, 11)}
@@ -755,7 +852,7 @@ def test_p5b_residual_leakage_deep_audit_synthetic():
     per_cohort_ligand = {
         "CA": {
             "exact_canonical_smiles": {"t1"},
-            "exact_inchikey": {"t2"},
+            "exact_inchikey": {"t1", "t2"},
             "ecfp4_ge_0_85": {"t9"},
             "ecfp4_ge_0_70": {"t9", "t3", "t4"},
             "exact_murcko_scaffold": {"t5"},
@@ -770,7 +867,7 @@ def test_p5b_residual_leakage_deep_audit_synthetic():
     }
     per_cohort_seq = {
         "CA": {
-            "any_local_ge_0_30": {"t3", "t6"},
+            "any_local_ge_0_30": {"t3", "t6", "t10"},
             "domain_ge_0_30_aln_ge_50": {"t6", "t10"},
             "high_domain_ge_0_50_aln_ge_50": {"t10"},
             "near_span_ge_0_30_max_cov_ge_0_50": {"t3"},
@@ -1064,7 +1161,11 @@ def test_protocol_v2_structural_validation():
         "<!-- BEGIN SYNCED_S201_FROM_W2 -->",
         "<!-- END SYNCED_S201_FROM_W2 -->",
         "2021-01-01T00:00:00Z",
-        "08ae62410db7a4dd1b47b320629dc19966fbe45d821a57ea0b1fca5217d9dea2",
+        json.loads(
+            EVIDENCE_JSON.with_name(
+                "step11_stage2_sealed_r5_protocol_v2_contract.json"
+            ).read_text(encoding="utf-8")
+        )["protocol_sha256"],
         "14.42%p",
         "11.78%p",
         "7,151",
@@ -1695,7 +1796,7 @@ def test_local_eval_manifest_and_cache_provenance_optional():
         assert rec["sha256"] == _sha256_file(path), cohort
 
 
-def test_local_audit_recompute_matches_committed_evidence():
+def test_local_audit_recompute_matches_committed_evidence(monkeypatch):
     required = [
         MODULE_PATH.parent / "step11_stage1_5_train_purge_and_g6_union.py",
         Path(
@@ -1763,6 +1864,30 @@ def test_local_audit_recompute_matches_committed_evidence():
             f"local frozen audit caches absent (CI-safe skip): {missing[:3]}"
         )
     module = _load_module()
+    # A cache miss in the normal builder can unlink outputs and run MMseqs2.
+    # Replay requires byte-identical FASTAs and existing bound searches only.
+    def verify_fasta(path, records):
+        if not path.is_file():
+            pytest.skip(f"local FASTA absent: {path}")
+        expected = "".join(f">{i}\n{seq.strip().upper()}\n" for i, seq in records)
+        digest = hashlib.sha256(expected.encode()).hexdigest()
+        assert digest == module.sha256_file(path)
+        return digest
+
+    def cached_search(query, target, output, meta_path, tmp_dir, params, *, force):
+        assert force is False
+        if not output.is_file() or not meta_path.is_file():
+            pytest.skip(f"local search cache absent: {output}")
+        binding = module.compute_provenance_binding(query, target, params)
+        valid, reason = module.validate_provenance_cache(meta_path, output, binding)
+        assert valid, reason
+        meta = module.read_json(meta_path)
+        assert meta["output_path"] == str(output)
+        assert meta["returncode"] == 0
+        return {**meta, "cache_hit": True, "cache_reason": reason}
+
+    monkeypatch.setattr(module, "write_fasta", verify_fasta)
+    monkeypatch.setattr(module, "ensure_provenance_bound_search", cached_search)
     evidence = module.build_audit_evidence(force_search=False)
     committed = json.loads(EVIDENCE_JSON.read_text(encoding="utf-8"))
     # Compare deterministic content (exclude generated_at_utc).

@@ -1739,11 +1739,11 @@ def test_p1_02_duplicate_auth_and_conflicting_seq_bypass_fails_closed() -> None:
     chains = [
         _chain(
             "A", "cluster_1", residues=10, atoms=30, distance=3.0,
-            seq="s" * 64,
+            seq="e" * 64,
         ),
         _chain(
             "A", "cluster_2", residues=10, atoms=30, distance=3.0,
-            seq="s" * 64,
+            seq="e" * 64,
         ),
     ]
     result = protocol.assign_binding_chain_cluster("9DUP", chains)
@@ -1985,11 +1985,11 @@ def test_p1_02_same_seq_conflicting_cluster_in_pdb_and_consistent_allowed() -> N
         [
             _chain(
                 "A", "cluster_1", residues=10, atoms=30, distance=3.0,
-                seq="s" * 64,
+                seq="e" * 64,
             ),
             _chain(
                 "B", "cluster_2", residues=10, atoms=30, distance=3.0,
-                seq="s" * 64,
+                seq="e" * 64,
             ),
         ],
     )
@@ -2009,11 +2009,11 @@ def test_p1_02_same_seq_conflicting_cluster_in_pdb_and_consistent_allowed() -> N
         [
             _chain(
                 "A", "cluster_1", residues=10, atoms=30, distance=3.0,
-                seq="s" * 64,
+                seq="e" * 64,
             ),
             _chain(
                 "B", "cluster_1", residues=5, atoms=15, distance=4.0,
-                seq="s" * 64,
+                seq="e" * 64,
             ),
         ],
     )
@@ -2028,19 +2028,19 @@ def test_p1_02_batch_cross_pdb_seq_cluster_conflict_fails_closed() -> None:
             "9AAA": [
                 _chain(
                     "A", "cluster_1", residues=10, atoms=30, distance=3.0,
-                    seq="s" * 64,
+                    seq="e" * 64,
                 )
             ],
             "9BBB": [
                 _chain(
                     "B", "cluster_2", residues=10, atoms=30, distance=3.0,
-                    seq="s" * 64,
+                    seq="e" * 64,
                 )
             ],
             "9CCC": [
                 _chain(
                     "C", "cluster_3", residues=10, atoms=30, distance=3.0,
-                    seq="t" * 64,
+                    seq="f" * 64,
                 )
             ],
         }
@@ -2057,7 +2057,7 @@ def test_p1_02_batch_cross_pdb_seq_cluster_conflict_fails_closed() -> None:
     assert summary["assigned_count"] == 1
     assert summary["fail_closed_unknown_count"] == 2
     assert summary["validation_errors"]
-    assert "s" * 64 in summary["cross_pdb_seq_cluster_conflicts"]
+    assert "e" * 64 in summary["cross_pdb_seq_cluster_conflicts"]
     assert summary["leakage_audit_unique_cluster_ids"] == [
         "cluster_1",
         "cluster_2",
@@ -2079,13 +2079,13 @@ def test_p1_02_batch_cross_pdb_seq_cluster_conflict_fails_closed() -> None:
             "9AAA": [
                 _chain(
                     "A", "cluster_1", residues=10, atoms=30, distance=3.0,
-                    seq="s" * 64,
+                    seq="e" * 64,
                 )
             ],
             "9BBB": [
                 _chain(
                     "B", "cluster_1", residues=10, atoms=30, distance=3.0,
-                    seq="s" * 64,
+                    seq="e" * 64,
                 )
             ],
         }
@@ -2093,6 +2093,71 @@ def test_p1_02_batch_cross_pdb_seq_cluster_conflict_fails_closed() -> None:
     assert consistent["assigned_count"] == 2
     assert consistent["fail_closed_unknown_count"] == 0
     assert consistent["validation_errors"] == []
+
+
+@pytest.mark.parametrize("second", ["1ABC", " 1abc ", " 1AbC "])
+def test_p1_04_duplicate_pdb_ids_rejected_in_both_batch_forms(second: str) -> None:
+    inputs = {
+        "1abc": [_chain("A", "K1", seq="a" * 64)],
+        second: [_chain("B", "K2", seq="A" * 64)],
+    }
+    rows = [{"pdb_id": key, "chains": value} for key, value in inputs.items()]
+    for batch in (inputs, rows):
+        with pytest.raises(ValueError, match="duplicate pdb_id") as exc:
+            protocol.assign_binding_chain_clusters_batch(batch)
+        assert repr("1abc") in str(exc.value)
+        assert repr(second) in str(exc.value)
+
+
+def test_p1_04_normalized_digest_conflicts_and_original_ids() -> None:
+    digest = "a" * 64
+    original = " " + digest.upper() + " "
+    first = _chain("A", "K1", seq=digest)
+    second = _chain("B", "K2", seq=original)
+    single = protocol.assign_binding_chain_cluster("1abc", [first, second])
+    assert single["is_usable_for_sealed_r5"] is False
+    assert single["leakage_audit_cluster_ids"] == ["K1", "K2"]
+    assert f"conflicting_cluster_id_for_seq_sha256:{digest}:K1|K2" in (
+        single["validation_errors"]
+    )
+    batch = protocol.assign_binding_chain_clusters_batch(
+        {"1abc": [first], " 2def ": [second]}
+    )
+    assert batch["assigned_count"] == 0
+    assert batch["fail_closed_unknown_count"] == 2
+    conflict = batch["cross_pdb_seq_cluster_conflicts"][digest]
+    assert conflict["cluster_ids_by_pdb"] == {"1ABC": ["K1"], "2DEF": ["K2"]}
+    for row in batch["results"]:
+        assert row["leakage_audit_cluster_ids"] == ["K1", "K2"]
+        assert row["is_usable_for_sealed_r5"] is False
+    row = batch["results"][1]
+    assert row["pdb_id"] == " 2def "
+    assert row["canonical_pdb_id"] == "2DEF"
+    assert row["original_sequence_ids"] == [
+        {"auth_asym_id": "B", "seq_sha256": original}
+    ]
+    valid = protocol.assign_binding_chain_cluster(
+        "1abc", [first, {**second, "cluster_id": "K1"}]
+    )
+    assert valid["status"] == "ASSIGNED"
+    assert valid["aggregated_clusters"]["K1"]["seq_sha256s"] == [digest]
+    assert second["seq_sha256"] == original
+
+
+@pytest.mark.parametrize(
+    "bad", ["a" * 63, "a" * 65, "g" * 64, "３" * 64, "a " * 32, 123]
+)
+def test_p1_04_invalid_digest_retains_leakage_awareness(bad: object) -> None:
+    chain = {**_chain("B", "K2"), "seq_sha256": bad}
+    batch = protocol.assign_binding_chain_clusters_batch(
+        {"1abc": [_chain("A", "K1"), chain]}
+    )
+    assert batch["assigned_count"] == 0
+    assert batch["leakage_audit_unique_cluster_ids"] == ["K1", "K2"]
+    row = batch["results"][0]
+    assert "invalid_seq_sha256:B" in row["validation_errors"]
+    assert row["is_usable_for_sealed_r5"] is False
+    assert row["assigned_cluster_id"] is None
 
 
 # ---------------------------------------------------------------------------

@@ -2025,53 +2025,119 @@ def evaluate_p5_policies(
     }
 
 
+def _require_ligand_coverage(coverage: Mapping[str, Any], expected: int, scope: str) -> None:
+    """An UNKNOWN descriptor cannot support a measured zero."""
+    for field in (
+        "complex_count", "status_ok", "canonical_smiles_available",
+        "inchikey_available", "fingerprint_available", "murcko_scaffold_available",
+        "unknown_count",
+    ):
+        count = coverage.get(field)
+        if type(count) is not int or count != (0 if field == "unknown_count" else expected):
+            raise RuntimeError(f"incomplete P5b ligand coverage: {scope}/{field}")
+
+
 def compute_p5b_residual_leakage_deep_audit(
     *,
-    p4_survivors: Iterable[str],
-    p5b_survivors: Iterable[str],
+    p4_survivors: set[str],
+    p5b_survivors: set[str],
     ligand_sets: Mapping[str, Any],
     seq_sets: Mapping[str, Any],
     eval_cohort_pdbs: Mapping[str, set[str]],
-    unknown_role_train_pdbs: Iterable[str],
+    unknown_role_train_pdbs: set[str],
     cohort_order: Sequence[str] = EVAL_COHORT_ORDER,
     total_train_count: int | None = 4269,
 ) -> dict[str, Any]:
     """Quantify zero and remaining leakage channels on P5b survivors."""
-    p4 = {str(p) for p in p4_survivors}
-    p5b = {str(p) for p in p5b_survivors}
+    if (
+        not isinstance(cohort_order, Sequence)
+        or isinstance(cohort_order, str)
+        or not cohort_order
+        or any(not isinstance(c, str) or not c.strip() for c in cohort_order)
+        or len(set(cohort_order)) != len(cohort_order)
+    ):
+        raise RuntimeError("P5b requires distinct nonempty cohort names")
+    cohorts = set(cohort_order)
+
+    def _check_ids(ids: Any, label: str) -> None:
+        if not isinstance(ids, (set, frozenset)) or any(
+            not isinstance(p, str) or not p or p != p.strip().lower() for p in ids
+        ):
+            raise RuntimeError(f"invalid P5b PDB set: {label}")
+
+    _check_ids(p4_survivors, "P4")
+    _check_ids(p5b_survivors, "P5b")
+    p4, p5b = p4_survivors, p5b_survivors
+    if not p4 or not p5b:
+        raise RuntimeError("P5b verification requires nonempty P4 and P5b survivors")
     if not p5b <= p4:
         raise RuntimeError(
             "P5b survivors must be a subset of P4 survivors: "
             f"{len(p5b - p4)} non-P4 PDBs"
         )
-    unknown_role = {str(p) for p in unknown_role_train_pdbs}
+    _check_ids(unknown_role_train_pdbs, "unknown_role_train_pdbs")
+    unknown_role = unknown_role_train_pdbs
+    if not isinstance(eval_cohort_pdbs, Mapping) or set(eval_cohort_pdbs) != cohorts:
+        raise RuntimeError("P5b evaluation cohort scope mismatch")
+    eval_union: set[str] = set()
+    for cohort, pdbs in eval_cohort_pdbs.items():
+        _check_ids(pdbs, cohort)
+        if not pdbs:
+            raise RuntimeError(f"empty P5b evaluation cohort: {cohort}")
+        eval_union.update(pdbs)
 
-    def _get_set(scope: Mapping[str, Any], key: str) -> set[str]:
-        return {str(p) for p in scope.get(key, set())}
+    for kind, channels, metrics in (
+        ("ligand", ligand_sets, LIGAND_METRIC_DEFINITIONS),
+        ("sequence", seq_sets, SEQ_METRIC_DEFINITIONS),
+    ):
+        if (
+            not isinstance(channels, Mapping)
+            or not isinstance(channels.get("per_cohort"), Mapping)
+            or set(channels["per_cohort"]) != cohorts
+        ):
+            raise RuntimeError(f"P5b {kind} cohort scope mismatch")
+        by_cohort = channels["per_cohort"]
+        for name, scope in [("pooled", channels.get("pooled")), *by_cohort.items()]:
+            if not isinstance(scope, Mapping) or set(scope) != set(metrics):
+                raise RuntimeError(f"incomplete P5b {kind} channels: {name}")
+            for key, ids in scope.items():
+                _check_ids(ids, f"{kind}/{name}/{key}")
+                if not ids <= p4:
+                    raise RuntimeError(f"non-P4 PDB in {kind}/{name}/{key}")
+            if kind == "ligand":
+                if not scope["ecfp4_ge_0_85"] <= scope["ecfp4_ge_0_70"]:
+                    raise RuntimeError(f"inconsistent P5b ECFP4 thresholds: {name}")
+            elif not (
+                scope["domain_ge_0_30_aln_ge_50"]
+                | scope["near_span_ge_0_30_max_cov_ge_0_50"]
+            ) <= scope["any_local_ge_0_30"]:
+                raise RuntimeError(f"inconsistent P5b local sequence hits: {name}")
+        for key in metrics:
+            union = set().union(*(scope[key] for scope in by_cohort.values()))
+            if channels["pooled"][key] != union:
+                raise RuntimeError(f"P5b pooled/cohort union mismatch: {kind}/{key}")
 
     def _zero_block(
         lig_scope: Mapping[str, Any],
         seq_scope: Mapping[str, Any],
-        eval_pdbs: Iterable[str],
+        eval_pdbs: set[str],
     ) -> dict[str, Any]:
         counts = {
             "exact_pdb_overlap": len(
-                p5b & {str(p) for p in eval_pdbs}
+                p5b & eval_pdbs
             ),
             "exact_canonical_smiles": len(
-                p5b & _get_set(lig_scope, "exact_canonical_smiles")
+                p5b & lig_scope["exact_canonical_smiles"]
             ),
             "exact_inchikey": len(
-                p5b & _get_set(lig_scope, "exact_inchikey")
+                p5b & lig_scope["exact_inchikey"]
             ),
             "ligand_ecfp4_ge_0_85": len(
-                p5b & _get_set(lig_scope, "ecfp4_ge_0_85")
+                p5b & lig_scope["ecfp4_ge_0_85"]
             ),
             "sequence_high_domain_ge_0_50_aln_ge_50": len(
                 p5b
-                & _get_set(
-                    seq_scope, "high_domain_ge_0_50_aln_ge_50"
-                )
+                & seq_scope["high_domain_ge_0_50_aln_ge_50"]
             ),
             "unknown_role_train_pdbs": len(p5b & unknown_role),
         }
@@ -2088,14 +2154,10 @@ def compute_p5b_residual_leakage_deep_audit(
         lig_scope: Mapping[str, Any],
         seq_scope: Mapping[str, Any],
     ) -> dict[str, int]:
-        ecfp4_ge_0_70 = _get_set(lig_scope, "ecfp4_ge_0_70")
-        ecfp4_ge_0_85 = _get_set(lig_scope, "ecfp4_ge_0_85")
-        domain_broad = _get_set(
-            seq_scope, "domain_ge_0_30_aln_ge_50"
-        )
-        high_domain = _get_set(
-            seq_scope, "high_domain_ge_0_50_aln_ge_50"
-        )
+        ecfp4_ge_0_70 = lig_scope["ecfp4_ge_0_70"]
+        ecfp4_ge_0_85 = lig_scope["ecfp4_ge_0_85"]
+        domain_broad = seq_scope["domain_ge_0_30_aln_ge_50"]
+        high_domain = seq_scope["high_domain_ge_0_50_aln_ge_50"]
         if not high_domain <= domain_broad:
             raise RuntimeError(
                 "high-domain set must be a subset of broad-domain set"
@@ -2105,27 +2167,19 @@ def compute_p5b_residual_leakage_deep_audit(
                 p5b & (ecfp4_ge_0_70 - ecfp4_ge_0_85)
             ),
             "ligand_exact_nonempty_murcko_scaffold": len(
-                p5b & _get_set(lig_scope, "exact_murcko_scaffold")
+                p5b & lig_scope["exact_murcko_scaffold"]
             ),
             "sequence_broad_domain_ge_0_30_lt_0_50_aln_ge_50": len(
                 p5b & (domain_broad - high_domain)
             ),
             "sequence_near_span_ge_0_30_max_cov_ge_0_50": len(
                 p5b
-                & _get_set(
-                    seq_scope, "near_span_ge_0_30_max_cov_ge_0_50"
-                )
+                & seq_scope["near_span_ge_0_30_max_cov_ge_0_50"]
             ),
             "sequence_any_local_ge_0_30": len(
-                p5b & _get_set(seq_scope, "any_local_ge_0_30")
+                p5b & seq_scope["any_local_ge_0_30"]
             ),
         }
-
-    eval_union: set[str] = set()
-    for cohort in cohort_order:
-        if cohort not in eval_cohort_pdbs:
-            raise RuntimeError(f"missing eval cohort PDB set: {cohort}")
-        eval_union |= {str(p) for p in eval_cohort_pdbs[cohort]}
 
     pooled_zero = _zero_block(
         ligand_sets["pooled"], seq_sets["pooled"], eval_union
@@ -2455,6 +2509,16 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
             f"{ligand_crosscheck_mismatches}"
         )
 
+    _require_ligand_coverage(
+        ligand_summary["train_ligand_coverage"], len(p4_survivors), "P4"
+    )
+    for cohort in EVAL_COHORT_ORDER:
+        _require_ligand_coverage(
+            ligand_summary["eval_ligand_coverage_by_cohort"][cohort],
+            len(eval_cohorts[cohort]["pdbs"]),
+            cohort,
+        )
+
     # ---- 4. Residual local sequence similarity audit -----------------------
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     SEARCH_DIR.mkdir(parents=True, exist_ok=True)
@@ -2489,6 +2553,10 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
                 if seq_id in seq_text_by_id and seq_text_by_id[seq_id] != seq_upper:
                     raise RuntimeError(f"sequence text mismatch for {seq_id}")
                 seq_text_by_id[seq_id] = seq_upper
+    if set().union(*train_seq_to_pdbs.values()) != p4_survivors:
+        raise RuntimeError("incomplete P5b train sequence coverage")
+    if set().union(*eval_seq_to_pdbs.values()) != eval_union:
+        raise RuntimeError("incomplete P5b evaluation sequence coverage")
     query_fasta = SEARCH_DIR / "p4_survivors_2615_query.fasta"
     target_fasta = SEARCH_DIR / "eval_5cohorts_target.fasta"
     query_sha = write_fasta(
@@ -2514,6 +2582,8 @@ def build_audit_evidence(*, force_search: bool = False) -> dict[str, Any]:
         LOCAL_SEARCH_PARAMS,
         force=force_search,
     )
+    if type(search_meta.get("returncode")) is not int or search_meta["returncode"] != 0:
+        raise RuntimeError("P5b sequence search did not complete successfully")
     hits = parse_easysearch_output(search_meta["output_path"])
     if len(hits) != search_meta["rows"]:
         raise RuntimeError(
