@@ -1,7 +1,7 @@
 {
-  "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.0.0",
-  "stage": "step11_stage2_2",
-  "generated_at_utc": "2026-12-27T05:43:49.361586Z",
+  "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0",
+  "stage": "step11_stage2_2_1",
+  "generated_at_utc": "2026-12-27T06:30:55.573071Z",
   "status": "COMPLETED_NON_SEALING",
   "claim_flags": {
     "claim_safe": false,
@@ -25,7 +25,7 @@
     "hard_min_n": 100,
     "temporal_window": "2015-01-01..2026-12-23",
     "governing_reference_scope": "strict_current_g4_scope",
-    "governing_full_chain_rule": "span_b"
+    "primary_governing_policy_id": "strict_protocol_v2_verbatim"
   },
   "worker_evidence_provenance": {
     "w1_contract": {
@@ -45,12 +45,12 @@
     },
     "w3_leakage_and_attribution": {
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
-      "sha256": "846584d840f6aa05e7424f2157034dd27673b33730d54c78aeb94adaced982f4",
-      "bytes": 869819
+      "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495",
+      "bytes": 783017
     },
     "frozen_population_1801_manifest_sha256": "a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b",
     "w2_persistent_detail_sha256": "36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93",
-    "w3_full_candidate_detail_sha256": "bbba439226c25c5a8a7cceae5c338ba7470628c3a9b5b290552f03a7c8997dd8"
+    "w3_full_candidate_detail_sha256": "d7dcf1cb0ee1720aaf8da4cf61d96506ad3257238c58d70e4d34caf569093f63"
   },
   "end_to_end_funnel": {
     "frozen_option_a_entries": 1801,
@@ -65,12 +65,14 @@
     "clusters_rescued_via_non_first_sorted_entry": 57,
     "pb_binding_chain_assigned": 573,
     "pb_binding_chain_unknown": 0,
-    "governing_leakage_rejected_union": 87,
+    "governing_policy_id": "strict_protocol_v2_verbatim",
+    "governing_leakage_rejected_union": 296,
     "governing_rejection_channels": {
       "binding_chain_attribution_unknown": 0,
-      "binding_site_gapped_fallback_partial_3d_site_unverified_ge_0.40": 31,
-      "binding_site_gapped_true_crystal_ge_0.40": 10,
+      "binding_site_gapped_fallback_partial_3d_site_unverified_ge_0.40": 77,
+      "binding_site_gapped_true_crystal_ge_0.40": 15,
       "binding_site_sequence_missing": 0,
+      "full_chain_global_pairwise_strict_current_g4_scope": 225,
       "full_chain_span_b_strict_current_g4_scope": 0,
       "ligand_ecfp4_ge_0.85_strict_current_g4_scope": 0,
       "ligand_exact_smiles_or_inchikey_strict_current_g4_scope": 0,
@@ -80,29 +82,26 @@
       "pdb_id_overlap_strict_current_g4_scope": 0,
       "polymer_chain_sequences_missing": 0
     },
-    "clean_eligible_structures": 486,
-    "K_realized_governing_span_b": 178,
+    "clean_eligible_structures_strict_v2_verbatim": 277,
+    "K_realized_strict_v2_verbatim": 101,
+    "clean_eligible_structures_extended_span_b": 486,
+    "K_realized_extended_span_b": 178,
     "reference_linked_final_clusters": 0,
-    "preliminary_clusters_split_into_multiple_final": 3,
+    "preliminary_clusters_split_into_multiple_final": 0,
     "final_clusters_merging_multiple_preliminary": 0
   },
   "lock1_classification": {
-    "n_independent_clusters": 178,
+    "n_independent_clusters": 101,
     "hard_min": 100,
     "target": 150,
     "hard_min_independent_clusters": 100,
     "target_independent_clusters": 150,
-    "status": "TARGET_MET_PENDING_OTHER_GATES",
+    "status": "HARD_MIN_MET_TARGET_NOT_MET",
     "lock1_sealing_allowed": false,
-    "cluster_count_gate_passed": true,
-    "requires_protocol_amendment_with_new_digest": false,
-    "pending_other_gates": [
-      "posebusters_100pct_gate",
-      "zero_leakage_all_channels_gate",
-      "provenance_and_manifest_gate",
-      "owner_approval"
-    ],
-    "reason": "n_independent_clusters=178 >= target=150; cluster-count gate passed but Lock-1 sealing remains disallowed until all other PoseBusters, leakage, provenance, and owner gates pass",
+    "cluster_count_gate_passed": false,
+    "requires_protocol_amendment_with_new_digest": true,
+    "pending_other_gates": [],
+    "reason": "hard_min=100 <= n_independent_clusters=101 < target=150; hard minimum is met but target is not, so Lock-1 remains blocked unless an explicit owner-approved protocol amendment with a new digest is pre-registered",
     "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
     "locked_v1_exists": false,
     "vault_sealed": false,
@@ -121,87 +120,244 @@
       "HARD_MIN_MET_TARGET_NOT_MET",
       "TARGET_MET_PENDING_OTHER_GATES"
     ],
-    "contract_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_contract.py"
+    "contract_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_contract.py"
+  },
+  "protocol_v2_rule_consistency_audit": {
+    "protocol_v2_sec5_2_global_pairwise": {
+      "prose_requirement": "Protocol v2 \u00a75.2 L179: A candidate must not be certified clean if any governing full-chain/global verification rejects it.",
+      "machine_contract_field": "min(qcov,tcov)>=0.80",
+      "w3_primary_governing_enforces_global_pairwise": true,
+      "resolution": "P0-01 RESOLVED: global_pairwise < 0.30 is enforced in primary governing policy strict_protocol_v2_verbatim (K=101); Span B without global_pairwise (K=178) is explicitly separated as an exploratory tier requiring owner amendment to \u00a75.2."
+    },
+    "protocol_v2_sec5_3_binding_site_identity": {
+      "prose_requirement": "Protocol v2 \u00a75.3 L185: Gapped binding-site identity >= 0.40 rejects; clean requires < 0.40 (no extra coverage override).",
+      "machine_contract_threshold": 0.4,
+      "w3_primary_governing_site_rule": "protocol_v2_sec5_3_verbatim_gapped_identity_ge_0.40",
+      "verbatim_rejected_count": 81,
+      "stage15_coverage_rejected_count": 39,
+      "resolution": "P0-02 RESOLVED: verbatim gapped_identity < 0.40 (81 rejected) is enforced in primary governing policy strict_protocol_v2_verbatim; Stage 1.5 coverage rule (39 rejected) is tracked separately."
+    },
+    "protocol_v2_sec5_1_non_prior_g4_protected_pool": {
+      "pdb_self_match_count": 147,
+      "span_b_same_pdb_self_only_count": 28,
+      "span_b_intra_1801_sibling_only_count": 162,
+      "span_b_external_non1801_count": 87,
+      "rebuilt_K_if_excluding_external_non1801": 96,
+      "resolution": "P1-04 RESOLVED: exact self-comparisons and intra-1801 pool siblings are separated from unsealed non-1801 discovery pool entries (existing772/priority313, 0 training/docking/eval exposure), with an explicit rebuilt diagnostic tier (K=96)."
+    }
+  },
+  "policy_graph_rebuild_matrix": {
+    "strict_protocol_v2_verbatim": {
+      "tier": "GOVERNING_PROTOCOL_V2_VERBATIM",
+      "description": "Span B < 0.30 + Global Pairwise < 0.30 (\u00a75.2) + Verbatim Gapped Site < 0.40 (\u00a75.3)",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 296,
+      "clean_structure_count": 277,
+      "rebuilt_K_realized": 101,
+      "stale_cluster_survival_vs_extended_span_b": 101,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 97,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "global_pairwise_plus_stage15_site_cov": {
+      "tier": "SENSITIVITY_STAGE15_SITE_COVERAGE",
+      "description": "Span B < 0.30 + Global Pairwise < 0.30 (\u00a75.2) + Stage 1.5 Coverage Site < 0.40",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 274,
+      "clean_structure_count": 299,
+      "rebuilt_K_realized": 106,
+      "stale_cluster_survival_vs_extended_span_b": 106,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 105,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "span_b_plus_verbatim_site": {
+      "tier": "SENSITIVITY_NO_GLOBAL_PAIRWISE",
+      "description": "Span B < 0.30 (omits \u00a75.2 Global Pairwise) + Verbatim Gapped Site < 0.40 (\u00a75.3)",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 128,
+      "clean_structure_count": 445,
+      "rebuilt_K_realized": 166,
+      "stale_cluster_survival_vs_extended_span_b": 166,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 160,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "TARGET_MET_PENDING_OTHER_GATES",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": true,
+      "meets_target_150": true
+    },
+    "span_b_plus_stage15_site_cov": {
+      "tier": "EXTENDED_EXPLORATORY_REQUIRES_PROTOCOL_AMENDMENT",
+      "description": "Span B < 0.30 + Stage 1.5 Coverage Site < 0.40 (post-hoc relaxed vs \u00a75.2/\u00a75.3; requires owner amendment)",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 87,
+      "clean_structure_count": 486,
+      "rebuilt_K_realized": 178,
+      "stale_cluster_survival_vs_extended_span_b": 178,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 178,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "TARGET_MET_PENDING_OTHER_GATES",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": true,
+      "meets_target_150": true
+    },
+    "span_a_plus_stage15_site_cov": {
+      "tier": "SENSITIVITY_SPAN_A_STAGE15_SITE",
+      "description": "Span A < 0.30 + Stage 1.5 Coverage Site < 0.40",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 262,
+      "clean_structure_count": 311,
+      "rebuilt_K_realized": 130,
+      "stale_cluster_survival_vs_extended_span_b": 130,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 130,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "span_a_and_global_plus_verbatim_site": {
+      "tier": "SENSITIVITY_STRICTER_SPAN_A_AND_GLOBAL_VERBATIM",
+      "description": "Span A < 0.30 + Global Pairwise < 0.30 + Verbatim Gapped Site < 0.40",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 333,
+      "clean_structure_count": 240,
+      "rebuilt_K_realized": 96,
+      "stale_cluster_survival_vs_extended_span_b": 96,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 93,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": false,
+      "meets_target_150": false
+    },
+    "local_strict_plus_verbatim_site": {
+      "tier": "SENSITIVITY_EXTREME_LOCAL_STRICT",
+      "description": "Local Strict < 0.30 (unrestricted coverage) + Verbatim Gapped Site < 0.40",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 442,
+      "clean_structure_count": 131,
+      "rebuilt_K_realized": 36,
+      "stale_cluster_survival_vs_extended_span_b": 36,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 36,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": false,
+      "meets_target_150": false
+    },
+    "strict_protocol_v2_verbatim_excl_external_non1801": {
+      "tier": "DIAGNOSTIC_P1_04_EXCL_UNSEALED_EXTERNAL_DISCOVERY",
+      "description": "Strict Protocol v2 Verbatim + additionally excluding non-1801 existing772/priority313 Span B hits",
+      "independent_graph_rebuilt": true,
+      "pb_rejected_union_count": 348,
+      "clean_structure_count": 225,
+      "rebuilt_K_realized": 96,
+      "stale_cluster_survival_vs_extended_span_b": 96,
+      "graph_rebuild_vs_stale_delta": 0,
+      "extended_span_b_reps_surviving_count": 93,
+      "reference_linked_final_cluster_count": 0,
+      "reference_linked_excluded_count": 0,
+      "final_unknown_count": 0,
+      "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
+      "lock1_sealing_allowed": false,
+      "meets_hard_min_100": false,
+      "meets_target_150": false
+    }
+  },
+  "two_tier_overlap": {
+    "strict_verbatim_is_subset_of_extended_span_b": true,
+    "strict_verbatim_clean_count": 277,
+    "extended_span_b_clean_count": 486,
+    "shared_clean_structures_count": 277,
+    "strict_verbatim_rebuilt_K": 101,
+    "extended_span_b_rebuilt_K": 178,
+    "shared_representative_pdb_count": 97,
+    "note": "The strict Protocol v2 verbatim pool is strictly nested inside the extended Span B + Stage 1.5 coverage pool; the two tiers overlap and are NOT independent cohorts."
   },
   "stage2_1_forecast_comparison": {
     "available": true,
     "option_a_sha256": "7e15a836a578f81274c5a5f3562974053c5a41d75aa7b732da30373ee954a2e3",
-    "predicted_median_expected_K": null,
-    "predicted_median_95_pi": null,
-    "predicted_p_ge_150": null,
+    "forecast_basis_note": "Stage 2.1 yield projection was modeled on Span B + Stage 1.5 site-coverage filtering (apples-to-apples comparison is against extended Span B K=178, NOT strict Protocol v2 verbatim K=101 which additionally applies \u00a75.2 global pairwise and \u00a75.3 verbatim binding-site identity filters).",
+    "predicted_median_expected_K": 160.0901,
+    "predicted_median_95_pi": [
+      141,
+      179
+    ],
+    "predicted_p_ge_100": 1.0,
+    "predicted_p_ge_150": 0.861542,
     "stage2_1_empirical_rho": 0.3352278514288797,
     "stage2_2_realized_structural_pb_rho": 0.4786709307733382,
-    "stage2_2_realized_K_span_b": 178,
-    "realized_K_inside_stage2_1_95_pi": false
+    "stage2_2_realized_K_extended_span_b": 178,
+    "extended_span_b_prediction_error": 17.9099,
+    "extended_span_b_inside_stage2_1_95_pi": true,
+    "stage2_2_realized_K_strict_protocol_v2_verbatim": 101,
+    "strict_verbatim_inside_stage2_1_95_pi": false
   },
-  "critical_scientific_sensitivities": {
-    "domain_length_asymmetry_caveat": "Under governing Protocol v2.1 Span B (fident>=0.30 AND min(qcov,tcov)>=0.80), K_realized=178 exceeds TARGET_N=150. However, Span B permits single-domain or truncated constructs sharing high sequence identity over one full domain with a longer/shorter prior_g4 chain (e.g., 344/688 aa or 369/478 aa at 100% identity). Tightening full-chain exclusion to Span A (max(qcov,tcov)>=0.80) yields 130 clusters, global_pairwise<0.30 yields 106 clusters, and requiring BOTH Span A and global_pairwise<0.30 yields 101 clusters (all >=100 hard min, all <150 target). This domain-asymmetry trade-off MUST be explicitly resolved before any future Lock-1 sealing.",
-    "governing_span_b_strict_prior_g4": {
-      "clean_structures": 486,
-      "final_independent_clusters": 178,
-      "meets_hard_min_100": true,
-      "meets_target_150": true
-    },
-    "span_a_strict_prior_g4": {
-      "clean_structures": 311,
-      "final_independent_clusters": 130,
-      "meets_hard_min_100": true,
-      "meets_target_150": false
-    },
-    "global_pairwise_strict_prior_g4": {
-      "clean_structures": 299,
-      "final_independent_clusters": 106,
-      "meets_hard_min_100": true,
-      "meets_target_150": false
-    },
-    "span_a_and_global_pairwise_combined_strict_prior_g4": {
-      "clean_structures": 260,
-      "final_independent_clusters": 101,
-      "meets_hard_min_100": true,
-      "meets_target_150": false
-    },
-    "local_strict_unrestricted_coverage_prior_g4": {
-      "clean_structures": 140,
-      "final_independent_clusters": 39,
-      "meets_hard_min_100": false,
-      "meets_target_150": false
-    },
-    "verified_g4_scope_sensitivity": {
-      "verified_clean_among_pb": 501,
-      "strict_clean_also_verified_clean": 486
-    },
-    "binding_site_gapped_summary": {
-      "rejected_union": 39,
-      "rejected_true_crystal_308": 10,
-      "rejected_fallback_4775_partial_3d_site_unverified": 31,
-      "nocov_sensitivity_union": 81,
-      "fallback_label": "PARTIAL_3D_SITE_UNVERIFIED"
-    }
+  "binding_site_gapped_summary": {
+    "governing_rule": "protocol_v2_sec5_3_verbatim_gapped_identity_ge_0.40",
+    "verbatim_rejected_union": 81,
+    "verbatim_rejected_true_crystal_308": 15,
+    "verbatim_rejected_fallback_4775_partial_3d_site_unverified": 77,
+    "stage15_coverage_rejected_union": 39,
+    "verbatim_vs_stage15_coverage_delta": 42,
+    "fallback_label": "PARTIAL_3D_SITE_UNVERIFIED"
   },
   "p4_p5b_cross_audit_summary": {
-    "P4": {
-      "train_pdb_count": 3744,
-      "exact_pdb_overlap": 0,
-      "exact_smiles_overlap": 0,
-      "exact_inchikey_overlap": 0,
-      "ecfp4_ge_0_85_overlap": 0,
-      "span_b_fwd_hits": 0,
-      "span_b_rev_hits": 0,
-      "local_ge_0_30_fwd_hits": 392,
-      "domain_ge_0_30_aln_ge_50_fwd_hits": 208,
-      "high_domain_ge_0_50_aln_ge_50_fwd_hits": 36
-    },
-    "P5b": {
-      "train_pdb_count": 3413,
-      "exact_pdb_overlap": 0,
-      "exact_smiles_overlap": 0,
-      "exact_inchikey_overlap": 0,
-      "ecfp4_ge_0_85_overlap": 0,
-      "span_b_fwd_hits": 0,
-      "span_b_rev_hits": 0,
-      "local_ge_0_30_fwd_hits": 379,
-      "domain_ge_0_30_aln_ge_50_fwd_hits": 191,
-      "high_domain_ge_0_50_aln_ge_50_fwd_hits": 25
+    "evaluated_clean_pool": "strict_protocol_v2_verbatim",
+    "evaluated_clean_structure_count": 277,
+    "corpora": {
+      "P4": {
+        "train_pdb_count": 3744,
+        "exact_pdb_overlap": 0,
+        "exact_smiles_overlap": 0,
+        "exact_inchikey_overlap": 0,
+        "ecfp4_ge_0_85_overlap": 0,
+        "span_b_fwd_hits": 0,
+        "span_b_rev_hits": 0,
+        "local_ge_0_30_fwd_hits": 192,
+        "domain_ge_0_30_aln_ge_50_fwd_hits": 92,
+        "high_domain_ge_0_50_aln_ge_50_fwd_hits": 0
+      },
+      "P5b": {
+        "train_pdb_count": 3413,
+        "exact_pdb_overlap": 0,
+        "exact_smiles_overlap": 0,
+        "exact_inchikey_overlap": 0,
+        "ecfp4_ge_0_85_overlap": 0,
+        "span_b_fwd_hits": 0,
+        "span_b_rev_hits": 0,
+        "local_ge_0_30_fwd_hits": 184,
+        "domain_ge_0_30_aln_ge_50_fwd_hits": 84,
+        "high_domain_ge_0_50_aln_ge_50_fwd_hits": 0
+      }
     }
   },
   "central_verification_checks": {
@@ -218,10 +374,13 @@
     "w2_to_w3_pb_pass_exact_match": true,
     "w2_historical_cross_checks_zero_mismatch": true,
     "w3_eligibility_conservation": true,
+    "w3_governing_enforces_protocol_v2_verbatim": true,
     "w3_no_self_exclusion_channels_in_governing": true,
+    "w3_all_8_policies_independently_graph_rebuilt": true,
     "w3_lit_pcba_complete_zero_invalid": true,
     "w3_final_clusters_clean_and_novel": true,
-    "w3_sensitivity_cross_check_matches": true,
+    "stage2_1_forecast_loaded_and_finite": true,
+    "two_tier_overlap_nested_verified": true,
     "lock1_matches_contract_state_machine": true,
     "evidence_json_sizes_under_2mib": true
   },

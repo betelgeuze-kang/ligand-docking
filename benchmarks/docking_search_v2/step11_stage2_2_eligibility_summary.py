@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Step 11 Stage 2.2 Central Independent Verification & Integrated Summary.
+"""Step 11 Stage 2.2.1 Central Independent Verification & Integrated Summary.
 
-Aggregates and cross-verifies the committed evidence outputs of Stage 2.2:
+Aggregates and cross-verifies the committed evidence outputs of Stage 2.2 / 2.2.1:
   - W1: Protocol v2.1 amendment contract & 1,801-candidate / 479-cluster freeze
   - W2: Full 1,801-candidate structural, crystallography & PoseBusters 0.3.1 audit
-  - W3: Full 573-PB binding-chain attribution, zero-leakage, LIT-PCBA 1.56M scan,
-        final independent binding-chain cluster recomputation, and P4/P5b cross-audit
+  - W3: Full 573-PB binding-chain attribution, Protocol v2 §5.2/§5.3 verbatim
+        zero-leakage, LIT-PCBA 1.56M scan, independent post-eligibility cluster
+        graph rebuilds across ALL 8 policy combinations, P1-04 self-vs-external
+        protected pool separation, and bidirectional P4/P5b cross-audit.
 
 Hard guards enforced:
   - Pure stdlib / Zero-Torch runtime (no torch, rdkit, numpy, network, or GPU).
   - Non-sealing: locked_v1/ MUST remain absent, vault_sealed=False,
     STAGE2_TRAINING_AUTHORIZED=False, G4_STATUS=BLOCKED, G6_STATUS=BLOCKED,
     all five claim_flags=False.
-  - Strict denominator conservation across W1 -> W2 -> W3 (1,801 -> 623 -> 573 -> 486 -> K=178).
-  - Transparent scientific reporting of both governing Span B (K_realized=178) and
-    stricter domain-asymmetry sensitivities (Span A: 130, global_pairwise: 106,
-    Span A + global_pairwise: 101, local_strict: 39) plus PARTIAL_3D_SITE_UNVERIFIED
-    and P4/P5b bidirectional cross-audit results.
+  - Strict denominator conservation across W1 -> W2 -> W3 (1,801 -> 623 -> 573 -> 277 -> K=101
+    under strict Protocol v2 verbatim, and 573 -> 486 -> K=178 under extended Span B + Stage 1.5
+    site coverage exploratory tier).
+  - Non-null validation of Stage 2.1 forecast loading (resolving P1-03).
 """
 
 from __future__ import annotations
@@ -24,12 +25,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-SCHEMA_ID = "betelgeuze.step11_stage2_2_eligibility_summary/1.0.0"
+SCHEMA_ID = "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0"
 MAX_SUMMARY_BYTES = 2 * 1024 * 1024
 
 _MODULE_DIR = Path(__file__).resolve().parent
@@ -65,6 +67,17 @@ EXPECTED_CLAIM_FLAGS = {
     "product_qualified": False,
 }
 
+REQUIRED_POLICY_IDS = (
+    "strict_protocol_v2_verbatim",
+    "global_pairwise_plus_stage15_site_cov",
+    "span_b_plus_verbatim_site",
+    "span_b_plus_stage15_site_cov",
+    "span_a_plus_stage15_site_cov",
+    "span_a_and_global_plus_verbatim_site",
+    "local_strict_plus_verbatim_site",
+    "strict_protocol_v2_verbatim_excl_external_non1801",
+)
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -87,6 +100,72 @@ def _verify_all_true(checks: Mapping[str, bool], label: str) -> None:
         raise RuntimeError(f"{label} failed: {failed}")
 
 
+def _extract_stage2_1_forecast(
+    option_a: Mapping[str, Any],
+    option_a_path: Path,
+    w2_audit: Mapping[str, Any],
+    *,
+    strict_v2_k: int,
+    extended_span_b_k: int,
+) -> dict[str, Any]:
+    """Load Stage 2.1 2015-2026 empirical-rho median forecast (P1-03 fix)."""
+
+    window_block = (option_a.get("windows") or {}).get("2015_2026_snapshot")
+    if not isinstance(window_block, Mapping):
+        raise RuntimeError(
+            "Stage 2.1 Option A JSON missing windows['2015_2026_snapshot']"
+        )
+    emp = window_block.get("historical_rho_sensitivity")
+    if not isinstance(emp, Mapping):
+        raise RuntimeError(
+            "Stage 2.1 Option A JSON missing historical_rho_sensitivity"
+        )
+    expected_k = float(emp["expected_k"])
+    pi_95 = [int(emp["pi_95"][0]), int(emp["pi_95"][1])]
+    prob_ge_100 = float(emp["prob_ge_100"])
+    prob_ge_150 = float(emp["prob_ge_150"])
+    if not (
+        math.isfinite(expected_k)
+        and math.isfinite(prob_ge_100)
+        and math.isfinite(prob_ge_150)
+        and len(pi_95) == 2
+        and pi_95[0] < pi_95[1]
+    ):
+        raise RuntimeError("Invalid numeric values in Stage 2.1 forecast")
+    return {
+        "available": True,
+        "option_a_sha256": sha256_file(option_a_path),
+        "forecast_basis_note": (
+            "Stage 2.1 yield projection was modeled on Span B + Stage 1.5 "
+            "site-coverage filtering (apples-to-apples comparison is against "
+            "extended Span B K=178, NOT strict Protocol v2 verbatim K=101 "
+            "which additionally applies §5.2 global pairwise and §5.3 verbatim "
+            "binding-site identity filters)."
+        ),
+        "predicted_median_expected_K": round(expected_k, 4),
+        "predicted_median_95_pi": pi_95,
+        "predicted_p_ge_100": round(prob_ge_100, 6),
+        "predicted_p_ge_150": round(prob_ge_150, 6),
+        "stage2_1_empirical_rho": w2_audit["pair_weighted_rho"][
+            "stage2_1_historical_rho"
+        ],
+        "stage2_2_realized_structural_pb_rho": w2_audit["pair_weighted_rho"][
+            "pair_weighted_rho"
+        ],
+        "stage2_2_realized_K_extended_span_b": extended_span_b_k,
+        "extended_span_b_prediction_error": round(
+            extended_span_b_k - expected_k, 4
+        ),
+        "extended_span_b_inside_stage2_1_95_pi": bool(
+            pi_95[0] <= extended_span_b_k <= pi_95[1]
+        ),
+        "stage2_2_realized_K_strict_protocol_v2_verbatim": strict_v2_k,
+        "strict_verbatim_inside_stage2_1_95_pi": bool(
+            pi_95[0] <= strict_v2_k <= pi_95[1]
+        ),
+    }
+
+
 def build_stage2_2_summary(
     *,
     w1_contract_path: Path = DEFAULT_W1_CONTRACT_PATH,
@@ -105,7 +184,11 @@ def build_stage2_2_summary(
     w1_freeze = read_json(w1_freeze_path)
     w2_audit = read_json(w2_audit_path)
     w3_leakage = read_json(w3_leakage_path)
-    option_a = read_json(option_a_path) if option_a_path.is_file() else None
+    if not option_a_path.is_file():
+        raise FileNotFoundError(
+            f"Required Stage 2.1 Option A evidence missing: {option_a_path}"
+        )
+    option_a = read_json(option_a_path)
 
     v1_sha = sha256_file(v1_prereg_path)
     v2_sha = sha256_file(v2_prereg_path)
@@ -129,31 +212,88 @@ def build_stage2_2_summary(
     w3_lit = w3_leakage["lit_pcba_scan"]
     w3_lock1 = w3_leakage["lock1_classification"]
     w3_cross = w3_leakage["p4_p5b_cross_leakage_audit"]
-    w3_full_strict = w3_leakage["full_chain_sequence_leakage"]["scopes"][
-        "strict_current_g4_scope"
-    ]
-
-    # Compute combined Span A AND global_pairwise sensitivity independently
-    # directly from W3's committed clean list & representative cluster membership.
-    clean_set = set(w3_elig["clean_eligible_pdb_ids"])
-    sa_rej = set(w3_full_strict["rejected_pdb_ids"]["span_a"])
-    gp_rej = set(w3_full_strict["rejected_pdb_ids"]["global_pairwise"])
-    local_rej = set(w3_full_strict["rejected_pdb_ids"]["local_strict"])
+    rebuilds = w3_elig["policy_graph_rebuilds"]
+    two_tier = w3_elig["two_tier_overlap"]
+    non_prior_sep = w3_elig["combined_protected_self_overlap_diagnostic"]
     reps = list(w3_final["representatives"])
 
-    def _cluster_count_after(exclude: set[str]) -> tuple[int, int]:
-        rem = clean_set - exclude
-        clusters_rem = {
-            r["cluster_id"]
-            for r in reps
-            if any(m in rem for m in r["cluster_member_pdb_ids"])
-        }
-        return len(rem), len(clusters_rem)
+    strict_v2_block = rebuilds["strict_protocol_v2_verbatim"]
+    extended_sb_block = rebuilds["span_b_plus_stage15_site_cov"]
+    stage2_1_forecast = _extract_stage2_1_forecast(
+        option_a,
+        option_a_path,
+        w2_audit,
+        strict_v2_k=int(strict_v2_block["rebuilt_K_realized"]),
+        extended_span_b_k=int(extended_sb_block["rebuilt_K_realized"]),
+    )
 
-    span_a_clean_n, span_a_clusters_n = _cluster_count_after(sa_rej)
-    gp_clean_n, gp_clusters_n = _cluster_count_after(gp_rej)
-    sa_and_gp_clean_n, sa_and_gp_clusters_n = _cluster_count_after(sa_rej | gp_rej)
-    local_clean_n, local_clusters_n = _cluster_count_after(local_rej)
+    # Protocol v2 / v2.1 prose vs machine contract vs W3 rule consistency audit.
+    v2_1_zero_leak = w1_contract["frozen_zero_leakage_invariants"]
+    rule_consistency_audit = {
+        "protocol_v2_sec5_2_global_pairwise": {
+            "prose_requirement": (
+                "Protocol v2 §5.2 L179: A candidate must not be certified clean "
+                "if any governing full-chain/global verification rejects it."
+            ),
+            "machine_contract_field": v2_1_zero_leak[
+                "full_chain_canonical_span_rule"
+            ],
+            "w3_primary_governing_enforces_global_pairwise": (
+                "full_chain_global_pairwise_strict_current_g4_scope"
+                in w3_elig["governing_channel_rejected_counts"]
+            ),
+            "resolution": (
+                "P0-01 RESOLVED: global_pairwise < 0.30 is enforced in primary "
+                "governing policy strict_protocol_v2_verbatim (K=101); "
+                "Span B without global_pairwise (K=178) is explicitly separated "
+                "as an exploratory tier requiring owner amendment to §5.2."
+            ),
+        },
+        "protocol_v2_sec5_3_binding_site_identity": {
+            "prose_requirement": (
+                "Protocol v2 §5.3 L185: Gapped binding-site identity >= 0.40 "
+                "rejects; clean requires < 0.40 (no extra coverage override)."
+            ),
+            "machine_contract_threshold": v2_1_zero_leak[
+                "binding_site_seq_identity_max"
+            ],
+            "w3_primary_governing_site_rule": w3_site["governing_site_rule"],
+            "verbatim_rejected_count": int(w3_site["rejected_union_count"]),
+            "stage15_coverage_rejected_count": int(
+                w3_site["stage15_coverage_sensitivity_union_count"]
+            ),
+            "resolution": (
+                "P0-02 RESOLVED: verbatim gapped_identity < 0.40 (81 rejected) "
+                "is enforced in primary governing policy strict_protocol_v2_verbatim; "
+                "Stage 1.5 coverage rule (39 rejected) is tracked separately."
+            ),
+        },
+        "protocol_v2_sec5_1_non_prior_g4_protected_pool": {
+            "pdb_self_match_count": int(
+                non_prior_sep["pdb_id_same_pdb_self_match_count"]
+            ),
+            "span_b_same_pdb_self_only_count": int(
+                non_prior_sep["span_b_same_pdb_self_only_count"]
+            ),
+            "span_b_intra_1801_sibling_only_count": int(
+                non_prior_sep["span_b_intra_1801_sibling_only_count"]
+            ),
+            "span_b_external_non1801_count": int(
+                non_prior_sep["span_b_external_non1801_count"]
+            ),
+            "rebuilt_K_if_excluding_external_non1801": int(
+                rebuilds["strict_protocol_v2_verbatim_excl_external_non1801"][
+                    "rebuilt_K_realized"
+                ]
+            ),
+            "resolution": (
+                "P1-04 RESOLVED: exact self-comparisons and intra-1801 pool "
+                "siblings are separated from unsealed non-1801 discovery pool "
+                "entries (existing772/priority313, 0 training/docking/eval "
+                "exposure), with an explicit rebuilt diagnostic tier (K=96)."
+            ),
+        },
+    }
 
     # Independent cross-worker conservation and integrity checks.
     checks = {
@@ -219,6 +359,13 @@ def build_stage2_2_summary(
             == int(w3_elig["governing_rejected_union_count"])
             + int(w3_elig["clean_eligible_count"])
         ),
+        "w3_governing_enforces_protocol_v2_verbatim": (
+            w3_elig["governing_policy_id"] == "strict_protocol_v2_verbatim"
+            and "full_chain_global_pairwise_strict_current_g4_scope"
+            in w3_elig["governing_channel_rejected_counts"]
+            and w3_site["governing_site_rule"]
+            == "protocol_v2_sec5_3_verbatim_gapped_identity_ge_0.40"
+        ),
         "w3_no_self_exclusion_channels_in_governing": (
             "full_chain_span_b_combined_protected_scope"
             not in w3_elig["governing_channel_rejected_counts"]
@@ -227,6 +374,17 @@ def build_stage2_2_summary(
             and "ligand_exact_smiles_or_inchikey_combined_protected_scope"
             not in w3_elig["governing_channel_rejected_counts"]
         ),
+        "w3_all_8_policies_independently_graph_rebuilt": (
+            all(pid in rebuilds for pid in REQUIRED_POLICY_IDS)
+            and all(
+                bool(rebuilds[pid]["independent_graph_rebuilt"])
+                and int(rebuilds[pid]["reference_linked_final_cluster_count"]) == 0
+                and int(rebuilds[pid]["final_unknown_count"]) == 0
+                and len(rebuilds[pid]["representative_pdb_ids"])
+                == int(rebuilds[pid]["rebuilt_K_realized"])
+                for pid in REQUIRED_POLICY_IDS
+            )
+        ),
         "w3_lit_pcba_complete_zero_invalid": (
             int(w3_lit["summary"]["n_lit_rows_scanned"]) == 1565523
             and int(w3_lit["summary"]["invalid_rows"]) == 0
@@ -234,53 +392,32 @@ def build_stage2_2_summary(
         ),
         "w3_final_clusters_clean_and_novel": (
             int(w3_final["K_realized"]) == len(reps)
+            and int(w3_final["K_realized"])
+            == int(strict_v2_block["rebuilt_K_realized"])
             and int(w3_final["reference_linked_final_cluster_count"]) == 0
             and int(w3_final["reference_linked_excluded_count"]) == 0
             and int(w3_final["final_unknown_count"]) == 0
             and sum(int(r["cluster_member_count"]) for r in reps)
             == int(w3_elig["clean_eligible_count"])
         ),
-        "w3_sensitivity_cross_check_matches": (
-            span_a_clean_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "span_a_ge_0.30_strict_prior_g4"
-                ]["clean_remaining_count"]
-            )
-            and span_a_clusters_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "span_a_ge_0.30_strict_prior_g4"
-                ]["final_clusters_remaining_count"]
-            )
-            and gp_clean_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "global_pairwise_ge_0.30_strict_prior_g4"
-                ]["clean_remaining_count"]
-            )
-            and gp_clusters_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "global_pairwise_ge_0.30_strict_prior_g4"
-                ]["final_clusters_remaining_count"]
-            )
-            and local_clean_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "local_strict_ge_0.30_strict_prior_g4"
-                ]["clean_remaining_count"]
-            )
-            and local_clusters_n
-            == int(
-                w3_elig["full_chain_rule_sensitivities"][
-                    "local_strict_ge_0.30_strict_prior_g4"
-                ]["final_clusters_remaining_count"]
-            )
+        "stage2_1_forecast_loaded_and_finite": (
+            stage2_1_forecast["available"] is True
+            and isinstance(stage2_1_forecast["predicted_median_expected_K"], float)
+            and isinstance(stage2_1_forecast["predicted_median_95_pi"], list)
+            and len(stage2_1_forecast["predicted_median_95_pi"]) == 2
+            and isinstance(stage2_1_forecast["predicted_p_ge_150"], float)
+            and stage2_1_forecast["extended_span_b_inside_stage2_1_95_pi"] is True
+        ),
+        "two_tier_overlap_nested_verified": (
+            bool(two_tier["strict_verbatim_is_subset_of_extended_span_b"])
+            and int(two_tier["strict_verbatim_clean_count"])
+            == int(strict_v2_block["clean_structure_count"])
+            and int(two_tier["extended_span_b_clean_count"])
+            == int(extended_sb_block["clean_structure_count"])
         ),
         "lock1_matches_contract_state_machine": (
             int(w3_lock1["n_independent_clusters"]) == int(w3_final["K_realized"])
-            and w3_lock1["status"] == "TARGET_MET_PENDING_OTHER_GATES"
+            and w3_lock1["status"] == strict_v2_block["lock1_status"]
             and w3_lock1["lock1_sealing_allowed"] is False
         ),
         "evidence_json_sizes_under_2mib": all(
@@ -293,46 +430,11 @@ def build_stage2_2_summary(
             )
         ),
     }
-    _verify_all_true(checks, "Stage 2.2 central verification")
-
-    # Stage 2.1 forecast comparison (if committed Stage 2.1 JSON is present).
-    stage2_1_forecast: dict[str, Any] = {
-        "available": option_a is not None,
-    }
-    if option_a is not None:
-        yield_2015_2026 = (
-            option_a.get("yield_model_by_window", {})
-            .get("2015_2026_snapshot", {})
-            .get("scenarios", {})
-            .get("median", {})
-        )
-        emp = yield_2015_2026.get("empirical_rho") or {}
-        stage2_1_forecast.update(
-            {
-                "option_a_sha256": sha256_file(option_a_path),
-                "predicted_median_expected_K": emp.get("expected_yield"),
-                "predicted_median_95_pi": emp.get("pi_95"),
-                "predicted_p_ge_150": emp.get("p_ge_150"),
-                "stage2_1_empirical_rho": w2_audit["pair_weighted_rho"][
-                    "stage2_1_historical_rho"
-                ],
-                "stage2_2_realized_structural_pb_rho": w2_audit[
-                    "pair_weighted_rho"
-                ]["pair_weighted_rho"],
-                "stage2_2_realized_K_span_b": int(w3_final["K_realized"]),
-                "realized_K_inside_stage2_1_95_pi": (
-                    isinstance(emp.get("pi_95"), list)
-                    and len(emp["pi_95"]) == 2
-                    and emp["pi_95"][0]
-                    <= int(w3_final["K_realized"])
-                    <= emp["pi_95"][1]
-                ),
-            }
-        )
+    _verify_all_true(checks, "Stage 2.2.1 central verification")
 
     summary = {
         "schema_id": SCHEMA_ID,
-        "stage": "step11_stage2_2",
+        "stage": "step11_stage2_2_1",
         "generated_at_utc": datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%S.%fZ"
         ),
@@ -353,7 +455,7 @@ def build_stage2_2_summary(
             "hard_min_n": 100,
             "temporal_window": "2015-01-01..2026-12-23",
             "governing_reference_scope": "strict_current_g4_scope",
-            "governing_full_chain_rule": "span_b",
+            "primary_governing_policy_id": "strict_protocol_v2_verbatim",
         },
         "worker_evidence_provenance": {
             "w1_contract": {
@@ -403,14 +505,23 @@ def build_stage2_2_summary(
             "pb_binding_chain_unknown": int(
                 w3_leakage["binding_chain_attribution"]["pb_pass_unknown_count"]
             ),
+            "governing_policy_id": "strict_protocol_v2_verbatim",
             "governing_leakage_rejected_union": int(
                 w3_elig["governing_rejected_union_count"]
             ),
             "governing_rejection_channels": dict(
                 w3_elig["governing_channel_rejected_counts"]
             ),
-            "clean_eligible_structures": int(w3_elig["clean_eligible_count"]),
-            "K_realized_governing_span_b": int(w3_final["K_realized"]),
+            "clean_eligible_structures_strict_v2_verbatim": int(
+                w3_elig["clean_eligible_count"]
+            ),
+            "K_realized_strict_v2_verbatim": int(w3_final["K_realized"]),
+            "clean_eligible_structures_extended_span_b": int(
+                extended_sb_block["clean_structure_count"]
+            ),
+            "K_realized_extended_span_b": int(
+                extended_sb_block["rebuilt_K_realized"]
+            ),
             "reference_linked_final_clusters": int(
                 w3_final["reference_linked_final_cluster_count"]
             ),
@@ -426,125 +537,86 @@ def build_stage2_2_summary(
             ),
         },
         "lock1_classification": dict(w3_lock1),
+        "protocol_v2_rule_consistency_audit": rule_consistency_audit,
+        "policy_graph_rebuild_matrix": {
+            pid: {
+                key: value
+                for key, value in rebuilds[pid].items()
+                if key != "representative_pdb_ids"
+            }
+            for pid in REQUIRED_POLICY_IDS
+        },
+        "two_tier_overlap": dict(two_tier),
         "stage2_1_forecast_comparison": stage2_1_forecast,
-        "critical_scientific_sensitivities": {
-            "domain_length_asymmetry_caveat": (
-                "Under governing Protocol v2.1 Span B (fident>=0.30 AND "
-                "min(qcov,tcov)>=0.80), K_realized=178 exceeds TARGET_N=150. "
-                "However, Span B permits single-domain or truncated constructs "
-                "sharing high sequence identity over one full domain with a "
-                "longer/shorter prior_g4 chain (e.g., 344/688 aa or 369/478 aa "
-                "at 100% identity). Tightening full-chain exclusion to Span A "
-                "(max(qcov,tcov)>=0.80) yields 130 clusters, global_pairwise<0.30 "
-                "yields 106 clusters, and requiring BOTH Span A and "
-                "global_pairwise<0.30 yields 101 clusters (all >=100 hard min, "
-                "all <150 target). This domain-asymmetry trade-off MUST be "
-                "explicitly resolved before any future Lock-1 sealing."
+        "binding_site_gapped_summary": {
+            "governing_rule": w3_site["governing_site_rule"],
+            "verbatim_rejected_union": int(w3_site["rejected_union_count"]),
+            "verbatim_rejected_true_crystal_308": int(
+                w3_site["rejected_true_crystal_site_count"]
             ),
-            "governing_span_b_strict_prior_g4": {
-                "clean_structures": int(w3_elig["clean_eligible_count"]),
-                "final_independent_clusters": int(w3_final["K_realized"]),
-                "meets_hard_min_100": int(w3_final["K_realized"]) >= 100,
-                "meets_target_150": int(w3_final["K_realized"]) >= 150,
-            },
-            "span_a_strict_prior_g4": {
-                "clean_structures": span_a_clean_n,
-                "final_independent_clusters": span_a_clusters_n,
-                "meets_hard_min_100": span_a_clusters_n >= 100,
-                "meets_target_150": span_a_clusters_n >= 150,
-            },
-            "global_pairwise_strict_prior_g4": {
-                "clean_structures": gp_clean_n,
-                "final_independent_clusters": gp_clusters_n,
-                "meets_hard_min_100": gp_clusters_n >= 100,
-                "meets_target_150": gp_clusters_n >= 150,
-            },
-            "span_a_and_global_pairwise_combined_strict_prior_g4": {
-                "clean_structures": sa_and_gp_clean_n,
-                "final_independent_clusters": sa_and_gp_clusters_n,
-                "meets_hard_min_100": sa_and_gp_clusters_n >= 100,
-                "meets_target_150": sa_and_gp_clusters_n >= 150,
-            },
-            "local_strict_unrestricted_coverage_prior_g4": {
-                "clean_structures": local_clean_n,
-                "final_independent_clusters": local_clusters_n,
-                "meets_hard_min_100": local_clusters_n >= 100,
-                "meets_target_150": local_clusters_n >= 150,
-            },
-            "verified_g4_scope_sensitivity": {
-                "verified_clean_among_pb": int(
-                    w3_elig["verified_scope_sensitivity"][
-                        "verified_clean_among_pb_count"
-                    ]
-                ),
-                "strict_clean_also_verified_clean": int(
-                    w3_elig["verified_scope_sensitivity"][
-                        "strict_clean_also_verified_clean_count"
-                    ]
-                ),
-            },
-            "binding_site_gapped_summary": {
-                "rejected_union": int(w3_site["rejected_union_count"]),
-                "rejected_true_crystal_308": int(
-                    w3_site["rejected_true_crystal_site_count"]
-                ),
-                "rejected_fallback_4775_partial_3d_site_unverified": int(
-                    w3_site["rejected_fallback_partial_3d_site_unverified_count"]
-                ),
-                "nocov_sensitivity_union": int(
-                    w3_site["nocov_sensitivity_union_count"]
-                ),
-                "fallback_label": w3_site["fallback_portion_label"],
-            },
+            "verbatim_rejected_fallback_4775_partial_3d_site_unverified": int(
+                w3_site["rejected_fallback_partial_3d_site_unverified_count"]
+            ),
+            "stage15_coverage_rejected_union": int(
+                w3_site["stage15_coverage_sensitivity_union_count"]
+            ),
+            "verbatim_vs_stage15_coverage_delta": int(
+                w3_site["verbatim_vs_stage15_coverage_delta_count"]
+            ),
+            "fallback_label": w3_site["fallback_portion_label"],
         },
         "p4_p5b_cross_audit_summary": {
-            name: {
-                "train_pdb_count": int(w3_cross[name]["train_pdb_count"]),
-                "exact_pdb_overlap": int(
-                    w3_cross[name]["exact_pdb_overlap"]["candidate_count"]
-                ),
-                "exact_smiles_overlap": int(
-                    w3_cross[name]["ligand_overlap"][
-                        "exact_canonical_smiles_candidate_count"
-                    ]
-                ),
-                "exact_inchikey_overlap": int(
-                    w3_cross[name]["ligand_overlap"][
-                        "exact_inchikey_candidate_count"
-                    ]
-                ),
-                "ecfp4_ge_0_85_overlap": int(
-                    w3_cross[name]["ligand_overlap"][
-                        "ecfp4_ge_0_85_candidate_count"
-                    ]
-                ),
-                "span_b_fwd_hits": int(
-                    w3_cross[name]["sequence_forward_candidate_to_train"][
-                        "candidate_hit_counts"
-                    ]["span_b"]
-                ),
-                "span_b_rev_hits": int(
-                    w3_cross[name]["sequence_reverse_train_to_candidate"][
-                        "candidate_hit_counts"
-                    ]["span_b"]
-                ),
-                "local_ge_0_30_fwd_hits": int(
-                    w3_cross[name]["sequence_forward_candidate_to_train"][
-                        "candidate_hit_counts"
-                    ]["local_ge_0_30"]
-                ),
-                "domain_ge_0_30_aln_ge_50_fwd_hits": int(
-                    w3_cross[name]["sequence_forward_candidate_to_train"][
-                        "candidate_hit_counts"
-                    ]["domain_ge_0_30_aln_ge_50"]
-                ),
-                "high_domain_ge_0_50_aln_ge_50_fwd_hits": int(
-                    w3_cross[name]["sequence_forward_candidate_to_train"][
-                        "candidate_hit_counts"
-                    ]["high_domain_ge_0_50_aln_ge_50"]
-                ),
-            }
-            for name in ("P4", "P5b")
+            "evaluated_clean_pool": "strict_protocol_v2_verbatim",
+            "evaluated_clean_structure_count": int(w3_elig["clean_eligible_count"]),
+            "corpora": {
+                name: {
+                    "train_pdb_count": int(w3_cross[name]["train_pdb_count"]),
+                    "exact_pdb_overlap": int(
+                        w3_cross[name]["exact_pdb_overlap"]["candidate_count"]
+                    ),
+                    "exact_smiles_overlap": int(
+                        w3_cross[name]["ligand_overlap"][
+                            "exact_canonical_smiles_candidate_count"
+                        ]
+                    ),
+                    "exact_inchikey_overlap": int(
+                        w3_cross[name]["ligand_overlap"][
+                            "exact_inchikey_candidate_count"
+                        ]
+                    ),
+                    "ecfp4_ge_0_85_overlap": int(
+                        w3_cross[name]["ligand_overlap"][
+                            "ecfp4_ge_0_85_candidate_count"
+                        ]
+                    ),
+                    "span_b_fwd_hits": int(
+                        w3_cross[name]["sequence_forward_candidate_to_train"][
+                            "candidate_hit_counts"
+                        ]["span_b"]
+                    ),
+                    "span_b_rev_hits": int(
+                        w3_cross[name]["sequence_reverse_train_to_candidate"][
+                            "candidate_hit_counts"
+                        ]["span_b"]
+                    ),
+                    "local_ge_0_30_fwd_hits": int(
+                        w3_cross[name]["sequence_forward_candidate_to_train"][
+                            "candidate_hit_counts"
+                        ]["local_ge_0_30"]
+                    ),
+                    "domain_ge_0_30_aln_ge_50_fwd_hits": int(
+                        w3_cross[name]["sequence_forward_candidate_to_train"][
+                            "candidate_hit_counts"
+                        ]["domain_ge_0_30_aln_ge_50"]
+                    ),
+                    "high_domain_ge_0_50_aln_ge_50_fwd_hits": int(
+                        w3_cross[name]["sequence_forward_candidate_to_train"][
+                            "candidate_hit_counts"
+                        ]["high_domain_ge_0_50_aln_ge_50"]
+                    ),
+                }
+                for name in ("P4", "P5b")
+            },
         },
         "central_verification_checks": checks,
         "all_central_checks_passed": True,
@@ -554,19 +626,25 @@ def build_stage2_2_summary(
 
 def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
     f = summary["end_to_end_funnel"]
-    sens = summary["critical_scientific_sensitivities"]
     fc = summary["stage2_1_forecast_comparison"]
-    cross = summary["p4_p5b_cross_audit_summary"]
+    cross = summary["p4_p5b_cross_audit_summary"]["corpora"]
     lock1 = summary["lock1_classification"]
     pb = summary["protocol_bindings"]
+    rebuilds = summary["policy_graph_rebuild_matrix"]
+    two_tier = summary["two_tier_overlap"]
+    site = summary["binding_site_gapped_summary"]
+    non_prior = summary["protocol_v2_rule_consistency_audit"][
+        "protocol_v2_sec5_1_non_prior_g4_protected_pool"
+    ]
     lines = [
-        "# Step 11 Stage 2.2 · Integrated Eligibility Audit & Central Verification Summary",
+        "# Step 11 Stage 2.2.1 · Integrated Eligibility Audit & Central Verification Summary",
         "",
         f"- **Schema:** `{summary['schema_id']}`",
         f"- **Generated (UTC):** `{summary['generated_at_utc']}`",
         f"- **Status:** `{summary['status']}`",
         f"- **Protocol v2.1 SHA-256:** `{pb['protocol_v2_1_sha256']}`",
         f"- **Parent Protocol v2 SHA-256:** `{pb['parent_protocol_v2_sha256']}`",
+        f"- **Primary Governing Policy:** `{pb['primary_governing_policy_id']}` (Protocol v2 §5.2 Global Pairwise `< 0.30` + §5.3 Verbatim Gapped Site `< 0.40`)",
         f"- **Guards:** `locked_v1_exists={summary['locked_v1_exists']}`, "
         f"`vault_sealed={summary['vault_sealed']}`, "
         f"`STAGE2_TRAINING_AUTHORIZED={summary['STAGE2_TRAINING_AUTHORIZED']}`, "
@@ -582,39 +660,45 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
         f"| Crystallography & ligand quality gate | **{f['cryst_passed']:,}** | cryst_failed = `{f['cryst_failed']:,}` (`34.59%` pass) |",
         f"| External PoseBusters 0.3.1 (`dock & redock`) | **{f['pb_passed']:,}** | pb_failed = `{f['pb_failed']}` (`91.97%` conditional, **`196 / 479`** prelim clusters; **{f['clusters_rescued_via_non_first_sorted_entry']}** rescued by non-first sorted entry) |",
         f"| Binding-chain attribution (`<= 5.0 A`) | **{f['pb_binding_chain_assigned']:,}** | unknown = `{f['pb_binding_chain_unknown']}` |",
-        f"| Governing zero-leakage & LIT-PCBA (`1,565,523` rows) | **{f['clean_eligible_structures']:,}** | rejected union = `{f['governing_leakage_rejected_union']}` (site gapped `{sens['binding_site_gapped_summary']['rejected_union']}`, LIT-PCBA `{f['governing_rejection_channels']['lit_pcba_ligand_overlap']}`, strict full-chain Span B `0`, strict ligand `0`, PDB overlap `0`) |",
-        f"| **Final independent binding-chain clusters (`K_realized`)** | **{f['K_realized_governing_span_b']:,}** | `0` reference-linked, `0` final unknown, `{f['preliminary_clusters_split_into_multiple_final']}` prelim splits, `{f['final_clusters_merging_multiple_preliminary']}` merges |",
+        f"| **Primary Governing Zero-Leakage (Protocol v2 §5.2+§5.3 Verbatim)** | **{f['clean_eligible_structures_strict_v2_verbatim']:,}** | rejected union = `{f['governing_leakage_rejected_union']}` (global pairwise `{f['governing_rejection_channels']['full_chain_global_pairwise_strict_current_g4_scope']}`, verbatim site `{site['verbatim_rejected_union']}`, LIT-PCBA `{f['governing_rejection_channels']['lit_pcba_ligand_overlap']}`, Span B `0`, strict ligand `0`, PDB `0`) |",
+        f"| **Primary Rebuilt Independent Clusters (`strict_protocol_v2_verbatim`)** | **{f['K_realized_strict_v2_verbatim']:,}** | `0` reference-linked, `0` final unknown -> **`{lock1['status']}`** |",
+        f"| Extended Exploratory Tier (`span_b_plus_stage15_site_cov`) | **{f['clean_eligible_structures_extended_span_b']:,} / {f['K_realized_extended_span_b']:,}** | Omits §5.2 global pairwise & adds Stage 1.5 site coverage; requires explicit owner protocol amendment if adopted |",
         "",
-        "## 2. Lock-1 3-State Contract Classification (NON-SEALING)",
+        "## 2. Independent Post-Eligibility Graph Rebuild Matrix (All 8 Policy Tiers — P1-02 Resolved)",
         "",
-        f"- **Status:** `{lock1['status']}` (`K_realized = {lock1['n_independent_clusters']}`, `HARD_MIN_N = {lock1['hard_min']}`, `TARGET_N = {lock1['target']}`)",
-        f"- `lock1_sealing_allowed = {lock1['lock1_sealing_allowed']}` (no vault sealing performed; requires explicit owner decision and resolution of domain-asymmetry policy below).",
+        "Every row below removes that policy's rejected structures FIRST and rebuilds the Span B connected-component graph, contract attribution, and outcome-blind representatives from scratch.",
         "",
-        "## 3. Comparison vs Stage 2.1 Pre-Registered Yield Forecast",
-        "",
-        f"- Stage 2.1 median forecast (`empirical rho = {fc.get('stage2_1_empirical_rho', 0):.4f}`): **{fc.get('predicted_median_expected_K')}** clusters (`95% PI = {fc.get('predicted_median_95_pi')}`, `P(K >= 150) = {fc.get('predicted_p_ge_150')}`)",
-        f"- Stage 2.2 realized governing Span B yield: **{fc.get('stage2_2_realized_K_span_b')}** clusters (`inside 95% PI = {fc.get('realized_K_inside_stage2_1_95_pi')}`)",
-        f"- Stage 2.2 empirical within-cluster structural+PB correlation: `pair_weighted_rho = {fc.get('stage2_2_realized_structural_pb_rho', 0):.4f}`",
-        "",
-        "## 4. Critical Scientific Sensitivity — Full-Chain Domain-Length Asymmetry",
-        "",
-        f"> {sens['domain_length_asymmetry_caveat']}",
-        "",
-        "| Full-Chain Novelty Rule (strict `prior_g4` scope) | Clean Structures | Independent Clusters | >= 100 Hard Min | >= 150 Target |",
-        "|---|---:|---:|:---:|:---:|",
-        f"| **Governing Protocol v2.1: Span B** (`min(qcov,tcov)>=0.80`) | **{sens['governing_span_b_strict_prior_g4']['clean_structures']:,}** | **{sens['governing_span_b_strict_prior_g4']['final_independent_clusters']:,}** | PASS | **PASS** |",
-        f"| Stricter Sensitivity: **Span A** (`max(qcov,tcov)>=0.80`) | {sens['span_a_strict_prior_g4']['clean_structures']:,} | **{sens['span_a_strict_prior_g4']['final_independent_clusters']:,}** | PASS | MISS |",
-        f"| Stricter Sensitivity: **Global Pairwise `< 0.30`** | {sens['global_pairwise_strict_prior_g4']['clean_structures']:,} | **{sens['global_pairwise_strict_prior_g4']['final_independent_clusters']:,}** | PASS | MISS |",
-        f"| Combined Stricter: **Span A AND Global Pairwise `< 0.30`** | {sens['span_a_and_global_pairwise_combined_strict_prior_g4']['clean_structures']:,} | **{sens['span_a_and_global_pairwise_combined_strict_prior_g4']['final_independent_clusters']:,}** | PASS | MISS |",
-        f"| Extreme Sensitivity: **Local Strict `< 0.30`** (unrestricted) | {sens['local_strict_unrestricted_coverage_prior_g4']['clean_structures']:,} | {sens['local_strict_unrestricted_coverage_prior_g4']['final_independent_clusters']:,} | MISS | MISS |",
-        "",
-        f"- Binding-site `4,775` fallback rows remain conservatively labelled **`{sens['binding_site_gapped_summary']['fallback_label']}`** (`{sens['binding_site_gapped_summary']['rejected_true_crystal_308']}` true crystal + `{sens['binding_site_gapped_summary']['rejected_fallback_4775_partial_3d_site_unverified']}` fallback = `{sens['binding_site_gapped_summary']['rejected_union']}` site rejections; no-coverage diagnostic `{sens['binding_site_gapped_summary']['nocov_sensitivity_union']}`).",
-        "",
-        "## 5. Bidirectional P4 / P5b Training Corpus Cross-Leakage Audit (486 Clean Pool)",
-        "",
-        "| Corpus | Train PDBs | Exact PDB | Exact SMILES | Exact InChIKey | ECFP4>=0.85 | Span B (fwd/rev) | Local>=0.30 | Domain>=0.30 (aln>=50) | High-Domain>=0.50 (aln>=50) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Policy Tier | Clean | Rebuilt K_realized | Stale Survival | Graph Δ | >=100 Hard Min | >=150 Target | Lock-1 Status |",
+        "|---|---:|---:|---:|---:|:---:|:---:|---|",
     ]
+    for pid in REQUIRED_POLICY_IDS:
+        b = rebuilds[pid]
+        lines.append(
+            f"| `{pid}` | {b['clean_structure_count']:,} | **{b['rebuilt_K_realized']:,}** | "
+            f"{b['stale_cluster_survival_vs_extended_span_b']:,} | {b['graph_rebuild_vs_stale_delta']:+d} | "
+            f"{'PASS' if b['meets_hard_min_100'] else 'MISS'} | "
+            f"{'PASS' if b['meets_target_150'] else 'MISS'} | `{b['lock1_status']}` |"
+        )
+    lines.extend(
+        [
+            "",
+            f"- **Two-tier overlap disclosure:** `strict_protocol_v2_verbatim` (`{two_tier['strict_verbatim_clean_count']}` structures / `{two_tier['strict_verbatim_rebuilt_K']}` clusters) is strictly nested (`{two_tier['strict_verbatim_is_subset_of_extended_span_b']}`) inside `span_b_plus_stage15_site_cov` (`{two_tier['extended_span_b_clean_count']}` structures / `{two_tier['extended_span_b_rebuilt_K']}` clusters); `{two_tier['shared_representative_pdb_count']}` representative PDBs are shared. They are overlapping tiers, NOT independent cohorts.",
+            f"- **Binding-site rule separation (P0-02):** Protocol v2 §5.3 verbatim (`gapped_identity >= 0.40`) rejects **{site['verbatim_rejected_union']}** (`{site['verbatim_rejected_true_crystal_308']}` true crystal + `{site['verbatim_rejected_fallback_4775_partial_3d_site_unverified']}` `{site['fallback_label']}` fallback) vs Stage 1.5 coverage rule **{site['stage15_coverage_rejected_union']}** (Δ = `{site['verbatim_vs_stage15_coverage_delta']}`).",
+            f"- **Non-`prior_g4` protected pool separation (P1-04):** `existing772`/`priority313` PDB self-matches = `{non_prior['pdb_self_match_count']}`; Span B hits decompose into exact same-PDB self = `{non_prior['span_b_same_pdb_self_only_count']}`, intra-1,801 pool siblings = `{non_prior['span_b_intra_1801_sibling_only_count']}`, external non-1,801 unsealed discovery candidates = `{non_prior['span_b_external_non1801_count']}` (rebuilt `K = {non_prior['rebuilt_K_if_excluding_external_non1801']}` if additionally excluded).",
+            "",
+            "## 3. Comparison vs Stage 2.1 Pre-Registered Yield Forecast (P1-03 Resolved)",
+            "",
+            f"- Stage 2.1 median forecast (`empirical rho = {fc['stage2_1_empirical_rho']:.4f}`, modeled on Span B + Stage 1.5 site rule): **{fc['predicted_median_expected_K']:.2f}** clusters (`95% PI = {fc['predicted_median_95_pi']}`, `P(K >= 150) = {fc['predicted_p_ge_150']*100:.2f}%`, `P(K >= 100) = {fc['predicted_p_ge_100']*100:.2f}%`)",
+            f"- Extended Span B apples-to-apples realized yield: **{fc['stage2_2_realized_K_extended_span_b']}** clusters (error `{fc['extended_span_b_prediction_error']:+.2f}`, inside 95% PI = **`{fc['extended_span_b_inside_stage2_1_95_pi']}`**)",
+            f"- Strict Protocol v2 verbatim realized yield (includes §5.2 global pairwise + §5.3 verbatim site): **{fc['stage2_2_realized_K_strict_protocol_v2_verbatim']}** clusters (inside Span-B-modeled 95% PI = `{fc['strict_verbatim_inside_stage2_1_95_pi']}`)",
+            f"- Stage 2.2 empirical within-cluster structural+PB correlation: `pair_weighted_rho = {fc['stage2_2_realized_structural_pb_rho']:.4f}`",
+            "",
+            "## 4. Bidirectional P4 / P5b Training Corpus Cross-Leakage Audit (277 Strict Verbatim Clean Pool)",
+            "",
+            "| Corpus | Train PDBs | Exact PDB | Exact SMILES | Exact InChIKey | ECFP4>=0.85 | Span B (fwd/rev) | Local>=0.30 | Domain>=0.30 (aln>=50) | High-Domain>=0.50 (aln>=50) |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
     for name in ("P4", "P5b"):
         c = cross[name]
         lines.append(
@@ -622,14 +706,14 @@ def render_stage2_2_summary_markdown(summary: Mapping[str, Any]) -> str:
             f"{c['exact_smiles_overlap']} | {c['exact_inchikey_overlap']} | "
             f"{c['ecfp4_ge_0_85_overlap']} | {c['span_b_fwd_hits']}/{c['span_b_rev_hits']} | "
             f"{c['local_ge_0_30_fwd_hits']} | {c['domain_ge_0_30_aln_ge_50_fwd_hits']} | "
-            f"{c['high_domain_ge_0_50_aln_ge_50_fwd_hits']} |"
+            f"**{c['high_domain_ge_0_50_aln_ge_50_fwd_hits']}** |"
         )
     lines.extend(
         [
             "",
-            "## 6. Central Independent Verification Checks",
+            "## 5. Central Independent Verification Checks",
             "",
-            f"- All **{len(summary['central_verification_checks'])} / {len(summary['central_verification_checks'])}** cross-worker provenance, denominator conservation, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.",
+            f"- All **{len(summary['central_verification_checks'])} / {len(summary['central_verification_checks'])}** cross-worker provenance, denominator conservation, Protocol v2 verbatim compliance, 8-tier independent graph rebuild, Stage 2.1 forecast non-null validation, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.",
             "",
         ]
     )
@@ -644,7 +728,7 @@ def write_summary(
 ) -> dict[str, Any]:
     json_text = json.dumps(summary, indent=2) + "\n"
     if len(json_text.encode("utf-8")) >= MAX_SUMMARY_BYTES:
-        raise RuntimeError("Stage 2.2 summary JSON exceeds 2 MiB limit")
+        raise RuntimeError("Stage 2.2.1 summary JSON exceeds 2 MiB limit")
     md_text = render_stage2_2_summary_markdown(summary)
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json_text, encoding="utf-8")
@@ -661,7 +745,7 @@ def write_summary(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build and verify Step 11 Stage 2.2 integrated eligibility summary."
+        description="Build and verify Step 11 Stage 2.2.1 integrated eligibility summary."
     )
     parser.add_argument("--output-json", type=Path, default=DEFAULT_SUMMARY_JSON)
     parser.add_argument("--output-md", type=Path, default=DEFAULT_SUMMARY_MD)
@@ -674,8 +758,11 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "status": summary["status"],
-                "K_realized": summary["end_to_end_funnel"][
-                    "K_realized_governing_span_b"
+                "K_realized_strict_v2_verbatim": summary["end_to_end_funnel"][
+                    "K_realized_strict_v2_verbatim"
+                ],
+                "K_realized_extended_span_b": summary["end_to_end_funnel"][
+                    "K_realized_extended_span_b"
                 ],
                 "lock1_status": summary["lock1_classification"]["status"],
                 "checks_passed": len(summary["central_verification_checks"]),

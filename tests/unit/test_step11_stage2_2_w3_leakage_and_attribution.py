@@ -2699,10 +2699,14 @@ def test_synthetic_evidence_no_raw_sequences_or_coordinates(m, tmp_path):
         "full_chain_span_b_verified_g4_scope"
     ] == 1
     assert verify["strict_clean_also_verified_clean_count"] == 13
-    # Full-chain sensitivities tracked separately from governing Span B.
+    # Full-chain sensitivities independently graph-rebuilt (P1-02).
     sens = evidence["eligibility_funnel"]["full_chain_rule_sensitivities"]
-    assert sens["global_pairwise_ge_0.30_strict_prior_g4"]["additional_clean_rejected_count"] == 0
+    assert sens["global_pairwise_ge_0.30_strict_prior_g4"]["independent_graph_rebuilt"] is True
     assert sens["global_pairwise_ge_0.30_strict_prior_g4"]["final_clusters_remaining_count"] == 10
+    rebuilds = evidence["eligibility_funnel"]["policy_graph_rebuilds"]
+    assert len(rebuilds) == 8
+    assert rebuilds["strict_protocol_v2_verbatim"]["rebuilt_K_realized"] == 10
+    assert rebuilds["span_b_plus_stage15_site_cov"]["rebuilt_K_realized"] == 10
     # Global pairwise verification rejects strict leaks independently.
     strict_full = evidence["full_chain_sequence_leakage"]["scopes"][
         m.SCOPE_STRICT
@@ -2863,3 +2867,179 @@ def test_local_locked_v1_absent_if_vault_available(m):
     if not m.DEFAULT_VAULT_ROOT.exists():
         pytest.skip("local sealed_r5_vault not available")
     assert not (m.DEFAULT_VAULT_ROOT / "locked_v1").exists()
+
+
+def test_stage2_2_1_bridge_node_removal_splits_rebuilt_cluster_graph(
+    monkeypatch, m, tmp_path
+):
+    """P1-02 regression: removing bridge B in A--B--C MUST rebuild into 2 clusters."""
+
+    seq_a = "A" * 40 + "C" * 40
+    seq_b = "A" * 40 + "D" * 40
+    seq_c = "E" * 40 + "D" * 40
+    ha = m.sequence_sha256(seq_a)
+    hb = m.sequence_sha256(seq_b)
+    hc = m.sequence_sha256(seq_c)
+    ref_seq = "W" * 80
+    hr = m.sequence_sha256(ref_seq)
+
+    def _entry(pdb_id: str, seq: str, h: str, res: float):
+        return {
+            "pdb_id": pdb_id,
+            "resolution": res,
+            "r_free": 0.20,
+            "preliminary_cluster_id": "PC_BRIDGE",
+            "contacting_chains": [
+                {
+                    "auth_asym_id": "A",
+                    "polymer_sequence": seq,
+                    "seq_sha256": h,
+                    "contact_residue_count": 10,
+                    "contact_atom_count": 20,
+                    "min_heavy_atom_distance_angstrom": 3.0,
+                }
+            ],
+        }
+
+    entries_abc = [_entry("P_A", seq_a, ha, 1.5), _entry("P_B", seq_b, hb, 1.6), _entry("P_C", seq_c, hc, 1.7)]
+    entries_ac = [_entry("P_A", seq_a, ha, 1.5), _entry("P_C", seq_c, hc, 1.7)]
+    candidate_universe = {
+        "seq_text_by_hash": {ha: seq_a, hb: seq_b, hc: seq_c},
+    }
+    reference_bundle = {
+        "ref_seq_by_hash": {hr: ref_seq},
+        "scopes": {m.SCOPE_STRICT: {"full_target_hashes": {hr}}},
+    }
+
+    def fake_search(q_fasta, t_fasta, out_tsv, meta_json, tmp_dir, params, **kwargs):
+        q_seqs = m.read_fasta_sequences(q_fasta)
+        t_seqs = m.read_fasta_sequences(t_fasta)
+        rows = []
+        for qid, qseq in q_seqs.items():
+            for tid, tseq in t_seqs.items():
+                qh = m._strip_sequence_id_prefix(qid)
+                th = m._strip_sequence_id_prefix(tid)
+                # Connect A--B and B--C at fident=0.50, full coverage; NOT A--C!
+                if {qh, th} in ({ha, hb}, {hb, hc}) or qh == th:
+                    rows.append(
+                        f"{qid}\t{tid}\t0.500\t80\t80\t80\t1\t80\t1\t80\t1e-10\t100"
+                    )
+        Path(out_tsv).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_tsv).write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
+        return {"output_path": str(out_tsv), "provenance": {}}
+
+    monkeypatch.setattr(m, "run_provenance_bound_search", fake_search)
+    paths = m.EnginePaths(work_root=tmp_path / "work")
+    paths.ensure_work_root()
+    res_abc = m.recompute_final_binding_chain_clusters(
+        paths, entries_abc, candidate_universe, reference_bundle, search_tag="bridge_abc"
+    )
+    assert res_abc["K_realized"] == 1
+    res_ac = m.recompute_final_binding_chain_clusters(
+        paths, entries_ac, candidate_universe, reference_bundle, search_tag="bridge_ac"
+    )
+    # Removing bridge node B splits A and C into TWO independent clusters!
+    assert res_ac["K_realized"] == 2
+    assert {r["pdb_id"] for r in res_ac["representatives"]} == {"P_A", "P_C"}
+
+
+def test_stage2_2_1_verbatim_site_rejects_partial_hit_vs_stage15_coverage(
+    monkeypatch, m, tmp_path
+):
+    """P0-02 regression: §5.3 verbatim rejects partial gid>=0.40; Stage 1.5 cov allows it."""
+
+    paths = m.EnginePaths(work_root=tmp_path / "work_site")
+    paths.ensure_work_root()
+    pb_entries = [
+        {
+            "j": 0,
+            "pdb_id": "PARTIAL1",
+            "binding_site_sequences": ["ACDEFGHIKLMNPQR"],  # len=15
+            "contacting_chains": [],
+        }
+    ]
+    tseq = "ACDEF" + "W" * 95  # len=100
+    th = m.sequence_sha256(tseq)
+    reference_bundle = {
+        "ref_site_fasta_path": str(tmp_path / "ref_site.fasta"),
+        "ref_site_fasta_sha256": "0" * 64,
+        "ref_seq_by_hash": {th: tseq},
+        "site_target_entries": [
+            {
+                "orig_id": "fb_0",
+                "seq_sha256": th,
+                "source": "prior_g4_full_chain_fallback",
+                "ref_type": "full_chain_fallback",
+                "is_fallback": True,
+                "in_strict_scope": True,
+                "in_verified_scope": True,
+            }
+        ],
+        "scopes": {
+            m.SCOPE_STRICT: {"site_target_ids": {"fb_0"}},
+            m.SCOPE_VERIFIED: {"site_target_ids": {"fb_0"}},
+        },
+    }
+
+    def fake_site_search(q_fasta, t_fasta, out_tsv, meta_json, tmp_dir, params, **kwargs):
+        # 5-aa local alignment out of qlen=15 -> gid=3/5=0.60 >= 0.40,
+        # but alnlen=5 < 0.80*15=12 so Stage 1.5 coverage rule does NOT reject.
+        row = "s0|PARTIAL1|site|0\tst_0\t0.600\t5\t15\t100\t1\t5\t1\t5\t1.0\t20\tACDEF\tACDWW\n"
+        Path(out_tsv).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_tsv).write_text(row, encoding="utf-8")
+        return {"output_path": str(out_tsv), "provenance": {}}
+
+    monkeypatch.setattr(m, "run_provenance_bound_search", fake_site_search)
+    res = m.screen_binding_site_gapped_leakage(paths, pb_entries, reference_bundle)
+    counts = res["counts"]
+    assert counts["governing_site_rule"] == "protocol_v2_sec5_3_verbatim_gapped_identity_ge_0.40"
+    assert counts["rejected_union_pdb_ids"] == ["PARTIAL1"]
+    assert counts["stage15_coverage_sensitivity_union_pdb_ids"] == []
+    assert counts["verbatim_vs_stage15_coverage_delta_count"] == 1
+
+
+def test_stage2_2_1_non_prior_g4_self_sibling_external_separation(m):
+    """P1-04 regression: separates exact self, intra-1801 sibling, and external non-1801."""
+
+    seq_self = "A" * 50
+    seq_sib = "C" * 50
+    seq_ext = "D" * 50
+    hs = m.sequence_sha256(seq_self)
+    hb = m.sequence_sha256(seq_sib)
+    he = m.sequence_sha256(seq_ext)
+    manifest = {"entries_by_pdb": {"P_SELF": {}, "P_SIB1": {}, "P_SIB2": {}, "P_EXT": {}}}
+    candidate_universe = {
+        "screening_hashes_by_pdb": {
+            "P_SELF": [hs],
+            "P_SIB1": [hb],
+            "P_EXT": [he],
+        }
+    }
+    reference_bundle = {
+        "full_sources": {
+            "ex:P_SELF:0": "existing772",
+            "ex:P_SIB2:0": "existing772",
+            "ex:OUTSIDE1:0": "existing772",
+        },
+        "protected_full_fasta": {
+            "ex:P_SELF:0": seq_self,
+            "ex:P_SIB2:0": seq_sib,
+            "ex:OUTSIDE1:0": seq_ext,
+        },
+    }
+    span_hits = [
+        {"query": f"{m.FULL_QUERY_PREFIX}{hs}", "target": f"{m.FULL_TARGET_PREFIX}{hs}", "fident": 1.0, "alnlen": 50, "qlen": 50, "tlen": 50, "qstart": 1, "qend": 50, "tstart": 1, "tend": 50},
+        {"query": f"{m.FULL_QUERY_PREFIX}{hb}", "target": f"{m.FULL_TARGET_PREFIX}{hb}", "fident": 1.0, "alnlen": 50, "qlen": 50, "tlen": 50, "qstart": 1, "qend": 50, "tstart": 1, "tend": 50},
+        {"query": f"{m.FULL_QUERY_PREFIX}{he}", "target": f"{m.FULL_TARGET_PREFIX}{he}", "fident": 1.0, "alnlen": 50, "qlen": 50, "tlen": 50, "qstart": 1, "qend": 50, "tstart": 1, "tend": 50},
+    ]
+    sep = m.analyze_non_prior_g4_protected_pool_separation(
+        ["P_SELF", "P_SIB1", "P_EXT"],
+        manifest,
+        candidate_universe,
+        reference_bundle,
+        span_hits,
+    )
+    assert sep["span_b_same_pdb_self_only_count"] == 1
+    assert sep["span_b_intra_1801_sibling_only_count"] == 1
+    assert sep["span_b_external_non1801_count"] == 1
+    assert sep["span_b_external_non1801_pdb_ids"] == ["P_EXT"]

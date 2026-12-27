@@ -3587,8 +3587,9 @@ def screen_binding_site_gapped_leakage(
     fallback_reject: set[str] = set()
     strict_scope_reject: set[str] = set()
     verified_scope_reject: set[str] = set()
-    nocov_true_reject: set[str] = set()
-    nocov_fallback_reject: set[str] = set()
+    cov_true_reject: set[str] = set()
+    cov_fallback_reject: set[str] = set()
+    cov_verified_reject: set[str] = set()
     worst_hits: list[dict[str, Any]] = []
     for hit in hits:
         pdb_id = _query_pdb_from_site_header(hit.get("query"), q_to_pdb)
@@ -3600,18 +3601,23 @@ def screen_binding_site_gapped_leakage(
         if not target_info.get("in_strict_scope"):
             continue
         identity = float(hit["gapped_identity"])
-        if hit.get("rule_binding_site_reject"):
-            if target_info["is_fallback"]:
-                nocov_fallback_reject.add(pdb_id)
-            else:
-                nocov_true_reject.add(pdb_id)
-        if not _site_hit_passes_coverage_rule(
-            hit, is_fallback=bool(target_info["is_fallback"])
-        ):
-            continue
         max_identity_by_pdb[pdb_id] = max(
             identity, max_identity_by_pdb.get(pdb_id, -1.0)
         )
+        # Stage 1.5 coverage-normalized diagnostic (secondary sensitivity).
+        if _site_hit_passes_coverage_rule(
+            hit, is_fallback=bool(target_info["is_fallback"])
+        ):
+            if target_info["is_fallback"]:
+                cov_fallback_reject.add(pdb_id)
+            else:
+                cov_true_reject.add(pdb_id)
+            if target_info["in_verified_scope"]:
+                cov_verified_reject.add(pdb_id)
+        # Protocol v2 §5.3 verbatim governing rule: gapped_identity >= 0.40
+        # without any unpreregistered extra coverage filter.
+        if not hit.get("rule_binding_site_reject"):
+            continue
         info = rejected_by_pdb.setdefault(
             pdb_id,
             {
@@ -3656,6 +3662,9 @@ def screen_binding_site_gapped_leakage(
             "tlen": hit["tlen"],
             "evalue": hit["evalue"],
             "fident": hit["fident"],
+            "passes_stage15_coverage_rule": _site_hit_passes_coverage_rule(
+                hit, is_fallback=bool(target_info["is_fallback"])
+            ),
         }
         if (
             info["worst_hit"] is None
@@ -3668,6 +3677,7 @@ def screen_binding_site_gapped_leakage(
     worst_hits = worst_hits[:100]
     missing_site = set(fastas["missing_site_pdbs"])
     reject_all = set(rejected_by_pdb) | missing_site
+    cov_union = cov_true_reject | cov_fallback_reject | missing_site
     for pdb_id in missing_site:
         rejected_by_pdb[pdb_id] = {
             "pdb_id": pdb_id,
@@ -3688,6 +3698,7 @@ def screen_binding_site_gapped_leakage(
     counts = {
         "pb_pass_structures_screened": len(pb_entries),
         "missing_binding_site_sequence_pdb_ids": sorted(missing_site),
+        "governing_site_rule": "protocol_v2_sec5_3_verbatim_gapped_identity_ge_0.40",
         "rejected_union_count": len(reject_all),
         "rejected_true_crystal_site_count": len(true_reject),
         "rejected_fallback_partial_3d_site_unverified_count": len(
@@ -3702,17 +3713,22 @@ def screen_binding_site_gapped_leakage(
         "rejected_strict_scope_pdb_ids": sorted(strict_scope_reject),
         "rejected_verified_scope_pdb_ids": sorted(verified_scope_reject),
         "rejected_union_pdb_ids": sorted(reject_all),
-        "nocov_sensitivity_true_crystal_count": len(nocov_true_reject),
-        "nocov_sensitivity_fallback_count": len(nocov_fallback_reject),
-        "nocov_sensitivity_union_count": len(
-            nocov_true_reject | nocov_fallback_reject | missing_site
-        ),
+        "stage15_coverage_sensitivity_true_crystal_count": len(cov_true_reject),
+        "stage15_coverage_sensitivity_fallback_count": len(cov_fallback_reject),
+        "stage15_coverage_sensitivity_union_count": len(cov_union),
+        "stage15_coverage_sensitivity_verified_count": len(cov_verified_reject),
+        "stage15_coverage_sensitivity_true_crystal_pdb_ids": sorted(cov_true_reject),
+        "stage15_coverage_sensitivity_fallback_pdb_ids": sorted(cov_fallback_reject),
+        "stage15_coverage_sensitivity_union_pdb_ids": sorted(cov_union),
+        "verbatim_vs_stage15_coverage_delta_count": len(reject_all - cov_union),
+        "verbatim_only_extra_rejected_pdb_ids": sorted(reject_all - cov_union),
         "coverage_rule_definition": (
-            "Frozen Stage 1.5 _site_default_is_hit predicate using exact "
-            "gapped_identity >= 0.40 AND (alnlen >= 0.80 * min(qlen, tlen) "
-            "for prior_g4 crystal_site_le5A; alnlen >= 0.80 * qlen for "
-            "prior_g4 full_chain_fallback). Excludes existing772/priority313 "
-            "to prevent self-exclusion of 2025 Option A candidates."
+            "Primary governing rule enforces Protocol v2 §5.3 verbatim: exact "
+            "gapped_identity >= 0.40 over strict prior_g4 site targets (308 "
+            "crystal_site_le5A + 4,775 full_chain_fallback = 5,083 rows). "
+            "Stage 1.5 coverage-normalized predicate (alnlen >= 0.80 * "
+            "min(qlen,tlen) for crystal; alnlen >= 0.80 * qlen for fallback) "
+            "is tracked separately as stage15_coverage_sensitivity."
         ),
         "max_gapped_identity_overall": (
             max(max_identity_by_pdb.values())
@@ -5288,6 +5304,7 @@ def recompute_final_binding_chain_clusters(
     reference_bundle: Mapping[str, Any],
     *,
     force_search: bool = False,
+    search_tag: str = "final_bc",
 ) -> dict[str, Any]:
     """Recompute Span B binding-chain clusters over surviving structures."""
 
@@ -5334,8 +5351,9 @@ def recompute_final_binding_chain_clusters(
     if surviving_hashes:
         seq_dir = paths.sequence_dir()
         search_dir = paths.search_dir()
-        query_path = seq_dir / "final_bc_query.fasta"
-        target_path = seq_dir / "final_bc_target.fasta"
+        safe_tag = re.sub(r"[^0-9A-Za-z_.-]+", "_", str(search_tag or "final_bc"))
+        query_path = seq_dir / f"{safe_tag}_query.fasta"
+        target_path = seq_dir / f"{safe_tag}_target.fasta"
         all_target_hashes = sorted(surviving_hashes | reference_hashes)
         for digest in all_target_hashes:
             if digest not in seq_text_by_hash:
@@ -5359,9 +5377,9 @@ def recompute_final_binding_chain_clusters(
         search_meta = run_provenance_bound_search(
             query_path,
             target_path,
-            search_dir / "final_bc_span_search.tsv",
-            search_dir / "final_bc_span_search.meta.json",
-            paths.work_root / "mmseqs_tmp" / "final_bc_span_tmp",
+            search_dir / f"{safe_tag}_span_search.tsv",
+            search_dir / f"{safe_tag}_span_search.meta.json",
+            paths.work_root / "mmseqs_tmp" / f"{safe_tag}_span_tmp",
             DEFAULT_SELF_SEARCH_PARAMS,
             force=force_search,
         )
@@ -5847,6 +5865,123 @@ def _compact_cross_audit_for_evidence(
     return compact
 
 
+def _extract_protected_owner_pdb(target_id: str) -> str | None:
+    """Extract canonical uppercase PDB ID from protected FASTA headers like ex:10QF:0."""
+
+    token = str(target_id or "").strip()
+    if ":" in token:
+        parts = token.split(":")
+        if len(parts) >= 2 and parts[1].strip():
+            return parts[1].strip().upper()
+    if "|" in token:
+        parts = token.split("|")
+        if len(parts) >= 2 and parts[1].strip():
+            return parts[1].strip().upper()
+    return None
+
+
+def analyze_non_prior_g4_protected_pool_separation(
+    pb_pdbs: Sequence[str],
+    manifest: Mapping[str, Any],
+    candidate_universe: Mapping[str, Any],
+    reference_bundle: Mapping[str, Any],
+    span_hits: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Separate exact self-comparison, intra-1801 sibling, and external non-1801 hits.
+
+    Resolves Stage 2.2 P1-04: protected_full_targets.fasta contains unsealed
+    historical post-2025 discovery pools (existing772, priority313) that overlap
+    with our 1,801 Option A candidate population. Rather than silently discarding
+    all non-prior_g4 comparisons, we separate:
+      1) exact_same_pdb_self_match (query_pdb == target_pdb)
+      2) intra_1801_pool_sibling (different PDB ID inside our 1,801 pool)
+      3) external_non1801_unsealed_discovery_pool (target PDB outside 1,801;
+         zero training/docking/evaluation exposure, tracked explicitly for
+         sensitivity graph rebuilds).
+    """
+
+    pb_set = {str(p).upper() for p in pb_pdbs}
+    man_pdbs = {str(p).upper() for p in manifest["entries_by_pdb"]}
+    seq_to_non_prior_owners: dict[str, set[tuple[str, str]]] = (
+        collections.defaultdict(set)
+    )
+    non_prior_pdb_ids: set[str] = set()
+    for tid, src in reference_bundle["full_sources"].items():
+        if src == "prior_g4":
+            continue
+        seq = reference_bundle["protected_full_fasta"].get(tid)
+        if not seq:
+            continue
+        digest = sequence_sha256(seq)
+        owner_pdb = _extract_protected_owner_pdb(tid)
+        if owner_pdb:
+            seq_to_non_prior_owners[digest].add((str(src), owner_pdb))
+            non_prior_pdb_ids.add(owner_pdb)
+    q2p: dict[str, list[str]] = collections.defaultdict(list)
+    for pdb_id in sorted(pb_set):
+        for digest in candidate_universe["screening_hashes_by_pdb"].get(
+            pdb_id, []
+        ):
+            q2p[digest].append(pdb_id)
+    same_pdb_self_only: set[str] = set()
+    intra_1801_sibling_only: set[str] = set()
+    external_non1801_span_b: set[str] = set()
+    external_examples: list[dict[str, Any]] = []
+    for hit in span_hits:
+        flags = evaluate_span_hit(hit)
+        if not flags[RULE_SPAN_B]:
+            continue
+        qhash = _strip_sequence_id_prefix(hit.get("query"))
+        thash = _strip_sequence_id_prefix(hit.get("target"))
+        if qhash not in q2p or thash not in seq_to_non_prior_owners:
+            continue
+        owners = seq_to_non_prior_owners[thash]
+        target_pdbs = {tp for _, tp in owners}
+        for qp in q2p[qhash]:
+            if target_pdbs == {qp}:
+                same_pdb_self_only.add(qp)
+            else:
+                other_pdbs = target_pdbs - {qp}
+                ext_pdbs = other_pdbs - man_pdbs
+                if ext_pdbs:
+                    external_non1801_span_b.add(qp)
+                    if len(external_examples) < 25:
+                        external_examples.append(
+                            {
+                                "query_pdb_id": qp,
+                                "external_target_pdb_ids": sorted(ext_pdbs)[:5],
+                                "fident": float(hit.get("fident", 0.0)),
+                            }
+                        )
+                else:
+                    intra_1801_sibling_only.add(qp)
+    same_pdb_self_only -= external_non1801_span_b | intra_1801_sibling_only
+    intra_1801_sibling_only -= external_non1801_span_b
+    pdb_self_overlap = sorted(pb_set & non_prior_pdb_ids & man_pdbs)
+    pdb_external_overlap = sorted((pb_set & non_prior_pdb_ids) - man_pdbs)
+    return {
+        "note": (
+            "Separates exact self-comparison (same PDB ID) and intra-1801 "
+            "Option A pool siblings from cross-structure overlaps against "
+            "non-1801 entries in existing772/priority313 (unsealed historical "
+            "discovery pools with 0 training, 0 docking, and 0 evaluation "
+            "exposure; locked_v1 was never created)."
+        ),
+        "pdb_id_same_pdb_self_match_count": len(pdb_self_overlap),
+        "pdb_id_external_non1801_count": len(pdb_external_overlap),
+        "span_b_same_pdb_self_only_count": len(same_pdb_self_only),
+        "span_b_intra_1801_sibling_only_count": len(intra_1801_sibling_only),
+        "span_b_external_non1801_count": len(external_non1801_span_b),
+        "span_b_external_non1801_pdb_ids": sorted(external_non1801_span_b),
+        "span_b_total_non_prior_g4_union_count": len(
+            same_pdb_self_only
+            | intra_1801_sibling_only
+            | external_non1801_span_b
+        ),
+        "external_non1801_sample_hits": external_examples[:15],
+    }
+
+
 def build_stage2_2_evidence(
     paths: EnginePaths | None = None,
     *,
@@ -6094,13 +6229,23 @@ def build_stage2_2_evidence(
     strict_scope = full_chain_leakage["scopes"][SCOPE_STRICT]
     verified_scope = full_chain_leakage["scopes"][SCOPE_VERIFIED]
     combined_scope = full_chain_leakage["scopes"][SCOPE_COMBINED]
-    # Governing Protocol v2.1 full-chain & PDB channels use strict_current_g4_scope
-    # (prior_g4) ONLY with Span B. combined_protected_scope (which includes our
-    # own 2025 existing772/priority313 candidates) and global_pairwise/Span A/local
-    # are tracked separately as non-governing diagnostics/sensitivities.
+    # Primary governing tier enforces Protocol v2 §5.2 & §5.3 VERBATIM on
+    # strict_current_g4_scope (prior_g4 ONLY — no self-exclusion of 2025
+    # candidates):
+    #   - §5.2 full-chain Span B < 0.30 AND mandatory global_pairwise < 0.30
+    #   - §5.3 verbatim gapped binding-site identity < 0.40 (no extra coverage
+    #     filter)
+    #   - §5.4 strict ligand ECFP4 < 0.85 / exact SMILES, IK, PDB = 0 +
+    #     LIT-PCBA 1,565,523 rows
+    # Extended Span B + Stage 1.5 coverage rule and all other policy variants
+    # are rebuilt independently from scratch in policy_graph_rebuilds.
     _add_channel(
         "full_chain_span_b_strict_current_g4_scope",
         strict_scope["rejected_pdb_ids"][RULE_SPAN_B],
+    )
+    _add_channel(
+        "full_chain_global_pairwise_strict_current_g4_scope",
+        strict_scope["rejected_pdb_ids"]["global_pairwise"],
     )
     _add_channel(
         "pdb_id_overlap_strict_current_g4_scope",
@@ -6169,8 +6314,9 @@ def build_stage2_2_evidence(
     ]
     if verbose:
         print(
-            f"[stage2_2] eligibility funnel: pb_pass={len(pb_pdbs)} "
-            f"rejected_union={len(reject_union)} clean={len(clean_pdbs)}",
+            f"[stage2_2] eligibility funnel (strict Protocol v2 verbatim): "
+            f"pb_pass={len(pb_pdbs)} rejected_union={len(reject_union)} "
+            f"clean={len(clean_pdbs)}",
             flush=True,
         )
     # Verified-scope sensitivity funnel (does not alter governing clean set).
@@ -6186,6 +6332,9 @@ def build_stage2_2_evidence(
         verified_channels[name] = set(channels.get(name, set()))
     verified_channels["full_chain_span_b_verified_g4_scope"] = {
         str(v) for v in verified_scope["rejected_pdb_ids"][RULE_SPAN_B]
+    }
+    verified_channels["full_chain_global_pairwise_verified_g4_scope"] = {
+        str(v) for v in verified_scope["rejected_pdb_ids"]["global_pairwise"]
     }
     verified_channels["pdb_id_overlap_verified_g4_scope"] = {
         str(v)
@@ -6230,20 +6379,21 @@ def build_stage2_2_evidence(
     strict_clean_verified_clean = sorted(
         set(clean_pdbs) - verified_reject_union
     )
-    # ---- Post-eligibility final cluster recomputation ---------------------
+    # ---- Post-eligibility final cluster recomputation (PRIMARY: strict v2 verbatim) ----
     final_result = recompute_final_binding_chain_clusters(
         paths,
         clean_entries,
         candidate_universe,
         reference_bundle,
         force_search=force_search,
+        search_tag="final_bc_strict_v2_verbatim",
     )
     selected_rep_pdbs = [
         str(r["pdb_id"]) for r in final_result["representatives"]
     ]
     if verbose:
         print(
-            f"[stage2_2] final binding-chain clusters: "
+            f"[stage2_2] final binding-chain clusters (strict v2 verbatim): "
             f"K_realized={final_result['K_realized']}",
             flush=True,
         )
@@ -6277,46 +6427,285 @@ def build_stage2_2_evidence(
             f"P5b span_b={cross_audit['P5b']['sequence_forward_candidate_to_train']['candidate_hit_counts']['span_b']}",
             flush=True,
         )
-    # Sensitivity analysis over clean_pdbs & final clusters (strict prior_g4).
-    clean_set = set(clean_pdbs)
-    final_cluster_by_pdb = final_result["structure_final_cluster_by_pdb"]
+    # ---- P1-04: Non-prior_g4 protected pool self vs sibling vs external separation ----
+    non_prior_g4_separation = analyze_non_prior_g4_protected_pool_separation(
+        pb_pdbs,
+        manifest,
+        candidate_universe,
+        reference_bundle,
+        search_results["span_hits"],
+    )
+    # ---- P1-02: Independent post-eligibility graph rebuilds across ALL policy tiers ----
+    # Common fail-closed base gates shared by every strict_current_g4_scope tier.
+    base_non_seq_site_reject: set[str] = set()
+    for base_key in (
+        "binding_chain_attribution_unknown",
+        "manifest_structural_or_ligand_metadata_revalidation",
+        "polymer_chain_sequences_missing",
+        "pdb_id_overlap_strict_current_g4_scope",
+        "ligand_parse_failed",
+        "ligand_exact_smiles_or_inchikey_strict_current_g4_scope",
+        "ligand_ecfp4_ge_0.85_strict_current_g4_scope",
+        "binding_site_sequence_missing",
+        "lit_pcba_ligand_overlap",
+    ):
+        base_non_seq_site_reject |= set(channels.get(base_key, set()))
+    site_verbatim_reject = {
+        str(p)
+        for p in site_leakage["counts"]["rejected_union_pdb_ids"]
+        if str(p) in pb_set
+    }
+    site_stage15_cov_reject = {
+        str(p)
+        for p in site_leakage["counts"][
+            "stage15_coverage_sensitivity_union_pdb_ids"
+        ]
+        if str(p) in pb_set
+    }
+    span_b_rej = {
+        str(p)
+        for p in strict_scope["rejected_pdb_ids"][RULE_SPAN_B]
+        if str(p) in pb_set
+    }
+    global_pw_rej = {
+        str(p)
+        for p in strict_scope["rejected_pdb_ids"]["global_pairwise"]
+        if str(p) in pb_set
+    }
+    span_a_rej = {
+        str(p)
+        for p in strict_scope["rejected_pdb_ids"][RULE_SPAN_A]
+        if str(p) in pb_set
+    }
+    local_rej = {
+        str(p)
+        for p in strict_scope["rejected_pdb_ids"][RULE_LOCAL]
+        if str(p) in pb_set
+    }
+    ext_non1801_rej = {
+        str(p)
+        for p in non_prior_g4_separation["span_b_external_non1801_pdb_ids"]
+        if str(p) in pb_set
+    }
 
-    def _sensitivity_impact(extra_reject_pdbs: Iterable[str]) -> dict[str, Any]:
-        extra = {str(p) for p in extra_reject_pdbs if str(p) in pb_set}
-        clean_removed = sorted(clean_set & extra)
-        clean_remaining = sorted(clean_set - extra)
-        remaining_clusters = sorted(
-            {
-                final_cluster_by_pdb[p]
-                for p in clean_remaining
-                if p in final_cluster_by_pdb
-            }
-        )
-        return {
-            "pb_rejected_count": len(extra),
-            "additional_clean_rejected_count": len(clean_removed),
-            "clean_remaining_count": len(clean_remaining),
-            "final_clusters_remaining_count": len(remaining_clusters),
+    policy_definitions: list[tuple[str, str, str, set[str]]] = [
+        (
+            "strict_protocol_v2_verbatim",
+            "GOVERNING_PROTOCOL_V2_VERBATIM",
+            "Span B < 0.30 + Global Pairwise < 0.30 (§5.2) + Verbatim Gapped Site < 0.40 (§5.3)",
+            base_non_seq_site_reject
+            | span_b_rej
+            | global_pw_rej
+            | site_verbatim_reject,
+        ),
+        (
+            "global_pairwise_plus_stage15_site_cov",
+            "SENSITIVITY_STAGE15_SITE_COVERAGE",
+            "Span B < 0.30 + Global Pairwise < 0.30 (§5.2) + Stage 1.5 Coverage Site < 0.40",
+            base_non_seq_site_reject
+            | span_b_rej
+            | global_pw_rej
+            | site_stage15_cov_reject,
+        ),
+        (
+            "span_b_plus_verbatim_site",
+            "SENSITIVITY_NO_GLOBAL_PAIRWISE",
+            "Span B < 0.30 (omits §5.2 Global Pairwise) + Verbatim Gapped Site < 0.40 (§5.3)",
+            base_non_seq_site_reject | span_b_rej | site_verbatim_reject,
+        ),
+        (
+            "span_b_plus_stage15_site_cov",
+            "EXTENDED_EXPLORATORY_REQUIRES_PROTOCOL_AMENDMENT",
+            "Span B < 0.30 + Stage 1.5 Coverage Site < 0.40 (post-hoc relaxed vs §5.2/§5.3; requires owner amendment)",
+            base_non_seq_site_reject | span_b_rej | site_stage15_cov_reject,
+        ),
+        (
+            "span_a_plus_stage15_site_cov",
+            "SENSITIVITY_SPAN_A_STAGE15_SITE",
+            "Span A < 0.30 + Stage 1.5 Coverage Site < 0.40",
+            base_non_seq_site_reject | span_a_rej | site_stage15_cov_reject,
+        ),
+        (
+            "span_a_and_global_plus_verbatim_site",
+            "SENSITIVITY_STRICTER_SPAN_A_AND_GLOBAL_VERBATIM",
+            "Span A < 0.30 + Global Pairwise < 0.30 + Verbatim Gapped Site < 0.40",
+            base_non_seq_site_reject
+            | span_a_rej
+            | global_pw_rej
+            | site_verbatim_reject,
+        ),
+        (
+            "local_strict_plus_verbatim_site",
+            "SENSITIVITY_EXTREME_LOCAL_STRICT",
+            "Local Strict < 0.30 (unrestricted coverage) + Verbatim Gapped Site < 0.40",
+            base_non_seq_site_reject | local_rej | site_verbatim_reject,
+        ),
+        (
+            "strict_protocol_v2_verbatim_excl_external_non1801",
+            "DIAGNOSTIC_P1_04_EXCL_UNSEALED_EXTERNAL_DISCOVERY",
+            "Strict Protocol v2 Verbatim + additionally excluding non-1801 existing772/priority313 Span B hits",
+            base_non_seq_site_reject
+            | span_b_rej
+            | global_pw_rej
+            | site_verbatim_reject
+            | ext_non1801_rej,
+        ),
+    ]
+
+    policy_raw_results: dict[str, dict[str, Any]] = {}
+    for policy_id, _tier, _desc, rej_set in policy_definitions:
+        pol_clean_pdbs = sorted(pb_set - rej_set)
+        if policy_id == "strict_protocol_v2_verbatim":
+            rebuilt = final_result
+        else:
+            pol_entries = [w2_detail["entries"][p] for p in pol_clean_pdbs]
+            rebuilt = recompute_final_binding_chain_clusters(
+                paths,
+                pol_entries,
+                candidate_universe,
+                reference_bundle,
+                force_search=force_search,
+                search_tag=f"final_bc_{policy_id}",
+            )
+        policy_raw_results[policy_id] = {
+            "clean_pdbs": pol_clean_pdbs,
+            "rejected_count": len(rej_set),
+            "rebuilt": rebuilt,
         }
 
-    full_chain_rule_sensitivities = {
-        "global_pairwise_ge_0.30_strict_prior_g4": _sensitivity_impact(
-            strict_scope["rejected_pdb_ids"]["global_pairwise"]
+    # Reference baseline cluster map from extended Span B + Stage 1.5 coverage
+    # to quantify stale-survival vs true-graph-rebuild delta (P1-02).
+    ext_baseline_cluster_by_pdb = policy_raw_results[
+        "span_b_plus_stage15_site_cov"
+    ]["rebuilt"]["structure_final_cluster_by_pdb"]
+    ext_baseline_rep_pdbs = {
+        str(r["pdb_id"])
+        for r in policy_raw_results["span_b_plus_stage15_site_cov"][
+            "rebuilt"
+        ]["representatives"]
+    }
+
+    policy_graph_rebuilds: dict[str, dict[str, Any]] = {}
+    for policy_id, tier, desc, _rej_set in policy_definitions:
+        raw = policy_raw_results[policy_id]
+        rebuilt = raw["rebuilt"]
+        pol_clean = raw["clean_pdbs"]
+        pol_clean_set = set(pol_clean)
+        stale_clusters = {
+            ext_baseline_cluster_by_pdb[p]
+            for p in pol_clean
+            if p in ext_baseline_cluster_by_pdb
+        }
+        pol_lock1 = classify_lock1_with_contract(
+            int(rebuilt["K_realized"]), paths
+        )
+        policy_graph_rebuilds[policy_id] = {
+            "tier": tier,
+            "description": desc,
+            "independent_graph_rebuilt": True,
+            "pb_rejected_union_count": raw["rejected_count"],
+            "clean_structure_count": len(pol_clean),
+            "rebuilt_K_realized": int(rebuilt["K_realized"]),
+            "stale_cluster_survival_vs_extended_span_b": len(stale_clusters),
+            "graph_rebuild_vs_stale_delta": (
+                int(rebuilt["K_realized"]) - len(stale_clusters)
+            ),
+            "extended_span_b_reps_surviving_count": len(
+                ext_baseline_rep_pdbs & pol_clean_set
+            ),
+            "reference_linked_final_cluster_count": int(
+                rebuilt["reference_linked_final_cluster_count"]
+            ),
+            "reference_linked_excluded_count": len(
+                rebuilt["reference_linked_excluded_pdb_ids"]
+            ),
+            "final_unknown_count": len(rebuilt["final_unknown_pdb_ids"]),
+            "lock1_status": pol_lock1["status"],
+            "lock1_sealing_allowed": bool(pol_lock1["lock1_sealing_allowed"]),
+            "meets_hard_min_100": int(rebuilt["K_realized"]) >= 100,
+            "meets_target_150": int(rebuilt["K_realized"]) >= 150,
+            "representative_pdb_ids": sorted(
+                str(r["pdb_id"]) for r in rebuilt["representatives"]
+            ),
+        }
+
+    # Explicit nested overlap between two recommended tiers (Strict Verbatim vs Extended Span B).
+    strict_v2_clean_set = set(
+        policy_raw_results["strict_protocol_v2_verbatim"]["clean_pdbs"]
+    )
+    extended_sb_clean_set = set(
+        policy_raw_results["span_b_plus_stage15_site_cov"]["clean_pdbs"]
+    )
+    strict_v2_rep_set = set(
+        policy_graph_rebuilds["strict_protocol_v2_verbatim"][
+            "representative_pdb_ids"
+        ]
+    )
+    extended_sb_rep_set = set(
+        policy_graph_rebuilds["span_b_plus_stage15_site_cov"][
+            "representative_pdb_ids"
+        ]
+    )
+    two_tier_overlap = {
+        "strict_verbatim_is_subset_of_extended_span_b": bool(
+            strict_v2_clean_set <= extended_sb_clean_set
         ),
-        "span_a_ge_0.30_strict_prior_g4": _sensitivity_impact(
-            strict_scope["rejected_pdb_ids"][RULE_SPAN_A]
+        "strict_verbatim_clean_count": len(strict_v2_clean_set),
+        "extended_span_b_clean_count": len(extended_sb_clean_set),
+        "shared_clean_structures_count": len(
+            strict_v2_clean_set & extended_sb_clean_set
         ),
-        "local_strict_ge_0.30_strict_prior_g4": _sensitivity_impact(
-            strict_scope["rejected_pdb_ids"][RULE_LOCAL]
+        "strict_verbatim_rebuilt_K": policy_graph_rebuilds[
+            "strict_protocol_v2_verbatim"
+        ]["rebuilt_K_realized"],
+        "extended_span_b_rebuilt_K": policy_graph_rebuilds[
+            "span_b_plus_stage15_site_cov"
+        ]["rebuilt_K_realized"],
+        "shared_representative_pdb_count": len(
+            strict_v2_rep_set & extended_sb_rep_set
+        ),
+        "note": (
+            "The strict Protocol v2 verbatim pool is strictly nested inside "
+            "the extended Span B + Stage 1.5 coverage pool; the two tiers "
+            "overlap and are NOT independent cohorts."
         ),
     }
+
+    # Backwards-compatible summary dict reflecting exact rebuilt cluster counts.
+    full_chain_rule_sensitivities = {
+        "global_pairwise_ge_0.30_strict_prior_g4": {
+            "pb_rejected_count": len(global_pw_rej),
+            "clean_remaining_count": policy_graph_rebuilds[
+                "global_pairwise_plus_stage15_site_cov"
+            ]["clean_structure_count"],
+            "final_clusters_remaining_count": policy_graph_rebuilds[
+                "global_pairwise_plus_stage15_site_cov"
+            ]["rebuilt_K_realized"],
+            "independent_graph_rebuilt": True,
+        },
+        "span_a_ge_0.30_strict_prior_g4": {
+            "pb_rejected_count": len(span_a_rej),
+            "clean_remaining_count": policy_graph_rebuilds[
+                "span_a_plus_stage15_site_cov"
+            ]["clean_structure_count"],
+            "final_clusters_remaining_count": policy_graph_rebuilds[
+                "span_a_plus_stage15_site_cov"
+            ]["rebuilt_K_realized"],
+            "independent_graph_rebuilt": True,
+        },
+        "local_strict_ge_0.30_strict_prior_g4": {
+            "pb_rejected_count": len(local_rej),
+            "clean_remaining_count": policy_graph_rebuilds[
+                "local_strict_plus_verbatim_site"
+            ]["clean_structure_count"],
+            "final_clusters_remaining_count": policy_graph_rebuilds[
+                "local_strict_plus_verbatim_site"
+            ]["rebuilt_K_realized"],
+            "independent_graph_rebuilt": True,
+        },
+    }
     combined_protected_self_overlap_diagnostic = {
-        "note": (
-            "Non-governing diagnostic only: protected_combined_scope includes "
-            "existing772 and priority313 (which are 2025 subsets of the 1,801 "
-            "Option A population) and MUST NOT be applied as governing exclusions "
-            "to avoid self-excluding our own candidates."
-        ),
+        **non_prior_g4_separation,
         "pb_pdb_id_overlap_count": len(
             set(combined_scope["rejected_pdb_ids"]["pdb_id_overlap"]) & pb_set
         ),
@@ -6829,9 +7218,12 @@ def build_stage2_2_evidence(
                 ),
             },
             "full_chain_rule_sensitivities": full_chain_rule_sensitivities,
+            "policy_graph_rebuilds": policy_graph_rebuilds,
+            "two_tier_overlap": two_tier_overlap,
             "combined_protected_self_overlap_diagnostic": (
                 combined_protected_self_overlap_diagnostic
             ),
+            "governing_policy_id": "strict_protocol_v2_verbatim",
             "clean_equals_pb_minus_rejected_union": bool(
                 len(clean_pdbs) == len(pb_pdbs) - len(reject_union)
             ),
@@ -6994,18 +7386,24 @@ def render_stage2_2_markdown(evidence: Mapping[str, Any]) -> str:
         "## 3. Eligibility funnel and denominator conservation",
         "",
         f"- PB-passing: **{funnel['pb_pass_count']:,}**",
+        f"- Governing policy (`{funnel['governing_policy_id']}`): Span B `< 0.30` + Global Pairwise `< 0.30` (§5.2) + Verbatim Gapped Site `< 0.40` (§5.3)",
         f"- Governing rejected union: **{funnel['governing_rejected_union_count']:,}**",
-        f"- Clean eligible Stage 2.2 pool: **{funnel['clean_eligible_count']:,}**",
+        f"- Clean eligible Stage 2.2 pool (strict Protocol v2 verbatim): **{funnel['clean_eligible_count']:,}**",
         f"- Verified-scope sensitivity clean among PB: "
         f"**{funnel['verified_scope_sensitivity']['verified_clean_among_pb_count']:,}** "
         f"(strict-clean also verified-clean: "
         f"**{funnel['verified_scope_sensitivity']['strict_clean_also_verified_clean_count']:,}**)",
-        f"- Stricter full-chain sensitivities (remaining clean / final clusters): "
-        f"global pairwise **{funnel['full_chain_rule_sensitivities']['global_pairwise_ge_0.30_strict_prior_g4']['clean_remaining_count']:,} / {funnel['full_chain_rule_sensitivities']['global_pairwise_ge_0.30_strict_prior_g4']['final_clusters_remaining_count']:,}**, "
-        f"Span A **{funnel['full_chain_rule_sensitivities']['span_a_ge_0.30_strict_prior_g4']['clean_remaining_count']:,} / {funnel['full_chain_rule_sensitivities']['span_a_ge_0.30_strict_prior_g4']['final_clusters_remaining_count']:,}**, "
-        f"local strict **{funnel['full_chain_rule_sensitivities']['local_strict_ge_0.30_strict_prior_g4']['clean_remaining_count']:,} / {funnel['full_chain_rule_sensitivities']['local_strict_ge_0.30_strict_prior_g4']['final_clusters_remaining_count']:,}**.",
         f"- All denominator conservation assertions: "
         f"`{w2['conservation']['all_conservation_checks_pass']}`",
+        "",
+        "### Independent Post-Eligibility Graph Rebuild Matrix (All 8 Policy Tiers)",
+        "",
+        "| Policy Tier | Clean | Rebuilt K_realized | Stale Survival | Graph Δ | Lock-1 Status |",
+        "|---|---:|---:|---:|---:|---|",
+        *[
+            f"| `{pid}` | {pblk['clean_structure_count']:,} | **{pblk['rebuilt_K_realized']:,}** | {pblk['stale_cluster_survival_vs_extended_span_b']:,} | {pblk['graph_rebuild_vs_stale_delta']:+d} | `{pblk['lock1_status']}` |"
+            for pid, pblk in funnel["policy_graph_rebuilds"].items()
+        ],
         "",
         "## 4. Post-eligibility independent binding-chain clusters",
         "",
