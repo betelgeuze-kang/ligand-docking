@@ -1,7 +1,7 @@
 # Step 11 Stage 2.2.1 · Integrated Eligibility Audit & Central Verification Summary
 
 - **Schema:** `betelgeuze.step11_stage2_2_eligibility_summary/1.1.0`
-- **Generated (UTC):** `2026-12-27T06:30:55.573071Z`
+- **Generated (UTC):** `2026-12-27T07:28:02.896529Z`
 - **Status:** `COMPLETED_NON_SEALING`
 - **Protocol v2.1 SHA-256:** `0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8`
 - **Parent Protocol v2 SHA-256:** `fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1`
@@ -56,4 +56,4 @@ Every row below removes that policy's rejected structures FIRST and rebuilds the
 
 ## 5. Central Independent Verification Checks
 
-- All **22 / 22** cross-worker provenance, denominator conservation, Protocol v2 verbatim compliance, 8-tier independent graph rebuild, Stage 2.1 forecast non-null validation, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.
+- All **51 / 51** cross-worker provenance, denominator conservation, Protocol v2 verbatim compliance, 8-tier independent graph rebuild, Stage 2.1 forecast non-null validation, v1/v2 immutability, Zero-Torch, and non-sealing checks: **PASS**.

@@ -1,7 +1,7 @@
 # Step 11 Stage 2.2 · W3 Leakage, Binding-Chain Attribution & Final Cluster Engine
 
 - **Schema:** `betelgeuze.step11_stage2_2_leakage_and_attribution/1.0.0`
-- **Generated (UTC):** `2026-12-27T06:28:34.359067Z`
+- **Generated (UTC):** `2026-12-27T07:28:02.000267Z`
 - **Status:** `COMPLETED`
 - **Guards:** `locked_v1_exists=False`, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`, `G4_STATUS=BLOCKED`, `G6_STATUS=BLOCKED`
 - **Claim flags:** all five `False`.
@@ -56,6 +56,7 @@
 
 - **Status:** `HARD_MIN_MET_TARGET_NOT_MET`
 - **N = 101** (hard min `100`, target `150`), `lock1_sealing_allowed = False`, `requires_protocol_amendment_with_new_digest = True`.
+- **Governing protocol contract:** Protocol v2.1 amendment `0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8` (`protocol_sha256 = 0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8`, `protocol_version = 2.1.0-draft-amendment`); parent Protocol v2 lineage `fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1`.
 - `locked_v1_exists = False`, `vault_sealed = False`, `STAGE2_TRAINING_AUTHORIZED = False`, all five claim flags `False`, `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`.
 
 ## 6. Bidirectional P4/P5b clean-training-corpus cross-leakage audit

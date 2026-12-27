@@ -17,6 +17,12 @@ SUMMARY_MODULE_PATH = (
     / "step11_stage2_2_eligibility_summary.py"
 )
 EVIDENCE_DIR = REPO_ROOT / "benchmarks" / "docking_search_v2" / "evidence"
+W1_CONTRACT_JSON = EVIDENCE_DIR / "step11_stage2_2_w1_protocol_v2_1_contract.json"
+W2_AUDIT_JSON = EVIDENCE_DIR / "step11_stage2_2_w2_structural_pb_audit.json"
+W3_LEAKAGE_JSON = (
+    EVIDENCE_DIR / "step11_stage2_2_w3_leakage_and_attribution.json"
+)
+OPTION_A_JSON = EVIDENCE_DIR / "step11_stage2_1_option_a.json"
 
 
 def _load_summary_module():
@@ -27,6 +33,15 @@ def _load_summary_module():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _write_json(path: Path, payload: dict) -> Path:
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def test_stage2_2_central_summary_builds_and_passes_all_checks(tmp_path):
@@ -148,3 +163,179 @@ def test_stage2_2_zero_torch_import_isolation():
     mod = _load_summary_module()
     assert mod.SCHEMA_ID == "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0"
     assert "torch" not in sys.modules
+
+
+# ---------------------------------------------------------------------------
+# P0-03 adversarial tamper counterexamples (all must fail closed)
+# ---------------------------------------------------------------------------
+
+
+def test_tamper_duplicate_representative_pdb_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+
+    # Counterexample #1a: all 101 primary representatives share one PDB ID.
+    mutated = _read_json(W3_LEAKAGE_JSON)
+    reps = mutated["final_independent_binding_chain_clusters"][
+        "representatives"
+    ]
+    first_pdb = reps[0]["pdb_id"]
+    for rep in reps:
+        rep["pdb_id"] = first_pdb
+    assert len({rep["pdb_id"] for rep in reps}) == 1
+    bad_w3 = _write_json(tmp_path / "w3_duplicate_primary_reps.json", mutated)
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_w3, vault_root=vault
+        )
+
+    # Counterexample #1b: duplicate representative IDs in a policy tier.
+    mutated_tier = _read_json(W3_LEAKAGE_JSON)
+    tier = mutated_tier["eligibility_funnel"]["policy_graph_rebuilds"][
+        "strict_protocol_v2_verbatim"
+    ]
+    tier["representative_pdb_ids"] = [tier["representative_pdb_ids"][0]] * len(
+        tier["representative_pdb_ids"]
+    )
+    bad_w3_tier = _write_json(
+        tmp_path / "w3_duplicate_tier_reps.json", mutated_tier
+    )
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_w3_tier, vault_root=vault
+        )
+
+
+def test_tamper_wiped_global_pairwise_ids_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+
+    # Counterexample #2a: wipe the governing channel ID list only.
+    mutated_channel = _read_json(W3_LEAKAGE_JSON)
+    mutated_channel["eligibility_funnel"][
+        "governing_channel_rejected_pdb_ids"
+    ]["full_chain_global_pairwise_strict_current_g4_scope"] = []
+    bad_channel = _write_json(
+        tmp_path / "w3_wiped_channel_global.json", mutated_channel
+    )
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_channel, vault_root=vault
+        )
+
+    # Counterexample #2b: wipe the strict-scope rejected global_pairwise list.
+    mutated_scope = _read_json(W3_LEAKAGE_JSON)
+    mutated_scope["full_chain_sequence_leakage"]["scopes"][
+        "strict_current_g4_scope"
+    ]["rejected_pdb_ids"]["global_pairwise"] = []
+    bad_scope = _write_json(
+        tmp_path / "w3_wiped_scope_global.json", mutated_scope
+    )
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_scope, vault_root=vault
+        )
+
+
+def test_tamper_lock1_status_for_k101_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+
+    # Counterexample #3a: mutate primary Lock-1 status for K=101.
+    mutated_primary = _read_json(W3_LEAKAGE_JSON)
+    mutated_primary["lock1_classification"]["status"] = (
+        "TARGET_MET_PENDING_OTHER_GATES"
+    )
+    bad_primary = _write_json(
+        tmp_path / "w3_bad_lock1_primary.json", mutated_primary
+    )
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_primary, vault_root=vault
+        )
+
+    # Counterexample #3b: mutate the strict tier K=101 tier Lock-1 status.
+    mutated_tier = _read_json(W3_LEAKAGE_JSON)
+    mutated_tier["eligibility_funnel"]["policy_graph_rebuilds"][
+        "strict_protocol_v2_verbatim"
+    ]["lock1_status"] = "TARGET_MET_PENDING_OTHER_GATES"
+    bad_tier = _write_json(tmp_path / "w3_bad_lock1_tier.json", mutated_tier)
+    with pytest.raises(RuntimeError):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_tier, vault_root=vault
+        )
+
+
+def test_tamper_w3_contract_hash_zeros_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+    mutations = (
+        ("protocol_sha256", "lock1_protocol_sha256"),
+        ("protocol_v2_1_sha256", "lock1_protocol_v2_1"),
+    )
+    for field, name in mutations:
+        mutated = _read_json(W3_LEAKAGE_JSON)
+        mutated["lock1_classification"][field] = "0" * 64
+        bad_w3 = _write_json(tmp_path / f"w3_zero_{name}.json", mutated)
+        with pytest.raises(RuntimeError):
+            mod.build_stage2_2_summary(
+                w3_leakage_path=bad_w3, vault_root=vault
+            )
+
+
+def test_tamper_w1_v2_1_contract_hash_zeros_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+    mutations = (
+        ("protocol_v2_1_sha256", "v2_1_sha"),
+        ("parent_protocol_v2_sha256", "parent_v2_sha"),
+    )
+    for field, name in mutations:
+        mutated = _read_json(W1_CONTRACT_JSON)
+        mutated[field] = "0" * 64
+        bad_w1 = _write_json(tmp_path / f"w1_zero_{name}.json", mutated)
+        with pytest.raises(RuntimeError):
+            mod.build_stage2_2_summary(
+                w1_contract_path=bad_w1, vault_root=vault
+            )
+
+
+def test_tamper_stage2_1_probability_170_percent_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    mutated = _read_json(OPTION_A_JSON)
+    mutated["windows"]["2015_2026_snapshot"]["historical_rho_sensitivity"][
+        "prob_ge_150"
+    ] = 1.70
+    bad_option_a = _write_json(tmp_path / "option_a_prob_170.json", mutated)
+    with pytest.raises(RuntimeError, match="prob_ge_150"):
+        mod.build_stage2_2_summary(
+            option_a_path=bad_option_a,
+            vault_root=tmp_path / "nonexistent_vault",
+        )
+
+
+def test_tamper_local_detail_sha256_mismatch_fails_closed(tmp_path):
+    mod = _load_summary_module()
+    vault = tmp_path / "nonexistent_vault"
+
+    fake_w2_detail = tmp_path / "fake_w2_detail.json"
+    fake_w2_detail.write_text("tampered w2 local detail", encoding="utf-8")
+    mutated_w2 = _read_json(W2_AUDIT_JSON)
+    mutated_w2["persistent_detail"]["path"] = str(fake_w2_detail)
+    bad_w2 = _write_json(tmp_path / "w2_bad_local_detail.json", mutated_w2)
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        mod.build_stage2_2_summary(
+            w2_audit_path=bad_w2, vault_root=vault
+        )
+
+    fake_w3_detail = tmp_path / "fake_w3_detail.json"
+    fake_w3_detail.write_text("tampered w3 local detail", encoding="utf-8")
+    mutated_w3 = _read_json(W3_LEAKAGE_JSON)
+    mutated_w3["input_provenance"]["full_candidate_detail"]["path"] = str(
+        fake_w3_detail
+    )
+    bad_w3 = _write_json(tmp_path / "w3_bad_local_detail.json", mutated_w3)
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        mod.build_stage2_2_summary(
+            w3_leakage_path=bad_w3, vault_root=vault
+        )

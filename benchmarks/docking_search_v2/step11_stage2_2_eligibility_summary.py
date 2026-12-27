@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import math
 import sys
@@ -44,6 +45,9 @@ DEFAULT_W1_FREEZE_PATH = _EVIDENCE_DIR / "step11_stage2_2_w1_population_freeze.j
 DEFAULT_W2_AUDIT_PATH = _EVIDENCE_DIR / "step11_stage2_2_w2_structural_pb_audit.json"
 DEFAULT_W3_LEAKAGE_PATH = _EVIDENCE_DIR / "step11_stage2_2_w3_leakage_and_attribution.json"
 DEFAULT_OPTION_A_PATH = _EVIDENCE_DIR / "step11_stage2_1_option_a.json"
+DEFAULT_PARENT_CONTRACT_PATH = (
+    _EVIDENCE_DIR / "step11_stage2_sealed_r5_protocol_v2_contract.json"
+)
 DEFAULT_SUMMARY_JSON = _EVIDENCE_DIR / "step11_stage2_2_eligibility_summary.json"
 DEFAULT_SUMMARY_MD = _EVIDENCE_DIR / "step11_stage2_2_eligibility_summary.md"
 
@@ -56,6 +60,12 @@ EXPECTED_V1_PREREG_SHA256 = (
 )
 EXPECTED_V2_PREREG_SHA256 = (
     "2654269a6fe06a42503c4c4d9993042898239c9c5483706500d1cf0af7740cba"
+)
+EXPECTED_PROTOCOL_V2_1_SHA256 = (
+    "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8"
+)
+EXPECTED_PARENT_PROTOCOL_V2_SHA256 = (
+    "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
 )
 DEFAULT_VAULT_ROOT = Path("/home/betelgeuze/.betelgeuze/sealed_r5_vault")
 
@@ -78,6 +88,19 @@ REQUIRED_POLICY_IDS = (
     "strict_protocol_v2_verbatim_excl_external_non1801",
 )
 
+BASE_POLICY_CHANNEL_KEYS = (
+    "binding_chain_attribution_unknown",
+    "manifest_structural_or_ligand_metadata_revalidation",
+    "polymer_chain_sequences_missing",
+    "pdb_id_overlap_strict_current_g4_scope",
+    "ligand_parse_failed",
+    "ligand_exact_smiles_or_inchikey_strict_current_g4_scope",
+    "ligand_ecfp4_ge_0.85_strict_current_g4_scope",
+    "binding_site_sequence_missing",
+    "lit_pcba_ligand_overlap",
+)
+PROTOCOL_V2_1_VERSION = "2.1.0-draft-amendment"
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -94,10 +117,208 @@ def read_json(path: Path) -> dict[str, Any]:
     return data
 
 
+def _display_repo_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(_REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
 def _verify_all_true(checks: Mapping[str, bool], label: str) -> None:
     failed = [key for key, value in checks.items() if not value]
     if failed:
         raise RuntimeError(f"{label} failed: {failed}")
+
+
+def _expected_lock1_status(
+    k: int, hard_min: int = 100, target: int = 150
+) -> str:
+    """Independent 3-state Lock-1 cluster-count classification."""
+
+    if isinstance(k, bool) or not isinstance(k, int) or k < 0:
+        raise RuntimeError(f"Invalid independent cluster count: {k!r}")
+    if k < hard_min:
+        return "BLOCKED_HARD_MIN_NOT_MET"
+    if k < target:
+        return "HARD_MIN_MET_TARGET_NOT_MET"
+    return "TARGET_MET_PENDING_OTHER_GATES"
+
+
+def _import_benchmark_module(module_name: str) -> Any:
+    module_dir = str(_MODULE_DIR)
+    if module_dir not in sys.path:
+        sys.path.insert(0, module_dir)
+    return importlib.import_module(module_name)
+
+
+def _verify_protocol_contracts(
+    w1_contract: Mapping[str, Any],
+    parent_contract_path: Path,
+) -> dict[str, Any]:
+    """Cryptographically re-validate Protocol v2.1 and parent v2 lineage."""
+
+    try:
+        amendment = _import_benchmark_module(
+            "step11_sealed_r5_protocol_v2_1_amendment"
+        )
+        parent_mod = _import_benchmark_module(
+            "step11_sealed_r5_protocol_v2_contract"
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Unable to import canonical protocol contract modules: {exc}"
+        ) from exc
+    try:
+        w1_validation = amendment.validate_protocol_v2_1_amendment(
+            w1_contract
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"W1 Protocol v2.1 contract validation error: {exc}"
+        ) from exc
+    if not (
+        w1_validation.get("valid") is True
+        and w1_validation.get("digest_verified") is True
+    ):
+        raise RuntimeError(
+            "W1 Protocol v2.1 contract canonical validation failed: "
+            f"{w1_validation.get('errors')}"
+        )
+    if (
+        w1_contract.get("protocol_v2_1_sha256")
+        != EXPECTED_PROTOCOL_V2_1_SHA256
+    ):
+        raise RuntimeError(
+            "W1 Protocol v2.1 digest does not match canonical digest"
+        )
+    if not parent_contract_path.is_file():
+        raise RuntimeError(
+            f"Parent Protocol v2 contract evidence missing: "
+            f"{parent_contract_path}"
+        )
+    try:
+        parent_contract = read_json(parent_contract_path)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Unable to read parent Protocol v2 contract: {exc}"
+        ) from exc
+    try:
+        parent_validation = parent_mod.validate_protocol_v2_contract(
+            parent_contract
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Parent Protocol v2 contract validation error: {exc}"
+        ) from exc
+    if not (
+        parent_validation.get("valid") is True
+        and parent_validation.get("digest_verified") is True
+    ):
+        raise RuntimeError(
+            "Parent Protocol v2 contract canonical validation failed: "
+            f"{parent_validation.get('errors')}"
+        )
+    parent_sha = str(parent_contract.get("protocol_sha256"))
+    if parent_sha != EXPECTED_PARENT_PROTOCOL_V2_SHA256:
+        raise RuntimeError(
+            "Parent Protocol v2 digest does not match canonical digest"
+        )
+    if w1_contract.get("parent_protocol_v2_sha256") != parent_sha:
+        raise RuntimeError(
+            "W1 Protocol v2.1 parent lineage digest mismatch: "
+            f"{w1_contract.get('parent_protocol_v2_sha256')!r} != "
+            f"{parent_sha!r}"
+        )
+    parent_file_sha = sha256_file(parent_contract_path)
+    if (
+        w1_contract.get("parent_protocol_v2_contract_file_sha256")
+        != parent_file_sha
+    ):
+        raise RuntimeError(
+            "W1 Protocol v2.1 parent contract file SHA-256 mismatch"
+        )
+    return {
+        "amendment_module": amendment,
+        "parent_module": parent_mod,
+        "parent_contract": parent_contract,
+        "w1_validation": w1_validation,
+        "parent_validation": parent_validation,
+    }
+
+
+def _verify_local_detail_file(
+    label: str,
+    raw_path: Any,
+    expected_sha: Any,
+    *,
+    require_local: bool,
+) -> str:
+    if not isinstance(raw_path, str) or not raw_path:
+        if require_local:
+            raise RuntimeError(
+                f"Required local {label} path missing from evidence"
+            )
+        return "skipped_absent"
+    path = Path(raw_path)
+    if not path.is_file():
+        if require_local:
+            raise RuntimeError(
+                f"Required local {label} file missing: {path}"
+            )
+        return "skipped_absent"
+    actual_sha = sha256_file(path)
+    if not isinstance(expected_sha, str) or actual_sha != expected_sha:
+        raise RuntimeError(
+            f"Local {label} SHA-256 mismatch at {path}: "
+            f"expected={expected_sha!r} actual={actual_sha!r}"
+        )
+    return "verified"
+
+
+def _verify_local_detail_files(
+    w2_audit: Mapping[str, Any],
+    w3_leakage: Mapping[str, Any],
+    *,
+    require_local: bool,
+) -> dict[str, Any]:
+    status: dict[str, str] = {}
+    w3_prov = w3_leakage.get("input_provenance") or {}
+    manifest = w3_prov.get("manifest") or {}
+    status["frozen_population_manifest"] = _verify_local_detail_file(
+        "frozen_population_manifest",
+        manifest.get("path"),
+        manifest.get("sha256"),
+        require_local=require_local,
+    )
+    w2_detail = w2_audit.get("persistent_detail") or {}
+    status["w2_persistent_detail"] = _verify_local_detail_file(
+        "w2_persistent_detail",
+        w2_detail.get("path"),
+        w2_detail.get("sha256"),
+        require_local=require_local,
+    )
+    w3_detail = w3_prov.get("full_candidate_detail")
+    if isinstance(w3_detail, Mapping):
+        status["w3_full_candidate_detail"] = _verify_local_detail_file(
+            "w3_full_candidate_detail",
+            w3_detail.get("path"),
+            w3_detail.get("sha256"),
+            require_local=require_local,
+        )
+    else:
+        if require_local:
+            raise RuntimeError(
+                "Required local W3 full_candidate_detail metadata missing"
+            )
+        status["w3_full_candidate_detail"] = "skipped_absent"
+    if all(value == "verified" for value in status.values()):
+        overall = "verified_local_files"
+    else:
+        overall = "skipped_ci_absent"
+    return {
+        "local_detail_file_status": status,
+        "local_detail_files_verified": overall,
+    }
 
 
 def _extract_stage2_1_forecast(
@@ -120,18 +341,50 @@ def _extract_stage2_1_forecast(
         raise RuntimeError(
             "Stage 2.1 Option A JSON missing historical_rho_sensitivity"
         )
-    expected_k = float(emp["expected_k"])
-    pi_95 = [int(emp["pi_95"][0]), int(emp["pi_95"][1])]
-    prob_ge_100 = float(emp["prob_ge_100"])
-    prob_ge_150 = float(emp["prob_ge_150"])
+    raw_pi_95 = emp.get("pi_95")
+    if not isinstance(raw_pi_95, (list, tuple)) or len(raw_pi_95) != 2:
+        raise RuntimeError(
+            "Invalid 95% prediction interval in Stage 2.1 forecast"
+        )
+    try:
+        expected_k = float(emp["expected_k"])
+        pi_95 = [int(raw_pi_95[0]), int(raw_pi_95[1])]
+        prob_ge_100 = float(emp["prob_ge_100"])
+        prob_ge_150 = float(emp["prob_ge_150"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RuntimeError(
+            f"Invalid numeric values in Stage 2.1 forecast: {exc}"
+        ) from exc
     if not (
         math.isfinite(expected_k)
         and math.isfinite(prob_ge_100)
         and math.isfinite(prob_ge_150)
-        and len(pi_95) == 2
-        and pi_95[0] < pi_95[1]
     ):
         raise RuntimeError("Invalid numeric values in Stage 2.1 forecast")
+    if not (0.0 <= prob_ge_100 <= 1.0):
+        raise RuntimeError(
+            "Stage 2.1 forecast prob_ge_100 out of [0, 1]: "
+            f"{prob_ge_100!r}"
+        )
+    if not (0.0 <= prob_ge_150 <= 1.0):
+        raise RuntimeError(
+            "Stage 2.1 forecast prob_ge_150 out of [0, 1]: "
+            f"{prob_ge_150!r}"
+        )
+    if not (prob_ge_150 <= prob_ge_100 + 1e-12):
+        raise RuntimeError(
+            "Stage 2.1 forecast probability monotonicity violated: "
+            f"prob_ge_150={prob_ge_150!r} > prob_ge_100={prob_ge_100!r}"
+        )
+    if not (
+        len(pi_95) == 2
+        and 0 <= pi_95[0] <= pi_95[1] <= 479
+        and pi_95[0] <= expected_k <= pi_95[1]
+    ):
+        raise RuntimeError(
+            "Stage 2.1 forecast 95% prediction interval bounds violated: "
+            f"pi_95={pi_95!r} expected_k={expected_k!r}"
+        )
     return {
         "available": True,
         "option_a_sha256": sha256_file(option_a_path),
@@ -176,11 +429,16 @@ def build_stage2_2_summary(
     v1_prereg_path: Path = V1_PREREG_PATH,
     v2_prereg_path: Path = V2_PREREG_PATH,
     v2_1_amendment_path: Path = V2_1_AMENDMENT_PATH,
+    parent_contract_path: Path = DEFAULT_PARENT_CONTRACT_PATH,
     vault_root: Path = DEFAULT_VAULT_ROOT,
+    require_local_detail_files: bool = False,
 ) -> dict[str, Any]:
     """Independently cross-verify W1, W2, and W3 evidence and assemble summary."""
 
     w1_contract = read_json(w1_contract_path)
+    protocol_checks = _verify_protocol_contracts(
+        w1_contract, parent_contract_path
+    )
     w1_freeze = read_json(w1_freeze_path)
     w2_audit = read_json(w2_audit_path)
     w3_leakage = read_json(w3_leakage_path)
@@ -189,6 +447,11 @@ def build_stage2_2_summary(
             f"Required Stage 2.1 Option A evidence missing: {option_a_path}"
         )
     option_a = read_json(option_a_path)
+    local_detail_status = _verify_local_detail_files(
+        w2_audit,
+        w3_leakage,
+        require_local=bool(require_local_detail_files),
+    )
 
     v1_sha = sha256_file(v1_prereg_path)
     v2_sha = sha256_file(v2_prereg_path)
@@ -295,6 +558,351 @@ def build_stage2_2_summary(
         },
     }
 
+    # ---- P0-03 hardened independent recomputation from raw evidence ----
+    amendment_mod = protocol_checks["amendment_module"]
+    w2_entries = w2_audit.get("entries")
+    if not isinstance(w2_entries, list):
+        raise RuntimeError("W2 audit entries missing or not a list")
+    pb_pass_set = {
+        str(entry["pdb_id"])
+        for entry in w2_entries
+        if isinstance(entry, Mapping) and entry.get("pb_pass")
+    }
+    w2_pb_pass_entry_count = sum(
+        1
+        for entry in w2_entries
+        if isinstance(entry, Mapping) and entry.get("pb_pass")
+    )
+    pb_pass_set_extraction_ok = (
+        len(pb_pass_set) == w2_pb_pass_entry_count == 573
+        and int(w2_funnel["pb_passed"]) == 573
+    )
+
+    rep_pdbs = [str(r["pdb_id"]) for r in reps]
+    rep_cluster_ids = [str(r["cluster_id"]) for r in reps]
+    rep_member_seen: set[str] = set()
+    rep_members_unique = True
+    rep_member_counts_match = True
+    rep_in_own_cluster = True
+    rep_clusters_pairwise_disjoint = True
+    for rep in reps:
+        members = [str(p) for p in rep["cluster_member_pdb_ids"]]
+        member_set = set(members)
+        if len(members) != len(member_set):
+            rep_members_unique = False
+        if int(rep["cluster_member_count"]) != len(members):
+            rep_member_counts_match = False
+        if str(rep["pdb_id"]) not in member_set:
+            rep_in_own_cluster = False
+        if rep_member_seen & member_set:
+            rep_clusters_pairwise_disjoint = False
+        rep_member_seen |= member_set
+    clean_eligible_list = [
+        str(pdb_id) for pdb_id in w3_elig["clean_eligible_pdb_ids"]
+    ]
+    clean_set = set(clean_eligible_list)
+    final_cluster_ids = list(w3_final["final_cluster_ids"])
+    reps_unique_and_complete = (
+        len(reps) == int(w3_final["K_realized"])
+        and len(set(rep_pdbs)) == len(reps)
+        and len(set(rep_cluster_ids)) == len(reps)
+        and len(final_cluster_ids) == len(set(final_cluster_ids))
+        and set(rep_cluster_ids) == set(final_cluster_ids)
+    )
+    rep_cluster_partition_exact = (
+        rep_members_unique
+        and rep_member_counts_match
+        and rep_in_own_cluster
+        and rep_clusters_pairwise_disjoint
+        and rep_member_seen == clean_set
+    )
+
+    governing_channels_raw = w3_elig[
+        "governing_channel_rejected_pdb_ids"
+    ]
+    governing_channels = {
+        str(name): {str(pdb_id) for pdb_id in (values or [])}
+        for name, values in governing_channels_raw.items()
+    }
+    governing_channel_counts = w3_elig[
+        "governing_channel_rejected_counts"
+    ]
+    governing_channel_counts_exact = (
+        set(governing_channel_counts) == set(governing_channels)
+        and all(
+            int(governing_channel_counts[name])
+            == len(governing_channels[name])
+            and len(governing_channels_raw[name])
+            == len(governing_channels[name])
+            for name in governing_channels
+        )
+    )
+    recomputed_rejected_union: set[str] = set()
+    for channel_set in governing_channels.values():
+        recomputed_rejected_union |= channel_set
+    recomputed_rejected_union_exact = (
+        recomputed_rejected_union
+        == set(
+            str(pdb_id)
+            for pdb_id in w3_elig["governing_rejected_union_pdb_ids"]
+        )
+        and len(recomputed_rejected_union)
+        == int(w3_elig["governing_rejected_union_count"])
+    )
+    pb_pass_partition_exact = (
+        len(clean_set) == len(clean_eligible_list)
+        and len(recomputed_rejected_union) == len(
+            set(w3_elig["governing_rejected_union_pdb_ids"])
+        )
+        and len(clean_set & recomputed_rejected_union) == 0
+        and clean_set | recomputed_rejected_union == pb_pass_set
+    )
+
+    strict_scope_block = w3_leakage[
+        "full_chain_sequence_leakage"
+    ]["scopes"]["strict_current_g4_scope"]
+    strict_rejected = strict_scope_block["rejected_pdb_ids"]
+    strict_span_b = {str(pdb_id) for pdb_id in strict_rejected["span_b"]}
+    strict_global_pairwise = {
+        str(pdb_id) for pdb_id in strict_rejected["global_pairwise"]
+    }
+    strict_governing_full = {
+        str(pdb_id)
+        for pdb_id in strict_scope_block[
+            "governing_full_chain_rejected_pdb_ids"
+        ]
+    }
+    strict_channel_counts = strict_scope_block[
+        "channel_rejected_counts"
+    ]
+    strict_global_matches_governing_channel = (
+        governing_channels.get(
+            "full_chain_global_pairwise_strict_current_g4_scope", set()
+        )
+        == strict_global_pairwise
+    )
+    strict_span_b_matches_governing_channel = (
+        governing_channels.get(
+            "full_chain_span_b_strict_current_g4_scope", set()
+        )
+        == strict_span_b
+    )
+    strict_governing_union_exact = (
+        strict_governing_full == (strict_span_b | strict_global_pairwise)
+    )
+    strict_global_count_exact = (
+        len(strict_rejected["global_pairwise"])
+        == len(strict_global_pairwise)
+        == int(strict_channel_counts["global_pairwise"])
+    )
+
+    site_true_crystal_reject = {
+        str(pdb_id)
+        for pdb_id in w3_site.get("rejected_true_crystal_pdb_ids", [])
+    }
+    site_fallback_reject = {
+        str(pdb_id)
+        for pdb_id in w3_site.get(
+            "rejected_fallback_partial_3d_site_unverified_pdb_ids", []
+        )
+    }
+    site_verbatim_reject = (
+        site_true_crystal_reject | site_fallback_reject
+    )
+    site_verbatim_union_exact = site_verbatim_reject == {
+        str(pdb_id)
+        for pdb_id in w3_site.get("rejected_union_pdb_ids", [])
+    }
+    site_stage15_cov_reject = {
+        str(pdb_id)
+        for pdb_id in w3_site.get(
+            "stage15_coverage_sensitivity_union_pdb_ids", []
+        )
+    }
+    site_stage15_union_exact = site_stage15_cov_reject == (
+        {
+            str(pdb_id)
+            for pdb_id in w3_site.get(
+                "stage15_coverage_sensitivity_true_crystal_pdb_ids", []
+            )
+        }
+        | {
+            str(pdb_id)
+            for pdb_id in w3_site.get(
+                "stage15_coverage_sensitivity_fallback_pdb_ids", []
+            )
+        }
+    )
+
+    base_non_seq_site_reject: set[str] = set()
+    for key in BASE_POLICY_CHANNEL_KEYS:
+        base_non_seq_site_reject |= governing_channels.get(key, set())
+    span_a_reject = {
+        str(pdb_id) for pdb_id in strict_rejected["span_a"]
+    }
+    local_strict_reject = {
+        str(pdb_id) for pdb_id in strict_rejected["local_strict"]
+    }
+    ext_non1801_reject = {
+        str(pdb_id)
+        for pdb_id in non_prior_sep.get(
+            "span_b_external_non1801_pdb_ids", []
+        )
+    }
+    policy_rejections = {
+        "strict_protocol_v2_verbatim": (
+            base_non_seq_site_reject
+            | strict_span_b
+            | strict_global_pairwise
+            | site_verbatim_reject
+        ),
+        "global_pairwise_plus_stage15_site_cov": (
+            base_non_seq_site_reject
+            | strict_span_b
+            | strict_global_pairwise
+            | site_stage15_cov_reject
+        ),
+        "span_b_plus_verbatim_site": (
+            base_non_seq_site_reject
+            | strict_span_b
+            | site_verbatim_reject
+        ),
+        "span_b_plus_stage15_site_cov": (
+            base_non_seq_site_reject
+            | strict_span_b
+            | site_stage15_cov_reject
+        ),
+        "span_a_plus_stage15_site_cov": (
+            base_non_seq_site_reject
+            | span_a_reject
+            | site_stage15_cov_reject
+        ),
+        "span_a_and_global_plus_verbatim_site": (
+            base_non_seq_site_reject
+            | span_a_reject
+            | strict_global_pairwise
+            | site_verbatim_reject
+        ),
+        "local_strict_plus_verbatim_site": (
+            base_non_seq_site_reject
+            | local_strict_reject
+            | site_verbatim_reject
+        ),
+        "strict_protocol_v2_verbatim_excl_external_non1801": (
+            base_non_seq_site_reject
+            | strict_span_b
+            | strict_global_pairwise
+            | site_verbatim_reject
+            | ext_non1801_reject
+        ),
+    }
+
+    policy_recompute_mismatches: list[str] = []
+    tier_rep_ids_unique = True
+    tier_reps_in_pb_pass = True
+    tier_reps_in_clean_pool = True
+    tier_protocol_digests_bound = True
+    tier_lock1_status_valid = True
+    tier_lock1_threshold_flags_valid = True
+    tier_sealing_disallowed = True
+    for policy_id in REQUIRED_POLICY_IDS:
+        if policy_id not in rebuilds:
+            policy_recompute_mismatches.append(policy_id)
+            tier_rep_ids_unique = False
+            tier_reps_in_pb_pass = False
+            tier_reps_in_clean_pool = False
+            tier_protocol_digests_bound = False
+            tier_lock1_status_valid = False
+            tier_lock1_threshold_flags_valid = False
+            tier_sealing_disallowed = False
+            continue
+        block = rebuilds[policy_id]
+        rejected = policy_rejections[policy_id] & pb_pass_set
+        clean = pb_pass_set - rejected
+        if (
+            int(block["pb_rejected_union_count"]) != len(rejected)
+            or int(block["clean_structure_count"]) != len(clean)
+        ):
+            policy_recompute_mismatches.append(policy_id)
+        rep_ids = [
+            str(pdb_id)
+            for pdb_id in block.get("representative_pdb_ids", [])
+        ]
+        rebuilt_k = int(block["rebuilt_K_realized"])
+        if len(rep_ids) != len(set(rep_ids)) or len(rep_ids) != rebuilt_k:
+            tier_rep_ids_unique = False
+        if not set(rep_ids) <= pb_pass_set:
+            tier_reps_in_pb_pass = False
+        if not set(rep_ids) <= clean:
+            tier_reps_in_clean_pool = False
+        if (
+            block.get("protocol_v2_1_sha256")
+            != w1_contract["protocol_v2_1_sha256"]
+            or block.get("parent_protocol_v2_sha256")
+            != w1_contract["parent_protocol_v2_sha256"]
+        ):
+            tier_protocol_digests_bound = False
+        expected_tier_status = _expected_lock1_status(rebuilt_k)
+        if block.get("lock1_status") != expected_tier_status:
+            tier_lock1_status_valid = False
+        try:
+            v2_1_tier_class = (
+                amendment_mod.classify_lock1_cluster_count_status_v2_1(
+                    rebuilt_k
+                )
+            )
+        except Exception:
+            tier_lock1_status_valid = False
+        else:
+            if v2_1_tier_class.get("status") != expected_tier_status:
+                tier_lock1_status_valid = False
+        if (
+            bool(block.get("meets_hard_min_100")) != (rebuilt_k >= 100)
+            or bool(block.get("meets_target_150")) != (rebuilt_k >= 150)
+        ):
+            tier_lock1_threshold_flags_valid = False
+        if block.get("lock1_sealing_allowed") is not False:
+            tier_sealing_disallowed = False
+
+    final_k_realized = int(w3_final["K_realized"])
+    expected_w3_lock1_status = _expected_lock1_status(final_k_realized)
+    try:
+        v2_1_lock1_class = (
+            amendment_mod.classify_lock1_cluster_count_status_v2_1(
+                final_k_realized
+            )
+        )
+        v2_1_lock1_class_ok = True
+    except Exception:
+        v2_1_lock1_class = {}
+        v2_1_lock1_class_ok = False
+    lock1_status_matches_independent = (
+        w3_lock1.get("status") == expected_w3_lock1_status
+    )
+    lock1_status_matches_v2_1_classifier = (
+        v2_1_lock1_class_ok
+        and w3_lock1.get("status") == v2_1_lock1_class.get("status")
+    )
+    lock1_digest_binding_v2_1 = (
+        w3_lock1.get("protocol_v2_1_sha256")
+        == w1_contract["protocol_v2_1_sha256"]
+        == EXPECTED_PROTOCOL_V2_1_SHA256
+    )
+    lock1_digest_binding_parent_v2 = (
+        w3_lock1.get("parent_protocol_v2_sha256")
+        == w1_contract["parent_protocol_v2_sha256"]
+        == EXPECTED_PARENT_PROTOCOL_V2_SHA256
+    )
+    lock1_protocol_sha256_binds_v2_1 = (
+        w3_lock1.get("protocol_sha256")
+        == w1_contract["protocol_v2_1_sha256"]
+        == EXPECTED_PROTOCOL_V2_1_SHA256
+    )
+    lock1_protocol_version_binds_v2_1 = (
+        w3_lock1.get("protocol_version") == PROTOCOL_V2_1_VERSION
+        and w1_contract.get("protocol_version") == PROTOCOL_V2_1_VERSION
+    )
+
     # Independent cross-worker conservation and integrity checks.
     checks = {
         "zero_torch_runtime": "torch" not in sys.modules,
@@ -316,6 +924,24 @@ def build_stage2_2_summary(
         ),
         "v1_prereg_unchanged": v1_sha == EXPECTED_V1_PREREG_SHA256,
         "v2_prereg_unchanged": v2_sha == EXPECTED_V2_PREREG_SHA256,
+        "w1_protocol_v2_1_contract_valid_and_digest_verified": (
+            protocol_checks["w1_validation"].get("valid") is True
+            and protocol_checks["w1_validation"].get("digest_verified")
+            is True
+        ),
+        "parent_protocol_v2_contract_valid_and_digest_verified": (
+            protocol_checks["parent_validation"].get("valid") is True
+            and protocol_checks["parent_validation"].get(
+                "digest_verified"
+            )
+            is True
+        ),
+        "local_detail_files_intact": all(
+            value in {"verified", "skipped_absent"}
+            for value in local_detail_status[
+                "local_detail_file_status"
+            ].values()
+        ),
         "manifest_sha256_consistent_w1_w2_w3": (
             manifest_sha_w1 == manifest_sha_w2 == manifest_sha_w3
         ),
@@ -341,6 +967,9 @@ def build_stage2_2_summary(
         ),
         "w2_to_w3_pb_pass_exact_match": (
             int(w2_funnel["pb_passed"]) == int(w3_w2_funnel["pb_pass_count"]) == 573
+        ),
+        "w2_pb_pass_set_independently_extracted_573": (
+            pb_pass_set_extraction_ok
         ),
         "w2_historical_cross_checks_zero_mismatch": (
             w2_audit["cross_check_historical"][
@@ -385,6 +1014,26 @@ def build_stage2_2_summary(
                 for pid in REQUIRED_POLICY_IDS
             )
         ),
+        "w3_policy_graph_rebuilds_counts_independently_recomputed": (
+            not policy_recompute_mismatches
+        ),
+        "w3_tier_representative_ids_unique_and_complete": (
+            tier_rep_ids_unique
+        ),
+        "w3_tier_representatives_within_pb_pass_set": tier_reps_in_pb_pass,
+        "w3_tier_representatives_within_independent_clean_pool": (
+            tier_reps_in_clean_pool
+        ),
+        "w3_tier_protocol_v2_1_and_parent_digests_bound": (
+            tier_protocol_digests_bound
+        ),
+        "w3_tier_lock1_statuses_match_independent_recomputation": (
+            tier_lock1_status_valid
+        ),
+        "w3_tier_lock1_threshold_flags_match_rebuilt_k": (
+            tier_lock1_threshold_flags_valid
+        ),
+        "w3_tier_lock1_sealing_disallowed": tier_sealing_disallowed,
         "w3_lit_pcba_complete_zero_invalid": (
             int(w3_lit["summary"]["n_lit_rows_scanned"]) == 1565523
             and int(w3_lit["summary"]["invalid_rows"]) == 0
@@ -400,6 +1049,35 @@ def build_stage2_2_summary(
             and sum(int(r["cluster_member_count"]) for r in reps)
             == int(w3_elig["clean_eligible_count"])
         ),
+        "w3_representative_pdb_ids_and_cluster_ids_unique_and_complete": (
+            reps_unique_and_complete
+        ),
+        "w3_cluster_member_partition_exact_clean_eligible": (
+            rep_cluster_partition_exact
+        ),
+        "w3_governing_channel_counts_exact_match_channel_ids": (
+            governing_channel_counts_exact
+        ),
+        "w3_governing_rejected_union_independently_recomputed": (
+            recomputed_rejected_union_exact
+        ),
+        "w3_pb_pass_strict_clean_rejected_partition_exact": (
+            pb_pass_partition_exact
+        ),
+        "w3_strict_global_pairwise_channel_matches_scope_ids": (
+            strict_global_matches_governing_channel
+        ),
+        "w3_strict_span_b_channel_matches_scope_ids": (
+            strict_span_b_matches_governing_channel
+        ),
+        "w3_strict_governing_full_chain_union_exact": (
+            strict_governing_union_exact
+        ),
+        "w3_strict_global_pairwise_count_matches_scope_ids": (
+            strict_global_count_exact
+        ),
+        "w3_site_verbatim_rejected_union_exact": site_verbatim_union_exact,
+        "w3_site_stage15_union_exact": site_stage15_union_exact,
         "stage2_1_forecast_loaded_and_finite": (
             stage2_1_forecast["available"] is True
             and isinstance(stage2_1_forecast["predicted_median_expected_K"], float)
@@ -419,6 +1097,24 @@ def build_stage2_2_summary(
             int(w3_lock1["n_independent_clusters"]) == int(w3_final["K_realized"])
             and w3_lock1["status"] == strict_v2_block["lock1_status"]
             and w3_lock1["lock1_sealing_allowed"] is False
+        ),
+        "w3_lock1_status_matches_independent_k_recomputation": (
+            lock1_status_matches_independent
+        ),
+        "w3_lock1_status_matches_w1_v2_1_classifier": (
+            lock1_status_matches_v2_1_classifier
+        ),
+        "w3_lock1_protocol_v2_1_sha256_binds_w1_contract": (
+            lock1_digest_binding_v2_1
+        ),
+        "w3_lock1_parent_protocol_v2_sha256_binds_w1_contract": (
+            lock1_digest_binding_parent_v2
+        ),
+        "w3_lock1_protocol_sha256_equals_v2_1_digest": (
+            lock1_protocol_sha256_binds_v2_1
+        ),
+        "w3_lock1_protocol_version_is_v2_1": (
+            lock1_protocol_version_binds_v2_1
         ),
         "evidence_json_sizes_under_2mib": all(
             p.stat().st_size < MAX_SUMMARY_BYTES
@@ -445,6 +1141,12 @@ def build_stage2_2_summary(
         "STAGE2_TRAINING_AUTHORIZED": False,
         "locked_v1_exists": False,
         "vault_sealed": False,
+        "local_detail_files_verified": local_detail_status[
+            "local_detail_files_verified"
+        ],
+        "local_detail_file_status": dict(
+            local_detail_status["local_detail_file_status"]
+        ),
         "protocol_bindings": {
             "protocol_v2_1_sha256": w1_contract["protocol_v2_1_sha256"],
             "parent_protocol_v2_sha256": w1_contract["parent_protocol_v2_sha256"],
@@ -459,22 +1161,22 @@ def build_stage2_2_summary(
         },
         "worker_evidence_provenance": {
             "w1_contract": {
-                "path": str(w1_contract_path.relative_to(_REPO_ROOT)),
+                "path": _display_repo_path(w1_contract_path),
                 "sha256": sha256_file(w1_contract_path),
                 "bytes": w1_contract_path.stat().st_size,
             },
             "w1_population_freeze": {
-                "path": str(w1_freeze_path.relative_to(_REPO_ROOT)),
+                "path": _display_repo_path(w1_freeze_path),
                 "sha256": sha256_file(w1_freeze_path),
                 "bytes": w1_freeze_path.stat().st_size,
             },
             "w2_structural_pb_audit": {
-                "path": str(w2_audit_path.relative_to(_REPO_ROOT)),
+                "path": _display_repo_path(w2_audit_path),
                 "sha256": sha256_file(w2_audit_path),
                 "bytes": w2_audit_path.stat().st_size,
             },
             "w3_leakage_and_attribution": {
-                "path": str(w3_leakage_path.relative_to(_REPO_ROOT)),
+                "path": _display_repo_path(w3_leakage_path),
                 "sha256": sha256_file(w3_leakage_path),
                 "bytes": w3_leakage_path.stat().st_size,
             },
@@ -483,6 +1185,9 @@ def build_stage2_2_summary(
             "w3_full_candidate_detail_sha256": w3_leakage["input_provenance"][
                 "full_candidate_detail"
             ]["sha256"],
+            "local_detail_files_verified": local_detail_status[
+                "local_detail_files_verified"
+            ],
         },
         "end_to_end_funnel": {
             "frozen_option_a_entries": 1801,

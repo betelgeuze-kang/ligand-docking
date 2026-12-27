@@ -203,6 +203,17 @@ DEFAULT_EVIDENCE_MD = (
     / "step11_stage2_2_w3_leakage_and_attribution.md"
 )
 CONTRACT_MODULE_PATH = _MODULE_DIR / "step11_sealed_r5_protocol_v2_contract.py"
+AMENDMENT_MODULE_PATH = (
+    _MODULE_DIR / "step11_sealed_r5_protocol_v2_1_amendment.py"
+)
+PARENT_CONTRACT_JSON_PATH = (
+    _MODULE_DIR
+    / "evidence"
+    / "step11_stage2_sealed_r5_protocol_v2_contract.json"
+)
+W1_PROTOCOL_V2_1_CONTRACT_JSON = (
+    _MODULE_DIR / "evidence" / "step11_stage2_2_w1_protocol_v2_1_contract.json"
+)
 G6_MODULE_PATH = _MODULE_DIR / "step11_g6_sealed_r5_pipeline.py"
 CORE_MODULE_PATH = _MODULE_DIR / "step11_sequence_alignment_core.py"
 P4_AUDIT_MODULE_PATH = _MODULE_DIR / "step11_stage2_p4_corpus_audit.py"
@@ -289,6 +300,9 @@ class EnginePaths:
         evidence_md: Path = DEFAULT_EVIDENCE_MD,
         vault_root: Path = DEFAULT_VAULT_ROOT,
         contract_module: Path = CONTRACT_MODULE_PATH,
+        amendment_module: Path = AMENDMENT_MODULE_PATH,
+        w1_contract_json: Path = W1_PROTOCOL_V2_1_CONTRACT_JSON,
+        parent_contract_json: Path = PARENT_CONTRACT_JSON_PATH,
         g6_module: Path = G6_MODULE_PATH,
         core_module: Path = CORE_MODULE_PATH,
         p4_audit_module: Path = P4_AUDIT_MODULE_PATH,
@@ -316,6 +330,9 @@ class EnginePaths:
         self.evidence_md = Path(evidence_md)
         self.vault_root = Path(vault_root)
         self.contract_module = Path(contract_module)
+        self.amendment_module = Path(amendment_module)
+        self.w1_contract_json = Path(w1_contract_json)
+        self.parent_contract_json = Path(parent_contract_json)
         self.g6_module = Path(g6_module)
         self.core_module = Path(core_module)
         self.p4_audit_module = Path(p4_audit_module)
@@ -555,6 +572,18 @@ def load_contract_module(paths: EnginePaths | None = None) -> Any:
         if __package__
         else "",
         file_path=paths.contract_module,
+    )
+
+
+def load_amendment_module(paths: EnginePaths | None = None) -> Any:
+    paths = paths or EnginePaths()
+    return _import_repo_module(
+        "classify_lock1_cluster_count_status_v2_1",
+        "step11_sealed_r5_protocol_v2_1_amendment",
+        f"{__package__}.step11_sealed_r5_protocol_v2_1_amendment"
+        if __package__
+        else "",
+        file_path=paths.amendment_module,
     )
 
 
@@ -2933,6 +2962,7 @@ def evaluate_global_pairwise_rejections(
     targets_by_structure_j: Mapping[int, set[str]],
     *,
     min_identity: float = FULL_CHAIN_MIN_FIDENT,
+    total_scope_target_count: int | None = None,
 ) -> dict[str, Any]:
     """Reuse the frozen G6 Biopython global pairwise implementation."""
 
@@ -2959,6 +2989,55 @@ def evaluate_global_pairwise_rejections(
             if tid
         }
     )
+    total_targets = (
+        int(total_scope_target_count)
+        if total_scope_target_count is not None
+        else len(all_target_ids)
+    )
+    if total_targets < 0:
+        raise RuntimeError(
+            "total_scope_target_count must be non-negative"
+        )
+    if len(all_target_ids) > total_targets:
+        raise RuntimeError(
+            "global pairwise target candidates exceed total_scope_target_count: "
+            f"{len(all_target_ids)} > {total_targets}"
+        )
+
+    def _completeness_provenance(
+        aligned_pairs: int,
+        *,
+        target_count: int,
+        query_count: int,
+    ) -> dict[str, Any]:
+        possible = query_count * total_targets
+        return {
+            "search_completeness_scope": (
+                "mmseqs2_prescreened_candidates_not_exhaustive_all_pairs"
+            ),
+            "possible_all_pairs_count": possible,
+            "aligned_pair_fraction_of_all_pairs": (
+                float(aligned_pairs) / float(possible) if possible > 0 else 0.0
+            ),
+            "target_sequence_count": target_count,
+            "query_sequence_count": query_count,
+        }
+
+    if all_target_ids:
+        missing_target_digests = sorted(
+            {
+                digest
+                for tid in all_target_ids
+                for digest in [_strip_sequence_id_prefix(tid)]
+                if not seq_text_by_hash.get(digest)
+            }
+        )
+        if missing_target_digests:
+            raise RuntimeError(
+                "global pairwise target sequence text missing for "
+                f"{len(missing_target_digests)} candidate digest(s): "
+                f"{missing_target_digests[:5]}"
+            )
     if not query_records or not all_target_ids:
         return {
             "rejected_pdb_ids": [],
@@ -2967,8 +3046,11 @@ def evaluate_global_pairwise_rejections(
             "max_global_identity": 0.0,
             "worst_case": None,
             "min_identity": min_identity,
-            "target_sequence_count": len(all_target_ids),
-            "query_sequence_count": len(query_records),
+            **_completeness_provenance(
+                0,
+                target_count=len(all_target_ids),
+                query_count=len(query_records),
+            ),
         }
     query_fasta = seq_dir / "global_pairwise_query.fasta"
     target_fasta = seq_dir / "global_pairwise_target.fasta"
@@ -2978,21 +3060,18 @@ def evaluate_global_pairwise_rejections(
         digest = _strip_sequence_id_prefix(tid)
         seq = seq_text_by_hash.get(digest)
         if not seq:
-            continue
+            raise RuntimeError(
+                "global pairwise target sequence text missing for "
+                f"candidate digest {digest!r}"
+            )
         target_records.append(
             (FULL_TARGET_PREFIX + digest, seq)
         )
-    if not target_records:
-        return {
-            "rejected_pdb_ids": [],
-            "rejected_structure_indices": [],
-            "aligned_pairs": 0,
-            "max_global_identity": 0.0,
-            "worst_case": None,
-            "min_identity": min_identity,
-            "target_sequence_count": 0,
-            "query_sequence_count": len(query_records),
-        }
+    if all_target_ids and not target_records:
+        raise RuntimeError(
+            "global pairwise empty target records despite non-empty "
+            f"candidate target ids ({len(all_target_ids)})"
+        )
     write_fasta(target_fasta, target_records)
     # Normalize targets_by_candidate keys to final target FASTA IDs.
     normalized_targets: dict[int, set[str]] = {}
@@ -3021,15 +3100,19 @@ def evaluate_global_pairwise_rejections(
     rejected_pdbs = sorted(
         j_to_pdb[j] for j in rejected_indices if j in j_to_pdb
     )
+    aligned_pairs = int(result.get("aligned_pairs", 0))
     return {
         "rejected_pdb_ids": rejected_pdbs,
         "rejected_structure_indices": rejected_indices,
-        "aligned_pairs": int(result.get("aligned_pairs", 0)),
+        "aligned_pairs": aligned_pairs,
         "max_global_identity": result.get("max_global_identity"),
         "worst_case": result.get("worst_case"),
         "min_identity": result.get("min_identity", min_identity),
-        "target_sequence_count": len(target_records),
-        "query_sequence_count": len(query_records),
+        **_completeness_provenance(
+            aligned_pairs,
+            target_count=len(target_records),
+            query_count=len(query_records),
+        ),
     }
 
 
@@ -3141,11 +3224,12 @@ def evaluate_full_chain_leakage(
             all_seq_text_by_hash,
             targets_by_j,
             min_identity=FULL_CHAIN_MIN_FIDENT,
+            total_scope_target_count=len(full_hashes),
         )
         rejected["global_pairwise"] = set(
             global_pairwise["rejected_pdb_ids"]
         )
-        governing_full = set(rejected[RULE_SPAN_B])
+        governing_full = rejected[RULE_SPAN_B] | rejected["global_pairwise"]
         span_b_or_global = rejected[RULE_SPAN_B] | rejected["global_pairwise"]
         scopes_result[scope_name] = {
             "full_chain_target_sequence_rows": len(full_hashes),
@@ -5762,13 +5846,82 @@ def classify_lock1_with_contract(
     k_realized: int,
     paths: EnginePaths | None = None,
 ) -> dict[str, Any]:
-    """Contract-bound 3-state Lock-1 classification (never authorizes seal)."""
+    """Protocol v2.1 contract-bound 3-state Lock-1 classification.
+
+    P1-05: The governing contract for the 2015-2026 cohort is the validated
+    W1 Protocol v2.1 amendment. Parent Protocol v2 lineage is verified
+    against the canonical parent contract evidence file and recorded
+    explicitly alongside the v2.1 digests. Sealing is never authorized.
+    """
 
     paths = paths or EnginePaths()
     contract = load_contract_module(paths)
-    classification = contract.classify_lock1_cluster_count_status(
-        int(k_realized)
+    amendment = load_amendment_module(paths)
+    if not paths.w1_contract_json.is_file():
+        raise RuntimeError(
+            "W1 Protocol v2.1 contract evidence missing: "
+            f"{paths.w1_contract_json}"
+        )
+    w1_contract = read_json(paths.w1_contract_json)
+    if not isinstance(w1_contract, Mapping):
+        raise RuntimeError(
+            "W1 Protocol v2.1 contract evidence must be a JSON object"
+        )
+    validation = amendment.validate_protocol_v2_1_amendment(w1_contract)
+    if not (
+        validation.get("valid") is True
+        and validation.get("digest_verified") is True
+    ):
+        raise RuntimeError(
+            "W1 Protocol v2.1 contract validation failed: "
+            f"{validation.get('errors')}"
+        )
+    if not paths.parent_contract_json.is_file():
+        raise RuntimeError(
+            "Parent Protocol v2 contract evidence missing: "
+            f"{paths.parent_contract_json}"
+        )
+    parent_contract = read_json(paths.parent_contract_json)
+    parent_validation = contract.validate_protocol_v2_contract(
+        parent_contract
     )
+    if not (
+        parent_validation.get("valid") is True
+        and parent_validation.get("digest_verified") is True
+    ):
+        raise RuntimeError(
+            "Parent Protocol v2 contract validation failed: "
+            f"{parent_validation.get('errors')}"
+        )
+    parent_sha = str(parent_contract["protocol_sha256"])
+    if w1_contract.get("parent_protocol_v2_sha256") != parent_sha:
+        raise RuntimeError(
+            "Protocol v2.1 parent lineage digest mismatch: "
+            f"{w1_contract.get('parent_protocol_v2_sha256')!r} != "
+            f"{parent_sha!r}"
+        )
+    parent_file_sha = sha256_file(paths.parent_contract_json)
+    if (
+        parent_file_sha is not None
+        and w1_contract.get("parent_protocol_v2_contract_file_sha256")
+        != parent_file_sha
+    ):
+        raise RuntimeError(
+            "Protocol v2.1 parent contract file SHA-256 mismatch"
+        )
+    classification = amendment.classify_lock1_cluster_count_status_v2_1(
+        int(k_realized),
+        contract=w1_contract,
+    )
+    parent_classification = contract.classify_lock1_cluster_count_status(
+        int(k_realized), contract=parent_contract
+    )
+    if parent_classification.get("status") != classification.get("status"):
+        raise RuntimeError(
+            "Protocol v2 and v2.1 Lock-1 classification divergence: "
+            f"{parent_classification.get('status')!r} != "
+            f"{classification.get('status')!r}"
+        )
     allowed = {
         contract.LOCK1_STATE_BLOCKED_HARD_MIN_NOT_MET,
         contract.LOCK1_STATE_HARD_MIN_MET_TARGET_NOT_MET,
@@ -5778,8 +5931,16 @@ def classify_lock1_with_contract(
     if status not in allowed:
         raise RuntimeError(f"unexpected Lock-1 status: {status!r}")
     expected_lock1_allowed = False
+    protocol_v2_1_sha = str(w1_contract["protocol_v2_1_sha256"])
+    parent_protocol_v2_sha = str(w1_contract["parent_protocol_v2_sha256"])
     return {
         **classification,
+        "protocol_version": str(
+            w1_contract.get("protocol_version", "2.1.0-draft-amendment")
+        ),
+        "protocol_v2_1_sha256": protocol_v2_1_sha,
+        "parent_protocol_v2_sha256": parent_protocol_v2_sha,
+        "protocol_sha256": protocol_v2_1_sha,
         "lock1_sealing_allowed": expected_lock1_allowed,
         "locked_v1_exists": False,
         "vault_sealed": False,
@@ -5789,6 +5950,8 @@ def classify_lock1_with_contract(
         "G6_STATUS": G6_STATUS,
         "allowed_state_strings": sorted(allowed),
         "contract_module": str(paths.contract_module),
+        "amendment_module": str(paths.amendment_module),
+        "w1_contract_json": str(paths.w1_contract_json),
     }
 
 
@@ -6622,6 +6785,10 @@ def build_stage2_2_evidence(
             "final_unknown_count": len(rebuilt["final_unknown_pdb_ids"]),
             "lock1_status": pol_lock1["status"],
             "lock1_sealing_allowed": bool(pol_lock1["lock1_sealing_allowed"]),
+            "protocol_v2_1_sha256": pol_lock1["protocol_v2_1_sha256"],
+            "parent_protocol_v2_sha256": (
+                pol_lock1["parent_protocol_v2_sha256"]
+            ),
             "meets_hard_min_100": int(rebuilt["K_realized"]) >= 100,
             "meets_target_150": int(rebuilt["K_realized"]) >= 150,
             "representative_pdb_ids": sorted(
@@ -7000,6 +7167,20 @@ def build_stage2_2_evidence(
             "contract_module": {
                 "path": str(paths.contract_module),
                 "sha256": sha256_file(paths.contract_module),
+            },
+            "amendment_module": {
+                "path": str(paths.amendment_module),
+                "sha256": sha256_file(paths.amendment_module),
+            },
+            "w1_protocol_v2_1_contract": {
+                "path": str(paths.w1_contract_json),
+                "sha256": sha256_file(paths.w1_contract_json),
+                "protocol_v2_1_sha256": lock1_classification[
+                    "protocol_v2_1_sha256"
+                ],
+                "parent_protocol_v2_sha256": lock1_classification[
+                    "parent_protocol_v2_sha256"
+                ],
             },
             "full_candidate_detail": detail_info,
         },
@@ -7432,6 +7613,11 @@ def render_stage2_2_markdown(evidence: Mapping[str, Any]) -> str:
         f"`lock1_sealing_allowed = {lock1['lock1_sealing_allowed']}`, "
         f"`requires_protocol_amendment_with_new_digest = "
         f"{lock1['requires_protocol_amendment_with_new_digest']}`.",
+        f"- **Governing protocol contract:** Protocol v2.1 amendment "
+        f"`{lock1['protocol_v2_1_sha256']}` "
+        f"(`protocol_sha256 = {lock1['protocol_sha256']}`, "
+        f"`protocol_version = {lock1['protocol_version']}`); parent "
+        f"Protocol v2 lineage `{lock1['parent_protocol_v2_sha256']}`.",
         "- `locked_v1_exists = False`, `vault_sealed = False`, "
         "`STAGE2_TRAINING_AUTHORIZED = False`, all five claim flags `False`, "
         "`G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`.",

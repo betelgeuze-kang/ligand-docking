@@ -2256,6 +2256,75 @@ def test_global_pairwise_verification_reuse_and_min_length_formula(
     assert called["n"] == 1
 
 
+def test_global_pairwise_empty_target_fail_closed_and_completeness_provenance(
+    m, tmp_path
+):
+    """P1-06: missing target sequence text must fail closed, never []."""
+
+    paths = m.EnginePaths(work_root=tmp_path / "work")
+    query_seq = "A" * 12 + "C" * 88
+    target_short = "A" * 12 + "D" * 18
+    target_hash = m.sequence_sha256(target_short)
+    target_id = m.FULL_TARGET_PREFIX + target_hash
+
+    with pytest.raises(RuntimeError, match="target sequence text missing"):
+        m.evaluate_global_pairwise_rejections(
+            paths,
+            [{"pdb_id": "P1", "j": 0}],
+            {"P1": ["h1"]},
+            {"h1": query_seq},
+            {0: {target_id}},
+            min_identity=0.30,
+            total_scope_target_count=10,
+        )
+
+    # One missing target digest among multiple candidate targets also fails.
+    other_target = "E" * 30
+    other_hash = m.sequence_sha256(other_target)
+    with pytest.raises(RuntimeError, match="target sequence text missing"):
+        m.evaluate_global_pairwise_rejections(
+            paths,
+            [{"pdb_id": "P1", "j": 0}],
+            {"P1": ["h1"]},
+            {
+                "h1": query_seq,
+                other_hash: other_target,
+                target_hash: target_short,
+            },
+            {
+                0: {
+                    target_id,
+                    m.FULL_TARGET_PREFIX
+                    + m.sequence_sha256("MISSING_Q"),
+                }
+            },
+            min_identity=0.30,
+            total_scope_target_count=10,
+        )
+
+    # Honest completeness provenance on a successful alignment.
+    result = m.evaluate_global_pairwise_rejections(
+        paths,
+        [{"pdb_id": "P1", "j": 0}],
+        {"P1": ["h1", "h2"]},
+        {
+            "h1": query_seq,
+            "h2": "E" * 40,
+            target_hash: target_short,
+        },
+        {0: {target_id}},
+        min_identity=0.30,
+        total_scope_target_count=5,
+    )
+    assert result["search_completeness_scope"] == (
+        "mmseqs2_prescreened_candidates_not_exhaustive_all_pairs"
+    )
+    assert result["possible_all_pairs_count"] == 2 * 5
+    assert result["aligned_pair_fraction_of_all_pairs"] == pytest.approx(
+        result["aligned_pairs"] / result["possible_all_pairs_count"]
+    )
+
+
 # ---------------------------------------------------------------------------
 # Ligand zero-leakage / ECFP4 / LIT-PCBA streaming scan
 # ---------------------------------------------------------------------------
@@ -2619,8 +2688,93 @@ def test_lock1_three_state_classification_and_non_sealing(m):
         assert result["claim_flags"] == m.CLAIM_FLAGS
         assert isinstance(result["protocol_sha256"], str)
         assert len(result["protocol_sha256"]) == 64
+        assert result["protocol_v2_1_sha256"] == (
+            "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8"
+        )
+        assert result["parent_protocol_v2_sha256"] == (
+            "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
+        )
+        assert result["protocol_sha256"] == result["protocol_v2_1_sha256"]
+        assert result["protocol_version"] == "2.1.0-draft-amendment"
     with pytest.raises(ValueError):
         m.classify_lock1_with_contract(-1)
+
+
+def test_lock1_v2_1_digest_binding_and_policy_rebuild_tiers(m, tmp_path):
+    """P1-05: Lock-1 binds to validated v2.1 contract and parent lineage."""
+
+    paths = m.EnginePaths(work_root=tmp_path / "work")
+    result = m.classify_lock1_with_contract(101, paths)
+    assert result["status"] == "HARD_MIN_MET_TARGET_NOT_MET"
+    assert result["protocol_v2_1_sha256"] == (
+        "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8"
+    )
+    assert result["parent_protocol_v2_sha256"] == (
+        "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
+    )
+    assert result["protocol_sha256"] == result["protocol_v2_1_sha256"]
+    assert result["lock1_sealing_allowed"] is False
+    assert str(paths.amendment_module).endswith(
+        "step11_sealed_r5_protocol_v2_1_amendment.py"
+    )
+    assert paths.w1_contract_json.is_file()
+
+    committed = json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "benchmarks"
+            / "docking_search_v2"
+            / "evidence"
+            / "step11_stage2_2_w3_leakage_and_attribution.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert committed["lock1_classification"]["protocol_v2_1_sha256"] == (
+        result["protocol_v2_1_sha256"]
+    )
+    assert committed["lock1_classification"]["parent_protocol_v2_sha256"] == (
+        result["parent_protocol_v2_sha256"]
+    )
+    assert committed["lock1_classification"]["protocol_sha256"] == (
+        result["protocol_v2_1_sha256"]
+    )
+    assert committed["lock1_classification"]["protocol_version"] == (
+        "2.1.0-draft-amendment"
+    )
+    rebuilds = committed["eligibility_funnel"]["policy_graph_rebuilds"]
+    assert len(rebuilds) == 8
+    for block in rebuilds.values():
+        assert block["protocol_v2_1_sha256"] == result[
+            "protocol_v2_1_sha256"
+        ]
+        assert block["parent_protocol_v2_sha256"] == result[
+            "parent_protocol_v2_sha256"
+        ]
+
+
+def test_governing_full_chain_rejected_is_span_b_union_global_pairwise(m):
+    """P1-07: governing_full_chain_rejected_pdb_ids must equal the union."""
+
+    committed = json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "benchmarks"
+            / "docking_search_v2"
+            / "evidence"
+            / "step11_stage2_2_w3_leakage_and_attribution.json"
+        ).read_text(encoding="utf-8")
+    )
+    strict = committed["full_chain_sequence_leakage"]["scopes"][
+        m.SCOPE_STRICT
+    ]
+    span_b = set(strict["rejected_pdb_ids"]["span_b"])
+    global_pw = set(strict["rejected_pdb_ids"]["global_pairwise"])
+    governing = set(strict["governing_full_chain_rejected_pdb_ids"])
+    assert governing == span_b | global_pw
+    assert len(governing) == 225
+    assert len(governing) != 0
+    assert strict["channel_rejected_counts"][
+        "governing_span_b_or_global_pairwise_union"
+    ] == len(governing)
 
 
 def test_cli_missing_w2_returns_not_ready(m, tmp_path):
@@ -2716,6 +2870,17 @@ def test_synthetic_evidence_no_raw_sequences_or_coordinates(m, tmp_path):
         "span_b_only": [],
         "global_pairwise_only": [],
     }
+    assert set(strict_full["governing_full_chain_rejected_pdb_ids"]) == (
+        set(strict_full["rejected_pdb_ids"]["span_b"])
+        | set(strict_full["rejected_pdb_ids"]["global_pairwise"])
+    )
+    for block in rebuilds.values():
+        assert block["protocol_v2_1_sha256"] == (
+            "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8"
+        )
+        assert block["parent_protocol_v2_sha256"] == (
+            "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1"
+        )
     # Detail JSON persisted only under persistent work root.
     detail_info = evidence["input_provenance"]["full_candidate_detail"]
     assert detail_info["bytes"] > 0

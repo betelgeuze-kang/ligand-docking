@@ -1,7 +1,7 @@
 {
   "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.1.0",
   "stage": "step11_stage2_2_1",
-  "generated_at_utc": "2026-12-27T06:30:55.573071Z",
+  "generated_at_utc": "2026-12-27T07:28:02.896529Z",
   "status": "COMPLETED_NON_SEALING",
   "claim_flags": {
     "claim_safe": false,
@@ -15,6 +15,12 @@
   "STAGE2_TRAINING_AUTHORIZED": false,
   "locked_v1_exists": false,
   "vault_sealed": false,
+  "local_detail_files_verified": "verified_local_files",
+  "local_detail_file_status": {
+    "frozen_population_manifest": "verified",
+    "w2_persistent_detail": "verified",
+    "w3_full_candidate_detail": "verified"
+  },
   "protocol_bindings": {
     "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
     "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
@@ -45,12 +51,13 @@
     },
     "w3_leakage_and_attribution": {
       "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
-      "sha256": "d93a50a49b2b15e5d775f3b72bb1df0a1a665fdb48ed5c8a6ad86749732f3495",
-      "bytes": 783017
+      "sha256": "4c03f1bac247244d98cdd6ade4186697a59d8aa9146ac271fb23f062c27290e1",
+      "bytes": 795882
     },
     "frozen_population_1801_manifest_sha256": "a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b",
     "w2_persistent_detail_sha256": "36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93",
-    "w3_full_candidate_detail_sha256": "d7dcf1cb0ee1720aaf8da4cf61d96506ad3257238c58d70e4d34caf569093f63"
+    "w3_full_candidate_detail_sha256": "809bd7660c9d296c5df45d3d7ad3b933c1153eaa4968977346293fc25a5cbbe1",
+    "local_detail_files_verified": "verified_local_files"
   },
   "end_to_end_funnel": {
     "frozen_option_a_entries": 1801,
@@ -102,7 +109,11 @@
     "requires_protocol_amendment_with_new_digest": true,
     "pending_other_gates": [],
     "reason": "hard_min=100 <= n_independent_clusters=101 < target=150; hard minimum is met but target is not, so Lock-1 remains blocked unless an explicit owner-approved protocol amendment with a new digest is pre-registered",
-    "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
+    "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+    "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
+    "contract_status": "DRAFT_AMENDMENT_PENDING_OWNER_APPROVAL",
+    "protocol_version": "2.1.0-draft-amendment",
+    "protocol_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
     "locked_v1_exists": false,
     "vault_sealed": false,
     "STAGE2_TRAINING_AUTHORIZED": false,
@@ -120,7 +131,9 @@
       "HARD_MIN_MET_TARGET_NOT_MET",
       "TARGET_MET_PENDING_OTHER_GATES"
     ],
-    "contract_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w1/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_contract.py"
+    "contract_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_contract.py",
+    "amendment_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_1_amendment.py",
+    "w1_contract_json": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_2_w1_protocol_v2_1_contract.json"
   },
   "protocol_v2_rule_consistency_audit": {
     "protocol_v2_sec5_2_global_pairwise": {
@@ -162,6 +175,8 @@
       "final_unknown_count": 0,
       "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": true,
       "meets_target_150": false
     },
@@ -180,6 +195,8 @@
       "final_unknown_count": 0,
       "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": true,
       "meets_target_150": false
     },
@@ -198,6 +215,8 @@
       "final_unknown_count": 0,
       "lock1_status": "TARGET_MET_PENDING_OTHER_GATES",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": true,
       "meets_target_150": true
     },
@@ -216,6 +235,8 @@
       "final_unknown_count": 0,
       "lock1_status": "TARGET_MET_PENDING_OTHER_GATES",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": true,
       "meets_target_150": true
     },
@@ -234,6 +255,8 @@
       "final_unknown_count": 0,
       "lock1_status": "HARD_MIN_MET_TARGET_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": true,
       "meets_target_150": false
     },
@@ -252,6 +275,8 @@
       "final_unknown_count": 0,
       "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": false,
       "meets_target_150": false
     },
@@ -270,6 +295,8 @@
       "final_unknown_count": 0,
       "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": false,
       "meets_target_150": false
     },
@@ -288,6 +315,8 @@
       "final_unknown_count": 0,
       "lock1_status": "BLOCKED_HARD_MIN_NOT_MET",
       "lock1_sealing_allowed": false,
+      "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+      "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
       "meets_hard_min_100": false,
       "meets_target_150": false
     }
@@ -367,21 +396,50 @@
     "w3_non_sealing": true,
     "v1_prereg_unchanged": true,
     "v2_prereg_unchanged": true,
+    "w1_protocol_v2_1_contract_valid_and_digest_verified": true,
+    "parent_protocol_v2_contract_valid_and_digest_verified": true,
+    "local_detail_files_intact": true,
     "manifest_sha256_consistent_w1_w2_w3": true,
     "w2_detail_sha256_consistent_w2_w3": true,
     "w1_entry_and_cluster_counts": true,
     "w2_denominator_conservation": true,
     "w2_to_w3_pb_pass_exact_match": true,
+    "w2_pb_pass_set_independently_extracted_573": true,
     "w2_historical_cross_checks_zero_mismatch": true,
     "w3_eligibility_conservation": true,
     "w3_governing_enforces_protocol_v2_verbatim": true,
     "w3_no_self_exclusion_channels_in_governing": true,
     "w3_all_8_policies_independently_graph_rebuilt": true,
+    "w3_policy_graph_rebuilds_counts_independently_recomputed": true,
+    "w3_tier_representative_ids_unique_and_complete": true,
+    "w3_tier_representatives_within_pb_pass_set": true,
+    "w3_tier_representatives_within_independent_clean_pool": true,
+    "w3_tier_protocol_v2_1_and_parent_digests_bound": true,
+    "w3_tier_lock1_statuses_match_independent_recomputation": true,
+    "w3_tier_lock1_threshold_flags_match_rebuilt_k": true,
+    "w3_tier_lock1_sealing_disallowed": true,
     "w3_lit_pcba_complete_zero_invalid": true,
     "w3_final_clusters_clean_and_novel": true,
+    "w3_representative_pdb_ids_and_cluster_ids_unique_and_complete": true,
+    "w3_cluster_member_partition_exact_clean_eligible": true,
+    "w3_governing_channel_counts_exact_match_channel_ids": true,
+    "w3_governing_rejected_union_independently_recomputed": true,
+    "w3_pb_pass_strict_clean_rejected_partition_exact": true,
+    "w3_strict_global_pairwise_channel_matches_scope_ids": true,
+    "w3_strict_span_b_channel_matches_scope_ids": true,
+    "w3_strict_governing_full_chain_union_exact": true,
+    "w3_strict_global_pairwise_count_matches_scope_ids": true,
+    "w3_site_verbatim_rejected_union_exact": true,
+    "w3_site_stage15_union_exact": true,
     "stage2_1_forecast_loaded_and_finite": true,
     "two_tier_overlap_nested_verified": true,
     "lock1_matches_contract_state_machine": true,
+    "w3_lock1_status_matches_independent_k_recomputation": true,
+    "w3_lock1_status_matches_w1_v2_1_classifier": true,
+    "w3_lock1_protocol_v2_1_sha256_binds_w1_contract": true,
+    "w3_lock1_parent_protocol_v2_sha256_binds_w1_contract": true,
+    "w3_lock1_protocol_sha256_equals_v2_1_digest": true,
+    "w3_lock1_protocol_version_is_v2_1": true,
     "evidence_json_sizes_under_2mib": true
   },
   "all_central_checks_passed": true
