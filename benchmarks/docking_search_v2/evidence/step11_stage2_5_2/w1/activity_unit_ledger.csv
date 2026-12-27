@@ -1,0 +1,7 @@
+denominator_unit,reason,comparison_nonvalid_occurrences,comparison_unique_activities,invalid_activity_summary_occurrences,invalid_activity_summary_unique_activities,valid_hit_occurrences,valid_hit_unique_activities,reproduced_record_reason_count,stored_record_reason_count,stored_all_hit_reason_count,record_level_unique_activities,unique_activities_total,comparison_hits_total
+comparison_hit,ligand_element_composition_mismatch,10,5,10,5,0,0,10,10,10,5,406,969
+comparison_hit,no_ligand_contacting_chain_sequence_match,4,4,4,4,0,0,4,4,4,4,406,969
+comparison_hit,no_ligand_pdb_mapping,0,0,246,246,0,0,246,246,0,246,406,969
+comparison_hit,no_target_sequence_match_in_cif,918,129,907,119,0,0,907,907,918,119,406,969
+comparison_hit,valid,0,0,0,0,0,0,37,37,0,37,406,969
+comparison_hit,valid_strict_3d_ligand_target_contact,0,0,0,0,37,37,37,37,37,0,406,969
